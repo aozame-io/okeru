@@ -20,6 +20,7 @@ import { forget, stillKeeping } from './worker/data';
 import { answerKept, tidyKept } from './worker/keep';
 import { part } from './worker/part';
 import { pressed, pushed } from './worker/push';
+import { answerShared } from './worker/receive';
 import { answerSent, dropWaiting, sendWaiting, synced } from './worker/resend';
 import { absolute, own, plain, scope, worker, type Asked } from './worker/shared';
 import { copyOf, fileOfCopy, isVisited, keepPage, seen } from './worker/visited';
@@ -129,7 +130,7 @@ function take(event: Asked): Promise<Response> | undefined {
   const { request } = event;
   const { origin } = new URL(request.url);
   const here = origin === location.origin;
-  if (request.method !== 'GET') return answerSent(event);
+  if (request.method !== 'GET') return answerShared(event) ?? answerSent(event);
   if (here && request.mode === 'navigate') return answerPage(event);
   const url = plain(request.url);
   if (here && listed.has(url)) return answerFile(event);

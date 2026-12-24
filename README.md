@@ -142,8 +142,18 @@ is needed, if only with the name.
 import { startPwa } from 'okeru';
 
 const pwa = startPwa(); // every call returns the same thing
-pwa.get(); // { way: 'prompt' | 'ios' | 'mac' | undefined, installed, ready, online, copied }
+pwa.get(); // { way, installed, ready, online, copied }
 ```
+
+`way` is how the app is installed here:
+
+| `way`       | What to show                                                                                |
+| ----------- | ------------------------------------------------------------------------------------------- |
+| `'prompt'`  | a button that calls `install()`                                                             |
+| `'ios'`     | how to add it to the home screen from the share menu                                        |
+| `'mac'`     | how to add it to the Dock from the File menu                                                |
+| `'browser'` | to open the page in the real browser: it is inside another app, such as LINE, or a web view |
+| `undefined` | nothing. It is installed already, or this browser cannot                                    |
 
 - `subscribe(listener)` calls the listener now and on every change. It is a Svelte store as it is, and
   fits `useSyncExternalStore` of React and hono/jsx
@@ -209,6 +219,58 @@ to every browser, with a library such as `web-push`:
 ```
 
 On an iPhone this works once the app is on the home screen.
+
+## What other apps share, and files
+
+An installed app can be in the share menu of the phone, and open files. Say so in the manifest:
+
+```json
+{
+  "share_target": {
+    "action": "/share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [{ "name": "files", "accept": ["image/*"] }]
+    }
+  },
+  "file_handlers": [{ "action": "/open", "accept": { "text/markdown": [".md"] } }]
+}
+```
+
+and take both in the pages they open, without a server:
+
+```ts
+import { onReceived } from 'okeru';
+
+onReceived(async ({ how, title, text, url, files, handles }) => {
+  await save(files);
+});
+```
+
+- The service worker keeps what was shared until the listener is done, also without a network. When the
+  listener throws, it comes again on the next visit, for up to a day. `forget()` drops it
+- `how` is `'shared'` or `'opened'`. `handles` are there for opened files, to save into them
+- Android puts a shared address into the text, so `url` is found there too
+- It returns the way to stop, so `useEffect(() => onReceived(…), [])` is enough in React
+- An app that does not call `onReceived()` gets the form at its server, as without okeru
+
+Chromium does this: sharing on Android and desktops, files on desktops. Safari and Firefox do not offer
+the app, and nothing happens there.
+
+## Keeping the screen on
+
+```ts
+import { keepAwake } from 'okeru';
+
+const stop = keepAwake(); // for a timer, a recipe, a score
+```
+
+The browser lets go of the screen whenever the page is hidden. `keepAwake()` asks again when it is back,
+until `stop()`.
 
 ## Code of your own in the service worker
 

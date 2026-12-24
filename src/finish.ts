@@ -6,7 +6,7 @@ import { join, relative } from 'node:path';
 
 import { makeApp, type AppOptions } from './app';
 import type { Build } from './build';
-import { type Extras, ownCode, rulesOf, START, starts, startSource } from './extras';
+import { calledIn, type Extras, ownCode, receivingOf, rulesOf, START, startSource } from './extras';
 import { addressFrom, tagsIn, withTags } from './head';
 import { checkManifest } from './manifest';
 import { workerSource } from './workerSource';
@@ -153,11 +153,17 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
     return { path, signedIn };
   });
   const code = await ownCode(options.addToWorker);
-  const rules = rulesOf(options, there, addressOf);
-  const started = await starts([
+  const called = await calledIn([
     ...[...now].filter((name) => name !== worker).map((name) => join(folder, name)),
     ...elsewhere.values(),
   ]);
+  const started = called.startPwa;
+  const { receiving, warnings: sharing } = receivingOf(app.manifest, called.onReceived);
+  warnings.push(...sharing);
+  const rules = {
+    ...rulesOf(options, there, addressOf),
+    ...(receiving === undefined ? {} : { received: receiving }),
+  };
   if (!started) {
     if ([...now].some((name) => name.endsWith('.html') && !NEVER.test(name))) {
       await write(join(folder, START), startSource(worker));

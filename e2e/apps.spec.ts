@@ -18,7 +18,7 @@ const next = ['node', 'node_modules/next/dist/bin/next'];
 /** `pages` は、つながらないときも開ける 2 ページ目。`offline` は、サーバーが描き、見ていないページの代わりに専用のページが出るもの */
 const apps: (App & { pages?: true; offline?: true })[] = [
   vite('react', '/base/'),
-  vite('preact'),
+  { ...vite('preact'), share: true },
   vite('vue'),
   vite('svelte'),
   {
@@ -47,6 +47,7 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     build: [[...next, 'build'], okeru()],
     env: { EXPORT: '1' },
     folder: 'out',
+    share: true,
     pages: true,
   },
   {
@@ -55,6 +56,7 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     assets: 'public',
     build: [[...next, 'build'], okeru('--visited', '/')],
     server: [...next, 'start'],
+    share: true,
     offline: true,
   },
   {
@@ -161,6 +163,24 @@ for (const app of apps) {
       // まだ読んでいなかった部品も、つながらないまま読める
       await page.click('button');
       await expect(page.locator('i')).toHaveText('late');
+      if (app.share === true) {
+        await page.evaluate(() => {
+          const form = document.createElement('form');
+          form.method = 'POST';
+          form.enctype = 'multipart/form-data';
+          form.innerHTML =
+            '<input name="words" value="https://example.com/"><input name="pictures" type="file">';
+          const all = new DataTransfer();
+          all.items.add(new File(['a'], 'a.png', { type: 'image/png' }));
+          const input = form.querySelector<HTMLInputElement>('[type="file"]');
+          if (input !== null) input.files = all.files;
+          document.body.append(form);
+          setTimeout(() => {
+            form.submit();
+          });
+        });
+        await expect(page.locator('b')).toHaveText('https://example.com/ a.png');
+      }
       if (app.offline === true) {
         await page.goto(new URL('never-seen', url).href);
         await expect(page.locator('h1')).toHaveText('offline page');
