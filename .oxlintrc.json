@@ -7,6 +7,7 @@
     "dist",
     "e2e/.out",
     "e2e/apps",
+    "examples",
     "test-results",
     "src/workerSource.ts"
   ],

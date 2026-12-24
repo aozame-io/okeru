@@ -1,0 +1,7 @@
+{
+  "name": "タイマー",
+  "description": "動いているあいだ画面が消えないタイマー",
+  "lang": "ja",
+  "theme_color": "#b3261e",
+  "background_color": "#b3261e"
+}

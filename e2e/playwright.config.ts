@@ -20,11 +20,16 @@ export default defineConfig({
   reporter: 'list',
   fullyParallel: true,
   projects: [
-    { name: 'worker', testIgnore: 'apps.spec.ts', timeout: 12_000, use: chromium },
+    {
+      name: 'worker',
+      testIgnore: ['apps.spec.ts', 'examples.spec.ts'],
+      timeout: 12_000,
+      use: chromium,
+    },
     // Playwright の WebKit は Safari と同じエンジンだが、Safari そのものでも iPhone でもない
     ...(['webkit', 'firefox'] as const).map((browserName) => ({
       name: browserName,
-      testIgnore: 'apps.spec.ts',
+      testIgnore: ['apps.spec.ts', 'examples.spec.ts'],
       timeout: 30_000,
       use: { browserName },
     })),
@@ -36,5 +41,7 @@ export default defineConfig({
       expect: { timeout: 10_000 },
       use: chromium,
     },
+    // `mise run examples` が先にビルドしておく
+    { name: 'examples', testMatch: 'examples.spec.ts', timeout: 30_000, use: chromium },
   ],
 });

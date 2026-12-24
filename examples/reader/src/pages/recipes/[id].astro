@@ -1,0 +1,23 @@
+---
+import Page from '../../layouts/Page.astro';
+import { link } from '../../link';
+import { recipes, type Recipe } from '../../recipes';
+
+export const getStaticPaths = () =>
+  recipes.map((recipe) => ({ params: { id: recipe.id }, props: { recipe } }));
+
+interface Props {
+  recipe: Recipe;
+}
+const { name, time, things, steps } = Astro.props.recipe;
+---
+
+<Page title={name}>
+  <a href={link('')}>一覧へ</a>
+  <h1>{name}</h1>
+  <p>{time}</p>
+  <h2>材料</h2>
+  <ul>{things.map((thing) => <li>{thing}</li>)}</ul>
+  <h2>作り方</h2>
+  <ol>{steps.map((step) => <li>{step}</li>)}</ol>
+</Page>

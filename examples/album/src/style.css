@@ -1,0 +1,24 @@
+body {
+  margin: 0;
+  font: var(--soroe-text-m) / 1.6 var(--soroe-font);
+  color: var(--soroe-text);
+  background: var(--soroe-bg);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.75rem;
+}
+
+figure {
+  margin: 0;
+  text-align: center;
+}
+
+img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 0.6rem;
+}

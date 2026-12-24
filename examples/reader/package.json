@@ -1,0 +1,13 @@
+{
+  "name": "reader",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build && node finish.js"
+  },
+  "dependencies": {
+    "astro": "7.5.3",
+    "okeru": "file:../.."
+  }
+}
