@@ -9,6 +9,7 @@
     "e2e/apps",
     "site/.vitepress/cache",
     "site/.vitepress/dist",
+    "examples",
     "test-results",
     "src/workerSource.ts"
   ],

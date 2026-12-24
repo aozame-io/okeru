@@ -23,6 +23,18 @@ okeru が初めてなら、[最初のアプリ](first-app.md)から始めてく�
 > - 同じものが 2 回届く: [あとで送る](sending.md#同じものが-2-回届くことがある)
 > - ログアウトそのものが「あとで送る」に回る: [あとで送る](sending.md#送り先は-1-つずつ書く)
 
+## アプリで見る
+
+スマートフォンで[サンプルアプリ](https://aozame-io.github.io/okeru/demo/)を開き、ホーム画面に追加して、機内モードでもう一度開いてみてください。コードは [examples](https://github.com/aozame-io/okeru/tree/main/examples) にあります。
+
+| アプリ                                                                      | 作り     | 見られるもの                                     |
+| --------------------------------------------------------------------------- | -------- | ------------------------------------------------ |
+| [メモ](https://github.com/aozame-io/okeru/tree/main/examples/memo)          | Svelte   | つながらなくても使える、新しい版を知らせるボタン |
+| [タイマー](https://github.com/aozame-io/okeru/tree/main/examples/timer)     | Vue      | ブラウザごとの入れ方、画面を点けたままにする     |
+| [アルバム](https://github.com/aozame-io/okeru/tree/main/examples/album)     | React    | ほかのアプリから共有された写真                   |
+| [レシピ](https://github.com/aozame-io/okeru/tree/main/examples/reader)      | Astro    | 一度見たら、また開けるページ                     |
+| [実機チェック](https://github.com/aozame-io/okeru/tree/main/examples/check) | hono/jsx | 手元の端末で何が動くかを順に試す                 |
+
 ## 確かめてあること
 
 変更のたびに、サービスワーカーは Chromium・WebKit・Firefox で、フレームワーク（Vite の React・Preact・Vue・Svelte、hono、Next.js、Astro、SvelteKit、Nuxt）は Chromium で動かしています。このガイドのコードも、変更のたびに okeru の型と照らし合わせています。

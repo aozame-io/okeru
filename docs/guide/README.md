@@ -24,6 +24,20 @@ without a network. For a project you already have, [add it to your framework](fr
 > - The same thing is sent twice: [Sending later](sending.md#the-same-thing-can-arrive-twice)
 > - Signing out is itself put off until later: [Sending later](sending.md#name-each-address)
 
+## See it in an app
+
+[Open the sample apps](https://aozame-io.github.io/okeru/demo/) on your phone, add one to the home screen,
+and open it again in airplane mode. Their words are in Japanese. The code is in
+[examples](https://github.com/aozame-io/okeru/tree/main/examples):
+
+| App                                                                    | Made with | Shows                                                 |
+| ---------------------------------------------------------------------- | --------- | ----------------------------------------------------- |
+| [memo](https://github.com/aozame-io/okeru/tree/main/examples/memo)     | Svelte    | working without a network, a button for a new version |
+| [timer](https://github.com/aozame-io/okeru/tree/main/examples/timer)   | Vue       | how to install in each browser, keeping the screen on |
+| [album](https://github.com/aozame-io/okeru/tree/main/examples/album)   | React     | pictures shared from other apps                       |
+| [reader](https://github.com/aozame-io/okeru/tree/main/examples/reader) | Astro     | pages that open again once they were seen             |
+| [check](https://github.com/aozame-io/okeru/tree/main/examples/check)   | hono/jsx  | goes through what works on the device in your hand    |
+
 ## What has been tried
 
 The service worker runs in Chromium, WebKit and Firefox on every change, and Vite with React, Preact,

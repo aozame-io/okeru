@@ -6,6 +6,9 @@ import { slugify } from '../slugify';
 
 const REPO = 'https://github.com/aozame-io/okeru';
 
+/** サンプルアプリはこのサイトのページではないので、サイト内の画面遷移に乗せない */
+const DEMO = { link: '/demo/', target: '_self' };
+
 const [english, japanese] = LANGUAGES.map(({ folder, at }): DefaultTheme.SidebarItem[] =>
   PAGES.map((page) => ({ text: titleOf(folder, page), link: at + page })),
 );
@@ -49,6 +52,7 @@ export default defineConfig({
       description:
         'Web アプリを、インストールできて、つながらなくても使えるようにするパッケージ。何で作っていても使えます。',
       themeConfig: {
+        nav: [{ text: 'サンプルアプリ', ...DEMO }],
         ...(japanese === undefined ? {} : { sidebar: japanese }),
         outline: { level: [2, 3], label: 'このページの内容' },
         docFooter: { prev: '前のページ', next: '次のページ' },
@@ -59,6 +63,7 @@ export default defineConfig({
     },
   },
   themeConfig: {
+    nav: [{ text: 'Sample apps', ...DEMO }],
     ...(english === undefined ? {} : { sidebar: english }),
     outline: [2, 3],
     socialLinks: [{ icon: 'github', link: REPO }],

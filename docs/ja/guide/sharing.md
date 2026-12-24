@@ -48,6 +48,8 @@ React では `useEffect(() => onReceived(…), [])` です。
 - 何が共有されるかは、相手のアプリ次第です。HTML としてではなく、文字として表示してください
 - `onReceived()` を呼ばないアプリでは、okeru が無いときと同じように、サーバーに届きます
 
+サンプルの[アルバム](https://github.com/aozame-io/okeru/blob/main/examples/album/src/App.tsx)は、共有された写真をこの形で残しています。
+
 ## 開いたファイルに保存する
 
 開いたファイルには、`files` と同じ順の `handles` が付きます。

@@ -1,0 +1,23 @@
+{
+  "name": "アルバム",
+  "description": "ほかのアプリから共有した写真を集める",
+  "lang": "ja",
+  "theme_color": "#4b3fa7",
+  "background_color": "#4b3fa7",
+  "share_target": {
+    "action": "./",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": { "files": [{ "name": "pictures", "accept": ["image/*"] }] }
+  },
+  "file_handlers": [
+    {
+      "action": "./",
+      "accept": {
+        "image/png": [".png"],
+        "image/jpeg": [".jpg", ".jpeg"],
+        "image/webp": [".webp"]
+      }
+    }
+  ]
+}

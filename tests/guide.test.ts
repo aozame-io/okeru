@@ -1,7 +1,7 @@
 /** ガイド（docs/guide と docs/ja/guide）が、中身とも訳とも食い違わないこと。コードの型は e2e/install.test.ts が見る */
 /* oxlint-disable no-await-in-loop -- 数えるほどのファイルを順に見る */
 import { describe, expect, test } from 'bun:test';
-import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 
@@ -50,6 +50,10 @@ test('リンクの先のファイルと見出しがある', async () => {
   const dead: string[] = [];
   for (const page of all) {
     const text = withoutCode(await readFile(join(DOCS, page), 'utf8'));
+    // このリポジトリを指すアドレスも、手元のファイルで確かめる
+    for (const [, to = ''] of text.matchAll(/okeru\/(?:blob|tree)\/main\/([^)]+)\)/gu)) {
+      if (!(await stat(join(DOCS, '..', to)).catch(() => undefined))) dead.push(`${page}: ${to}`);
+    }
     for (const [, to = ''] of text.matchAll(/\]\((?!https?:)([^)]+)\)/gu)) {
       const [path = '', anchor] = to.split('#');
       const target = path === '' ? join(DOCS, page) : join(DOCS, dirname(page), path);

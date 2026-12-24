@@ -57,6 +57,7 @@ jobs:
           cache: true
       - run: mise run test:e2e:install
       - run: mise run test:apps
+      - run: mise run test:examples
 
   browsers:
     name: WebKit と Firefox

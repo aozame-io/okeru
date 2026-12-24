@@ -58,6 +58,8 @@ again, so keep the button out of the way and not in front of everything.
 LINE, Instagram and the like are told apart by the name they give themselves. This has not been tried in
 the real apps.
 
+The sample app [timer](https://github.com/aozame-io/okeru/blob/main/examples/timer/src/App.vue) does this in Vue.
+
 ## The name and the colours
 
 Put a `manifest.webmanifest` in the folder of files that are served as they are (`public`, or `static` in

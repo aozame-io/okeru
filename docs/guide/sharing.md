@@ -52,6 +52,8 @@ In React: `useEffect(() => onReceived(…), [])`.
 - What is shared can be anything, from any app. Show it as text, not as HTML
 - An app that does not call `onReceived()` gets the form at its server, as without okeru
 
+The sample app [album](https://github.com/aozame-io/okeru/blob/main/examples/album/src/App.tsx) keeps shared pictures in this way.
+
 ## Save into an opened file
 
 `handles` are there for opened files, in the order of `files`:

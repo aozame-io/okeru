@@ -55,6 +55,8 @@ That is all: the app can be installed, and opens without a network.
 > Do people sign in to your app? Read [Signing in](docs/guide/signing-in.md) before you keep anything but the
 > files of the build. Personal data stays on the device otherwise.
 
+[Sample apps](examples/README.md) show it with Svelte, Vue, React, Astro and hono/jsx.
+
 [What other libraries have](docs/features.md) lists what is here, and what is left out and why.
 
 ## Tried with

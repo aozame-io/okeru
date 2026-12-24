@@ -56,6 +56,8 @@ export function InstallButton() {
 
 LINE や Instagram などは、ブラウザが名乗る名前で見分けています。本物のアプリの中では、まだ確かめていません。
 
+サンプルの[タイマー](https://github.com/aozame-io/okeru/blob/main/examples/timer/src/App.vue)は、これを Vue で書いています。
+
 ## 名前と色
 
 そのまま配られるフォルダ（`public`、SvelteKit では `static`）に `manifest.webmanifest` を置きます。書かなかったところは okeru が埋めます。

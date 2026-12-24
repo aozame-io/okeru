@@ -48,6 +48,8 @@ export function UpdateButton() {
 
 In Svelte, `startPwa()` is a store as it is: `$pwa.ready`.
 
+The sample app [memo](https://github.com/aozame-io/okeru/blob/main/examples/memo/src/App.svelte) does this in Svelte.
+
 ## When it looks
 
 When a page opens, every 60 minutes while it is open, and when someone comes back to it after 10 minutes or

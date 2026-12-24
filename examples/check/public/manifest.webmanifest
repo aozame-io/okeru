@@ -1,0 +1,21 @@
+{
+  "name": "okeru 実機チェック",
+  "short_name": "チェック",
+  "description": "okeru の機能を、スマホの実機で確かめるアプリ",
+  "lang": "ja",
+  "start_url": "./",
+  "display": "standalone",
+  "theme_color": "#0b7a75",
+  "background_color": "#0b7a75",
+  "share_target": {
+    "action": "./",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [{ "name": "files", "accept": ["image/*"] }]
+    }
+  }
+}

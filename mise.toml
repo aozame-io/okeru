@@ -130,6 +130,16 @@ description = "本物のアプリ（e2e/apps。Vite・hono・Next.js・Astro・S
 depends = ["build"]
 run = "bunx --bun playwright test -c e2e/playwright.config.ts --project apps"
 
+[tasks.examples]
+description = "サンプルのアプリ（examples）を全部ビルドして examples/.site にまとめる。置く場所は BASE（既定は /okeru/demo/）"
+depends = ["build"]
+run = "bun scripts/examples.ts"
+
+[tasks."test:examples"]
+description = "サンプルのアプリを Chromium で動かす"
+depends = ["examples"]
+run = "bunx --bun playwright test -c e2e/playwright.config.ts --project examples"
+
 [tasks."test:install"]
 description = "公開する形に固めた物を npm で入れ、一番古い Node（22）と今の Node で、入口・型・CLI を動かす"
 depends = ["build"]
@@ -152,7 +162,7 @@ run = "bun scripts/site.ts"
 
 [tasks.audit]
 description = "依存に既知の脆弱性が無いか（ネットワークが要る）"
-run = "osv-scanner scan source --config osv-scanner.toml -L bun.lock"
+run = "osv-scanner scan source --config osv-scanner.toml -L bun.lock -L examples/bun.lock"
 
 [tasks."secrets:staged"]
 description = "コミットしようとしている差分に鍵が無いか（pre-commit）"

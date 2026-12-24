@@ -45,6 +45,8 @@ export function UpdateButton() {
 
 Svelte では、`startPwa()` の返すものがそのままストアになります: `$pwa.ready`
 
+サンプルの[メモ](https://github.com/aozame-io/okeru/blob/main/examples/memo/src/App.svelte)は、これを Svelte で書いています。
+
 ## いつ探すか
 
 画面を開いたとき、開いている間は 60 分ごと、そして 10 分以上たってから画面に戻ったときです。`startPwa({ every: 10 })` で 10 分ごとになります。
