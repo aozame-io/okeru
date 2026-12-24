@@ -3,6 +3,14 @@ import { defineConfig } from '@playwright/test';
 // クラウドの環境には Chromium がもう入っている。その場所を CHROMIUM で渡す
 const executablePath = process.env['CHROMIUM'];
 
+// 既定の headless shell はインストールの条件を調べず、いつも「問題なし」と返す。本物の Chromium を使う
+const chromium = {
+  browserName: 'chromium',
+  ...(executablePath === undefined
+    ? { channel: 'chromium' }
+    : { launchOptions: { executablePath } }),
+} as const;
+
 export default defineConfig({
   testDir: '.',
   outputDir: '../test-results',
@@ -10,15 +18,21 @@ export default defineConfig({
   reporter: 'list',
   fullyParallel: true,
   projects: [
-    { name: 'worker', testIgnore: 'apps.spec.ts', timeout: 12_000 },
+    { name: 'worker', testIgnore: 'apps.spec.ts', timeout: 12_000, use: chromium },
+    // Playwright の WebKit は Safari と同じエンジンだが、Safari そのものでも iPhone でもない
+    ...(['webkit', 'firefox'] as const).map((browserName) => ({
+      name: browserName,
+      testIgnore: 'apps.spec.ts',
+      timeout: 30_000,
+      use: { browserName },
+    })),
     // 依存を入れてビルドするので長い
-    { name: 'apps', testMatch: 'apps.spec.ts', timeout: 120_000, expect: { timeout: 10_000 } },
+    {
+      name: 'apps',
+      testMatch: 'apps.spec.ts',
+      timeout: 120_000,
+      expect: { timeout: 10_000 },
+      use: chromium,
+    },
   ],
-  // 既定の headless shell はインストールの条件を調べず、いつも「問題なし」と返す。本物の Chromium を使う
-  use: {
-    browserName: 'chromium',
-    ...(executablePath === undefined
-      ? { channel: 'chromium' }
-      : { launchOptions: { executablePath } }),
-  },
 });
