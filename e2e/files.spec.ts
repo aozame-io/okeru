@@ -87,10 +87,10 @@ const seek = (page: Page): Promise<unknown> =>
   });
 
 test('つながらなくても音声が鳴らせて、途中へ飛べる', async ({ page, context }) => {
-  // ワーカーを通さなくても、このブラウザで読める音声であること
+  // このブラウザで読める音声であること。試験のサーバーは一部だけの要求に答えないので、飛べなくてよい
   const plain = await context.newPage();
   await plain.goto(`${site.url}same.txt`);
-  expect(await seek(plain), 'ワーカーなし').toEqual([1, 0.5]);
+  expect(await seek(plain), 'ワーカーなし').toEqual([1, expect.any(Number)]);
   await page.goto(site.url);
   await controlled(page);
   site.folder = undefined;
