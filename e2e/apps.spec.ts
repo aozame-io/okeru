@@ -7,6 +7,7 @@ const vite = (name: string, base?: string): App => ({
   name: `vite ${name}`,
   from: 'vite',
   assets: `${name}/public`,
+  ...(name === 'react' || name === 'svelte' ? { icon: name } : {}),
   build: [['node', 'node_modules/vite/bin/vite.js', 'build']],
   env: { APP: name, BASE: base ?? '/' },
   folder: `${name}/dist`,
@@ -24,6 +25,7 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     name: 'hono-jsx',
     from: 'hono',
     assets: 'public',
+    icon: '.',
     build: [[process.execPath, 'build.ts'], okeru('dist', '--offline', 'index.html')],
     folder: 'dist',
   },
@@ -81,6 +83,7 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     name: 'nuxt',
     from: 'nuxt',
     assets: 'public',
+    icon: '.',
     build: [['node_modules/.bin/nuxi', 'generate']],
     env: { OFFLINE: '200.html' },
     folder: '.output/public',
@@ -102,6 +105,8 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     name: 'sveltekit server',
     from: 'sveltekit',
     assets: 'static',
+    icon: '.',
+    named: true,
     build: [['node', 'node_modules/vite/bin/vite.js', 'build']],
     env: { SERVER: '1', VITE_SERVER: '1' },
     server: ['node', 'build/index.js'],
@@ -111,6 +116,7 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     name: 'nuxt server',
     from: 'nuxt',
     assets: 'public',
+    icon: '.',
     build: [['node_modules/.bin/nuxi', 'build']],
     env: { OFFLINE: 'offline.html' },
     server: ['node', '.output/server/index.mjs'],
@@ -134,6 +140,18 @@ for (const app of apps) {
       const { installabilityErrors } = await devtools.send('Page.getInstallabilityErrors');
       // 試験のブラウザはシークレットなので、それだけは必ず出る
       expect(installabilityErrors.map(({ errorId }) => errorId)).toEqual(['in-incognito']);
+      if (app.icon !== undefined) {
+        // 画像 1 枚から作ったものが、つながっていて、本当に配られている
+        const links = page.locator('link[rel="manifest"], link[rel="apple-touch-icon"]');
+        const hrefs = await links.evaluateAll((all) =>
+          all.map((link) => (link as HTMLLinkElement).href),
+        );
+        expect(hrefs.length).toBeGreaterThan(0);
+        for (const href of hrefs) {
+          const answer = await page.request.get(href);
+          expect(answer.status()).toBe(200);
+        }
+      }
       const title = await page.textContent('h1');
 
       await stop();

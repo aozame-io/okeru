@@ -11,6 +11,8 @@ const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     base: { type: 'string' },
+    icon: { type: 'string' },
+    splash: { type: 'boolean' },
     offline: { type: 'string' },
     worker: { type: 'string' },
     also: { type: 'string', multiple: true },
