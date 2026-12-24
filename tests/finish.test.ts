@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 import { manifest, png } from '../e2e/site';
 import type { Build } from '../src/build';
+import { detect } from '../src/detect';
 import { finish } from '../src/finish';
 import type { Manifest } from '../src/manifest';
 
@@ -101,12 +102,59 @@ describe('finish', () => {
     expect(files.map(({ path }) => path)).not.toContain('./a.js.gz');
   });
 
+  test('つながらないときのページを、名前と数から選ぶ', async () => {
+    const chosen = async (...names: string[]): Promise<string | undefined> => {
+      const files = Object.fromEntries(names.map((name) => [name, page]));
+      const { offline } = await finish(await folderOf({ ...icons, ...files }), { manifest });
+      return offline;
+    };
+    expect(await chosen('index.html', '404.html')).toBe('index.html');
+    expect(await chosen('index.html', '200.html')).toBe('200.html');
+    expect(await chosen('index.html', '200.html', 'offline.html')).toBe('offline.html');
+    expect(await chosen('index.html', 'about.html')).toBeUndefined();
+  });
+
   test('別のフォルダのファイルを、配る場所の名前で入れる', async () => {
     const folder = await folderOf({ ...icons });
     const other = await folderOf({ 'chunks/a.js': '' });
     await finish(folder, { manifest, also: { '/_next/static/': other } });
     const { files } = await buildIn(folder);
     expect(files.map(({ path }) => path)).toContain('./_next/static/chunks/a.js');
+  });
+});
+
+describe('detect', () => {
+  const found = async (files: Record<string, string>): Promise<unknown> => {
+    const root = await folderOf(files);
+    try {
+      return JSON.parse(JSON.stringify(await detect(root)).replaceAll(`${root}/`, '')) as unknown;
+    } catch (error) {
+      return (error as Error).message;
+    }
+  };
+  const nextBuild = (config: object): Record<string, string> => ({
+    '.next/required-server-files.json': JSON.stringify({ config }),
+  });
+
+  test('ビルドしたフォルダを 1 つに決める', async () => {
+    expect(await found({ 'dist/index.html': '' })).toEqual({ folder: 'dist' });
+    expect(await found({ 'dist/client/a.js': '', 'dist/server/entry.mjs': '' })).toEqual({
+      folder: 'dist/client',
+    });
+    expect(await found({ 'dist/index.js': '' })).toContain('no built app');
+    expect(await found({ 'dist/index.html': '', 'out/index.html': '' })).toContain('dist, out');
+  });
+
+  test('Next.js は、ビルドの記録から決める', async () => {
+    expect(await found(nextBuild({ output: 'export', basePath: '/app' }))).toEqual({
+      folder: 'out',
+      base: '/app/',
+    });
+    expect(await found({ ...nextBuild({ basePath: '' }), 'out/index.html': '' })).toEqual({
+      folder: 'public',
+      base: '/',
+      also: { '_next/static': '.next/static' },
+    });
   });
 });
 

@@ -86,6 +86,11 @@ for (const node of NODES) {
     const dist = await builtFolder();
     expect(await run([...node, CLI, 'dist', '--offline', 'index.html'])).toMatchObject({ code: 0 });
     expect(await readFile(join(dist, 'sw.js'), 'utf8')).toStartWith('const BUILD = ');
+    await rm(join(dist, 'sw.js'));
+    expect(await run([...node, CLI])).toMatchObject({ code: 0 });
+    expect(await readFile(join(dist, 'sw.js'), 'utf8')).toContain('"offline":"./"');
+    expect(await run([...node, CLI, 'clean', 'dist'])).toMatchObject({ code: 0 });
+    expect(await readFile(join(dist, 'sw.js'), 'utf8')).toContain('unregister');
 
     expect(await run([...node, CLI, '--version'])).toEqual({
       code: 0,

@@ -11,5 +11,5 @@ const extra =
 export default {
   root: f,
   base: process.env.BASE,
-  plugins: [extra, okeru({ offline: 'index.html' })],
+  plugins: [extra, okeru()],
 };
