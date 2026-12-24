@@ -7,53 +7,93 @@ manifest and the icons, links the manifest from every page, and writes a service
 
 > Nothing is published yet, and the names here may still change.
 
-## Finish a build
+## Start
 
-```sh
-okeru dist --offline index.html
+**1. Say what the app is.** Put a `manifest.webmanifest` and its icons in the folder of files that are
+served as they are (`public`, or `static` in SvelteKit):
+
+```json
+{
+  "name": "My app",
+  "display": "standalone",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192" },
+    { "src": "icon-512.png", "sizes": "512x512" }
+  ]
+}
 ```
 
-With Vite, the plugin does the same at the end of the build:
+okeru links it from every page the build wrote. Pages your server draws need the link from you:
+`<link rel="manifest" href="/manifest.webmanifest">` in the head.
+
+**2. Finish the build.** Find yours below. There is nothing to set: okeru finds the folder, and stops with
+the reason when the app could not be installed.
+
+**3. Start it in the page**, once, in code that runs in the browser:
 
 ```ts
-import { okeru } from 'okeru/vite';
+import { startPwa } from 'okeru';
 
-export default { plugins: [okeru({ offline: 'index.html' })] };
+startPwa();
 ```
 
-SvelteKit and Nuxt have servers that note the size of every file during the build, so okeru has to run
-inside it. The command line stops at such a build instead of breaking it.
+### Vite: React, Preact, Vue, Svelte
+
+```ts
+// vite.config.ts
+import { okeru } from 'okeru/vite';
+
+export default { plugins: [okeru()] };
+```
+
+### Next.js, Astro, hono, and SvelteKit without a server
+
+Run `okeru` after the build, in `package.json`:
+
+```json
+{ "scripts": { "build": "next build && okeru" } }
+```
+
+- A Next.js server gets its service worker in `public`, so add `public/sw.js` to `.gitignore`
+- For a folder that is not found by itself, name it: `okeru my-folder`
+
+### SvelteKit on a server
+
+It notes the size of every file during the build, so okeru runs inside it, around the adapter:
 
 ```js
-// SvelteKit, vite.config.js: around the adapter
+// vite.config.js
 import node from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { okeru } from 'okeru/sveltekit';
 
-export default { plugins: [sveltekit({ adapter: okeru(node(), { offline: 'offline.html' }) })] };
+export default { plugins: [sveltekit({ adapter: okeru(node()) })] };
 ```
+
+### Nuxt
 
 ```ts
-// Nuxt
-export default defineNuxtConfig({ modules: [['okeru/nuxt', { offline: '200.html' }]] });
+// nuxt.config.ts
+export default defineNuxtConfig({ modules: ['okeru/nuxt'] });
 ```
 
-An Astro server is finished with the command line, on `dist/client`.
+## What is shown without a network
 
-`offline` is the page shown without a network for an address that is not a file. A Next.js server
-serves two folders, so the second one is named too. Copy `okeru/cleanup-sw.js` to `public/sw.js` before
-`next build`:
+Every file of the build is kept. For any other address, okeru shows the first of these that is there:
 
-```sh
-okeru public --also _next/static=.next/static --offline offline.html
-```
+1. `offline.html`. Make one where a server draws the pages
+2. `200.html`, which SvelteKit and Nuxt write for this
+3. `index.html`, where it is the only page, as in a single-page app
+
+Name another with `okeru({ offline: 'page.html' })`, or `--offline page.html`. `okeru --help` lists the
+rest.
 
 ## In the page
 
 ```ts
 import { startPwa } from 'okeru';
 
-const pwa = startPwa();
+const pwa = startPwa(); // every call returns the same thing
 pwa.get(); // { way: 'prompt' | 'ios' | 'mac' | undefined, installed, ready, online }
 ```
 
@@ -72,5 +112,14 @@ server makes always come from the server.
 ## While developing
 
 A build tried on `localhost` leaves its service worker behind, which goes on showing the old app. The
-Vite plugin clears it. Elsewhere, copy `okeru/cleanup-sw.js` to `public/sw.js`; finishing the build
-writes over it in the output.
+Vite plugin and the Nuxt module clear it. Elsewhere, clear it before the server starts:
+
+```json
+{ "scripts": { "dev": "okeru clean && next dev" } }
+```
+
+## Tried with
+
+Each of these is built and opened without a network in Chromium on every change: Vite with React, Preact,
+Vue and Svelte, hono (`hono/jsx`, and on a server), and Next.js, Astro, SvelteKit and Nuxt, each as files
+and on a server. The service worker is tried in WebKit and Firefox too. Real iPhones have not been tried.
