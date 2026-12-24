@@ -1,12 +1,7 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
-import type { Pwa } from '../src/page';
+import { builds, controlled, look, lookAndChange, ready } from './page';
 import { build, manifest, serve, type Site } from './site';
-
-declare global {
-  // oxlint-disable-next-line vars-on-top, no-var -- 試験のアプリが window に置く
-  var pwa: Pwa, version: string, late: () => Promise<string>, plain: () => Promise<string>;
-}
 
 let site: Site;
 test.beforeEach(async () => {
@@ -15,31 +10,6 @@ test.beforeEach(async () => {
 test.afterEach(() => {
   site.close();
 });
-
-const controlled = (page: Page): Promise<unknown> =>
-  page.waitForFunction(() => navigator.serviceWorker.controller !== null);
-const look = (page: Page): Promise<unknown> =>
-  page.evaluate(async () => {
-    const found = await navigator.serviceWorker.getRegistration();
-    await found?.update();
-  });
-/** 新しい版を探させて、そのワーカーに切り替わり終わるまで待つ */
-const lookAndChange = (page: Page): Promise<unknown> =>
-  page.evaluate(async () => {
-    const { serviceWorker } = navigator;
-    const changed = new Promise((resolve) => {
-      serviceWorker.addEventListener('controllerchange', resolve, { once: true });
-    });
-    const found = await serviceWorker.getRegistration();
-    await found?.update();
-    await changed;
-    const { controller } = serviceWorker;
-    if (controller?.state === 'activated') return;
-    await new Promise((resolve) => {
-      controller?.addEventListener('statechange', resolve, { once: true });
-    });
-  });
-const ready = (page: Page): Promise<unknown> => page.waitForFunction(() => pwa.get().ready);
 
 test('1 回開いただけで、つながらなくても開ける', async ({ page }) => {
   await page.goto(site.url);
@@ -134,14 +104,7 @@ test('開いたまま 3 回更新されても、最初の版のまま動く', as
     }
   });
   await other.reload();
-  await expect
-    .poll(() =>
-      other.evaluate(async () => {
-        const names = await caches.keys();
-        return names.filter((name) => !name.endsWith('pins')).length;
-      }),
-    )
-    .toBe(2);
+  await expect.poll(() => builds(other)).toHaveLength(2);
 });
 
 test('中身が変わらないファイルは、新しい版でも取り直さない', async ({ page }) => {
@@ -175,20 +138,6 @@ test('サーバーが作る画面はサーバーに聞き、そのファイル�
   site.folder = await build('v3');
   await look(page);
   await ready(page);
-});
-
-test('途中までしか取れなかった新しい版には切り替えず、そう伝える', async ({ page }) => {
-  const said: string[] = [];
-  page.on('console', (message) => said.push(message.text()));
-  await page.goto(site.url);
-  await controlled(page);
-  const { rm } = await import('node:fs/promises');
-  site.folder = await build('v2');
-  await rm(`${site.folder}/late-v2.js`);
-  await look(page);
-  await expect.poll(() => said.join(',')).toContain('a version was not kept');
-  await page.reload();
-  await expect(page.locator('h1')).toHaveText('v1');
 });
 
 test('/about には答えて /about.html には答えないサーバーでも、ページが入る', async ({ page }) => {

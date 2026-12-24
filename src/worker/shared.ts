@@ -1,0 +1,56 @@
+/** What every part of the service worker uses: the build, the names of the caches, and addresses. */
+import type { Build } from '../build';
+
+declare const BUILD: Build;
+/** The build this worker came with. finish.ts writes it above the code. */
+export const own = BUILD;
+
+type Waiting = Event & { waitUntil: (work: Promise<unknown>) => void };
+export type Asked = Waiting & {
+  request: Request;
+  clientId: string;
+  resultingClientId: string;
+  respondWith: (answer: Promise<Response>) => void;
+};
+type Told = Waiting & {
+  data: unknown;
+  source: { id: string } | null;
+  ports: readonly MessagePort[];
+};
+type Worker = {
+  addEventListener: ((name: 'install' | 'activate', listener: (event: Waiting) => void) => void) &
+    ((name: 'fetch', listener: (event: Asked) => void) => void) &
+    ((name: 'message', listener: (event: Told) => void) => void);
+  skipWaiting: () => Promise<void>;
+  registration: { scope: string; installing: unknown; waiting: unknown };
+  clients: {
+    claim: () => Promise<void>;
+    matchAll: (options: object) => Promise<readonly { id: string }[]>;
+  };
+};
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the types of a service worker cannot stand beside those of a page
+export const worker = globalThis as unknown as Worker;
+
+const { scope } = worker.registration;
+/** The names of caches are shared by every app of an origin, so they carry the folder of this one. */
+const PREFIX = `okeru:${scope}:`;
+/** The files of each build. */
+export const BUILDS = `${PREFIX}build:`;
+/** Which page uses which build. */
+export const PINS = `${PREFIX}pins`;
+
+export const absolute = (path: string): string => new URL(path, scope).href;
+
+export const plain = (url: string): string => {
+  const at = new URL(url);
+  return at.origin + at.pathname;
+};
+
+export const wait = (ms: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
+/** An answer that was redirected may not be given to a navigation, so its body is put into a new one. */
+export const unredirected = (answer: Response): Response =>
+  answer.redirected ? new Response(answer.body, { headers: answer.headers }) : answer;
