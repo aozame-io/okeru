@@ -5,10 +5,11 @@ import { readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 
 import type { Build } from './build';
+import { type Extras, ownCode, rulesOf, START, starts, startSource } from './extras';
 import { checkManifest, type Manifest } from './manifest';
 import { workerSource } from './workerSource';
 
-export type FinishOptions = {
+export type FinishOptions = Extras & {
   /** The web app manifest. Left out, the one in the folder is used. */
   manifest?: Manifest;
   /** The address the folder is served at. */
@@ -73,6 +74,11 @@ function withLink(page: string, href: string): string {
   return page.replace(/<\/head>/iu, () => `<link rel="manifest" href="${href}"></head>`);
 }
 
+function withStart(page: string, src: string): string {
+  if (page.includes(src)) return page;
+  return page.replace(/<\/head>/iu, () => `<script src="${src}" defer></script></head>`);
+}
+
 async function filesIn(folder: string): Promise<string[]> {
   const found = await readdir(folder, { recursive: true, withFileTypes: true });
   return found
@@ -135,6 +141,21 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
     if (!path.startsWith('/')) throw new Error(`okeru: a visited page starts with /, not ${path}`);
     return { path, signedIn };
   });
+  const code = await ownCode(options.addToWorker);
+  const rules = rulesOf(options, there, addressOf);
+  const started = await starts([
+    ...all.filter((name) => name !== worker).map((name) => join(folder, name)),
+    ...elsewhere.values(),
+  ]);
+  if (!started) {
+    if (all.some((name) => name.endsWith('.html') && !NEVER.test(name))) {
+      await write(join(folder, START), startSource(worker));
+      if (!all.includes(START)) all.push(START);
+    } else {
+      warnings.push('nothing in the folder calls startPwa(), without which nothing works offline');
+    }
+  }
+
   const total = createHash('sha256').update(JSON.stringify(visited));
   const files: Build['files'][number][] = [];
   let size = 0;
@@ -144,7 +165,8 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
     let bytes: Uint8Array = await readFile(elsewhere.get(path) ?? join(folder, path));
     if (path.endsWith('.html') && !elsewhere.has(path)) {
       const page = new TextDecoder().decode(bytes);
-      const linked = withLink(page, base + manifestPath);
+      const manifested = withLink(page, base + manifestPath);
+      const linked = started ? manifested : withStart(manifested, base + START);
       if (linked !== page) {
         bytes = new TextEncoder().encode(linked);
         await write(join(folder, path), bytes);
@@ -162,11 +184,19 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
     files.push({ path: addressOf(path), hash, ...(asked === undefined ? {} : { asked }) });
   }
   const build: Build = {
-    id: total.update(workerSource).digest('hex').slice(0, 12),
+    id: total
+      .update(JSON.stringify(rules))
+      .update(code + workerSource)
+      .digest('hex')
+      .slice(0, 12),
     files,
     ...(offline === undefined ? {} : { offline: addressOf(offline) }),
     ...(visited.length === 0 ? {} : { visited }),
+    ...rules,
   };
-  await write(join(folder, worker), `const BUILD = ${JSON.stringify(build)};\n${workerSource}`);
+  await write(
+    join(folder, worker),
+    `${code}const BUILD = ${JSON.stringify(build)};\n${workerSource}`,
+  );
   return { files: files.length, bytes: size, id: build.id, offline, warnings };
 }

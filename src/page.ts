@@ -1,6 +1,11 @@
 /** The page's side: starts the service worker, and says whether the app can be installed or updated. */
 import { ask } from './page/ask';
+import { sendWhenBack } from './page/data';
 import { tellPages } from './page/visited';
+
+export { onChanged, outbox, type Outbox } from './page/data';
+export { canPush, startPush, stopPush } from './page/push';
+export type { WaitingRequest } from './waiting';
 
 export type PwaState = {
   /** How the app is installed here: by a button of ours, or by hand in Safari. Undefined when it cannot be. */
@@ -22,7 +27,10 @@ export type Pwa = {
   update: () => void;
   /** Asks the person to install the app. Only does something when `way` is 'prompt'. */
   install: () => Promise<boolean>;
-  /** Drops the copies of what the server sent. Call it when the person signs out, after the server knows. */
+  /**
+   * Drops the copies of what the server sent, and what still waits to be sent. Call it when the person signs out, after
+   * the server knows.
+   */
   forget: () => Promise<void>;
 };
 
@@ -176,6 +184,7 @@ async function watch(
     console.warn('okeru: the service worker did not start', error);
     return;
   }
+  sendWhenBack();
   registration.addEventListener('updatefound', () => {
     const { installing } = registration;
     let came = false;

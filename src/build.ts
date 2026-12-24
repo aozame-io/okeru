@@ -1,3 +1,18 @@
+export type How = 'network-first' | 'cache-first' | 'stale-while-revalidate';
+/** Which answers are kept that are not files of the build, and how they are used. */
+export type KeepRule = {
+  /** An address, in which * stands for anything. */
+  path: string;
+  how: How;
+  days: number;
+  entries: number;
+  /** How long 'network-first' waits for the network when there is a copy. */
+  seconds: number;
+  /** The file that is given when there is neither a network nor a copy. */
+  orElse?: string;
+  signedIn: boolean;
+};
+
 /** One build of an app, as the service worker knows it. Paths are relative to the folder of the worker. */
 export type Build = {
   /** Made from what is in the files: another build has another id. */
@@ -12,4 +27,7 @@ export type Build = {
   offline?: string;
   /** The pages of the server that are kept once they were seen. */
   visited?: readonly { path: string; signedIn: boolean }[];
+  keep?: readonly KeepRule[];
+  /** Where to what is sent waits for a network. */
+  resend?: readonly string[];
 };

@@ -1,6 +1,6 @@
 /** 試験用のアプリと、それを配るサーバー。フォルダを差し替えると、新しい版を出したことになる。 */
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { createServer } from 'node:http';
+import { createServer, type IncomingHttpHeaders } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { extname, join } from 'node:path';
@@ -16,6 +16,9 @@ const TYPES: Record<string, string> = {
   '.webmanifest': 'application/manifest+json',
 };
 
+type Call = { method: string; path: string; body: string; headers: IncomingHttpHeaders };
+type Reply = { status?: number; body: string; headers?: Record<string, string> };
+
 export type Site = {
   url: string;
   /** 今配っているフォルダ。undefined なら、つながらない */
@@ -26,6 +29,8 @@ export type Site = {
   missing: string[];
   /** ファイルに無いパスへの答え */
   server: (path: string) => string | { body: string; headers: Record<string, string> } | undefined;
+  /** API の答え。undefined なら、ほかと同じに扱う */
+  api: (call: Call) => Reply | undefined | Promise<Reply | undefined>;
   close: () => void;
 };
 
@@ -37,6 +42,7 @@ export async function serve(folder: string, base = '/'): Promise<Site> {
     asked: [],
     missing: [],
     server: () => undefined,
+    api: () => undefined,
     close: () => {},
   };
   const http = createServer((request, response) => {
@@ -47,6 +53,19 @@ export async function serve(folder: string, base = '/'): Promise<Site> {
         return;
       }
       site.asked.push(path);
+      const sent: Buffer[] = [];
+      for await (const some of request) sent.push(some as Buffer);
+      const { method = 'GET' } = request;
+      const reply = await site.api({
+        method,
+        path,
+        headers: request.headers,
+        body: Buffer.concat(sent).toString(),
+      });
+      if (reply !== undefined) {
+        response.writeHead(reply.status ?? 200, reply.headers).end(reply.body);
+        return;
+      }
       const inside = path.startsWith(base) ? path.slice(base.length - 1) : '/not-here';
       const made = site.server(path);
       if (made !== undefined) {
@@ -132,8 +151,9 @@ export async function build(version: string, options: FinishOptions = {}): Promi
     'index.html': `<!doctype html><html><head><title>${version}</title></head><body><h1>${version}</h1><input><script type="module" src="/app.js"></script></body></html>`,
     'about/index.html': `<!doctype html><html><head></head><body><h1>about ${version}</h1><script type="module" src="/app.js"></script></body></html>`,
     'page.js': pageSource ?? '',
-    'app.js': `import { startPwa } from './page.js';
-window.pwa = startPwa();
+    'app.js': `import * as okeru from './page.js';
+window.okeru = okeru;
+window.pwa = okeru.startPwa();
 window.version = '${version}';
 window.late = async () => (await import('./late-${version}.js')).text;
 window.plain = async () => (await import('./plain.js')).text;`,
