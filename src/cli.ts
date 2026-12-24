@@ -1,19 +1,22 @@
 #!/usr/bin/env node
-/** Finishes a built folder: `<command> dist --offline index.html`. */
-import { access } from 'node:fs/promises';
+/** The command line: `<command>` after the build finishes what it wrote. */
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { version } from '../package.json';
+import { cleanupSource } from './cleanup';
+import { detect, exists } from './detect';
 import { finish } from './finish';
 import { report } from './report';
 
 const HELP = `okeru ${version}: makes a built web app installable and usable offline
 
-  okeru <folder> [options]
+  okeru [folder] [options]  finishes a build. Left out, the folder is found
+  okeru clean [folder]      for development: removes the worker a build left behind in the browser
 
-  --offline <page>          the page shown without a network for an address that is not a file,
-                            such as index.html for a single-page app
+  --offline <page>          the page shown without a network for an address that is not a file.
+                            Left out: offline.html, 200.html, or index.html where it is the only page
   --icon <picture>          the square picture every icon is made of (icon.png, where there is one)
   --splash                  makes the screens iPhones and iPads show while the app opens
   --base <address>          the address the folder is served at (/)
@@ -49,19 +52,19 @@ async function refuseBuiltServer(at: string): Promise<void> {
     { file: join(at, '../adapter-node.js'), use: 'okeru/sveltekit around the adapter' },
   ];
   const built = await Promise.all(
-    servers.map(async ({ file, use }) => {
-      try {
-        await access(file);
-        return use;
-      } catch {
-        return undefined;
-      }
-    }),
+    servers.map(async ({ file, use }) => ((await exists(file)) ? use : undefined)),
   );
   const use = built.find((name) => name !== undefined);
   if (use !== undefined) {
     throw new Error(`okeru: the server for ${at} is built already. Use ${use} instead`);
   }
+}
+
+/** The folder of files that are served as they are. SvelteKit calls it static. */
+async function cleanIn(folder: string | undefined, worker = 'sw.js'): Promise<void> {
+  const into = folder ?? ((await exists('static')) ? 'static' : 'public');
+  if (!(await exists(into))) throw new Error(`okeru: there is no folder ${into}`);
+  await writeFile(join(into, worker), cleanupSource);
 }
 
 async function run(): Promise<void> {
@@ -71,14 +74,21 @@ async function run(): Promise<void> {
     console.log(help === true ? HELP : version);
     return;
   }
-  const [folder, ...more] = positionals;
-  if (folder === undefined) throw new Error(`okeru: say which folder to finish\n\n${HELP}`);
+  const clean = positionals[0] === 'clean';
+  const [folder, ...more] = clean ? positionals.slice(1) : positionals;
   if (more.length > 0) {
-    throw new Error(`okeru: one folder at a time, not ${positionals.join(' and ')}`);
+    throw new Error(`okeru: one folder at a time, not ${[folder, ...more].join(' and ')}`);
   }
-  await refuseBuiltServer(folder);
+  if (clean) {
+    await cleanIn(folder, rest.worker);
+    return;
+  }
+  const found = folder === undefined ? await detect() : { folder };
+  await refuseBuiltServer(found.folder);
+  if (folder === undefined) console.warn(`okeru: finishing ${found.folder}`);
   report(
-    await finish(folder, {
+    await finish(found.folder, {
+      ...found,
       ...rest,
       ...(also === undefined ? {} : { also: Object.fromEntries(also.map(pair)) }),
     }),

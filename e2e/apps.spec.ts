@@ -15,8 +15,8 @@ const vite = (name: string, base?: string): App => ({
 });
 const next = ['node', 'node_modules/next/dist/bin/next'];
 
-/** `pages` は、つながらないときも開ける 2 ページ目。`offline` は、つながらないときに専用のページが出るもの */
-const apps: (App & { pages?: true; offline?: true })[] = [
+/** `pages` は、つながらないときも開ける 2 ページ目 */
+const apps: (App & { pages?: true })[] = [
   vite('react', '/base/'),
   vite('preact'),
   vite('vue'),
@@ -26,7 +26,7 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     from: 'hono',
     assets: 'public',
     icon: '.',
-    build: [[process.execPath, 'build.ts'], okeru('dist', '--offline', 'index.html')],
+    build: [[process.execPath, 'build.ts'], okeru()],
     folder: 'dist',
   },
   {
@@ -35,7 +35,7 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     assets: 'ssr',
     build: [
       [process.execPath, 'build', 'ssrclient.ts', '--outfile', 'ssr/client.js'],
-      okeru('ssr', '--offline', 'offline.html'),
+      okeru('ssr'),
     ],
     server: [process.execPath, 'server.tsx'],
     offline: true,
@@ -44,7 +44,7 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     name: 'next export',
     from: 'next',
     assets: 'public',
-    build: [[...next, 'build'], okeru('out')],
+    build: [[...next, 'build'], okeru()],
     env: { EXPORT: '1' },
     folder: 'out',
     pages: true,
@@ -53,10 +53,7 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     name: 'next server',
     from: 'next',
     assets: 'public',
-    build: [
-      [...next, 'build'],
-      okeru('public', '--also', '_next/static=.next/static', '--offline', 'offline.html'),
-    ],
+    build: [[...next, 'build'], okeru()],
     server: [...next, 'start'],
     offline: true,
   },
@@ -64,7 +61,7 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     name: 'astro',
     from: 'astro',
     assets: 'public',
-    build: [['node_modules/.bin/astro', 'build'], okeru('dist')],
+    build: [['node_modules/.bin/astro', 'build'], okeru()],
     folder: 'dist',
     pages: true,
   },
@@ -72,10 +69,7 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     name: 'sveltekit',
     from: 'sveltekit',
     assets: 'static',
-    build: [
-      ['node', 'node_modules/vite/bin/vite.js', 'build'],
-      okeru('build', '--offline', '200.html'),
-    ],
+    build: [['node', 'node_modules/vite/bin/vite.js', 'build'], okeru()],
     folder: 'build',
     pages: true,
   },
@@ -85,7 +79,6 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     assets: 'public',
     icon: '.',
     build: [['node_modules/.bin/nuxi', 'generate']],
-    env: { OFFLINE: '200.html' },
     folder: '.output/public',
     pages: true,
   },
@@ -93,10 +86,7 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     name: 'astro server',
     from: 'astro',
     assets: 'public',
-    build: [
-      ['node_modules/.bin/astro', 'build'],
-      okeru('dist/client', '--offline', 'offline.html'),
-    ],
+    build: [['node_modules/.bin/astro', 'build'], okeru()],
     env: { SERVER: '1' },
     server: ['node', 'dist/server/entry.mjs'],
     offline: true,
@@ -118,7 +108,6 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     assets: 'public',
     icon: '.',
     build: [['node_modules/.bin/nuxi', 'build']],
-    env: { OFFLINE: 'offline.html' },
     server: ['node', '.output/server/index.mjs'],
     offline: true,
   },

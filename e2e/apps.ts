@@ -17,6 +17,8 @@ const ENV = {
   ASTRO_TELEMETRY_DISABLED: '1',
 };
 
+const OFFLINE = '<!doctype html><html><head></head><body><h1>offline page</h1></body></html>';
+
 type Env = Record<string, string>;
 export type App = {
   name: string;
@@ -37,6 +39,8 @@ export type App = {
   base?: string;
   /** 静的でないとき、サーバーを起こす命令。ポートは PORT で渡す */
   server?: readonly string[];
+  /** つながらないときに専用のページ（offline.html）が出るもの */
+  offline?: true;
 };
 export type Running = { url: string; stop: () => Promise<void> };
 
@@ -74,11 +78,7 @@ export async function buildApp(app: App): Promise<string> {
     ...(app.named === true
       ? [Bun.write(join(assets, 'manifest.webmanifest'), JSON.stringify({ name: 'Test' }))]
       : []),
-    Bun.write(
-      join(assets, 'offline.html'),
-      '<!doctype html><html><head></head><body><h1>offline page</h1></body></html>',
-    ),
-    cp(join(ROOT, 'dist/cleanup-sw.js'), join(assets, 'sw.js')),
+    ...(app.offline === true ? [Bun.write(join(assets, 'offline.html'), OFFLINE)] : []),
   ]);
   // 上のフォルダの bunfig.toml と workspace に引きずられないよう、ここだけの依存として入れる
   await run([process.execPath, 'install', '--no-save'], cwd);
