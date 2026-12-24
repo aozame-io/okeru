@@ -13,6 +13,8 @@ const chromium = {
 
 export default defineConfig({
   testDir: '.',
+  // install.test.ts は bun test で動かす
+  testMatch: '*.spec.ts',
   outputDir: '../test-results',
   forbidOnly: process.env['CI'] !== undefined,
   reporter: 'list',
