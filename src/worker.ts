@@ -4,7 +4,18 @@
  * A page keeps the files of the build it was opened with, also after a newer build has arrived, so that a part of it
  * that is loaded late is still there. Reloading the page brings the newest build.
  */
-import { anywhere, fill, kept, pin, pinOf, SERVER, tidy, whole } from './worker/builds';
+import {
+  anywhere,
+  fill,
+  isHeavy,
+  keepHeavy,
+  kept,
+  pin,
+  pinOf,
+  SERVER,
+  tidy,
+  whole,
+} from './worker/builds';
 import { forget, stillKeeping } from './worker/data';
 import { answerKept, tidyKept } from './worker/keep';
 import { part } from './worker/part';
@@ -56,6 +67,12 @@ async function answerPage(event: Asked): Promise<Response> {
   }
 }
 
+async function fetchFile(event: Asked, url: string): Promise<Response> {
+  const answer = await fetch(event.request);
+  if (isHeavy(url)) event.waitUntil(keepHeavy(url, answer.clone()));
+  return answer;
+}
+
 async function answerFile(event: Asked): Promise<Response> {
   const { request } = event;
   const url = plain(request.url);
@@ -67,7 +84,7 @@ async function answerFile(event: Asked): Promise<Response> {
     const old = copied === undefined ? undefined : await fileOfCopy(url);
     if (old !== undefined) return part(request, old);
     try {
-      return await fetch(request);
+      return await fetchFile(event, url);
     } catch (error) {
       const found = (await kept(own.id, url)) ?? (await fileOfCopy(url));
       if (found === undefined) throw error;
@@ -75,7 +92,7 @@ async function answerFile(event: Asked): Promise<Response> {
     }
   }
   const found = await anywhere([build, own.id], url);
-  return found === undefined ? fetch(request) : part(request, found);
+  return found === undefined ? fetchFile(event, url) : part(request, found);
 }
 
 async function install(): Promise<void> {
