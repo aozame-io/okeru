@@ -7,17 +7,19 @@ import { finish } from '../src/finish';
 import { controlled } from './page';
 import { build, manifest, serve, type Site } from './site';
 
-let site: Site;
+let site: Site | undefined;
 test.afterEach(() => {
-  site.close();
+  // 飛ばした試験では、まだ無い
+  site?.close();
+  site = undefined;
 });
 
 /** 今のワーカーへプッシュを届ける道具 */
-async function pusher(page: Page): Promise<(message: unknown) => Promise<void>> {
+async function pusher(page: Page, { url }: Site): Promise<(message: unknown) => Promise<void>> {
   const devtools: CDPSession = await page.context().newCDPSession(page);
   const found = new Promise<string>((resolve) => {
     devtools.on('ServiceWorker.workerRegistrationUpdated', ({ registrations }) => {
-      const mine = registrations.find(({ scopeURL }) => scopeURL === site.url);
+      const mine = registrations.find(({ scopeURL }) => scopeURL === url);
       if (mine !== undefined) resolve(mine.registrationId);
     });
   });
@@ -25,7 +27,7 @@ async function pusher(page: Page): Promise<(message: unknown) => Promise<void>> 
   await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated');
   await devtools.send('ServiceWorker.enable');
   const registrationId = await found;
-  const { origin } = new URL(site.url);
+  const { origin } = new URL(url);
   return async (message) => {
     await devtools.send('ServiceWorker.deliverPushMessage', {
       origin,
@@ -74,7 +76,7 @@ addEventListener('message', (event) => {
     '自作',
   );
 
-  const push = await pusher(page);
+  const push = await pusher(page, site);
   let before = 0;
   // 届いたことと、通知が出たことを分けて確かめる
   const arrived = async (): Promise<void> => {
