@@ -45,8 +45,15 @@ async function tell(message: object): Promise<void> {
   found?.active?.postMessage(message);
 }
 
+/** Leaves the worker alone when nothing waits: a busy one is slower to make way for a newer version. */
+async function sendIfAny(): Promise<void> {
+  const found = await navigator.serviceWorker.getRegistration();
+  if (found === undefined) return;
+  const waiting = await waitingIn(found.scope);
+  if (waiting.length > 0) await tell({ okeru: 'send' });
+}
 const send = (): void => {
-  void tell({ okeru: 'send' });
+  void sendIfAny();
 };
 
 /** Sends what waits when the app opens, comes back to the front, or gets its network back. */

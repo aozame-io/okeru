@@ -4,37 +4,38 @@ import { createHash } from 'node:crypto';
 import { readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 
+import { makeApp, type AppOptions } from './app';
 import type { Build } from './build';
 import { type Extras, ownCode, rulesOf, START, starts, startSource } from './extras';
-import { checkManifest, type Manifest } from './manifest';
+import { addressFrom, tagsIn, withTags } from './head';
+import { checkManifest } from './manifest';
 import { workerSource } from './workerSource';
 
-export type FinishOptions = Extras & {
-  /** The web app manifest. Left out, the one in the folder is used. */
-  manifest?: Manifest;
-  /** The address the folder is served at. */
-  base?: string;
-  /**
-   * The page shown without a network for an address that is not a file. Left out, it is offline.html, 200.html, or
-   * index.html where that is the only page, as in a single-page app.
-   */
-  offline?: string;
-  /** Says which files are left out of what is kept for use without a network. */
-  leaveOut?: (path: string) => boolean;
-  /**
-   * Other folders whose files are served too, by the address they are served at: a Next.js server serves
-   * `.next/static` at `_next/static`, beside `public`.
-   */
-  also?: Readonly<Record<string, string>>;
-  /**
-   * Pages your server makes that open again without a network once they were seen, such as '/articles/*'. Of a page
-   * the server marks as private, a copy stays on the device only with `signedIn`: call forget() of startPwa() when
-   * the person signs out.
-   */
-  visited?: readonly (string | { path: string; signedIn?: boolean })[];
-  /** The name of the service worker in the folder. */
-  worker?: string;
-};
+export type FinishOptions = AppOptions &
+  Extras & {
+    /** The address the folder is served at. */
+    base?: string;
+    /**
+     * The page shown without a network for an address that is not a file. Left out, it is offline.html, 200.html, or
+     * index.html where that is the only page, as in a single-page app.
+     */
+    offline?: string;
+    /** Says which files are left out of what is kept for use without a network. */
+    leaveOut?: (path: string) => boolean;
+    /**
+     * Other folders whose files are served too, by the address they are served at: a Next.js server serves
+     * `.next/static` at `_next/static`, beside `public`.
+     */
+    also?: Readonly<Record<string, string>>;
+    /**
+     * Pages your server makes that open again without a network once they were seen, such as '/articles/*'. Of a page
+     * the server marks as private, a copy stays on the device only with `signedIn`: call forget() of startPwa() when
+     * the person signs out.
+     */
+    visited?: readonly (string | { path: string; signedIn?: boolean })[];
+    /** The name of the service worker in the folder. */
+    worker?: string;
+  };
 
 export type Finished = {
   files: number;
@@ -45,7 +46,6 @@ export type Finished = {
   warnings: string[];
 };
 
-const MANIFESTS = ['manifest.webmanifest', 'manifest.json', 'site.webmanifest'];
 /** What a host reads and does not serve, and what only a developer opens. */
 const NEVER =
   /(?:^|\/)(?:\.|_headers$|_redirects$|_routes\.json$|_worker\.js|404\.html$|500\.html$)|\.map$/u;
@@ -69,9 +69,19 @@ function askedBy(path: string): string[] | undefined {
 const addressOf = (path: string): string =>
   `./${encoded(path).replace(/(^|\/)index\.html$/u, '$1')}`;
 
-function withLink(page: string, href: string): string {
-  if (/<link\b[^>]*\brel=["']?manifest\b/iu.test(page)) return page;
-  return page.replace(/<\/head>/iu, () => `<link rel="manifest" href="${href}"></head>`);
+/** The other manifest a page links, which the browser would take instead of the one that was checked. */
+function otherManifest(
+  page: string,
+  path: string,
+  base: string,
+  manifestPath: string,
+): string | undefined {
+  const href = tagsIn(page).find(({ rel }) => rel?.toLowerCase() === 'manifest')?.['href'];
+  if (href === undefined) return undefined;
+  const at = new URL(encoded(path), new URL(base, 'https://app.invalid'));
+  const right = new URL(addressFrom(path, base, manifestPath), at);
+  const linked = new URL(href, at);
+  return linked.origin !== right.origin || linked.pathname === right.pathname ? undefined : href;
 }
 
 function withStart(page: string, src: string): string {
@@ -103,7 +113,9 @@ async function write(path: string, body: string | Uint8Array): Promise<void> {
 }
 
 export async function finish(folder: string, options: FinishOptions = {}): Promise<Finished> {
-  const { base = '/', worker = 'sw.js', leaveOut = () => false } = options;
+  // Vite calls a relative base '' or './'
+  const base = options.base === '' ? './' : `${options.base ?? '/'}/`.replace(/\/+$/u, '/');
+  const { worker = 'sw.js', leaveOut = () => false } = options;
   const all = await filesIn(folder);
   const elsewhere = new Map<string, string>();
   for (const [address, other] of Object.entries(options.also ?? {})) {
@@ -117,20 +129,17 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
   const copy = (name: string): boolean =>
     COMPRESSED.some((ending) => name.endsWith(ending) && there.has(name.slice(0, -ending.length)));
 
-  let manifestPath = MANIFESTS.find((name) => all.includes(name));
-  if (options.manifest !== undefined) {
-    manifestPath ??= 'manifest.webmanifest';
-    await write(join(folder, manifestPath), `${JSON.stringify(options.manifest, null, 2)}\n`);
-    if (!all.includes(manifestPath)) all.push(manifestPath);
+  const app = await makeApp(folder, options);
+  for (const [name, draw] of app.files) {
+    await write(join(folder, name), draw());
+    if (!all.includes(name)) all.push(name);
   }
-  if (manifestPath === undefined) {
-    throw new Error(
-      `okeru: no manifest in ${folder}. Pass one as \`manifest\`, or put a manifest.webmanifest there`,
-    );
-  }
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- checkManifest() looks at what is in it
-  const manifest = JSON.parse(await readFile(join(folder, manifestPath), 'utf8')) as Manifest;
-  const warnings = await checkManifest(manifest, { folder, files: new Set(all), base });
+  await Promise.all(app.old.map((name) => rm(join(folder, name), { force: true })));
+  const now = new Set(all.filter((name) => !app.old.includes(name)));
+  const warnings = [
+    ...app.notes,
+    ...(await checkManifest(app.manifest, { folder, files: now, base })),
+  ];
   const offline = options.offline ?? offlineIn(there);
   if (offline !== undefined && !there.has(offline)) {
     throw new Error(`okeru: the page for offline use, ${offline}, is not in ${folder}`);
@@ -144,13 +153,13 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
   const code = await ownCode(options.addToWorker);
   const rules = rulesOf(options, there, addressOf);
   const started = await starts([
-    ...all.filter((name) => name !== worker).map((name) => join(folder, name)),
+    ...[...now].filter((name) => name !== worker).map((name) => join(folder, name)),
     ...elsewhere.values(),
   ]);
   if (!started) {
-    if (all.some((name) => name.endsWith('.html') && !NEVER.test(name))) {
+    if ([...now].some((name) => name.endsWith('.html') && !NEVER.test(name))) {
       await write(join(folder, START), startSource(worker));
-      if (!all.includes(START)) all.push(START);
+      now.add(START);
     } else {
       warnings.push('nothing in the folder calls startPwa(), without which nothing works offline');
     }
@@ -159,14 +168,25 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
   const total = createHash('sha256').update(JSON.stringify(visited));
   const files: Build['files'][number][] = [];
   let size = 0;
-  for (const path of [...all, ...elsewhere.keys()]
-    .filter((name) => name !== worker && !copy(name) && !NEVER.test(name) && !leaveOut(name))
+  for (const path of [...now, ...elsewhere.keys()]
+    .filter(
+      (name) =>
+        name !== worker &&
+        !copy(name) &&
+        !NEVER.test(name) &&
+        !app.atInstall.has(name) &&
+        !leaveOut(name),
+    )
     .toSorted()) {
     let bytes: Uint8Array = await readFile(elsewhere.get(path) ?? join(folder, path));
     if (path.endsWith('.html') && !elsewhere.has(path)) {
       const page = new TextDecoder().decode(bytes);
-      const manifested = withLink(page, base + manifestPath);
-      const linked = started ? manifested : withStart(manifested, base + START);
+      const other = otherManifest(page, path, base, app.manifestPath);
+      if (other !== undefined) {
+        warnings.push(`${path} links the manifest ${other}, but the app's is ${app.manifestPath}`);
+      }
+      const tagged = withTags(page, app.tags(path, base));
+      const linked = started ? tagged : withStart(tagged, addressFrom(path, base, START));
       if (linked !== page) {
         bytes = new TextEncoder().encode(linked);
         await write(join(folder, path), bytes);

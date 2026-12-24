@@ -2,17 +2,24 @@
  * The Nuxt module. The server is built with the sizes of the public files in it, so the app is finished after those
  * files and the prerendered pages are there, and before the server is built.
  */
+import { extname, resolve } from 'node:path';
+
+import { makeApp, TYPES } from './app';
 import { cleanupSource } from './cleanup';
 import { finish, type FinishOptions } from './finish';
+import { kindOf } from './head';
 import { report } from './report';
 
 type DevEvent = { node: { res: { setHeader: (name: string, value: string) => unknown } } };
+type Attributes = Record<string, unknown>;
 /** The part of Nuxt this uses, written here so that Nuxt is not a dependency. */
 type Nuxt = {
   options: {
     dev: boolean;
-    app: { baseURL: string };
-    devServerHandlers: { route?: string; handler: (event: DevEvent) => string }[];
+    rootDir: string;
+    dir: { public: string };
+    app: { baseURL: string; head: { link?: Attributes[]; meta?: Attributes[] } };
+    devServerHandlers: { route?: string; handler: (event: DevEvent) => string | Uint8Array }[];
   };
   hook: (
     name: 'nitro:build:public-assets',
@@ -20,20 +27,39 @@ type Nuxt = {
   ) => unknown;
 };
 
-export default function okeru(options: FinishOptions, nuxt: Nuxt): void {
-  if (nuxt.options.dev) {
-    nuxt.options.devServerHandlers.push({
-      route: `/${options.worker ?? 'sw.js'}`,
+export default async function okeru(options: FinishOptions, nuxt: Nuxt): Promise<void> {
+  const { rootDir, dev, app: site, devServerHandlers } = nuxt.options;
+  const settings = { root: rootDir, ...options };
+  const serve = (name: string, type: string, body: () => string | Uint8Array): void => {
+    devServerHandlers.push({
+      route: `/${name}`,
       handler({ node }) {
-        node.res.setHeader('content-type', 'text/javascript');
+        node.res.setHeader('content-type', type);
         node.res.setHeader('cache-control', 'no-store');
-        return cleanupSource;
+        return body();
       },
     });
+  };
+  // Nuxt makes its pages on the server too, where no file could be changed, so it gets the tags for the head
+  const app = await makeApp(resolve(rootDir, nuxt.options.dir.public), {
+    ...settings,
+    splash: dev ? false : (options.splash ?? false),
+  });
+  for (const { tag, attributes } of app.tags('index.html', site.baseURL)) {
+    site.head[tag] ??= [];
+    const there = site.head[tag];
+    const same = there.some(
+      (other) => kindOf(other) === kindOf(attributes) && other['media'] === attributes['media'],
+    );
+    if (!same) there.push({ ...attributes });
+  }
+  if (dev) {
+    serve(options.worker ?? 'sw.js', 'text/javascript', () => cleanupSource);
+    for (const [name, draw] of app.files) {
+      serve(name, TYPES[extname(name)] ?? 'application/json', draw);
+    }
   }
   nuxt.hook('nitro:build:public-assets', async (nitro) => {
-    report(
-      await finish(nitro.options.output.publicDir, { base: nuxt.options.app.baseURL, ...options }),
-    );
+    report(await finish(nitro.options.output.publicDir, { base: site.baseURL, ...settings }));
   });
 }
