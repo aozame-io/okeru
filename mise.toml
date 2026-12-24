@@ -115,6 +115,16 @@ description = "Chromium で、オフライン・更新・片づけを動かす"
 depends = ["build"]
 run = "bunx --bun playwright test -c e2e/playwright.config.ts --project worker"
 
+[tasks."test:browsers"]
+description = "test:e2e と同じ試験を、WebKit と Firefox で動かす"
+depends = ["build"]
+run = "bunx --bun playwright test -c e2e/playwright.config.ts --project webkit --project firefox"
+
+[tasks."test:browsers:install"]
+description = "test:browsers の WebKit と Firefox を入れる"
+depends = ["setup"]
+run = "bunx --bun playwright install --with-deps webkit firefox"
+
 [tasks."test:apps"]
 description = "本物のアプリ（e2e/apps。Vite・hono・Next.js・Astro・SvelteKit・Nuxt）を npm から入れてビルドし、Chromium で動かす"
 depends = ["build"]
