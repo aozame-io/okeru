@@ -1,3 +1,5 @@
+import type { Fields } from './received';
+
 export type How = 'network-first' | 'cache-first' | 'stale-while-revalidate';
 /** Which answers are kept that are not files of the build, and how they are used. */
 export type KeepRule = {
@@ -12,6 +14,9 @@ export type KeepRule = {
   orElse?: string;
   signedIn: boolean;
 };
+
+/** Where another app's share arrives, and what its fields are called. */
+export type Receiving = { action: string; fields: Fields };
 
 /** One build of an app, as the service worker knows it. Paths are relative to the folder of the worker. */
 export type Build = {
@@ -32,4 +37,6 @@ export type Build = {
   keep?: readonly KeepRule[];
   /** Where to what is sent waits for a network. */
   resend?: readonly string[];
+  /** Set when the page takes what other apps share. The address is written as in the manifest. */
+  received?: Receiving;
 };

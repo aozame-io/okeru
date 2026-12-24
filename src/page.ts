@@ -3,13 +3,18 @@ import { ask } from './page/ask';
 import { sendWhenBack } from './page/data';
 import { tellPages } from './page/visited';
 
+export { keepAwake } from './page/awake';
 export { onChanged, outbox, type Outbox } from './page/data';
 export { canPush, startPush, stopPush } from './page/push';
+export { onReceived, type Received } from './page/receive';
 export type { WaitingRequest } from './waiting';
 
 export type PwaState = {
-  /** How the app is installed here: by a button of ours, or by hand in Safari. Undefined when it cannot be. */
-  way: 'prompt' | 'ios' | 'mac' | undefined;
+  /**
+   * How the app is installed here: by a button of ours, or by hand in Safari. 'browser' is a page opened inside another
+   * app, such as LINE or Instagram, where it has to be opened in the real browser first. Undefined when it cannot be.
+   */
+  way: 'prompt' | 'ios' | 'mac' | 'browser' | undefined;
   /** Whether the app runs in a window of its own, or was installed just now. */
   installed: boolean;
   /** Whether a newer build is here. The page stays as it is until update() or a reload. */
@@ -54,9 +59,14 @@ const SERVER_STATE: PwaState = {
   copied: undefined,
 };
 
+/** Apps that open links inside themselves. Most of them say that they are Safari or Chrome too. */
+const INSIDE =
+  /\bLine\/|Instagram|\bFB(?:AN|AV|_IAB)\b|BytedanceWebview|musical_ly|MicroMessenger|; wv\)/u;
+
 /** Safari installs only by hand, and has no way to ask whether it can. */
-function safari(): 'ios' | 'mac' | undefined {
+function byHand(): 'ios' | 'mac' | 'browser' | undefined {
   const { userAgent, maxTouchPoints } = navigator;
+  if (INSIDE.test(userAgent)) return 'browser';
   // An iPad says it is a Mac
   if (
     /iPhone|iPad|iPod/u.test(userAgent) ||
@@ -82,7 +92,7 @@ function create(options: PwaOptions): Pwa {
     ('standalone' in navigator && navigator.standalone === true);
   let prompt: InstallPrompt | undefined;
   let state: PwaState = {
-    way: inWindow ? undefined : safari(),
+    way: inWindow ? undefined : byHand(),
     installed: inWindow,
     ready: false,
     online: navigator.onLine,

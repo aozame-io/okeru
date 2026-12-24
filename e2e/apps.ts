@@ -17,6 +17,12 @@ const ENV = {
   ASTRO_TELEMETRY_DISABLED: '1',
 };
 
+const share_target = {
+  action: './',
+  method: 'POST',
+  enctype: 'multipart/form-data',
+  params: { text: 'words', files: [{ name: 'pictures', accept: 'image/*' }] },
+};
 const OFFLINE = '<!doctype html><html><head></head><body><h1>offline page</h1></body></html>';
 
 type Env = Record<string, string>;
@@ -39,6 +45,8 @@ export type App = {
   base?: string;
   /** 静的でないとき、サーバーを起こす命令。ポートは PORT で渡す */
   server?: readonly string[];
+  /** ほかのアプリからの共有を受け取るもの */
+  share?: true;
   /** つながらないときに専用のページ（offline.html）が出るもの */
   offline?: true;
 };
@@ -72,7 +80,10 @@ export async function buildApp(app: App): Promise<string> {
           ...[192, 512].map((size) =>
             Bun.write(join(assets, `icon-${String(size)}.png`), png(size)),
           ),
-          Bun.write(join(assets, 'manifest.webmanifest'), JSON.stringify(manifest)),
+          Bun.write(
+            join(assets, 'manifest.webmanifest'),
+            JSON.stringify(app.share === true ? { ...manifest, share_target } : manifest),
+          ),
         ]
       : [Bun.write(join(cwd, app.icon, 'icon.png'), png(1024))]),
     ...(app.named === true

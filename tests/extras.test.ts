@@ -67,3 +67,31 @@ describe('startPwa() の呼び忘れ', () => {
     expect(warnings.join('')).toContain('startPwa()');
   });
 });
+
+describe('ほかのアプリからの共有', () => {
+  const shared = (method: 'GET' | 'POST'): FinishOptions => ({
+    manifest: {
+      ...manifest,
+      share_target: { action: '/share', method, params: { text: 'words' } },
+    },
+  });
+  const worker = ({ folder }: { folder: string }): Promise<string> =>
+    readFile(join(folder, 'sw.js'), 'utf8');
+
+  test('onReceived() を呼ぶアプリでだけ、ワーカーが受け取る', async () => {
+    const taken = await finished(shared('POST'), { 'app.js': 'x("okeru:received")' });
+    expect(await worker(taken)).toContain(
+      '"received":{"action":"/share","fields":{"text":"words"}}',
+    );
+    const left = await finished(shared('POST'));
+    expect(await worker(left)).not.toContain('"received":{');
+    expect(left.warnings.join('')).toContain('onReceived()');
+  });
+
+  test('GET では届かないことを教える。GET だけなら何も言わない', async () => {
+    const taken = await finished(shared('GET'), { 'app.js': 'x("okeru:received")' });
+    expect(taken.warnings.join('')).toContain("method 'POST'");
+    const plain = await finished(shared('GET'));
+    expect(plain.warnings.join('')).not.toContain('onReceived()');
+  });
+});
