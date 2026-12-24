@@ -1,0 +1,8 @@
+{
+  "name": "okeru-e2e-astro",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "astro": "7.5.2"
+  }
+}

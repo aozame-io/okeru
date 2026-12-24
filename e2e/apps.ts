@@ -1,0 +1,127 @@
+/**
+ * 本物のアプリ（e2e/apps）を、npm から入れた使う側と同じ形でビルドする。okeru は dist を node_modules に置く。
+ * 版は各アプリの package.json に直指定で書く。
+ */
+import { cp, mkdir, rm } from 'node:fs/promises';
+import { createServer } from 'node:net';
+import { join } from 'node:path';
+
+import { manifest, png, serve } from './site';
+
+const ROOT = join(import.meta.dir, '..');
+const OUT = join(import.meta.dir, '.out');
+const ENV = {
+  ...process.env,
+  NEXT_TELEMETRY_DISABLED: '1',
+  NUXT_TELEMETRY_DISABLED: '1',
+  ASTRO_TELEMETRY_DISABLED: '1',
+};
+
+type Env = Record<string, string>;
+export type App = {
+  name: string;
+  /** e2e/apps の中のフォルダ */
+  from: string;
+  /** アイコンと manifest を置くフォルダ */
+  assets: string;
+  /** ビルドの命令。順に走る */
+  build: readonly (readonly string[])[];
+  env?: Env;
+  /** 静的に配るフォルダ */
+  folder?: string;
+  /** 配るときの場所（既定は /） */
+  base?: string;
+  /** 静的でないとき、サーバーを起こす命令。ポートは PORT で渡す */
+  server?: readonly string[];
+};
+export type Running = { url: string; stop: () => Promise<void> };
+
+async function run(command: readonly string[], cwd: string, env: Env = {}): Promise<void> {
+  const child = Bun.spawn([...command], {
+    cwd,
+    env: { ...ENV, ...env },
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  const [out, error, code] = await Promise.all([
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+    child.exited,
+  ]);
+  if (code !== 0) throw new Error(`${command.join(' ')} (${cwd}) failed\n${out}\n${error}`);
+}
+
+/** アプリを写し、依存と okeru を入れてビルドする。返すのは写した先 */
+export async function buildApp(app: App): Promise<string> {
+  const cwd = join(OUT, app.name.replaceAll(/\W+/gu, '-'));
+  await rm(cwd, { recursive: true, force: true });
+  await cp(join(import.meta.dir, 'apps', app.from), cwd, { recursive: true });
+  const assets = join(cwd, app.assets);
+  await mkdir(assets, { recursive: true });
+  await Promise.all([
+    ...[192, 512].map((size) => Bun.write(join(assets, `icon-${String(size)}.png`), png(size))),
+    Bun.write(join(assets, 'manifest.webmanifest'), JSON.stringify(manifest)),
+    Bun.write(
+      join(assets, 'offline.html'),
+      '<!doctype html><html><head></head><body><h1>offline page</h1></body></html>',
+    ),
+    cp(join(ROOT, 'dist/cleanup-sw.js'), join(assets, 'sw.js')),
+  ]);
+  // 上のフォルダの bunfig.toml と workspace に引きずられないよう、ここだけの依存として入れる
+  await run([process.execPath, 'install', '--no-save'], cwd);
+  await cp(join(ROOT, 'dist'), join(cwd, 'node_modules/okeru/dist'), { recursive: true });
+  await cp(join(ROOT, 'package.json'), join(cwd, 'node_modules/okeru/package.json'));
+  for (const command of app.build) await run(command, cwd, app.env);
+  return cwd;
+}
+
+async function freePort(): Promise<number> {
+  const socket = createServer();
+  await new Promise<void>((resolve) => {
+    socket.listen(0, resolve);
+  });
+  const address = socket.address();
+  await new Promise((resolve) => {
+    socket.close(resolve);
+  });
+  if (address === null || typeof address === 'string') throw new Error('no port');
+  return address.port;
+}
+
+/** ビルドしたアプリを配る。stop() のあとは、つながらない */
+export async function start(app: App, cwd: string): Promise<Running> {
+  if (app.server === undefined) {
+    const site = await serve(join(cwd, app.folder ?? 'dist'), app.base);
+    return {
+      url: new URL(app.base ?? '/', site.url).href,
+      stop: () => {
+        site.close();
+        return Promise.resolve();
+      },
+    };
+  }
+  const port = String(await freePort());
+  const child = Bun.spawn([...app.server], {
+    cwd,
+    env: { ...ENV, PORT: port },
+    stdout: 'ignore',
+    stderr: 'inherit',
+  });
+  const url = `http://localhost:${port}/`;
+  for (let tries = 0; ; tries += 1) {
+    try {
+      await fetch(url);
+      break;
+    } catch (error) {
+      if (tries === 100) throw error;
+      await Bun.sleep(100);
+    }
+  }
+  return {
+    url,
+    stop: async () => {
+      child.kill();
+      await child.exited;
+    },
+  };
+}

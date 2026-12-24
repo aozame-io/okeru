@@ -40,5 +40,5 @@
     "useDefineForClassFields": true
   },
   "include": ["src", "scripts", "tests", "e2e", "*.ts", ".syncpackrc.ts"],
-  "exclude": ["e2e/.out"]
+  "exclude": ["e2e/apps", "e2e/.out"]
 }
