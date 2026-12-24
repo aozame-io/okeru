@@ -1,22 +1,31 @@
 #!/usr/bin/env node
-/** Finishes a built folder: `<command> dist --offline index.html`. */
-import { access } from 'node:fs/promises';
+/** The command line: `<command>` after the build finishes what it wrote. */
+import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { version } from '../package.json';
+import { cleanupSource } from './cleanup';
+import { detect, exists } from './detect';
 import { finish } from './finish';
 import { report } from './report';
 
 const HELP = `okeru ${version}: makes a built web app installable and usable offline
 
-  okeru <folder> [options]
+  okeru [folder] [options]  finishes a build. Left out, the folder is found
+  okeru clean [folder]      for development: removes the worker a build left behind in the browser
 
-  --offline <page>          the page shown without a network for an address that is not a file,
-                            such as index.html for a single-page app
+  --offline <page>          the page shown without a network for an address that is not a file.
+                            Left out: offline.html, 200.html, or index.html where it is the only page
+  --icon <picture>          the square picture every icon is made of (icon.png, where there is one)
+  --splash                  makes the screens iPhones and iPads show while the app opens
   --base <address>          the address the folder is served at (/)
   --worker <file>           the name of the service worker in the folder (sw.js)
   --also <address=folder>   another folder that is served too. Can be given more than once
+  --visited <page>          a page of the server, such as '/articles/*', that opens again without a
+                            network once it was seen. Can be given more than once
+  --visited-signed-in <page>  the same for a page that is for one person only. Call forget() of
+                            startPwa() when they sign out
   --help, --version`;
 
 /** Throws for an option it does not know. */
@@ -25,9 +34,13 @@ const read = () =>
     allowPositionals: true,
     options: {
       base: { type: 'string' },
+      icon: { type: 'string' },
+      splash: { type: 'boolean' },
       offline: { type: 'string' },
       worker: { type: 'string' },
       also: { type: 'string', multiple: true },
+      visited: { type: 'string', multiple: true },
+      'visited-signed-in': { type: 'string', multiple: true },
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
     },
@@ -45,14 +58,7 @@ async function refuseBuiltServer(at: string): Promise<void> {
     { file: join(at, '../adapter-node.js'), use: 'okeru/sveltekit around the adapter' },
   ];
   const built = await Promise.all(
-    servers.map(async ({ file, use }) => {
-      try {
-        await access(file);
-        return use;
-      } catch {
-        return undefined;
-      }
-    }),
+    servers.map(async ({ file, use }) => ((await exists(file)) ? use : undefined)),
   );
   const use = built.find((name) => name !== undefined);
   if (use !== undefined) {
@@ -60,22 +66,44 @@ async function refuseBuiltServer(at: string): Promise<void> {
   }
 }
 
+/** The folder of files that are served as they are. SvelteKit calls it static. */
+async function cleanIn(folder: string | undefined, worker = 'sw.js'): Promise<void> {
+  const into = folder ?? ((await exists('static')) ? 'static' : 'public');
+  if (!(await exists(into))) throw new Error(`okeru: there is no folder ${into}`);
+  await writeFile(join(into, worker), cleanupSource);
+}
+
 async function run(): Promise<void> {
   const { values, positionals } = read();
-  const { also, help, version: asked, ...rest } = values;
+  const {
+    also,
+    visited = [],
+    'visited-signed-in': signedIn = [],
+    help,
+    version: asked,
+    ...rest
+  } = values;
   if (help === true || asked === true) {
     console.log(help === true ? HELP : version);
     return;
   }
-  const [folder, ...more] = positionals;
-  if (folder === undefined) throw new Error(`okeru: say which folder to finish\n\n${HELP}`);
+  const clean = positionals[0] === 'clean';
+  const [folder, ...more] = clean ? positionals.slice(1) : positionals;
   if (more.length > 0) {
-    throw new Error(`okeru: one folder at a time, not ${positionals.join(' and ')}`);
+    throw new Error(`okeru: one folder at a time, not ${[folder, ...more].join(' and ')}`);
   }
-  await refuseBuiltServer(folder);
+  if (clean) {
+    await cleanIn(folder, rest.worker);
+    return;
+  }
+  const found = folder === undefined ? await detect() : { folder };
+  await refuseBuiltServer(found.folder);
+  if (folder === undefined) console.warn(`okeru: finishing ${found.folder}`);
   report(
-    await finish(folder, {
+    await finish(found.folder, {
+      ...found,
       ...rest,
+      visited: [...visited, ...signedIn.map((path) => ({ path, signedIn: true }))],
       ...(also === undefined ? {} : { also: Object.fromEntries(also.map(pair)) }),
     }),
   );

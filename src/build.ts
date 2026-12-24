@@ -10,4 +10,6 @@ export type Build = {
   }[];
   /** The page that is shown without a network for an address that is not a file. */
   offline?: string;
+  /** The pages of the server that are kept once they were seen. */
+  visited?: readonly { path: string; signedIn: boolean }[];
 };

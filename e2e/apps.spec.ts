@@ -7,6 +7,7 @@ const vite = (name: string, base?: string): App => ({
   name: `vite ${name}`,
   from: 'vite',
   assets: `${name}/public`,
+  ...(name === 'react' || name === 'svelte' ? { icon: name } : {}),
   build: [['node', 'node_modules/vite/bin/vite.js', 'build']],
   env: { APP: name, BASE: base ?? '/' },
   folder: `${name}/dist`,
@@ -14,7 +15,7 @@ const vite = (name: string, base?: string): App => ({
 });
 const next = ['node', 'node_modules/next/dist/bin/next'];
 
-/** `pages` は、つながらないときも開ける 2 ページ目。`offline` は、つながらないときに専用のページが出るもの */
+/** `pages` は、つながらないときも開ける 2 ページ目。`offline` は、サーバーが描き、見ていないページの代わりに専用のページが出るもの */
 const apps: (App & { pages?: true; offline?: true })[] = [
   vite('react', '/base/'),
   vite('preact'),
@@ -24,7 +25,8 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     name: 'hono-jsx',
     from: 'hono',
     assets: 'public',
-    build: [[process.execPath, 'build.ts'], okeru('dist', '--offline', 'index.html')],
+    icon: '.',
+    build: [[process.execPath, 'build.ts'], okeru()],
     folder: 'dist',
   },
   {
@@ -32,8 +34,8 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     from: 'hono',
     assets: 'ssr',
     build: [
-      [process.execPath, 'build', 'ssrclient.ts', '--outfile', 'ssr/client.js'],
-      okeru('ssr', '--offline', 'offline.html'),
+      [process.execPath, 'build', 'ssrclient.ts', '--splitting', '--outdir', 'ssr'],
+      okeru('ssr', '--visited', '/'),
     ],
     server: [process.execPath, 'server.tsx'],
     offline: true,
@@ -42,7 +44,7 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     name: 'next export',
     from: 'next',
     assets: 'public',
-    build: [[...next, 'build'], okeru('out')],
+    build: [[...next, 'build'], okeru()],
     env: { EXPORT: '1' },
     folder: 'out',
     pages: true,
@@ -51,10 +53,7 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     name: 'next server',
     from: 'next',
     assets: 'public',
-    build: [
-      [...next, 'build'],
-      okeru('public', '--also', '_next/static=.next/static', '--offline', 'offline.html'),
-    ],
+    build: [[...next, 'build'], okeru('--visited', '/')],
     server: [...next, 'start'],
     offline: true,
   },
@@ -62,7 +61,7 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     name: 'astro',
     from: 'astro',
     assets: 'public',
-    build: [['node_modules/.bin/astro', 'build'], okeru('dist')],
+    build: [['node_modules/.bin/astro', 'build'], okeru()],
     folder: 'dist',
     pages: true,
   },
@@ -70,10 +69,7 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     name: 'sveltekit',
     from: 'sveltekit',
     assets: 'static',
-    build: [
-      ['node', 'node_modules/vite/bin/vite.js', 'build'],
-      okeru('build', '--offline', '200.html'),
-    ],
+    build: [['node', 'node_modules/vite/bin/vite.js', 'build'], okeru()],
     folder: 'build',
     pages: true,
   },
@@ -81,8 +77,8 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     name: 'nuxt',
     from: 'nuxt',
     assets: 'public',
+    icon: '.',
     build: [['node_modules/.bin/nuxi', 'generate']],
-    env: { OFFLINE: '200.html' },
     folder: '.output/public',
     pages: true,
   },
@@ -90,10 +86,7 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     name: 'astro server',
     from: 'astro',
     assets: 'public',
-    build: [
-      ['node_modules/.bin/astro', 'build'],
-      okeru('dist/client', '--offline', 'offline.html'),
-    ],
+    build: [['node_modules/.bin/astro', 'build'], okeru('--visited', '/')],
     env: { SERVER: '1' },
     server: ['node', 'dist/server/entry.mjs'],
     offline: true,
@@ -102,6 +95,8 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     name: 'sveltekit server',
     from: 'sveltekit',
     assets: 'static',
+    icon: '.',
+    named: true,
     build: [['node', 'node_modules/vite/bin/vite.js', 'build']],
     env: { SERVER: '1', VITE_SERVER: '1' },
     server: ['node', 'build/index.js'],
@@ -111,8 +106,8 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     name: 'nuxt server',
     from: 'nuxt',
     assets: 'public',
+    icon: '.',
     build: [['node_modules/.bin/nuxi', 'build']],
-    env: { OFFLINE: 'offline.html' },
     server: ['node', '.output/server/index.mjs'],
     offline: true,
   },
@@ -134,17 +129,41 @@ for (const app of apps) {
       const { installabilityErrors } = await devtools.send('Page.getInstallabilityErrors');
       // 試験のブラウザはシークレットなので、それだけは必ず出る
       expect(installabilityErrors.map(({ errorId }) => errorId)).toEqual(['in-incognito']);
+      if (app.icon !== undefined) {
+        // 画像 1 枚から作ったものが、つながっていて、本当に配られている
+        const links = page.locator('link[rel="manifest"], link[rel="apple-touch-icon"]');
+        const hrefs = await links.evaluateAll((all) =>
+          all.map((link) => (link as HTMLLinkElement).href),
+        );
+        expect(hrefs.length).toBeGreaterThan(0);
+        for (const href of hrefs) {
+          const answer = await page.request.get(href);
+          expect(answer.status()).toBe(200);
+        }
+      }
       const title = await page.textContent('h1');
+
+      // サーバーが描くページは、開いた少しあとに残る
+      if (app.offline === true) {
+        await expect
+          .poll(() =>
+            page.evaluate(async () => {
+              const copy = await caches.match(location.href);
+              return copy?.status;
+            }),
+          )
+          .toBe(200);
+      }
 
       await stop();
       await page.reload();
-      await expect(page.locator('h1')).toHaveText(
-        app.offline === true ? 'offline page' : (title ?? ''),
-      );
-      if (app.offline !== true) {
-        // まだ読んでいなかった部品も、つながらないまま読める
-        await page.click('button');
-        await expect(page.locator('i')).toHaveText('late');
+      await expect(page.locator('h1')).toHaveText(title ?? '');
+      // まだ読んでいなかった部品も、つながらないまま読める
+      await page.click('button');
+      await expect(page.locator('i')).toHaveText('late');
+      if (app.offline === true) {
+        await page.goto(new URL('never-seen', url).href);
+        await expect(page.locator('h1')).toHaveText('offline page');
       }
       if (app.pages === true) {
         await page.goto(new URL('about', url).href);
