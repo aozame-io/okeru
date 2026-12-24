@@ -27,7 +27,8 @@ export type Site = {
   close: () => void;
 };
 
-export async function serve(folder: string): Promise<Site> {
+/** `base` は、フォルダを置く場所（既定は /） */
+export async function serve(folder: string, base = '/'): Promise<Site> {
   const site: Site = { url: '', folder, asked: [], server: () => undefined, close: () => {} };
   const http = createServer((request, response) => {
     void (async () => {
@@ -37,12 +38,13 @@ export async function serve(folder: string): Promise<Site> {
         return;
       }
       site.asked.push(path);
+      const inside = path.startsWith(base) ? path.slice(base.length - 1) : '/not-here';
       const made = site.server(path);
       if (made !== undefined) {
         response.writeHead(200, { 'content-type': 'text/html' }).end(made);
         return;
       }
-      for (const file of [path, `${path}index.html`, `${path}.html`]) {
+      for (const file of [inside, `${inside}index.html`, `${inside}.html`]) {
         try {
           const body = await readFile(join(site.folder, file));
           response

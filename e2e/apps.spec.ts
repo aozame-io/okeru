@@ -1,0 +1,130 @@
+import { expect, test } from '@playwright/test';
+
+import { buildApp, start, type App } from './apps';
+
+const okeru = (...rest: string[]): string[] => ['node', 'node_modules/okeru/dist/cli.js', ...rest];
+const vite = (name: string, base?: string): App => ({
+  name: `vite ${name}`,
+  from: 'vite',
+  assets: `${name}/public`,
+  build: [['node', 'node_modules/vite/bin/vite.js', 'build']],
+  env: { APP: name, BASE: base ?? '/' },
+  folder: `${name}/dist`,
+  ...(base === undefined ? {} : { base }),
+});
+const next = ['node', 'node_modules/next/dist/bin/next'];
+
+/** `pages` は、つながらないときも開ける 2 ページ目。`offline` は、つながらないときに専用のページが出るもの */
+const apps: (App & { pages?: true; offline?: true })[] = [
+  vite('react', '/base/'),
+  vite('preact'),
+  vite('vue'),
+  vite('svelte'),
+  {
+    name: 'hono-jsx',
+    from: 'hono',
+    assets: 'public',
+    build: [[process.execPath, 'build.ts'], okeru('dist', '--offline', 'index.html')],
+    folder: 'dist',
+  },
+  {
+    name: 'hono server',
+    from: 'hono',
+    assets: 'ssr',
+    build: [
+      [process.execPath, 'build', 'ssrclient.ts', '--outfile', 'ssr/client.js'],
+      okeru('ssr', '--offline', 'offline.html'),
+    ],
+    server: [process.execPath, 'server.tsx'],
+    offline: true,
+  },
+  {
+    name: 'next export',
+    from: 'next',
+    assets: 'public',
+    build: [[...next, 'build'], okeru('out')],
+    env: { EXPORT: '1' },
+    folder: 'out',
+    pages: true,
+  },
+  {
+    name: 'next server',
+    from: 'next',
+    assets: 'public',
+    build: [
+      [...next, 'build'],
+      okeru('public', '--also', '_next/static=.next/static', '--offline', 'offline.html'),
+    ],
+    server: [...next, 'start'],
+    offline: true,
+  },
+  {
+    name: 'astro',
+    from: 'astro',
+    assets: 'public',
+    build: [['node_modules/.bin/astro', 'build'], okeru('dist')],
+    folder: 'dist',
+    pages: true,
+  },
+  {
+    name: 'sveltekit',
+    from: 'sveltekit',
+    assets: 'static',
+    build: [
+      ['node', 'node_modules/vite/bin/vite.js', 'build'],
+      okeru('build', '--offline', '200.html'),
+    ],
+    folder: 'build',
+    pages: true,
+  },
+  {
+    name: 'nuxt',
+    from: 'nuxt',
+    assets: 'public',
+    build: [
+      ['node_modules/.bin/nuxi', 'generate'],
+      okeru('.output/public', '--offline', '200.html'),
+    ],
+    folder: '.output/public',
+    pages: true,
+  },
+];
+
+for (const app of apps) {
+  test(`${app.name}: ビルドしたアプリが、インストールでき、つながらなくても開ける`, async ({
+    page,
+    context,
+  }) => {
+    const { url, stop } = await start(app, await buildApp(app));
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    try {
+      await page.goto(url);
+      await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+      await expect(page.locator('#s')).toContainText('"ready":false');
+      const devtools = await context.newCDPSession(page);
+      const { installabilityErrors } = await devtools.send('Page.getInstallabilityErrors');
+      // 試験のブラウザはシークレットなので、それだけは必ず出る
+      expect(installabilityErrors.map(({ errorId }) => errorId)).toEqual(['in-incognito']);
+      const title = await page.textContent('h1');
+
+      await stop();
+      await page.reload();
+      await expect(page.locator('h1')).toHaveText(
+        app.offline === true ? 'offline page' : (title ?? ''),
+      );
+      if (app.offline !== true) {
+        // まだ読んでいなかった部品も、つながらないまま読める
+        await page.click('button');
+        await expect(page.locator('i')).toHaveText('late');
+      }
+      if (app.pages === true) {
+        await page.goto(new URL('about', url).href);
+        await expect(page.locator('h1')).toHaveText('about');
+      }
+      expect(errors).toEqual([]);
+    } finally {
+      await stop();
+    }
+  });
+}

@@ -113,7 +113,12 @@ run = "bun test tests"
 [tasks."test:e2e"]
 description = "Chromium で、オフライン・更新・片づけを動かす"
 depends = ["build"]
-run = "bunx --bun playwright test -c e2e/playwright.config.ts"
+run = "bunx --bun playwright test -c e2e/playwright.config.ts --project worker"
+
+[tasks."test:apps"]
+description = "本物のアプリ（e2e/apps。Vite・hono・Next.js・Astro・SvelteKit・Nuxt）を npm から入れてビルドし、Chromium で動かす"
+depends = ["build"]
+run = "bunx --bun playwright test -c e2e/playwright.config.ts --project apps"
 
 [tasks."test:e2e:install"]
 description = "test:e2e の Chromium を入れる"

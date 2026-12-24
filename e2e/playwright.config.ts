@@ -9,7 +9,11 @@ export default defineConfig({
   forbidOnly: process.env['CI'] !== undefined,
   reporter: 'list',
   fullyParallel: true,
-  timeout: 12_000,
+  projects: [
+    { name: 'worker', testIgnore: 'apps.spec.ts', timeout: 12_000 },
+    // 依存を入れてビルドするので長い
+    { name: 'apps', testMatch: 'apps.spec.ts', timeout: 120_000, expect: { timeout: 10_000 } },
+  ],
   use: {
     browserName: 'chromium',
     launchOptions: executablePath === undefined ? {} : { executablePath },

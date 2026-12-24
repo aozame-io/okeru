@@ -1,0 +1,8 @@
+{
+  "name": "okeru-e2e-nuxt",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "nuxt": "4.7.1"
+  }
+}

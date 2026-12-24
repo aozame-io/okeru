@@ -1,0 +1,10 @@
+{
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "jsxImportSource": "hono/jsx",
+    "target": "ES2025",
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "strict": true
+  }
+}
