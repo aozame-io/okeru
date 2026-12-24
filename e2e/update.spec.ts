@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import type { Pwa } from '../src/page';
-import { build, serve, type Site } from './site';
+import { build, manifest, serve, type Site } from './site';
 
 declare global {
   // oxlint-disable-next-line vars-on-top, no-var -- 試験のアプリが window に置く
@@ -22,6 +22,22 @@ const look = (page: Page): Promise<unknown> =>
   page.evaluate(async () => {
     const found = await navigator.serviceWorker.getRegistration();
     await found?.update();
+  });
+/** 新しい版を探させて、そのワーカーに切り替わり終わるまで待つ */
+const lookAndChange = (page: Page): Promise<unknown> =>
+  page.evaluate(async () => {
+    const { serviceWorker } = navigator;
+    const changed = new Promise((resolve) => {
+      serviceWorker.addEventListener('controllerchange', resolve, { once: true });
+    });
+    const found = await serviceWorker.getRegistration();
+    await found?.update();
+    await changed;
+    const { controller } = serviceWorker;
+    if (controller?.state === 'activated') return;
+    await new Promise((resolve) => {
+      controller?.addEventListener('statechange', resolve, { once: true });
+    });
   });
 const ready = (page: Page): Promise<unknown> => page.waitForFunction(() => pwa.get().ready);
 
@@ -93,15 +109,13 @@ test('開いたまま 3 回更新されても、最初の版のまま動く', as
   await page.goto(site.url);
   await controlled(page);
   const other = await context.newPage();
-  const titleOfNext = async (): Promise<string | null> => {
-    await other.goto(site.url);
-    return other.textContent('h1');
-  };
   for (const next of ['v2', 'v3', 'v4']) {
     site.folder = await build(next);
-    await look(page);
-    // 切り替わる途中に開くと、まだ 1 つ前の版が出る。次に開けば新しくなる
-    await expect.poll(titleOfNext).toBe(next);
+    // Playwright をつないだ Chrome では、切り替わる途中に開いた画面が読み込み終わらないことがある。
+    // okeru を使わない最小のワーカーでも起き、つながない Chrome では起きなかったので、切り替わるのを待つ
+    await lookAndChange(page);
+    await other.goto(site.url);
+    await expect(other.locator('h1')).toHaveText(next);
   }
   expect(await page.evaluate(async () => [await late(), await plain()])).toEqual([
     'late v1',
@@ -163,14 +177,29 @@ test('サーバーが作る画面はサーバーに聞き、そのファイル�
   await ready(page);
 });
 
-test('途中までしか取れなかった新しい版には切り替えない', async ({ page }) => {
+test('途中までしか取れなかった新しい版には切り替えず、そう伝える', async ({ page }) => {
+  const said: string[] = [];
+  page.on('console', (message) => said.push(message.text()));
   await page.goto(site.url);
   await controlled(page);
   const { rm } = await import('node:fs/promises');
   site.folder = await build('v2');
   await rm(`${site.folder}/late-v2.js`);
   await look(page);
-  await page.waitForTimeout(1500);
+  await expect.poll(() => said.join(',')).toContain('a version was not kept');
   await page.reload();
   await expect(page.locator('h1')).toHaveText('v1');
+});
+
+test('/about には答えて /about.html には答えないサーバーでも、ページが入る', async ({ page }) => {
+  const { writeFile } = await import('node:fs/promises');
+  const { finish } = await import('../src/finish');
+  await writeFile(`${site.folder ?? ''}/help.html`, '<html><head></head><h1>help</h1></html>');
+  await finish(site.folder ?? '', { manifest });
+  site.missing = ['/help.html'];
+  await page.goto(site.url);
+  await controlled(page);
+  site.folder = undefined;
+  await page.goto(`${site.url}help`);
+  await expect(page.locator('h1')).toHaveText('help');
 });

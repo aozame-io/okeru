@@ -120,7 +120,8 @@ export async function start(app: App, cwd: string): Promise<Running> {
   return {
     url,
     stop: async () => {
-      child.kill();
+      // SvelteKit のサーバーは、ふつうに止めるとブラウザの接続が切れるのを待ち続ける
+      child.kill('SIGKILL');
       await child.exited;
     },
   };

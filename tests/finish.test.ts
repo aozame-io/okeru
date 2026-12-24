@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -80,6 +80,25 @@ describe('finish', () => {
       './icon-512.png',
       './manifest.webmanifest',
     ]);
+  });
+
+  test('書き換えたファイルの古い圧縮版は消し、残る圧縮版も入れない', async () => {
+    const folder = await folderOf({
+      ...icons,
+      'index.html': page,
+      'index.html.br': '',
+      'a.js': '',
+      'a.js.gz': '',
+      'sw.js': '',
+      'sw.js.br': '',
+    });
+    await finish(folder, { manifest });
+    const names = await readdir(folder);
+    expect(names).not.toContain('index.html.br');
+    expect(names).not.toContain('sw.js.br');
+    expect(names).toContain('a.js.gz');
+    const { files } = await buildIn(folder);
+    expect(files.map(({ path }) => path)).not.toContain('./a.js.gz');
   });
 
   test('別のフォルダのファイルを、配る場所の名前で入れる', async () => {

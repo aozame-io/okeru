@@ -21,8 +21,28 @@ import { okeru } from 'okeru/vite';
 export default { plugins: [okeru({ offline: 'index.html' })] };
 ```
 
+SvelteKit and Nuxt have servers that note the size of every file during the build, so okeru has to run
+inside it. The command line stops at such a build instead of breaking it.
+
+```js
+// SvelteKit, vite.config.js: around the adapter
+import node from '@sveltejs/adapter-node';
+import { sveltekit } from '@sveltejs/kit/vite';
+import { okeru } from 'okeru/sveltekit';
+
+export default { plugins: [sveltekit({ adapter: okeru(node(), { offline: 'offline.html' }) })] };
+```
+
+```ts
+// Nuxt
+export default defineNuxtConfig({ modules: [['okeru/nuxt', { offline: '200.html' }]] });
+```
+
+An Astro server is finished with the command line, on `dist/client`.
+
 `offline` is the page shown without a network for an address that is not a file. A Next.js server
-serves two folders, so the second one is named too:
+serves two folders, so the second one is named too. Copy `okeru/cleanup-sw.js` to `public/sw.js` before
+`next build`:
 
 ```sh
 okeru public --also _next/static=.next/static --offline offline.html

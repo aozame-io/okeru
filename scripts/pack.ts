@@ -22,7 +22,7 @@ await Bun.write(
 );
 await bundle({ entrypoints: ['src/page.ts'], target: 'browser', outdir: 'dist' });
 await bundle({
-  entrypoints: ['src/finish.ts', 'src/vite.ts', 'src/cli.ts'],
+  entrypoints: ['src/finish.ts', 'src/vite.ts', 'src/nuxt.ts', 'src/sveltekit.ts', 'src/cli.ts'],
   target: 'node',
   splitting: true,
   outdir: 'dist',
