@@ -60,6 +60,11 @@ function safari(): 'ios' | 'mac' | undefined {
   return version !== undefined && Number(version) >= 17 ? 'mac' : undefined;
 }
 
+/** Asks the browser not to clear the app's data when the device is full. Firefox would put a question to the person. */
+function stay(): void {
+  if (!navigator.userAgent.includes('Firefox')) void navigator.storage.persist();
+}
+
 function create(options: PwaOptions): Pwa {
   const listeners = new Set<(state: PwaState) => void>();
   const inWindow =
@@ -80,6 +85,7 @@ function create(options: PwaOptions): Pwa {
     for (const listener of listeners) listener(state);
   };
 
+  if (inWindow) stay();
   addEventListener('online', () => {
     set({ online: true });
   });
@@ -95,6 +101,7 @@ function create(options: PwaOptions): Pwa {
   addEventListener('appinstalled', () => {
     prompt = undefined;
     set({ way: undefined, installed: true });
+    stay();
   });
 
   if ('serviceWorker' in navigator) {
