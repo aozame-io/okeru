@@ -4,6 +4,6 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { okeru } from 'okeru/sveltekit';
 
 const adapter = process.env.SERVER
-  ? okeru(node(), { offline: 'offline.html' })
+  ? okeru(node(), { offline: 'offline.html', visited: ['/'] })
   : fixed({ fallback: '200.html' });
 export default { plugins: [sveltekit({ adapter })] };

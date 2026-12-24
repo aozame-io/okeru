@@ -126,11 +126,15 @@ test('容量が足りなければ使っていない版を消し、それでも�
     origin: new URL(site.url).origin,
     quotaSize: 8_000_000,
   });
+  // 取り直しは 2 秒後と 6 秒後
   await expect
-    .poll(async () => {
-      await page.reload();
-      return page.textContent('h1');
-    })
+    .poll(
+      async () => {
+        await page.reload();
+        return page.textContent('h1');
+      },
+      { timeout: 15_000 },
+    )
     .toBe('v2');
   await page.reload();
   await page.evaluate(async () => {

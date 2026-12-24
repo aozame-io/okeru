@@ -1,4 +1,4 @@
-// サーバーで描く hono。画面は /static の client.js（名前にハッシュが無い）で動く
+// サーバーで描く hono。画面は ssrclient.js（名前にハッシュが無い）で動く
 import { Hono } from 'hono';
 const app = new Hono();
 app.get('/', (c) =>
@@ -10,7 +10,9 @@ app.get('/', (c) =>
       <body>
         <h1>hono ssr</h1>
         <p id="s"></p>
-        <script type="module" src="/client.js"></script>
+        <button>late</button>
+        <i></i>
+        <script type="module" src="/ssrclient.js"></script>
       </body>
     </html>,
   ),

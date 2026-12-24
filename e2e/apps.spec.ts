@@ -14,7 +14,7 @@ const vite = (name: string, base?: string): App => ({
 });
 const next = ['node', 'node_modules/next/dist/bin/next'];
 
-/** `pages` は、つながらないときも開ける 2 ページ目。`offline` は、つながらないときに専用のページが出るもの */
+/** `pages` は、つながらないときも開ける 2 ページ目。`offline` は、サーバーが描き、見ていないページの代わりに専用のページが出るもの */
 const apps: (App & { pages?: true; offline?: true })[] = [
   vite('react', '/base/'),
   vite('preact'),
@@ -32,8 +32,8 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     from: 'hono',
     assets: 'ssr',
     build: [
-      [process.execPath, 'build', 'ssrclient.ts', '--outfile', 'ssr/client.js'],
-      okeru('ssr', '--offline', 'offline.html'),
+      [process.execPath, 'build', 'ssrclient.ts', '--splitting', '--outdir', 'ssr'],
+      okeru('ssr', '--offline', 'offline.html', '--visited', '/'),
     ],
     server: [process.execPath, 'server.tsx'],
     offline: true,
@@ -53,7 +53,15 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     assets: 'public',
     build: [
       [...next, 'build'],
-      okeru('public', '--also', '_next/static=.next/static', '--offline', 'offline.html'),
+      okeru(
+        'public',
+        '--also',
+        '_next/static=.next/static',
+        '--offline',
+        'offline.html',
+        '--visited',
+        '/',
+      ),
     ],
     server: [...next, 'start'],
     offline: true,
@@ -92,7 +100,7 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     assets: 'public',
     build: [
       ['node_modules/.bin/astro', 'build'],
-      okeru('dist/client', '--offline', 'offline.html'),
+      okeru('dist/client', '--offline', 'offline.html', '--visited', '/'),
     ],
     env: { SERVER: '1' },
     server: ['node', 'dist/server/entry.mjs'],
@@ -136,15 +144,27 @@ for (const app of apps) {
       expect(installabilityErrors.map(({ errorId }) => errorId)).toEqual(['in-incognito']);
       const title = await page.textContent('h1');
 
+      // サーバーが描くページは、開いた少しあとに残る
+      if (app.offline === true) {
+        await expect
+          .poll(() =>
+            page.evaluate(async () => {
+              const copy = await caches.match(location.href);
+              return copy?.status;
+            }),
+          )
+          .toBe(200);
+      }
+
       await stop();
       await page.reload();
-      await expect(page.locator('h1')).toHaveText(
-        app.offline === true ? 'offline page' : (title ?? ''),
-      );
-      if (app.offline !== true) {
-        // まだ読んでいなかった部品も、つながらないまま読める
-        await page.click('button');
-        await expect(page.locator('i')).toHaveText('late');
+      await expect(page.locator('h1')).toHaveText(title ?? '');
+      // まだ読んでいなかった部品も、つながらないまま読める
+      await page.click('button');
+      await expect(page.locator('i')).toHaveText('late');
+      if (app.offline === true) {
+        await page.goto(new URL('never-seen', url).href);
+        await expect(page.locator('h1')).toHaveText('offline page');
       }
       if (app.pages === true) {
         await page.goto(new URL('about', url).href);
