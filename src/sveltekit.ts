@@ -13,14 +13,13 @@ type Builder = {
   prerendered: { pages: ReadonlyMap<string, unknown> };
 };
 
-// oxlint-disable-next-line typescript/no-unnecessary-type-parameters -- B is worked out from the adapter, whose builder is SvelteKit's own type
-export function okeru<B extends Builder, A extends { adapt: (builder: B) => unknown }>(
+export function okeru<A extends { adapt: (builder: never) => unknown }>(
   adapter: A,
   options: FinishOptions = {},
 ): A {
   return {
     ...adapter,
-    async adapt(builder: B) {
+    async adapt(builder: Builder) {
       const pages = builder.prerendered.pages.size > 0;
       report(
         await finish(builder.getClientDirectory(), {
@@ -29,7 +28,8 @@ export function okeru<B extends Builder, A extends { adapt: (builder: B) => unkn
           ...options,
         }),
       );
-      await adapter.adapt(builder);
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- it is the builder SvelteKit gave, of which this knows a part
+      await adapter.adapt(builder as never);
     },
   };
 }
