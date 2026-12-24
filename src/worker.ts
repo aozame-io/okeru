@@ -17,6 +17,10 @@ import {
   whole,
 } from './worker/builds';
 import { forget, stillKeeping } from './worker/data';
+import { answerKept, tidyKept } from './worker/keep';
+import { part } from './worker/part';
+import { pressed, pushed } from './worker/push';
+import { answerSent, dropWaiting, sendWaiting, synced } from './worker/resend';
 import { absolute, own, plain, scope, worker, type Asked } from './worker/shared';
 import { copyOf, fileOfCopy, isVisited, keepPage, seen } from './worker/visited';
 
@@ -30,25 +34,6 @@ const pages = new Map(
 async function opened(client: string): Promise<void> {
   await pin(client, own.id);
   await tidy();
-}
-
-/** Safari plays a video or a sound only when a request for a part of it is answered with that part. */
-async function part(request: Request, answer: Response): Promise<Response> {
-  const range = /^bytes=(\d*)-(\d*)$/u.exec(request.headers.get('range') ?? '');
-  if (range === null) return answer;
-  const body = await answer.blob();
-  const [, first = '', last = ''] = range;
-  if (first === '' && last === '') return answer;
-  const start = first === '' ? Math.max(0, body.size - Number(last)) : Number(first);
-  const end = first === '' || last === '' ? body.size - 1 : Math.min(Number(last), body.size - 1);
-  const headers = new Headers(answer.headers);
-  if (start > end) {
-    headers.set('content-range', `bytes */${String(body.size)}`);
-    return new Response(null, { status: 416, headers });
-  }
-  headers.set('content-range', `bytes ${String(start)}-${String(end)}/${String(body.size)}`);
-  headers.set('content-length', String(end - start + 1));
-  return new Response(body.slice(start, end + 1), { status: 206, headers });
 }
 
 async function answerPage(event: Asked): Promise<Response> {
@@ -130,7 +115,7 @@ async function activate(): Promise<void> {
     const open = await worker.clients.matchAll({ includeUncontrolled: true, type: 'all' });
     await Promise.all(open.map(({ id }) => pin(id, own.id)));
   }
-  await tidy();
+  await Promise.all([tidy(), tidyKept()]);
 }
 
 worker.addEventListener('install', (event) => {
@@ -139,18 +124,33 @@ worker.addEventListener('install', (event) => {
 worker.addEventListener('activate', (event) => {
   event.waitUntil(activate());
 });
-worker.addEventListener('fetch', (event) => {
+/** What each part answers. The first that takes a request has it, and what nobody takes goes past the worker. */
+function take(event: Asked): Promise<Response> | undefined {
   const { request } = event;
-  if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return;
-  if (request.mode === 'navigate') {
-    event.respondWith(answerPage(event));
-    return;
-  }
+  const { origin } = new URL(request.url);
+  const here = origin === location.origin;
+  if (request.method !== 'GET') return answerSent(event);
+  if (here && request.mode === 'navigate') return answerPage(event);
   const url = plain(request.url);
+  if (here && listed.has(url)) return answerFile(event);
+  const found = answerKept(event);
+  if (found !== undefined || !here) return found;
   // What the page asks for by itself (an API) goes past the worker, unless it is a file
-  if (listed.has(url) || request.destination !== '' || /\.\w+$/u.test(url)) {
-    event.respondWith(answerFile(event));
-  }
+  return request.destination !== '' || /\.\w+$/u.test(url) ? answerFile(event) : undefined;
+}
+
+worker.addEventListener('fetch', (event) => {
+  const found = take(event);
+  if (found !== undefined) event.respondWith(found);
+});
+worker.addEventListener('push', (event) => {
+  event.waitUntil(pushed(event));
+});
+worker.addEventListener('notificationclick', (event) => {
+  event.waitUntil(pressed(event));
+});
+worker.addEventListener('sync', (event) => {
+  event.waitUntil(synced(event.tag));
 });
 
 /** What a page says, and what it is told. */
@@ -168,6 +168,12 @@ async function hear(client: string, data: unknown): Promise<unknown> {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the page's side of okeru wrote it
     const { okeruSeen, files } = data as { okeruSeen: string; files: string[] };
     await seen(okeruSeen, files);
+  }
+  if (typeof data === 'object' && data !== null && 'okeru' in data) {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the page's side of okeru wrote it
+    const { okeru, id } = data as { okeru: string; id?: string };
+    if (okeru === 'send') await sendWaiting(id);
+    if (okeru === 'drop' && id !== undefined) await dropWaiting(id);
   }
   return undefined;
 }

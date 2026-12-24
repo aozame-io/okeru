@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { version } from '../package.json';
+import type { How } from './build';
 import { cleanupSource } from './cleanup';
 import { detect, exists } from './detect';
 import { finish } from './finish';
@@ -26,6 +27,10 @@ const HELP = `okeru ${version}: makes a built web app installable and usable off
                             network once it was seen. Can be given more than once
   --visited-signed-in <page>  the same for a page that is for one person only. Call forget() of
                             startPwa() when they sign out
+  --keep <address=how>      answers to keep that are not files, such as '/api/*=network-first'.
+                            Or cache-first, or stale-while-revalidate. Can be given more than once
+  --resend <address>        where to what is sent waits for a network. Can be given more than once
+  --add-to-worker <file>    a script that is put into the service worker
   --help, --version`;
 
 /** Throws for an option it does not know. */
@@ -41,14 +46,17 @@ const read = () =>
       also: { type: 'string', multiple: true },
       visited: { type: 'string', multiple: true },
       'visited-signed-in': { type: 'string', multiple: true },
+      keep: { type: 'string', multiple: true },
+      resend: { type: 'string', multiple: true },
+      'add-to-worker': { type: 'string' },
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
     },
   });
-/** `_next/static=.next/static`: the address, and the folder that is served there. */
+/** `_next/static=.next/static` or `/api/*=network-first`: an address, and what is said about it. */
 const pair = (text: string): [string, string] => {
   const [address = '', other] = text.split('=');
-  if (other === undefined) throw new Error(`okeru: write --also as address=folder, not ${text}`);
+  if (other === undefined) throw new Error(`okeru: ${text} needs an = between its two parts`);
   return [address, other];
 };
 /** These servers have the sizes of the files in them, and serve what is changed after the build cut off. */
@@ -79,6 +87,8 @@ async function run(): Promise<void> {
     also,
     visited = [],
     'visited-signed-in': signedIn = [],
+    keep,
+    'add-to-worker': addToWorker,
     help,
     version: asked,
     ...rest
@@ -105,6 +115,11 @@ async function run(): Promise<void> {
       ...rest,
       visited: [...visited, ...signedIn.map((path) => ({ path, signedIn: true }))],
       ...(also === undefined ? {} : { also: Object.fromEntries(also.map(pair)) }),
+      ...(keep === undefined
+        ? {}
+        : // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- finish() says so when it is another word
+          { keep: Object.fromEntries(keep.map(pair)) as Record<string, How> }),
+      ...(addToWorker === undefined ? {} : { addToWorker }),
     }),
   );
 }

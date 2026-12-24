@@ -1,5 +1,5 @@
 /** What is kept of the answers of a server: which of them may be kept, and how all of it is forgotten. */
-import { scope } from './shared';
+import { scope, worker } from './shared';
 
 /** The start of the names of the caches with what people have seen. A new build leaves these alone. */
 export const DATA = `okeru:${scope}:data:`;
@@ -15,12 +15,20 @@ export function stillKeeping(): () => boolean {
   return () => before === forgotten;
 }
 
+/** Says something to the open pages of the app. */
+export async function tellPages(news: object): Promise<void> {
+  const pages = await worker.clients.matchAll({ type: 'window' });
+  // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a client of a worker takes no origin
+  for (const page of pages) page.postMessage(news);
+}
+
 export async function forget(): Promise<void> {
   forgotten += 1;
   const names = await caches.keys();
   await Promise.all(
     names.filter((name) => name.startsWith(DATA)).map((name) => caches.delete(name)),
   );
+  await tellPages({ okeru: 'waiting' });
 }
 
 const names = (header: string | null): string[] =>

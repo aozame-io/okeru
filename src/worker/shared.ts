@@ -19,20 +19,42 @@ type Told = Waiting & {
   source: { id: string } | null;
   ports: readonly MessagePort[];
 };
+export type Pushed = Waiting & {
+  data: { text: () => string } | null;
+  /** Safari has read the message already, and shows it when the worker does nothing. */
+  notification?: unknown;
+};
+export type Pressed = Waiting & {
+  action: string;
+  notification: { close: () => void; data: unknown };
+};
+type Client = {
+  id: string;
+  url: string;
+  postMessage: (message: unknown) => void;
+  focus: () => Promise<unknown>;
+};
 type Worker = {
   addEventListener: ((name: 'install' | 'activate', listener: (event: Waiting) => void) => void) &
     ((name: 'fetch', listener: (event: Asked) => void) => void) &
-    ((name: 'message', listener: (event: Told) => void) => void);
+    ((name: 'message', listener: (event: Told) => void) => void) &
+    ((name: 'push', listener: (event: Pushed) => void) => void) &
+    ((name: 'notificationclick', listener: (event: Pressed) => void) => void) &
+    ((name: 'sync', listener: (event: Waiting & { tag: string }) => void) => void);
   skipWaiting: () => Promise<void>;
   registration: {
     scope: string;
     installing: unknown;
     waiting: unknown;
     navigationPreload?: { enable: () => Promise<void>; disable: () => Promise<void> };
+    showNotification: (title: string, options: object) => Promise<void>;
+    /** Only Chromium has it. */
+    sync?: { register: (tag: string) => Promise<void> };
   };
   clients: {
     claim: () => Promise<void>;
-    matchAll: (options: object) => Promise<readonly { id: string }[]>;
+    matchAll: (options?: object) => Promise<readonly Client[]>;
+    openWindow: (url: string) => Promise<unknown>;
   };
 };
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the types of a service worker cannot stand beside those of a page

@@ -26,6 +26,8 @@ async function folderOf(files: Record<string, string | Uint8Array>): Promise<str
   return folder;
 }
 const icons = { 'icon-192.png': png(192), 'icon-512.png': png(512) };
+/** startPwa() を呼ぶアプリの印 */
+const app = { 'app.js': 'okeru:build' };
 const page = '<html><head></head><body></body></html>';
 
 async function buildIn(folder: string): Promise<Build> {
@@ -37,6 +39,7 @@ describe('finish', () => {
   test('ページに manifest をつなぎ、開くための名前と一緒にファイルを並べる', async () => {
     const folder = await folderOf({
       ...icons,
+      ...app,
       'index.html': page,
       'about.html': page,
       'a b/index.html': page,
@@ -49,6 +52,7 @@ describe('finish', () => {
     expect(files.map(({ path, asked }) => [path, asked])).toEqual([
       ['./a%20b/', ['./a%20b/', './a%20b', './a%20b/index.html']],
       ['./about.html', ['./about', './about.html']],
+      ['./app.js', undefined],
       ['./icon-192.png', undefined],
       ['./icon-512.png', undefined],
       ['./', ['./', './index.html']],
@@ -69,6 +73,7 @@ describe('finish', () => {
   test('配らないファイルと、外すと言われたファイルは入れない', async () => {
     const folder = await folderOf({
       ...icons,
+      ...app,
       'a.js.map': '',
       _headers: '',
       '404.html': page,
@@ -77,6 +82,7 @@ describe('finish', () => {
     await finish(folder, { manifest, leaveOut: (path) => path.endsWith('.mp4') });
     const { files } = await buildIn(folder);
     expect(files.map(({ path }) => path)).toEqual([
+      './app.js',
       './icon-192.png',
       './icon-512.png',
       './manifest.webmanifest',
@@ -189,7 +195,7 @@ describe('manifest の検査', () => {
   }
 
   test('maskable のアイコンが無いことは、止めずに教える', async () => {
-    const { warnings } = await finish(await folderOf({ ...icons }), { manifest });
+    const { warnings } = await finish(await folderOf({ ...icons, ...app }), { manifest });
     expect(warnings).toHaveLength(1);
     expect(warnings[0]).toContain("purpose 'maskable'");
   });

@@ -1,11 +1,17 @@
 /** 試験用のアプリの画面を動かす手順 */
 import type { Page } from '@playwright/test';
 
+// oxlint-disable-next-line import/no-namespace -- 画面側の全部を、試験のアプリが window.okeru に置く
+import type * as Okeru from '../src/page';
 import type { Pwa } from '../src/page';
 
 declare global {
   // oxlint-disable-next-line vars-on-top, no-var -- 試験のアプリが window に置く
-  var pwa: Pwa, version: string, late: () => Promise<string>, plain: () => Promise<string>;
+  var okeru: typeof Okeru,
+    pwa: Pwa,
+    version: string,
+    late: () => Promise<string>,
+    plain: () => Promise<string>;
 }
 
 export const controlled = (page: Page): Promise<unknown> =>

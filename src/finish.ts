@@ -6,34 +6,36 @@ import { join, relative } from 'node:path';
 
 import { makeApp, type AppOptions } from './app';
 import type { Build } from './build';
+import { type Extras, ownCode, rulesOf, START, starts, startSource } from './extras';
 import { addressFrom, tagsIn, withTags } from './head';
 import { checkManifest } from './manifest';
 import { workerSource } from './workerSource';
 
-export type FinishOptions = AppOptions & {
-  /** The address the folder is served at. */
-  base?: string;
-  /**
-   * The page shown without a network for an address that is not a file. Left out, it is offline.html, 200.html, or
-   * index.html where that is the only page, as in a single-page app.
-   */
-  offline?: string;
-  /** Says which files are left out of what is kept for use without a network. */
-  leaveOut?: (path: string) => boolean;
-  /**
-   * Other folders whose files are served too, by the address they are served at: a Next.js server serves
-   * `.next/static` at `_next/static`, beside `public`.
-   */
-  also?: Readonly<Record<string, string>>;
-  /**
-   * Pages your server makes that open again without a network once they were seen, such as '/articles/*'. Of a page
-   * the server marks as private, a copy stays on the device only with `signedIn`: call forget() of startPwa() when
-   * the person signs out.
-   */
-  visited?: readonly (string | { path: string; signedIn?: boolean })[];
-  /** The name of the service worker in the folder. */
-  worker?: string;
-};
+export type FinishOptions = AppOptions &
+  Extras & {
+    /** The address the folder is served at. */
+    base?: string;
+    /**
+     * The page shown without a network for an address that is not a file. Left out, it is offline.html, 200.html, or
+     * index.html where that is the only page, as in a single-page app.
+     */
+    offline?: string;
+    /** Says which files are left out of what is kept for use without a network. */
+    leaveOut?: (path: string) => boolean;
+    /**
+     * Other folders whose files are served too, by the address they are served at: a Next.js server serves
+     * `.next/static` at `_next/static`, beside `public`.
+     */
+    also?: Readonly<Record<string, string>>;
+    /**
+     * Pages your server makes that open again without a network once they were seen, such as '/articles/*'. Of a page
+     * the server marks as private, a copy stays on the device only with `signedIn`: call forget() of startPwa() when
+     * the person signs out.
+     */
+    visited?: readonly (string | { path: string; signedIn?: boolean })[];
+    /** The name of the service worker in the folder. */
+    worker?: string;
+  };
 
 export type Finished = {
   files: number;
@@ -82,6 +84,11 @@ function otherManifest(
   const right = new URL(addressFrom(path, base, manifestPath), at);
   const linked = new URL(href, at);
   return linked.origin !== right.origin || linked.pathname === right.pathname ? undefined : href;
+}
+
+function withStart(page: string, src: string): string {
+  if (page.includes(src)) return page;
+  return page.replace(/<\/head>/iu, () => `<script src="${src}" defer></script></head>`);
 }
 
 async function filesIn(folder: string): Promise<string[]> {
@@ -145,6 +152,21 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
     if (!path.startsWith('/')) throw new Error(`okeru: a visited page starts with /, not ${path}`);
     return { path, signedIn };
   });
+  const code = await ownCode(options.addToWorker);
+  const rules = rulesOf(options, there, addressOf);
+  const started = await starts([
+    ...[...now].filter((name) => name !== worker).map((name) => join(folder, name)),
+    ...elsewhere.values(),
+  ]);
+  if (!started) {
+    if ([...now].some((name) => name.endsWith('.html') && !NEVER.test(name))) {
+      await write(join(folder, START), startSource(worker));
+      now.add(START);
+    } else {
+      warnings.push('nothing in the folder calls startPwa(), without which nothing works offline');
+    }
+  }
+
   const total = createHash('sha256').update(JSON.stringify(visited));
   const files: Build['files'][number][] = [];
   let size = 0;
@@ -165,7 +187,8 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
       if (other !== undefined) {
         warnings.push(`${path} links the manifest ${other}, but the app's is ${app.manifestPath}`);
       }
-      const linked = withTags(page, app.tags(path, base));
+      const tagged = withTags(page, app.tags(path, base));
+      const linked = started ? tagged : withStart(tagged, addressFrom(path, base, START));
       if (linked !== page) {
         bytes = new TextEncoder().encode(linked);
         await write(join(folder, path), bytes);
@@ -189,12 +212,20 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
     });
   }
   const build: Build = {
-    id: total.update(workerSource).digest('hex').slice(0, 12),
+    id: total
+      .update(JSON.stringify(rules))
+      .update(code + workerSource)
+      .digest('hex')
+      .slice(0, 12),
     files,
     ...(offline === undefined ? {} : { offline: addressOf(offline) }),
     ...(visited.length === 0 ? {} : { visited }),
+    ...rules,
   };
-  await write(join(folder, worker), `const BUILD = ${JSON.stringify(build)};\n${workerSource}`);
+  await write(
+    join(folder, worker),
+    `${code}const BUILD = ${JSON.stringify(build)};\n${workerSource}`,
+  );
   return {
     files: files.filter(({ later }) => later !== true).length,
     bytes: size,

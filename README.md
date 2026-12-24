@@ -153,6 +153,70 @@ pwa.get(); // { way: 'prompt' | 'ios' | 'mac' | undefined, installed, ready, onl
 - `copied` is the time (a `Date`) the shown page was copied, where it is a copy from an earlier visit
 - `forget()` removes the copies of pages. Call it when the person signs out
 
+## Answers of an API
+
+Files of the build are there without a network. For anything else, say which addresses to keep, and how:
+
+```ts
+okeru({
+  keep: {
+    '/api/*': 'network-first',
+    'https://images.example.com/*': { how: 'cache-first', days: 7, entries: 50 },
+  },
+});
+```
+
+Addresses start in the folder of the app, or are whole ones. `network-first` gives the copy when there is no network, or after 5 seconds. `stale-while-revalidate`
+gives the copy at once and renews it; `onChanged(listener)` in the page tells when the new one differs.
+`cache-first` asks once. Give an `<img>` of another site the attribute `crossorigin` if that site allows
+it: otherwise the browser hides what came, so it is asked for again each time and counts as several
+megabytes. Answers marked `no-store` are never kept, and those for one signed-in person only
+with `signedIn: true`. Call `forget()` of `startPwa()` when a person signs out: it drops everything kept
+about them, and what still waits to be sent. On the command line: `--keep '/api/*=network-first'`.
+
+## Sending without a network
+
+```ts
+okeru({ resend: ['/api/messages'] });
+```
+
+A POST, PUT, PATCH or DELETE to such an address is stored when there is no network, and sent in order
+when there is one. The page gets the status 202. `outbox()` lists what waits, and what the server
+refused, to show it, send it again or drop it. Chromium sends also after the app was closed; Safari and
+Firefox send when it is opened again.
+
+An answer can get lost after the server did its work, so a request can arrive twice. Each one carries an
+`Idempotency-Key`: have the server ignore a key it has seen. On another
+site, its CORS answer has to allow that header.
+
+## Notifications
+
+```ts
+import { startPush } from 'okeru';
+
+button.onclick = async () => {
+  const device = await startPush(publicVapidKey);
+  if (device !== undefined)
+    await fetch('/api/devices', { method: 'POST', body: JSON.stringify(device) });
+};
+```
+
+The server sends the form of [Declarative Web Push](https://webkit.org/blog/16535/meet-declarative-web-push/)
+to every browser, with a library such as `web-push`:
+
+```json
+{ "web_push": 8030, "notification": { "title": "Hello", "body": "…", "navigate": "/inbox" } }
+```
+
+On an iPhone this works once the app is on the home screen.
+
+## Code of your own in the service worker
+
+`addToWorker: 'my-worker.js'` puts a plain script into the service worker. Its listeners come first, so a
+`fetch` it answers does not reach okeru.
+
+[What other libraries have](docs/features.md) lists what is here, and what is left out and why.
+
 ## How updates behave
 
 A page keeps the files of the version it was opened with, for as long as it is open, also when several

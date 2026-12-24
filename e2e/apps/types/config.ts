@@ -1,7 +1,7 @@
 /** 使う側の書き方が型に通ることと、間違いが型で分かること。宣言の中の読み込みが切れると、間違いも any で通ってしまう */
 import node from '@sveltejs/adapter-node';
 import type { Adapter } from '@sveltejs/kit';
-import { startPwa } from 'okeru';
+import { outbox, startPwa } from 'okeru';
 import { finish } from 'okeru/finish';
 import nuxt from 'okeru/nuxt';
 import { okeru as sveltekit } from 'okeru/sveltekit';
@@ -13,10 +13,15 @@ export default defineConfig({
 });
 export const adapter: Adapter = sveltekit(node(), { offline: 'offline.html' });
 export const way: 'prompt' | 'ios' | 'mac' | undefined = startPwa({ every: 5 }).get().way;
+export const waiting: number = outbox().get()[0]?.since ?? 0;
 export const { warnings } = await finish('dist');
 
 // @ts-expect-error -- offline は文字
 okeru({ offline: 1 });
+// @ts-expect-error -- 残し方に無い言葉
+okeru({ keep: { '/api/*': 'network' } });
+// @ts-expect-error -- 送り待ちに無い項目
+outbox().get()[0]?.nothing;
 // @ts-expect-error -- display に使えない値
 okeru({ manifest: { display: 'window' } });
 // @ts-expect-error -- offline は文字
