@@ -18,7 +18,7 @@ const [worker] = await bundle({
 if (worker === undefined) throw new Error('the worker was not built');
 await Bun.write(
   'src/workerSource.ts',
-  `// Written by scripts/pack.ts from worker.ts\nexport const workerSource = ${JSON.stringify(await worker.text())};\n`,
+  `// Written by scripts/pack.ts from worker.ts\nexport const workerSource: string = ${JSON.stringify(await worker.text())};\n`,
 );
 await bundle({ entrypoints: ['src/page.ts'], target: 'browser', outdir: 'dist' });
 await bundle({
@@ -30,3 +30,9 @@ await bundle({
 const { cleanupSource } = await import('../src/cleanup');
 await Bun.write('dist/cleanup-sw.js', cleanupSource);
 await Bun.$`bunx tsc -p tsconfig.build.json`;
+// Node's way of finding modules (nodenext) needs the ending. Without it every option silently becomes `any`
+for await (const name of new Bun.Glob('*.d.ts').scan('dist')) {
+  const file = Bun.file(`dist/${name}`);
+  const text = await file.text();
+  await file.write(text.replaceAll(/(from |import\()(['"])(\.\/[^'"]+)\2/gu, '$1$2$3.js$2'));
+}
