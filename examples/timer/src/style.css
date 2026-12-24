@@ -1,0 +1,73 @@
+:root {
+  color-scheme: light dark;
+  --main: #b3261e;
+  --on-main: #fff;
+  --page: light-dark(#faf9f7, #171615);
+  --box: light-dark(#fff, #252321);
+  --line: light-dark(#ddd8d0, #45413c);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+  font:
+    1rem / 1.7 system-ui,
+    sans-serif;
+  background: var(--page);
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+button {
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  font: inherit;
+  color: inherit;
+  background: var(--box);
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+}
+
+.main {
+  color: var(--on-main);
+  background: var(--main);
+  border-color: var(--main);
+}
+
+.time {
+  margin: 2rem 0 1rem;
+  font-size: min(30vw, 9rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+}
+
+.center {
+  text-align: center;
+}
+
+.row {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+  margin: 1rem 0;
+}
+
+[aria-pressed="true"] {
+  border-color: var(--main);
+  outline: 2px solid var(--main);
+}
+
+aside {
+  margin-top: 3rem;
+  text-align: center;
+}

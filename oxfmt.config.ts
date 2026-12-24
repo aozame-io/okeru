@@ -3,5 +3,13 @@ import shared from './config/oxfmt.json';
 
 export default {
   ...shared,
-  ignorePatterns: ['**/node_modules', 'dist', 'e2e/.out', 'test-results', 'src/workerSource.ts'],
+  ignorePatterns: [
+    '**/node_modules',
+    '**/dist',
+    'e2e/.out',
+    'examples/.site',
+    '**/.astro',
+    'test-results',
+    'src/workerSource.ts',
+  ],
 };

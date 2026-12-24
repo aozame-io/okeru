@@ -1,0 +1,19 @@
+body {
+  margin: 0;
+  font: var(--soroe-text-m) / 1.6 var(--soroe-font);
+  color: var(--soroe-text);
+  background: var(--soroe-bg);
+}
+
+ol {
+  margin: 0;
+  padding-inline-start: 1.4em;
+}
+
+p {
+  margin: 0;
+}
+
+img {
+  max-width: 100%;
+}

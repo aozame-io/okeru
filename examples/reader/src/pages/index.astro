@@ -1,0 +1,13 @@
+---
+import Page from '../layouts/Page.astro';
+import { link } from '../link';
+import { recipes } from '../recipes';
+---
+
+<Page title="ひとくちレシピ">
+  <h1>ひとくちレシピ</h1>
+  <p>一度開いたレシピは、つながらなくても読めるよ。機内モードにして試してみてね。</p>
+  <nav class="list">
+    {recipes.map(({ id, name, time }) => <a href={link(`recipes/${id}`)}>{name}（{time}）</a>)}
+  </nav>
+</Page>

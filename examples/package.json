@@ -1,0 +1,7 @@
+{
+  "name": "okeru-examples",
+  "private": true,
+  "workspaces": [
+    "*"
+  ]
+}

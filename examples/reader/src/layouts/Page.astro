@@ -1,0 +1,62 @@
+---
+interface Props {
+  title: string;
+}
+const { title } = Astro.props;
+---
+
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <p id="copied" role="status" hidden></p>
+    <slot />
+    <script>
+      import { startPwa } from 'okeru';
+
+      // つながらなくて、前に見たときのコピーが出ているなら、そう知らせる
+      const note = document.querySelector<HTMLElement>('#copied');
+      startPwa().subscribe(({ copied }) => {
+        if (note === null || copied === undefined) return;
+        note.textContent = `つながらないので、${copied.toLocaleString('ja-JP')} に見たときのものを出しているよ。`;
+        note.hidden = false;
+      });
+    </script>
+    <style is:global>
+      :root {
+        color-scheme: light dark;
+        --page: light-dark(#fafaf5, #151815);
+        --box: light-dark(#fff, #222722);
+      }
+
+      body {
+        max-width: 40rem;
+        margin: 0 auto;
+        padding: max(1rem, env(safe-area-inset-top)) 1rem max(1rem, env(safe-area-inset-bottom));
+        font: 1rem / 1.8 system-ui, sans-serif;
+        background: var(--page);
+      }
+
+      a {
+        color: light-dark(#2e6b34, #9ad6a0);
+      }
+
+      #copied,
+      .list a {
+        display: block;
+        padding: 0.75rem 1rem;
+        margin: 0.5rem 0;
+        background: var(--box);
+        border-radius: 0.6rem;
+      }
+
+      #copied[hidden] {
+        display: none;
+      }
+    </style>
+  </body>
+</html>

@@ -1,0 +1,165 @@
+/** サンプルのアプリ（examples）を、公開するときと同じアドレスで動かす。先に `mise run examples` でビルドしておく */
+import { join } from 'node:path';
+
+import { expect, test, type Page } from '@playwright/test';
+
+import { controlled } from './page';
+import { png, serve, type Site } from './site';
+
+const SITE = join(import.meta.dir, '../examples/.site');
+const BASE = '/okeru/demo/';
+
+let site: Site;
+test.beforeEach(async () => {
+  site = await serve(SITE, BASE);
+});
+test.afterEach(() => {
+  site.close();
+});
+
+const open = async (page: Page, app: string): Promise<string> => {
+  const url = new URL(`${BASE}${app}/`, site.url).href;
+  await page.goto(url);
+  await controlled(page);
+  return url;
+};
+
+/** 自分のフォルダだけのアプリとして入れられて、つながらなくても開ける */
+async function works(page: Page, app: string, title: string): Promise<void> {
+  const errors: string[] = [];
+  page.on('pageerror', ({ message }) => errors.push(message));
+  const url = await open(page, app);
+  const devtools = await page.context().newCDPSession(page);
+  const { installabilityErrors } = await devtools.send('Page.getInstallabilityErrors');
+  // 試験のブラウザはシークレットの窓なので、それだけは出る
+  expect(installabilityErrors.map(({ errorId }) => errorId)).toEqual(['in-incognito']);
+  const scope = await page.evaluate(async () => {
+    const found = await navigator.serviceWorker.getRegistration();
+    return found?.scope;
+  });
+  expect(scope).toBe(url);
+  site.folder = undefined;
+  await page.goto(url);
+  await expect(page.getByText(title).first()).toBeVisible();
+  expect(errors).toEqual([]);
+}
+for (const [app, title] of [
+  ['check', 'okeru 実機チェック'],
+  ['memo', 'メモ'],
+  ['timer', 'タイマー'],
+  ['album', 'アルバム'],
+  ['reader', 'ひとくちレシピ'],
+] as const) {
+  test(`${app} を入れられて、つながらなくても開ける`, ({ page }) => works(page, app, title));
+}
+
+test('memo は、つながらないときに書いたものが残る', async ({ page }) => {
+  await open(page, 'memo');
+  site.folder = undefined;
+  await page.reload();
+  await page.getByLabel('新しいメモ').fill('牛乳を買う');
+  await page.getByRole('button', { name: '残す' }).click();
+  await page.reload();
+  await expect(page.getByText('牛乳を買う')).toBeVisible();
+});
+
+test('timer は、動いているあいだだけ画面をつけたままにする', async ({ page }) => {
+  await page.addInitScript(() => {
+    const held = { count: 0 };
+    Object.assign(globalThis, { held });
+    Object.defineProperty(navigator, 'wakeLock', {
+      value: {
+        request: () => {
+          held.count += 1;
+          return Promise.resolve({
+            released: false,
+            release: () => {
+              held.count -= 1;
+              return Promise.resolve();
+            },
+          });
+        },
+      },
+    });
+  });
+  await open(page, 'timer');
+  const held = (): Promise<number> =>
+    page.evaluate(() => (globalThis as unknown as { held: { count: number } }).held.count);
+  expect(await held()).toBe(0);
+  await page.getByRole('button', { name: '始める' }).click();
+  await expect.poll(held).toBe(1);
+  await expect(page.getByRole('timer')).toHaveText('2:58');
+  await page.getByRole('button', { name: '止める' }).click();
+  await expect.poll(held).toBe(0);
+});
+
+/** ほかのアプリから共有されたときと同じ形で送る */
+const share = (page: Page, name: string, bytes: number[]): Promise<void> =>
+  page.evaluate(
+    ([field, data]) => {
+      const form = document.createElement('form');
+      Object.assign(form, { method: 'POST', enctype: 'multipart/form-data', action: './' });
+      const input = document.createElement('input');
+      const files = new DataTransfer();
+      files.items.add(new File([new Uint8Array(data)], 'ねこ.png', { type: 'image/png' }));
+      Object.assign(input, { type: 'file', name: field, files: files.files });
+      form.append(input);
+      document.body.append(form);
+      setTimeout(() => {
+        form.submit();
+      });
+    },
+    [name, bytes] as const,
+  );
+
+test('album は、共有された写真をしまい、開き直しても出す', async ({ page }) => {
+  await open(page, 'album');
+  await share(page, 'pictures', [...png(8)]);
+  await expect(page.getByAltText('ねこ.png')).toBeVisible();
+  site.folder = undefined;
+  await page.reload();
+  await expect(page.getByAltText('ねこ.png')).toHaveCount(1);
+});
+
+test('check は、共有を受け取ると「できた」になる', async ({ page }) => {
+  await open(page, 'check');
+  await expect(page.locator('#share')).toContainText('まだ');
+  await share(page, 'files', [...png(8)]);
+  await expect(page.locator('#share')).toContainText('できた');
+  await expect(page.getByAltText('ねこ.png')).toBeVisible();
+});
+
+test('check は、LINE の中で開くと外のブラウザへ案内する', async ({ browser }) => {
+  const context = await browser.newContext({
+    userAgent:
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Safari Line/15.0.0',
+  });
+  const page = await context.newPage();
+  await open(page, 'check');
+  await expect(page.locator('#inside')).toContainText('できた');
+  await expect(page.locator('#inside')).toContainText('ブラウザで開く');
+  await context.close();
+});
+
+test('reader は、見たレシピだけがつながらなくても開ける', async ({ page }) => {
+  const url = await open(page, 'reader');
+  await page.getByRole('link', { name: /塩むすび/u }).click();
+  await expect(page.getByRole('heading', { name: '塩むすび' })).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const found = await caches.match(location.href);
+        return found !== undefined;
+      }),
+    )
+    .toBe(true);
+  // 見たファイルの控えは、画面が出てから少しあとに取られる
+  await page.waitForTimeout(1500);
+  site.folder = undefined;
+  await page.goto(url);
+  await page.getByRole('link', { name: /塩むすび/u }).click();
+  await expect(page.getByRole('heading', { name: '塩むすび' })).toBeVisible();
+  await expect(page.locator('#copied')).toBeVisible();
+  await page.goto(`${url}recipes/toast`);
+  await expect(page.getByRole('heading')).toHaveText('まだ見ていないページだよ');
+});
