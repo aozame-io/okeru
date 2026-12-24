@@ -1,0 +1,19 @@
+{
+  "name": "calendar",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build"
+  },
+  "dependencies": {
+    "@soroe/icons": "0.1.0-alpha.8",
+    "@soroe/ui": "0.1.0-alpha.8",
+    "okeru": "file:../..",
+    "preact": "11.3.0"
+  },
+  "devDependencies": {
+    "typescript": "6.0.3",
+    "vite": "8.4.6"
+  }
+}

@@ -49,6 +49,9 @@ for (const [app, title] of [
   ['timer', 'タイマー'],
   ['album', 'アルバム'],
   ['reader', 'ひとくちレシピ'],
+  ['budget', '家計簿'],
+  ['todo', 'やること'],
+  ['calendar', '予定表'],
 ] as const) {
   test(`${app} を入れられて、つながらなくても開ける`, ({ page }) => works(page, app, title));
 }
@@ -162,4 +165,57 @@ test('reader は、見たレシピだけがつながらなくても開ける', a
   await expect(page.locator('#copied')).toBeVisible();
   await page.goto(`${url}recipes/toast`);
   await expect(page.getByRole('heading')).toHaveText('まだ見ていないページだよ');
+});
+
+test('budget は、つながらないときに付けたものが残り、設定のページも開ける', async ({ page }) => {
+  const url = await open(page, 'budget');
+  site.folder = undefined;
+  await page.reload();
+  await expect(page.getByText('オフラインだよ')).toHaveCount(0);
+  await page.context().setOffline(true);
+  await expect(page.getByText('オフラインだよ')).toBeVisible();
+  await page.getByLabel('金額（円）').fill('1200');
+  await page.getByRole('button', { name: '付ける' }).click();
+  await page.reload();
+  await expect(page.getByRole('list', { name: '今月使ったお金' })).toContainText('1,200円');
+  await expect(page.getByText('48,800円')).toBeVisible();
+  await page.goto(`${url}#/settings`);
+  await page.getByLabel('1 か月の予算').fill('60000');
+  await page.goto(`${url}#/`);
+  await expect(page.getByText('58,800円')).toBeVisible();
+});
+
+test('todo は、残りの数をアイコンに出し、消したものを元に戻せる', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.assign(navigator, {
+      setAppBadge: (count: number) => {
+        document.documentElement.dataset['badge'] = String(count);
+        return Promise.resolve();
+      },
+    });
+  });
+  await open(page, 'todo');
+  const badge = page.locator('html');
+  for (const title of ['牛乳を買う', '本を返す']) {
+    await page.getByLabel('新しいやること').fill(title);
+    await page.getByRole('button', { name: '足す' }).click();
+  }
+  await expect(badge).toHaveAttribute('data-badge', '2');
+  await page.getByLabel('牛乳を買う', { exact: true }).click();
+  await expect(badge).toHaveAttribute('data-badge', '1');
+  await page.getByRole('button', { name: '「本を返す」を消す' }).click();
+  await expect(badge).toHaveAttribute('data-badge', '0');
+  await page.getByRole('button', { name: '元に戻す' }).click();
+  await expect(badge).toHaveAttribute('data-badge', '1');
+});
+
+test('calendar は、長押しの「予定を足す」で開くと、足す画面が出る', async ({ page }) => {
+  const url = await open(page, 'calendar');
+  await page.goto(`${url}?new`);
+  await expect(page.getByLabel('何をする？')).toBeFocused();
+  await page.getByLabel('何をする？').fill('歯医者');
+  await page.getByRole('dialog').getByRole('button', { name: '足す', exact: true }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.reload();
+  await expect(page.getByText('歯医者')).toBeVisible();
 });

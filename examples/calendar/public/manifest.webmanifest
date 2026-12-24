@@ -1,0 +1,8 @@
+{
+  "name": "予定表",
+  "description": "アイコンの長押しから予定を足せる",
+  "lang": "ja",
+  "theme_color": "#1f5fa8",
+  "background_color": "#1f5fa8",
+  "shortcuts": [{ "name": "予定を足す", "url": "./?new" }]
+}
