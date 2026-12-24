@@ -8,7 +8,7 @@
     "album": {
       "name": "album",
       "dependencies": {
-        "@soroe/ui": "0.1.0-alpha.8",
+        "@soroe/ui": "0.1.0-alpha.9",
         "okeru": "file:../..",
         "react": "19.3.1",
         "react-dom": "19.3.1",
@@ -24,8 +24,8 @@
     "budget": {
       "name": "budget",
       "dependencies": {
-        "@soroe/icons": "0.1.0-alpha.8",
-        "@soroe/ui": "0.1.0-alpha.8",
+        "@soroe/icons": "0.1.0-alpha.9",
+        "@soroe/ui": "0.1.0-alpha.9",
         "hono": "5.0.5",
         "okeru": "file:../..",
       },
@@ -37,8 +37,8 @@
     "calendar": {
       "name": "calendar",
       "dependencies": {
-        "@soroe/icons": "0.1.0-alpha.8",
-        "@soroe/ui": "0.1.0-alpha.8",
+        "@soroe/icons": "0.1.0-alpha.9",
+        "@soroe/ui": "0.1.0-alpha.9",
         "okeru": "file:../..",
         "preact": "11.3.0",
       },
@@ -50,7 +50,7 @@
     "check": {
       "name": "check",
       "dependencies": {
-        "@soroe/ui": "0.1.0-alpha.8",
+        "@soroe/ui": "0.1.0-alpha.9",
         "hono": "5.0.5",
         "okeru": "file:../..",
       },
@@ -95,8 +95,8 @@
     "todo": {
       "name": "todo",
       "dependencies": {
-        "@soroe/icons": "0.1.0-alpha.8",
-        "@soroe/ui": "0.1.0-alpha.8",
+        "@soroe/icons": "0.1.0-alpha.9",
+        "@soroe/ui": "0.1.0-alpha.9",
         "okeru": "file:../..",
         "react": "19.3.1",
         "react-dom": "19.3.1",
@@ -400,9 +400,9 @@
 
     "@sindresorhus/merge-streams": ["@sindresorhus/merge-streams@4.0.0", "", {}, "sha512-tlqY9xq5ukxTUZBmoOp+m61cqwQD5pHJtFY3Mn8CA8ps6yghLH/Hw8UPdqg4OLmFW3IFlcXnQNmo/dh8HzXYIQ=="],
 
-    "@soroe/icons": ["@soroe/icons@0.1.0-alpha.8", "", { "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-cZhj4rCxPddh4YhAvqXYaRb5Cs9l8dE2mBYr95DL2hrupQBvuIM0Hypj9/iLlU/3GRlRH3dwcMqEVACAndc/FQ=="],
+    "@soroe/icons": ["@soroe/icons@0.1.0-alpha.9", "", { "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-i7zxVJENN6PxatdlRtuZ4IQ+RkLju/HQoAYArxLWE1Qh42LsbPowJkhSjSoL+ZW5z7eeHZl3gd/Of9M4qNRP0Q=="],
 
-    "@soroe/ui": ["@soroe/ui@0.1.0-alpha.8", "", { "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-k3BrSrKM1j8K9HG7WKZeK4c7AxrmtHUBygzn0P76orMFcQvWpa16mbshnylkgXrO9BEropL+2Zx/O/gvwj4OKg=="],
+    "@soroe/ui": ["@soroe/ui@0.1.0-alpha.9", "", { "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-sUrNdLVZuo339hcDuV4aJ6TZyEYhRaMkYOSoCMBs0pes7phV831h154De6N5+mXg0+6/lTZH+cgWccR4I0wj3w=="],
 
     "@standard-schema/spec": ["@standard-schema/spec@1.1.0", "", {}, "sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w=="],
 

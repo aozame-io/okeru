@@ -7,7 +7,7 @@
     "build": "tsc && vite build"
   },
   "dependencies": {
-    "@soroe/ui": "0.1.0-alpha.8",
+    "@soroe/ui": "0.1.0-alpha.9",
     "okeru": "file:../..",
     "react": "19.3.1",
     "react-dom": "19.3.1"

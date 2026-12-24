@@ -7,7 +7,7 @@
     "build": "tsc && vite build"
   },
   "dependencies": {
-    "@soroe/ui": "0.1.0-alpha.8",
+    "@soroe/ui": "0.1.0-alpha.9",
     "hono": "5.0.5",
     "okeru": "file:../.."
   },

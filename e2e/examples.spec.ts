@@ -219,3 +219,21 @@ test('calendar は、長押しの「予定を足す」で開くと、足す画�
   await page.reload();
   await expect(page.getByText('歯医者')).toBeVisible();
 });
+
+for (const app of ['budget', 'todo', 'calendar']) {
+  test(`${app} は、iPhone で開くと入れ方の手順を見せる`, async ({ browser }) => {
+    const context = await browser.newContext({
+      userAgent:
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+      viewport: { width: 390, height: 780 },
+    });
+    const page = await context.newPage();
+    await open(page, app);
+    await page.getByRole('button', { name: '入れ方を見る' }).click();
+    const steps = page.getByRole('dialog');
+    await expect(steps).toContainText('ホーム画面に追加');
+    await steps.getByRole('button', { name: '閉じる' }).last().click();
+    await expect(steps).toBeHidden();
+    await context.close();
+  });
+}
