@@ -3,7 +3,5 @@ import fixed from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { okeru } from 'okeru/sveltekit';
 
-const adapter = process.env.SERVER
-  ? okeru(node(), { offline: 'offline.html' })
-  : fixed({ fallback: '200.html' });
+const adapter = process.env.SERVER ? okeru(node()) : fixed({ fallback: '200.html' });
 export default { plugins: [sveltekit({ adapter })] };

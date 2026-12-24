@@ -13,7 +13,10 @@ export type FinishOptions = {
   manifest?: Manifest;
   /** The address the folder is served at. */
   base?: string;
-  /** The page shown without a network for an address that is not a file, such as 'index.html' for a single-page app. */
+  /**
+   * The page shown without a network for an address that is not a file. Left out, it is offline.html, 200.html, or
+   * index.html where that is the only page, as in a single-page app.
+   */
   offline?: string;
   /** Says which files are left out of what is kept for use without a network. */
   leaveOut?: (path: string) => boolean;
@@ -26,7 +29,14 @@ export type FinishOptions = {
   worker?: string;
 };
 
-export type Finished = { files: number; bytes: number; id: string; warnings: string[] };
+export type Finished = {
+  files: number;
+  bytes: number;
+  id: string;
+  /** The page shown without a network for an address that is not a file. */
+  offline: string | undefined;
+  warnings: string[];
+};
 
 const MANIFESTS = ['manifest.webmanifest', 'manifest.json', 'site.webmanifest'];
 /** What a host reads and does not serve, and what only a developer opens. */
@@ -62,6 +72,14 @@ async function filesIn(folder: string): Promise<string[]> {
   return found
     .filter((entry) => entry.isFile())
     .map((entry) => relative(folder, join(entry.parentPath, entry.name)).replaceAll('\\', '/'));
+}
+
+/** The page for offline use, when nobody named one. */
+function offlineIn(there: ReadonlySet<string>): string | undefined {
+  const made = ['offline.html', '200.html'].find((name) => there.has(name));
+  if (made !== undefined) return made;
+  const pages = [...there].filter((path) => path.endsWith('.html') && !NEVER.test(path));
+  return pages.length === 1 && pages[0] === 'index.html' ? 'index.html' : undefined;
 }
 
 const COMPRESSED = ['.br', '.gz', '.zst'];
@@ -101,8 +119,9 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- checkManifest() looks at what is in it
   const manifest = JSON.parse(await readFile(join(folder, manifestPath), 'utf8')) as Manifest;
   const warnings = await checkManifest(manifest, { folder, files: new Set(all), base });
-  if (options.offline !== undefined && !there.has(options.offline)) {
-    throw new Error(`okeru: the page for offline use, ${options.offline}, is not in ${folder}`);
+  const offline = options.offline ?? offlineIn(there);
+  if (offline !== undefined && !there.has(offline)) {
+    throw new Error(`okeru: the page for offline use, ${offline}, is not in ${folder}`);
   }
 
   const total = createHash('sha256');
@@ -134,8 +153,8 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
   const build: Build = {
     id: total.update(workerSource).digest('hex').slice(0, 12),
     files,
-    ...(options.offline === undefined ? {} : { offline: addressOf(options.offline) }),
+    ...(offline === undefined ? {} : { offline: addressOf(offline) }),
   };
   await write(join(folder, worker), `const BUILD = ${JSON.stringify(build)};\n${workerSource}`);
-  return { files: files.length, bytes: size, id: build.id, warnings };
+  return { files: files.length, bytes: size, id: build.id, offline, warnings };
 }
