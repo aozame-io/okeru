@@ -48,6 +48,8 @@ export type Finished = {
 const NEVER =
   /(?:^|\/)(?:\.|_headers$|_redirects$|_routes\.json$|_worker\.js|404\.html$|500\.html$)|\.map$/u;
 const MEGABYTE = 1024 * 1024;
+/** From here on a file is not brought to everyone on the first visit. */
+const HEAVY = 5 * MEGABYTE;
 
 const encoded = (path: string): string => path.split('/').map(encodeURIComponent).join('/');
 
@@ -169,16 +171,22 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
         await write(join(folder, path), bytes);
       }
     }
-    if (bytes.length > 5 * MEGABYTE) {
+    const later = bytes.length > HEAVY && !path.endsWith('.html');
+    if (later) {
       warnings.push(
-        `${path} is ${(bytes.length / MEGABYTE).toFixed(1)} MB, and everyone downloads it on the first visit`,
+        `${path} is ${(bytes.length / MEGABYTE).toFixed(1)} MB. It is not brought to everyone, and is there without a network only once it was used`,
       );
     }
-    size += bytes.length;
+    if (!later) size += bytes.length;
     const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
     total.update(path).update(hash);
     const asked = askedBy(path);
-    files.push({ path: addressOf(path), hash, ...(asked === undefined ? {} : { asked }) });
+    files.push({
+      path: addressOf(path),
+      hash,
+      ...(asked === undefined ? {} : { asked }),
+      ...(later ? { later } : {}),
+    });
   }
   const build: Build = {
     id: total.update(workerSource).digest('hex').slice(0, 12),
@@ -187,5 +195,11 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
     ...(visited.length === 0 ? {} : { visited }),
   };
   await write(join(folder, worker), `const BUILD = ${JSON.stringify(build)};\n${workerSource}`);
-  return { files: files.length, bytes: size, id: build.id, offline, warnings };
+  return {
+    files: files.filter(({ later }) => later !== true).length,
+    bytes: size,
+    id: build.id,
+    offline,
+    warnings,
+  };
 }

@@ -99,12 +99,33 @@ async function bring(files: Files, last: boolean): Promise<{ missing: Files; err
   return { missing, errors };
 }
 
+/** The heavy files somebody used in a build before, if they are still the same. */
+async function takeOver(files: Files): Promise<void> {
+  const builds = await whole();
+  const cache = await caches.open(BUILDS + own.id);
+  for (const { path, hash } of files) {
+    const same = builds.findLast((build) =>
+      build.files.some((file) => file.path === path && file.hash === hash),
+    );
+    if (same === undefined) continue;
+    const old = await caches.open(same.name);
+    const answer = await old.match(absolute(path));
+    try {
+      if (answer !== undefined) await cache.put(absolute(path), answer);
+    } catch {
+      // There is no space for it. It comes from the server again
+      return;
+    }
+  }
+}
+
 export async function fill(): Promise<void> {
   const cache = await caches.open(BUILDS + own.id);
   // What came before an install was cut off need not come again
   const before = await cache.keys();
   const came = new Set(before.map(({ url }) => url));
-  let files: Files = own.files.filter(({ path }) => !came.has(absolute(path)));
+  const toCome = own.files.filter(({ path }) => !came.has(absolute(path)));
+  let files: Files = toCome.filter(({ later }) => later !== true);
   for (const pause of [...PAUSES, undefined]) {
     const { missing, errors } = await bring(files, pause === undefined);
     if (missing.length === 0) break;
@@ -118,6 +139,7 @@ export async function fill(): Promise<void> {
     if (full !== undefined) await dropUnused();
     await wait(pause);
   }
+  await takeOver(toCome.filter(({ later }) => later === true));
   await cache.put(LIST, Response.json(own.files));
 }
 
@@ -206,3 +228,22 @@ export async function anywhere(
   const others = await Promise.all(names.map((name) => kept(name.slice(BUILDS.length), url)));
   return others.find((found) => found !== undefined);
 }
+
+const heavy = new Map(
+  own.files.filter(({ later }) => later === true).map(({ path, hash }) => [absolute(path), hash]),
+);
+
+/** Keeps a heavy file the page just used whole. A part of a video says nothing about the rest. */
+export async function keepHeavy(url: string, answer: Response): Promise<void> {
+  const hash = heavy.get(url);
+  if (hash === undefined || answer.status !== 200 || !(await isOf(answer, hash))) return;
+  const cache = await caches.open(BUILDS + own.id);
+  try {
+    await cache.put(url, unredirected(answer));
+  } catch (error) {
+    // Without space for it, it goes on coming from the server
+    if (!isFull(error)) throw error;
+  }
+}
+
+export const isHeavy = (url: string): boolean => heavy.has(url);

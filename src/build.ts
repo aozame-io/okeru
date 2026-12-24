@@ -7,6 +7,8 @@ export type Build = {
     hash: string;
     /** The addresses a page is opened by, when the file is a page. */
     asked?: readonly string[];
+    /** Too big to bring to everyone: it is kept once it was used. */
+    later?: true;
   }[];
   /** The page that is shown without a network for an address that is not a file. */
   offline?: string;
