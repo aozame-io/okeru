@@ -1,0 +1,62 @@
+# ガイド（docs/guide）とサンプルアプリ（examples）を GitHub Pages に出す。https://aozame-io.github.io/okeru/
+#
+#   /       ガイド（英語）。/ja/ が日本語
+#   /demo/  サンプルアプリ
+#
+# ガイドにはサービスワーカーを置かない。置くと、範囲の中にあるサンプルアプリのファイルまで受け持ってしまう。
+# リポジトリが private の間は Pages に出せないので、何もしない。公開に変わったら、次の push か手での起動で出る。
+#
+# **最初の 1 回だけ、リポジトリの Settings → Pages → Source を「GitHub Actions」にする。** していないと deploy で落ちる。
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: サイトをビルドする
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: mise（ツールと依存関係）
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.13
+          # 公開するものを作るので、ほかの実行が書いたキャッシュは使わない（zizmor の cache-poisoning）
+          cache: false
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: mise run examples
+      - run: mise run site:build
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site/.vitepress/dist
+
+  deploy:
+    name: GitHub Pages に出す
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

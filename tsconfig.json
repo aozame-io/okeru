@@ -39,6 +39,15 @@
     "forceConsistentCasingInFileNames": true,
     "useDefineForClassFields": true
   },
-  "include": ["src", "scripts", "tests", "e2e", "*.ts", ".syncpackrc.ts"],
+  "include": [
+    "src",
+    "scripts",
+    "tests",
+    "e2e",
+    "site/*.ts",
+    "site/.vitepress/config.ts",
+    "*.ts",
+    ".syncpackrc.ts"
+  ],
   "exclude": ["e2e/apps", "e2e/.out"]
 }

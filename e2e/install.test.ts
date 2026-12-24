@@ -1,10 +1,11 @@
 /** 公開する形に固めた物を、使う人と同じように npm で入れて動かす。フォルダを写すだけでは、files の書き忘れに気づけない */
 import { afterAll, beforeAll, expect, test } from 'bun:test';
-import { cp, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 import { exports as entries, version } from '../package.json';
+import { codeIn } from './guide';
 import { manifest, png } from './site';
 
 const ROOT = join(import.meta.dir, '..');
@@ -139,3 +140,44 @@ for (const [module, resolution] of [
     expect(result).toMatchObject({ code: 0, out: '' });
   }, 60_000);
 }
+
+test('ガイドと README に載せたコードが、固めた物の型に通る', async () => {
+  const docs = join(ROOT, 'docs/guide');
+  const pages = await readdir(docs);
+  const files: string[] = [];
+  for (const page of [join(ROOT, 'README.md'), ...pages.map((name) => join(docs, name))]) {
+    for (const [at, { language, code }] of codeIn(await readFile(page, 'utf8')).entries()) {
+      // ワーカーに足すコードはモジュールではなく、画面の型とも合わない
+      if (!['ts', 'tsx', 'js'].includes(language) || code.startsWith('// my-worker.js')) continue;
+      const name = `guide-${basename(page, '.md')}-${String(at)}.${language === 'tsx' ? 'tsx' : 'ts'}`;
+      await Bun.write(join(app, name), code);
+      files.push(name);
+    }
+  }
+  expect(files.length).toBeGreaterThan(20);
+  // Nuxt が設定のファイルに用意する関数
+  await Bun.write(
+    join(app, 'guide-nuxt.d.ts'),
+    'declare const defineNuxtConfig: (config: { modules: string[] }) => object;',
+  );
+  const result = await run([
+    'node',
+    'node_modules/typescript/bin/tsc',
+    '--noEmit',
+    '--strict',
+    '--skipLibCheck',
+    '--target',
+    'es2024',
+    '--module',
+    'preserve',
+    '--moduleResolution',
+    'bundler',
+    '--jsx',
+    'react-jsx',
+    '--types',
+    'node,react',
+    'guide-nuxt.d.ts',
+    ...files,
+  ]);
+  expect(result).toMatchObject({ code: 0, out: '' });
+}, 60_000);

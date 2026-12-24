@@ -140,6 +140,16 @@ description = "test:e2e の Chromium を入れる"
 depends = ["setup"]
 run = "bunx --bun playwright install --with-deps chromium"
 
+[tasks."site:dev"]
+description = "ガイドのサイト（site/。docs/guide と docs/ja/guide を VitePress で表示）を開く"
+depends = ["setup"]
+run = "bunx --bun vitepress dev site"
+
+[tasks."site:build"]
+description = "ガイドのサイトを site/.vitepress/dist に書き出す。examples/.site があれば demo/ に置く"
+depends = ["setup"]
+run = "bun scripts/site.ts"
+
 [tasks.audit]
 description = "依存に既知の脆弱性が無いか（ネットワークが要る）"
 run = "osv-scanner scan source --config osv-scanner.toml -L bun.lock"

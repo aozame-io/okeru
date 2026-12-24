@@ -7,6 +7,8 @@
     "dist",
     "e2e/.out",
     "e2e/apps",
+    "site/.vitepress/cache",
+    "site/.vitepress/dist",
     "test-results",
     "src/workerSource.ts"
   ],

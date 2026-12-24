@@ -9,3 +9,5 @@ playwright-report
 lefthook-local.yml
 # scripts/pack.ts が worker.ts から書き出す
 src/workerSource.ts
+site/.vitepress/cache/
+site/.vitepress/dist/
