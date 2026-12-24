@@ -72,7 +72,11 @@ export default defineNuxtConfig({ modules: ['okeru/nuxt'] });
 
 ## What is shown without a network
 
-Every file of the build is kept. For any other address, okeru shows the first of these that is there:
+Every file of the build is kept on the first visit. One of more than 5 MB is kept when it is first used, so
+that not everyone downloads it. A video that is only played is not kept, because the browser asks for it in
+parts. `fetch('/movie.mp4')` in the page keeps it ahead of time.
+
+For any other address, okeru shows the first of these that is there:
 
 1. `offline.html`. Make one where a server draws the pages
 2. `200.html`, which SvelteKit and Nuxt write for this
@@ -80,6 +84,25 @@ Every file of the build is kept. For any other address, okeru shows the first of
 
 Name another with `okeru({ offline: 'page.html' })`, or `--offline page.html`. `okeru --help` lists the
 rest.
+
+### Pages your server draws
+
+They come from the server, and without a network `offline.html` is shown. Name the pages that open again
+once they were seen:
+
+```ts
+okeru({ visited: ['/articles/*', { path: '/mypage/*', signedIn: true }] });
+```
+
+On the command line that is `--visited '/articles/*' --visited-signed-in '/mypage/*'`. The newest 50 pages
+stay, for up to 30 days.
+
+- Write `signedIn` for a page that is for one person only, and call `forget()` of `startPwa()` when they
+  sign out. It removes every copy
+- Without `signedIn`, a page is not kept when the server marks it `Cache-Control: private` or
+  `Vary: Cookie`. **okeru cannot see that a page is personal when the server does not mark it**, so such a
+  page would stay on the device after the person signed out
+- A page marked `no-store` is never kept. Next.js marks pages so that it draws for each request
 
 ## Icons and the manifest
 
@@ -119,7 +142,7 @@ is needed, if only with the name.
 import { startPwa } from 'okeru';
 
 const pwa = startPwa(); // every call returns the same thing
-pwa.get(); // { way: 'prompt' | 'ios' | 'mac' | undefined, installed, ready, online }
+pwa.get(); // { way: 'prompt' | 'ios' | 'mac' | undefined, installed, ready, online, copied }
 ```
 
 - `subscribe(listener)` calls the listener now and on every change. It is a Svelte store as it is, and
@@ -127,12 +150,14 @@ pwa.get(); // { way: 'prompt' | 'ios' | 'mac' | undefined, installed, ready, onl
 - `ready` says a newer version is here. `update()` reloads into it
 - `install()` asks the person to install the app, where `way` is `'prompt'`
 - `online` is what the browser says in `navigator.onLine`, which can be true without a working network
+- `copied` is the time (a `Date`) the shown page was copied, where it is a copy from an earlier visit
+- `forget()` removes the copies of pages. Call it when the person signs out
 
 ## How updates behave
 
 A page keeps the files of the version it was opened with, for as long as it is open, also when several
 newer versions arrive and when another tab moves on. Reloading brings the newest version. Pages your
-server makes always come from the server.
+server draws always come from the server while there is a network.
 
 ## While developing
 
