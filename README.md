@@ -2,29 +2,22 @@
 
 Makes a web app installable and usable offline, whatever it is built with. No dependencies.
 
-okeru (置ける, "can be placed") finishes the folder of files your build wrote: it checks the web app
-manifest and the icons, links the manifest from every page, and writes a service worker.
+okeru (置ける, "can be placed") finishes the folder of files your build wrote: it makes the web app
+manifest and the icons from one picture, links them from every page, and writes a service worker.
 
 > Nothing is published yet, and the names here may still change.
 
 ## Start
 
-**1. Say what the app is.** Put a `manifest.webmanifest` and its icons in the folder of files that are
-served as they are (`public`, or `static` in SvelteKit):
+**1. Add a picture.** Put a square `icon.png` of 1024x1024 beside `package.json`. okeru makes the icons and
+the manifest from it. The name of the app is the title of `index.html`, or the name in `package.json`.
+
+To say more, put a `manifest.webmanifest` in the folder of files that are served as they are (`public`, or
+`static` in SvelteKit). What you leave out is filled in:
 
 ```json
-{
-  "name": "My app",
-  "display": "standalone",
-  "icons": [
-    { "src": "icon-192.png", "sizes": "192x192" },
-    { "src": "icon-512.png", "sizes": "512x512" }
-  ]
-}
+{ "name": "Tea Timer", "theme_color": "#00aa77", "background_color": "#ffffff" }
 ```
-
-okeru links it from every page the build wrote. Pages your server draws need the link from you:
-`<link rel="manifest" href="/manifest.webmanifest">` in the head.
 
 **2. Finish the build.** Find yours below. There is nothing to set: okeru finds the folder, and stops with
 the reason when the app could not be installed.
@@ -87,6 +80,38 @@ Every file of the build is kept. For any other address, okeru shows the first of
 
 Name another with `okeru({ offline: 'page.html' })`, or `--offline page.html`. `okeru --help` lists the
 rest.
+
+## Icons and the manifest
+
+From the one picture come the icons for Android and desktops, a maskable one with the drawing inside the
+part that is never cut away, `apple-touch-icon.png` and `favicon.ico`. With Vite, Nuxt and SvelteKit on a
+server, the options can say the same as the files:
+
+```ts
+okeru({ icon: 'art/logo.png', manifest: { name: 'Tea Timer', theme_color: '#0a7' } });
+```
+
+- `background_color` is put behind a picture with clear parts, where a phone wants a full square
+- `icon.svg`, JPEG and WebP work where [sharp](https://sharp.pixelplumbing.com) is installed
+- Icons and files you made yourself stay as they are, and only what is missing is added
+- `splash: true` (`--splash`) makes the screens iPhones and iPads show while the app opens, and
+  `splash: { dark: '#000' }` a second set for dark mode. The links add about 6 KB to every page for a set
+- An icon gets a new name when the picture changes, which is what makes Chrome offer the new one to
+  people who have installed the app
+
+The build stops when a mistake keeps the app from being installed, such as an icon that is missing or
+has another size than the manifest says. It warns about what a browser would silently leave out:
+screenshots, shortcuts, `share_target`, `file_handlers` and `protocol_handlers`.
+
+Pages in the folder get their tags on their own, and so do all pages of Nuxt. Where another server draws
+the pages, write this in their head. The other icons are found by their names:
+
+```html
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
+```
+
+SvelteKit stops at a link to a file that is not there yet, so there the `manifest.webmanifest` in `static`
+is needed, if only with the name.
 
 ## In the page
 

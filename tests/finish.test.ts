@@ -43,7 +43,7 @@ describe('finish', () => {
     });
     await finish(folder, { manifest, base: '/app/' });
     expect(await readFile(join(folder, 'index.html'), 'utf8')).toContain(
-      '<link rel="manifest" href="/app/manifest.webmanifest"></head>',
+      '<link rel="manifest" href="/app/manifest.webmanifest" crossorigin="use-credentials">',
     );
     const { files } = await buildIn(folder);
     expect(files.map(({ path, asked }) => [path, asked])).toEqual([
@@ -163,7 +163,7 @@ describe('manifest の検査', () => {
     ['名前が無い', { ...manifest, name: '' }, 'has no name'],
     ['ブラウザの中で開く', { ...manifest, display: 'browser' }, '`display` has to be'],
     ['start_url が scope の外', { ...manifest, start_url: '/', scope: '/app/' }, 'outside `scope`'],
-    ['アイコンが無い', { ...manifest, icons: [] }, 'no square icon of 192x192'],
+    ['アイコンが無い', { ...manifest, icons: [] }, 'there are no icons'],
     [
       'アイコンの大きさが違う',
       { ...manifest, icons: [{ src: 'icon-192.png', sizes: '512x512' }] },
