@@ -25,7 +25,7 @@ export type Site = {
   /** ファイルがあっても 404 を返すパス */
   missing: string[];
   /** ファイルに無いパスへの答え */
-  server: (path: string) => string | undefined;
+  server: (path: string) => string | { body: string; headers: Record<string, string> } | undefined;
   close: () => void;
 };
 
@@ -50,7 +50,8 @@ export async function serve(folder: string, base = '/'): Promise<Site> {
       const inside = path.startsWith(base) ? path.slice(base.length - 1) : '/not-here';
       const made = site.server(path);
       if (made !== undefined) {
-        response.writeHead(200, { 'content-type': 'text/html' }).end(made);
+        const { body, headers } = typeof made === 'string' ? { body: made, headers: {} } : made;
+        response.writeHead(200, { 'content-type': 'text/html', ...headers }).end(body);
         return;
       }
       const names = site.missing.includes(path)

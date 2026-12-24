@@ -22,6 +22,12 @@ export type FinishOptions = {
    * `.next/static` at `_next/static`, beside `public`.
    */
   also?: Readonly<Record<string, string>>;
+  /**
+   * Pages your server makes that open again without a network once they were seen, such as '/articles/*'. Of a page
+   * the server marks as private, a copy stays on the device only with `signedIn`: call forget() of startPwa() when
+   * the person signs out.
+   */
+  visited?: readonly (string | { path: string; signedIn?: boolean })[];
   /** The name of the service worker in the folder. */
   worker?: string;
 };
@@ -105,7 +111,12 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
     throw new Error(`okeru: the page for offline use, ${options.offline}, is not in ${folder}`);
   }
 
-  const total = createHash('sha256');
+  const visited = (options.visited ?? []).map((page) => {
+    const { path, signedIn = false } = typeof page === 'string' ? { path: page } : page;
+    if (!path.startsWith('/')) throw new Error(`okeru: a visited page starts with /, not ${path}`);
+    return { path, signedIn };
+  });
+  const total = createHash('sha256').update(JSON.stringify(visited));
   const files: Build['files'][number][] = [];
   let size = 0;
   for (const path of [...all, ...elsewhere.keys()]
@@ -135,6 +146,7 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
     id: total.update(workerSource).digest('hex').slice(0, 12),
     files,
     ...(options.offline === undefined ? {} : { offline: addressOf(options.offline) }),
+    ...(visited.length === 0 ? {} : { visited }),
   };
   await write(join(folder, worker), `const BUILD = ${JSON.stringify(build)};\n${workerSource}`);
   return { files: files.length, bytes: size, id: build.id, warnings };

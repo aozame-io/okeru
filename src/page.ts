@@ -1,4 +1,7 @@
 /** The page's side: starts the service worker, and says whether the app can be installed or updated. */
+import { ask } from './page/ask';
+import { tellPages } from './page/visited';
+
 export type PwaState = {
   /** How the app is installed here: by a button of ours, or by hand in Safari. Undefined when it cannot be. */
   way: 'prompt' | 'ios' | 'mac' | undefined;
@@ -7,6 +10,8 @@ export type PwaState = {
   /** Whether a newer build is here. The page stays as it is until update() or a reload. */
   ready: boolean;
   online: boolean;
+  /** When this page was made, if it is a copy from an earlier visit, shown because there is no network. */
+  copied: Date | undefined;
 };
 
 export type Pwa = {
@@ -17,6 +22,8 @@ export type Pwa = {
   update: () => void;
   /** Asks the person to install the app. Only does something when `way` is 'prompt'. */
   install: () => Promise<boolean>;
+  /** Drops the copies of what the server sent. Call it when the person signs out, after the server knows. */
+  forget: () => Promise<void>;
 };
 
 export type PwaOptions = {
@@ -31,7 +38,13 @@ type InstallPrompt = Event & { prompt: () => Promise<{ outcome: 'accepted' | 'di
 const NOTHING = (): void => {
   // There is nothing to stop or to reload on the server
 };
-const SERVER_STATE: PwaState = { way: undefined, installed: false, ready: false, online: true };
+const SERVER_STATE: PwaState = {
+  way: undefined,
+  installed: false,
+  ready: false,
+  online: true,
+  copied: undefined,
+};
 
 /** Safari installs only by hand, and has no way to ask whether it can. */
 function safari(): 'ios' | 'mac' | undefined {
@@ -60,6 +73,7 @@ function create(options: PwaOptions): Pwa {
     installed: inWindow,
     ready: false,
     online: navigator.onLine,
+    copied: undefined,
   };
   const set = (change: Partial<PwaState>): void => {
     state = { ...state, ...change };
@@ -87,6 +101,11 @@ function create(options: PwaOptions): Pwa {
     void watch(options, () => {
       set({ ready: true });
     });
+    const askCopied = async (): Promise<void> => {
+      const at = await ask(navigator.serviceWorker.controller, 'okeru:copied');
+      if (typeof at === 'number') set({ copied: new Date(at) });
+    };
+    void askCopied();
   }
 
   return {
@@ -110,6 +129,12 @@ function create(options: PwaOptions): Pwa {
       set({ way: undefined });
       return outcome === 'accepted';
     },
+    async forget() {
+      if (!('serviceWorker' in navigator)) return;
+      // A page reloaded with the shift key has no controller
+      const registration = await navigator.serviceWorker.getRegistration();
+      await ask(registration?.active, 'okeru:forget');
+    },
   };
 }
 
@@ -126,20 +151,21 @@ async function watch(
 ): Promise<void> {
   const { serviceWorker } = navigator;
   let controlled = serviceWorker.controller !== null;
+  if (controlled) tellPages();
   // A page from the server is as new as a build found while it opens. Only one found later is newer than the page.
   let opened = false;
   serviceWorker.addEventListener('controllerchange', () => {
     if (!controlled) {
       controlled = true;
+      tellPages();
       return;
     }
     const later = opened;
-    const { port1, port2 } = new MessageChannel();
-    port1.addEventListener('message', ({ data }) => {
-      if (data === 'old' || (data === 'server' && later)) found();
-    });
-    port1.start();
-    serviceWorker.controller?.postMessage('okeru:build', [port2]);
+    const askBuild = async (): Promise<void> => {
+      const build = await ask(serviceWorker.controller, 'okeru:build');
+      if (build === 'old' || (build === 'server' && later)) found();
+    };
+    void askBuild();
   });
 
   let registration: ServiceWorkerRegistration;
@@ -205,6 +231,7 @@ const onServer: Pwa = {
   },
   update: NOTHING,
   install: () => Promise.resolve(false),
+  forget: () => Promise.resolve(),
 };
 
 /** Starts the app's service worker. Call it once, early; every call returns the same thing. */
