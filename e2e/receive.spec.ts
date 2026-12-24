@@ -91,10 +91,16 @@ const take = (page: Page, fail = false): Promise<Taken[]> =>
     return all;
   }, fail);
 
-test('共有された文字とファイルを、つながらなくても受け取る。2 回は届かない', async ({ page }) => {
+test('共有された文字とファイルを、つながらなくても受け取る。2 回は届かない', async ({
+  page,
+  browserName,
+}) => {
+  // WebKit の formData() は、ファイルの名前に日本語があるとファイルとして読まない（FetchBodyConsumer.cpp の
+  // parseParameters）。Safari には共有を受け取る仕組みがまだ無いので、使う人は困らない
+  const first = browserName === 'webkit' ? 'a.png' : 'あ.png';
   site.folder = undefined;
   await share(page, { name: '題', words: '読んで https://example.com/a?b=1', link: '' }, [
-    'あ.png',
+    first,
     'b.png',
   ]);
   const wanted: Taken = {
@@ -102,7 +108,7 @@ test('共有された文字とファイルを、つながらなくても受け�
     title: '題',
     text: '読んで https://example.com/a?b=1',
     url: 'https://example.com/a?b=1',
-    files: ['あ.png image/png なかみ あ.png', 'b.png image/png なかみ b.png'],
+    files: [`${first} image/png なかみ ${first}`, 'b.png image/png なかみ b.png'],
   };
   // 途中で失敗したら、次に開いたときにもう一度届く
   expect(await take(page, true)).toEqual([wanted]);
