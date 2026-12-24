@@ -44,7 +44,7 @@ outputs = ["node_modules/.bin/knip"]
 description = "npm に出す形（JS と型の宣言）を dist に書き出す。サービスワーカーを src/workerSource.ts に埋めるのもここ"
 depends = ["setup"]
 run = "bun scripts/pack.ts"
-sources = ["src/*.ts", "scripts/pack.ts", "tsconfig.build.json", "package.json", "bun.lock"]
+sources = ["src/**/*.ts", "scripts/pack.ts", "tsconfig.build.json", "package.json", "bun.lock"]
 outputs = ["dist/finish.js", "src/workerSource.ts"]
 
 [tasks.fmt]

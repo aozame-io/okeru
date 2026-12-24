@@ -121,29 +121,30 @@ export async function fill(): Promise<void> {
   await cache.put(LIST, Response.json(own.files));
 }
 
-/** The build of one page, and when the page asked for it. */
-type Pin = { build: string; since: number };
-const pinned = new Map<string, string>();
+/** The build of one page, when the page asked for it, and when it was made if it is a copy from an earlier visit. */
+type Pin = { build: string; since: number; copied?: number };
+const pinned = new Map<string, Pin>();
 const pinUrl = (client: string): string => absolute(`__okeru/pin/${client}`);
 
 /** Remembers the build of a page, also for when the browser stops this worker and starts it again. */
-export async function pin(client: string, build: string): Promise<void> {
+export async function pin(client: string, build: string, copied?: number): Promise<void> {
   if (client === '') return;
-  pinned.set(client, build);
+  const made: Pin = { build, since: Date.now(), ...(copied === undefined ? {} : { copied }) };
+  pinned.set(client, made);
   const pins = await caches.open(PINS);
-  await pins.put(pinUrl(client), Response.json({ build, since: Date.now() } satisfies Pin));
+  await pins.put(pinUrl(client), Response.json(made));
 }
 
-export async function buildOf(client: string): Promise<string> {
+export async function pinOf(client: string): Promise<{ build: string; copied?: number }> {
   const known = pinned.get(client);
   if (known !== undefined) return known;
   const pins = await caches.open(PINS);
   const found = await pins.match(pinUrl(client));
-  if (found === undefined) return own.id;
+  if (found === undefined) return { build: own.id };
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- this worker wrote it
-  const { build } = (await found.json()) as Pin;
-  pinned.set(client, build);
-  return build;
+  const made = (await found.json()) as Pin;
+  pinned.set(client, made);
+  return made;
 }
 
 /** The builds of the open pages. Forgets the pages that are gone. */

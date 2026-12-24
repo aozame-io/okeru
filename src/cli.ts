@@ -22,6 +22,10 @@ const HELP = `okeru ${version}: makes a built web app installable and usable off
   --base <address>          the address the folder is served at (/)
   --worker <file>           the name of the service worker in the folder (sw.js)
   --also <address=folder>   another folder that is served too. Can be given more than once
+  --visited <page>          a page of the server, such as '/articles/*', that opens again without a
+                            network once it was seen. Can be given more than once
+  --visited-signed-in <page>  the same for a page that is for one person only. Call forget() of
+                            startPwa() when they sign out
   --help, --version`;
 
 /** Throws for an option it does not know. */
@@ -35,6 +39,8 @@ const read = () =>
       offline: { type: 'string' },
       worker: { type: 'string' },
       also: { type: 'string', multiple: true },
+      visited: { type: 'string', multiple: true },
+      'visited-signed-in': { type: 'string', multiple: true },
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
     },
@@ -69,7 +75,14 @@ async function cleanIn(folder: string | undefined, worker = 'sw.js'): Promise<vo
 
 async function run(): Promise<void> {
   const { values, positionals } = read();
-  const { also, help, version: asked, ...rest } = values;
+  const {
+    also,
+    visited = [],
+    'visited-signed-in': signedIn = [],
+    help,
+    version: asked,
+    ...rest
+  } = values;
   if (help === true || asked === true) {
     console.log(help === true ? HELP : version);
     return;
@@ -90,6 +103,7 @@ async function run(): Promise<void> {
     await finish(found.folder, {
       ...found,
       ...rest,
+      visited: [...visited, ...signedIn.map((path) => ({ path, signedIn: true }))],
       ...(also === undefined ? {} : { also: Object.fromEntries(also.map(pair)) }),
     }),
   );
