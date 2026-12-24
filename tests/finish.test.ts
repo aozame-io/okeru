@@ -1,0 +1,129 @@
+import { afterEach, describe, expect, test } from 'bun:test';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { manifest, png } from '../e2e/site';
+import type { Build } from '../src/build';
+import { finish } from '../src/finish';
+import type { Manifest } from '../src/manifest';
+
+const made: string[] = [];
+afterEach(async () => {
+  await Promise.all(made.splice(0).map((folder) => rm(folder, { recursive: true })));
+});
+
+async function folderOf(files: Record<string, string | Uint8Array>): Promise<string> {
+  const folder = await mkdtemp(join(tmpdir(), 'okeru-test-'));
+  made.push(folder);
+  await Promise.all(
+    Object.entries(files).map(async ([name, body]) => {
+      await mkdir(join(folder, name, '..'), { recursive: true });
+      await writeFile(join(folder, name), body);
+    }),
+  );
+  return folder;
+}
+const icons = { 'icon-192.png': png(192), 'icon-512.png': png(512) };
+const page = '<html><head></head><body></body></html>';
+
+async function buildIn(folder: string): Promise<Build> {
+  const text = await readFile(join(folder, 'sw.js'), 'utf8');
+  return JSON.parse(text.slice('const BUILD = '.length, text.indexOf(';\n'))) as Build;
+}
+
+describe('finish', () => {
+  test('ページに manifest をつなぎ、開くための名前と一緒にファイルを並べる', async () => {
+    const folder = await folderOf({
+      ...icons,
+      'index.html': page,
+      'about.html': page,
+      'a b/index.html': page,
+    });
+    await finish(folder, { manifest, base: '/app/' });
+    expect(await readFile(join(folder, 'index.html'), 'utf8')).toContain(
+      '<link rel="manifest" href="/app/manifest.webmanifest"></head>',
+    );
+    const { files } = await buildIn(folder);
+    expect(files.map(({ path, asked }) => [path, asked])).toEqual([
+      ['./a%20b/', ['./a%20b/', './a%20b', './a%20b/index.html']],
+      ['./about.html', ['./about', './about.html']],
+      ['./icon-192.png', undefined],
+      ['./icon-512.png', undefined],
+      ['./', ['./', './index.html']],
+      ['./manifest.webmanifest', undefined],
+    ]);
+  });
+
+  test('中身が同じなら何度かけても同じ版、変われば別の版になる', async () => {
+    const folder = await folderOf({ ...icons, 'index.html': page });
+    const first = await finish(folder, { manifest });
+    const second = await finish(folder, { manifest });
+    expect(second.id).toBe(first.id);
+    await writeFile(join(folder, 'new.js'), '');
+    const third = await finish(folder, { manifest });
+    expect(third.id).not.toBe(first.id);
+  });
+
+  test('配らないファイルと、外すと言われたファイルは入れない', async () => {
+    const folder = await folderOf({
+      ...icons,
+      'a.js.map': '',
+      _headers: '',
+      '404.html': page,
+      'big.mp4': '',
+    });
+    await finish(folder, { manifest, leaveOut: (path) => path.endsWith('.mp4') });
+    const { files } = await buildIn(folder);
+    expect(files.map(({ path }) => path)).toEqual([
+      './icon-192.png',
+      './icon-512.png',
+      './manifest.webmanifest',
+    ]);
+  });
+
+  test('別のフォルダのファイルを、配る場所の名前で入れる', async () => {
+    const folder = await folderOf({ ...icons });
+    const other = await folderOf({ 'chunks/a.js': '' });
+    await finish(folder, { manifest, also: { '/_next/static/': other } });
+    const { files } = await buildIn(folder);
+    expect(files.map(({ path }) => path)).toContain('./_next/static/chunks/a.js');
+  });
+});
+
+describe('manifest の検査', () => {
+  const cases: [string, Manifest, string][] = [
+    ['名前が無い', { ...manifest, name: '' }, 'has no name'],
+    ['ブラウザの中で開く', { ...manifest, display: 'browser' }, '`display` has to be'],
+    ['start_url が scope の外', { ...manifest, start_url: '/', scope: '/app/' }, 'outside `scope`'],
+    ['アイコンが無い', { ...manifest, icons: [] }, 'no square icon of 192x192'],
+    [
+      'アイコンの大きさが違う',
+      { ...manifest, icons: [{ src: 'icon-192.png', sizes: '512x512' }] },
+      'is 192x192, but',
+    ],
+    [
+      'アイコンのファイルが無い',
+      { ...manifest, icons: [{ src: 'x.png', sizes: '192x192' }] },
+      'not in the folder',
+    ],
+  ];
+  for (const [name, wrong, message] of cases) {
+    test(`${name}と止まる`, async () => {
+      const folder = await folderOf({ ...icons });
+      let said = '';
+      try {
+        await finish(folder, { manifest: wrong });
+      } catch (error) {
+        said = String(error);
+      }
+      expect(said).toContain(message);
+    });
+  }
+
+  test('maskable のアイコンが無いことは、止めずに教える', async () => {
+    const { warnings } = await finish(await folderOf({ ...icons }), { manifest });
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain("purpose 'maskable'");
+  });
+});

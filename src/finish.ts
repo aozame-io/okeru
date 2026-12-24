@@ -1,0 +1,128 @@
+/** Finishes a folder of static files into an app that can be installed and opens without a network. */
+/* oxlint-disable no-await-in-loop -- the order of the files decides the result, and reading them one by one is quick */
+import { createHash } from 'node:crypto';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { join, relative } from 'node:path';
+
+import type { Build } from './build';
+import { checkManifest, type Manifest } from './manifest';
+import { workerSource } from './workerSource';
+
+export type FinishOptions = {
+  /** The web app manifest. Left out, the one in the folder is used. */
+  manifest?: Manifest;
+  /** The address the folder is served at. */
+  base?: string;
+  /** The page shown without a network for an address that is not a file, such as 'index.html' for a single-page app. */
+  offline?: string;
+  /** Says which files are left out of what is kept for use without a network. */
+  leaveOut?: (path: string) => boolean;
+  /**
+   * Other folders whose files are served too, by the address they are served at: a Next.js server serves
+   * `.next/static` at `_next/static`, beside `public`.
+   */
+  also?: Readonly<Record<string, string>>;
+  /** The name of the service worker in the folder. */
+  worker?: string;
+};
+
+export type Finished = { files: number; bytes: number; id: string; warnings: string[] };
+
+const MANIFESTS = ['manifest.webmanifest', 'manifest.json', 'site.webmanifest'];
+/** What a host reads and does not serve, and what only a developer opens. */
+const NEVER =
+  /(?:^|\/)(?:\.|_headers$|_redirects$|_routes\.json$|_worker\.js|404\.html$|500\.html$)|\.map$/u;
+const MEGABYTE = 1024 * 1024;
+
+const encoded = (path: string): string => path.split('/').map(encodeURIComponent).join('/');
+
+/** The addresses a page is opened by: hosts serve about.html as /about, and about/index.html as /about/. */
+function askedBy(path: string): string[] | undefined {
+  if (!path.endsWith('.html')) return undefined;
+  if (path === 'index.html') return ['./', './index.html'];
+  const whole = `./${encoded(path)}`;
+  if (path.endsWith('/index.html')) {
+    const folder = whole.slice(0, -'/index.html'.length);
+    return [`${folder}/`, folder, whole];
+  }
+  return [whole.slice(0, -'.html'.length), whole];
+}
+
+/** The address a file is fetched by. A page of a folder by the folder, which every host answers. */
+const addressOf = (path: string): string =>
+  `./${encoded(path).replace(/(^|\/)index\.html$/u, '$1')}`;
+
+function withLink(page: string, href: string): string {
+  if (/<link\b[^>]*\brel=["']?manifest\b/iu.test(page)) return page;
+  return page.replace(/<\/head>/iu, () => `<link rel="manifest" href="${href}"></head>`);
+}
+
+async function filesIn(folder: string): Promise<string[]> {
+  const found = await readdir(folder, { recursive: true, withFileTypes: true });
+  return found
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(folder, join(entry.parentPath, entry.name)).replaceAll('\\', '/'));
+}
+
+export async function finish(folder: string, options: FinishOptions = {}): Promise<Finished> {
+  const { base = '/', worker = 'sw.js', leaveOut = () => false } = options;
+  const all = await filesIn(folder);
+  const elsewhere = new Map<string, string>();
+  for (const [address, other] of Object.entries(options.also ?? {})) {
+    for (const path of await filesIn(other)) {
+      elsewhere.set(`${address.replaceAll(/^\/|\/$/gu, '')}/${path}`, join(other, path));
+    }
+  }
+
+  let manifestPath = MANIFESTS.find((name) => all.includes(name));
+  if (options.manifest !== undefined) {
+    manifestPath ??= 'manifest.webmanifest';
+    await writeFile(join(folder, manifestPath), `${JSON.stringify(options.manifest, null, 2)}\n`);
+    if (!all.includes(manifestPath)) all.push(manifestPath);
+  }
+  if (manifestPath === undefined) {
+    throw new Error(
+      `okeru: no manifest in ${folder}. Pass one as \`manifest\`, or put a manifest.webmanifest there`,
+    );
+  }
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- checkManifest() looks at what is in it
+  const manifest = JSON.parse(await readFile(join(folder, manifestPath), 'utf8')) as Manifest;
+  const warnings = await checkManifest(manifest, { folder, files: new Set(all), base });
+  if (options.offline !== undefined && !all.includes(options.offline)) {
+    throw new Error(`okeru: the page for offline use, ${options.offline}, is not in ${folder}`);
+  }
+
+  const total = createHash('sha256');
+  const files: Build['files'][number][] = [];
+  let size = 0;
+  for (const path of [...all, ...elsewhere.keys()]
+    .filter((name) => name !== worker && !NEVER.test(name) && !leaveOut(name))
+    .toSorted()) {
+    let bytes: Uint8Array = await readFile(elsewhere.get(path) ?? join(folder, path));
+    if (path.endsWith('.html') && !elsewhere.has(path)) {
+      const page = new TextDecoder().decode(bytes);
+      const linked = withLink(page, base + manifestPath);
+      if (linked !== page) {
+        bytes = new TextEncoder().encode(linked);
+        await writeFile(join(folder, path), bytes);
+      }
+    }
+    if (bytes.length > 5 * MEGABYTE) {
+      warnings.push(
+        `${path} is ${(bytes.length / MEGABYTE).toFixed(1)} MB, and everyone downloads it on the first visit`,
+      );
+    }
+    size += bytes.length;
+    const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
+    total.update(path).update(hash);
+    const asked = askedBy(path);
+    files.push({ path: addressOf(path), hash, ...(asked === undefined ? {} : { asked }) });
+  }
+  const build: Build = {
+    id: total.update(workerSource).digest('hex').slice(0, 12),
+    files,
+    ...(options.offline === undefined ? {} : { offline: addressOf(options.offline) }),
+  };
+  await writeFile(join(folder, worker), `const BUILD = ${JSON.stringify(build)};\n${workerSource}`);
+  return { files: files.length, bytes: size, id: build.id, warnings };
+}

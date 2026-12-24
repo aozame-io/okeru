@@ -1,0 +1,11 @@
+node_modules
+dist
+coverage
+*.log
+.DS_Store
+e2e/.out
+test-results
+playwright-report
+lefthook-local.yml
+# scripts/pack.ts が worker.ts から書き出す
+src/workerSource.ts

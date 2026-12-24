@@ -1,0 +1,30 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
+  // 決まりは config/oxlint.json（soroe と共通）。ここにはこのリポジトリだけのことを書く
+  "extends": ["./config/oxlint.json"],
+  "ignorePatterns": [
+    "**/node_modules",
+    "dist",
+    "e2e/.out",
+    "e2e/apps",
+    "test-results",
+    "src/workerSource.ts"
+  ],
+  "overrides": [
+    {
+      // 端末で動く CLI
+      "files": ["src/cli.ts"],
+      "rules": { "no-console": "off", "unicorn/no-process-exit": "off" }
+    },
+    {
+      // ブラウザの試験は、決めた順に 1 つずつ動かす。代役の書き方は tests/ と同じく緩める
+      "files": ["e2e/**"],
+      "rules": {
+        "no-await-in-loop": "off",
+        "no-empty-function": "off",
+        "node/no-sync": "off",
+        "typescript/no-unsafe-type-assertion": "off"
+      }
+    }
+  ]
+}

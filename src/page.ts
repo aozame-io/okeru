@@ -1,0 +1,203 @@
+/** The page's side: starts the service worker, and says whether the app can be installed or updated. */
+export type PwaState = {
+  /** How the app is installed here: by a button of ours, or by hand in Safari. Undefined when it cannot be. */
+  way: 'prompt' | 'ios' | 'mac' | undefined;
+  /** Whether the app runs in a window of its own, or was installed just now. */
+  installed: boolean;
+  /** Whether a newer build is here. The page stays as it is until update() or a reload. */
+  ready: boolean;
+  online: boolean;
+};
+
+export type Pwa = {
+  get: () => PwaState;
+  /** Calls the listener now and on every change (the contract of a Svelte store). Returns the way to stop. */
+  subscribe: (listener: (state: PwaState) => void) => () => void;
+  /** Reloads the page into the newest build. */
+  update: () => void;
+  /** Asks the person to install the app. Only does something when `way` is 'prompt'. */
+  install: () => Promise<boolean>;
+};
+
+export type PwaOptions = {
+  /** The address of the service worker. Left out, it is the sw.js beside the manifest the page links to. */
+  worker?: string;
+  /** Minutes between looks for a newer build while the page is open. */
+  every?: number;
+};
+
+type InstallPrompt = Event & { prompt: () => Promise<{ outcome: 'accepted' | 'dismissed' }> };
+
+const NOTHING = (): void => {
+  // There is nothing to stop or to reload on the server
+};
+const SERVER_STATE: PwaState = { way: undefined, installed: false, ready: false, online: true };
+
+/** Safari installs only by hand, and has no way to ask whether it can. */
+function safari(): 'ios' | 'mac' | undefined {
+  const { userAgent, maxTouchPoints } = navigator;
+  // An iPad says it is a Mac
+  if (
+    /iPhone|iPad|iPod/u.test(userAgent) ||
+    (userAgent.includes('Macintosh') && maxTouchPoints > 1)
+  ) {
+    return 'ios';
+  }
+  const version = /Macintosh.*Version\/(\d+).*Safari/u.exec(userAgent)?.[1];
+  return version !== undefined && Number(version) >= 17 ? 'mac' : undefined;
+}
+
+function create(options: PwaOptions): Pwa {
+  const listeners = new Set<(state: PwaState) => void>();
+  const inWindow =
+    matchMedia(
+      '(display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)',
+    ).matches ||
+    ('standalone' in navigator && navigator.standalone === true);
+  let prompt: InstallPrompt | undefined;
+  let state: PwaState = {
+    way: inWindow ? undefined : safari(),
+    installed: inWindow,
+    ready: false,
+    online: navigator.onLine,
+  };
+  const set = (change: Partial<PwaState>): void => {
+    state = { ...state, ...change };
+    for (const listener of listeners) listener(state);
+  };
+
+  addEventListener('online', () => {
+    set({ online: true });
+  });
+  addEventListener('offline', () => {
+    set({ online: false });
+  });
+  addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the event is not in the types of the DOM
+    prompt = event as InstallPrompt;
+    set({ way: 'prompt' });
+  });
+  addEventListener('appinstalled', () => {
+    prompt = undefined;
+    set({ way: undefined, installed: true });
+  });
+
+  if ('serviceWorker' in navigator) {
+    void watch(options, () => {
+      set({ ready: true });
+    });
+  }
+
+  return {
+    get: () => state,
+    subscribe(listener) {
+      listeners.add(listener);
+      listener(state);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    update() {
+      location.reload();
+    },
+    async install() {
+      if (prompt === undefined) return false;
+      const asked = prompt;
+      // The browser lets an event ask once
+      prompt = undefined;
+      const { outcome } = await asked.prompt();
+      set({ way: undefined });
+      return outcome === 'accepted';
+    },
+  };
+}
+
+/** Both files are written to the root of the app, which may be in a folder of the site. */
+function besideManifest(): string {
+  const link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+  const at = new URL('sw.js', link?.href ?? new URL('/', location.href));
+  return at.origin === location.origin ? at.href : '/sw.js';
+}
+
+async function watch(
+  { worker = besideManifest(), every = 60 }: PwaOptions,
+  found: () => void,
+): Promise<void> {
+  const { serviceWorker } = navigator;
+  let controlled = serviceWorker.controller !== null;
+  // A page from the server is as new as a build found while it opens. Only one found later is newer than the page.
+  let opened = false;
+  serviceWorker.addEventListener('controllerchange', () => {
+    if (!controlled) {
+      controlled = true;
+      return;
+    }
+    const later = opened;
+    const { port1, port2 } = new MessageChannel();
+    port1.addEventListener('message', ({ data }) => {
+      if (data === 'old' || (data === 'server' && later)) found();
+    });
+    port1.start();
+    serviceWorker.controller?.postMessage('okeru:build', [port2]);
+  });
+
+  let registration: ServiceWorkerRegistration;
+  try {
+    registration = await serviceWorker.register(worker, { updateViaCache: 'none' });
+  } catch (error) {
+    // The app goes on as a page that needs the network
+    console.warn('okeru: the service worker did not start', error);
+    return;
+  }
+  let looked = Date.now();
+  const look = async (): Promise<void> => {
+    looked = Date.now();
+    try {
+      await registration.update();
+    } catch {
+      // Without a network there is nothing to find
+    }
+  };
+  await look();
+  const coming = registration.installing;
+  if (coming === null) opened = true;
+  else {
+    coming.addEventListener('statechange', () => {
+      if (coming.state === 'activated' || coming.state === 'redundant') {
+        // After the controllerchange that comes with it
+        setTimeout(() => {
+          opened = true;
+        }, 1000);
+      }
+    });
+  }
+  const pause = every * 60_000;
+  setInterval(() => {
+    void look();
+  }, pause);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && Date.now() - looked > Math.min(pause, 600_000))
+      void look();
+  });
+}
+
+let started: Pwa | undefined;
+
+/** What a page has while the server draws it. */
+const onServer: Pwa = {
+  get: () => SERVER_STATE,
+  subscribe(listener) {
+    listener(SERVER_STATE);
+    return NOTHING;
+  },
+  update: NOTHING,
+  install: () => Promise.resolve(false),
+};
+
+/** Starts the app's service worker. Call it once, early; every call returns the same thing. */
+export function startPwa(options: PwaOptions = {}): Pwa {
+  if (typeof document === 'undefined') return onServer;
+  started ??= create(options);
+  return started;
+}

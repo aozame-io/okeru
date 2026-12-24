@@ -1,0 +1,27 @@
+# Git フック（lefthook）。`mise install`（mise.toml の [hooks] postinstall）で `lefthook install` が .git/hooks に張る。
+# 中身は mise のタスクを呼ぶだけにして、何を検査するかは mise.toml に寄せる。
+# 承知で飛ばすときだけ: LEFTHOOK=0 git commit … / LEFTHOOK=0 git push …
+# 手元だけの上書きは lefthook-local.yml（.gitignore 済み）に書く。
+
+# 各ジョブの前に読む sh。GUI のクライアントからでも mise が見つかるよう PATH を足し、無ければ止める
+rc: scripts/hook-env.sh
+
+# 出力は結果と失敗したジョブだけにする（成功したジョブのログは出さない）
+output:
+  - summary
+  - failure
+
+pre-commit:
+  # 鍵の検査と lint は互いに関係ないので並べて回す（数秒）
+  parallel: true
+  jobs:
+    - name: secrets
+      run: mise run secrets:staged
+    - name: lint
+      run: mise run lint:staged
+
+pre-push:
+  jobs:
+    # push 前の関門。数秒で終わる検査だけ（中身は mise.toml の check:push）
+    - name: check
+      run: mise run check:push

@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  // 型チェックは `bun check`（`mise run typecheck`）。tsc は公開物の型の宣言を作るときだけ使う（scripts/pack.ts）。
+  "compilerOptions": {
+    "target": "ES2026",
+    "lib": ["ES2026", "DOM", "DOM.Iterable"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "moduleDetection": "force",
+    "jsx": "react-jsx",
+
+    "strict": true,
+    // 配列・Record の添字アクセスは undefined かもしれない（取りこぼしを型で見る）
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "allowUnreachableCode": false,
+    "allowUnusedLabels": false,
+    // `x?: T` に undefined を明示で入れるのを禁止（「無い」と「undefined」を区別する）
+    "exactOptionalPropertyTypes": true,
+    "noErrorTruncation": true,
+    // 決まった名前のキーは `obj.key`、名前の決まっていないキーは `obj['key']`（lint の dot-notation と対）
+    "noPropertyAccessFromIndexSignature": true,
+
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+
+    "noEmit": true,
+    "types": ["bun"],
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    // bin/ は Node でも動く素の JS（JSDoc で型を付ける）。型は同じ厳しさで見る
+    "allowJs": true,
+    "checkJs": true,
+    "forceConsistentCasingInFileNames": true,
+    "useDefineForClassFields": true
+  },
+  "include": ["src", "scripts", "tests", "e2e", "*.ts", ".syncpackrc.ts"],
+  "exclude": ["e2e/.out"]
+}

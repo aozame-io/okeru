@@ -1,0 +1,18 @@
+{
+  // 公開物の型の宣言を作るときだけ使う（scripts/pack.ts）。型検査は tsconfig.json
+  "compilerOptions": {
+    "target": "ES2025",
+    "lib": ["ES2025", "DOM", "DOM.Iterable"],
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "exactOptionalPropertyTypes": true,
+    "skipLibCheck": true,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "rootDir": "src",
+    "outDir": "dist",
+    "types": ["node"]
+  },
+  "include": ["src/page.ts", "src/finish.ts", "src/vite.ts"]
+}
