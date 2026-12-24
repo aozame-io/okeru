@@ -17,6 +17,8 @@ const HELP = `okeru ${version}: makes a built web app installable and usable off
 
   --offline <page>          the page shown without a network for an address that is not a file.
                             Left out: offline.html, 200.html, or index.html where it is the only page
+  --icon <picture>          the square picture every icon is made of (icon.png, where there is one)
+  --splash                  makes the screens iPhones and iPads show while the app opens
   --base <address>          the address the folder is served at (/)
   --worker <file>           the name of the service worker in the folder (sw.js)
   --also <address=folder>   another folder that is served too. Can be given more than once
@@ -32,6 +34,8 @@ const read = () =>
     allowPositionals: true,
     options: {
       base: { type: 'string' },
+      icon: { type: 'string' },
+      splash: { type: 'boolean' },
       offline: { type: 'string' },
       worker: { type: 'string' },
       also: { type: 'string', multiple: true },

@@ -1,8 +1,10 @@
 /** The Vite plugin. It only calls finish() when the build is done, and clears old workers while developing. */
-import { resolve } from 'node:path';
+import { extname, resolve } from 'node:path';
 
+import { makeApp, TYPES, type App } from './app';
 import { cleanupSource } from './cleanup';
 import { finish, type FinishOptions } from './finish';
+import { withTags } from './head';
 import { report } from './report';
 
 /** The part of Vite's plugin this uses, written here so that Vite is not a dependency. */
@@ -12,6 +14,7 @@ export type VitePlugin = {
   configResolved: (config: {
     root: string;
     base: string;
+    publicDir: string;
     build: { outDir: string; ssr: unknown };
   }) => void;
   configureServer: (server: {
@@ -21,18 +24,36 @@ export type VitePlugin = {
           request: { url?: string },
           response: {
             setHeader: (name: string, value: string) => void;
-            end: (body: string) => void;
+            end: (body: string | Uint8Array) => void;
           },
           next: () => void,
         ) => void,
       ) => void;
     };
   }) => void;
+  transformIndexHtml: (page: string, context: { server?: unknown }) => Promise<string>;
   closeBundle: { order: 'post'; sequential: true; handler: () => Promise<void> };
 };
 
 export function okeru(options: FinishOptions = {}): VitePlugin {
   let folder = '';
+  let root = '';
+  let assets = '';
+  let shown: Promise<App | undefined> | undefined;
+  /** The app as it is shown while developing, where a mistake is said and stops nothing. */
+  const make = async (): Promise<App | undefined> => {
+    try {
+      // The screens are left out, since nobody installs from here and there are many
+      return await makeApp(assets, { root, ...options, splash: false });
+    } catch (error) {
+      console.warn(error instanceof Error ? error.message : error);
+      return undefined;
+    }
+  };
+  const showing = (): Promise<App | undefined> => {
+    shown ??= make();
+    return shown;
+  };
   let base = '/';
   let server = false;
   return {
@@ -40,26 +61,46 @@ export function okeru(options: FinishOptions = {}): VitePlugin {
     enforce: 'post',
     configResolved(config) {
       folder = resolve(config.root, config.build.outDir);
-      ({ base } = config);
+      ({ base, root, publicDir: assets } = config);
       server = Boolean(config.build.ssr);
     },
     configureServer({ middlewares }) {
       middlewares.use((request, response, next) => {
-        if (request.url?.split('?')[0] !== `${base}${options.worker ?? 'sw.js'}`) {
+        const path = request.url?.split('?')[0] ?? '';
+        const name = path.startsWith(base) ? path.slice(base.length) : '';
+        const send = (type: string, body: string | Uint8Array): void => {
+          response.setHeader('content-type', type);
+          response.setHeader('cache-control', 'no-store');
+          response.end(body);
+        };
+        if (name === (options.worker ?? 'sw.js')) {
+          send('text/javascript', cleanupSource);
+          return;
+        }
+        const type = TYPES[extname(name)];
+        if (type === undefined) {
           next();
           return;
         }
-        response.setHeader('content-type', 'text/javascript');
-        response.setHeader('cache-control', 'no-store');
-        response.end(cleanupSource);
+        void (async () => {
+          const app = await showing();
+          const draw = app?.files.get(name);
+          if (draw === undefined) next();
+          else send(type, draw());
+        })();
       });
+    },
+    async transformIndexHtml(page, { server: developing }) {
+      if (developing === undefined) return page;
+      const app = await showing();
+      return app === undefined ? page : withTags(page, app.tags('index.html', base));
     },
     closeBundle: {
       order: 'post',
       sequential: true,
       async handler() {
         if (server) return;
-        report(await finish(folder, { base, ...options }));
+        report(await finish(folder, { base, root, ...options }));
       },
     },
   };
