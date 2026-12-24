@@ -3,5 +3,11 @@
   "private": true,
   "workspaces": [
     "*"
-  ]
+  ],
+  "//overrides": "既知の脆弱性がある版を避ける。css-select と css-what は Astro の svgo が、katex は okeru の開発用の markdownlint が引く",
+  "overrides": {
+    "css-select": "7.0.0",
+    "css-what": "8.1.0",
+    "katex": "0.18.2"
+  }
 }
