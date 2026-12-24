@@ -1,30 +1,29 @@
 /** 重いファイルと、動画や音声 */
 import { writeFile } from 'node:fs/promises';
 
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { finish } from '../src/finish';
 import { controlled, lookAndChange } from './page';
 import { build, manifest, serve, type Site } from './site';
 
-/** 1 秒の無音 */
+/** 1 秒の無音（16 ビット、1 チャンネル、44.1 kHz） */
 function wav(): Uint8Array {
-  const rate = 8000;
-  const body = Buffer.alloc(44 + rate, 0x80);
-  body.write('RIFF', 0);
-  body.writeUInt32LE(36 + rate, 4);
-  body.write('WAVEfmt ', 8);
-  body.writeUInt32LE(16, 16);
-  // PCM、1 チャンネル
-  body.writeUInt16LE(1, 20);
-  body.writeUInt16LE(1, 22);
-  body.writeUInt32LE(rate, 24);
-  body.writeUInt32LE(rate, 28);
-  body.writeUInt16LE(1, 32);
-  body.writeUInt16LE(8, 34);
-  body.write('data', 36);
-  body.writeUInt32LE(rate, 40);
-  return body;
+  const rate = 44_100;
+  const head = Buffer.alloc(44);
+  head.write('RIFF', 0);
+  head.writeUInt32LE(36 + rate * 2, 4);
+  head.write('WAVEfmt ', 8);
+  head.writeUInt32LE(16, 16);
+  head.writeUInt16LE(1, 20);
+  head.writeUInt16LE(1, 22);
+  head.writeUInt32LE(rate, 24);
+  head.writeUInt32LE(rate * 2, 28);
+  head.writeUInt16LE(2, 32);
+  head.writeUInt16LE(16, 34);
+  head.write('data', 36);
+  head.writeUInt32LE(rate * 2, 40);
+  return Buffer.concat([head, Buffer.alloc(rate * 2)]);
 }
 
 const heavyApp = async (version: string): Promise<string> => {
@@ -68,11 +67,9 @@ test('重いファイルは使うまで落とさず、使ったあとは、版�
   expect(site.asked).not.toContain('/heavy.bin');
 });
 
-test('つながらなくても音声が鳴らせて、途中へ飛べる', async ({ page }) => {
-  await page.goto(site.url);
-  await controlled(page);
-  site.folder = undefined;
-  const at = await page.evaluate(async () => {
+/** 音声を読み込んで真ん中へ飛び、長さと今の場所を返す */
+const seek = (page: Page): Promise<unknown> =>
+  page.evaluate(async () => {
     const audio = new Audio('/sound.wav');
     await new Promise((resolve, reject) => {
       audio.addEventListener('loadedmetadata', resolve, { once: true });
@@ -88,7 +85,16 @@ test('つながらなくても音声が鳴らせて、途中へ飛べる', async
     await moved;
     return [audio.duration, audio.currentTime];
   });
-  expect(at).toEqual([1, 0.5]);
+
+test('つながらなくても音声が鳴らせて、途中へ飛べる', async ({ page, context }) => {
+  // ワーカーを通さなくても、このブラウザで読める音声であること
+  const plain = await context.newPage();
+  await plain.goto(`${site.url}same.txt`);
+  expect(await seek(plain), 'ワーカーなし').toEqual([1, 0.5]);
+  await page.goto(site.url);
+  await controlled(page);
+  site.folder = undefined;
+  expect(await seek(page), 'つながらないとき').toEqual([1, 0.5]);
 });
 
 test('ファイルの一部だけを求められたら、その部分を返す', async ({ page }) => {
