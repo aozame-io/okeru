@@ -1,0 +1,10 @@
+{
+  "name": "okeru-site",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The guide (docs/guide) as a site, rendered with VitePress",
+  "type": "module",
+  "devDependencies": {
+    "vitepress": "2.0.0-alpha.21"
+  }
+}

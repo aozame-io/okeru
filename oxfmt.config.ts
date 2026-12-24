@@ -5,8 +5,10 @@ export default {
   ...shared,
   ignorePatterns: [
     '**/node_modules',
-    '**/dist',
     'e2e/.out',
+    'site/.vitepress/cache',
+    'site/.vitepress/dist',
+    '**/dist',
     'examples/.site',
     '**/.astro',
     'test-results',

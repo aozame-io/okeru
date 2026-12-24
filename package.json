@@ -39,6 +39,9 @@
   "files": [
     "dist"
   ],
+  "workspaces": [
+    "site"
+  ],
   "engines": {
     "node": ">=22.12"
   },
