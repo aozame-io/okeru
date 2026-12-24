@@ -10,6 +10,8 @@ export type Asked = Waiting & {
   request: Request;
   clientId: string;
   resultingClientId: string;
+  /** The page, asked for while the worker was starting, where that is turned on. */
+  preloadResponse?: Promise<Response | undefined>;
   respondWith: (answer: Promise<Response>) => void;
 };
 type Told = Waiting & {
@@ -22,7 +24,12 @@ type Worker = {
     ((name: 'fetch', listener: (event: Asked) => void) => void) &
     ((name: 'message', listener: (event: Told) => void) => void);
   skipWaiting: () => Promise<void>;
-  registration: { scope: string; installing: unknown; waiting: unknown };
+  registration: {
+    scope: string;
+    installing: unknown;
+    waiting: unknown;
+    navigationPreload?: { enable: () => Promise<void>; disable: () => Promise<void> };
+  };
   clients: {
     claim: () => Promise<void>;
     matchAll: (options: object) => Promise<readonly { id: string }[]>;
@@ -31,7 +38,7 @@ type Worker = {
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the types of a service worker cannot stand beside those of a page
 export const worker = globalThis as unknown as Worker;
 
-const { scope } = worker.registration;
+export const { scope } = worker.registration;
 /** The names of caches are shared by every app of an origin, so they carry the folder of this one. */
 const PREFIX = `okeru:${scope}:`;
 /** The files of each build. */

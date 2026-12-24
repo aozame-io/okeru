@@ -4,8 +4,10 @@
  * A page keeps the files of the build it was opened with, also after a newer build has arrived, so that a part of it
  * that is loaded late is still there. Reloading the page brings the newest build.
  */
-import { anywhere, buildOf, fill, kept, pin, SERVER, tidy, whole } from './worker/builds';
-import { absolute, own, plain, worker, type Asked } from './worker/shared';
+import { anywhere, fill, kept, pin, pinOf, SERVER, tidy, whole } from './worker/builds';
+import { forget, stillKeeping } from './worker/data';
+import { absolute, own, plain, scope, worker, type Asked } from './worker/shared';
+import { copyOf, fileOfCopy, isVisited, keepPage, seen } from './worker/visited';
 
 const listed = new Map(own.files.map(({ path, hash }) => [absolute(path), hash]));
 const pages = new Map(
@@ -49,10 +51,17 @@ async function answerPage(event: Asked): Promise<Response> {
     }
   }
   try {
-    const answer = await fetch(event.request);
+    const keeping = stillKeeping();
+    const answer = (await event.preloadResponse) ?? (await fetch(event.request));
     event.waitUntil(pin(event.resultingClientId, SERVER));
+    if (isVisited(url)) event.waitUntil(keepPage(event.request, answer.clone(), keeping));
     return answer;
   } catch (error) {
+    const copy = await copyOf(event.request.url);
+    if (copy !== undefined) {
+      event.waitUntil(pin(event.resultingClientId, SERVER, copy.at));
+      return copy.page;
+    }
     // Without a network, a page of the app that is not a file (a route) is opened by the page that stands in for it
     const standIn =
       own.offline === undefined ? undefined : await kept(own.id, absolute(own.offline));
@@ -65,14 +74,17 @@ async function answerPage(event: Asked): Promise<Response> {
 async function answerFile(event: Asked): Promise<Response> {
   const { request } = event;
   const url = plain(request.url);
-  const build = await buildOf(event.clientId);
+  const { build, copied } = await pinOf(event.clientId);
   // A worker of a page is a client of its own, and stays with the build of the page
-  if (event.resultingClientId !== '') event.waitUntil(pin(event.resultingClientId, build));
+  if (event.resultingClientId !== '') event.waitUntil(pin(event.resultingClientId, build, copied));
   if (build === SERVER) {
+    // The server may no longer have the files of a page that was made earlier
+    const old = copied === undefined ? undefined : await fileOfCopy(url);
+    if (old !== undefined) return part(request, old);
     try {
       return await fetch(request);
     } catch (error) {
-      const found = await kept(own.id, url);
+      const found = (await kept(own.id, url)) ?? (await fileOfCopy(url));
       if (found === undefined) throw error;
       return part(request, found);
     }
@@ -86,7 +98,14 @@ async function install(): Promise<void> {
   await worker.skipWaiting();
 }
 
+/** A page of the server is asked for while the worker starts, which is not worth it for pages that are here. */
+async function preload(): Promise<void> {
+  const { navigationPreload } = worker.registration;
+  await (pages.has(scope) ? navigationPreload?.disable() : navigationPreload?.enable());
+}
+
 async function activate(): Promise<void> {
+  await preload();
   const builds = await whole();
   // The first time, the open page came from the server a moment ago, and works offline from now on
   if (builds.length === 1) {
@@ -117,12 +136,31 @@ worker.addEventListener('fetch', (event) => {
   }
 });
 
+/** What a page says, and what it is told. */
+async function hear(client: string, data: unknown): Promise<unknown> {
+  if (data === 'okeru:build') {
+    const { build } = await pinOf(client);
+    return build === own.id ? 'new' : build === SERVER ? 'server' : 'old';
+  }
+  if (data === 'okeru:copied') {
+    const { copied } = await pinOf(client);
+    return copied;
+  }
+  if (data === 'okeru:forget') return forget();
+  if (typeof data === 'object' && data !== null && 'okeruSeen' in data) {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the page's side of okeru wrote it
+    const { okeruSeen, files } = data as { okeruSeen: string; files: string[] };
+    await seen(okeruSeen, files);
+  }
+  return undefined;
+}
+
 worker.addEventListener('message', (event) => {
   const { source, ports } = event;
-  if (event.data !== 'okeru:build' || source === null) return;
+  if (source === null) return;
   const tell = async (): Promise<void> => {
-    const build = await buildOf(source.id);
-    ports[0]?.postMessage(build === own.id ? 'new' : build === SERVER ? 'server' : 'old');
+    const answer = await hear(source.id, event.data);
+    ports[0]?.postMessage(answer);
   };
   event.waitUntil(tell());
 });
