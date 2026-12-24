@@ -14,5 +14,5 @@
     "outDir": "dist",
     "types": ["node"]
   },
-  "include": ["src/page.ts", "src/finish.ts", "src/vite.ts"]
+  "include": ["src/page.ts", "src/finish.ts", "src/vite.ts", "src/nuxt.ts", "src/sveltekit.ts"]
 }

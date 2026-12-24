@@ -150,6 +150,18 @@ async function watch(
     console.warn('okeru: the service worker did not start', error);
     return;
   }
+  registration.addEventListener('updatefound', () => {
+    const { installing } = registration;
+    let came = false;
+    installing?.addEventListener('statechange', () => {
+      if (installing.state === 'installed') came = true;
+      if (installing.state === 'redundant' && !came) {
+        console.warn(
+          'okeru: a version was not kept, because not all of its files came. The console of the service worker says which',
+        );
+      }
+    });
+  });
   let looked = Date.now();
   const look = async (): Promise<void> => {
     looked = Date.now();

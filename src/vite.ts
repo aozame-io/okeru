@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 
 import { cleanupSource } from './cleanup';
 import { finish, type FinishOptions } from './finish';
+import { report } from './report';
 
 /** The part of Vite's plugin this uses, written here so that Vite is not a dependency. */
 export type VitePlugin = {
@@ -58,11 +59,7 @@ export function okeru(options: FinishOptions = {}): VitePlugin {
       sequential: true,
       async handler() {
         if (server) return;
-        const { files, bytes, warnings } = await finish(folder, { base, ...options });
-        for (const line of warnings) console.warn(`okeru: ${line}`);
-        console.warn(
-          `okeru: ${String(files)} files (${(bytes / 1024).toFixed(0)} KB) are kept for use without a network`,
-        );
+        report(await finish(folder, { base, ...options }));
       },
     },
   };

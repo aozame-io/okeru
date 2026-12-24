@@ -1,7 +1,7 @@
 /** Finishes a folder of static files into an app that can be installed and opens without a network. */
 /* oxlint-disable no-await-in-loop -- the order of the files decides the result, and reading them one by one is quick */
 import { createHash } from 'node:crypto';
-import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 
 import type { Build } from './build';
@@ -64,20 +64,33 @@ async function filesIn(folder: string): Promise<string[]> {
     .map((entry) => relative(folder, join(entry.parentPath, entry.name)).replaceAll('\\', '/'));
 }
 
+const COMPRESSED = ['.br', '.gz', '.zst'];
+
+/** Writes a file, and drops the compressed copies made of what was there: a server would go on serving those. */
+async function write(path: string, body: string | Uint8Array): Promise<void> {
+  await writeFile(path, body);
+  await Promise.all(COMPRESSED.map((ending) => rm(path + ending, { force: true })));
+}
+
 export async function finish(folder: string, options: FinishOptions = {}): Promise<Finished> {
   const { base = '/', worker = 'sw.js', leaveOut = () => false } = options;
   const all = await filesIn(folder);
   const elsewhere = new Map<string, string>();
   for (const [address, other] of Object.entries(options.also ?? {})) {
     for (const path of await filesIn(other)) {
-      elsewhere.set(`${address.replaceAll(/^\/|\/$/gu, '')}/${path}`, join(other, path));
+      const inside = address.replaceAll(/^\/|\/$/gu, '');
+      elsewhere.set(inside === '' ? path : `${inside}/${path}`, join(other, path));
     }
   }
+
+  const there = new Set([...all, ...elsewhere.keys()]);
+  const copy = (name: string): boolean =>
+    COMPRESSED.some((ending) => name.endsWith(ending) && there.has(name.slice(0, -ending.length)));
 
   let manifestPath = MANIFESTS.find((name) => all.includes(name));
   if (options.manifest !== undefined) {
     manifestPath ??= 'manifest.webmanifest';
-    await writeFile(join(folder, manifestPath), `${JSON.stringify(options.manifest, null, 2)}\n`);
+    await write(join(folder, manifestPath), `${JSON.stringify(options.manifest, null, 2)}\n`);
     if (!all.includes(manifestPath)) all.push(manifestPath);
   }
   if (manifestPath === undefined) {
@@ -88,7 +101,7 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- checkManifest() looks at what is in it
   const manifest = JSON.parse(await readFile(join(folder, manifestPath), 'utf8')) as Manifest;
   const warnings = await checkManifest(manifest, { folder, files: new Set(all), base });
-  if (options.offline !== undefined && !all.includes(options.offline)) {
+  if (options.offline !== undefined && !there.has(options.offline)) {
     throw new Error(`okeru: the page for offline use, ${options.offline}, is not in ${folder}`);
   }
 
@@ -96,7 +109,7 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
   const files: Build['files'][number][] = [];
   let size = 0;
   for (const path of [...all, ...elsewhere.keys()]
-    .filter((name) => name !== worker && !NEVER.test(name) && !leaveOut(name))
+    .filter((name) => name !== worker && !copy(name) && !NEVER.test(name) && !leaveOut(name))
     .toSorted()) {
     let bytes: Uint8Array = await readFile(elsewhere.get(path) ?? join(folder, path));
     if (path.endsWith('.html') && !elsewhere.has(path)) {
@@ -104,7 +117,7 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
       const linked = withLink(page, base + manifestPath);
       if (linked !== page) {
         bytes = new TextEncoder().encode(linked);
-        await writeFile(join(folder, path), bytes);
+        await write(join(folder, path), bytes);
       }
     }
     if (bytes.length > 5 * MEGABYTE) {
@@ -123,6 +136,6 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
     files,
     ...(options.offline === undefined ? {} : { offline: addressOf(options.offline) }),
   };
-  await writeFile(join(folder, worker), `const BUILD = ${JSON.stringify(build)};\n${workerSource}`);
+  await write(join(folder, worker), `const BUILD = ${JSON.stringify(build)};\n${workerSource}`);
   return { files: files.length, bytes: size, id: build.id, warnings };
 }

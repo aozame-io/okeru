@@ -80,6 +80,18 @@ async function alreadyHere(): Promise<Map<string, { cache: Cache; url: string }>
   return here;
 }
 
+/** A page is asked for by each of its names: some servers have /about and no /about.html, others the reverse. */
+async function fromServer({ path, asked = [] }: Build['files'][number]): Promise<Response> {
+  const tried: string[] = [];
+  for (const name of new Set([path, ...asked])) {
+    // Past the browser's own cache, which may still hold a file of the build before
+    const answer = await fetch(new Request(absolute(name), { cache: 'reload' }));
+    if (answer.ok) return answer;
+    tried.push(`${absolute(name)} answered ${String(answer.status)}`);
+  }
+  throw new Error(`okeru: ${tried.join(', ')}`);
+}
+
 async function fill(): Promise<void> {
   const here = await alreadyHere();
   const cache = await caches.open(PREFIX + BUILD.id);
@@ -88,12 +100,7 @@ async function fill(): Promise<void> {
     for (let file = waiting.pop(); file !== undefined; file = waiting.pop()) {
       const url = absolute(file.path);
       const old = here.get(file.hash + file.path);
-      let answer = await old?.cache.match(old.url);
-      if (answer === undefined) {
-        // Past the browser's own cache, which may still hold a file of the build before
-        answer = await fetch(new Request(url, { cache: 'reload' }));
-        if (!answer.ok) throw new Error(`okeru: ${url} answered ${String(answer.status)}`);
-      }
+      const answer = (await old?.cache.match(old.url)) ?? (await fromServer(file));
       await cache.put(url, unredirected(answer));
     }
   };

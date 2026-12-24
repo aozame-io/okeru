@@ -22,6 +22,8 @@ export type Site = {
   folder: string | undefined;
   /** 来たリクエストのパス */
   asked: string[];
+  /** ファイルがあっても 404 を返すパス */
+  missing: string[];
   /** ファイルに無いパスへの答え */
   server: (path: string) => string | undefined;
   close: () => void;
@@ -29,7 +31,14 @@ export type Site = {
 
 /** `base` は、フォルダを置く場所（既定は /） */
 export async function serve(folder: string, base = '/'): Promise<Site> {
-  const site: Site = { url: '', folder, asked: [], server: () => undefined, close: () => {} };
+  const site: Site = {
+    url: '',
+    folder,
+    asked: [],
+    missing: [],
+    server: () => undefined,
+    close: () => {},
+  };
   const http = createServer((request, response) => {
     void (async () => {
       const path = decodeURIComponent((request.url ?? '/').split('?')[0] ?? '/');
@@ -44,7 +53,10 @@ export async function serve(folder: string, base = '/'): Promise<Site> {
         response.writeHead(200, { 'content-type': 'text/html' }).end(made);
         return;
       }
-      for (const file of [inside, `${inside}index.html`, `${inside}.html`]) {
+      const names = site.missing.includes(path)
+        ? []
+        : [inside, `${inside}index.html`, `${inside}.html`];
+      for (const file of names) {
         try {
           const body = await readFile(join(site.folder, file));
           response
