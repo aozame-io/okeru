@@ -1,0 +1,14 @@
+{
+  "name": "okeru-e2e-types",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@sveltejs/adapter-node": "6.0.8",
+    "@sveltejs/kit": "3.7.0",
+    "@sveltejs/vite-plugin-svelte": "7.4.0",
+    "@types/node": "26.6.12",
+    "svelte": "5.63.0",
+    "typescript": "6.0.3",
+    "vite": "8.4.4"
+  }
+}

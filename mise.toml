@@ -12,7 +12,7 @@ experimental = true
 # 中身が変わり、手元と CI で違うものが動いていても気づけない。
 # bun は package.json の `packageManager` と必ず同じ版にする。
 bun = "1.5.0"
-# npm / pnpm / yarn で入れた人の手元では bin/cli.js（起動シム）が Node で動く。それを確かめるため（test:install）
+# 使う人の手元では Node で動く。それを確かめるため（test:install、test:apps）
 node = "26.15.1"
 # コミットに鍵が混ざるのを止める（secrets* タスク）
 gitleaks = "8.30.1"
@@ -130,6 +130,11 @@ description = "本物のアプリ（e2e/apps。Vite・hono・Next.js・Astro・S
 depends = ["build"]
 run = "bunx --bun playwright test -c e2e/playwright.config.ts --project apps"
 
+[tasks."test:install"]
+description = "公開する形に固めた物を npm で入れ、一番古い Node（22）と今の Node で、入口・型・CLI を動かす"
+depends = ["build"]
+run = "bun test ./e2e/install.test.ts"
+
 [tasks."test:e2e:install"]
 description = "test:e2e の Chromium を入れる"
 depends = ["setup"]
@@ -148,7 +153,7 @@ description = "履歴の全部に鍵が無いか"
 run = "gitleaks git -v --redact --no-banner --config .gitleaks.toml"
 
 [tasks.check]
-description = "CI と同じ検査（audit と test:e2e を除く）"
+description = "CI と同じ検査（audit と、test: で始まるものを除く）"
 depends = [
   "fmt:check",
   "lint",
