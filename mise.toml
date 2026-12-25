@@ -21,7 +21,7 @@ osv-scanner = "2.8.0"
 # TOML の整形と検査（mise.toml・bunfig.toml など。Bun の fmt/lint は TOML を読まない）
 tombi = "1.12.1"
 # シェルの検査と整形。スクリプトは Bun の TypeScript で書くので（CLAUDE.md）、残るのは bun より先に動く
-# .claude/hooks/session-start.sh と、lefthook の rc（scripts/hook-env.sh）だけ。字下げなどは .editorconfig に従う
+# .claude/hooks/session-start.sh だけ。字下げなどは .editorconfig に従う
 shellcheck = "0.12.0"
 shfmt = "3.15.0"
 # GitHub Actions のワークフローの危ない書き方を見つける（lint:actions タスク）
@@ -177,10 +177,12 @@ run = "osv-scanner scan source --config osv-scanner.toml -L bun.lock -L examples
 
 [tasks."secrets:staged"]
 description = "コミットしようとしている差分に鍵が無いか（pre-commit）"
+depends = ["setup"]
 run = "gitleaks git --staged -v --redact --no-banner --config .gitleaks.toml"
 
 [tasks.secrets]
 description = "履歴の全部に鍵が無いか"
+depends = ["setup"]
 run = "gitleaks git -v --redact --no-banner --config .gitleaks.toml"
 
 [tasks.check]

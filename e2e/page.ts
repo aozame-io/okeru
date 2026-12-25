@@ -6,7 +6,6 @@ import type * as Okeru from '../src/page';
 import type { Pwa } from '../src/page';
 
 declare global {
-  // oxlint-disable-next-line vars-on-top, no-var -- 試験のアプリが window に置く
   var okeru: typeof Okeru,
     pwa: Pwa,
     version: string,

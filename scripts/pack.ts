@@ -31,6 +31,7 @@ const { cleanupSource } = await import('../src/cleanup');
 await Bun.write('dist/cleanup-sw.js', cleanupSource);
 await Bun.$`bunx tsc -p tsconfig.build.json`;
 // Node's way of finding modules (nodenext) needs the ending. Without it every option silently becomes `any`
+// oxlint-disable-next-line no-restricted-syntax -- the names come one at a time
 for await (const name of new Bun.Glob('**/*.d.ts').scan('dist')) {
   const file = Bun.file(`dist/${name}`);
   const text = await file.text();

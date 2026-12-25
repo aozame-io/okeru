@@ -43,18 +43,20 @@ async function works(page: Page, app: string, title: string): Promise<void> {
   await expect(page.getByText(title).first()).toBeVisible();
   expect(errors).toEqual([]);
 }
-for (const [app, title] of [
-  ['check', 'okeru 実機チェック'],
-  ['memo', 'メモ'],
-  ['timer', 'タイマー'],
-  ['album', 'アルバム'],
-  ['reader', 'ひとくちレシピ'],
-  ['budget', '家計簿'],
-  ['todo', 'やること'],
-  ['calendar', '予定表'],
-] as const) {
+(
+  [
+    ['check', 'okeru 実機チェック'],
+    ['memo', 'メモ'],
+    ['timer', 'タイマー'],
+    ['album', 'アルバム'],
+    ['reader', 'ひとくちレシピ'],
+    ['budget', '家計簿'],
+    ['todo', 'やること'],
+    ['calendar', '予定表'],
+  ] as const
+).forEach(([app, title]) => {
   test(`${app} を入れられて、つながらなくても開ける`, ({ page }) => works(page, app, title));
-}
+});
 
 test('memo は、つながらないときに書いたものが残る', async ({ page }) => {
   await open(page, 'memo');
@@ -196,6 +198,7 @@ test('todo は、残りの数をアイコンに出し、消したものを元に
   });
   await open(page, 'todo');
   const badge = page.locator('html');
+  // oxlint-disable-next-line no-restricted-syntax -- 1 つずつ足す
   for (const title of ['牛乳を買う', '本を返す']) {
     await page.getByLabel('新しいやること').fill(title);
     await page.getByRole('button', { name: '足す' }).click();
@@ -220,7 +223,7 @@ test('calendar は、長押しの「予定を足す」で開くと、足す画�
   await expect(page.getByText('歯医者')).toBeVisible();
 });
 
-for (const app of ['budget', 'todo', 'calendar']) {
+['budget', 'todo', 'calendar'].forEach((app) => {
   test(`${app} は、iPhone で開くと入れ方の手順を見せる`, async ({ browser }) => {
     const context = await browser.newContext({
       userAgent:
@@ -236,4 +239,4 @@ for (const app of ['budget', 'todo', 'calendar']) {
     await expect(steps).toBeHidden();
     await context.close();
   });
-}
+});

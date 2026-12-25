@@ -1,6 +1,8 @@
+import shared from '@aozame/dev-tools/knip';
 import type { KnipConfig } from 'knip';
 
 export default {
+  ...shared,
   // worker.ts は scripts/pack.ts が文字列にして finish.ts に埋めるので、import では辿れない
   workspaces: {
     '.': {
@@ -13,6 +15,4 @@ export default {
     },
     site: { project: ['*.ts', '.vitepress/*.ts'] },
   },
-  // `bun lint` は bun の中の命令
-  ignoreBinaries: ['lint'],
 } satisfies KnipConfig;

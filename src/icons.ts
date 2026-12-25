@@ -24,6 +24,7 @@ function shrink(picture: Picture, size: number): Picture {
   return { width: size, height: size, dots: solid(narrow(across, picture.height, size, size)) };
 }
 
+/* oxlint-disable no-restricted-syntax -- every dot of a picture passes here, often millions */
 /** Shrinks the lines from `width` to `size` and turns the picture on its side, so that twice does both directions. */
 function narrow(
   dots: Uint8Array | Float32Array,
@@ -118,6 +119,7 @@ function plate(
   }
   return { width, height, dots };
 }
+/* oxlint-enable no-restricted-syntax */
 
 /** A colour of the form #rgb or #rrggbb. */
 function colourOf(text: string | undefined): number[] | undefined {
@@ -247,6 +249,7 @@ export async function makeIcons(
     files.set(src, () => save(draw()));
     return { src, sizes: `${String(size)}x${String(size)}`, type: 'image/png' };
   };
+  // oxlint-disable-next-line no-restricted-syntax -- could be a forEach. It stays so that the published files do not change
   for (const size of [192, 512]) {
     icons.push(add(`icon-${String(size)}`, size, '', () => shrink(picture, size)));
   }
@@ -273,12 +276,15 @@ export async function makeIcons(
         ? []
         : [{ name: 'dark-', colour: dark, media: ' and (prefers-color-scheme: dark)' }]),
     ];
+    // oxlint-disable-next-line no-restricted-syntax -- could be a forEach. It stays so that the published files do not change
     for (const { name, colour, media } of looks) {
+      // oxlint-disable-next-line no-restricted-syntax -- could be a forEach. It stays so that the published files do not change
       for (const [width, height, ratio] of SCREENS) {
         const points = `(device-width: ${String(width / ratio)}px) and (device-height: ${String(height / ratio)}px) and (-webkit-device-pixel-ratio: ${String(ratio)})`;
         // A phone opens its apps upright. A tablet, and a phone as wide as one, may lie on its side
         const sides =
           width / ratio > 600 ? (['portrait', 'landscape'] as const) : (['portrait'] as const);
+        // oxlint-disable-next-line no-restricted-syntax -- could be a forEach. It stays so that the published files do not change
         for (const side of sides) {
           const sheet =
             side === 'portrait' ? ([width, height] as const) : ([height, width] as const);

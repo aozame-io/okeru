@@ -33,6 +33,7 @@ function webp(view: DataView, kind: string): { width: number; height: number } |
 
 function jpeg(view: DataView): { width: number; height: number } | undefined {
   let at = 2;
+  // oxlint-disable-next-line no-restricted-syntax -- each part says where the next one starts
   while (at + 9 < view.byteLength) {
     const marker = view.getUint8(at + 1);
     // SOF0 to SOF15 hold the size; C4, C8 and CC are other things

@@ -6,6 +6,5 @@
 # 1 行だけのダミーなら、行末に `#gitleaks:allow` で黙らせる。
 
 [extend]
-# 既定ルール（約 170 本）を丸ごと継承する。まだ使っていない提供元のキーを、
-# 将来うっかり貼ったときにも止まるようにするため。
-useDefault = true
+# 決まりは @aozame/dev-tools（既定のルールを丸ごと使う）。依存を入れる前に動かすと、読めずにエラーで止まる
+path = "node_modules/@aozame/dev-tools/gitleaks.toml"

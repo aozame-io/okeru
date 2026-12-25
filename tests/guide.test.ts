@@ -16,14 +16,14 @@ const read = (folder: string, page: string): Promise<string> =>
   readFile(join(DOCS, folder, page), 'utf8');
 const files = ['README.md', ...PAGES.map((page) => `${page}.md`)];
 
-for (const { folder } of LANGUAGES) {
+LANGUAGES.forEach(({ folder }) => {
   test(`${folder}: 目次に無いページも、ページの無い目次も無い`, async () => {
     const there = await readdir(join(DOCS, folder));
     expect(there.toSorted()).toEqual(files.toSorted());
   });
-}
+});
 
-for (const file of files) {
+files.forEach((file) => {
   test(`${file}: 訳のコードと見出しの数が、原文と同じ`, async () => {
     const [english = '', japanese = ''] = await Promise.all(
       LANGUAGES.map(({ folder }) => read(folder, file)),
@@ -36,7 +36,7 @@ for (const file of files) {
       Array.from(text.matchAll(/^> \[!(\w+)\]$/gmu), ([, kind = '']) => kind);
     expect(warnings(japanese)).toEqual(warnings(english));
   });
-}
+});
 
 const withoutCode = (text: string): string => text.replaceAll(/^[> ]*```.*?^[> ]*```$/gmsu, '');
 const anchorsIn = (text: string): Set<string> =>
@@ -48,12 +48,15 @@ test('リンクの先のファイルと見出しがある', async () => {
     ...LANGUAGES.flatMap(({ folder }) => files.map((file) => join(folder, file))),
   ];
   const dead: string[] = [];
+  // oxlint-disable-next-line no-restricted-syntax -- ファイルを順に読む
   for (const page of all) {
     const text = withoutCode(await readFile(join(DOCS, page), 'utf8'));
     // このリポジトリを指すアドレスも、手元のファイルで確かめる
+    // oxlint-disable-next-line no-restricted-syntax -- 同上
     for (const [, to = ''] of text.matchAll(/okeru\/(?:blob|tree)\/main\/([^)]+)\)/gu)) {
       if (!(await stat(join(DOCS, '..', to)).catch(() => undefined))) dead.push(`${page}: ${to}`);
     }
+    // oxlint-disable-next-line no-restricted-syntax -- 同上
     for (const [, to = ''] of text.matchAll(/\]\((?!https?:)([^)]+)\)/gu)) {
       const [path = '', anchor] = to.split('#');
       const target = path === '' ? join(DOCS, page) : join(DOCS, dirname(page), path);
@@ -69,19 +72,24 @@ test('リンクの先のファイルと見出しがある', async () => {
 describe('書いてある設定が、本当にある', () => {
   test('コマンドの設定', async () => {
     const help = await readFile(join(DOCS, '../src/cli.ts'), 'utf8');
+    // oxlint-disable-next-line no-restricted-syntax -- ファイルを順に読む
     for (const file of ['../README.md', ...files.map((name) => join('guide', name))]) {
       const text = await readFile(join(DOCS, file), 'utf8');
       const used = Array.from(
         text.matchAll(/`[^`\n]*?(--[a-z-]+)[^`\n]*`/gu),
         ([, name = '']) => name,
       );
-      for (const name of used) expect(help).toContain(`  ${name} `);
+      used.forEach((name) => {
+        expect(help).toContain(`  ${name} `);
+      });
     }
   });
 
   test('manifest は、そのまま置いて警告なしで仕上がる', async () => {
     let tried = 0;
+    // oxlint-disable-next-line no-restricted-syntax -- ファイルを順に読む
     for (const file of files) {
+      // oxlint-disable-next-line no-restricted-syntax -- 同上
       for (const { code, language } of codeIn(await read('guide', file))) {
         const value: unknown = language === 'json' ? JSON.parse(code) : undefined;
         if (typeof value !== 'object' || value === null || !('name' in value)) continue;

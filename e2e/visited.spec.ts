@@ -107,6 +107,7 @@ test('新しい版が出てサーバーから古いファイルが消えても�
     history.pushState({}, '', '/articles/1#read');
   });
   await page.waitForTimeout(1500);
+  // oxlint-disable-next-line no-restricted-syntax -- 版を順に上げる
   for (const next of ['v2', 'v3']) {
     site.folder = await build(next, { visited });
     await lookAndChange(page);

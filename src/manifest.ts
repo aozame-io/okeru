@@ -111,6 +111,7 @@ export async function checkManifest(
       `\`start_url\` is ${start.pathname}, outside ${root.pathname} where the app is served, so it does not open without a network`,
     );
   }
+  // oxlint-disable-next-line no-restricted-syntax -- could be a forEach. It stays so that the published files do not change
   for (const name of ['theme_color', 'background_color'] as const) {
     const colour = manifest[name];
     if (
@@ -148,6 +149,7 @@ export async function checkManifest(
   }
 
   const real: { size: number; purpose: string }[] = [];
+  // oxlint-disable-next-line no-restricted-syntax -- one after another, so that the warnings keep their order
   for (const icon of listOf(manifest.icons)) {
     const size = await look(icon, 'the icon', errors);
     if (size === undefined) continue;
@@ -181,6 +183,7 @@ export async function checkManifest(
   }
 
   const shapes = new Map<string, Size>();
+  // oxlint-disable-next-line no-restricted-syntax -- each is compared with the first of its form
   for (const shot of listOf(manifest.screenshots)) {
     const size = await look(shot, 'the screenshot', warnings);
     if (size === undefined || size.width === Infinity) continue;
@@ -209,8 +212,10 @@ export async function checkManifest(
       warnings.push(`${what} opens ${address}, outside \`scope\`, and is left out`);
     }
   };
+  // oxlint-disable-next-line no-restricted-syntax -- one after another, so that the warnings keep their order
   for (const { name, url, icons } of listOf(manifest.shortcuts)) {
     inside(url, `the shortcut "${name}"`);
+    // oxlint-disable-next-line no-restricted-syntax -- as above
     for (const icon of listOf(icons)) await look(icon, 'the shortcut icon', warnings);
   }
   const share = manifest.share_target;
@@ -225,14 +230,17 @@ export async function checkManifest(
       );
     }
   }
+  // oxlint-disable-next-line no-restricted-syntax -- could be a forEach. It stays so that the published files do not change
   for (const { action, accept } of listOf(manifest.file_handlers)) {
     inside(action, '`file_handlers`');
+    // oxlint-disable-next-line no-restricted-syntax -- could be a forEach. It stays so that the published files do not change
     for (const ending of Object.values(accept).flat()) {
       if (!ending.startsWith('.')) {
         warnings.push(`\`file_handlers\` has the file ending '${ending}'. Write '.${ending}'`);
       }
     }
   }
+  // oxlint-disable-next-line no-restricted-syntax -- could be a forEach. It stays so that the published files do not change
   for (const { protocol, url } of listOf(manifest.protocol_handlers)) {
     inside(url, '`protocol_handlers`');
     if (!SCHEMES.test(protocol)) {

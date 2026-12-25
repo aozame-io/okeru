@@ -43,10 +43,12 @@ test('distTag はプレリリースの段の名前、正式版は latest', () =>
 });
 
 test('allowedBeforePublic は 0.0.x と 0.1.0 のプレリリースだけ', () => {
-  for (const v of ['0.0.3', '0.0.3-beta.1', '0.1.0-alpha.1', '0.1.0-rc.2'])
+  ['0.0.3', '0.0.3-beta.1', '0.1.0-alpha.1', '0.1.0-rc.2'].forEach((v) => {
     expect(allowedBeforePublic(v)).toBe(true);
-  for (const v of ['0.1.0', '0.1.1-alpha.1', '0.2.0-alpha.1', '1.0.0'])
+  });
+  ['0.1.0', '0.1.1-alpha.1', '0.2.0-alpha.1', '1.0.0'].forEach((v) => {
     expect(allowedBeforePublic(v)).toBe(false);
+  });
 });
 
 describe('allowedNext（出ている版が 1 つ）', () => {

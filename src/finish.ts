@@ -131,7 +131,9 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
   const { worker = 'sw.js', leaveOut = () => false } = options;
   const all = await filesIn(folder);
   const elsewhere = new Map<string, string>();
+  // oxlint-disable-next-line no-restricted-syntax -- the later folder wins, so they are read in order
   for (const [address, other] of Object.entries(options.also ?? {})) {
+    // oxlint-disable-next-line no-restricted-syntax -- could be a forEach. It stays so that the published files do not change
     for (const path of await filesIn(other)) {
       const inside = address.replaceAll(/^\/|\/$/gu, '');
       elsewhere.set(inside === '' ? path : `${inside}/${path}`, join(other, path));
@@ -143,6 +145,7 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
     COMPRESSED.some((ending) => name.endsWith(ending) && there.has(name.slice(0, -ending.length)));
 
   const app = await makeApp(folder, options);
+  // oxlint-disable-next-line no-restricted-syntax -- written one after another, as each is drawn only then
   for (const [name, draw] of app.files) {
     await write(join(folder, name), draw());
     if (!all.includes(name)) all.push(name);
@@ -198,12 +201,14 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
         !leaveOut(name),
     )
     .toSorted();
+  // oxlint-disable-next-line no-restricted-syntax -- could be a forEach. It stays so that the published files do not change
   for (const { pattern, fits } of needs) {
     // Said here, since the app would only fail once there is no network
     if (!kept.some(fits)) {
       throw new Error(`okeru: no file that is kept fits ${pattern}, which the app needs`);
     }
   }
+  // oxlint-disable-next-line no-restricted-syntax -- the order of the files decides the hash, and only one is in memory at a time
   for (const path of kept) {
     let bytes: Uint8Array = await readFile(elsewhere.get(path) ?? join(folder, path));
     if (path.endsWith('.html') && !elsewhere.has(path)) {
