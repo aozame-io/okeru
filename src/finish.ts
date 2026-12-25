@@ -2,10 +2,10 @@
 /* oxlint-disable no-await-in-loop -- the order of the files decides the result, and reading them one by one is quick */
 import { createHash } from 'node:crypto';
 import { readdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { join, relative } from 'node:path';
+import { extname, join, relative } from 'node:path';
 
 import { makeApp, type AppOptions } from './app';
-import type { Build } from './build';
+import { BIG, type Build } from './build';
 import { calledIn, type Extras, ownCode, receivingOf, rulesOf, START, startSource } from './extras';
 import { addressFrom, tagsIn, withTags } from './head';
 import { checkManifest } from './manifest';
@@ -20,6 +20,11 @@ export type FinishOptions = AppOptions &
      * index.html where that is the only page, as in a single-page app.
      */
     offline?: string;
+    /**
+     * Files the app does not work without, such as '/*.wasm', where `*` stands for anything. They are there without a
+     * network from the first visit on, also when they are bigger than 5 MB. Bigger ones are otherwise kept once used.
+     */
+    needs?: readonly string[];
     /** Says which files are left out of what is kept for use without a network. */
     leaveOut?: (path: string) => boolean;
     /**
@@ -50,8 +55,6 @@ export type Finished = {
 const NEVER =
   /(?:^|\/)(?:\.|_headers$|_redirects$|_routes\.json$|_worker\.js|404\.html$|500\.html$)|\.map$/u;
 const MEGABYTE = 1024 * 1024;
-/** From here on a file is not brought to everyone on the first visit. */
-const HEAVY = 5 * MEGABYTE;
 
 const encoded = (path: string): string => path.split('/').map(encodeURIComponent).join('/');
 
@@ -101,6 +104,19 @@ function offlineIn(there: ReadonlySet<string>): string | undefined {
   return pages.length === 1 && pages[0] === 'index.html' ? 'index.html' : undefined;
 }
 
+/** Finds the files a pattern such as '/*.wasm' is for. The slash at its start is the folder of the app. */
+function patternOf(pattern: string): { pattern: string; fits: (path: string) => boolean } {
+  if (!pattern.startsWith('/')) {
+    throw new Error(`okeru: a file the app needs starts with /, such as /*.wasm, not ${pattern}`);
+  }
+  const parts = pattern
+    .slice(1)
+    .split('*')
+    .map((part) => part.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`));
+  const whole = new RegExp(`^${parts.join('.*')}$`, 'u');
+  return { pattern, fits: (path) => whole.test(path) };
+}
+
 const COMPRESSED = ['.br', '.gz', '.zst'];
 
 /** Writes a file, and drops the compressed copies made of what was there: a server would go on serving those. */
@@ -147,6 +163,7 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
     if (!path.startsWith('/')) throw new Error(`okeru: a visited page starts with /, not ${path}`);
     return { path, signedIn };
   });
+  const needs = (options.needs ?? []).map(patternOf);
   const code = await ownCode(options.addToWorker);
   const called = await calledIn([
     ...[...now].filter((name) => name !== worker).map((name) => join(folder, name)),
@@ -171,7 +188,7 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
   const total = createHash('sha256').update(JSON.stringify(visited));
   const files: Build['files'][number][] = [];
   let size = 0;
-  for (const path of [...now, ...elsewhere.keys()]
+  const kept = [...now, ...elsewhere.keys()]
     .filter(
       (name) =>
         name !== worker &&
@@ -180,7 +197,14 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
         !app.atInstall.has(name) &&
         !leaveOut(name),
     )
-    .toSorted()) {
+    .toSorted();
+  for (const { pattern, fits } of needs) {
+    // Said here, since the app would only fail once there is no network
+    if (!kept.some(fits)) {
+      throw new Error(`okeru: no file that is kept fits ${pattern}, which the app needs`);
+    }
+  }
+  for (const path of kept) {
     let bytes: Uint8Array = await readFile(elsewhere.get(path) ?? join(folder, path));
     if (path.endsWith('.html') && !elsewhere.has(path)) {
       const page = new TextDecoder().decode(bytes);
@@ -196,10 +220,11 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
         await write(join(folder, path), bytes);
       }
     }
-    const later = bytes.length > HEAVY && !path.endsWith('.html');
+    const big = bytes.length > BIG;
+    const later = big && !path.endsWith('.html') && !needs.some(({ fits }) => fits(path));
     if (later) {
       warnings.push(
-        `${path} is ${(bytes.length / MEGABYTE).toFixed(1)} MB. It is not brought to everyone, and is there without a network only once it was used`,
+        `${path} is ${(bytes.length / MEGABYTE).toFixed(1)} MB. It is not brought to everyone, and is there without a network only once it was used. If the app does not work without it, add it to \`needs\`: '/*${extname(path)}'`,
       );
     }
     if (!later) size += bytes.length;
@@ -210,6 +235,7 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
       path: addressOf(path),
       hash,
       ...(asked === undefined ? {} : { asked }),
+      ...(big ? { big } : {}),
       ...(later ? { later } : {}),
     });
   }

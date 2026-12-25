@@ -1,0 +1,9 @@
+{
+  "name": "okeru-e2e-wasm",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "canvaskit-wasm": "0.42.0",
+    "vite": "8.4.4"
+  }
+}

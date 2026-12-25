@@ -5,20 +5,21 @@
 All are optional. `okeru()` of `okeru/vite`, `okeru/sveltekit` (after the adapter), `finish()` and Nuxt take the
 same ones. In Nuxt: `modules: [['okeru/nuxt', { offline: 'page.html' }]]`.
 
-| Option        | Command line                       | What it does                                                                     |
-| ------------- | ---------------------------------- | -------------------------------------------------------------------------------- |
-| `icon`        | `--icon`                           | the picture [every icon](installing.md#the-icon) is made of                      |
-| `manifest`    |                                    | the manifest, in place of the file                                               |
-| `splash`      | `--splash`                         | screens iPhones show while the app opens                                         |
-| `offline`     | `--offline`                        | the page for [addresses that are not kept](offline.md)                           |
-| `keep`        | `--keep '/api/*=network-first'`    | [answers](offline.md#answers-of-an-api) that are kept                            |
-| `visited`     | `--visited`, `--visited-signed-in` | [pages of a server](offline.md#pages-your-server-draws) kept once seen           |
-| `resend`      | `--resend`                         | addresses that [send later](sending.md)                                          |
-| `addToWorker` | `--add-to-worker`                  | [a script of yours](#code-of-your-own-in-the-service-worker)                     |
-| `leaveOut`    |                                    | a function that says which files are not kept: `(path) => path.endsWith('.pdf')` |
-| `also`        | `--also _next/static=.next/static` | other folders that are served too                                                |
-| `base`        | `--base`                           | the address the folder is served at. Vite, Nuxt and SvelteKit say it themselves  |
-| `worker`      | `--worker`                         | the name of the service worker (`sw.js`)                                         |
+| Option        | Command line                       | What it does                                                                          |
+| ------------- | ---------------------------------- | ------------------------------------------------------------------------------------- |
+| `icon`        | `--icon`                           | the picture [every icon](installing.md#the-icon) is made of                           |
+| `manifest`    |                                    | the manifest, in place of the file                                                    |
+| `splash`      | `--splash`                         | screens iPhones show while the app opens                                              |
+| `offline`     | `--offline`                        | the page for [addresses that are not kept](offline.md)                                |
+| `needs`       | `--needs '/*.wasm'`                | [big files](offline.md#big-files-the-app-needs) that are kept from the first visit on |
+| `keep`        | `--keep '/api/*=network-first'`    | [answers](offline.md#answers-of-an-api) that are kept                                 |
+| `visited`     | `--visited`, `--visited-signed-in` | [pages of a server](offline.md#pages-your-server-draws) kept once seen                |
+| `resend`      | `--resend`                         | addresses that [send later](sending.md)                                               |
+| `addToWorker` | `--add-to-worker`                  | [a script of yours](#code-of-your-own-in-the-service-worker)                          |
+| `leaveOut`    |                                    | a function that says which files are not kept: `(path) => path.endsWith('.pdf')`      |
+| `also`        | `--also _next/static=.next/static` | other folders that are served too                                                     |
+| `base`        | `--base`                           | the address the folder is served at. Vite, Nuxt and SvelteKit say it themselves       |
+| `worker`      | `--worker`                         | the name of the service worker (`sw.js`)                                              |
 
 An entry of `keep` can say more than one word:
 

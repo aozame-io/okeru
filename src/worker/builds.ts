@@ -1,6 +1,7 @@
 /** The builds in the caches: fetching one, knowing which page uses which, and dropping those nobody uses. */
 /* oxlint-disable no-await-in-loop -- caches are looked through in order, and files are fetched a few at a time */
 import type { Build } from '../build';
+import { fromServer, isOf, UNSURE, type Whole } from './server';
 import { absolute, BUILDS, own, PINS, unredirected, wait, worker } from './shared';
 
 /** The build of a page that came from the server. Nobody but the server knows which build that is. */
@@ -21,8 +22,6 @@ async function drop(name: string): Promise<void> {
   await caches.delete(name);
 }
 
-type Whole = { name: string; files: Build['files'] };
-
 /** The builds of which every file came, the oldest first. Of one that was cut off, only some files are here. */
 export async function whole(): Promise<Whole[]> {
   const found: Whole[] = [];
@@ -35,59 +34,6 @@ export async function whole(): Promise<Whole[]> {
     found.push({ name, files: (await list.json()) as Build['files'] });
   }
   return found;
-}
-
-/** Whether an answer is what the build wrote. While a build is being uploaded, some files are still the old ones. */
-async function isOf(answer: Response, hash: string): Promise<boolean> {
-  const body = await answer.clone().arrayBuffer();
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', body));
-  const hex = Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
-  return hex.startsWith(hash);
-}
-
-/** Set on a file that was taken although it is not what the build wrote. */
-const UNSURE = 'okeru-unsure';
-
-const marked = (answer: Response): Response => {
-  const headers = new Headers(answer.headers);
-  headers.set(UNSURE, '1');
-  return new Response(answer.body, { headers });
-};
-
-/**
- * Whether a file that is not what the build wrote is surely wrong. Some hosts answer with a page for a file that is not
- * there yet. And with a page of the build before, the app would stay the old one until the next build.
- */
-async function isWrong(
-  answer: Response,
-  { path, asked }: Build['files'][number],
-  before: readonly Whole[],
-): Promise<boolean> {
-  if (asked === undefined) return /text\/html/iu.test(answer.headers.get('content-type') ?? '');
-  const olds = before.flatMap(({ files }) => files.filter((file) => file.path === path));
-  const same = await Promise.all(olds.map(({ hash }) => isOf(answer, hash)));
-  return same.includes(true);
-}
-
-/** A page is asked for by each of its names: some servers have /about and no /about.html, others the reverse. */
-async function fromServer(
-  file: Build['files'][number],
-  last: boolean,
-  before: readonly Whole[],
-): Promise<Response> {
-  const { path, hash, asked = [] } = file;
-  const tried: string[] = [];
-  for (const name of new Set([path, ...asked])) {
-    // Past the browser's own cache, which may still hold a file of the build before
-    const answer = await fetch(new Request(absolute(name), { cache: 'reload' }));
-    if (answer.ok && (await isOf(answer, hash))) return answer;
-    // A host may change files on their way (put a script into a page, make an image smaller), and does so every time
-    if (answer.ok && last && !(await isWrong(answer, file, before))) return marked(answer);
-    tried.push(
-      `${absolute(name)} ${answer.ok ? 'is of another build' : `answered ${String(answer.status)}`}`,
-    );
-  }
-  throw new Error(`okeru: ${tried.join(', ')}`);
 }
 
 const isFull = (error: unknown): boolean =>
@@ -271,6 +217,20 @@ export async function keepHeavy(url: string, answer: Response): Promise<void> {
   } catch (error) {
     // Without space for it, it goes on coming from the server
     if (!isFull(error)) throw error;
+  }
+}
+
+/** Keeps the big files a page loaded before this worker had started, and so past it. */
+export async function keepUsed(urls: readonly string[]): Promise<void> {
+  for (const file of own.files) {
+    const url = absolute(file.path);
+    if (file.later !== true || !urls.includes(url)) continue;
+    if ((await kept(own.id, url)) !== undefined) continue;
+    try {
+      await keepHeavy(url, await fromServer(file, false));
+    } catch {
+      // There is no network any more, or the server has a newer build. It is kept when it is used again
+    }
   }
 }
 

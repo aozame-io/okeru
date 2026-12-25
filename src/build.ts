@@ -18,6 +18,9 @@ export type KeepRule = {
 /** Where another app's share arrives, and what its fields are called. */
 export type Receiving = { action: string; fields: Fields };
 
+/** From here on a file is big: it is not brought to everyone on the first visit, unless the app says it needs it. */
+export const BIG = 5 * 1024 * 1024;
+
 /** One build of an app, as the service worker knows it. Paths are relative to the folder of the worker. */
 export type Build = {
   /** Made from what is in the files: another build has another id. */
@@ -27,7 +30,9 @@ export type Build = {
     hash: string;
     /** The addresses a page is opened by, when the file is a page. */
     asked?: readonly string[];
-    /** Too big to bring to everyone: it is kept once it was used. */
+    /** More than BIG. */
+    big?: true;
+    /** Not brought to everyone: it is kept once it was used. */
     later?: true;
   }[];
   /** The page that is shown without a network for an address that is not a file. */

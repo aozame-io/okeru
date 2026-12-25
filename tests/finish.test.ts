@@ -101,6 +101,41 @@ describe('finish', () => {
     ]);
   });
 
+  test('5 MB を超えるファイルは使ってから残し、needs に書いたものは最初から残す', async () => {
+    const big = new Uint8Array(6_000_000);
+    const files = { ...icons, ...app, 'a/run.wasm': big, 'movie.mp4': big };
+    const later = async (needs: string[]): Promise<string[]> => {
+      const folder = await folderOf(files);
+      const { warnings } = await finish(folder, { manifest, needs });
+      const build = await buildIn(folder);
+      const found = build.files.filter((file) => file.later === true).map(({ path }) => path);
+      // 残さないものは、どう書けば残るかも教える
+      for (const path of found) {
+        const ending = path.slice(path.lastIndexOf('.'));
+        expect(warnings.some((line) => line.includes(`\`needs\`: '/*${ending}'`))).toBe(true);
+      }
+      return found;
+    };
+    expect(await later([])).toEqual(['./a/run.wasm', './movie.mp4']);
+    expect(await later(['/*.wasm'])).toEqual(['./movie.mp4']);
+    expect(await later(['/a/run.wasm', '/movie.mp4'])).toEqual([]);
+  });
+
+  test('needs がどのファイルにも合わないか、/ で始まらなければ止まる', async () => {
+    const said = async (needs: string): Promise<string> => {
+      try {
+        await finish(await folderOf({ ...icons, ...app }), { manifest, needs: [needs] });
+        return '';
+      } catch (error) {
+        return String(error);
+      }
+    };
+    expect(await said('/*.wasm')).toContain('no file that is kept fits /*.wasm');
+    expect(await said('*.js')).toContain('starts with /');
+    // 点は、どんな文字でもよいという意味ではない
+    expect(await said('/app-js')).toContain('no file that is kept fits');
+  });
+
   test('書き換えたファイルの古い圧縮版は消し、残る圧縮版も入れない', async () => {
     const folder = await folderOf({
       ...icons,
