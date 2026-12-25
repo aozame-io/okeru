@@ -12,24 +12,11 @@ npm install
 
 ## 2. okeru を入れる
 
-> [!IMPORTANT]
-> okeru はまだ npm にありません。**`npm install okeru` は実行しないでください。** okeru のパッケージの名前は `@okeru/okeru` で、`okeru` だけの名前のパッケージがあれば、別の人のものです。`my-app` の隣のフォルダで、パッケージを自分で作ります。必要な道具は [mise](https://mise.jdx.dev) が入れます。
->
-> ```sh
-> cd ..
-> git clone https://github.com/aozame-io/okeru
-> cd okeru
-> mise trust
-> mise install
-> npm pack
-> ```
-
-`my-app` に戻って、入れます。
-
 ```sh
-cd ../my-app
-npm install -D ../okeru/okeru-okeru-0.0.0.tgz
+npm install -D @okeru/okeru
 ```
+
+パッケージの名前は `@okeru/okeru` です。入ってくるコマンドの名前は `okeru` です。
 
 `package.json` の隣に、1024x1024 の正方形の画像を `icon.png` という名前で置きます。アイコンはすべてこの 1 枚から作られます。
 

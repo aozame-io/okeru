@@ -12,26 +12,11 @@ npm install
 
 ## 2. Add okeru
 
-> [!IMPORTANT]
-> okeru is not on npm yet, so **do not run `npm install okeru`**: that is another name, and a package
-> of it would be somebody else's. Make the package yourself, beside `my-app`. [mise](https://mise.jdx.dev) brings the
-> tools it needs:
->
-> ```sh
-> cd ..
-> git clone https://github.com/aozame-io/okeru
-> cd okeru
-> mise trust
-> mise install
-> npm pack
-> ```
-
-Back in `my-app`:
-
 ```sh
-cd ../my-app
-npm install -D ../okeru/okeru-okeru-0.0.0.tgz
+npm install -D @okeru/okeru
 ```
+
+The name is `@okeru/okeru`. The command it brings is `okeru`.
 
 Put a square picture of 1024x1024 named `icon.png` beside `package.json`. Every icon is made of it.
 

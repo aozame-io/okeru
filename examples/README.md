@@ -20,5 +20,5 @@ says (an update, no network, how to install) with its `Notice`.
 They are files only, without a server, so sending later (`resend`) and notifications are not in them.
 
 `mise run examples` builds all of them into `examples/.site`. To work on one, run `bun install` in this
-folder after `mise run build`, and then `bun run dev` in the folder of the app. While okeru is not on npm
-they take it from this repository (`file:../..`); in an app of your own, write its version.
+folder after `mise run build`, and then `bun run dev` in the folder of the app. They take okeru from
+this repository (`file:../..`); in an app of your own, install `@okeru/okeru`.
