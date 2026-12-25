@@ -76,7 +76,7 @@ Release は今は本体だけを出す。パッケージを足すときに `scri
 - Settings → Environments で `npm` を作り、**Deployment branches and tags** を **Selected branches and tags** にして `main` だけを足す
 - **Required reviewers** は入れない。入れるとプレリリースの公開も毎回承認待ちになる
 
-main のルール（Settings → Rules）で必須にするチェックは **CI が全部通った** の 1 つ（正式版の承認を有効にするときは上の 2 つも）。タグの作成は禁止しない。Release がタグを作れなくなる。
+main のルール（Settings → Rules）で必須にするチェックは **all-green** の 1 つ（正式版の承認を有効にするときは上の 2 つも）。タグの作成は禁止しない。Release がタグを作れなくなる。
 
 ## うまくいかないとき
 
