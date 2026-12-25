@@ -1,12 +1,14 @@
 # リリース（npm への公開）
 
-マージしただけでは何も公開されない。人が Actions の **Release** を起動して npm の承認待ちに置き、npm の画面で承認したときだけ公開される（`.github/workflows/release.yml`。中身は `scripts/release.ts`。仕組みは [npm の Staged publishing](https://docs.npmjs.com/staged-publishing)）。承認には 2 段階認証が要るので、GitHub に入れるだけでは公開できない。
+運用は [soroe](https://github.com/aozame-io/soroe/blob/main/docs/RELEASE.md) に合わせる（あおきさんの決定、2026-12-25）。
 
-Release の `step` は 3 つある。
+版の元は `package.json` の `version`。**版を上げて main に入れると公開される。** main への push の CI（`ci.yml`）が通ったら、Release（`.github/workflows/release.yml`。中身は `scripts/release.ts`）が、CI が通ったその commit について
 
-- `rehearse`（既定）: 練習。CI が通っているか、同じ版が npm に無いかを見て、固めた物を npm で入れる試験をする。公開できない理由があれば警告に並ぶ
-- `stage`: 練習と同じことを確かめてから、承認待ちに置く。まだだれにも見えない
-- `release`: 承認のあとに、タグと GitHub のリリースを作る
+1. 版が npm にまだ無いことと、数字が飛んでいないことを確かめ
+2. GitHub の環境 `npm` で npm に公開し（provenance つき）、dist-tag を寄せ
+3. タグ `v<版>` と GitHub のリリース（ノートは自動生成）を作る
+
+CI が落ちた commit では動かない。版を上げていない push では、1 で何もせずに終わる。
 
 ## パッケージの名前
 
@@ -14,48 +16,74 @@ npm の組織 `okeru` の下に、全部 `@okeru/…` で出す（あおきさ�
 
 組織を取っても、組織の付かない `okeru` という名前は守られない（[npm の説明](https://docs.npmjs.com/about-scopes/)）。まだ入れていない人が `npx okeru` と打つと、npm はその名前のパッケージを動かそうとする。他人に取られないよう、案内だけのパッケージを置いておく。
 
-## 最初の 1 回だけ
+## 版の上げ方
 
-Trusted Publishing（トークンを置かない公開）は、npm にもうある名前にしか設定できない。先に中身の無い版で名前を作る。2FA を有効にしたアカウントで行う。
+```sh
+mise run release:version -- alpha         # 0.1.0-alpha.1 → 0.1.0-alpha.2
+mise run release:version -- beta          # 0.1.0-alpha.2 → 0.1.0-beta.1
+mise run release:version -- rc            # 0.1.0-beta.1 → 0.1.0-rc.1
+mise run release:version -- patch         # 0.1.0-rc.1 → 0.1.0（正式版）
+```
 
-1. npm の組織 `okeru` を[作る](https://www.npmjs.com/org/create)（無料の Unlimited public packages）
-2. ターミナルで名前を作る。`login` が終わってから次を貼る
+書き換わった `package.json` と `bun.lock` を PR にして main に入れる。
+
+- 出せる形は `x.y.z` と `x.y.z-alpha.N` / `-beta.N` / `-rc.N`（番号は 1 から）。数字が飛んだり戻ったりすると、`mise run check`・PR・Release で落ちる（決まりは `scripts/releaseVersion.ts`）
+- 最初の版は `0.1.0-alpha.1`。soroe（`0.0.1` から）と違うのはここだけ
+- プレリリースの dist-tag は `alpha`・`beta`・`rc`。正式版がまだ無いうちは `latest` もその版に寄せる。正式版を出すと、それより古い版を指す dist-tag をその版に寄せる
+- 正式版の `0.1.0` は、出すと決めたときに `scripts/release.ts` の `PUBLIC_RELEASE` を `true` にする変更を、版上げと同じ PR に入れる
+- 版を変えた PR には自動でラベルが付く（正式版は `release`、プレリリースは `prerelease`）
+
+## 正式版は人が承認する
+
+正式版に上げる PR は、あおきさんが GitHub の画面で承認するまでマージできないようにする（`.github/workflows/release-gate.yml`）。承認は PR の Checks → Release gate → **Review deployments** → `release-approval` → **Approve and deploy**。Claude は承認もマージもしない。プレリリース（`-alpha.N`・`-beta.N`・`-rc.N`）に上げる PR は承認なしで、Claude がマージしてよい（あおきさんの決定、2026-12-25）。
+
+次の設定を終えるまでは、決まりだけで止まっている。最初の正式版の前に行う。
+
+1. Settings → Environments で `release-approval` を作る。**Required reviewers** に自分を入れ、**Prevent self-review** はオフ、**Allow administrators to bypass** もオフ。ブランチは絞らない
+2. Settings → Secrets and variables → Actions → Variables で `RELEASE_APPROVAL` = `true`
+3. main のルールの必須チェックに `リリースの承認` と `version を変える PR か` を足す
+
+## npm への認証（Trusted Publishing）
+
+トークンは置かず、GitHub Actions の OIDC で認証する。設定は npm にもうある名前にしか掛けられないので、パッケージを足すときは先に中身の無い版で名前を作る。
+
+1. ターミナルで名前を作る。`login` が終わってから次を貼る（`@okeru/okeru` と `okeru` は済んだ、2026-12-25）
 
    ```sh
    npx npm@latest login
    ```
 
    ```sh
-   for name in @okeru/okeru okeru; do
+   for name in @okeru/<名前>; do
      d=$(mktemp -d)
-     echo "{\"name\":\"$name\",\"version\":\"0.0.0-placeholder.0\",\"description\":\"The package is @okeru/okeru\",\"license\":\"MIT\",\"repository\":\"github:aozame-io/okeru\"}" > "$d/package.json"
-     echo 'The package is [@okeru/okeru](https://www.npmjs.com/package/@okeru/okeru).' > "$d/README.md"
+     echo "{\"name\":\"$name\",\"version\":\"0.0.0-placeholder.0\",\"license\":\"MIT\"}" > "$d/package.json"
      npx npm@latest publish "$d" --access public --tag latest
    done
    ```
 
-3. 最初の `stage` の直前に、GitHub Actions からの公開を登録する。許すのは承認待ちに置くことだけにする。**2 日以内に 1 回公開に成功しないと失効する**
+2. `https://www.npmjs.com/package/<パッケージ名>/access` の Trusted Publisher → GitHub Actions に次を入れる。**作ってから 2 日以内に 1 回公開に成功しないと失効する**ので、公開の直前に行う
+   - Organization or user: `aozame-io`、Repository: `okeru`
+   - Workflow filename: `release.yml`、Environment name: `npm`
+   - Allowed actions: `npm publish` と **Allow npm dist-tag**（`npm trust github` コマンドでは dist-tag を許せないので、画面で入れる）
+3. 同じページの Publishing access を **Require two-factor authentication and disallow tokens** にする
 
-   ```sh
-   npx npm@latest trust github @okeru/okeru --file release.yml --repo aozame-io/okeru --env npm --allow-stage-publish
-   ```
+Release は今は本体だけを出す。パッケージを足すときに `scripts/release.ts` も直す。
 
-4. <https://www.npmjs.com/package/@okeru/okeru/access> と <https://www.npmjs.com/package/okeru/access> の Publishing access を **Require two-factor authentication and disallow tokens** にする
+## 勝手に公開されないための設定
 
-1 と 2 は済んだ（2026-12-25）。名前を作ったときに見える `0.0.0-stage` は、npm が置いた中身の無い版。
+書き込める人は、別のブランチで `release.yml` を書き換えて起動できる。止めるのはリポジトリの設定で、最初の公開の前に行う。
 
-パッケージを足すときは、その名前で 2〜4 をもう一度行う。Release は今は本体だけを出すので、足すときに `scripts/release.ts` も直す。
+- Settings → Environments で `npm` を作り、**Deployment branches and tags** を **Selected branches and tags** にして `main` だけを足す
+- **Required reviewers** は入れない。入れるとプレリリースの公開も毎回承認待ちになる
 
-## 毎回
+main のルール（Settings → Rules）で必須にするチェックは **CI が全部通った** の 1 つ（正式版の承認を有効にするときは上の 2 つも）。タグの作成は禁止しない。Release がタグを作れなくなる。
 
-1. `package.json` の `version` を上げる PR を入れる
-2. main の CI が通ったら、Actions → Release → Run workflow で `stage` を選ぶ
-3. npmjs.com に入り、Staged Packages で中身を見て承認する。登録した直後の 1 回目は、2 日の期限があるのですぐに承認する
-4. もう一度 Release を、今度は `release` で起動する
+## うまくいかないとき
 
-正式版がまだ無いうちは、プレリリース（`0.1.0-alpha.1` など）にも `latest` を付ける。付けないと、`npm install @okeru/okeru` で中身の無い版が入る。正式版が出たあとは `alpha` などの名前で出る。
-
-途中で落ちたら: 承認の前なら、直して起動し直す。同じ版がもう承認待ちにあるときは、先に npm の画面で取り下げる。
+- **途中で落ちた**: 直してから Release を手で起動し直す。公開済みなら飛ばし、dist-tag とタグとリリースの足りない分だけを作る
+- **`ENEEDAUTH`**: npm の設定の組織・リポジトリ・ファイル名・環境名が一字一句合っているか
+- **dist-tag で落ちる**: npm の設定で Allow npm dist-tag が入っているか
+- **同じ版を出し直したい**: できない。版を上げて出す
 
 ## 公開したあとは変えないもの
 
@@ -66,15 +94,3 @@ Trusted Publishing（トークンを置かない公開）は、npm にもうあ�
 - 送り待ち（`src/waiting.ts`）と共有（`src/received.ts`）の書き方。前の版が書いたものを、新しい版が読む
 - `sw.js` という名前。変えると、前に来た人の端末で古いワーカーが動き続ける
 - `start_url` と `id` の既定（書かれなければ `start_url` は `./`、`id` は書かない）。変えると、入れたアプリが別のアプリとして扱われる
-
-## 勝手に公開されないための設定
-
-`release.yml` は main からしか公開しないが、書き込める人は別のブランチでその条件を消して起動できる。止めるのはファイルではなく、リポジトリの設定。最初の公開の前に行う。
-
-1. Settings → Environments → New environment で `npm` を作る
-2. **Required reviewers** に自分を入れる。1 人で公開するなら **Prevent self-review** はオフのまま
-3. **Deployment branches and tags** を **Selected branches and tags** にして、`main` だけを足す
-
-これで、公開のジョブは main から起動し、承認したときだけ動く。
-
-main のルール（Settings → Rules）で必須にするチェックは **CI が全部通った** の 1 つ。タグの作成は禁止しない。Release がタグを作れなくなる。

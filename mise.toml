@@ -87,9 +87,19 @@ depends = ["setup"]
 run = ["tombi lint", "shellcheck $(git ls-files '*.sh')"]
 
 [tasks."lint:deps"]
-description = "依存の版がすべて直指定か、bun.lock に同じパッケージの版が重なっていないか"
+description = "依存の版がすべて直指定か、bun.lock に同じパッケージの版が重なっていないか、version が main から数字を飛ばさずに進んでいるか"
 depends = ["setup"]
-run = ["bunx syncpack lint", "bun dedupe --check"]
+run = [
+  "bunx syncpack lint",
+  "bun dedupe --check",
+  "bun scripts/release.ts check",
+  "bun scripts/release.ts step-main",
+]
+
+[tasks."release:version"]
+description = "version を上げる（引数は patch・alpha・beta・rc・x.y.z など）。main に入れると Release が npm に出す（docs/RELEASE.md）"
+depends = ["setup"]
+run = "bun scripts/release.ts version"
 
 [tasks."lint:unused"]
 description = "未使用のファイル・export・依存が無いか"
