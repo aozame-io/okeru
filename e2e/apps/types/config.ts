@@ -17,12 +17,14 @@ export const way: 'prompt' | 'ios' | 'mac' | 'browser' | undefined = startPwa({ 
 export const waiting: number = outbox().get()[0]?.since ?? 0;
 export const stop: () => void = keepAwake();
 onReceived(({ files }) => files.map((file): string => file.name));
-export const { warnings } = await finish('dist');
+export const { warnings } = await finish('dist', { needs: ['/*.wasm'] });
 
 // @ts-expect-error -- offline は文字
 okeru({ offline: 1 });
 // @ts-expect-error -- 残し方に無い言葉
 okeru({ keep: { '/api/*': 'network' } });
+// @ts-expect-error -- needs は並び
+okeru({ needs: '/*.wasm' });
 // @ts-expect-error -- 送り待ちに無い項目
 outbox().get()[0]?.nothing;
 // @ts-expect-error -- 受け取ったものに無い項目

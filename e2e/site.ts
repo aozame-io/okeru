@@ -14,6 +14,8 @@ const TYPES: Record<string, string> = {
   '.css': 'text/css',
   '.png': 'image/png',
   '.wav': 'audio/wav',
+  // これでないと、instantiateStreaming が受け取らない
+  '.wasm': 'application/wasm',
   '.webmanifest': 'application/manifest+json',
 };
 
@@ -28,6 +30,8 @@ export type Site = {
   asked: string[];
   /** ファイルがあっても 404 を返すパス */
   missing: string[];
+  /** どのファイルにも付けるヘッダー */
+  headers: Record<string, string>;
   /** ファイルに無いパスへの答え */
   server: (path: string) => string | { body: string; headers: Record<string, string> } | undefined;
   /** API の答え。undefined なら、ほかと同じに扱う */
@@ -42,6 +46,7 @@ export async function serve(folder: string, base = '/'): Promise<Site> {
     folder,
     asked: [],
     missing: [],
+    headers: {},
     server: () => undefined,
     api: () => undefined,
     close: () => {},
@@ -81,7 +86,10 @@ export async function serve(folder: string, base = '/'): Promise<Site> {
         try {
           const body = await readFile(join(site.folder, file));
           response
-            .writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'text/plain' })
+            .writeHead(200, {
+              'content-type': TYPES[extname(file)] ?? 'text/plain',
+              ...site.headers,
+            })
             .end(body);
           return;
         } catch {

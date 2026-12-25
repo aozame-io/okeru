@@ -1,6 +1,7 @@
 /** The page's side: starts the service worker, and says whether the app can be installed or updated. */
 import { ask } from './page/ask';
 import { sendWhenBack } from './page/data';
+import { tellUsed } from './page/used';
 import { tellPages } from './page/visited';
 
 export { keepAwake } from './page/awake';
@@ -182,6 +183,7 @@ async function watch(
   serviceWorker.addEventListener('controllerchange', () => {
     if (!controlled) {
       controlled = true;
+      tellUsed();
       tellPages();
       return;
     }
