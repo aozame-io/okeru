@@ -195,6 +195,20 @@ describe('ページの head', () => {
     expect(withTags('<p>a part</p>', tags)).toBe('<p>a part</p>');
   });
 
+  test('コメントの終わりは、ブラウザと同じに読む', () => {
+    const icon = '<link rel="icon" href="/own">';
+    expect(withTags(`<head><!-->${icon}</head>`, tags)).not.toContain('href="/a"');
+    expect(withTags(`<head></head><!-- ${icon}`, tags)).toContain('href="/a"');
+  });
+
+  test('閉じていないタグやコメントが並んでいても、すぐ終わる', () => {
+    const started = performance.now();
+    for (const part of ['<!--', '<link', '<head', '<meta charset']) {
+      withTags(part.repeat(100_000), tags);
+    }
+    expect(performance.now() - started).toBeLessThan(2000);
+  });
+
   test('相対の base では、ページの場所から数える', async () => {
     const root = await project({ 'icon.png': png(512), 'dist/a/b/index.html': page });
     await run(root, { base: '', manifest: { name: 'x' } });
