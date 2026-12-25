@@ -7,7 +7,7 @@
     "build": "svelte-check --fail-on-warnings && vite build"
   },
   "dependencies": {
-    "okeru": "file:../..",
+    "@okeru/okeru": "file:../..",
     "svelte": "5.63.0"
   },
   "devDependencies": {

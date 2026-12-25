@@ -8,7 +8,7 @@
 ## ログアウトの書き方
 
 ```ts
-import { outbox, startPwa, stopPush } from 'okeru';
+import { outbox, startPwa, stopPush } from '@okeru/okeru';
 
 const pwa = startPwa();
 const box = outbox();
@@ -47,7 +47,7 @@ export async function signOut(): Promise<boolean> {
 
 ```ts
 // vite.config.ts
-import { okeru } from 'okeru/vite';
+import { okeru } from '@okeru/okeru/vite';
 
 export default {
   plugins: [

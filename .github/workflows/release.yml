@@ -59,7 +59,7 @@ jobs:
     timeout-minutes: 10
     environment:
       name: npm
-      url: https://www.npmjs.com/package/okeru/v/${{ needs.rehearse.outputs.version }}
+      url: https://www.npmjs.com/package/@okeru/okeru/v/${{ needs.rehearse.outputs.version }}
     permissions:
       contents: read
       # Trusted Publishing と provenance（来歴の証明）に使う OIDC トークン

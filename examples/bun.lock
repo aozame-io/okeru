@@ -8,8 +8,8 @@
     "album": {
       "name": "album",
       "dependencies": {
+        "@okeru/okeru": "file:../..",
         "@soroe/ui": "0.1.0-alpha.9",
-        "okeru": "file:../..",
         "react": "19.3.1",
         "react-dom": "19.3.1",
       },
@@ -24,10 +24,10 @@
     "budget": {
       "name": "budget",
       "dependencies": {
+        "@okeru/okeru": "file:../..",
         "@soroe/icons": "0.1.0-alpha.9",
         "@soroe/ui": "0.1.0-alpha.9",
         "hono": "5.0.5",
-        "okeru": "file:../..",
       },
       "devDependencies": {
         "typescript": "6.0.3",
@@ -37,9 +37,9 @@
     "calendar": {
       "name": "calendar",
       "dependencies": {
+        "@okeru/okeru": "file:../..",
         "@soroe/icons": "0.1.0-alpha.9",
         "@soroe/ui": "0.1.0-alpha.9",
-        "okeru": "file:../..",
         "preact": "11.3.0",
       },
       "devDependencies": {
@@ -50,9 +50,9 @@
     "check": {
       "name": "check",
       "dependencies": {
+        "@okeru/okeru": "file:../..",
         "@soroe/ui": "0.1.0-alpha.9",
         "hono": "5.0.5",
-        "okeru": "file:../..",
       },
       "devDependencies": {
         "typescript": "6.0.3",
@@ -62,7 +62,7 @@
     "memo": {
       "name": "memo",
       "dependencies": {
-        "okeru": "file:../..",
+        "@okeru/okeru": "file:../..",
         "svelte": "5.63.0",
       },
       "devDependencies": {
@@ -75,14 +75,14 @@
     "reader": {
       "name": "reader",
       "dependencies": {
+        "@okeru/okeru": "file:../..",
         "astro": "7.5.3",
-        "okeru": "file:../..",
       },
     },
     "timer": {
       "name": "timer",
       "dependencies": {
-        "okeru": "file:../..",
+        "@okeru/okeru": "file:../..",
         "vue": "3.5.48",
       },
       "devDependencies": {
@@ -95,9 +95,9 @@
     "todo": {
       "name": "todo",
       "dependencies": {
+        "@okeru/okeru": "file:../..",
         "@soroe/icons": "0.1.0-alpha.9",
         "@soroe/ui": "0.1.0-alpha.9",
-        "okeru": "file:../..",
         "react": "19.3.1",
         "react-dom": "19.3.1",
       },
@@ -1072,7 +1072,7 @@
 
     "@img/sharp-wasm32/@emnapi/runtime": ["@emnapi/runtime@1.11.3", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-Xz4Tpyki7XyrpbUK1jR1AhdAdaXyhhY4lZ3neLodmhpuWfy2PAQN5B46sAiU4liOXGLkHypn/qU+jvfWSCYYLA=="],
 
-    "album/okeru": ["okeru@file:..", { "devDependencies": { "@playwright/test": "1.66.1", "@types/bun": "1.5.0", "knip": "6.57.0", "lefthook": "2.3.3", "markdownlint-cli2": "0.25.0", "syncpack": "15.6.0", "typescript": "6.0.3" }, "bin": { "okeru": "./dist/cli.js" } }],
+    "album/@okeru/okeru": ["@okeru/okeru@file:..", { "devDependencies": { "@playwright/test": "1.66.1", "@types/bun": "1.5.0", "knip": "6.57.0", "lefthook": "2.3.3", "markdownlint-cli2": "0.25.0", "syncpack": "15.6.0", "typescript": "6.0.3" }, "bin": { "okeru": "./dist/cli.js" } }],
 
     "anymatch/picomatch": ["picomatch@2.3.2", "", {}, "sha512-V7+vQEJ06Z+c5tSye8S+nHUfI51xoXIXjHQ99cQtKUkQqqO1kO/KCJUfZXuB47h/YBlDhah2H3hdUGXn8ie0oA=="],
 
@@ -1082,11 +1082,11 @@
 
     "astro/rolldown": ["rolldown@1.5.1", "", { "dependencies": { "@oxc-project/types": "=0.163.0", "@rolldown/pluginutils": "^1.0.0" }, "optionalDependencies": { "@rolldown/binding-android-arm-eabi": "1.5.1", "@rolldown/binding-android-arm64": "1.5.1", "@rolldown/binding-darwin-arm64": "1.5.1", "@rolldown/binding-darwin-x64": "1.5.1", "@rolldown/binding-freebsd-x64": "1.5.1", "@rolldown/binding-linux-arm-gnueabihf": "1.5.1", "@rolldown/binding-linux-arm64-gnu": "1.5.1", "@rolldown/binding-linux-arm64-musl": "1.5.1", "@rolldown/binding-linux-ppc64-gnu": "1.5.1", "@rolldown/binding-linux-s390x-gnu": "1.5.1", "@rolldown/binding-linux-x64-gnu": "1.5.1", "@rolldown/binding-linux-x64-musl": "1.5.1", "@rolldown/binding-openharmony-arm64": "1.5.1", "@rolldown/binding-wasm32-wasi": "1.5.1", "@rolldown/binding-win32-arm64-msvc": "1.5.1", "@rolldown/binding-win32-x64-msvc": "1.5.1" }, "bin": { "rolldown": "./bin/cli.mjs" } }, "sha512-KWyt0TfYKmhdnGQk1+fXT2KWrH6bwdBL3hbUk4or2hA5NO3pVaKSY4905CwzntZi1pXIp9tcKNazviqlm0JAwQ=="],
 
-    "budget/okeru": ["okeru@file:..", { "devDependencies": { "@playwright/test": "1.66.1", "@types/bun": "1.5.0", "knip": "6.57.0", "lefthook": "2.3.3", "markdownlint-cli2": "0.25.0", "syncpack": "15.6.0", "typescript": "6.0.3" }, "bin": { "okeru": "./dist/cli.js" } }],
+    "budget/@okeru/okeru": ["@okeru/okeru@file:..", { "devDependencies": { "@playwright/test": "1.66.1", "@types/bun": "1.5.0", "knip": "6.57.0", "lefthook": "2.3.3", "markdownlint-cli2": "0.25.0", "syncpack": "15.6.0", "typescript": "6.0.3" }, "bin": { "okeru": "./dist/cli.js" } }],
 
-    "calendar/okeru": ["okeru@file:..", { "devDependencies": { "@playwright/test": "1.66.1", "@types/bun": "1.5.0", "knip": "6.57.0", "lefthook": "2.3.3", "markdownlint-cli2": "0.25.0", "syncpack": "15.6.0", "typescript": "6.0.3" }, "bin": { "okeru": "./dist/cli.js" } }],
+    "calendar/@okeru/okeru": ["@okeru/okeru@file:..", { "devDependencies": { "@playwright/test": "1.66.1", "@types/bun": "1.5.0", "knip": "6.57.0", "lefthook": "2.3.3", "markdownlint-cli2": "0.25.0", "syncpack": "15.6.0", "typescript": "6.0.3" }, "bin": { "okeru": "./dist/cli.js" } }],
 
-    "check/okeru": ["okeru@file:..", { "devDependencies": { "@playwright/test": "1.66.1", "@types/bun": "1.5.0", "knip": "6.57.0", "lefthook": "2.3.3", "markdownlint-cli2": "0.25.0", "syncpack": "15.6.0", "typescript": "6.0.3" }, "bin": { "okeru": "./dist/cli.js" } }],
+    "check/@okeru/okeru": ["@okeru/okeru@file:..", { "devDependencies": { "@playwright/test": "1.66.1", "@types/bun": "1.5.0", "knip": "6.57.0", "lefthook": "2.3.3", "markdownlint-cli2": "0.25.0", "syncpack": "15.6.0", "typescript": "6.0.3" }, "bin": { "okeru": "./dist/cli.js" } }],
 
     "csso/css-tree": ["css-tree@2.2.1", "", { "dependencies": { "mdn-data": "2.0.28", "source-map-js": "^1.0.1" } }, "sha512-OA0mILzGc1kCOCSJerOeqDxDQ4HOh+G8NbOJFOTgOCzpw7fCBubk0fEyxp8AgOL/jvLgYA/uV0cMbe43ElF1JA=="],
 
@@ -1098,7 +1098,7 @@
 
     "markdown-it/entities": ["entities@8.1.0", "", {}, "sha512-kxL7msIffSuh9aaFAMD7rxAIuTRMAHMeBtgHW2yUdWw732ZNh4MehkF2gdjvtdmikkaIP9bFDDJOPlsvm7avrA=="],
 
-    "memo/okeru": ["okeru@file:..", { "devDependencies": { "@playwright/test": "1.66.1", "@types/bun": "1.5.0", "knip": "6.57.0", "lefthook": "2.3.3", "markdownlint-cli2": "0.25.0", "syncpack": "15.6.0", "typescript": "6.0.3" }, "bin": { "okeru": "./dist/cli.js" } }],
+    "memo/@okeru/okeru": ["@okeru/okeru@file:..", { "devDependencies": { "@playwright/test": "1.66.1", "@types/bun": "1.5.0", "knip": "6.57.0", "lefthook": "2.3.3", "markdownlint-cli2": "0.25.0", "syncpack": "15.6.0", "typescript": "6.0.3" }, "bin": { "okeru": "./dist/cli.js" } }],
 
     "micromatch/picomatch": ["picomatch@2.3.2", "", {}, "sha512-V7+vQEJ06Z+c5tSye8S+nHUfI51xoXIXjHQ99cQtKUkQqqO1kO/KCJUfZXuB47h/YBlDhah2H3hdUGXn8ie0oA=="],
 
@@ -1106,11 +1106,11 @@
 
     "parse-entities/@types/unist": ["@types/unist@2.0.11", "", {}, "sha512-CmBKiL6NNo/OqgmMn95Fk9Whlp2mtvIv+KNpQKN2F4SjvrEesubTRWGYSg+BnWZOnlCaSTU1sMpsBOzgbYhnsA=="],
 
-    "reader/okeru": ["okeru@file:..", { "devDependencies": { "@playwright/test": "1.66.1", "@types/bun": "1.5.0", "knip": "6.57.0", "lefthook": "2.3.3", "markdownlint-cli2": "0.25.0", "syncpack": "15.6.0", "typescript": "6.0.3" }, "bin": { "okeru": "./dist/cli.js" } }],
+    "reader/@okeru/okeru": ["@okeru/okeru@file:..", { "devDependencies": { "@playwright/test": "1.66.1", "@types/bun": "1.5.0", "knip": "6.57.0", "lefthook": "2.3.3", "markdownlint-cli2": "0.25.0", "syncpack": "15.6.0", "typescript": "6.0.3" }, "bin": { "okeru": "./dist/cli.js" } }],
 
-    "timer/okeru": ["okeru@file:..", { "devDependencies": { "@playwright/test": "1.66.1", "@types/bun": "1.5.0", "knip": "6.57.0", "lefthook": "2.3.3", "markdownlint-cli2": "0.25.0", "syncpack": "15.6.0", "typescript": "6.0.3" }, "bin": { "okeru": "./dist/cli.js" } }],
+    "timer/@okeru/okeru": ["@okeru/okeru@file:..", { "devDependencies": { "@playwright/test": "1.66.1", "@types/bun": "1.5.0", "knip": "6.57.0", "lefthook": "2.3.3", "markdownlint-cli2": "0.25.0", "syncpack": "15.6.0", "typescript": "6.0.3" }, "bin": { "okeru": "./dist/cli.js" } }],
 
-    "todo/okeru": ["okeru@file:..", { "devDependencies": { "@playwright/test": "1.66.1", "@types/bun": "1.5.0", "knip": "6.57.0", "lefthook": "2.3.3", "markdownlint-cli2": "0.25.0", "syncpack": "15.6.0", "typescript": "6.0.3" }, "bin": { "okeru": "./dist/cli.js" } }],
+    "todo/@okeru/okeru": ["@okeru/okeru@file:..", { "devDependencies": { "@playwright/test": "1.66.1", "@types/bun": "1.5.0", "knip": "6.57.0", "lefthook": "2.3.3", "markdownlint-cli2": "0.25.0", "syncpack": "15.6.0", "typescript": "6.0.3" }, "bin": { "okeru": "./dist/cli.js" } }],
 
     "unstorage/chokidar": ["chokidar@5.0.0", "", { "dependencies": { "readdirp": "^5.0.0" } }, "sha512-TQMmc3w+5AxjpL8iIiwebF73dRDF4fBIieAqGn9RGCWaEVwQ6Fb2cGe31Yns0RRIzii5goJ1Y7xbMwo1TxMplw=="],
 

@@ -5,7 +5,7 @@ again.
 
 ```ts
 // vite.config.ts
-import { okeru } from 'okeru/vite';
+import { okeru } from '@okeru/okeru/vite';
 
 export default { plugins: [okeru({ resend: ['/api/messages'] })] };
 ```
@@ -82,7 +82,7 @@ For an API on another site, its CORS answer has to allow the header `Idempotency
 ## Show what waits
 
 ```ts
-import { outbox } from 'okeru';
+import { outbox } from '@okeru/okeru';
 
 const box = outbox();
 const list = document.querySelector<HTMLUListElement>('#waiting')!;

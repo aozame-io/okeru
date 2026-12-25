@@ -17,7 +17,7 @@ npx web-push generate-vapid-keys
 ## 2. 画面で許可をもらう
 
 ```ts
-import { canPush, startPush } from 'okeru';
+import { canPush, startPush } from '@okeru/okeru';
 
 const publicKey = 'PUT YOUR PUBLIC KEY HERE';
 const button = document.querySelector<HTMLButtonElement>('#notify')!;

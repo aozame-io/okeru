@@ -5,13 +5,13 @@ developer tools of Chrome at **Application → Service workers** and the console
 
 ## The build stops
 
-| It says                                                | Do this                                                                                                         |
-| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| `there are no icons`                                   | put a square `icon.png` of 1024x1024 beside `package.json`                                                      |
-| `there is no built app here`                           | build first, or name the folder: `okeru my-folder`                                                              |
-| `say which folder to finish`                           | there is more than one, perhaps an old one. Name it, or delete the old one                                      |
-| `the server for … is built already`                    | use `okeru/nuxt` or `okeru/sveltekit` in place of the command, as [the page of frameworks](frameworks.md) shows |
-| `the icon … is 180x180, but the manifest says 192x192` | write the real size, or leave `icons` out and let okeru make them                                               |
+| It says                                                | Do this                                                                                                                       |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| `there are no icons`                                   | put a square `icon.png` of 1024x1024 beside `package.json`                                                                    |
+| `there is no built app here`                           | build first, or name the folder: `okeru my-folder`                                                                            |
+| `say which folder to finish`                           | there is more than one, perhaps an old one. Name it, or delete the old one                                                    |
+| `the server for … is built already`                    | use `@okeru/okeru/nuxt` or `@okeru/okeru/sveltekit` in place of the command, as [the page of frameworks](frameworks.md) shows |
+| `the icon … is 180x180, but the manifest says 192x192` | write the real size, or leave `icons` out and let okeru make them                                                             |
 
 ## Nothing is there without a network
 

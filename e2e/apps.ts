@@ -93,8 +93,8 @@ export async function buildApp(app: App): Promise<string> {
   ]);
   // 上のフォルダの bunfig.toml と workspace に引きずられないよう、ここだけの依存として入れる
   await run([process.execPath, 'install', '--no-save'], cwd);
-  await cp(join(ROOT, 'dist'), join(cwd, 'node_modules/okeru/dist'), { recursive: true });
-  await cp(join(ROOT, 'package.json'), join(cwd, 'node_modules/okeru/package.json'));
+  await cp(join(ROOT, 'dist'), join(cwd, 'node_modules/@okeru/okeru/dist'), { recursive: true });
+  await cp(join(ROOT, 'package.json'), join(cwd, 'node_modules/@okeru/okeru/package.json'));
   for (const command of app.build) await run(command, cwd, app.env);
   return cwd;
 }

@@ -18,7 +18,7 @@ manifest and the icons from one picture, links them from every page, and writes 
 
 ```ts
 // vite.config.ts
-import { okeru } from 'okeru/vite';
+import { okeru } from '@okeru/okeru/vite';
 
 export default { plugins: [okeru()] };
 ```
@@ -34,7 +34,7 @@ With Next.js, Astro, hono and others, run `okeru` after the build:
 **3. Start it in the page**, once, in code that runs in the browser:
 
 ```ts
-import { startPwa } from 'okeru';
+import { startPwa } from '@okeru/okeru';
 
 startPwa();
 ```

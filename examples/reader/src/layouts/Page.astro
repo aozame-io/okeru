@@ -16,7 +16,7 @@ const { title } = Astro.props;
     <p id="copied" role="status" hidden></p>
     <slot />
     <script>
-      import { startPwa } from 'okeru';
+      import { startPwa } from '@okeru/okeru';
 
       // つながらなくて、前に見たときのコピーが出ているなら、そう知らせる
       const note = document.querySelector<HTMLElement>('#copied');

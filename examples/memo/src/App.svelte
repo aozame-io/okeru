@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { startPwa } from 'okeru';
+  import { startPwa } from '@okeru/okeru';
 
   import { load, save } from './notes';
 

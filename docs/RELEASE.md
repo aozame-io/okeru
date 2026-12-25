@@ -4,33 +4,43 @@
 
 チェックを入れずに起動すると練習になる。CI が通っているか、同じ版が npm に無いかを見て、固めた物を npm で入れる試験をするところまで動き、公開できない理由があれば警告に並ぶ。
 
+## パッケージの名前
+
+npm の組織 `okeru` の下に、全部 `@okeru/…` で出す（あおきさんの決定、2026-12-25）。本体は `@okeru/okeru`、コマンドの名前は `okeru`。
+
+組織を取っても、組織の付かない `okeru` という名前は守られない（[npm の説明](https://docs.npmjs.com/about-scopes/)）。まだ入れていない人が `npx okeru` と打つと、npm はその名前のパッケージを動かそうとする。他人に取られないよう、案内だけのパッケージを置いておく。
+
 ## 最初の 1 回だけ
 
 Trusted Publishing（トークンを置かない公開）は、npm にもうある名前にしか設定できない。先に中身の無い版で名前を作る。2FA を有効にしたアカウントで行う。
 
-1. ターミナルで名前を作る。`login` が終わってから次を貼る
+1. npm の組織 `okeru` を[作る](https://www.npmjs.com/org/create)（無料の Unlimited public packages）
+2. ターミナルで名前を作る。`login` が終わってから次を貼る
 
    ```sh
    npx npm@latest login
    ```
 
    ```sh
-   d=$(mktemp -d)
-   echo '{"name":"okeru","version":"0.0.0-placeholder.0","license":"MIT"}' > "$d/package.json"
-   npx npm@latest publish "$d" --access public --tag latest
+   for name in @okeru/okeru okeru; do
+     d=$(mktemp -d)
+     echo "{\"name\":\"$name\",\"version\":\"0.0.0-placeholder.0\",\"description\":\"The package is @okeru/okeru\",\"license\":\"MIT\",\"repository\":\"github:aozame-io/okeru\"}" > "$d/package.json"
+     echo 'The package is [@okeru/okeru](https://www.npmjs.com/package/@okeru/okeru).' > "$d/README.md"
+     npx npm@latest publish "$d" --access public --tag latest
+   done
    ```
 
-2. <https://www.npmjs.com/package/okeru/access> の Trusted Publisher → GitHub Actions に次を入れる
-   - Organization or user: `aozame-io`
-   - Repository: `okeru`
-   - Workflow filename: `release.yml`
-   - Environment name: `npm`
-   - Allowed actions: `npm publish`
-3. 同じページの Publishing access を **Require two-factor authentication and disallow tokens** にする
-4. リポジトリを公開にする。非公開のままだと、来歴の証明（provenance）が付かない
-5. `package.json` から `"private": true` を消す PR を入れる
+3. リポジトリを公開にする。非公開のままだと、来歴の証明（provenance）が付かない
+4. `package.json` から `"private": true` を消す PR を入れる
+5. 公開の直前に、GitHub Actions からの公開を登録する。**2 日以内に 1 回公開に成功しないと失効する**
 
-信頼の設定は、作ってから 2 日以内に 1 回公開に成功しないと失効する。公開の直前に行う。
+   ```sh
+   npx npm@latest trust github @okeru/okeru --file release.yml --repo aozame-io/okeru --env npm --allow-publish
+   ```
+
+6. <https://www.npmjs.com/package/@okeru/okeru/access> と <https://www.npmjs.com/package/okeru/access> の Publishing access を **Require two-factor authentication and disallow tokens** にする
+
+パッケージを足すときは、その名前で 2・5・6 をもう一度行う。Release は今は本体だけを出すので、足すときに `scripts/release.ts` も直す。
 
 ## 毎回
 

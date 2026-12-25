@@ -1,5 +1,5 @@
 <script setup>
-import { startPwa } from 'okeru';
+import { startPwa } from '@okeru/okeru';
 const s = shallowRef(startPwa().get());
 onMounted(() =>
   onScopeDispose(

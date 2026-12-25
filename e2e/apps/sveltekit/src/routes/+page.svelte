@@ -1,5 +1,5 @@
 <script>
-  import { startPwa } from 'okeru';
+  import { startPwa } from '@okeru/okeru';
   const pwa = startPwa();
   let t = $state('');
 </script>

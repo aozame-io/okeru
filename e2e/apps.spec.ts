@@ -2,7 +2,11 @@ import { expect, test } from '@playwright/test';
 
 import { buildApp, start, type App } from './apps';
 
-const okeru = (...rest: string[]): string[] => ['node', 'node_modules/okeru/dist/cli.js', ...rest];
+const okeru = (...rest: string[]): string[] => [
+  'node',
+  'node_modules/@okeru/okeru/dist/cli.js',
+  ...rest,
+];
 const vite = (name: string, base?: string): App => ({
   name: `vite ${name}`,
   from: 'vite',

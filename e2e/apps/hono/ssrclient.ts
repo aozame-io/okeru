@@ -1,4 +1,4 @@
-import { startPwa } from 'okeru';
+import { startPwa } from '@okeru/okeru';
 startPwa().subscribe((s) => {
   document.querySelector('#s')!.textContent = JSON.stringify(s);
 });

@@ -1,6 +1,6 @@
+import { startPwa } from '@okeru/okeru';
 /** okeru が教えてくれる状態を、Soroe の部品で見せる。更新・オフライン・入れ方の 3 つ */
 import { Button, Dialog, DialogActions, InstallSteps, Notice, Stack } from '@soroe/ui/preact';
-import { startPwa } from 'okeru';
 import { useState, useSyncExternalStore } from 'preact/compat';
 
 const pwa = startPwa();

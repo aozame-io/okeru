@@ -65,8 +65,8 @@ const pair = (text: string): [string, string] => {
 /** These servers have the sizes of the files in them, and serve what is changed after the build cut off. */
 async function refuseBuiltServer(at: string): Promise<void> {
   const servers = [
-    { file: join(at, '../server/index.mjs'), use: 'the Nuxt module, okeru/nuxt' },
-    { file: join(at, '../adapter-node.js'), use: 'okeru/sveltekit around the adapter' },
+    { file: join(at, '../server/index.mjs'), use: 'the Nuxt module, @okeru/okeru/nuxt' },
+    { file: join(at, '../adapter-node.js'), use: '@okeru/okeru/sveltekit around the adapter' },
   ];
   const built = await Promise.all(
     servers.map(async ({ file, use }) => ((await exists(file)) ? use : undefined)),

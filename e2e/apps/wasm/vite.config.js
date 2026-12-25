@@ -1,4 +1,4 @@
-import { okeru } from 'okeru/vite';
+import { okeru } from '@okeru/okeru/vite';
 
 export default {
   worker: { format: 'es' },

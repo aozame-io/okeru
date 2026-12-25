@@ -1,5 +1,5 @@
 /** @jsxImportSource preact */
-import { onReceived, startPwa } from 'okeru';
+import { onReceived, startPwa } from '@okeru/okeru';
 import { render } from 'preact';
 import { useState, useEffect } from 'preact/hooks';
 const pwa = startPwa();

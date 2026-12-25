@@ -4,14 +4,14 @@ import { cp, mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
-import { exports as entries, version } from '../package.json';
+import { exports as entries, name as packageName, version } from '../package.json';
 import { codeIn } from './guide';
 import { manifest, png } from './site';
 
 const ROOT = join(import.meta.dir, '..');
 /** package.json の engines の一番古い版と、mise.toml の版 */
 const NODES = [['mise', 'x', 'node@22.12.0', '--', 'node'], ['node']];
-const CLI = 'node_modules/okeru/dist/cli.js';
+const CLI = 'node_modules/@okeru/okeru/dist/cli.js';
 let app = '';
 
 async function run(
@@ -49,7 +49,7 @@ beforeAll(async () => {
     'install',
     '--no-audit',
     '--no-fund',
-    `./okeru-${version}.tgz`,
+    `./okeru-okeru-${version}.tgz`,
   ]);
   expect(installed).toMatchObject({ code: 0 });
 }, 120_000);
@@ -61,29 +61,29 @@ test('依存を 1 つも連れてこない', async () => {
   const lock = JSON.parse(await readFile(join(app, 'package-lock.json'), 'utf8')) as {
     packages: Record<string, { dependencies?: unknown; peerDependencies?: unknown }>;
   };
-  const okeru = lock.packages['node_modules/okeru'];
+  const okeru = lock.packages['node_modules/@okeru/okeru'];
   expect(okeru).toBeDefined();
   expect(okeru?.dependencies).toBeUndefined();
   expect(okeru?.peerDependencies).toBeUndefined();
 });
 
 for (const node of NODES) {
-  const name = node.length === 1 ? '今の Node' : '一番古い Node';
-  test(`${name}: すべての入口が、import でも require でも読める`, async () => {
+  const which = node.length === 1 ? '今の Node' : '一番古い Node';
+  test(`${which}: すべての入口が、import でも require でも読める`, async () => {
     const names = Object.keys(entries)
       .filter((entry) => !entry.endsWith('.json') && !entry.endsWith('-sw.js'))
-      .map((entry) => entry.replace('.', 'okeru'));
+      .map((entry) => entry.replace('.', packageName));
     const code = `const { createRequire } = await import('node:module');
       const require = createRequire(process.cwd() + '/x.js');
       for (const name of ${JSON.stringify(names)}) { await import(name); require(name); }
-      require.resolve('okeru/cleanup-sw.js'); require('okeru/package.json');`;
+      require.resolve('@okeru/okeru/cleanup-sw.js'); require('@okeru/okeru/package.json');`;
     expect(await run([...node, '--input-type=module', '-e', code])).toMatchObject({
       code: 0,
       out: '',
     });
   }, 60_000);
 
-  test(`${name}: CLI がフォルダを仕上げ、使い方と間違いを短く言う`, async () => {
+  test(`${which}: CLI がフォルダを仕上げ、使い方と間違いを短く言う`, async () => {
     const dist = await builtFolder();
     expect(await run([...node, CLI, 'dist', '--offline', 'index.html'])).toMatchObject({ code: 0 });
     expect(await readFile(join(dist, 'sw.js'), 'utf8')).toStartWith('const BUILD = ');

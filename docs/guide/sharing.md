@@ -33,7 +33,7 @@ This is a whole `manifest.webmanifest`. The names in `params` are up to you:
 ## Take it in the page
 
 ```ts
-import { onReceived } from 'okeru';
+import { onReceived } from '@okeru/okeru';
 
 onReceived(async ({ how, title, text, url, files }) => {
   const names = files.map(({ name }) => name).join(', ');
@@ -59,7 +59,7 @@ The sample app [album](https://github.com/aozame-io/okeru/blob/main/examples/alb
 `handles` are there for opened files, in the order of `files`:
 
 ```ts
-import { onReceived } from 'okeru';
+import { onReceived } from '@okeru/okeru';
 
 onReceived(async ({ handles }) => {
   const [handle] = handles;
