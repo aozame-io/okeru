@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 import type { FinishOptions } from '../src/finish';
-import { controlled } from './page';
+import { controlled, lookAndChange } from './page';
 import { build, serve, type Site } from './site';
 
 const sites: Site[] = [];
@@ -162,4 +162,52 @@ test('どちらも無いときは orElse のファイルを出し、別のサイ
   site.folder = undefined;
   expect(await get(page, `${other.url}a.png`)).toBe('え');
   expect(await get(page, '/pictures/x.png')).toBe('the same in every version');
+});
+
+test('残せなくなった返事は、古い写しを出し続けない', async ({ page }) => {
+  const site = await open(page, { keep: { '/api/*': 'stale-while-revalidate' } });
+  expect(await get(page, '/api/me')).toBe('1');
+  await expect
+    .poll(() => page.evaluate(async () => (await caches.match('/api/me')) !== undefined))
+    .toBe(true);
+  // ログインして、本人だけの返事になった
+  site.api = ({ path }) =>
+    path === '/api/me'
+      ? { body: '本人', headers: { 'cache-control': 'private', 'content-type': 'text/plain' } }
+      : undefined;
+  await get(page, '/api/me');
+  await expect.poll(() => get(page, '/api/me')).toBe('本人');
+  // ログインが切れたことも、写しに隠れない
+  site.api = ({ path }) => (path === '/api/list' ? { body: '一覧' } : undefined);
+  expect(await get(page, '/api/list')).toBe('一覧');
+  await expect
+    .poll(() => page.evaluate(async () => (await caches.match('/api/list')) !== undefined))
+    .toBe(true);
+  site.api = ({ path }) => (path === '/api/list' ? { status: 401, body: '切れた' } : undefined);
+  await get(page, '/api/list');
+  await expect.poll(() => get(page, '/api/list')).toBe('切れた');
+});
+
+test('新しい版で signedIn をやめたら、残っていた本人だけの返事とページも消える', async ({
+  page,
+}) => {
+  const site = await open(page, {
+    keep: { '/api/*': { how: 'network-first', signedIn: true } },
+    visited: [{ path: '/me/*', signedIn: true }],
+  });
+  const own = { 'cache-control': 'private' };
+  site.api = ({ path }) => (path === '/api/me' ? { body: '本人', headers: own } : undefined);
+  site.server = (path) => (path === '/me/1' ? { body: '<h1>本人</h1>', headers: own } : undefined);
+  const kept = (): Promise<boolean[]> =>
+    page.evaluate(async () => [
+      (await caches.match('/api/me')) !== undefined,
+      (await caches.match('/me/1')) !== undefined,
+    ]);
+  await page.goto(`${site.url}me/1`);
+  await page.goto(site.url);
+  await get(page, '/api/me');
+  await expect.poll(kept).toEqual([true, true]);
+  site.folder = await build('v2', { keep: { '/api/*': 'network-first' } });
+  await lookAndChange(page);
+  await expect.poll(kept).toEqual([false, false]);
 });

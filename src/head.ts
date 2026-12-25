@@ -30,15 +30,17 @@ export const tagsIn = (page: string): Record<string, string>[] =>
     attributesOf(tag),
   );
 
-export function withTags(page: string, tags: readonly Tag[]): string {
+/** Puts in the tags the page does not have yet, and what comes after them. */
+export function withTags(page: string, tags: readonly Tag[], more = ''): string {
   const there = new Set(tagsIn(page).map((attributes) => kindOf(attributes)));
-  const text = tags
+  const missing = tags
     .filter(({ attributes }) => !there.has(kindOf(attributes)))
     .map(({ tag, attributes }) => {
       const all = Object.entries(attributes).map(([name, value]) => ` ${name}="${escaped(value)}"`);
       return `<${tag}${all.join('')}>`;
     })
     .join('');
+  const text = missing + more;
   if (text === '') return page;
   if (/<\/head>/iu.test(page)) return page.replace(/<\/head>/iu, (end) => text + end);
   // Both tags of the head may be left out, and some that make pages smaller do so

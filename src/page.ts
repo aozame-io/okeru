@@ -42,7 +42,7 @@ export type Pwa = {
 export type PwaOptions = {
   /** The address of the service worker. Left out, it is the sw.js beside the manifest the page links to. */
   worker?: string;
-  /** Minutes between looks for a newer build while the page is open. */
+  /** Minutes between looks for a newer build while the page is open. With 0 it only looks when somebody opens or returns to it. */
   every?: number;
 };
 
@@ -80,7 +80,10 @@ function byHand(): 'ios' | 'mac' | 'browser' | undefined {
 
 /** Asks the browser not to clear the app's data when the device is full. Firefox would put a question to the person. */
 function stay(): void {
-  if (!navigator.userAgent.includes('Firefox')) void navigator.storage.persist();
+  // Away from https there is no storage to ask about
+  if ('storage' in navigator && !navigator.userAgent.includes('Firefox')) {
+    void navigator.storage.persist();
+  }
 }
 
 function create(options: PwaOptions): Pwa {
@@ -156,8 +159,10 @@ function create(options: PwaOptions): Pwa {
     },
     async forget() {
       if (!('serviceWorker' in navigator)) return;
-      // A page reloaded with the shift key has no controller
-      const registration = await navigator.serviceWorker.getRegistration();
+      // A page reloaded with the shift key has no controller, and the page to sign out may be outside the app's folder
+      const registration = await navigator.serviceWorker.getRegistration(
+        options.worker ?? besideManifest(),
+      );
       await ask(registration?.active, 'okeru:forget');
     },
   };
@@ -236,10 +241,13 @@ async function watch(
       }
     });
   }
-  const pause = every * 60_000;
-  setInterval(() => {
-    void look();
-  }, pause);
+  // A timer takes no more than this, and would run without a pause
+  const pause = Math.min(every > 0 ? every * 60_000 : Infinity, 2 ** 31 - 1);
+  if (every > 0 && every !== Infinity) {
+    setInterval(() => {
+      void look();
+    }, pause);
+  }
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && Date.now() - looked > Math.min(pause, 600_000))
       void look();

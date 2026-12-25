@@ -41,6 +41,7 @@ export function onChanged(listener: (url: string) => void): () => void {
 }
 
 async function tell(message: object): Promise<void> {
+  if (!('serviceWorker' in navigator)) return;
   const found = await navigator.serviceWorker.getRegistration();
   found?.active?.postMessage(message);
 }
@@ -94,6 +95,7 @@ function create(): Outbox {
       };
     },
     async read(id) {
+      if (!('serviceWorker' in navigator)) return undefined;
       const found = await navigator.serviceWorker.getRegistration();
       if (found === undefined) return undefined;
       const store = await caches.open(`okeru:${found.scope}:data:resend`);

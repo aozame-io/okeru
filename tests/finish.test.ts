@@ -36,6 +36,18 @@ async function buildIn(folder: string): Promise<Build> {
 }
 
 describe('finish', () => {
+  test('head のタグを省いたページにも、始めるためのファイルをつなぐ', async () => {
+    const folder = await folderOf({
+      ...icons,
+      'index.html': '<!doctype html><title>x</title><p>x',
+      'about.html': '<!doctype html><html lang=ja><meta charset=utf-8><p>x',
+    });
+    await finish(folder, { manifest });
+    const start = '<script src="/okeru-start.js" defer></script>';
+    expect(await readFile(join(folder, 'index.html'), 'utf8')).toContain(start);
+    expect(await readFile(join(folder, 'about.html'), 'utf8')).toContain(start);
+  });
+
   test('ページに manifest をつなぎ、開くための名前と一緒にファイルを並べる', async () => {
     const folder = await folderOf({
       ...icons,

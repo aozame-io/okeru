@@ -86,11 +86,6 @@ function otherManifest(
   return linked.origin !== right.origin || linked.pathname === right.pathname ? undefined : href;
 }
 
-function withStart(page: string, src: string): string {
-  if (page.includes(src)) return page;
-  return page.replace(/<\/head>/iu, () => `<script src="${src}" defer></script></head>`);
-}
-
 async function filesIn(folder: string): Promise<string[]> {
   const found = await readdir(folder, { recursive: true, withFileTypes: true });
   return found
@@ -193,8 +188,9 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
       if (other !== undefined) {
         warnings.push(`${path} links the manifest ${other}, but the app's is ${app.manifestPath}`);
       }
-      const tagged = withTags(page, app.tags(path, base));
-      const linked = started ? tagged : withStart(tagged, addressFrom(path, base, START));
+      const start = addressFrom(path, base, START);
+      const more = started || page.includes(start) ? '' : `<script src="${start}" defer></script>`;
+      const linked = withTags(page, app.tags(path, base), more);
       if (linked !== page) {
         bytes = new TextEncoder().encode(linked);
         await write(join(folder, path), bytes);

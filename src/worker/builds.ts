@@ -45,17 +45,44 @@ async function isOf(answer: Response, hash: string): Promise<boolean> {
   return hex.startsWith(hash);
 }
 
+/** Set on a file that was taken although it is not what the build wrote. */
+const UNSURE = 'okeru-unsure';
+
+const marked = (answer: Response): Response => {
+  const headers = new Headers(answer.headers);
+  headers.set(UNSURE, '1');
+  return new Response(answer.body, { headers });
+};
+
+/**
+ * Whether a file that is not what the build wrote is surely wrong. Some hosts answer with a page for a file that is not
+ * there yet. And with a page of the build before, the app would stay the old one until the next build.
+ */
+async function isWrong(
+  answer: Response,
+  { path, asked }: Build['files'][number],
+  before: readonly Whole[],
+): Promise<boolean> {
+  if (asked === undefined) return /text\/html/iu.test(answer.headers.get('content-type') ?? '');
+  const olds = before.flatMap(({ files }) => files.filter((file) => file.path === path));
+  const same = await Promise.all(olds.map(({ hash }) => isOf(answer, hash)));
+  return same.includes(true);
+}
+
 /** A page is asked for by each of its names: some servers have /about and no /about.html, others the reverse. */
 async function fromServer(
-  { path, hash, asked = [] }: Build['files'][number],
+  file: Build['files'][number],
   last: boolean,
+  before: readonly Whole[],
 ): Promise<Response> {
+  const { path, hash, asked = [] } = file;
   const tried: string[] = [];
   for (const name of new Set([path, ...asked])) {
     // Past the browser's own cache, which may still hold a file of the build before
     const answer = await fetch(new Request(absolute(name), { cache: 'reload' }));
+    if (answer.ok && (await isOf(answer, hash))) return answer;
     // A host may change files on their way (put a script into a page, make an image smaller), and does so every time
-    if (answer.ok && (last || (await isOf(answer, hash)))) return answer;
+    if (answer.ok && last && !(await isWrong(answer, file, before))) return marked(answer);
     tried.push(
       `${absolute(name)} ${answer.ok ? 'is of another build' : `answered ${String(answer.status)}`}`,
     );
@@ -87,7 +114,7 @@ async function bring(files: Files, last: boolean): Promise<{ missing: Files; err
         const url = absolute(file.path);
         const name = here.get(file.hash + file.path);
         const old = name === undefined ? undefined : await caches.open(name);
-        const answer = (await old?.match(url)) ?? (await fromServer(file, last));
+        const answer = (await old?.match(url)) ?? (await fromServer(file, last, builds));
         await cache.put(url, unredirected(answer));
       } catch (error) {
         missing.push(file);
@@ -122,8 +149,9 @@ async function takeOver(files: Files): Promise<void> {
 export async function fill(): Promise<void> {
   const cache = await caches.open(BUILDS + own.id);
   // What came before an install was cut off need not come again
-  const before = await cache.keys();
-  const came = new Set(before.map(({ url }) => url));
+  const before = await cache.matchAll();
+  // A file that was only taken because nothing better came may be of the build before
+  const came = new Set(before.filter(({ headers }) => !headers.has(UNSURE)).map(({ url }) => url));
   const toCome = own.files.filter(({ path }) => !came.has(absolute(path)));
   let files: Files = toCome.filter(({ later }) => later !== true);
   for (const pause of [...PAUSES, undefined]) {
