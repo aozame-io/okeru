@@ -95,9 +95,14 @@ async function takeOver(files: Files): Promise<void> {
 export async function fill(): Promise<void> {
   const cache = await caches.open(BUILDS + own.id);
   // What came before an install was cut off need not come again
-  const before = await cache.matchAll();
-  // A file that was only taken because nothing better came may be of the build before
-  const came = new Set(before.filter(({ headers }) => !headers.has(UNSURE)).map(({ url }) => url));
+  const before = await cache.keys();
+  const came = new Set<string>();
+  for (const { url } of before) {
+    const file = await cache.match(url, { ignoreVary: true });
+    // A file that was only taken because nothing better came may be of the build before
+    if (file?.headers.has(UNSURE) === true) await cache.delete(url, { ignoreVary: true });
+    else came.add(url);
+  }
   const toCome = own.files.filter(({ path }) => !came.has(absolute(path)));
   let files: Files = toCome.filter(({ later }) => later !== true);
   for (const pause of [...PAUSES, undefined]) {
