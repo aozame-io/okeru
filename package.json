@@ -53,7 +53,7 @@
     "lefthook": "2.3.3",
     "markdownlint-cli2": "0.25.0",
     "syncpack": "15.6.0",
-    "typescript": "6.0.3"
+    "typescript": "7.1.2"
   },
   "//overrides": "markdownlint が引く katex の既知の脆弱性（GHSA-238p-pmpm-9mq7）を避ける。soroe と同じ版",
   "overrides": {
