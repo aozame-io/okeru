@@ -1,6 +1,6 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
-  // 決まりは @aozame/dev-tools。型チェックは `bun check`（`mise run typecheck`）。tsc は公開物の型の宣言を作るときだけ使う（scripts/pack.ts）。
+  // 決まりは @aozame/dev-tools。型チェックは `bun check`（`mise run typecheck`）。公開物の型の宣言も Bun が作る（scripts/pack.ts）。typescript は入れない。
   "extends": "@aozame/dev-tools/tsconfig.json",
   "include": [
     "src",

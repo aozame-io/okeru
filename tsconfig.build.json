@@ -1,5 +1,5 @@
 {
-  // 公開物の型の宣言を作るときだけ使う（scripts/pack.ts）。型検査は tsconfig.json
+  // 公開するファイルが Bun の型や新しすぎる機能を使っていないかを見る（scripts/pack.ts）。ほかの型検査は tsconfig.json
   "compilerOptions": {
     "target": "ES2025",
     "lib": ["ES2025", "DOM", "DOM.Iterable"],
@@ -8,10 +8,7 @@
     "strict": true,
     "exactOptionalPropertyTypes": true,
     "skipLibCheck": true,
-    "declaration": true,
-    "emitDeclarationOnly": true,
-    "rootDir": "src",
-    "outDir": "dist",
+    "noEmit": true,
     "types": ["node"]
   },
   "include": ["src/page.ts", "src/finish.ts", "src/vite.ts", "src/nuxt.ts", "src/sveltekit.ts"]
