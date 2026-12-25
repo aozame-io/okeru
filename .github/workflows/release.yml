@@ -1,80 +1,127 @@
-# package.json の版を npm の承認待ちに置き、承認されたらタグと GitHub のリリースを作る。手で起動したときだけ動く（docs/RELEASE.md）。
-# **マージしただけでも、これを起動しただけでも公開されない。** 公開するのは、npm の画面で承認する人。
+# 版を上げて main に入れ、その commit の CI が通ったら、npm に公開して GitHub のリリースを作る。流れは soroe と同じ（docs/RELEASE.md）。
+# 中身は scripts/release.ts。**版を上げた PR を main に入れることが、公開のスイッチ。** 版が npm にもうあれば何もしない。
 #
+# 公開するのは、CI が通った commit が main の先頭のときだけ。CI の間に main が進んでいたら、進んだ先の CI が通ったときに出す。
+# soroe は CI が通った commit を指定して取り出すが、取り出す先を外から受け取る形は危ないと CodeQL が止めるので、main だけを取り出す。
 # 認証は Trusted Publishing（OIDC）。npmjs.com の設定がこのファイル名（release.yml）と環境 npm を見る。
-# npm が GitHub ホストのランナーにしか対応していないので、runs-on は変えない。
+# npm が GitHub ホストのランナーにしか対応していないので、publish の runs-on は変えない。
+#
+# 落ちたときは、Actions の画面から手で起動し直せる。公開済みなら飛ばし、足りないものだけを作る。
 name: Release
 
 on:
+  # CI が終わったら（通ったかは version ジョブの if で見る）。branches は CI を起こした側のブランチ
+  workflow_run: # zizmor: ignore[dangerous-triggers] main への push の CI だけを対象にし、PR（フォーク含む）の CI では動かない（version の if）
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
-    inputs:
-      step:
-        description: rehearse は練習、stage は npm の承認待ちに置く、release は承認のあとにタグとリリースを作る
-        type: choice
-        options: [rehearse, stage, release]
-        default: rehearse
 
 permissions: {}
 
 concurrency:
-  # 途中で捨てると「npm には出たがタグが無い」が起きるので、キャンセルしない
+  # 公開は 1 本ずつ。途中で捨てると「npm には出たがタグが無い」が起きるので、キャンセルしない
   group: release
   cancel-in-progress: false
 
 jobs:
-  rehearse:
-    name: 確かめて、固める
-    if: github.ref == 'refs/heads/main' && inputs.step != 'release'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      # この commit の CI が通ったかを見る
-      actions: read
-    steps:
-      - &checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - &mise
-        name: mise（ツールと依存関係）
-        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
-        with:
-          version: 2026.12.13
-          # 公開の流れではキャッシュを読まない（ほかのジョブが書いたキャッシュを信じない）
-          cache: false
-      - env:
-          GH_TOKEN: ${{ github.token }}
-          STEP: ${{ inputs.step }}
-        run: bun scripts/release.ts check
-      - run: mise run test:install
-
-  stage:
-    name: npm の承認待ちに置く
-    needs: rehearse
-    if: inputs.step == 'stage'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    environment: npm
-    permissions:
-      contents: read
-      # Trusted Publishing と provenance（来歴の証明）に使う OIDC トークン
-      id-token: write
-    steps:
-      - *checkout
-      - *mise
-      - run: bun scripts/release.ts stage
-
-  release:
-    name: タグと GitHub のリリース
-    if: github.ref == 'refs/heads/main' && inputs.step == 'release'
+  version:
+    name: 版を確かめる（npm にまだ無いか）
+    # main への push で走った CI が通ったときだけ（PR の CI や、フォークの main という名前のブランチでは動かない）。手で起動したときは下で確かめる
+    if: >-
+      github.ref == 'refs/heads/main'
+      && (github.event_name == 'workflow_dispatch'
+        || (github.event.workflow_run.conclusion == 'success'
+          && github.event.workflow_run.event == 'push'
+          && github.event.workflow_run.head_repository.full_name == github.repository
+          && github.event.workflow_run.head_sha == github.sha))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
+      contents: read
+      # 手で起動したとき、その commit で CI が通ったかを見る
+      actions: read
+    outputs:
+      publish: ${{ steps.plan.outputs.publish }}
+      url: ${{ steps.plan.outputs.url }}
+    steps:
+      - name: 手で起動したときも、CI が通っていなければ出さない
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&status=success&per_page=1" --jq .total_count)
+          if [[ $passed == 0 ]]; then
+            echo "::error::$GITHUB_SHA では main への push の CI が通っていない"
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &bun
+        name: bun（scripts/release.ts を動かすだけ。依存は入れない）
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        env:
+          # mise.toml の postinstall（bun install など）を飛ばす。scripts/release.ts は依存を使わない
+          SKIP_DEPS: '1'
+        with:
+          version: 2026.12.13
+          install_args: bun
+          # 公開の流れではキャッシュを読まない（ほかのジョブが書いたキャッシュを信じない）
+          cache: false
+      - id: plan
+        run: bun scripts/release.ts plan
+
+  publish:
+    name: npm に公開
+    needs: version
+    # 手で起動し直したときは、公開済みでも走らせる（dist-tag を寄せるところだけ落ちたとき）
+    if: needs.version.outputs.publish == 'true' || github.event_name == 'workflow_dispatch'
+    # npm の Trusted Publishing は GitHub ホストのランナーだけが対象
+    runs-on: ubuntu-24.04
+    # dist-tag を寄せるときは、出した版が npm に見えるまで最大 10 分待つ
+    timeout-minutes: 20
+    # 公開は必ず環境 npm で行う（npmjs.com の信頼の設定もこの環境名を指定する）
+    environment:
+      name: npm
+      url: ${{ needs.version.outputs.url }}
+    permissions:
+      contents: read
+      # npm の Trusted Publishing と provenance（来歴の証明）の署名に使う OIDC トークン
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: mise（node と bun、依存関係）
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.13
+          # npm は 11.21.0 以上（Trusted Publishing で dist-tag を動かすため）。dist は mise の postinstall が作る
+          install_args: node bun
+          # 公開するジョブではキャッシュを読まない（ほかのジョブが書いたキャッシュを信じない）
+          cache: false
+      - name: npm に公開
+        run: |
+          bun scripts/release.ts publish
+          bun scripts/release.ts retag
+
+  release:
+    name: タグと GitHub のリリース
+    needs: [version, publish]
+    runs-on: ubuntu-24.04
+    # 公開直後は npm が数分 404 を返すので、release.ts が最大 10 分待つ
+    timeout-minutes: 15
+    permissions:
+      # タグとリリースを作る
       contents: write
     steps:
-      - *checkout
-      - *mise
-      - env:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - *bun
+      - name: タグと GitHub のリリース
+        env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: bun scripts/release.ts release

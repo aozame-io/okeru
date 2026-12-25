@@ -32,7 +32,8 @@ arbitre = "3.1.0"
 
 [hooks]
 # CI では --frozen-lockfile を足す（素の bun install は、食い違った bun.lock を黙って書き換える）
-postinstall = "bun install{% if env.CI is defined %} --frozen-lockfile{% endif %} && bun scripts/pack.ts && bunx --bun lefthook install"
+# SKIP_DEPS があれば依存を入れない（書き込める権限で動く Release のジョブで、依存のコードを動かさないため）
+postinstall = "{% if env.SKIP_DEPS is defined %}true{% else %}bun install{% if env.CI is defined %} --frozen-lockfile{% endif %} && bun scripts/pack.ts && bunx --bun lefthook install{% endif %}"
 
 [tasks.setup]
 description = "ツールと依存関係をインストールする（各タスクから自動で呼ばれる）"
@@ -87,9 +88,19 @@ depends = ["setup"]
 run = ["tombi lint", "shellcheck $(git ls-files '*.sh')"]
 
 [tasks."lint:deps"]
-description = "依存の版がすべて直指定か、bun.lock に同じパッケージの版が重なっていないか"
+description = "依存の版がすべて直指定か、bun.lock に同じパッケージの版が重なっていないか、version が main から数字を飛ばさずに進んでいるか"
 depends = ["setup"]
-run = ["bunx syncpack lint", "bun dedupe --check"]
+run = [
+  "bunx syncpack lint",
+  "bun dedupe --check",
+  "bun scripts/release.ts check",
+  "bun scripts/release.ts step-main",
+]
+
+[tasks."release:version"]
+description = "version を上げる（引数は patch・alpha・beta・rc・x.y.z など）。main に入れると Release が npm に出す（docs/RELEASE.md）"
+depends = ["setup"]
+run = "bun scripts/release.ts version"
 
 [tasks."lint:unused"]
 description = "未使用のファイル・export・依存が無いか"

@@ -7,10 +7,13 @@ manifest and the icons from one picture, links them from every page, and writes 
 
 **[Guide](docs/guide/README.md)** · **[ガイド（日本語）](docs/ja/guide/README.md)**
 
-> Nothing is published on npm yet, and the names here may still change.
-> [How to try it until then](docs/guide/first-app.md#2-add-okeru).
+> This is an early version (alpha), and the names here may still change.
 
 ## Start
+
+```sh
+npm install -D @okeru/okeru
+```
 
 **1. Add a picture.** Put a square `icon.png` of 1024x1024 beside `package.json`.
 

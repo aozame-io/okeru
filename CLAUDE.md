@@ -6,4 +6,6 @@
 - 実行時の依存は足さない。`src/page.ts` と `src/worker.ts` はブラウザで動くので、`node:*` と `Bun.*` を使わない。`src/finish.ts` は Node でも動かすので `Bun.*` を使わない。
 - `src/workerSource.ts` は `src/worker.ts` から `mise run build` が書き出す。手で直さない。
 - 「対応した」と書くのは、`e2e/apps` に本物のアプリを置き、`mise run test:apps` で動いたものだけ。
-- npm への公開と版上げは、人に頼まれない限りしない。
+- 版を上げた PR を main に入れると、npm に公開される（`docs/RELEASE.md`）。版は `mise run release:version -- <alpha|beta|rc|patch>` で上げる。
+- プレリリース（`-alpha.N`・`-beta.N`・`-rc.N`）に上げる PR は、Claude がマージしてよい（あおきさんの決定）。
+- 正式版（`x.y.z`）に上げる PR は、Claude がマージせず、「リリースの承認」もしない。`PUBLIC_RELEASE` を `true` にするのも、人に頼まれない限りしない。

@@ -1,8 +1,20 @@
 {
   "name": "@okeru/okeru",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0-alpha.1",
   "description": "Makes a web app installable and usable offline, whatever it is built with. No dependencies.",
+  "keywords": [
+    "pwa",
+    "progressive-web-app",
+    "service-worker",
+    "offline",
+    "manifest",
+    "vite-plugin",
+    "nextjs",
+    "nuxt",
+    "sveltekit",
+    "astro",
+    "hono"
+  ],
   "type": "module",
   "license": "MIT",
   "repository": {
@@ -10,7 +22,7 @@
     "url": "git+https://github.com/aozame-io/okeru.git"
   },
   "bin": {
-    "okeru": "./dist/cli.js"
+    "okeru": "dist/cli.js"
   },
   "exports": {
     ".": {
