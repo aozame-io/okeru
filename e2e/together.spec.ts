@@ -15,20 +15,23 @@ const own = { 'cache-control': 'private' };
 let site: Site;
 let got: string[];
 let slow: number;
+let signedIn: boolean;
 test.beforeEach(async ({ page }) => {
   site = await serve(await build('v1', options));
   got = [];
   slow = 0;
+  signedIn = true;
   site.api = async ({ method, path, body }) => {
     if (!path.startsWith('/api/')) return undefined;
     if (method !== 'GET') got.push(body);
+    const answer = signedIn ? { body: '本人の返事', headers: own } : { status: 401, body: '' };
     await new Promise((resolve) => {
       setTimeout(resolve, slow);
     });
-    return { body: '本人の返事', headers: own };
+    return answer;
   };
   site.server = (path) =>
-    path.startsWith('/me/')
+    signedIn && path.startsWith('/me/')
       ? {
           headers: own,
           body: '<h1>本人のページ</h1><input><script type="module" src="/app.js"></script>',
@@ -68,7 +71,6 @@ const personal = (page: Page): Promise<string[]> =>
   });
 
 test('つながらない間に書いたものは、新しい版が来ても残り、1 回ずつ届く', async ({ page }) => {
-  await page.goto(`${site.url}me/1`);
   await page.locator('input').fill('書きかけ');
   const { folder } = site;
   site.folder = undefined;
@@ -106,6 +108,8 @@ test('ログアウトすると、来る途中の返事も、もう 1 つのタ�
   slow = 600;
   const coming = [ask(page, '/api/late'), ask(other, '/api/late2')];
   await page.waitForTimeout(200);
+  // サーバーでのログアウトが先。まだ開いている画面が、また残されないように
+  signedIn = false;
   await page.evaluate(() => pwa.forget());
   expect(await personal(page)).toEqual([]);
   expect(await Promise.all(coming)).toEqual(['本人の返事', '本人の返事']);

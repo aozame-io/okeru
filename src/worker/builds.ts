@@ -93,9 +93,16 @@ async function takeOver(files: Files): Promise<void> {
 }
 
 export async function fill(): Promise<void> {
-  const cache = await caches.open(BUILDS + own.id);
+  const name = BUILDS + own.id;
+  let cache = await caches.open(name);
   // What came before an install was cut off need not come again
   const before = await cache.keys();
+  if (before.length === 0) {
+    // When the first install fails, WebKit empties the caches, and then loses what is put into one of the same name.
+    // Deleted and made anew, it works
+    await caches.delete(name);
+    cache = await caches.open(name);
+  }
   const came = new Set<string>();
   for (const { url } of before) {
     const file = await cache.match(url, { ignoreVary: true });
