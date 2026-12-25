@@ -9,6 +9,7 @@ import {
   fill,
   isHeavy,
   keepHeavy,
+  keepUsed,
   kept,
   pin,
   pinOf,
@@ -169,6 +170,10 @@ async function hear(client: string, data: unknown): Promise<unknown> {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the page's side of okeru wrote it
     const { okeruSeen, files } = data as { okeruSeen: string; files: string[] };
     await seen(okeruSeen, files);
+  }
+  if (typeof data === 'object' && data !== null && 'okeruUsed' in data) {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the page's side of okeru wrote it
+    await keepUsed((data as { okeruUsed: string[] }).okeruUsed);
   }
   if (typeof data === 'object' && data !== null && 'okeru' in data) {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the page's side of okeru wrote it

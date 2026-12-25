@@ -63,4 +63,5 @@ That is all: the app can be installed, and opens without a network.
 
 Each of these is built and opened without a network in Chromium on every change: Vite with React, Preact,
 Vue and Svelte, hono (`hono/jsx`, and on a server), and Next.js, Astro, SvelteKit and Nuxt, each as files
-and on a server. The service worker is tried in WebKit and Firefox too. Real iPhones have not been tried.
+and on a server. So is an app that draws with a wasm of 7 MB in a web worker. The service worker is
+tried in WebKit and Firefox too. Real iPhones have not been tried.

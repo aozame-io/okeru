@@ -25,7 +25,7 @@ Compared in December 2026 with vite-plugin-pwa 2.0.0, Workbox 7.4.1, Serwist 9.6
 | `workbox-background-sync`                                      | `resend` and `outbox()`                                          |
 | Next.js pages kept once seen, `cacheOnFrontEndNav`             | `visited`, for every server                                      |
 | Navigation preload                                             | on by itself when a server makes the first page                  |
-| `maximumFileSizeToCacheInBytes`                                | large files are kept when they are first used                    |
+| `maximumFileSizeToCacheInBytes`                                | kept when they are first used, or at once with `needs`           |
 | `@vite-pwa/assets-generator`, `pwaAssets`                      | `icon`, and `splash` for iPhones                                 |
 | `useCredentials`, `injectThemeColor`                           | always on                                                        |
 | Push and notification clicks (Angular)                         | `startPush()`, and the worker shows what arrives                 |

@@ -22,6 +22,8 @@ developer tools of Chrome at **Application → Service workers** and the console
    (the link beside `sw.js` in the developer tools) names it. Often the host does not serve one of the files,
    or `sw.js` was uploaded without the others
 5. **Did you reload with Shift?** That goes past the service worker. Reload once more without it
+6. **Is only a big file missing, such as a wasm?** Files of more than 5 MB are kept once they were used. Name it
+   in [`needs`](offline.md#big-files-the-app-needs)
 
 ## I still see the old version
 

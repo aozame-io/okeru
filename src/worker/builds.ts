@@ -45,11 +45,25 @@ async function isOf(answer: Response, hash: string): Promise<boolean> {
   return hex.startsWith(hash);
 }
 
+/** The page has often just loaded a big file itself, and then the browser still has it. This never asks the network. */
+async function fromBrowser(path: string, hash: string): Promise<Response | undefined> {
+  try {
+    const answer = await fetch(
+      new Request(absolute(path), { cache: 'only-if-cached', mode: 'same-origin' }),
+    );
+    return answer.ok && (await isOf(answer, hash)) ? answer : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** A page is asked for by each of its names: some servers have /about and no /about.html, others the reverse. */
 async function fromServer(
-  { path, hash, asked = [] }: Build['files'][number],
+  { path, hash, big, asked = [] }: Build['files'][number],
   last: boolean,
 ): Promise<Response> {
+  const found = big === true ? await fromBrowser(path, hash) : undefined;
+  if (found !== undefined) return found;
   const tried: string[] = [];
   for (const name of new Set([path, ...asked])) {
     // Past the browser's own cache, which may still hold a file of the build before
@@ -243,6 +257,20 @@ export async function keepHeavy(url: string, answer: Response): Promise<void> {
   } catch (error) {
     // Without space for it, it goes on coming from the server
     if (!isFull(error)) throw error;
+  }
+}
+
+/** Keeps the big files a page loaded before this worker had started, and so past it. */
+export async function keepUsed(urls: readonly string[]): Promise<void> {
+  for (const file of own.files) {
+    const url = absolute(file.path);
+    if (file.later !== true || !urls.includes(url)) continue;
+    if ((await kept(own.id, url)) !== undefined) continue;
+    try {
+      await keepHeavy(url, await fromServer(file, false));
+    } catch {
+      // There is no network any more, or the server has a newer build. It is kept when it is used again
+    }
   }
 }
 

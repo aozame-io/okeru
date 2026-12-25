@@ -22,6 +22,14 @@ const apps: (App & { pages?: true; offline?: true })[] = [
   vite('vue'),
   vite('svelte'),
   {
+    name: 'big wasm in a worker',
+    from: 'wasm',
+    assets: 'public',
+    icon: '.',
+    build: [['node', 'node_modules/vite/bin/vite.js', 'build']],
+    folder: 'dist',
+  },
+  {
     name: 'hono-jsx',
     from: 'hono',
     assets: 'public',

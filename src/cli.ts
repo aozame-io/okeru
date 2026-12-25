@@ -18,6 +18,8 @@ const HELP = `okeru ${version}: makes a built web app installable and usable off
 
   --offline <page>          the page shown without a network for an address that is not a file.
                             Left out: offline.html, 200.html, or index.html where it is the only page
+  --needs <files>           files the app does not work without, such as '/*.wasm'. They are kept from the
+                            first visit on, also those of more than 5 MB. Can be given more than once
   --icon <picture>          the square picture every icon is made of (icon.png, where there is one)
   --splash                  makes the screens iPhones and iPads show while the app opens
   --base <address>          the address the folder is served at (/)
@@ -42,6 +44,7 @@ const read = () =>
       icon: { type: 'string' },
       splash: { type: 'boolean' },
       offline: { type: 'string' },
+      needs: { type: 'string', multiple: true },
       worker: { type: 'string' },
       also: { type: 'string', multiple: true },
       visited: { type: 'string', multiple: true },
