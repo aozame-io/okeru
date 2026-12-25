@@ -23,7 +23,8 @@ concurrency:
 jobs:
   build:
     name: サイトをビルドする
-    if: ${{ !github.event.repository.private }}
+    # 手での起動はどのブランチからでもできるので、main だけにする
+    if: ${{ github.ref == 'refs/heads/main' && !github.event.repository.private }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:

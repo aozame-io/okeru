@@ -60,3 +60,15 @@ Trusted Publishing（トークンを置かない公開）は、npm にもうあ�
 - 送り待ち（`src/waiting.ts`）と共有（`src/received.ts`）の書き方。前の版が書いたものを、新しい版が読む
 - `sw.js` という名前。変えると、前に来た人の端末で古いワーカーが動き続ける
 - `start_url` と `id` の既定（書かれなければ `start_url` は `./`、`id` は書かない）。変えると、入れたアプリが別のアプリとして扱われる
+
+## 勝手に公開されないための設定
+
+`release.yml` は main からしか公開しないが、書き込める人は別のブランチでその条件を消して起動できる。止めるのはファイルではなく、リポジトリの設定。最初の公開の前に行う。
+
+1. Settings → Environments → New environment で `npm` を作る
+2. **Required reviewers** に自分を入れる。1 人で公開するなら **Prevent self-review** はオフのまま
+3. **Deployment branches and tags** を **Selected branches and tags** にして、`main` だけを足す
+
+これで、公開のジョブは main から起動し、承認したときだけ動く。
+
+main のルール（Settings → Rules）で必須にするチェックは **CI が全部通った** の 1 つ。タグの作成は禁止しない。Release がタグを作れなくなる。
