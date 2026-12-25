@@ -5,6 +5,7 @@
     "": {
       "name": "okeru",
       "devDependencies": {
+        "@aozame/dev-tools": "0.1.0",
         "@playwright/test": "1.66.1",
         "@types/bun": "1.5.0",
         "knip": "6.57.0",
@@ -26,6 +27,8 @@
     "katex": "0.18.2",
   },
   "packages": {
+    "@aozame/dev-tools": ["@aozame/dev-tools@0.1.0", "", { "peerDependencies": { "@types/bun": ">=1.5", "knip": ">=6", "lefthook": ">=2", "markdownlint-cli2": ">=0.25", "stylelint": ">=18", "stylelint-config-recess-order": ">=7", "stylelint-config-standard": ">=41", "syncpack": ">=15" }, "optionalPeers": ["@types/bun", "knip", "lefthook", "markdownlint-cli2", "stylelint", "stylelint-config-recess-order", "stylelint-config-standard", "syncpack"] }, "sha512-dHgkjOUlSNbq9cM9jr93M3bImFWJIJAD4WPTaEL/qQ7tXXSvQfkn7Et1vih5kvqXArH2SJQQWvCymyOgzt9cMg=="],
+
     "@babel/helper-string-parser": ["@babel/helper-string-parser@7.29.20", "", {}, "sha512-sPRQqeKNPZPktD7DhGmytVyH0Ay2SSAMww5db18ElaHSYjeQAJU6sDteBQSNRK9lJyOMPReVD5AzsFDAE2vhew=="],
 
     "@babel/helper-validator-identifier": ["@babel/helper-validator-identifier@7.29.20", "", {}, "sha512-k1kpe/n+l8pQW3pgxjRZQbnesfk1DSQpVV7pQ98VEe0EtK4LD79cFg576z6epzA/5WsKv5Gm866TD2tkH2+kvA=="],

@@ -155,6 +155,7 @@ export async function makeApp(folder: string, options: AppOptions): Promise<App>
       made.icons.filter((icon) => !added.includes(icon)).map(({ src }) => src),
     );
     ({ screens } = made);
+    // oxlint-disable-next-line no-restricted-syntax -- the pictures are looked at one after another, and most are left out early
     for (const [name, draw] of made.files) {
       const fixed = name === TOUCH_ICON || name === FAVICON;
       const kept = fixed && there.has(name) && !isOurs(await readFile(join(folder, name)));

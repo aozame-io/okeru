@@ -47,19 +47,20 @@ async function share(
       form.enctype = 'multipart/form-data';
       form.acceptCharset = 'utf8';
       form.action = '/about/?from=share';
-      for (const [name, value] of Object.entries(texts)) {
+      Object.entries(texts).forEach(([name, value]) => {
         const input = document.createElement('textarea');
         input.name = name;
         input.value = value;
         form.append(input);
-      }
+      });
       const input = document.createElement('input');
       input.type = 'file';
       input.name = 'pictures';
       input.multiple = true;
       const all = new DataTransfer();
-      for (const name of names)
+      names.forEach((name) => {
         all.items.add(new File([`なかみ ${name}`], name, { type: 'image/png' }));
+      });
       input.files = all.files;
       form.append(input);
       document.body.append(form);

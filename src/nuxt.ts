@@ -45,6 +45,7 @@ export default async function okeru(options: FinishOptions, nuxt: Nuxt): Promise
     ...settings,
     splash: dev ? false : (options.splash ?? false),
   });
+  // oxlint-disable-next-line no-restricted-syntax -- could be a forEach. It stays so that the published files do not change
   for (const { tag, attributes } of app.tags('index.html', site.baseURL)) {
     site.head[tag] ??= [];
     const there = site.head[tag];
@@ -55,6 +56,7 @@ export default async function okeru(options: FinishOptions, nuxt: Nuxt): Promise
   }
   if (dev) {
     serve(options.worker ?? 'sw.js', 'text/javascript', () => cleanupSource);
+    // oxlint-disable-next-line no-restricted-syntax -- could be a forEach. It stays so that the published files do not change
     for (const [name, draw] of app.files) {
       serve(name, TYPES[extname(name)] ?? 'application/json', draw);
     }

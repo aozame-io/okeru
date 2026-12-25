@@ -1,8 +1,9 @@
 # CLAUDE.md
 
 - 作業はすべて `mise run <タスク>`（一覧は `mise tasks`）。クローン直後は `mise install`。コミットの前に `mise run check`、サービスワーカーか画面側を変えたら `mise run test:e2e` と `mise run test:apps` も通す。git フックを飛ばさない。
-- スクリプトはシェルではなく Bun の TypeScript で書く（例外は `scripts/hook-env.sh` と `.claude/hooks/session-start.sh`）。
-- `config/oxlint.json` と `config/oxfmt.json` は soroe と共通の決まり。このリポジトリだけのことは `.oxlintrc.json` と `oxfmt.config.ts` に書く。
+- スクリプトはシェルではなく Bun の TypeScript で書く（例外は `.claude/hooks/session-start.sh`）。
+- lint・整形・型などの決まりは `@aozame/dev-tools`（aozame-io のリポジトリで共通）。このリポジトリだけのことは、それを読む `.oxlintrc.json` や `oxfmt.config.ts` に書く。
+- ループの文（`for`・`while` など）は使わず、`map`・`filter`・`find` などで書く。要るときは直前の行に `// oxlint-disable-next-line no-restricted-syntax -- 理由` と書く。
 - 実行時の依存は足さない。`src/page.ts` と `src/worker.ts` はブラウザで動くので、`node:*` と `Bun.*` を使わない。`src/finish.ts` は Node でも動かすので `Bun.*` を使わない。
 - `src/workerSource.ts` は `src/worker.ts` から `mise run build` が書き出す。手で直さない。
 - 「対応した」と書くのは、`e2e/apps` に本物のアプリを置き、`mise run test:apps` で動いたものだけ。

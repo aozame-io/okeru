@@ -60,6 +60,7 @@ export async function serve(folder: string, base = '/'): Promise<Site> {
       }
       site.asked.push(path);
       const sent: Buffer[] = [];
+      // oxlint-disable-next-line no-restricted-syntax -- 届いた順に集める
       for await (const some of request) sent.push(some as Buffer);
       const { method = 'GET' } = request;
       const reply = await site.api({
@@ -82,6 +83,7 @@ export async function serve(folder: string, base = '/'): Promise<Site> {
       const names = site.missing.includes(path)
         ? []
         : [inside, `${inside}index.html`, `${inside}.html`];
+      // oxlint-disable-next-line no-restricted-syntax -- 見つかったところで止める
       for (const file of names) {
         try {
           const body = await readFile(join(site.folder, file));
@@ -126,7 +128,9 @@ export function png(size: number): Uint8Array {
   // 8 ビットの灰色
   head.set([8, 0, 0, 0, 0], 8);
   const rows = Buffer.alloc((size + 1) * size, 0x80);
-  for (let y = 0; y < size; y += 1) rows[y * (size + 1)] = 0;
+  Array.from({ length: size }, (_, y) => y * (size + 1)).forEach((at) => {
+    rows[at] = 0;
+  });
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk('IHDR', head),

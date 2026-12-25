@@ -127,7 +127,7 @@ const apps: (App & { pages?: true; offline?: true })[] = [
   },
 ];
 
-for (const app of apps) {
+apps.forEach((app) => {
   test(`${app.name}: ビルドしたアプリが、インストールでき、つながらなくても開ける`, async ({
     page,
     context,
@@ -150,6 +150,7 @@ for (const app of apps) {
           all.map((link) => (link as HTMLLinkElement).href),
         );
         expect(hrefs.length).toBeGreaterThan(0);
+        // oxlint-disable-next-line no-restricted-syntax -- 1 つずつ確かめる
         for (const href of hrefs) {
           const answer = await page.request.get(href);
           expect(answer.status()).toBe(200);
@@ -206,4 +207,4 @@ for (const app of apps) {
       await stop();
     }
   });
-}
+});

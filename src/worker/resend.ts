@@ -68,6 +68,7 @@ async function sendAll(only?: string): Promise<boolean> {
   const all = await waitingIn(scope);
   if (all.length === 0) return true;
   try {
+    // oxlint-disable-next-line no-restricted-syntax -- stops at the first that cannot be sent
     for (const { id } of all) {
       if (only !== undefined && id !== only) continue;
       if (!(await sendOne(id, id === only))) return false;

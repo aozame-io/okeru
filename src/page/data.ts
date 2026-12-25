@@ -77,6 +77,7 @@ function create(): Outbox {
     const now = await waitingIn(found.scope);
     if (now.length === 0 && waiting.length === 0) return;
     waiting = now;
+    // oxlint-disable-next-line no-restricted-syntax -- could be a forEach. It stays so that the published files do not change
     for (const listener of listeners) listener(waiting);
   };
   if ('serviceWorker' in navigator) {

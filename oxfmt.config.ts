@@ -1,5 +1,5 @@
-/** 整形の設定。値は config/oxfmt.json（soroe と共通）。JSON の設定には extends が無く、書いても黙って無視されるので .ts で読む */
-import shared from './config/oxfmt.json';
+/** 整形の設定。決まりは @aozame/dev-tools（aozame-io のリポジトリで共通）。JSON の設定には extends が無く、書いても黙って無視されるので .ts で読む */
+import shared from '@aozame/dev-tools/oxfmt';
 
 export default {
   ...shared,

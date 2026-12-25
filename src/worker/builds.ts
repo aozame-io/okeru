@@ -26,6 +26,7 @@ async function drop(name: string): Promise<void> {
 export async function whole(): Promise<Whole[]> {
   const found: Whole[] = [];
   // caches.keys() is in the order the caches were made
+  // oxlint-disable-next-line no-restricted-syntax -- the order of the caches decides which build is newest
   for (const name of await buildNames()) {
     const cache = await caches.open(name);
     const list = await cache.match(LIST);
@@ -55,6 +56,7 @@ async function bring(files: Files, last: boolean): Promise<{ missing: Files; err
   const missing: Files[number][] = [];
   const errors: unknown[] = [];
   const bringNext = async (): Promise<void> => {
+    // oxlint-disable-next-line no-restricted-syntax -- several of these take from one list at the same time
     for (let file = waiting.pop(); file !== undefined; file = waiting.pop()) {
       try {
         const url = absolute(file.path);
@@ -76,6 +78,7 @@ async function bring(files: Files, last: boolean): Promise<{ missing: Files; err
 async function takeOver(files: Files): Promise<void> {
   const builds = await whole();
   const cache = await caches.open(BUILDS + own.id);
+  // oxlint-disable-next-line no-restricted-syntax -- stops when there is no space
   for (const { path, hash } of files) {
     const same = builds.findLast((build) =>
       build.files.some((file) => file.path === path && file.hash === hash),
@@ -104,6 +107,7 @@ export async function fill(): Promise<void> {
     cache = await caches.open(name);
   }
   const came = new Set<string>();
+  // oxlint-disable-next-line no-restricted-syntax -- one after another, so that few files are in memory
   for (const { url } of before) {
     const file = await cache.match(url, { ignoreVary: true });
     // A file that was only taken because nothing better came may be of the build before
@@ -112,6 +116,7 @@ export async function fill(): Promise<void> {
   }
   const toCome = own.files.filter(({ path }) => !came.has(absolute(path)));
   let files: Files = toCome.filter(({ later }) => later !== true);
+  // oxlint-disable-next-line no-restricted-syntax -- stops as soon as every file is here
   for (const pause of [...PAUSES, undefined]) {
     const { missing, errors } = await bring(files, pause === undefined);
     if (missing.length === 0) break;
@@ -206,6 +211,7 @@ export async function anywhere(
   builds: readonly string[],
   url: string,
 ): Promise<Response | undefined> {
+  // oxlint-disable-next-line no-restricted-syntax -- stops at the first build that has it
   for (const build of builds) {
     const found = await kept(build, url);
     if (found !== undefined) return found;
@@ -234,6 +240,7 @@ export async function keepHeavy(url: string, answer: Response): Promise<void> {
 
 /** Keeps the big files a page loaded before this worker had started, and so past it. */
 export async function keepUsed(urls: readonly string[]): Promise<void> {
+  // oxlint-disable-next-line no-restricted-syntax -- one after another, as these files are big
   for (const file of own.files) {
     const url = absolute(file.path);
     if (file.later !== true || !urls.includes(url)) continue;

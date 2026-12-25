@@ -48,6 +48,7 @@ async function failing(work: Promise<unknown>): Promise<string> {
 function square(size: number, reach: number): Uint8Array {
   const dots = new Uint8Array(size * size * 4);
   const edge = (size * (1 - reach)) / 2;
+  // oxlint-disable-next-line no-restricted-syntax -- 点の数だけ回る
   for (let at = 0; at < size * size; at += 1) {
     const inside = [at % size, Math.floor(at / size)].every((n) => n >= edge && n < size - edge);
     if (inside) dots.set([255, 0, 0, 255], at * 4);
@@ -71,13 +72,13 @@ describe('画像 1 枚から', () => {
       ['512x512', 'maskable'],
     ]);
     const html = await readFile(join(root, 'dist/index.html'), 'utf8');
-    for (const part of [
+    [
       '<link rel="icon" href="/favicon.ico" sizes="48x48">',
       '<link rel="apple-touch-icon" href="/apple-touch-icon.png">',
       '<meta name="apple-mobile-web-app-title" content="A &amp; B">',
-    ]) {
+    ].forEach((part) => {
       expect(html).toContain(part);
-    }
+    });
     // インストールのときにだけ要るものは、全員には配らない
     const worker = await readFile(join(root, 'dist/sw.js'), 'utf8');
     expect(worker).toContain('./icon-192.');
@@ -121,8 +122,12 @@ describe('画像 1 枚から', () => {
     const after = await iconsIn(root);
     expect(after).toHaveLength(3);
     const names = await readdir(join(root, 'dist'));
-    for (const src of before) expect(names).not.toContain(src);
-    for (const src of after) expect(names).toContain(src);
+    before.forEach((src) => {
+      expect(names).not.toContain(src);
+    });
+    after.forEach((src) => {
+      expect(names).toContain(src);
+    });
   });
 
   test('自分で用意したものは残し、足りないものだけを作る', async () => {
@@ -162,7 +167,9 @@ describe('画像 1 枚から', () => {
     const links = [...html.matchAll(/apple-touch-startup-image" href="\/([^"]+)"/gu)];
     expect(links.length).toBeGreaterThan(40);
     const names = await readdir(join(root, 'dist'));
-    for (const [, name = ''] of links) expect(names).toContain(name);
+    links.forEach(([, name = '']) => {
+      expect(names).toContain(name);
+    });
     const dark = readPng(await readFile(join(root, 'dist/apple-splash-dark-1206x2622.png')));
     expect([dark.width, dark.height, ...dot(dark, 0, 0)]).toEqual([1206, 2622, 0, 0, 0, 255]);
     expect(dot(dark, 603, 1311)).toEqual([255, 0, 0, 255]);
@@ -196,9 +203,9 @@ describe('ページの head', () => {
 
   test('閉じていないタグやコメントが並んでいても、すぐ終わる', () => {
     const started = performance.now();
-    for (const part of ['<!--', '<link', '<head', '<meta charset']) {
+    ['<!--', '<link', '<head', '<meta charset'].forEach((part) => {
       withTags(part.repeat(100_000), tags);
-    }
+    });
     expect(performance.now() - started).toBeLessThan(2000);
   });
 
@@ -233,7 +240,7 @@ describe('manifest の、止めずに教えること', () => {
     ],
     ['使えない protocol', { protocol_handlers: [{ protocol: 'tea', url: './?%s' }] }, 'web+tea'],
   ];
-  for (const [name, wrong, message] of cases) {
+  cases.forEach(([name, wrong, message]) => {
     test(name, async () => {
       const root = await project({
         'dist/icon-192.png': png(192),
@@ -242,7 +249,7 @@ describe('manifest の、止めずに教えること', () => {
       const { warnings } = await run(root, { base: '/app/', manifest: { ...manifest, ...wrong } });
       expect(warnings.join('\n')).toContain(message);
     });
-  }
+  });
 
   test('壊れた JSON は、ファイルの名前を言って止まる', async () => {
     const root = await project({ 'dist/manifest.json': '{ "name": }' });

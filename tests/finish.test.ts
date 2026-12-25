@@ -110,10 +110,10 @@ describe('finish', () => {
       const build = await buildIn(folder);
       const found = build.files.filter((file) => file.later === true).map(({ path }) => path);
       // 残さないものは、どう書けば残るかも教える
-      for (const path of found) {
+      found.forEach((path) => {
         const ending = path.slice(path.lastIndexOf('.'));
         expect(warnings.some((line) => line.includes(`\`needs\`: '/*${ending}'`))).toBe(true);
-      }
+      });
       return found;
     };
     expect(await later([])).toEqual(['./a/run.wasm', './movie.mp4']);
@@ -228,7 +228,7 @@ describe('manifest の検査', () => {
       'not in the folder',
     ],
   ];
-  for (const [name, wrong, message] of cases) {
+  cases.forEach(([name, wrong, message]) => {
     test(`${name}と止まる`, async () => {
       const folder = await folderOf({ ...icons });
       let said = '';
@@ -239,7 +239,7 @@ describe('manifest の検査', () => {
       }
       expect(said).toContain(message);
     });
-  }
+  });
 
   test('maskable のアイコンが無いことは、止めずに教える', async () => {
     const { warnings } = await finish(await folderOf({ ...icons, ...app }), { manifest });

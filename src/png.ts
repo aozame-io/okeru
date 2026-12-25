@@ -1,5 +1,6 @@
 /** Reads and writes PNG with what Node has, so that icons are made without a dependency. */
 /* oxlint-disable node/no-sync -- a build does nothing else meanwhile */
+/* oxlint-disable no-restricted-syntax -- every dot of a picture passes here, often millions */
 import { crc32, deflateSync, inflateSync } from 'node:zlib';
 
 /** Red, green, blue and alpha of every dot, 8 bits each. */

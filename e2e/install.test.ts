@@ -67,7 +67,7 @@ test('依存を 1 つも連れてこない', async () => {
   expect(okeru?.peerDependencies).toBeUndefined();
 });
 
-for (const node of NODES) {
+NODES.forEach((node) => {
   const which = node.length === 1 ? '今の Node' : '一番古い Node';
   test(`${which}: すべての入口が、import でも require でも読める`, async () => {
     const names = Object.keys(entries)
@@ -106,7 +106,7 @@ for (const node of NODES) {
     expect(typo.error).toContain('--ofline');
     expect(typo.error).not.toContain('    at ');
   }, 60_000);
-}
+});
 
 test('npx で okeru として動く', async () => {
   expect(await run(['npx', '--no-install', 'okeru', '--version'])).toMatchObject({
@@ -115,10 +115,12 @@ test('npx で okeru として動く', async () => {
   });
 });
 
-for (const [module, resolution] of [
-  ['nodenext', 'nodenext'],
-  ['preserve', 'bundler'],
-] as const) {
+(
+  [
+    ['nodenext', 'nodenext'],
+    ['preserve', 'bundler'],
+  ] as const
+).forEach(([module, resolution]) => {
   test(`型が通り、間違いも見つかる（moduleResolution: ${resolution}）`, async () => {
     const result = await run([
       'node',
@@ -139,13 +141,15 @@ for (const [module, resolution] of [
     ]);
     expect(result).toMatchObject({ code: 0, out: '' });
   }, 60_000);
-}
+});
 
 test('ガイドと README に載せたコードが、固めた物の型に通る', async () => {
   const docs = join(ROOT, 'docs/guide');
   const pages = await readdir(docs);
   const files: string[] = [];
+  // oxlint-disable-next-line no-restricted-syntax -- ページを順に読む
   for (const page of [join(ROOT, 'README.md'), ...pages.map((name) => join(docs, name))]) {
+    // oxlint-disable-next-line no-restricted-syntax -- 同上
     for (const [at, { language, code }] of codeIn(await readFile(page, 'utf8')).entries()) {
       // ワーカーに足すコードはモジュールではなく、画面の型とも合わない
       if (!['ts', 'tsx', 'js'].includes(language) || code.startsWith('// my-worker.js')) continue;

@@ -47,6 +47,7 @@ async function read(answer: Response): Promise<Received> {
 async function give(): Promise<void> {
   const listener = current;
   if (listener === undefined) return;
+  // oxlint-disable-next-line no-restricted-syntax -- more may be added while one is taken
   for (let handles = opened.shift(); handles !== undefined; handles = opened.shift()) {
     try {
       const files = await Promise.all(handles.map((handle) => handle.getFile()));
@@ -66,6 +67,7 @@ async function give(): Promise<void> {
   const name = receivedCache(registration.scope);
   if (!(await caches.has(name))) return;
   const store = await caches.open(name);
+  // oxlint-disable-next-line no-restricted-syntax -- one after another, and stops when the listener is replaced
   for (const key of await store.keys()) {
     const answer = await store.match(key);
     if (answer === undefined) continue;

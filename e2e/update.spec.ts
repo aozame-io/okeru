@@ -79,6 +79,7 @@ test('開いたまま 3 回更新されても、最初の版のまま動く', as
   await page.goto(site.url);
   await controlled(page);
   const other = await context.newPage();
+  // oxlint-disable-next-line no-restricted-syntax -- 版を順に上げる
   for (const next of ['v2', 'v3', 'v4']) {
     site.folder = await build(next);
     // Playwright をつないだ Chrome では、切り替わる途中に開いた画面が読み込み終わらないことがある。
@@ -97,6 +98,7 @@ test('開いたまま 3 回更新されても、最初の版のまま動く', as
     const names = await caches.keys();
     const name = names.find((key) => key.endsWith('pins')) ?? '';
     const pins = await caches.open(name);
+    // oxlint-disable-next-line no-restricted-syntax -- 1 つずつ書き直す
     for (const request of await pins.keys()) {
       const found = await pins.match(request);
       const pin = (await found?.json()) as object;

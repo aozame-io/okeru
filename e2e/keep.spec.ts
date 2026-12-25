@@ -6,7 +6,9 @@ import { build, serve, type Site } from './site';
 
 const sites: Site[] = [];
 test.afterEach(() => {
-  for (const site of sites.splice(0)) site.close();
+  sites.splice(0).forEach((site) => {
+    site.close();
+  });
 });
 
 /** API が、来た回数を数えて返すアプリ */

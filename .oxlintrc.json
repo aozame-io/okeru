@@ -1,7 +1,9 @@
 {
   "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
-  // 決まりは config/oxlint.json（soroe と共通）。ここにはこのリポジトリだけのことを書く
-  "extends": ["./config/oxlint.json"],
+  // 決まりは @aozame/dev-tools（aozame-io のリポジトリで共通）。ここにはこのリポジトリだけのことを書く
+  "extends": ["./node_modules/@aozame/dev-tools/oxlint.json"],
+  // 要らなくなった無効化コメントを見つける。extends では引き継がれないので、ここに書く
+  "options": { "reportUnusedDisableDirectives": "error" },
   "ignorePatterns": [
     "**/node_modules",
     "dist",

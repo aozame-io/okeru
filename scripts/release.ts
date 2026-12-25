@@ -60,6 +60,7 @@ async function isPublished(): Promise<boolean> {
 
 /** 出した直後の npm は数分 404 を返すので、見えるまで最大 10 分待つ */
 async function waitUntilPublished(): Promise<void> {
+  // oxlint-disable-next-line no-restricted-syntax -- 見えたところで止める
   for (let left = 40; left > 0; left -= 1) {
     // oxlint-disable-next-line no-await-in-loop -- 間を空けて見に行く
     if (await isPublished()) return;
@@ -158,6 +159,7 @@ async function retag(): Promise<void> {
   const moved = tagsToMove((await response.json()) as Record<string, string>, version);
   if (moved.length === 0) return;
   await waitUntilPublished();
+  // oxlint-disable-next-line no-restricted-syntax -- 1 つずつ。どこで落ちたか分かるように
   for (const tag of moved) {
     // oxlint-disable-next-line no-await-in-loop -- 1 つずつ。どこで落ちたか分かるように
     await Bun.$`npm dist-tag add ${`${name}@${version}`} ${tag}`;
