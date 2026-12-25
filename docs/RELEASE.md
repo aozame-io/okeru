@@ -1,8 +1,12 @@
 # リリース（npm への公開）
 
-マージしただけでは何も公開されない。公開するのは、人が Actions の **Release** を、**publish** にチェックを入れて起動したときだけ（`.github/workflows/release.yml`。中身は `scripts/release.ts`）。
+マージしただけでは何も公開されない。人が Actions の **Release** を起動して npm の承認待ちに置き、npm の画面で承認したときだけ公開される（`.github/workflows/release.yml`。中身は `scripts/release.ts`。仕組みは [npm の Staged publishing](https://docs.npmjs.com/staged-publishing)）。承認には 2 段階認証が要るので、GitHub に入れるだけでは公開できない。
 
-チェックを入れずに起動すると練習になる。CI が通っているか、同じ版が npm に無いかを見て、固めた物を npm で入れる試験をするところまで動き、公開できない理由があれば警告に並ぶ。
+Release の `step` は 3 つある。
+
+- `rehearse`（既定）: 練習。CI が通っているか、同じ版が npm に無いかを見て、固めた物を npm で入れる試験をする。公開できない理由があれば警告に並ぶ
+- `stage`: 練習と同じことを確かめてから、承認待ちに置く。まだだれにも見えない
+- `release`: 承認のあとに、タグと GitHub のリリースを作る
 
 ## パッケージの名前
 
@@ -30,26 +34,28 @@ Trusted Publishing（トークンを置かない公開）は、npm にもうあ�
    done
    ```
 
-3. リポジトリを公開にする。非公開のままだと、来歴の証明（provenance）が付かない
-4. `package.json` から `"private": true` を消す PR を入れる
-5. 公開の直前に、GitHub Actions からの公開を登録する。**2 日以内に 1 回公開に成功しないと失効する**
+3. 最初の `stage` の直前に、GitHub Actions からの公開を登録する。許すのは承認待ちに置くことだけにする。**2 日以内に 1 回公開に成功しないと失効する**
 
    ```sh
-   npx npm@latest trust github @okeru/okeru --file release.yml --repo aozame-io/okeru --env npm --allow-publish
+   npx npm@latest trust github @okeru/okeru --file release.yml --repo aozame-io/okeru --env npm --allow-stage-publish
    ```
 
-6. <https://www.npmjs.com/package/@okeru/okeru/access> と <https://www.npmjs.com/package/okeru/access> の Publishing access を **Require two-factor authentication and disallow tokens** にする
+4. <https://www.npmjs.com/package/@okeru/okeru/access> と <https://www.npmjs.com/package/okeru/access> の Publishing access を **Require two-factor authentication and disallow tokens** にする
 
-パッケージを足すときは、その名前で 2・5・6 をもう一度行う。Release は今は本体だけを出すので、足すときに `scripts/release.ts` も直す。
+1 と 2 は済んだ（2026-12-25）。名前を作ったときに見える `0.0.0-stage` は、npm が置いた中身の無い版。
+
+パッケージを足すときは、その名前で 2〜4 をもう一度行う。Release は今は本体だけを出すので、足すときに `scripts/release.ts` も直す。
 
 ## 毎回
 
 1. `package.json` の `version` を上げる PR を入れる
-2. main の CI が通ったら、Actions → Release → Run workflow で **publish** にチェックを入れて起動する
+2. main の CI が通ったら、Actions → Release → Run workflow で `stage` を選ぶ
+3. npmjs.com に入り、Staged Packages で中身を見て承認する。登録した直後の 1 回目は、2 日の期限があるのですぐに承認する
+4. もう一度 Release を、今度は `release` で起動する
 
-プレリリース（`0.1.0-alpha.1` など）は、`latest` ではなく `alpha` などの名前で出る。
+正式版がまだ無いうちは、プレリリース（`0.1.0-alpha.1` など）にも `latest` を付ける。付けないと、`npm install @okeru/okeru` で中身の無い版が入る。正式版が出たあとは `alpha` などの名前で出る。
 
-途中で落ちたら: npm に出る前なら、直して起動し直す。npm には出たのにタグが無いときは、落ちたジョブだけを Actions の画面から動かし直す。
+途中で落ちたら: 承認の前なら、直して起動し直す。同じ版がもう承認待ちにあるときは、先に npm の画面で取り下げる。
 
 ## 公開したあとは変えないもの
 

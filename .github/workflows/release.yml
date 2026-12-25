@@ -1,5 +1,5 @@
-# package.json の版を npm に公開し、タグと GitHub のリリースを作る。手で起動したときだけ動く（docs/RELEASE.md）。
-# **マージしただけでは何も公開されない。** 起動しても、publish にチェックを入れなければ練習だけで終わる。
+# package.json の版を npm の承認待ちに置き、承認されたらタグと GitHub のリリースを作る。手で起動したときだけ動く（docs/RELEASE.md）。
+# **マージしただけでも、これを起動しただけでも公開されない。** 公開するのは、npm の画面で承認する人。
 #
 # 認証は Trusted Publishing（OIDC）。npmjs.com の設定がこのファイル名（release.yml）と環境 npm を見る。
 # npm が GitHub ホストのランナーにしか対応していないので、runs-on は変えない。
@@ -8,10 +8,11 @@ name: Release
 on:
   workflow_dispatch:
     inputs:
-      publish:
-        description: npm に公開する（外すと、確かめて固めるところまでの練習）
-        type: boolean
-        default: false
+      step:
+        description: rehearse は練習、stage は npm の承認待ちに置く、release は承認のあとにタグとリリースを作る
+        type: choice
+        options: [rehearse, stage, release]
+        default: rehearse
 
 permissions: {}
 
@@ -23,15 +24,13 @@ concurrency:
 jobs:
   rehearse:
     name: 確かめて、固める
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && inputs.step != 'release'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: read
       # この commit の CI が通ったかを見る
       actions: read
-    outputs:
-      version: ${{ steps.check.outputs.version }}
     steps:
       - &checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -44,22 +43,19 @@ jobs:
           version: 2026.12.13
           # 公開の流れではキャッシュを読まない（ほかのジョブが書いたキャッシュを信じない）
           cache: false
-      - id: check
-        env:
+      - env:
           GH_TOKEN: ${{ github.token }}
-          PUBLISH: ${{ inputs.publish }}
+          STEP: ${{ inputs.step }}
         run: bun scripts/release.ts check
       - run: mise run test:install
 
-  publish:
-    name: npm に公開
+  stage:
+    name: npm の承認待ちに置く
     needs: rehearse
-    if: inputs.publish
+    if: inputs.step == 'stage'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    environment:
-      name: npm
-      url: https://www.npmjs.com/package/@okeru/okeru/v/${{ needs.rehearse.outputs.version }}
+    environment: npm
     permissions:
       contents: read
       # Trusted Publishing と provenance（来歴の証明）に使う OIDC トークン
@@ -67,11 +63,11 @@ jobs:
     steps:
       - *checkout
       - *mise
-      - run: bun scripts/release.ts publish
+      - run: bun scripts/release.ts stage
 
   release:
     name: タグと GitHub のリリース
-    needs: [rehearse, publish]
+    if: github.ref == 'refs/heads/main' && inputs.step == 'release'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
