@@ -71,4 +71,4 @@ Trusted Publishing（トークンを置かない公開）は、npm にもうあ�
 
 これで、公開のジョブは main から起動し、承認したときだけ動く。
 
-main のルール（Settings → Rules）で必須にするチェックは **CI が全部通った** の 1 つ。タグの作成は禁止しない。Release がタグを作れなくなる。
+main のルール（Settings → Rules）で必須にするチェックは **all-green** の 1 つ。タグの作成は禁止しない。Release がタグを作れなくなる。
