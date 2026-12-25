@@ -1,5 +1,5 @@
+import { okeru } from '@okeru/okeru/vite';
 import vue from '@vitejs/plugin-vue';
-import { okeru } from 'okeru/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({

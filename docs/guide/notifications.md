@@ -20,7 +20,7 @@ New keys end all sign-ups, so keep them.
 ## 2. Ask in the page
 
 ```ts
-import { canPush, startPush } from 'okeru';
+import { canPush, startPush } from '@okeru/okeru';
 
 const publicKey = 'PUT YOUR PUBLIC KEY HERE';
 const button = document.querySelector<HTMLButtonElement>('#notify')!;

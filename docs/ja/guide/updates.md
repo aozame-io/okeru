@@ -9,7 +9,7 @@
 新しい版が届くと `ready` が `true` になります。`update()` で読み直して、新しい版にします。
 
 ```ts
-import { startPwa } from 'okeru';
+import { startPwa } from '@okeru/okeru';
 
 const pwa = startPwa();
 const button = document.querySelector<HTMLButtonElement>('#update')!;
@@ -28,7 +28,7 @@ button.addEventListener('click', () => {
 React ではこう書きます。`hono/jsx` でも同じ形です。
 
 ```tsx
-import { startPwa } from 'okeru';
+import { startPwa } from '@okeru/okeru';
 import { useSyncExternalStore } from 'react';
 
 const pwa = startPwa();

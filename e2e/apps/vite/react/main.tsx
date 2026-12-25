@@ -1,4 +1,4 @@
-import { startPwa } from 'okeru';
+import { startPwa } from '@okeru/okeru';
 import { useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 const pwa = startPwa();

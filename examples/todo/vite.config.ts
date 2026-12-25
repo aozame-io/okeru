@@ -1,5 +1,5 @@
+import { okeru } from '@okeru/okeru/vite';
 import react from '@vitejs/plugin-react';
-import { okeru } from 'okeru/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({

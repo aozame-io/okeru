@@ -7,7 +7,7 @@
 **画面での呼び出し:** ブラウザで動くコードの中で、1 回だけ呼びます。
 
 ```ts
-import { startPwa } from 'okeru';
+import { startPwa } from '@okeru/okeru';
 
 startPwa();
 ```
@@ -18,7 +18,7 @@ startPwa();
 
 ```ts
 // vite.config.ts
-import { okeru } from 'okeru/vite';
+import { okeru } from '@okeru/okeru/vite';
 
 export default { plugins: [okeru()] };
 ```
@@ -44,10 +44,10 @@ export default { plugins: [okeru()] };
 ビルドの途中でファイルの大きさが記録されるので、okeru はその中で、アダプターを包んで動かします。
 
 ```js
+import { okeru } from '@okeru/okeru/sveltekit';
 // vite.config.js
 import node from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
-import { okeru } from 'okeru/sveltekit';
 
 export default { plugins: [sveltekit({ adapter: okeru(node()) })] };
 ```
@@ -56,10 +56,10 @@ export default { plugins: [sveltekit({ adapter: okeru(node()) })] };
 
 ```ts
 // nuxt.config.ts
-export default defineNuxtConfig({ modules: ['okeru/nuxt'] });
+export default defineNuxtConfig({ modules: ['@okeru/okeru/nuxt'] });
 ```
 
-設定は名前の隣に書きます: `modules: [['okeru/nuxt', { offline: 'page.html' }]]`
+設定は名前の隣に書きます: `modules: [['@okeru/okeru/nuxt', { offline: 'page.html' }]]`
 
 ## サーバーがページを描くとき
 

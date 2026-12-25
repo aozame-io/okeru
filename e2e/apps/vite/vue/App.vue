@@ -1,5 +1,5 @@
 <script setup>
-import { startPwa } from 'okeru';
+import { startPwa } from '@okeru/okeru';
 import { ref, shallowRef, onScopeDispose } from 'vue';
 const pwa = startPwa();
 const s = shallowRef(pwa.get());

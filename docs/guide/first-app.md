@@ -13,8 +13,8 @@ npm install
 ## 2. Add okeru
 
 > [!IMPORTANT]
-> okeru is not on npm yet, so **do not run `npm install okeru`**: a package of that name would be somebody
-> else's. Make the package yourself, beside `my-app`. [mise](https://mise.jdx.dev) brings the
+> okeru is not on npm yet, so **do not run `npm install okeru`**: that is another name, and a package
+> of it would be somebody else's. Make the package yourself, beside `my-app`. [mise](https://mise.jdx.dev) brings the
 > tools it needs:
 >
 > ```sh
@@ -30,7 +30,7 @@ Back in `my-app`:
 
 ```sh
 cd ../my-app
-npm install -D ../okeru/okeru-0.0.0.tgz
+npm install -D ../okeru/okeru-okeru-0.0.0.tgz
 ```
 
 Put a square picture of 1024x1024 named `icon.png` beside `package.json`. Every icon is made of it.
@@ -39,7 +39,7 @@ Make a `vite.config.ts` beside it:
 
 ```ts
 // vite.config.ts
-import { okeru } from 'okeru/vite';
+import { okeru } from '@okeru/okeru/vite';
 
 export default { plugins: [okeru()] };
 ```
@@ -47,7 +47,7 @@ export default { plugins: [okeru()] };
 And add this to the end of `src/main.ts`:
 
 ```ts
-import { startPwa } from 'okeru';
+import { startPwa } from '@okeru/okeru';
 
 startPwa();
 ```

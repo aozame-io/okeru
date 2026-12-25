@@ -1,5 +1,5 @@
+import { startPwa } from '@okeru/okeru';
 import { ja, UiProvider } from '@soroe/ui/react';
-import { startPwa } from 'okeru';
 import { createRoot } from 'react-dom/client';
 
 import { App } from './App';

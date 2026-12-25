@@ -1,7 +1,7 @@
+import { okeru } from '@okeru/okeru/sveltekit';
 import node from '@sveltejs/adapter-node';
 import fixed from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
-import { okeru } from 'okeru/sveltekit';
 
 const adapter = process.env.SERVER
   ? okeru(node(), { visited: ['/'] })

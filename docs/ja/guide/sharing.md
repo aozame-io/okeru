@@ -31,7 +31,7 @@
 ## 画面で受け取る
 
 ```ts
-import { onReceived } from 'okeru';
+import { onReceived } from '@okeru/okeru';
 
 onReceived(async ({ how, title, text, url, files }) => {
   const names = files.map(({ name }) => name).join(', ');
@@ -55,7 +55,7 @@ React では `useEffect(() => onReceived(…), [])` です。
 開いたファイルには、`files` と同じ順の `handles` が付きます。
 
 ```ts
-import { onReceived } from 'okeru';
+import { onReceived } from '@okeru/okeru';
 
 onReceived(async ({ handles }) => {
   const [handle] = handles;

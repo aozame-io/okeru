@@ -1,6 +1,6 @@
+import { keepAwake } from '@okeru/okeru';
 import { Button } from '@soroe/ui/hono';
 import { useEffect, useState } from 'hono/jsx/dom';
-import { keepAwake } from 'okeru';
 
 import { CheckCard } from '../CheckCard';
 import { passed } from '../results';

@@ -9,7 +9,7 @@
   "dependencies": {
     "@soroe/icons": "0.1.0-alpha.9",
     "@soroe/ui": "0.1.0-alpha.9",
-    "okeru": "file:../..",
+    "@okeru/okeru": "file:../..",
     "preact": "11.3.0"
   },
   "devDependencies": {

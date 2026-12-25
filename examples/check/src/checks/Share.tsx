@@ -1,6 +1,6 @@
+import { onReceived, type Received } from '@okeru/okeru';
 import { DataList, Stack } from '@soroe/ui/hono';
 import { useEffect, useState } from 'hono/jsx/dom';
-import { onReceived, type Received } from 'okeru';
 
 import { CheckCard } from '../CheckCard';
 import { isApple } from '../device';

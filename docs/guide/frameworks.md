@@ -8,7 +8,7 @@ start with [your first app](first-app.md), which also says how to get the packag
 **The call**, once, in code that runs in the browser:
 
 ```ts
-import { startPwa } from 'okeru';
+import { startPwa } from '@okeru/okeru';
 
 startPwa();
 ```
@@ -20,7 +20,7 @@ installed.
 
 ```ts
 // vite.config.ts
-import { okeru } from 'okeru/vite';
+import { okeru } from '@okeru/okeru/vite';
 
 export default { plugins: [okeru()] };
 ```
@@ -48,10 +48,10 @@ Run `okeru` after the build, and `okeru clean` before the development server, in
 It notes the size of every file during the build, so okeru runs inside it, around the adapter:
 
 ```js
+import { okeru } from '@okeru/okeru/sveltekit';
 // vite.config.js
 import node from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
-import { okeru } from 'okeru/sveltekit';
 
 export default { plugins: [sveltekit({ adapter: okeru(node()) })] };
 ```
@@ -60,10 +60,10 @@ export default { plugins: [sveltekit({ adapter: okeru(node()) })] };
 
 ```ts
 // nuxt.config.ts
-export default defineNuxtConfig({ modules: ['okeru/nuxt'] });
+export default defineNuxtConfig({ modules: ['@okeru/okeru/nuxt'] });
 ```
 
-Options go beside the name: `modules: [['okeru/nuxt', { offline: 'page.html' }]]`.
+Options go beside the name: `modules: [['@okeru/okeru/nuxt', { offline: 'page.html' }]]`.
 
 ## Where a server draws the pages
 

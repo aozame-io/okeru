@@ -1,4 +1,4 @@
-import { startPwa } from 'okeru';
+import { startPwa } from '@okeru/okeru';
 
 const pwa = startPwa();
 document.querySelector('button').addEventListener('click', async () => {

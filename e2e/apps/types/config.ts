@@ -1,11 +1,11 @@
+import { keepAwake, onReceived, outbox, startPwa } from '@okeru/okeru';
+import { finish } from '@okeru/okeru/finish';
+import nuxt from '@okeru/okeru/nuxt';
+import { okeru as sveltekit } from '@okeru/okeru/sveltekit';
+import { okeru } from '@okeru/okeru/vite';
 /** 使う側の書き方が型に通ることと、間違いが型で分かること。宣言の中の読み込みが切れると、間違いも any で通ってしまう */
 import node from '@sveltejs/adapter-node';
 import type { Adapter } from '@sveltejs/kit';
-import { keepAwake, onReceived, outbox, startPwa } from 'okeru';
-import { finish } from 'okeru/finish';
-import nuxt from 'okeru/nuxt';
-import { okeru as sveltekit } from 'okeru/sveltekit';
-import { okeru } from 'okeru/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({

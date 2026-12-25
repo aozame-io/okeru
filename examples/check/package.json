@@ -9,7 +9,7 @@
   "dependencies": {
     "@soroe/ui": "0.1.0-alpha.9",
     "hono": "5.0.5",
-    "okeru": "file:../.."
+    "@okeru/okeru": "file:../.."
   },
   "devDependencies": {
     "typescript": "6.0.3",

@@ -20,7 +20,7 @@ An app made of a big wasm, such as a drawing or video editor, names it in `needs
 
 ```ts
 // vite.config.ts
-import { okeru } from 'okeru/vite';
+import { okeru } from '@okeru/okeru/vite';
 
 export default { plugins: [okeru({ needs: ['/*.wasm'] })] };
 ```
@@ -45,7 +45,7 @@ page keeps it ahead of time.
 
 ```ts
 // vite.config.ts
-import { okeru } from 'okeru/vite';
+import { okeru } from '@okeru/okeru/vite';
 
 export default {
   plugins: [
@@ -68,7 +68,7 @@ export default {
 With `stale-while-revalidate`, the page can hear that the new answer is another one:
 
 ```ts
-import { onChanged } from 'okeru';
+import { onChanged } from '@okeru/okeru';
 
 onChanged((url) => {
   console.log(`${url} has changed. Load it again to show it`);
@@ -93,7 +93,7 @@ Name the pages that open again once they were seen. The newest 50 stay, for up t
 
 ```ts
 // vite.config.ts
-import { okeru } from 'okeru/vite';
+import { okeru } from '@okeru/okeru/vite';
 
 export default { plugins: [okeru({ visited: ['/articles/*'] })] };
 ```
@@ -101,7 +101,7 @@ export default { plugins: [okeru({ visited: ['/articles/*'] })] };
 With a network, these pages always come from the server. Without one, `copied` says how old the shown copy is:
 
 ```ts
-import { startPwa } from 'okeru';
+import { startPwa } from '@okeru/okeru';
 
 startPwa().subscribe(({ copied }) => {
   if (copied !== undefined) console.log(`A copy from ${copied.toLocaleString()}`);

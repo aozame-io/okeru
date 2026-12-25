@@ -1,5 +1,5 @@
 'use client';
-import { onReceived, startPwa } from 'okeru';
+import { onReceived, startPwa } from '@okeru/okeru';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 const pwa = startPwa();
 const first = pwa.get();
