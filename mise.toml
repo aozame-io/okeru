@@ -32,7 +32,8 @@ arbitre = "3.1.0"
 
 [hooks]
 # CI では --frozen-lockfile を足す（素の bun install は、食い違った bun.lock を黙って書き換える）
-postinstall = "bun install{% if env.CI is defined %} --frozen-lockfile{% endif %} && bun scripts/pack.ts && bunx --bun lefthook install"
+# SKIP_DEPS があれば依存を入れない（書き込める権限で動く Release のジョブで、依存のコードを動かさないため）
+postinstall = "{% if env.SKIP_DEPS is defined %}true{% else %}bun install{% if env.CI is defined %} --frozen-lockfile{% endif %} && bun scripts/pack.ts && bunx --bun lefthook install{% endif %}"
 
 [tasks.setup]
 description = "ツールと依存関係をインストールする（各タスクから自動で呼ばれる）"
