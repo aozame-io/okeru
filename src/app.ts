@@ -1,5 +1,4 @@
 /** The manifest, the icons and the head of the pages, worked out from what there is. Writes nothing. */
-/* oxlint-disable no-await-in-loop -- there are two files to look at, and seldom any */
 import { readdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
@@ -155,14 +154,17 @@ export async function makeApp(folder: string, options: AppOptions): Promise<App>
       made.icons.filter((icon) => !added.includes(icon)).map(({ src }) => src),
     );
     ({ screens } = made);
-    // oxlint-disable-next-line no-restricted-syntax -- the pictures are looked at one after another, and most are left out early
-    for (const [name, draw] of made.files) {
-      const fixed = name === TOUCH_ICON || name === FAVICON;
-      const kept = fixed && there.has(name) && !isOurs(await readFile(join(folder, name)));
-      if (kept || unused.has(name)) continue;
+    // Under these names the app may have its own pictures, which stay
+    const own = await Promise.all(
+      [TOUCH_ICON, FAVICON].map(
+        async (name) => there.has(name) && !isOurs(await readFile(join(folder, name))) && name,
+      ),
+    );
+    made.files.forEach((draw, name) => {
+      if (own.includes(name) || unused.has(name)) return;
       files.set(name, draw);
       if (name !== FAVICON && !name.startsWith('icon-192.')) atInstall.add(name);
-    }
+    });
   } else if (splash !== undefined) {
     throw new Error(
       'okeru: `splash` needs a picture. Name it as `icon`, or put an icon.png beside package.json',

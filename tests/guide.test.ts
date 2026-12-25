@@ -1,9 +1,8 @@
 /** ガイド（docs/guide と docs/ja/guide）が、中身とも訳とも食い違わないこと。コードの型は e2e/install.test.ts が見る */
-/* oxlint-disable no-await-in-loop -- 数えるほどのファイルを順に見る */
 import { describe, expect, test } from 'bun:test';
 import { mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { codeIn } from '../e2e/guide';
 import { png } from '../e2e/site';
@@ -47,34 +46,40 @@ test('リンクの先のファイルと見出しがある', async () => {
     '../README.md',
     ...LANGUAGES.flatMap(({ folder }) => files.map((file) => join(folder, file))),
   ];
-  const dead: string[] = [];
-  // oxlint-disable-next-line no-restricted-syntax -- ファイルを順に読む
-  for (const page of all) {
+  const looked = all.map(async (page) => {
     const text = withoutCode(await readFile(join(DOCS, page), 'utf8'));
     // このリポジトリを指すアドレスも、手元のファイルで確かめる
-    // oxlint-disable-next-line no-restricted-syntax -- 同上
-    for (const [, to = ''] of text.matchAll(/okeru\/(?:blob|tree)\/main\/([^)]+)\)/gu)) {
-      if (!(await stat(join(DOCS, '..', to)).catch(() => undefined))) dead.push(`${page}: ${to}`);
-    }
-    // oxlint-disable-next-line no-restricted-syntax -- 同上
-    for (const [, to = ''] of text.matchAll(/\]\((?!https?:)([^)]+)\)/gu)) {
+    const here = Array.from(
+      text.matchAll(/okeru\/(?:blob|tree)\/main\/([^)]+)\)/gu),
+      async ([, to = '']) => {
+        const found = await stat(join(DOCS, '..', to)).catch(() => undefined);
+        return found === undefined ? [`${page}: ${to}`] : [];
+      },
+    );
+    const links = Array.from(text.matchAll(/\]\((?!https?:)([^)]+)\)/gu), async ([, to = '']) => {
       const [path = '', anchor] = to.split('#');
       const target = path === '' ? join(DOCS, page) : join(DOCS, dirname(page), path);
       const found = await readFile(target, 'utf8').catch(() => undefined);
-      if (found === undefined || (anchor !== undefined && !anchorsIn(found).has(anchor))) {
-        dead.push(`${relative(DOCS, page)}: ${to}`);
-      }
-    }
-  }
-  expect(dead).toEqual([]);
+      return found === undefined || (anchor !== undefined && !anchorsIn(found).has(anchor))
+        ? [`${page}: ${to}`]
+        : [];
+    });
+    const found = await Promise.all([...here, ...links]);
+    return found.flat();
+  });
+  const dead = await Promise.all(looked);
+  expect(dead.flat()).toEqual([]);
 });
 
 describe('書いてある設定が、本当にある', () => {
   test('コマンドの設定', async () => {
     const help = await readFile(join(DOCS, '../src/cli.ts'), 'utf8');
-    // oxlint-disable-next-line no-restricted-syntax -- ファイルを順に読む
-    for (const file of ['../README.md', ...files.map((name) => join('guide', name))]) {
-      const text = await readFile(join(DOCS, file), 'utf8');
+    const texts = await Promise.all(
+      ['../README.md', ...files.map((name) => join('guide', name))].map((file) =>
+        readFile(join(DOCS, file), 'utf8'),
+      ),
+    );
+    texts.forEach((text) => {
       const used = Array.from(
         text.matchAll(/`[^`\n]*?(--[a-z-]+)[^`\n]*`/gu),
         ([, name = '']) => name,
@@ -82,27 +87,28 @@ describe('書いてある設定が、本当にある', () => {
       used.forEach((name) => {
         expect(help).toContain(`  ${name} `);
       });
-    }
+    });
   });
 
   test('manifest は、そのまま置いて警告なしで仕上がる', async () => {
-    let tried = 0;
-    // oxlint-disable-next-line no-restricted-syntax -- ファイルを順に読む
-    for (const file of files) {
-      // oxlint-disable-next-line no-restricted-syntax -- 同上
-      for (const { code, language } of codeIn(await read('guide', file))) {
-        const value: unknown = language === 'json' ? JSON.parse(code) : undefined;
-        if (typeof value !== 'object' || value === null || !('name' in value)) continue;
-        tried += 1;
+    const pages = await Promise.all(files.map((file) => read('guide', file)));
+    const written = pages
+      .flatMap((page) => codeIn(page))
+      .filter(({ language }) => language === 'json')
+      .map(({ code }): unknown => JSON.parse(code))
+      .filter((value) => typeof value === 'object' && value !== null && 'name' in value);
+    const warned = await Promise.all(
+      written.map(async (value) => {
         const folder = await mkdtemp(join(tmpdir(), 'okeru-guide-'));
         await writeFile(join(folder, 'icon.png'), png(1024));
         await writeFile(join(folder, 'app.js'), "'okeru:build'; 'okeru:received'");
         await writeFile(join(folder, 'index.html'), '<html><head></head><body></body></html>');
         const { warnings } = await finish(folder, { manifest: value as Manifest, root: folder });
         await rm(folder, { recursive: true });
-        expect(warnings).toEqual([]);
-      }
-    }
-    expect(tried).toBeGreaterThan(1);
+        return warnings;
+      }),
+    );
+    expect(warned.flat()).toEqual([]);
+    expect(written.length).toBeGreaterThan(1);
   });
 });

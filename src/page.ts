@@ -104,8 +104,9 @@ function create(options: PwaOptions): Pwa {
   };
   const set = (change: Partial<PwaState>): void => {
     state = { ...state, ...change };
-    // oxlint-disable-next-line no-restricted-syntax -- could be a forEach. It stays so that the published files do not change
-    for (const listener of listeners) listener(state);
+    listeners.forEach((listener) => {
+      listener(state);
+    });
   };
 
   if (inWindow) stay();

@@ -150,11 +150,8 @@ apps.forEach((app) => {
           all.map((link) => (link as HTMLLinkElement).href),
         );
         expect(hrefs.length).toBeGreaterThan(0);
-        // oxlint-disable-next-line no-restricted-syntax -- 1 つずつ確かめる
-        for (const href of hrefs) {
-          const answer = await page.request.get(href);
-          expect(answer.status()).toBe(200);
-        }
+        const answers = await Promise.all(hrefs.map((href) => page.request.get(href)));
+        expect(answers.filter((answer) => answer.status() !== 200)).toEqual([]);
       }
       const title = await page.textContent('h1');
 

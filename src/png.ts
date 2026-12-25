@@ -1,6 +1,5 @@
 /** Reads and writes PNG with what Node has, so that icons are made without a dependency. */
 /* oxlint-disable node/no-sync -- a build does nothing else meanwhile */
-/* oxlint-disable no-restricted-syntax -- every dot of a picture passes here, often millions */
 import { crc32, deflateSync, inflateSync } from 'node:zlib';
 
 /** Red, green, blue and alpha of every dot, 8 bits each. */
@@ -34,6 +33,7 @@ export const isOurs = (bytes: Uint8Array): boolean => Buffer.from(bytes).include
 function chunksOf(bytes: Uint8Array): { name: string; data: Uint8Array }[] {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const found: { name: string; data: Uint8Array }[] = [];
+  // oxlint-disable-next-line no-restricted-syntax -- each part says where the next one starts
   for (let at = 8; at + 12 <= bytes.length;) {
     const length = view.getUint32(at);
     const name = String.fromCodePoint(...bytes.subarray(at + 4, at + 8));
@@ -60,6 +60,7 @@ function expected(filter: number, left: number, up: number, corner: number): num
   return filter === 4 ? paeth(left, up, corner) : 0;
 }
 
+/* oxlint-disable no-restricted-syntax -- every dot of a picture passes through these, often millions, and a call for each is slow */
 /** Takes the filters off `rows` lines of `line` bytes, in place. Each line has its filter in front. */
 function unfilter(data: Uint8Array, line: number, rows: number, dot: number): void {
   for (let y = 0; y < rows; y += 1) {
@@ -134,10 +135,11 @@ export function readPng(bytes: Uint8Array): Picture & { colours: Colours } {
   };
 
   let start = 0;
-  for (const [fromX, fromY, stepX, stepY] of view.getUint8(12) === 1 ? PASSES : WHOLE) {
+  const passes = view.getUint8(12) === 1 ? PASSES : WHOLE;
+  passes.forEach(([fromX, fromY, stepX, stepY]) => {
     const columns = Math.ceil((width - fromX) / stepX);
     const rows = Math.ceil((height - fromY) / stepY);
-    if (columns <= 0 || rows <= 0) continue;
+    if (columns <= 0 || rows <= 0) return;
     const line = Math.ceil((columns * bits) / 8);
     const size = (line + 1) * rows;
     if (start + size > data.length) throw new Error('it is cut off');
@@ -150,7 +152,7 @@ export function readPng(bytes: Uint8Array): Picture & { colours: Colours } {
       }
     }
     start += size;
-  }
+  });
   // A profile for grey says nothing about the red, green and blue that are written
   const grey = type === 0 || type === 4;
   const colours = chunks.filter(({ name }) => COLOURS.has(name) && !(grey && name === 'iCCP'));
@@ -192,6 +194,7 @@ export function writePng(picture: Picture, colours: Colours = []): Uint8Array {
   const { width, height, dots } = picture;
   let channels = 3;
   for (let at = 3; at < dots.length; at += 4) if (dots[at] !== 255) channels = 4;
+  /* oxlint-enable no-restricted-syntax */
   const head = new Uint8Array(13);
   const view = new DataView(head.buffer);
   view.setUint32(0, width);

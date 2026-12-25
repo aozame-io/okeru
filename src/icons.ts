@@ -24,7 +24,7 @@ function shrink(picture: Picture, size: number): Picture {
   return { width: size, height: size, dots: solid(narrow(across, picture.height, size, size)) };
 }
 
-/* oxlint-disable no-restricted-syntax -- every dot of a picture passes here, often millions */
+/* oxlint-disable no-restricted-syntax -- every dot of a picture passes through these, often millions, and a call for each is slow */
 /** Shrinks the lines from `width` to `size` and turns the picture on its side, so that twice does both directions. */
 function narrow(
   dots: Uint8Array | Float32Array,
@@ -249,10 +249,9 @@ export async function makeIcons(
     files.set(src, () => save(draw()));
     return { src, sizes: `${String(size)}x${String(size)}`, type: 'image/png' };
   };
-  // oxlint-disable-next-line no-restricted-syntax -- could be a forEach. It stays so that the published files do not change
-  for (const size of [192, 512]) {
-    icons.push(add(`icon-${String(size)}`, size, '', () => shrink(picture, size)));
-  }
+  icons.push(
+    ...[192, 512].map((size) => add(`icon-${String(size)}`, size, '', () => shrink(picture, size))),
+  );
   const maskable = add('icon-maskable-512', 512, String(ground), () =>
     plate(picture, [512, 512], Math.round(512 * kept), ground),
   );
@@ -276,24 +275,21 @@ export async function makeIcons(
         ? []
         : [{ name: 'dark-', colour: dark, media: ' and (prefers-color-scheme: dark)' }]),
     ];
-    // oxlint-disable-next-line no-restricted-syntax -- could be a forEach. It stays so that the published files do not change
-    for (const { name, colour, media } of looks) {
-      // oxlint-disable-next-line no-restricted-syntax -- could be a forEach. It stays so that the published files do not change
-      for (const [width, height, ratio] of SCREENS) {
+    looks.forEach(({ name, colour, media }) => {
+      SCREENS.forEach(([width, height, ratio]) => {
         const points = `(device-width: ${String(width / ratio)}px) and (device-height: ${String(height / ratio)}px) and (-webkit-device-pixel-ratio: ${String(ratio)})`;
         // A phone opens its apps upright. A tablet, and a phone as wide as one, may lie on its side
         const sides =
           width / ratio > 600 ? (['portrait', 'landscape'] as const) : (['portrait'] as const);
-        // oxlint-disable-next-line no-restricted-syntax -- could be a forEach. It stays so that the published files do not change
-        for (const side of sides) {
+        sides.forEach((side) => {
           const sheet =
             side === 'portrait' ? ([width, height] as const) : ([height, width] as const);
           const file = `apple-splash-${name}${sheet.join('x')}.png`;
           files.set(file, () => save(plate(picture, sheet, 128 * ratio, colour)));
           screens.push({ path: file, media: `${points} and (orientation: ${side})${media}` });
-        }
-      }
-    }
+        });
+      });
+    });
   }
   return { icons, files, screens };
 }

@@ -60,7 +60,7 @@ async function isPublished(): Promise<boolean> {
 
 /** 出した直後の npm は数分 404 を返すので、見えるまで最大 10 分待つ */
 async function waitUntilPublished(): Promise<void> {
-  // oxlint-disable-next-line no-restricted-syntax -- 見えたところで止める
+  // oxlint-disable-next-line no-restricted-syntax -- 間を空けて見に行き、見えたところで止める
   for (let left = 40; left > 0; left -= 1) {
     // oxlint-disable-next-line no-await-in-loop -- 間を空けて見に行く
     if (await isPublished()) return;

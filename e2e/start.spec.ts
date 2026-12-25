@@ -67,7 +67,7 @@ test('リンクから開くファイルも、つながらないときに代わ�
 test('every: 0 と Infinity は「見に行かない」で、休みなく見に行くことにはならない', async ({
   page,
 }) => {
-  // oxlint-disable-next-line no-restricted-syntax -- 同じ画面を順に使う
+  // oxlint-disable-next-line no-restricted-syntax -- 1 つの画面を順に使う
   for (const every of [0, Infinity]) {
     const folder = await build('v1');
     const file = join(folder, 'app.js');
