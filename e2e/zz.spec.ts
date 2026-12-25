@@ -1,5 +1,5 @@
 /* oxlint-disable */
-import { copyFile } from 'node:fs/promises';
+import { copyFile, readFile, writeFile } from 'node:fs/promises';
 
 import { test } from '@playwright/test';
 
@@ -29,23 +29,19 @@ const dump = () =>
       }
     }
     const g = await navigator.serviceWorker.getRegistration();
-    return JSON.stringify(
-      [
-        out,
-        g?.active?.state,
-        g?.installing?.state,
-        g?.waiting?.state,
-        navigator.serviceWorker.controller?.state,
-      ],
-      null,
-      1,
-    );
+    return JSON.stringify([
+      out,
+      g?.active?.state,
+      g?.installing?.state,
+      g?.waiting?.state,
+      navigator.serviceWorker.controller?.state,
+    ]);
   })();
 for (const [name, wait, half] of [
-  ['a', 0, true],
-  ['b', 3000, true],
-  ['c', 0, false],
-  ['d', 12000, true],
+  ['', 0, false],
+  ['A', 0, false],
+  ['B', 0, false],
+  ['C', 0, false],
 ] as const) {
   test(`${name} wait=${wait} half=${half}`, async ({ page }) => {
     test.setTimeout(60_000);
@@ -56,6 +52,13 @@ for (const [name, wait, half] of [
     if (half) {
       await copyFile(`${v1}/index.html`, `${h}/index.html`);
       await copyFile(`${v1}/late-v1.js`, `${h}/late-v1.js`);
+    }
+    for (const f of [v2, h]) {
+      const sw = await readFile(`${f}/sw.js`, 'utf8');
+      await writeFile(
+        `${f}/sw.js`,
+        sw.replace('const BUILD = {', `const BUILD = {"variant":"${name}",`),
+      );
     }
     site.missing = ['/late-v2.js'];
     site.folder = h;

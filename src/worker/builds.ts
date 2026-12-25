@@ -92,8 +92,18 @@ async function takeOver(files: Files): Promise<void> {
   }
 }
 
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 調べる間だけ
+const variant = (own as unknown as { variant?: string }).variant ?? '';
 export async function fill(): Promise<void> {
-  const cache = await caches.open(BUILDS + own.id);
+  let cache = await caches.open(BUILDS + own.id);
+  if (variant === 'A') {
+    const there = await cache.keys();
+    console.warn('A', there.length);
+    if (there.length === 0) {
+      await caches.delete(BUILDS + own.id);
+      cache = await caches.open(BUILDS + own.id);
+    }
+  }
   // What came before an install was cut off need not come again
   const before = await cache.keys();
   const came = new Set<string>();
@@ -112,11 +122,19 @@ export async function fill(): Promise<void> {
     const full = errors.find(isFull);
     if (pause === undefined) {
       // What is here helps the next try, but not when space is what it lacks
-      if (full !== undefined) await drop(BUILDS + own.id);
+      if (full !== undefined || variant === 'B') await drop(BUILDS + own.id);
       throw full ?? errors[0];
     }
     if (full !== undefined) await dropUnused();
     await wait(pause);
+  }
+  if (variant === 'C') {
+    const now = await cache.keys();
+    console.warn('C', now.length, own.files.length);
+    if (now.length < own.files.length) {
+      await caches.delete(BUILDS + own.id);
+      await bring(own.files, true);
+    }
   }
   await takeOver(toCome.filter(({ later }) => later === true));
   await cache.put(LIST, Response.json(own.files));
