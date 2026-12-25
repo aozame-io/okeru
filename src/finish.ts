@@ -129,32 +129,33 @@ async function write(path: string, body: string | Uint8Array): Promise<void> {
 function baseOf(base = '/'): string {
   // Vite calls a relative base '' or './'
   if (base === '') return './';
-  let end = base.length;
-  // oxlint-disable-next-line no-restricted-syntax -- goes back over the slashes until there is none
-  while (base[end - 1] === '/') end -= 1;
-  return `${base.slice(0, end)}/`;
+  const parts = base.split('/');
+  const named = parts.findLastIndex((part) => part !== '');
+  return `${parts.slice(0, named + 1).join('/')}/`;
 }
 
 export async function finish(folder: string, options: FinishOptions = {}): Promise<Finished> {
   const base = baseOf(options.base);
   const { worker = 'sw.js', leaveOut = () => false } = options;
   const all = await filesIn(folder);
-  const elsewhere = new Map<string, string>();
-  // oxlint-disable-next-line no-restricted-syntax -- the later folder wins, so they are read in order
-  for (const [address, other] of Object.entries(options.also ?? {})) {
-    // oxlint-disable-next-line no-restricted-syntax -- could be a forEach. It stays so that the published files do not change
-    for (const path of await filesIn(other)) {
+  // Where two folders have the same file, the later one wins
+  const others = await Promise.all(
+    Object.entries(options.also ?? {}).map(async ([address, other]) => {
       const inside = address.replaceAll(/^\/|\/$/gu, '');
-      elsewhere.set(inside === '' ? path : `${inside}/${path}`, join(other, path));
-    }
-  }
+      const paths = await filesIn(other);
+      return paths.map(
+        (path) => [inside === '' ? path : `${inside}/${path}`, join(other, path)] as const,
+      );
+    }),
+  );
+  const elsewhere = new Map(others.flat());
 
   const there = new Set([...all, ...elsewhere.keys()]);
   const copy = (name: string): boolean =>
     COMPRESSED.some((ending) => name.endsWith(ending) && there.has(name.slice(0, -ending.length)));
 
   const app = await makeApp(folder, options);
-  // oxlint-disable-next-line no-restricted-syntax -- written one after another, as each is drawn only then
+  // oxlint-disable-next-line no-restricted-syntax -- each picture is drawn after the one before is written, so that few are in memory
   for (const [name, draw] of app.files) {
     await write(join(folder, name), draw());
     if (!all.includes(name)) all.push(name);
@@ -210,12 +211,10 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
         !leaveOut(name),
     )
     .toSorted();
-  // oxlint-disable-next-line no-restricted-syntax -- could be a forEach. It stays so that the published files do not change
-  for (const { pattern, fits } of needs) {
-    // Said here, since the app would only fail once there is no network
-    if (!kept.some(fits)) {
-      throw new Error(`okeru: no file that is kept fits ${pattern}, which the app needs`);
-    }
+  // Said here, since the app would only fail once there is no network
+  const lacking = needs.find(({ fits }) => !kept.some(fits));
+  if (lacking !== undefined) {
+    throw new Error(`okeru: no file that is kept fits ${lacking.pattern}, which the app needs`);
   }
   // oxlint-disable-next-line no-restricted-syntax -- the order of the files decides the hash, and only one is in memory at a time
   for (const path of kept) {

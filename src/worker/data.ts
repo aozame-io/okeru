@@ -18,8 +18,10 @@ export function stillKeeping(): () => boolean {
 /** Says something to the open pages of the app. */
 export async function tellPages(news: object): Promise<void> {
   const pages = await worker.clients.matchAll({ type: 'window' });
-  // oxlint-disable-next-line unicorn/require-post-message-target-origin, no-restricted-syntax -- a client of a worker takes no origin. The loop could be a forEach. It stays so that the published files do not change
-  for (const page of pages) page.postMessage(news);
+  pages.forEach((page) => {
+    // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a client of a worker takes no origin
+    page.postMessage(news);
+  });
 }
 
 export async function forget(): Promise<void> {

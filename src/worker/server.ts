@@ -59,7 +59,7 @@ export async function fromServer(
   const found = big === true ? await fromBrowser(path, hash) : undefined;
   if (found !== undefined) return found;
   const tried: string[] = [];
-  // oxlint-disable-next-line no-restricted-syntax -- stops at the first name that has the file
+  // oxlint-disable-next-line no-restricted-syntax -- asks under one name after another, and stops at the first that has the file
   for (const name of new Set([path, ...asked])) {
     // Past the browser's own cache, which may still hold a file of the build before
     const answer = await fetch(new Request(absolute(name), { cache: 'reload' }));

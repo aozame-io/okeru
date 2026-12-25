@@ -1,5 +1,4 @@
 /** The web app manifest, and the mistakes in it that a browser passes over without a word. */
-/* oxlint-disable no-await-in-loop -- the order of the files decides the result, and reading them one by one is quick */
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -111,8 +110,7 @@ export async function checkManifest(
       `\`start_url\` is ${start.pathname}, outside ${root.pathname} where the app is served, so it does not open without a network`,
     );
   }
-  // oxlint-disable-next-line no-restricted-syntax -- could be a forEach. It stays so that the published files do not change
-  for (const name of ['theme_color', 'background_color'] as const) {
+  (['theme_color', 'background_color'] as const).forEach((name) => {
     const colour = manifest[name];
     if (
       colour?.startsWith('#') === true &&
@@ -120,39 +118,42 @@ export async function checkManifest(
     ) {
       warnings.push(`\`${name}\` is ${colour}, which is not a colour`);
     }
-  }
+  });
 
-  /** The size a picture really has. Says what is wrong with it into `wrong`. */
-  async function look(image: Image, what: string, wrong: string[]): Promise<Size | undefined> {
+  /** The size a picture really has, or what is wrong with it. */
+  async function look(image: Image, what: string): Promise<{ size?: Size; wrong?: string }> {
     const at = new URL(image.src, root);
-    if (at.origin !== root.origin) return undefined;
+    if (at.origin !== root.origin) return {};
     const path = decodeURIComponent(at.pathname.slice(root.pathname.length));
     if (!at.pathname.startsWith(root.pathname) || !files.has(path)) {
-      wrong.push(`${what} ${image.src} is not in the folder`);
-      return undefined;
+      return { wrong: `${what} ${image.src} is not in the folder` };
     }
     if (path.endsWith('.svg')) {
-      return image.sizes === 'any' ? { width: Infinity, height: Infinity } : undefined;
+      return image.sizes === 'any' ? { size: { width: Infinity, height: Infinity } } : {};
     }
     const size = sizeOf(await readFile(join(folder, path)));
     if (size === undefined) {
-      wrong.push(`${what} ${image.src} is not a PNG, JPEG, WebP or SVG`);
-      return undefined;
+      return { wrong: `${what} ${image.src} is not a PNG, JPEG, WebP or SVG` };
     }
     if (!(image.sizes ?? '').split(/\s+/u).includes(text(size))) {
-      wrong.push(
-        `${what} ${image.src} is ${text(size)}, but the manifest says ${image.sizes ?? 'nothing'}. Write \`sizes: '${text(size)}'\``,
-      );
-      return undefined;
+      return {
+        wrong: `${what} ${image.src} is ${text(size)}, but the manifest says ${image.sizes ?? 'nothing'}. Write \`sizes: '${text(size)}'\``,
+      };
     }
-    return size;
+    return { size };
   }
+  /** All of them at once, in their order. */
+  const lookAt = <T extends Image>(
+    images: readonly T[],
+    what: string,
+  ): Promise<{ image: T; size?: Size; wrong?: string }[]> =>
+    Promise.all(images.map(async (image) => ({ image, ...(await look(image, what)) })));
 
   const real: { size: number; purpose: string }[] = [];
-  // oxlint-disable-next-line no-restricted-syntax -- one after another, so that the warnings keep their order
-  for (const icon of listOf(manifest.icons)) {
-    const size = await look(icon, 'the icon', errors);
-    if (size === undefined) continue;
+  const icons = await lookAt(listOf(manifest.icons), 'the icon');
+  icons.forEach(({ image: icon, size, wrong }) => {
+    if (wrong !== undefined) errors.push(wrong);
+    if (size === undefined) return;
     if (size.width === size.height) {
       real.push({ size: size.width, purpose: icon.purpose ?? 'any' });
     } else {
@@ -163,7 +164,7 @@ export async function checkManifest(
         `the icon ${icon.src} is both 'any' and 'maskable', so it is too small in one place or cut in the other. Use two pictures`,
       );
     }
-  }
+  });
   const has = (least: number, purpose: string): boolean =>
     real.some((icon) => icon.size >= least && icon.purpose.split(/\s+/u).includes(purpose));
   const how = 'Name a picture as `icon` and okeru makes it';
@@ -183,10 +184,10 @@ export async function checkManifest(
   }
 
   const shapes = new Map<string, Size>();
-  // oxlint-disable-next-line no-restricted-syntax -- each is compared with the first of its form
-  for (const shot of listOf(manifest.screenshots)) {
-    const size = await look(shot, 'the screenshot', warnings);
-    if (size === undefined || size.width === Infinity) continue;
+  const shots = await lookAt(listOf(manifest.screenshots), 'the screenshot');
+  shots.forEach(({ image: shot, size, wrong }) => {
+    if (wrong !== undefined) warnings.push(wrong);
+    if (size === undefined || size.width === Infinity) return;
     const [short = 0, long = 0] = [size.width, size.height].toSorted((one, other) => one - other);
     if (short < 320 || long > 3840 || long > short * 2.3) {
       warnings.push(
@@ -205,19 +206,24 @@ export async function checkManifest(
         `the screenshot ${shot.src} has another shape than the first '${form}' one, and is not shown`,
       );
     }
-  }
+  });
 
   const inside = (address: string, what: string): void => {
     if (!new URL(address, root).href.startsWith(scope.href)) {
       warnings.push(`${what} opens ${address}, outside \`scope\`, and is left out`);
     }
   };
-  // oxlint-disable-next-line no-restricted-syntax -- one after another, so that the warnings keep their order
-  for (const { name, url, icons } of listOf(manifest.shortcuts)) {
+  const shortcuts = await Promise.all(
+    listOf(manifest.shortcuts).map(async ({ name, url, icons: images }) => ({
+      name,
+      url,
+      looked: await lookAt(listOf(images), 'the shortcut icon'),
+    })),
+  );
+  shortcuts.forEach(({ name, url, looked }) => {
     inside(url, `the shortcut "${name}"`);
-    // oxlint-disable-next-line no-restricted-syntax -- as above
-    for (const icon of listOf(icons)) await look(icon, 'the shortcut icon', warnings);
-  }
+    warnings.push(...looked.flatMap(({ wrong }) => wrong ?? []));
+  });
   const share = manifest.share_target;
   if (share !== undefined) {
     inside(share.action, '`share_target`');
@@ -230,18 +236,18 @@ export async function checkManifest(
       );
     }
   }
-  // oxlint-disable-next-line no-restricted-syntax -- could be a forEach. It stays so that the published files do not change
-  for (const { action, accept } of listOf(manifest.file_handlers)) {
+  listOf(manifest.file_handlers).forEach(({ action, accept }) => {
     inside(action, '`file_handlers`');
-    // oxlint-disable-next-line no-restricted-syntax -- could be a forEach. It stays so that the published files do not change
-    for (const ending of Object.values(accept).flat()) {
-      if (!ending.startsWith('.')) {
-        warnings.push(`\`file_handlers\` has the file ending '${ending}'. Write '.${ending}'`);
-      }
-    }
-  }
-  // oxlint-disable-next-line no-restricted-syntax -- could be a forEach. It stays so that the published files do not change
-  for (const { protocol, url } of listOf(manifest.protocol_handlers)) {
+    const wrong = Object.values(accept)
+      .flat()
+      .filter((ending) => !ending.startsWith('.'));
+    warnings.push(
+      ...wrong.map(
+        (ending) => `\`file_handlers\` has the file ending '${ending}'. Write '.${ending}'`,
+      ),
+    );
+  });
+  listOf(manifest.protocol_handlers).forEach(({ protocol, url }) => {
     inside(url, '`protocol_handlers`');
     if (!SCHEMES.test(protocol)) {
       warnings.push(`the protocol '${protocol}' is not allowed. Call it 'web+${protocol}'`);
@@ -249,7 +255,7 @@ export async function checkManifest(
     if (!url.includes('%s')) {
       warnings.push(`the protocol '${protocol}' has no %s in \`url\`, where the address goes`);
     }
-  }
+  });
   if (errors.length > 0)
     throw new Error(
       `okeru: the app cannot be installed\n${errors.map((line) => `  - ${line}`).join('\n')}`,

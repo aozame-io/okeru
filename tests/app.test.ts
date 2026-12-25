@@ -48,7 +48,7 @@ async function failing(work: Promise<unknown>): Promise<string> {
 function square(size: number, reach: number): Uint8Array {
   const dots = new Uint8Array(size * size * 4);
   const edge = (size * (1 - reach)) / 2;
-  // oxlint-disable-next-line no-restricted-syntax -- 点の数だけ回る
+  // oxlint-disable-next-line no-restricted-syntax -- 100 万を超える点を回るので、点ごとに関数を呼ばない
   for (let at = 0; at < size * size; at += 1) {
     const inside = [at % size, Math.floor(at / size)].every((n) => n >= edge && n < size - edge);
     if (inside) dots.set([255, 0, 0, 255], at * 4);

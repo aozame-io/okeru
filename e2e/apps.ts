@@ -95,7 +95,7 @@ export async function buildApp(app: App): Promise<string> {
   await run([process.execPath, 'install', '--no-save'], cwd);
   await cp(join(ROOT, 'dist'), join(cwd, 'node_modules/@okeru/okeru/dist'), { recursive: true });
   await cp(join(ROOT, 'package.json'), join(cwd, 'node_modules/@okeru/okeru/package.json'));
-  // oxlint-disable-next-line no-restricted-syntax -- 順に動かす
+  // oxlint-disable-next-line no-restricted-syntax -- 前のコマンドが終わってから、次を動かす
   for (const command of app.build) await run(command, cwd, app.env);
   return cwd;
 }
@@ -133,7 +133,7 @@ export async function start(app: App, cwd: string): Promise<Running> {
     stderr: 'inherit',
   });
   const url = `http://localhost:${port}/`;
-  // oxlint-disable-next-line no-restricted-syntax -- 立ち上がるまで繰り返す
+  // oxlint-disable-next-line no-restricted-syntax -- サーバーが立ち上がるまで、間を空けて見に行く
   for (let tries = 0; ; tries += 1) {
     try {
       await fetch(url);

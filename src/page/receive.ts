@@ -47,7 +47,7 @@ async function read(answer: Response): Promise<Received> {
 async function give(): Promise<void> {
   const listener = current;
   if (listener === undefined) return;
-  // oxlint-disable-next-line no-restricted-syntax -- more may be added while one is taken
+  // oxlint-disable-next-line no-restricted-syntax -- more may be added while the listener is busy with one
   for (let handles = opened.shift(); handles !== undefined; handles = opened.shift()) {
     try {
       const files = await Promise.all(handles.map((handle) => handle.getFile()));

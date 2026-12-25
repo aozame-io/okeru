@@ -146,18 +146,21 @@ test('npx で okeru として動く', async () => {
 test('ガイドと README に載せたコードが、固めた物の型に通る', async () => {
   const docs = join(ROOT, 'docs/guide');
   const pages = await readdir(docs);
-  const files: string[] = [];
-  // oxlint-disable-next-line no-restricted-syntax -- ページを順に読む
-  for (const page of [join(ROOT, 'README.md'), ...pages.map((name) => join(docs, name))]) {
-    // oxlint-disable-next-line no-restricted-syntax -- 同上
-    for (const [at, { language, code }] of codeIn(await readFile(page, 'utf8')).entries()) {
-      // ワーカーに足すコードはモジュールではなく、画面の型とも合わない
-      if (!['ts', 'tsx', 'js'].includes(language) || code.startsWith('// my-worker.js')) continue;
-      const name = `guide-${basename(page, '.md')}-${String(at)}.${language === 'tsx' ? 'tsx' : 'ts'}`;
-      await Bun.write(join(app, name), code);
-      files.push(name);
-    }
-  }
+  const written = await Promise.all(
+    [join(ROOT, 'README.md'), ...pages.map((name) => join(docs, name))].map(async (page) => {
+      const names = codeIn(await readFile(page, 'utf8')).map(async ({ language, code }, at) => {
+        // ワーカーに足すコードはモジュールではなく、画面の型とも合わない
+        if (!['ts', 'tsx', 'js'].includes(language) || code.startsWith('// my-worker.js'))
+          return [];
+        const name = `guide-${basename(page, '.md')}-${String(at)}.${language === 'tsx' ? 'tsx' : 'ts'}`;
+        await Bun.write(join(app, name), code);
+        return [name];
+      });
+      const all = await Promise.all(names);
+      return all.flat();
+    }),
+  );
+  const files = written.flat();
   expect(files.length).toBeGreaterThan(20);
   // Nuxt が設定のファイルに用意する関数
   await Bun.write(

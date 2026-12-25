@@ -198,7 +198,7 @@ test('todo は、残りの数をアイコンに出し、消したものを元に
   });
   await open(page, 'todo');
   const badge = page.locator('html');
-  // oxlint-disable-next-line no-restricted-syntax -- 1 つずつ足す
+  // oxlint-disable-next-line no-restricted-syntax -- 同じ入力欄を使うので、1 つずつ足す
   for (const title of ['牛乳を買う', '本を返す']) {
     await page.getByLabel('新しいやること').fill(title);
     await page.getByRole('button', { name: '足す' }).click();

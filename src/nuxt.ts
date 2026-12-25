@@ -45,21 +45,19 @@ export default async function okeru(options: FinishOptions, nuxt: Nuxt): Promise
     ...settings,
     splash: dev ? false : (options.splash ?? false),
   });
-  // oxlint-disable-next-line no-restricted-syntax -- could be a forEach. It stays so that the published files do not change
-  for (const { tag, attributes } of app.tags('index.html', site.baseURL)) {
+  app.tags('index.html', site.baseURL).forEach(({ tag, attributes }) => {
     site.head[tag] ??= [];
     const there = site.head[tag];
     const same = there.some(
       (other) => kindOf(other) === kindOf(attributes) && other['media'] === attributes['media'],
     );
     if (!same) there.push({ ...attributes });
-  }
+  });
   if (dev) {
     serve(options.worker ?? 'sw.js', 'text/javascript', () => cleanupSource);
-    // oxlint-disable-next-line no-restricted-syntax -- could be a forEach. It stays so that the published files do not change
-    for (const [name, draw] of app.files) {
+    app.files.forEach((draw, name) => {
       serve(name, TYPES[extname(name)] ?? 'application/json', draw);
-    }
+    });
   }
   nuxt.hook('nitro:build:public-assets', async (nitro) => {
     report(await finish(nitro.options.output.publicDir, { base: site.baseURL, ...settings }));

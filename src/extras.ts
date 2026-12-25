@@ -85,8 +85,9 @@ export function rulesOf(
     const all: KeepRule = { path, how, days, entries, seconds, signedIn };
     return orElse === undefined ? all : Object.assign(all, { orElse: addressOf(orElse) });
   });
-  // oxlint-disable-next-line no-restricted-syntax -- could be a forEach. It stays so that the published files do not change
-  for (const path of resend) checkPath(path);
+  resend.forEach((path) => {
+    checkPath(path);
+  });
   return {
     ...(rules.length === 0 ? {} : { keep: rules }),
     ...(resend.length === 0 ? {} : { resend }),
@@ -114,7 +115,7 @@ export async function calledIn(
   files: Iterable<string>,
 ): Promise<{ startPwa: boolean; onReceived: boolean }> {
   const called = { startPwa: false, onReceived: false };
-  // oxlint-disable-next-line no-restricted-syntax -- stops at the first files that have both
+  // oxlint-disable-next-line no-restricted-syntax -- reads one file at a time, and stops once both are found
   for (const file of files) {
     if (called.startPwa && called.onReceived) break;
     if (!/\.(?:m?js|html)$/u.test(file)) continue;

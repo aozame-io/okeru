@@ -59,9 +59,7 @@ export async function serve(folder: string, base = '/'): Promise<Site> {
         return;
       }
       site.asked.push(path);
-      const sent: Buffer[] = [];
-      // oxlint-disable-next-line no-restricted-syntax -- 届いた順に集める
-      for await (const some of request) sent.push(some as Buffer);
+      const sent = (await request.toArray()) as Buffer[];
       const { method = 'GET' } = request;
       const reply = await site.api({
         method,
@@ -83,7 +81,7 @@ export async function serve(folder: string, base = '/'): Promise<Site> {
       const names = site.missing.includes(path)
         ? []
         : [inside, `${inside}index.html`, `${inside}.html`];
-      // oxlint-disable-next-line no-restricted-syntax -- 見つかったところで止める
+      // oxlint-disable-next-line no-restricted-syntax -- 名前を順に試し、見つかったところで止める
       for (const file of names) {
         try {
           const body = await readFile(join(site.folder, file));
