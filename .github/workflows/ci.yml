@@ -77,7 +77,7 @@ jobs:
 
   # main のルールで必須にするチェックはこれ 1 つ。上のジョブの名前や数を変えても、ルールを直さなくて済む
   passed:
-    name: CI が全部通った
+    name: all-green
     needs: [check, apps, browsers]
     # 上が落ちたときに飛ばされると「通った」扱いになるので、必ず動かして結果を見る
     if: always()
