@@ -1,5 +1,6 @@
 name: tmp
 on: { push: { branches: [claude/tmp-webkit] } }
+concurrency: { group: tmp, cancel-in-progress: true }
 permissions: { contents: read }
 jobs:
   webkit:
