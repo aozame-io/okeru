@@ -203,9 +203,9 @@ describe('ページの head', () => {
 
   test('閉じていないタグやコメントが並んでいても、すぐ終わる', () => {
     const started = performance.now();
-    for (const part of ['<!--', '<link', '<head', '<meta charset']) {
+    ['<!--', '<link', '<head', '<meta charset'].forEach((part) => {
       withTags(part.repeat(100_000), tags);
-    }
+    });
     expect(performance.now() - started).toBeLessThan(2000);
   });
 

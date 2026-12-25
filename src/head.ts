@@ -28,6 +28,7 @@ function attributesOf(tag: string): Record<string, string> {
 function withoutComments(page: string): string {
   let text = '';
   let from = 0;
+  // oxlint-disable-next-line no-restricted-syntax -- each search starts where the last comment ended
   for (;;) {
     const start = page.indexOf('<!--', from);
     if (start === -1) return text + page.slice(from);
@@ -41,6 +42,7 @@ function withoutComments(page: string): string {
 /** Finds opening tags. Reads the page once: one expression for a whole tag gets slow on many that are not closed. */
 function* opened(page: string, names: string): Generator<{ text: string; end: number }> {
   const starts = new RegExp(`<(?:${names})\\b`, 'giu');
+  // oxlint-disable-next-line no-restricted-syntax -- the next search starts where the last tag ended
   for (let found = starts.exec(page); found !== null; found = starts.exec(page)) {
     const end = page.indexOf('>', found.index) + 1;
     if (end === 0) return;

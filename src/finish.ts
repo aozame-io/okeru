@@ -130,6 +130,7 @@ function baseOf(base = '/'): string {
   // Vite calls a relative base '' or './'
   if (base === '') return './';
   let end = base.length;
+  // oxlint-disable-next-line no-restricted-syntax -- goes back over the slashes until there is none
   while (base[end - 1] === '/') end -= 1;
   return `${base.slice(0, end)}/`;
 }
