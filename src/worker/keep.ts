@@ -24,9 +24,23 @@ async function find(rule: KeepRule, request: Request): Promise<Response | undefi
   return found === undefined || tooOld(found, rule) ? undefined : found;
 }
 
+/** The person is not signed in any more, or it is gone. */
+const ENDED = new Set([401, 403, 404, 410]);
+
+/** A copy that cannot be renewed any more would hide the new answer for days. */
+async function dropOld(rule: KeepRule, request: Request): Promise<void> {
+  const name = PREFIX + rule.path;
+  if (!(await caches.has(name))) return;
+  const cache = await caches.open(name);
+  await cache.delete(request);
+}
+
 async function save(rule: KeepRule, request: Request, fresh: Response): Promise<void> {
   const opaque = fresh.type === 'opaque';
-  if (!opaque && !mayKeep(request, fresh, rule.signedIn)) return;
+  if (!opaque && !mayKeep(request, fresh, rule.signedIn)) {
+    if (fresh.status === 200 || ENDED.has(fresh.status)) await dropOld(rule, request);
+    return;
+  }
   const headers = new Headers(fresh.headers);
   headers.set(KEPT_AT, String(Date.now()));
   const { status, statusText } = fresh;
@@ -43,6 +57,7 @@ async function save(rule: KeepRule, request: Request, fresh: Response): Promise<
   } catch (error) {
     // The page has its answer all the same
     console.warn(`okeru: ${request.url} was not kept`, error);
+    await dropOld(rule, request);
   }
 }
 
@@ -132,7 +147,10 @@ async function tidyOne(name: string): Promise<void> {
   await Promise.all(
     all.map(async (request) => {
       const found = await cache.match(request, { ignoreVary: true });
-      if (found !== undefined && tooOld(found, rule)) await cache.delete(request);
+      if (found === undefined) return;
+      // An earlier build may have kept what is for one person only, and this one does not
+      const allowed = found.type === 'opaque' || mayKeep(request, found, rule.signedIn);
+      if (!allowed || tooOld(found, rule)) await cache.delete(request);
     }),
   );
 }

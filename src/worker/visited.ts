@@ -42,17 +42,53 @@ async function newest(cache: Cache): Promise<{ url: string; at: number }[]> {
   return found.toSorted((one, other) => other.at - one.at);
 }
 
-/** Drops the pages seen longest ago, and the files older than every page that is left. */
-async function trim(): Promise<void> {
-  const [pages, files] = await Promise.all([caches.open(PAGES), caches.open(FILES)]);
+/** Drops the pages seen longest ago. */
+async function trimPages(): Promise<void> {
+  const pages = await caches.open(PAGES);
   const all = await newest(pages);
   const stay = all.slice(0, MOST).filter(({ at }) => Date.now() - at < DAYS_30);
+  await Promise.all(all.slice(stay.length).map(({ url }) => pages.delete(url)));
+}
+
+/** Drops the files older than every page. Only once the files of the page just seen are here again. */
+async function trimFiles(): Promise<void> {
+  const [pages, files] = await Promise.all([caches.open(PAGES), caches.open(FILES)]);
+  const [stay, old] = await Promise.all([newest(pages), newest(files)]);
   const oldest = stay.at(-1)?.at ?? Infinity;
-  const old = await newest(files);
+  await Promise.all(old.filter(({ at }) => at < oldest).map(({ url }) => files.delete(url)));
+}
+
+/** `signedIn` says for each address whether what is for one person may stay, or undefined when nothing may. */
+async function dropFrom(
+  cache: Cache,
+  signedIn: (url: string) => boolean | undefined,
+): Promise<void> {
+  const all = await cache.keys();
+  await Promise.all(
+    all.map(async (request) => {
+      const copy = await cache.match(request, { ignoreVary: true });
+      const may = signedIn(request.url);
+      if (copy !== undefined && (may === undefined || !mayKeep(request, copy, may))) {
+        await cache.delete(request, { ignoreVary: true });
+      }
+    }),
+  );
+}
+
+/** Drops what an earlier build kept and this one does not: the page is not named any more, or not as `signedIn`. */
+export async function tidyVisited(): Promise<void> {
+  if (rules.length === 0) {
+    await Promise.all([caches.delete(PAGES), caches.delete(FILES)]);
+    return;
+  }
+  if (!(await caches.has(PAGES))) return;
+  const [pages, files] = await Promise.all([caches.open(PAGES), caches.open(FILES)]);
+  const personal = rules.some(({ signedIn }) => signedIn);
   await Promise.all([
-    ...all.slice(stay.length).map(({ url }) => pages.delete(url)),
-    ...old.filter(({ at }) => at < oldest).map(({ url }) => files.delete(url)),
+    dropFrom(pages, (url) => ruleFor(url)?.signedIn),
+    dropFrom(files, () => personal),
   ]);
+  await trimPages();
 }
 
 const withoutHash = (url: string): string => url.split('#')[0] ?? url;
@@ -69,7 +105,7 @@ export async function keepPage(
   const isPage = answer.headers.get('content-type')?.includes('text/html') === true;
   if (isPage && mayKeep(request, answer, rule.signedIn)) {
     if (keeping()) await put(PAGES, url, answer);
-    await trim();
+    await trimPages();
   } else if (answer.status < 500) {
     // It is gone, or leads to the page to sign in (a redirect, status 0 here). A copy from before is wrong then
     const cache = await caches.open(PAGES);
@@ -106,6 +142,7 @@ export async function seen(address: string, files: readonly string[]): Promise<v
       if (mayKeep(request, answer, rule.signedIn) && keeping()) await put(FILES, file, answer);
     }),
   );
+  await trimFiles();
 }
 
 /** The copy of a page, and when it was made. */

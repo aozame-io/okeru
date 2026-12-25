@@ -147,3 +147,62 @@ test('容量が足りなければ使っていない版を消し、それでも�
   await page.reload();
   await expect(page.locator('h1')).toHaveText('v3');
 });
+
+test('配り終わる前に始めた最初の版が途中で切れても、古い版のファイルを残さない', async ({
+  page,
+}) => {
+  test.setTimeout(40_000);
+  const v2 = await build('v2');
+  const half = await build('v2');
+  // sw.js だけ新しく、最初の画面はまだ v1、late-v2.js はまだ無い
+  await copyFile(`${site.folder ?? ''}/index.html`, `${half}/index.html`);
+  await copyFile(`${site.folder ?? ''}/late-v1.js`, `${half}/late-v1.js`);
+  site.missing = ['/late-v2.js'];
+  site.folder = half;
+  const said: string[] = [];
+  page.on('console', (message) => said.push(message.text()));
+  await page.goto(site.url);
+  await expect.poll(() => said.join(','), { timeout: 15_000 }).toContain('a version was not kept');
+  site.missing = [];
+  site.folder = v2;
+  await page.reload();
+  await controlled(page);
+  site.folder = undefined;
+  await page.reload();
+  await expect(page.locator('h1')).toHaveText('v2');
+});
+
+test('配り終わるのが遅くても、前の版の画面を新しい版のものとして残さない', async ({ page }) => {
+  test.setTimeout(40_000);
+  const v1 = site.folder ?? '';
+  await page.goto(site.url);
+  await controlled(page);
+  const half = await build('v2');
+  const v2 = await build('v2');
+  await copyFile(`${v1}/index.html`, `${half}/index.html`);
+  const said: string[] = [];
+  page.on('console', (message) => said.push(message.text()));
+  site.folder = half;
+  await look(page);
+  await expect.poll(() => said.join(','), { timeout: 15_000 }).toContain('a version was not kept');
+  site.folder = v2;
+  await lookAndChange(page);
+  await page.reload();
+  await expect(page.locator('h1')).toHaveText('v2');
+});
+
+test('無いファイルの代わりに画面を返すサーバーでも、画面を部品として残さない', async ({ page }) => {
+  test.setTimeout(40_000);
+  await page.goto(site.url);
+  await controlled(page);
+  const v2 = await build('v2');
+  await rm(`${v2}/late-v2.js`);
+  site.server = (path) => (path === '/late-v2.js' ? '<!doctype html><h1>v1</h1>' : undefined);
+  const said: string[] = [];
+  page.on('console', (message) => said.push(message.text()));
+  site.folder = v2;
+  await look(page);
+  await expect.poll(() => said.join(','), { timeout: 15_000 }).toContain('a version was not kept');
+  await page.reload();
+  await expect(page.locator('h1')).toHaveText('v1');
+});

@@ -24,7 +24,7 @@ import { pressed, pushed } from './worker/push';
 import { answerShared } from './worker/receive';
 import { answerSent, dropWaiting, sendWaiting, synced } from './worker/resend';
 import { absolute, own, plain, scope, worker, type Asked } from './worker/shared';
-import { copyOf, fileOfCopy, isVisited, keepPage, seen } from './worker/visited';
+import { copyOf, fileOfCopy, isVisited, keepPage, seen, tidyVisited } from './worker/visited';
 
 const listed = new Map(own.files.map(({ path, hash }) => [absolute(path), hash]));
 const pages = new Map(
@@ -60,6 +60,9 @@ async function answerPage(event: Asked): Promise<Response> {
       event.waitUntil(pin(event.resultingClientId, SERVER, copy.at));
       return copy.page;
     }
+    // A file that is opened by a link, such as a PDF
+    const file = listed.has(url) ? await kept(own.id, url) : undefined;
+    if (file !== undefined) return file;
     // Without a network, a page of the app that is not a file (a route) is opened by the page that stands in for it
     const standIn =
       own.offline === undefined ? undefined : await kept(own.id, absolute(own.offline));
@@ -117,7 +120,7 @@ async function activate(): Promise<void> {
     const open = await worker.clients.matchAll({ includeUncontrolled: true, type: 'all' });
     await Promise.all(open.map(({ id }) => pin(id, own.id)));
   }
-  await Promise.all([tidy(), tidyKept()]);
+  await Promise.all([tidy(), tidyKept(), tidyVisited()]);
 }
 
 worker.addEventListener('install', (event) => {

@@ -53,7 +53,8 @@ The sample app [memo](https://github.com/aozame-io/okeru/blob/main/examples/memo
 ## When it looks
 
 When a page opens, every 60 minutes while it is open, and when someone comes back to it after 10 minutes or
-more. `startPwa({ every: 10 })` looks every 10 minutes.
+more. `startPwa({ every: 10 })` looks every 10 minutes, and
+`every: 0` only when a page opens or somebody comes back to it.
 
 ## Pages your server draws
 

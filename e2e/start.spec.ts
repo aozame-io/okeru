@@ -1,4 +1,4 @@
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { expect, test } from '@playwright/test';
@@ -46,6 +46,74 @@ addEventListener('fetch', (event) => {
     );
     await page.reload();
     await expect(page.locator('h1')).toHaveText('v1');
+  } finally {
+    site.close();
+  }
+});
+
+test('リンクから開くファイルも、つながらないときに代わりのページにならない', async ({ page }) => {
+  const site = await serve(await build('v1'));
+  try {
+    await page.goto(site.url);
+    await controlled(page);
+    site.folder = undefined;
+    await page.goto(`${site.url}same.txt`);
+    await expect(page.locator('body')).toHaveText('the same in every version');
+  } finally {
+    site.close();
+  }
+});
+
+test('every: 0 と Infinity は「見に行かない」で、休みなく見に行くことにはならない', async ({
+  page,
+}) => {
+  for (const every of [0, Infinity]) {
+    const folder = await build('v1');
+    const file = join(folder, 'app.js');
+    const code = await readFile(file, 'utf8');
+    await writeFile(
+      file,
+      code.replace(
+        'okeru.startPwa()',
+        `(ServiceWorkerRegistration.prototype.update = async () => { window.looked = (window.looked ?? 0) + 1; }, okeru.startPwa({ every: ${String(every)} }))`,
+      ),
+    );
+    await finish(folder, { manifest, offline: 'index.html' });
+    const site = await serve(folder);
+    try {
+      await page.goto(site.url);
+      await controlled(page);
+      await page.waitForTimeout(500);
+      expect(await page.evaluate(() => (globalThis as unknown as { looked: number }).looked)).toBe(
+        1,
+      );
+    } finally {
+      site.close();
+    }
+  }
+});
+
+test('https でない場所の全画面でも、startPwa() と outbox() はアプリを止めない', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    // http で開いたときに無いもの
+    delete (Navigator.prototype as unknown as Record<string, unknown>)['serviceWorker'];
+    delete (Navigator.prototype as unknown as Record<string, unknown>)['storage'];
+    Object.defineProperty(navigator, 'standalone', { value: true });
+  });
+  const site = await serve(await build('v1'));
+  try {
+    await page.goto(site.url);
+    await page.waitForFunction(() => globalThis.version === 'v1');
+    await page.evaluate(async () => {
+      const box = okeru.outbox();
+      await box.send();
+      await box.drop('x');
+      await box.read('x');
+      await okeru.stopPush();
+      await pwa.forget();
+    });
   } finally {
     site.close();
   }

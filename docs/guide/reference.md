@@ -57,7 +57,9 @@ The script does not look for the folder by itself. For a Next.js server it is
 
 All of these come from `okeru`, and do nothing while a server draws the page.
 
-`startPwa({ every, worker })` starts the service worker. Every call returns the same thing:
+`startPwa({ every, worker })` starts the service worker. Every call returns the same thing. If you changed
+the name with the option `worker`, say its address here too, such as `startPwa({ worker: '/worker.js' })`. Never change
+that name after you published: people who have been there keep the old one.
 
 | Of `startPwa()`       | What it is                                                                  |
 | --------------------- | --------------------------------------------------------------------------- |

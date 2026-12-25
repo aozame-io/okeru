@@ -118,3 +118,23 @@ test('新しい版が出てサーバーから古いファイルが消えても�
   await page.waitForFunction(() => globalThis.version === 'v1');
   expect(await page.evaluate(() => late())).toBe('late v1');
 });
+
+test('もう一度開いてすぐつながらなくなっても、見た目のファイルは残っている', async ({ page }) => {
+  await start(page);
+  await page.goto(`${site.url}articles/1`);
+  const files = (): Promise<number> =>
+    page.evaluate(async () => {
+      const names = await caches.keys();
+      const found = names.find((key) => key.endsWith(':data:files'));
+      if (found === undefined) return 0;
+      const cache = await caches.open(found);
+      const all = await cache.keys();
+      return all.length;
+    });
+  await expect.poll(files).toBeGreaterThan(0);
+  const before = await files();
+  // 画面からの知らせ（読み終わって 1 秒後）が来る前
+  await page.goto(`${site.url}articles/1`);
+  await page.waitForTimeout(400);
+  expect(await files()).toBe(before);
+});

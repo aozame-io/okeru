@@ -1,6 +1,7 @@
 /** The builds in the caches: fetching one, knowing which page uses which, and dropping those nobody uses. */
 /* oxlint-disable no-await-in-loop -- caches are looked through in order, and files are fetched a few at a time */
 import type { Build } from '../build';
+import { fromServer, isOf, UNSURE, type Whole } from './server';
 import { absolute, BUILDS, own, PINS, unredirected, wait, worker } from './shared';
 
 /** The build of a page that came from the server. Nobody but the server knows which build that is. */
@@ -21,8 +22,6 @@ async function drop(name: string): Promise<void> {
   await caches.delete(name);
 }
 
-type Whole = { name: string; files: Build['files'] };
-
 /** The builds of which every file came, the oldest first. Of one that was cut off, only some files are here. */
 export async function whole(): Promise<Whole[]> {
   const found: Whole[] = [];
@@ -35,46 +34,6 @@ export async function whole(): Promise<Whole[]> {
     found.push({ name, files: (await list.json()) as Build['files'] });
   }
   return found;
-}
-
-/** Whether an answer is what the build wrote. While a build is being uploaded, some files are still the old ones. */
-async function isOf(answer: Response, hash: string): Promise<boolean> {
-  const body = await answer.clone().arrayBuffer();
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', body));
-  const hex = Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
-  return hex.startsWith(hash);
-}
-
-/** The page has often just loaded a big file itself, and then the browser still has it. This never asks the network. */
-async function fromBrowser(path: string, hash: string): Promise<Response | undefined> {
-  try {
-    const answer = await fetch(
-      new Request(absolute(path), { cache: 'only-if-cached', mode: 'same-origin' }),
-    );
-    return answer.ok && (await isOf(answer, hash)) ? answer : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/** A page is asked for by each of its names: some servers have /about and no /about.html, others the reverse. */
-async function fromServer(
-  { path, hash, big, asked = [] }: Build['files'][number],
-  last: boolean,
-): Promise<Response> {
-  const found = big === true ? await fromBrowser(path, hash) : undefined;
-  if (found !== undefined) return found;
-  const tried: string[] = [];
-  for (const name of new Set([path, ...asked])) {
-    // Past the browser's own cache, which may still hold a file of the build before
-    const answer = await fetch(new Request(absolute(name), { cache: 'reload' }));
-    // A host may change files on their way (put a script into a page, make an image smaller), and does so every time
-    if (answer.ok && (last || (await isOf(answer, hash)))) return answer;
-    tried.push(
-      `${absolute(name)} ${answer.ok ? 'is of another build' : `answered ${String(answer.status)}`}`,
-    );
-  }
-  throw new Error(`okeru: ${tried.join(', ')}`);
 }
 
 const isFull = (error: unknown): boolean =>
@@ -101,7 +60,7 @@ async function bring(files: Files, last: boolean): Promise<{ missing: Files; err
         const url = absolute(file.path);
         const name = here.get(file.hash + file.path);
         const old = name === undefined ? undefined : await caches.open(name);
-        const answer = (await old?.match(url)) ?? (await fromServer(file, last));
+        const answer = (await old?.match(url)) ?? (await fromServer(file, last, builds));
         await cache.put(url, unredirected(answer));
       } catch (error) {
         missing.push(file);
@@ -134,10 +93,23 @@ async function takeOver(files: Files): Promise<void> {
 }
 
 export async function fill(): Promise<void> {
-  const cache = await caches.open(BUILDS + own.id);
+  const name = BUILDS + own.id;
+  let cache = await caches.open(name);
   // What came before an install was cut off need not come again
   const before = await cache.keys();
-  const came = new Set(before.map(({ url }) => url));
+  if (before.length === 0) {
+    // When the first install fails, WebKit empties the caches, and then loses what is put into one of the same name.
+    // Deleted and made anew, it works
+    await caches.delete(name);
+    cache = await caches.open(name);
+  }
+  const came = new Set<string>();
+  for (const { url } of before) {
+    const file = await cache.match(url, { ignoreVary: true });
+    // A file that was only taken because nothing better came may be of the build before
+    if (file?.headers.has(UNSURE) === true) await cache.delete(url, { ignoreVary: true });
+    else came.add(url);
+  }
   const toCome = own.files.filter(({ path }) => !came.has(absolute(path)));
   let files: Files = toCome.filter(({ later }) => later !== true);
   for (const pause of [...PAUSES, undefined]) {
