@@ -24,11 +24,34 @@ function attributesOf(tag: string): Record<string, string> {
   );
 }
 
+/** A page without its comments. As in browsers, one that is not closed goes on to the end, and `<!-->` is whole. */
+function withoutComments(page: string): string {
+  let text = '';
+  let from = 0;
+  for (;;) {
+    const start = page.indexOf('<!--', from);
+    if (start === -1) return text + page.slice(from);
+    text += page.slice(from, start);
+    const end = page.indexOf('-->', start + 2);
+    if (end === -1) return text;
+    from = end + 3;
+  }
+}
+
+/** Finds opening tags. Reads the page once: one expression for a whole tag gets slow on many that are not closed. */
+function* opened(page: string, names: string): Generator<{ text: string; end: number }> {
+  const starts = new RegExp(`<(?:${names})\\b`, 'giu');
+  for (let found = starts.exec(page); found !== null; found = starts.exec(page)) {
+    const end = page.indexOf('>', found.index) + 1;
+    if (end === 0) return;
+    yield { text: page.slice(found.index, end), end };
+    starts.lastIndex = end;
+  }
+}
+
 /** The links and the named values that are in a page. */
 export const tagsIn = (page: string): Record<string, string>[] =>
-  Array.from(page.replaceAll(/<!--.*?-->/gsu, '').matchAll(/<(?:link|meta)\b[^>]*>/giu), ([tag]) =>
-    attributesOf(tag),
-  );
+  Array.from(opened(withoutComments(page), 'link|meta'), ({ text }) => attributesOf(text));
 
 /** Puts in the tags the page does not have yet, and what comes after them. */
 export function withTags(page: string, tags: readonly Tag[], more = ''): string {
@@ -44,11 +67,12 @@ export function withTags(page: string, tags: readonly Tag[], more = ''): string 
   if (text === '') return page;
   if (/<\/head>/iu.test(page)) return page.replace(/<\/head>/iu, (end) => text + end);
   // Both tags of the head may be left out, and some that make pages smaller do so
-  const start =
-    /<head\b[^>]*>/iu.exec(page) ?? /<html\b[^>]*>/iu.exec(page) ?? /<!doctype[^>]*>/iu.exec(page);
-  if (start === null) return page;
+  const [start] = ['head', 'html', '!doctype'].flatMap((name) =>
+    [...opened(page, name)].slice(0, 1),
+  );
+  if (start === undefined) return page;
   // Browsers look for the encoding in the first 1024 bytes only, so it stays in front
-  const after = /<meta\b[^>]*\bcharset\b[^>]*>/iu.exec(page) ?? start;
-  const at = after.index + after[0].length;
-  return page.slice(0, at) + text + page.slice(at);
+  const encoding = [...opened(page, 'meta')].find((tag) => /\bcharset\b/iu.test(tag.text));
+  const { end } = encoding ?? start;
+  return page.slice(0, end) + text + page.slice(end);
 }

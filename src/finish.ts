@@ -125,9 +125,17 @@ async function write(path: string, body: string | Uint8Array): Promise<void> {
   await Promise.all(COMPRESSED.map((ending) => rm(path + ending, { force: true })));
 }
 
-export async function finish(folder: string, options: FinishOptions = {}): Promise<Finished> {
+/** A base that ends in one slash. */
+function baseOf(base = '/'): string {
   // Vite calls a relative base '' or './'
-  const base = options.base === '' ? './' : `${options.base ?? '/'}/`.replace(/\/+$/u, '/');
+  if (base === '') return './';
+  let end = base.length;
+  while (base[end - 1] === '/') end -= 1;
+  return `${base.slice(0, end)}/`;
+}
+
+export async function finish(folder: string, options: FinishOptions = {}): Promise<Finished> {
+  const base = baseOf(options.base);
   const { worker = 'sw.js', leaveOut = () => false } = options;
   const all = await filesIn(folder);
   const elsewhere = new Map<string, string>();
