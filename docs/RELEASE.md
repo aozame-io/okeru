@@ -2,7 +2,7 @@
 
 運用は [soroe](https://github.com/aozame-io/soroe/blob/main/docs/RELEASE.md) に合わせる（あおきさんの決定、2026-12-25）。
 
-版の元は `package.json` の `version`。**版を上げて main に入れると公開される。** main への push の CI（`ci.yml`）が通ったら、Release（`.github/workflows/release.yml`。中身は `scripts/release.ts`）が、CI が通ったその commit について
+版の元は `package.json` の `version`。**版を上げて main に入れると公開される。** main への push の CI（`ci.yml`）が通ったら、Release（`.github/workflows/release.yml`。中身は `scripts/release.ts`）が、その commit について（CI の間に main が進んでいたら、進んだ先の CI が通ったときに）
 
 1. 版が npm にまだ無いことと、数字が飛んでいないことを確かめ
 2. GitHub の環境 `npm` で npm に公開し（provenance つき）、dist-tag を寄せ
@@ -28,7 +28,7 @@ mise run release:version -- patch         # 0.1.0-rc.1 → 0.1.0（正式版）
 書き換わった `package.json` と `bun.lock` を PR にして main に入れる。
 
 - 出せる形は `x.y.z` と `x.y.z-alpha.N` / `-beta.N` / `-rc.N`（番号は 1 から）。数字が飛んだり戻ったりすると、`mise run check`・PR・Release で落ちる（決まりは `scripts/releaseVersion.ts`）
-- 最初の版は `0.1.0-alpha.1`。soroe（`0.0.1` から）と違うのはここだけ
+- 最初の版は `0.1.0-alpha.1`。soroe は `0.0.1` から始めた
 - プレリリースの dist-tag は `alpha`・`beta`・`rc`。正式版がまだ無いうちは `latest` もその版に寄せる。正式版を出すと、それより古い版を指す dist-tag をその版に寄せる
 - 正式版の `0.1.0` は、出すと決めたときに `scripts/release.ts` の `PUBLIC_RELEASE` を `true` にする変更を、版上げと同じ PR に入れる
 - 版を変えた PR には自動でラベルが付く（正式版は `release`、プレリリースは `prerelease`）

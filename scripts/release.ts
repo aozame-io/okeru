@@ -172,7 +172,7 @@ async function release(): Promise<void> {
   const flags = version.includes('-') || version.startsWith('0.0.') ? ['--prerelease'] : [];
   const previous = previousOf(await publishedVersions(), version);
   const since = previous === undefined ? [] : ['--notes-start-tag', `v${previous}`];
-  await Bun.$`gh release create ${tag} --target ${process.env['RELEASE_SHA'] ?? ''} --title ${tag} --generate-notes ${since} ${flags}`;
+  await Bun.$`gh release create ${tag} --target ${process.env['GITHUB_SHA'] ?? ''} --title ${tag} --generate-notes ${since} ${flags}`;
 }
 
 const commands: Record<string, (argument?: string) => void | Promise<void>> = {
