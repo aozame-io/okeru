@@ -4,6 +4,7 @@
  */
 import { join } from 'node:path';
 
+import { desktop } from './desktop';
 import { goThrough, hands, picture, type Step } from './hands';
 import { found, make } from './made';
 
@@ -40,35 +41,7 @@ const copied = async (): Promise<string> => {
   return said.trim();
 };
 
-/** A Linux without a desktop has nobody to show notifications. */
-async function desktop(): Promise<{
-  address: string;
-  shown: () => Promise<string>;
-  end: () => void;
-}> {
-  const bus = Bun.spawn(['dbus-daemon', '--session', '--nofork', '--print-address'], {
-    stdio: ['ignore', 'pipe', 'ignore'],
-  });
-  const { value } = await bus.stdout.getReader().read();
-  const address = new TextDecoder().decode(value).trim();
-  const python = process.env['PYTHON'] ?? '/usr/bin/python3';
-  const notices = Bun.spawn([python, join(import.meta.dir, 'notices.py')], {
-    env: { ...process.env, DBUS_SESSION_BUS_ADDRESS: address },
-    stdio: ['ignore', 'pipe', 'inherit'],
-  });
-  return {
-    address,
-    end() {
-      notices.kill();
-      bus.kill();
-    },
-    async shown() {
-      notices.kill();
-      return new Response(notices.stdout).text();
-    },
-  };
-}
-const linux = platform === 'linux' ? await desktop() : undefined;
+const linux = platform === 'linux' ? await desktop('notices.py') : undefined;
 /** The web view of Windows can make up a camera and a microphone. */
 const pretended = {
   WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--use-fake-device-for-media-stream',
@@ -137,7 +110,7 @@ const expect = (said: Said, expected: Record<string, unknown>): void => {
     if (platform === 'win32') expect(said, { camera: 2, permission: 'granted', shown: 'show' });
     if (linux !== undefined) {
       expect(said, { location: 'unknown', permission: 'granted', shown: 'show', clicked: 'click' });
-      const shown = await linux.shown();
+      const shown = await linux.end();
       if (shown.trim() !== JSON.stringify(['Sample', 'お知らせ', '本文'])) problems.push({ shown });
     }
   } catch (error) {
@@ -157,7 +130,7 @@ const expect = (said: Said, expected: Record<string, unknown>): void => {
   if (platform !== 'darwin') expect(said, { location: 'refused', permission: 'denied' });
   if (platform === 'win32') expect(said, { camera: 'NotAllowedError' });
 }
-linux?.end();
+await linux?.end();
 if (problems.length === 0)
   console.error('okeru-webview: the page has what it was allowed to have, and nothing else');
 else {

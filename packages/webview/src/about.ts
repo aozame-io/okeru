@@ -4,9 +4,12 @@ export const ALLOWABLE = [
   'camera',
   'clipboard',
   'location',
+  'login',
   'microphone',
   'notifications',
   'screen',
+  'shortcuts',
+  'tray',
 ] as const;
 export type Allowable = (typeof ALLOWABLE)[number];
 export type Kind = { readonly type: string; readonly endings: readonly string[] };

@@ -6,7 +6,7 @@ import { found } from './made';
 
 const DRAG = join(import.meta.dir, 'drag');
 /** What is pressed, in the words of all three systems. */
-type Key = 'Enter' | 'Escape' | 'a';
+type Key = 'Control+j' | 'Enter' | 'Escape' | 'a';
 type Hands = {
   press: (key: Key) => Promise<unknown>;
   /** In a window of the system to open or to save a file. */
@@ -20,7 +20,7 @@ type Hands = {
 };
 
 const windows: Hands = {
-  press: (key) => sendKeys({ Enter: '{ENTER}', Escape: '{ESC}', a: 'a' }[key]),
+  press: (key) => sendKeys({ Enter: '{ENTER}', Escape: '{ESC}', a: 'a', 'Control+j': '^j' }[key]),
   choose: (path) => sendKeys(`${forKeys(path)}{ENTER}`, { isInDialog: true }),
   async chooseFolder(path) {
     await sendKeys(`${forKeys(path)}{ENTER}`, { isInDialog: true });
@@ -74,7 +74,15 @@ async function toPath(path: string): Promise<void> {
   await Bun.sleep(1500);
 }
 const mac: Hands = {
-  press: (key) => events({ Enter: 'key code 36', Escape: 'key code 53', a: 'keystroke "a"' }[key]),
+  press: (key) =>
+    events(
+      {
+        Enter: 'key code 36',
+        Escape: 'key code 53',
+        a: 'keystroke "a"',
+        'Control+j': 'keystroke "j" using command down',
+      }[key],
+    ),
   async choose(path) {
     await toPath(path);
     await events('key code 36');
@@ -94,7 +102,8 @@ const mac: Hands = {
 };
 
 const linux: Hands = {
-  press: (key) => Bun.$`xdotool key ${{ Enter: 'Return', Escape: 'Escape', a: 'a' }[key]}`.quiet(),
+  press: (key) =>
+    Bun.$`xdotool key ${{ Enter: 'Return', Escape: 'Escape', a: 'a', 'Control+j': 'ctrl+j' }[key]}`.quiet(),
   async choose(path) {
     await paste(path);
     await Bun.$`xdotool key Return`.quiet();

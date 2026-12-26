@@ -1,8 +1,9 @@
 //! What the windows answer to their pages.
-#[cfg(not(windows))]
+use crate::about::About;
 use crate::allowed::Allowed;
 use crate::asked::{Answer, Asked, Given, answer, failed, is_from_page, json};
 use crate::files::Files;
+use crate::login;
 #[cfg(target_os = "macos")]
 use crate::notified;
 use crate::page::Page;
@@ -33,7 +34,7 @@ pub struct Host {
     pub files: Arc<Files>,
     pub launched: Option<PathBuf>,
     pub pass: String,
-    #[cfg(not(windows))]
+    pub about: Arc<About>,
     pub allowed: Arc<Allowed>,
     pub news: EventLoopProxy<News>,
 }
@@ -139,19 +140,63 @@ impl Host {
                     notified::take_back(&self.news, &self.notice(&id));
                     empty(StatusCode::OK)
                 }
-                Some(Asked::Print) => {
-                    self.tell(News::Print(self.id));
-                    empty(StatusCode::OK)
-                }
-                Some(Asked::Close) => {
-                    self.tell(News::AskToClose(self.id));
-                    empty(StatusCode::OK)
-                }
-                Some(Asked::Closing(loses)) => {
-                    self.tell(News::Closing(self.id, loses));
-                    empty(StatusCode::OK)
-                }
+                Some(asked) => return self.of_the_window(asked, responder),
             };
+        Some((answer, responder))
+    }
+    /// Whatever is not about files or what the person is told: the window itself, its menus, and what the web has no name for.
+    fn of_the_window(
+        &self,
+        asked: Asked,
+        responder: RequestAsyncResponder,
+    ) -> Option<(Answer, RequestAsyncResponder)> {
+        let empty = |status| answer(status, "text/plain", vec![]);
+        let answer = match asked {
+            Asked::Tray(_) if !self.allowed.has("tray") => empty(StatusCode::FORBIDDEN),
+            Asked::Shortcuts(_) if !self.allowed.has("shortcuts") => empty(StatusCode::FORBIDDEN),
+            Asked::Login(_) if !self.allowed.has("login") => empty(StatusCode::FORBIDDEN),
+            Asked::Menu(items) => {
+                self.tell(News::SetMenu(self.id, items, responder));
+                return None;
+            }
+            Asked::Tray(tray) => {
+                self.tell(News::SetTray(self.id, tray, responder));
+                return None;
+            }
+            Asked::Shortcuts(shortcuts) => {
+                self.tell(News::SetShortcuts(self.id, shortcuts, responder));
+                return None;
+            }
+            Asked::Login(None) => json(&login::is_set(&self.about.id)),
+            Asked::Login(Some(login)) => {
+                let About { id, name, .. } = &*self.about;
+                match login::set(id, name, login.wanted, login.hidden) {
+                    Ok(()) => empty(StatusCode::OK),
+                    Err(error) => failed(&std::io::Error::other(error.to_string())),
+                }
+            }
+            Asked::Show => {
+                self.tell(News::Show(self.id));
+                empty(StatusCode::OK)
+            }
+            Asked::Hide => {
+                self.tell(News::Hide(self.id));
+                empty(StatusCode::OK)
+            }
+            Asked::Print => {
+                self.tell(News::Print(self.id));
+                empty(StatusCode::OK)
+            }
+            Asked::Close => {
+                self.tell(News::AskToClose(self.id));
+                empty(StatusCode::OK)
+            }
+            Asked::Closing(loses) => {
+                self.tell(News::Closing(self.id, loses));
+                empty(StatusCode::OK)
+            }
+            _ => empty(StatusCode::BAD_REQUEST),
+        };
         Some((answer, responder))
     }
     /// What the system calls a notification of this window.

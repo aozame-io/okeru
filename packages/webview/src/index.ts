@@ -185,19 +185,21 @@ export async function pack({
     ]);
     await chmod(executable, 0o755);
   };
+  const layIcon = async (inside: string): Promise<void> => {
+    if (largest === undefined) return;
+    const file = join(page, largest.path);
+    // One that cannot be made smaller may still be one that the window can read
+    const [small] = await iconsOf([WINDOW_ICON]).then(
+      (icons) => [...icons.values()],
+      async () => [await readFile(file)],
+    );
+    if (small !== undefined) await writeFile(join(inside, ICON), small);
+  };
   if (process.platform !== 'darwin') {
     await clear(outdir, outdir);
     const executable = join(outdir, `${program}${ENDING}`);
     await lay(outdir, executable);
-    if (largest !== undefined) {
-      const file = join(page, largest.path);
-      // One that cannot be made smaller may still be one that the window can read
-      const [small] = await iconsOf([WINDOW_ICON]).then(
-        (icons) => [...icons.values()],
-        async () => [await readFile(file)],
-      );
-      if (small !== undefined) await writeFile(join(outdir, ICON), small);
-    }
+    await layIcon(outdir);
     if (process.platform === 'win32')
       await writeFile(
         executable,
@@ -211,6 +213,8 @@ export async function pack({
   const inside = join(contents, 'Resources');
   await clear(app, inside);
   await lay(inside, join(contents, 'MacOS', program));
+  // Its windows have none, but the tray has
+  if (allow.tray !== undefined) await layIcon(inside);
   await Promise.all([
     writeFile(join(contents, 'Info.plist'), plistFor(manifest, { id, version, program, allow })),
     writeFile(join(inside, 'icon.icns'), icnsOf(await iconsOf(MAC_ICONS))),

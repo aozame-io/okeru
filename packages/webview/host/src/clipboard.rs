@@ -16,6 +16,22 @@ pub fn write(text: &str) {
     own().store();
 }
 
+/// What the menus of the other systems do by themselves.
+#[cfg(target_os = "linux")]
+pub fn edit(view: &wry::WebView, role: &str) {
+    use webkit2gtk::WebViewExt;
+    use wry::WebViewExtUnix;
+    let command = match role {
+        "copy" => "Copy",
+        "cut" => "Cut",
+        "paste" => "Paste",
+        "redo" => "Redo",
+        "undo" => "Undo",
+        _ => return,
+    };
+    view.webview().execute_editing_command(command);
+}
+
 #[cfg(target_os = "macos")]
 use objc2::{class, msg_send, rc::Retained, runtime::AnyObject};
 #[cfg(target_os = "macos")]

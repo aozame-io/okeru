@@ -35,12 +35,16 @@ await bundle({
   outdir: DIST,
 });
 await bundle({
-  entrypoints: [join(OWN, 'src/page.ts')],
+  entrypoints: [join(OWN, 'src/page.ts'), join(OWN, 'src/inPage.ts')],
   target: 'browser',
   minify: { whitespace: true, syntax: true },
   outdir: DIST,
 });
-const typed = await bundle({ entrypoints: [join(OWN, 'src/index.ts')], target: 'node', dts: true });
+const typed = await bundle({
+  entrypoints: [join(OWN, 'src/index.ts'), join(OWN, 'src/inPage.ts')],
+  target: 'node',
+  dts: true,
+});
 const types = typed.filter(({ kind }) => kind === 'declaration');
 if (types.length === 0) throw new Error('the types were not built');
 await Promise.all(types.map((file) => Bun.write(join(DIST, file.path), file)));
