@@ -98,7 +98,15 @@ const list = (): string[] => [...document.querySelectorAll('li')].map((one) => o
 
   await page.fill('input', 'kept');
   await page.press('Enter');
+  await page.evaluate(() => {
+    Object.assign(globalThis, { isOld: true });
+  });
   await page.click('#reload');
+  same(
+    'what comes next is for the new page',
+    await page.evaluate(() => 'isOld' in globalThis),
+    false,
+  );
   same('it goes on after the page is loaded again', await page.text('li'), 'kept');
   await page.click('a');
   const other = await opened.window();

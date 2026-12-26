@@ -1,7 +1,7 @@
 /** A disk for a Mac, with the app and the folder that it is dragged to. */
-import { copyFile, mkdir, mkdtemp, readFile, rm, symlink } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 
 import { readPng } from '../../../pwa/src/png';
@@ -102,7 +102,12 @@ export async function makeDmg(
       // It works all the same, and only looks plain
       console.error(`okeru-webview: ${why}`);
     } finally {
-      await again(4, () => run('hdiutil', 'detach', place));
+      await again(4, async () => {
+        // It may say that the disk is busy, and let go of it a moment later all the same
+        const mounted = await readdir(dirname(place));
+        const isThere = mounted.some((one) => one.normalize() === basename(place).normalize());
+        if (isThere) await run('hdiutil', 'detach', place);
+      });
     }
     const path = join(outdir, `${program}-${version}.dmg`);
     await again(4, () => run('hdiutil', 'convert', draft, '-format', 'UDZO', '-ov', '-o', path));

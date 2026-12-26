@@ -8,6 +8,10 @@ import type { Command, Outcome } from './commands';
 declare const AT: string;
 
 const LONGEST = 10_000;
+/** So long after a click the page may begin to go to another address, for the web view asks the window about it first. */
+const BEGINS = 100;
+/** So long it may take to be gone. A page that is still there then stays: it has kept the person from leaving. */
+const LEAVES = 3000;
 const KEPT = 'okeru-test-window';
 /** The page may hold these back later. */
 const { fetch: ask, setTimeout: later, sessionStorage: kept } = globalThis;
@@ -19,6 +23,17 @@ const pause = (time: number): Promise<void> =>
   new Promise((resolve) => {
     later(resolve, time);
   });
+
+let leaving = 0;
+globalThis.addEventListener('beforeunload', () => {
+  leaving = Date.now();
+});
+/** Never ends in a page that goes away. What comes next is then for the page after it, and not for the one that is about to vanish. */
+async function settle(): Promise<void> {
+  await pause(BEGINS);
+  const left = leaving + LEAVES - Date.now();
+  if (left > 0) await pause(left);
+}
 
 /** What the person will say, and what they were told. */
 const answers: unknown[] = [];
@@ -132,11 +147,15 @@ const commands = {
   },
 };
 
+/** Those that may take the page away. */
+const ACTS = new Set<Command['name']>(['click', 'fill', 'press']);
+
 async function outcome({ number, name, given }: Command): Promise<Outcome> {
   try {
     const command: (acts: Acts, ...all: never[]) => unknown = commands[name];
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 同じ版の ../test.ts が、その命令に合わせて渡す
     const value = await command(() => tell('acts', { number }), ...(given as never[]));
+    if (ACTS.has(name)) await settle();
     return { value };
   } catch (error) {
     return { error: error instanceof Error ? error.message : String(error) };

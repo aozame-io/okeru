@@ -111,7 +111,12 @@ export class Link {
     this.#loaded.set(id, { load, response });
     response.once('close', () => {
       const now = this.#loaded.get(id);
-      if (now?.response === response) now.response = undefined;
+      if (now?.response !== response) return;
+      now.response = undefined;
+      // A page always waits for the next command, so this one is gone: what took it away is done
+      [...this.#waiting].forEach(([number, { window, acts }]) => {
+        if (window === id && acts) this.#leave(number, '');
+      });
     });
     this.#hand(id);
   }
