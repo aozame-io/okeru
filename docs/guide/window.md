@@ -169,7 +169,7 @@ On every change, a small app is made on macOS (Apple silicon and Intel), Windows
 writes files, is used with the keys (the file dialogs, `confirm()`, closing with something unsaved), sends files to a server that
 were chosen or dropped with the mouse, and is installed and removed. How long the start and a file of 64 MB take is measured, and has a limit.
 
-On all of them it opens a folder and uses the clipboard; on Windows and Linux also the notifications, and on Windows the camera (one that
-is made up). An app that did not ask for these is refused.
+On all of them it opens a folder and uses the clipboard; on Windows and Linux also the notifications. An app that did not ask for
+these is refused.
 
-Not tried: a real camera and microphone, `getDisplayMedia()`, an app that is signed with a real certificate, and other Linux systems than Ubuntu.
+Not tried: what a camera and a microphone give, notifications on macOS (nobody is there to allow them), `getDisplayMedia()`, an app that is signed with a real certificate, and other Linux systems than Ubuntu.
