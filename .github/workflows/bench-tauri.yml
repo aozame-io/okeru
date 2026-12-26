@@ -24,9 +24,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: macos-15 }
           - { os: windows-2025 }
-          - { os: ubuntu-24.04, screen: xvfb-run --auto-servernum }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -44,6 +42,10 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun packages/webview/host.ts
       - run: bun packages/webview/pack.ts
+      - name: Windows のインストーラーを作る NSIS
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis --yes --no-progress }
       # 直す前（PR 39）も同じ機械で測る
       - run: git worktree add ../before origin/feat/webview
       - run: bun install --frozen-lockfile
@@ -55,4 +57,4 @@ jobs:
       - run: bun bench/tauri/build.ts
         env:
           BEFORE: ${{ github.workspace }}/../before/packages/webview/dist/index.js
-      - run: ${{ matrix.screen }} bun bench/tauri/run.ts 15
+      - run: bun bench/tauri/run.ts 15
