@@ -9,7 +9,7 @@ use crate::placed::Placed;
 use crate::system;
 use std::collections::HashMap;
 use std::error::Error;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tao::event_loop::{EventLoopProxy, EventLoopWindowTarget};
@@ -106,18 +106,17 @@ fn is_own(address: &str) -> bool {
 
 impl App {
     pub fn new(
+        beside: &Path,
         about: About,
         page: Arc<Page>,
         added: String,
         news: EventLoopProxy<News>,
     ) -> Result<Self, Box<dyn Error>> {
         let folder = system::kept_in(&about.id)?;
-        // A Mac takes the picture from the app
-        let icon = about.icon.filter(|_| cfg!(not(target_os = "macos")));
         Ok(Self {
             context: WebContext::new(Some(folder.clone())),
             language: system::language(),
-            icon: icon.and_then(|icon| icon::from_page(&page, &icon)),
+            icon: icon::beside(beside),
             name: about.name,
             background: about.background,
             page,

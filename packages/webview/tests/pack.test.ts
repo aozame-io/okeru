@@ -65,6 +65,7 @@ test.skipIf(isMac)('the app lies beside its window, with the largest icon', asyn
     [
       program.slice(options.outdir.length + 1),
       'NOTICES.txt',
+      'icon.png',
       'okeru.json',
       'page',
       'page.js',

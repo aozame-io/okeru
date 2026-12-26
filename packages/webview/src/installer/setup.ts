@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 import { readPng, writeIco, type Picture } from '../../../pwa/src/png';
-import type { Installer } from '../about';
+import { ICON, type Installer } from '../about';
 import { numbersOf } from '../exe';
 import { smallerOnes } from '../pictures';
 import { run } from '../run';
@@ -42,7 +42,8 @@ export type Script = Pick<Installer, 'about' | 'home' | 'maker' | 'choices' | 'w
 export function scriptFor(options: Script): string {
   const { about, home, maker, choices, welcome, icon, license, picture, path } = options;
   const { id, name, program, version, kinds } = about;
-  const files = [`${program}.exe`, 'page.js', 'NOTICES.txt', 'okeru.json'];
+  const pictures = about.icon === undefined ? [] : [ICON];
+  const files = [`${program}.exe`, 'page.js', 'NOTICES.txt', 'okeru.json', ...pictures];
   const endings = [...new Set(kinds.flatMap((kind) => kind.endings))];
   const openWith = (ending: string): string =>
     quoted(`Software\\Classes\\.${ending}\\OpenWithProgids`);

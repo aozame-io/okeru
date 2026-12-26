@@ -1,17 +1,15 @@
 //! The picture of a window, from an icon of the web app.
 
 use std::io::Cursor;
+use std::path::Path;
 
 use png::Transformations;
 use tao::window::Icon;
 
-use crate::page::Page;
-
-/// `address`: of a PNG file in the page.
-pub fn from_page(page: &Page, address: &str) -> Option<Icon> {
-    decoded(&page.read(address, None).ok()?.bytes)
+/// The small one that `src/index.ts` laid beside the window: to read a large one takes longer than all else before the window is there.
+pub fn beside(folder: &Path) -> Option<Icon> {
+    decoded(&std::fs::read(folder.join("icon.png")).ok()?)
 }
-
 /// A PNG file as the picture of a window; none for one that cannot be read. A Mac takes it from the app instead.
 fn decoded(file: &[u8]) -> Option<Icon> {
     let mut decoder = png::Decoder::new(Cursor::new(file));

@@ -19,7 +19,7 @@ import {
 import { basename, dirname, join, relative, resolve } from 'node:path';
 
 import { colourOf } from '../../pwa/src/icons';
-import { MARK, type About, type Kind } from './about';
+import { ICON, MARK, type About, type Kind } from './about';
 import { dressed } from './exe';
 import { icnsOf, plistFor, type Manifest } from './macApp';
 import { smallerOnes } from './pictures';
@@ -118,6 +118,8 @@ const programNameOf = (name: string): string =>
 
 /** The sizes of the icon in a program for Windows, and in an app of a Mac. */
 const WINDOWS_ICONS = [16, 20, 24, 32, 40, 48, 64, 256];
+/** Of a window itself. A larger one only makes the window open later. */
+const WINDOW_ICON = 128;
 const MAC_ICONS = [32, 64, 128, 256, 512, 1024];
 
 const kindsOf = ({ file_handlers: handlers = [] }: Manifest): Kind[] =>
@@ -168,6 +170,15 @@ export async function pack({ page, outdir, id, version = '0.0.0' }: PackOptions)
     await clear(outdir, outdir);
     const executable = join(outdir, `${program}${ENDING}`);
     await lay(outdir, executable);
+    if (largest !== undefined) {
+      const file = join(page, largest.path);
+      // One that cannot be made smaller may still be one that the window can read
+      const [small] = await iconsOf([WINDOW_ICON]).then(
+        (icons) => [...icons.values()],
+        async () => [await readFile(file)],
+      );
+      if (small !== undefined) await writeFile(join(outdir, ICON), small);
+    }
     if (process.platform === 'win32')
       await writeFile(
         executable,

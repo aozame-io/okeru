@@ -25,6 +25,8 @@ muda = { version = "0.22.3", default-features = false }
 objc2 = "0.6"
 
 [profile.release]
+# 大きさを先に。窓は WebView に渡すだけなので、速さは 3 と変わらない（bench/tauri で測った）
+opt-level = "s"
 strip = true
 lto = true
 codegen-units = 1

@@ -110,7 +110,7 @@ test('nothing in a name is read by NSIS', () => {
 
 test.skipIf(Bun.which('makensis') === null)('NSIS makes an installer of the script', async () => {
   await Promise.all(
-    ['memo.exe', 'page.js', 'NOTICES.txt', 'okeru.json'].map((name) =>
+    ['memo.exe', 'page.js', 'NOTICES.txt', 'okeru.json', 'icon.png'].map((name) =>
       Bun.write(join(home(), name), name),
     ),
   );
