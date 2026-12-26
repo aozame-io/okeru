@@ -6,6 +6,7 @@ import { join } from 'node:path';
 
 import { isFine } from '../notices';
 import type { pack as Pack, PackOptions } from '../src/index';
+import { plistFor } from '../src/macApp';
 
 const isMac = process.platform === 'darwin';
 const id = 'io.example.app';
@@ -78,6 +79,7 @@ test.skipIf(isMac)('the app lies beside its window, with the largest icon', asyn
     version: '0.0.0',
     icon: 'icons/large.png',
     background: [255, 0, 170],
+    allow: [],
     kinds: [{ type: 'text/plain', endings: ['txt', 'text'] }],
   });
 });
@@ -100,6 +102,8 @@ test('what cannot be right is said', async () => {
   await mkdir(join(folder, 'empty'));
   await expect(pack(options)).rejects.toThrow('has no name');
   await expect(pack({ ...options, id: '../app' })).rejects.toThrow('io.example.app');
+  const [mac] = ['ppc'] as string[] as 'x64'[];
+  await expect(pack({ ...options, ...(mac && { mac }) })).rejects.toThrow('arm64 or x64');
   await expect(pack({ ...options, page: join(folder, 'empty') })).rejects.toThrow('index.html');
   await expect(pack({ ...options, outdir: join(options.page, 'native') })).rejects.toThrow(
     'one another',
@@ -107,6 +111,21 @@ test('what cannot be right is said', async () => {
   await expect(pack({ ...options, outdir: join(options.page, '..') })).rejects.toThrow(
     'one another',
   );
+});
+
+test('an app says what it uses, and only that which there is', async () => {
+  const options = await app('uses', { name: 'Uses' });
+  const allow = { camera: 'to <see>', notifications: '' };
+  const made = await pack({ ...options, allow });
+  const home = isMac ? join(made, 'Contents/Resources') : join(made, '..');
+  expect(await Bun.file(join(home, 'okeru.json')).json()).toMatchObject({
+    allow: ['camera', 'notifications'],
+  });
+  const wrong = Object.fromEntries([['commands', '']]);
+  await expect(pack({ ...options, allow: wrong })).rejects.toThrow('and not commands');
+  const plist = plistFor({ name: 'Uses' }, { id: 'a.b', version: '1', program: 'uses', allow });
+  expect(plist).toContain('<key>NSCameraUsageDescription</key><string>to &lt;see&gt;</string>');
+  expect(plist).not.toContain('NSMicrophone');
 });
 
 test('only licenses that are known to be fine are let in', () => {

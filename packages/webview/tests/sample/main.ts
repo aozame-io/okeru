@@ -2,18 +2,11 @@
  * A small app that does what an installed web app does with a file, and then tries what a page must not be able to do. It writes
  * what it found into the file that it was opened with (../window.ts reads it).
  */
-type Writable = {
-  write: (part: string | ArrayBuffer) => Promise<void>;
-  seek: (position: number) => Promise<void>;
-  truncate: (size: number) => Promise<void>;
-  close: () => Promise<void>;
-};
-type Handle = {
-  readonly name: string;
-  getFile: () => Promise<File>;
-  createWritable: (options?: { keepExistingData: boolean }) => Promise<Writable>;
-  isSameEntry: (other: Handle) => Promise<boolean>;
-};
+import { write, type Handle } from './file';
+import { withMenus, withoutMenus } from './menus';
+import { trySystem } from './system';
+import { upload } from './upload';
+
 type Choice = { suggestedName?: string; types?: readonly object[] };
 declare const showOpenFilePicker: (choice: Choice) => Promise<Handle[]>;
 declare const showSaveFilePicker: (choice: Choice) => Promise<Handle>;
@@ -51,12 +44,6 @@ async function fromFrame(): Promise<unknown> {
   </script>`;
   document.body.append(frame);
   return promise;
-}
-
-async function write(handle: Handle, text: string): Promise<void> {
-  const into = await handle.createWritable();
-  await into.write(text);
-  await into.close();
 }
 
 /** Questions that the page takes back while the window answers. On a Mac each late answer is an error that the window has to stand. */
@@ -219,7 +206,15 @@ if (location.hash === CHILD) {
     if (handle === undefined) return;
     void (async () => {
       try {
-        await (handle.name === 'keys.txt' ? withKeys(handle) : run(handle));
+        const all: Record<string, (handle: Handle) => Promise<void>> = {
+          'keys.txt': withKeys,
+          'menus.txt': withMenus,
+          'no-menus.txt': withoutMenus,
+          'system.txt': trySystem,
+          'refused.txt': trySystem,
+          'upload.txt': upload,
+        };
+        await (all[handle.name] ?? run)(handle);
       } catch (error) {
         await write(handle, JSON.stringify({ error: String(error) }));
       }

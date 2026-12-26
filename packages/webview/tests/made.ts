@@ -26,7 +26,11 @@ export type Made = {
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 };
 
-export async function make(): Promise<Made> {
+/** `allow`: what the app says that it uses. `env`: what the app is opened with besides. */
+export async function make(
+  allow: readonly string[] = [],
+  env: Readonly<Record<string, string>> = {},
+): Promise<Made> {
   const folder = await mkdtemp(join(tmpdir(), 'okeru-webview-'));
   const page = join(folder, 'page');
   await Bun.build({ entrypoints: [join(SAMPLE, 'index.html')], outdir: page });
@@ -45,19 +49,33 @@ export async function make(): Promise<Made> {
     const said = await Bun.$`${BUN} ${path} ${args}`.cwd(folder).text();
     return join(folder, said.replace(/ is ready to .*\s*$/u, ''));
   };
-  const app = await cli('page', '--id', ID, '--out', 'app');
+  const app = await cli(
+    'page',
+    '--id',
+    ID,
+    '--out',
+    'app',
+    ...allow.flatMap((what) => ['--allow', what]),
+  );
   const program = programIn(app);
 
   // What the page stores goes with the folder. A Mac has one place for it
   const data = join(folder, 'data');
-  const env = { ...process.env, XDG_DATA_HOME: data, XDG_RUNTIME_DIR: folder, LOCALAPPDATA: data };
+  const own = {
+    ...process.env,
+    ...env,
+    XDG_DATA_HOME: data,
+    XDG_CONFIG_HOME: join(folder, 'config'),
+    XDG_RUNTIME_DIR: folder,
+    LOCALAPPDATA: data,
+  };
   const kept =
     process.platform === 'darwin'
       ? join(homedir(), 'Library/Application Support', ID)
       : join(data, ID);
   const opened: Bun.Subprocess[] = [];
   const openAt = (where: string, ...files: string[]): Bun.Subprocess => {
-    const one = Bun.spawn([where, ...files], { stdio: ['ignore', 'inherit', 'inherit'], env });
+    const one = Bun.spawn([where, ...files], { stdio: ['ignore', 'inherit', 'inherit'], env: own });
     opened.push(one);
     return one;
   };

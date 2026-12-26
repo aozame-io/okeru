@@ -4,6 +4,7 @@ import { cp, mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
+import { writeTypes } from '../../webview/types';
 import { exports as entries, name as packageName, version } from '../package.json';
 import { codeIn } from './guide';
 import { manifest, png } from './site';
@@ -152,6 +153,13 @@ test('ガイドと README に載せたコードが、固めた物の型に通る
     }),
   );
   const files = written.flat();
+  // 窓のページのコードには、窓の型も要る
+  const webview = join(PACKAGE, '../webview');
+  const installed = join(app, 'node_modules/@okeru/webview');
+  await Promise.all([
+    writeTypes(join(installed, 'dist')),
+    Bun.write(join(installed, 'package.json'), Bun.file(join(webview, 'package.json'))),
+  ]);
   expect(files.length).toBeGreaterThan(20);
   // Nuxt が設定のファイルに用意する関数
   await Bun.write(

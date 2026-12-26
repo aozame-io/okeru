@@ -25,11 +25,13 @@ npx @okeru/webview dist --id io.example.app
 
 It is made for the system that you run the command on. For all three, run it on all three, such as in GitHub Actions.
 
-| Option          | What it is                                                                                        |
-| --------------- | ------------------------------------------------------------------------------------------------- |
-| `--id`          | what the app is called among all apps. Do not change it later: what the app stores is found by it |
-| `--out`         | the folder to write into (`native`)                                                               |
-| `--app-version` | the version that the systems show (the one in `package.json`)                                     |
+| Option          | What it is                                                                                                                             |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `--id`          | what the app is called among all apps. Do not change it later: what the app stores is found by it                                      |
+| `--out`         | the folder to write into (`native`)                                                                                                    |
+| `--allow`       | what the app uses of the computer ([below](#what-the-app-has-to-ask-for))                                                              |
+| `--app-version` | the version that the systems show (the one in `package.json`)                                                                          |
+| `--mac`         | `arm64` (Apple silicon) or `x64` (Intel): on macOS, a smaller app that runs only on that kind of Mac. Without it, the app runs on both |
 
 The name, the icon and the kinds of files are taken from the manifest (`short_name` or `name`, `icons`,
 `file_handlers`, and `background_color`, which the window has until the page is there). An icon has to be a PNG.
@@ -49,10 +51,36 @@ files in `file_handlers`.
 | Windows | `-setup.exe`, for the person who opens it and without an administrator. Making it takes [NSIS](https://nsis.sourceforge.io) 3 on the computer |
 | Linux   | `.deb`, for Debian, Ubuntu and what is made of them                                                                                           |
 
+Whoever installs it has nothing to decide: the app goes to the usual place. On Windows, the last page offers a shortcut on the desktop.
+
+### Let people choose
+
+`--choices` makes an installer that asks:
+
+| System  | What can be chosen                                                                      |
+| ------- | --------------------------------------------------------------------------------------- |
+| macOS   | a `.pkg` instead of the `.dmg`: only for oneself, or for everyone who uses the computer |
+| Windows | only for oneself, or for everyone (an administrator has to allow it), and the folder    |
+| Linux   | nothing more. A `.deb` is always for everyone, and knows its place                      |
+
+A new version goes where the old one is. Removing the app touches nothing else in the folder.
+
+### Make it yours
+
+| Option             | What it does                                                                                                                                                                                                                      |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--welcome <file>` | a text that is shown first, on Windows and in a `.pkg`                                                                                                                                                                            |
+| `--license <file>` | the terms, a text. One has to agree to them on Windows and in a `.pkg`. In a `.dmg` and a `.deb` they lie beside the app                                                                                                          |
+| `--picture <file>` | a PNG. On Windows it stands at the side (164×314, or a multiple). In a `.dmg` it lies behind the app, and the window has its size (such as 640×400: the app is at 27% of the width, the folder at 73%, both at 45% of the height) |
+
+On macOS, Finder arranges the `.dmg`. The first time, macOS asks you to allow that.
+
+On Windows, an installer with `--choices` also runs without its windows: `/S`, with `/ALLUSERS` or `/CURRENTUSER`, and `/D=C:\folder` at the end.
+
 It is a step of its own, so that you can sign the app in between. A new version is installed over the old one. Removing the app
 leaves what it stored.
 
-From code, it is `makeInstaller({ app: 'native', outdir: 'release' })`.
+From code, it is `makeInstaller({ app: 'native', outdir: 'release', choices: true })`.
 
 ## What works in the window
 
@@ -63,6 +91,7 @@ name, also where the web view of the system does not have it:
 | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
 | `showOpenFilePicker()`, `showSaveFilePicker()`                                 | shows the file dialog of the system                                                                       |
 | `getFile()`, `createWritable()` of a file                                      | reads and writes the file that was chosen, also at a place in it (`seek`, `truncate`, `keepExistingData`) |
+| `showDirectoryPicker()`                                                        | gives the folder that the person chose, with all that lies in it, to read and to write                    |
 | `launchQueue`                                                                  | hands over the files that the app was opened with                                                         |
 | `beforeunload`                                                                 | asks before it closes, when something would be lost                                                       |
 | a link with `download` to a `blob:` or `data:` address                         | asks where to save it                                                                                     |
@@ -75,7 +104,79 @@ name, also where the web view of the system does not have it:
 
 The window opens where it was closed, in the same size.
 
+Files that are chosen with `<input type="file">` or dropped on the window (`drop`) arrive as they do in a browser. Put them into a
+`FormData` and send them to your server with `fetch()`, or with `XMLHttpRequest` to show how far it has come. Three things to know:
+
+- They come from `app://localhost` (`http://app.localhost` on Windows). Your server has to allow that origin (CORS)
+- Sending a `<form action="https://…">` would take the window to another site, so it does not work. Use `fetch()`
+- A dropped file can only be read. To write into the same file, let the person choose it with `showOpenFilePicker()`
+
 A page can only touch the files that the person chose or opened the app with. It never learns where they are.
+
+## What the app has to ask for
+
+These work only when you say that the app uses them. A page that somebody else got into your app gets nothing more either.
+
+```sh
+npx @okeru/webview dist --id io.example.app --allow notifications --allow "camera=To show you to the others"
+```
+
+| `--allow`       | The page uses                                      | macOS               | Windows            | Linux              |
+| --------------- | -------------------------------------------------- | ------------------- | ------------------ | ------------------ |
+| `notifications` | `Notification`                                     | yes                 | yes                | yes                |
+| `clipboard`     | `navigator.clipboard.readText()`, without a prompt | yes                 | yes                | yes                |
+| `camera`        | `getUserMedia({ video: true })`                    | the person is asked | yes                | yes                |
+| `microphone`    | `getUserMedia({ audio: true })`                    | the person is asked | yes                | yes                |
+| `screen`        | `getDisplayMedia()`                                | the person chooses  | the person chooses | the person chooses |
+| `location`      | `navigator.geolocation`                            | no                  | yes                | with GeoClue       |
+| `tray`          | `setTray()`, see [below](#menus-the-tray-and-keys) | yes                 | yes                | with AppIndicator  |
+| `shortcuts`     | `setShortcuts()`                                   | yes                 | yes                | on X11             |
+| `login`         | `setOpensAtLogin()`                                | yes                 | yes                | yes                |
+
+The text after `=` is what macOS shows when it asks for the camera or the microphone. From code, it is
+`pack({ …, allow: { camera: 'To show you to the others', notifications: '' } })`.
+
+When you sign the app for macOS with the hardened runtime, the camera and the microphone need the entitlements
+`com.apple.security.device.camera` and `com.apple.security.device.audio-input` too.
+
+## Menus, the tray and keys
+
+The web has no names for these, so they are in `@okeru/webview/page`. In a browser they do nothing, and one build is enough for both.
+
+```ts
+import { setMenu, setOpensAtLogin, setShortcuts, setTray, showWindow } from '@okeru/webview/page';
+
+await setMenu([
+  {
+    label: 'File',
+    items: [
+      { label: 'Reload', key: 'CmdOrCtrl+R', onClick: () => location.reload() },
+      { role: 'separator' },
+      { role: 'quit' },
+    ],
+  },
+]);
+// The app goes on when its window is closed
+await setTray({
+  staysOpen: true,
+  items: [{ label: 'Open', onClick: showWindow }, { role: 'quit' }],
+});
+// Also while another app is in front. Those that another app has already come back
+const taken = await setShortcuts({ 'CmdOrCtrl+Shift+Space': showWindow });
+// Ask the person first
+await setOpensAtLogin(true, { hidden: true });
+```
+
+- An entry has a `label`, and `key`, `checked`, `disabled` or `items` (a menu in the menu) as needed. With a `role` the system does it itself:
+  `undo`, `redo`, `cut`, `copy`, `paste`, `selectAll`, `minimize`, `fullscreen`, `close`, `quit` or `separator`
+- Calling one again takes the place of what was there. To mark an entry, call `setMenu()` again
+- macOS shows the menus at the top of the screen, and always has the ones to quit and to edit
+- A click on the picture in the tray brings the window back on Windows. On macOS and Linux it opens the menu, so put an entry
+  for the window there
+- On Linux, the tray needs `libayatana-appindicator3-1`, which the `.deb` recommends, and a desktop that shows it (GNOME needs an extension).
+  Without it, `setTray()` fails. Keys that work everywhere are refused on Wayland, which has no way for them
+- On Windows, opening the app again while its window is hidden starts it a second time. On macOS and Linux the window comes back
+- `isInWindow()` says whether the page is in such a window
 
 ## What does not
 
@@ -85,11 +186,10 @@ A page can only touch the files that the person chose or opened the app with. It
 - **A path before your files.** Build for `/`, not for `/my-app/`
 - **Updates by themselves.** A program that replaces itself has to be sure who made the new one, which takes keys that you keep
   safe. As long as okeru cannot do that well, it does not do it. Your app can ask your server for the newest version, and link to it
-- **Notifications.** macOS shows them only for an app that is signed
-- **Opening a folder** (`showDirectoryPicker()`), a tray, menus of your own, `prompt()` on macOS, the camera and the microphone on
-  macOS, and frames that show other sites. Nobody has needed them yet. [Say so](https://github.com/aozame-io/okeru/issues) if you do
+- **Running commands, and files that nobody chose.** A mistake in the page would then be a way into the whole computer. The person
+  chooses a file or a folder, and the page has that
+- `prompt()` on macOS, and frames that show other sites. Nobody has needed them yet. [Say so](https://github.com/aozame-io/okeru/issues) if you do
 - On macOS, logging out stops at the app, which closes when nothing would be lost, and else asks. Then log out again
-- Your own server gets requests from `app://localhost` (`http://app.localhost` on Windows). It has to allow that origin (CORS)
 
 ## What each system needs
 
@@ -109,7 +209,11 @@ A page can only touch the files that the person chose or opened the app with. It
 ## What has been tried
 
 On every change, a small app is made on macOS (Apple silicon and Intel), Windows and Linux (x64 and arm64). There it reads and
-writes files, is used with the keys (the file dialogs, `confirm()`, closing with something unsaved), and is installed and
-removed. How long the start and a file of 64 MB take is measured, and has a limit.
+writes files, is used with the keys (the file dialogs, `confirm()`, closing with something unsaved), sends files to a server that
+were chosen or dropped with the mouse, and is installed and removed. How long the start and a file of 64 MB take is measured, and has a limit.
 
-Not tried: an app that is signed with a real certificate, and other Linux systems than Ubuntu.
+On all of them it opens a folder and uses the clipboard; on Windows and Linux also the notifications. An app that did not ask for
+these is refused. An entry of a menu and of the tray is clicked, a key is pressed while the window is hidden, and the app puts itself into
+the login and out again.
+
+Not tried: what a camera and a microphone give, notifications on macOS (nobody is there to allow them), a real login, `getDisplayMedia()`, an app that is signed with a real certificate, and other Linux systems than Ubuntu.

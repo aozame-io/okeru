@@ -1,7 +1,11 @@
 /** The files that the person gave to the page, as `FileSystemFileHandle` has them. */
 import { ask } from './ask';
 
-export type Given = { readonly number: number; readonly name: string };
+export type Given = {
+  readonly number: number;
+  readonly name: string;
+  readonly isFolder?: boolean;
+};
 type Kind = { description?: string; accept?: Record<string, string | readonly string[]> };
 export type Choice = {
   types?: readonly Kind[];
@@ -148,23 +152,23 @@ class ReadFile extends File {
 export class GivenFile {
   readonly kind = 'file';
   readonly name: string;
-  readonly #number: number;
+  readonly number: number;
   constructor({ name, number }: Given) {
     this.name = name;
-    this.#number = number;
+    this.number = number;
   }
   async getFile(): Promise<File> {
-    const answer = await ask(`read/${String(this.#number)}`);
+    const answer = await ask(`read/${String(this.number)}`);
     const lastModified = Number(answer.headers.get('x-written'));
     return new ReadFile(await answer.arrayBuffer(), this.name, { lastModified });
   }
   async createWritable({ keepExistingData = false } = {}): Promise<Writable> {
     const before = keepExistingData ? await this.getFile() : undefined;
     // The web view of a Mac gives the window no body that is a Blob
-    return new Writable(new Draft(before), (all) => ask(`write/${String(this.#number)}`, all));
+    return new Writable(new Draft(before), (all) => ask(`write/${String(this.number)}`, all));
   }
   isSameEntry(other: unknown): Promise<boolean> {
-    return Promise.resolve(other instanceof GivenFile && other.#number === this.#number);
+    return Promise.resolve(other instanceof GivenFile && other.number === this.number);
   }
   /** Whoever chose the file has said yes. */
   queryPermission(): Promise<PermissionState> {
@@ -183,12 +187,22 @@ const kindsOf = (types: readonly Kind[]): { name: string; endings: string[] }[] 
       .map((ending) => ending.replace(/^\./u, '')),
   }));
 
+type Asked = {
+  saves: boolean;
+  several: boolean;
+  folder?: boolean;
+  name: string;
+  kinds: ReturnType<typeof kindsOf>;
+};
+export async function chosen(asked: Asked): Promise<Given[]> {
+  const answer = await ask('choose', JSON.stringify(asked));
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 同じ版の窓が書いた答え
+  return (await answer.json()) as Given[];
+}
 export async function choose(saves: boolean, choice: Choice = {}): Promise<GivenFile[]> {
   const { types = [], multiple = false, suggestedName = '' } = choice;
   const asked = { saves, several: multiple, name: suggestedName, kinds: kindsOf(types) };
-  const answer = await ask('choose', JSON.stringify(asked));
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 同じ版の窓が書いた答え
-  const files = (await answer.json()) as Given[];
+  const files = await chosen(asked);
   if (files.length === 0) throw new DOMException('no file was chosen', 'AbortError');
   return files.map((file) => new GivenFile(file));
 }

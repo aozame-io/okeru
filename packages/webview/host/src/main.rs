@@ -2,10 +2,19 @@
 //! added to it (`src/page.ts`), and `okeru.json`. `<this> [file…]` opens the app, with each file in a window of its own.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 mod about;
+mod allowed;
 mod asked;
+#[cfg(not(windows))]
+mod clipboard;
+#[cfg(target_os = "linux")]
+mod drag;
 mod files;
 mod host;
 mod icon;
+mod login;
+mod menus;
+#[cfg(target_os = "macos")]
+mod notified;
 mod page;
 mod placed;
 #[cfg(target_os = "macos")]
@@ -46,8 +55,10 @@ fn run() -> Result<(), Box<dyn Error>> {
     let page = Page::new(beside.join("page"));
     let about: About = serde_json::from_slice(&std::fs::read(beside.join("okeru.json"))?)?;
     let added = std::fs::read_to_string(beside.join("page.js"))?;
+    let is_hidden = std::env::args_os().any(|one| one == login::HIDDEN);
     let paths: Vec<PathBuf> = std::env::args_os()
         .skip(1)
+        .filter(|one| one != login::HIDDEN)
         .map(|path| std::path::absolute(&path).unwrap_or_else(|_| path.into()))
         .collect();
 
@@ -58,6 +69,9 @@ fn run() -> Result<(), Box<dyn Error>> {
         return Ok(());
     }
 
+    // Such as in a notification. It would be the name of the file
+    #[cfg(target_os = "linux")]
+    gtk::glib::set_application_name(&about.name);
     let events = EventLoopBuilder::<News>::with_user_event().build();
     #[cfg(target_os = "linux")]
     {
@@ -67,8 +81,10 @@ fn run() -> Result<(), Box<dyn Error>> {
         });
     }
     let mut app = App::new(&beside, about, Arc::new(page), added, events.create_proxy())?;
+    app.is_hidden = is_hidden;
+    menus::listen(events.create_proxy());
     #[cfg(target_os = "macos")]
-    let _menu = window::menu(events.create_proxy())?;
+    app.show_menu(None);
     #[cfg(target_os = "macos")]
     quit::ask_first(events.create_proxy())?;
     let has_begun = Cell::new(!paths.is_empty());
@@ -94,6 +110,16 @@ fn run() -> Result<(), Box<dyn Error>> {
                 event: WindowEvent::CloseRequested,
                 ..
             } => app.close_by_hand(window_id),
+            #[cfg(target_os = "macos")]
+            Event::WindowEvent {
+                window_id,
+                event: WindowEvent::Focused(true),
+                ..
+            } => {
+                app.show_menu(Some(window_id));
+            }
+            // The Dock of a Mac
+            Event::Reopen { .. } => app.show_all(),
             // A Mac tells of the files that are opened with the app this way
             Event::Opened { urls } => {
                 for path in urls.iter().filter_map(|url| url.to_file_path().ok()) {

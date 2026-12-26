@@ -4,8 +4,12 @@
  *
  * The window puts the word that only this page knows before it, as `PASS` (`page/ask.ts`).
  */
-import { ask, askAndWait, isMac } from './page/ask';
+import { ask, askAndWait, isAllowed, system } from './page/ask';
+import { okeruDrag } from './page/drop';
 import { choose, GivenFile, type Choice, type Given } from './page/files';
+import { showDirectoryPicker } from './page/folder';
+import { Notice, okeruNotified } from './page/notification';
+import { okeru, okeruChosen } from './page/system';
 
 type Launch = { readonly files: readonly GivenFile[] };
 
@@ -50,6 +54,9 @@ const launchQueue = {
 };
 
 const added = {
+  okeruWindow: okeru,
+  okeruChosen,
+  okeruDrag,
   launchQueue,
   showOpenFilePicker: (choice?: Choice): Promise<GivenFile[]> => choose(false, choice),
   showSaveFilePicker: async (choice?: Choice) => {
@@ -74,9 +81,30 @@ const addedOnMac = {
   alert: (text: unknown = ''): void => void say(text, false),
   confirm: (text: unknown = ''): boolean => say(text, true) === 'true',
   print: (): void => void ask('print'),
+  ...(isAllowed('notifications') ? { Notification: Notice, okeruNotified } : {}),
 };
-Object.entries(isMac ? { ...added, ...addedOnMac } : added).forEach(([name, value]) => {
+Object.entries({
+  ...added,
+  // The web view of Windows is that of Edge, which has it
+  ...(system === 'windows' ? {} : { showDirectoryPicker }),
+  ...(system === 'macos' ? addedOnMac : {}),
+}).forEach(([name, value]) => {
   Object.defineProperty(globalThis, name, { value, configurable: true });
 });
+// The others ask each time, or say no when nothing was pressed. The one of Windows only has to be allowed to
+if (system !== 'windows' && isAllowed('clipboard')) {
+  const clipboard = {
+    async readText(): Promise<unknown> {
+      const answer = await ask('copied');
+      return answer.json();
+    },
+    async writeText(text: unknown): Promise<void> {
+      await ask('copy', String(text));
+    },
+  };
+  Object.entries(clipboard).forEach(([name, value]) => {
+    Object.defineProperty(navigator.clipboard, name, { value, configurable: true });
+  });
+}
 // There is nothing to keep for when there is no network: the page is on the computer
 Reflect.deleteProperty(Navigator.prototype, 'serviceWorker');

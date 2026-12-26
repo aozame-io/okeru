@@ -7,4 +7,7 @@ pub struct About {
     pub name: String,
     /// Shown until the page is there: red, green and blue.
     pub background: Option<[u8; 3]>,
+    /// What the page may use, such as `camera`. All else is refused.
+    #[serde(default)]
+    pub allow: Vec<String>,
 }
