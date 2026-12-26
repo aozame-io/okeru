@@ -10,7 +10,9 @@ import { run } from '../run';
 const PART = 'app.pkg';
 
 export function distributionFor({ about, license, welcome, picture }: Installer): string {
-  const { id, name, version } = about;
+  const { id, name, version, mac } = about;
+  // The system then says so on the other kind, instead of installing what does not open there
+  const cpus = { arm64: 'arm64', x64: 'x86_64', both: 'arm64,x86_64' }[mac ?? 'both'];
   return `<?xml version="1.0" encoding="utf-8"?>
 <installer-gui-script minSpecVersion="2">
 <title>${escaped(name)}</title>
@@ -18,7 +20,7 @@ ${welcome === undefined ? '' : '<welcome file="welcome.txt" mime-type="text/plai
 ${license === undefined ? '' : '<license file="license.txt" mime-type="text/plain"/>'}
 ${picture === undefined ? '' : '<background file="picture.png" mime-type="image/png" alignment="bottomleft" scaling="proportional"/>'}
 <domains enable_anywhere="false" enable_currentUserHome="true" enable_localSystem="true"/>
-<options customize="never" require-scripts="false" hostArchitectures="arm64,x86_64"/>
+<options customize="never" require-scripts="false" hostArchitectures="${cpus}"/>
 <choices-outline><line choice="app"/></choices-outline>
 <choice id="app" title="${escaped(name)}"><pkg-ref id="${id}"/></choice>
 <pkg-ref id="${id}" version="${escaped(version)}">${PART}</pkg-ref>
