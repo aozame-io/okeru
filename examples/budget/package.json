@@ -7,8 +7,8 @@
     "build": "bun check && vite build"
   },
   "dependencies": {
-    "@najimu/icons": "0.1.2",
-    "@najimu/ui": "0.1.2",
+    "@najimu/icons": "0.1.4",
+    "@najimu/ui": "0.1.4",
     "hono": "5.0.5",
     "@okeru/okeru": "file:../.."
   },
