@@ -1,127 +1,116 @@
 /**
  * An installer for Windows, made with NSIS (https://nsis.sourceforge.io), which has to be there. It installs for the person who opens
- * it, so Windows asks for no administrator.
+ * it, so Windows asks for no administrator, unless that person may choose and wants it for everyone.
  */
 import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-import { writeIco } from '../../../pwa/src/png';
-import type { About } from '../about';
+import { readPng, writeIco, type Picture } from '../../../pwa/src/png';
+import type { Installer } from '../about';
 import { numbersOf } from '../exe';
 import { smallerOnes } from '../pictures';
 import { run } from '../run';
-import type { Installer } from './deb';
+import script from './setup.nsi' with { type: 'text' };
 
+/** NSIS knows by it that a file is UTF-8. */
+const MARK = '\u{FEFF}';
 const quoted = (text: string): string =>
   `"${text
     .replaceAll('$', '$$$$')
     .replaceAll('"', String.raw`$\"`)
     .replaceAll(/\s+/gu, ' ')}"`;
-/** With something of NSIS itself in front, such as `$INSTDIR`. */
-const after = (own: string, text: string): string => `"${own}${quoted(text).slice(1)}`;
+/** Lines of a text that is shown. */
+const paragraphs = (text: string): string =>
+  `"${text
+    .trim()
+    .split(/\r?\n/u)
+    .map((line) => quoted(line).slice(1, -1))
+    .join(String.raw`$\r$\n`)}"`;
 
-export function scriptFor(
-  about: About,
-  { home, maker, icon, path }: { home: string; maker: string; icon?: string; path: string },
-): string {
+const macro = (what: string, lines: readonly string[]): string =>
+  [`!macro ${what}`, ...lines, '!macroend'].join('\n');
+
+export type Script = Pick<Installer, 'about' | 'home' | 'maker' | 'choices' | 'welcome'> & {
+  /** Files as NSIS wants them. */
+  readonly icon?: string;
+  readonly license?: string;
+  readonly picture?: string;
+  /** Where the installer is written. */
+  readonly path: string;
+};
+export function scriptFor(options: Script): string {
+  const { about, home, maker, choices, welcome, icon, license, picture, path } = options;
   const { id, name, program, version, kinds } = about;
-  const exe = `${program}.exe`;
-  const uninstall = quoted(`Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\${id}`);
-  const own = quoted(`Software\\Classes\\${id}`);
+  const files = [`${program}.exe`, 'page.js', 'NOTICES.txt', 'okeru.json'];
   const endings = [...new Set(kinds.flatMap((kind) => kind.endings))];
   const openWith = (ending: string): string =>
     quoted(`Software\\Classes\\.${ending}\\OpenWithProgids`);
-  const others = ['page.js', 'NOTICES.txt', 'okeru.json'];
-  const link = after('$SMPROGRAMS\\', `${name.replaceAll(/[\\/:*?"<>|]/gu, '-')}.lnk`);
-  // Windows is told that the kinds of files have changed
-  const tell = `System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'`;
-  const isFree = (label: string): string => `
-  IfFileExists ${after('$INSTDIR\\', exe)} 0 ${label}
-  ClearErrors
-  Delete ${after('$INSTDIR\\', exe)}
-  IfErrors 0 ${label}
-    MessageBox MB_OK|MB_ICONSTOP "$(isOpen)" /SD IDOK
-    SetErrorLevel 2
-    Quit
-  ${label}:`;
-  const shown =
-    icon === undefined
-      ? ''
-      : `!define MUI_ICON ${quoted(icon)}\n!define MUI_UNICON ${quoted(icon)}`;
-  return `Unicode true
-ManifestDPIAware true
-!include MUI2.nsh
-Name ${quoted(name.replaceAll('&', '&&'))} ${quoted(name)}
-OutFile ${quoted(path)}
-RequestExecutionLevel user
-SetCompressor /SOLID lzma
-VIProductVersion "${numbersOf(version).join('.')}"
-VIAddVersionKey ProductName ${quoted(name)}
-VIAddVersionKey ProductVersion ${quoted(version)}
-VIAddVersionKey FileVersion ${quoted(version)}
-VIAddVersionKey FileDescription ${quoted(name)}
-VIAddVersionKey CompanyName ${quoted(maker)}
-VIAddVersionKey LegalCopyright ${quoted(maker)}
-${shown}
-!define MUI_FINISHPAGE_RUN ${after('$INSTDIR\\', exe)}
-!insertmacro MUI_PAGE_INSTFILES
-!insertmacro MUI_PAGE_FINISH
-!insertmacro MUI_UNPAGE_CONFIRM
-!insertmacro MUI_UNPAGE_INSTFILES
-!insertmacro MUI_LANGUAGE English
-!insertmacro MUI_LANGUAGE Japanese
-!insertmacro MUI_LANGUAGE SimpChinese
-LangString isOpen \${LANG_ENGLISH} "The app is open. Close it, and try again."
-LangString isOpen \${LANG_JAPANESE} "アプリが開いています。閉じてから、もう一度お試しください。"
-LangString isOpen \${LANG_SIMPCHINESE} "应用正在运行。请先关闭，然后重试。"
+  const text = {
+    NAME: name,
+    // There one `&` underlines the next letter
+    NAME_IN_WINDOW: name.replaceAll('&', '&&'),
+    ID: id,
+    VERSION: version,
+    NUMBERS: numbersOf(version).join('.'),
+    MAKER: maker,
+    PROGRAM: `${program}.exe`,
+    LINK: `${name.replaceAll(/[\\/:*?"<>|]/gu, '-')}.lnk`,
+    OUT: path,
+    ICON: icon,
+    LICENSE: license,
+    PICTURE: picture,
+  };
+  return [
+    ...Object.entries(text).flatMap(([what, value]) =>
+      value === undefined ? [] : [`!define ${what} ${quoted(value)}`],
+    ),
+    ...(welcome === undefined ? [] : [`!define WELCOME ${paragraphs(welcome)}`]),
+    ...(choices ? ['!define CHOICES'] : []),
+    macro('PUT_FILES', [
+      ...files.map((file) => `File ${quoted(join(home, file))}`),
+      `File /r ${quoted(join(home, 'page'))}`,
+    ]),
+    macro(
+      'REMOVE_FILES',
+      files.map((file) => `Delete "$INSTDIR\\${quoted(file).slice(1)}`),
+    ),
+    macro(
+      'ADD_KINDS',
+      endings.map((ending) => `WriteRegStr SHCTX ${openWith(ending)} ${quoted(id)} ""`),
+    ),
+    macro(
+      'REMOVE_KINDS',
+      endings.map((ending) => `DeleteRegValue SHCTX ${openWith(ending)} ${quoted(id)}`),
+    ),
+    script,
+  ].join('\n');
+}
 
-Function .onInit
-  ; Always the same place: a new version takes the place of the old one
-  StrCpy $INSTDIR ${after('$LOCALAPPDATA\\Programs\\', id)}
-FunctionEnd
-
-Section
-${isFree('free')}
-  RMDir /r "$INSTDIR\\page"
-  SetOutPath $INSTDIR
-  File ${[exe, ...others].map((file) => quoted(join(home, file))).join('\n  File ')}
-  File /r ${quoted(join(home, 'page'))}
-  WriteUninstaller "$INSTDIR\\uninstall.exe"
-  CreateShortcut ${link} ${after('$INSTDIR\\', exe)}
-  WriteRegStr HKCU ${uninstall} DisplayName ${quoted(name)}
-  WriteRegStr HKCU ${uninstall} DisplayVersion ${quoted(version)}
-  WriteRegStr HKCU ${uninstall} Publisher ${quoted(maker)}
-  WriteRegStr HKCU ${uninstall} DisplayIcon ${after('$INSTDIR\\', exe)}
-  WriteRegStr HKCU ${uninstall} InstallLocation $INSTDIR
-  WriteRegStr HKCU ${uninstall} UninstallString '"$INSTDIR\\uninstall.exe"'
-  WriteRegStr HKCU ${uninstall} QuietUninstallString '"$INSTDIR\\uninstall.exe" /S'
-  WriteRegDWORD HKCU ${uninstall} NoModify 1
-  WriteRegDWORD HKCU ${uninstall} NoRepair 1
-  SectionGetSize 0 $0
-  WriteRegDWORD HKCU ${uninstall} EstimatedSize $0
-  ; Offered for the files, and nothing is taken away from another app
-  WriteRegStr HKCU ${own} "" ${quoted(name)}
-  WriteRegStr HKCU ${own.slice(0, -1)}\\DefaultIcon" "" ${after('$INSTDIR\\', `${exe},0`)}
-  WriteRegStr HKCU ${own.slice(0, -1)}\\shell\\open\\command" "" '"$INSTDIR\\${exe}" "%1"'
-${endings.map((ending) => `  WriteRegStr HKCU ${openWith(ending)} ${quoted(id)} ""`).join('\n')}
-  ${tell}
-SectionEnd
-
-Section Uninstall
-${isFree('un_free')}
-  ; Only what was put there. What the app stored is elsewhere, and stays
-  RMDir /r "$INSTDIR\\page"
-  Delete ${others.map((file) => after('$INSTDIR\\', file)).join('\n  Delete ')}
-  Delete "$INSTDIR\\uninstall.exe"
-  RMDir $INSTDIR
-  Delete ${link}
-${endings.map((ending) => `  DeleteRegValue HKCU ${openWith(ending)} ${quoted(id)}`).join('\n')}
-  DeleteRegKey HKCU ${own}
-  DeleteRegKey HKCU ${uninstall}
-  ${tell}
-SectionEnd
-`;
+/** Pictures in an installer have no clear parts, so those are white. */
+export function writeBmp({ width, height, dots }: Picture): Uint8Array {
+  const line = Math.ceil((width * 3) / 4) * 4;
+  const file = Buffer.alloc(54 + line * height);
+  file.write('BM', 'latin1');
+  file.writeUInt32LE(file.length, 2);
+  file.writeUInt32LE(54, 10);
+  file.writeUInt32LE(40, 14);
+  file.writeInt32LE(width, 18);
+  file.writeInt32LE(height, 22);
+  file.writeUInt16LE(1, 26);
+  file.writeUInt16LE(24, 28);
+  Array.from({ length: height }).forEach((_, y) => {
+    // The last line comes first, and blue comes before red
+    const to = 54 + line * (height - 1 - y);
+    Array.from({ length: width }).forEach((__, x) => {
+      const from = (y * width + x) * 4;
+      const alpha = (dots[from + 3] ?? 0) / 255;
+      const over = (at: number): number =>
+        Math.round((dots[from + at] ?? 0) * alpha + 255 * (1 - alpha));
+      file.set([over(2), over(1), over(0)], to + x * 3);
+    });
+  });
+  return file;
 }
 
 /** NSIS does not put itself where programs are found. */
@@ -141,30 +130,48 @@ async function makensis(): Promise<string> {
   return paths.find((_, at) => found[at] === true) ?? 'makensis';
 }
 
-export async function makeSetup({ about, home, maker, outdir }: Installer): Promise<string> {
+/** Writes what NSIS wants in a form of its own into `folder`, and gives the paths. */
+async function partsIn(
+  folder: string,
+  { about: { icon }, home, license, picture }: Installer,
+): Promise<Pick<Script, 'icon' | 'license' | 'picture'>> {
+  const write = async (name: string, bytes: Uint8Array | string): Promise<string> => {
+    const path = join(folder, name);
+    await writeFile(path, bytes);
+    return path;
+  };
+  const largest = icon === undefined ? undefined : await readFile(join(home, 'page', icon));
+  const [drawn] = largest === undefined ? [] : smallerOnes(largest, [256]);
+  // Without the mark, NSIS takes a text for one of the old character sets
+  const terms = license === undefined ? '' : await readFile(license, 'utf8');
+  return {
+    ...(drawn === undefined || drawn[0] > 256
+      ? {}
+      : { icon: await write('icon.ico', writeIco(drawn[1], drawn[0] % 256)) }),
+    ...(license === undefined
+      ? {}
+      : { license: await write('license.txt', `${MARK}${terms.replace(MARK, '')}`) }),
+    ...(picture === undefined
+      ? {}
+      : { picture: await write('picture.bmp', writeBmp(readPng(await readFile(picture)))) }),
+  };
+}
+
+export async function makeSetup(installer: Installer): Promise<string> {
+  const { about, home, outdir } = installer;
   const folder = await mkdtemp(join(tmpdir(), 'okeru-setup-'));
   try {
-    const { program, version, icon } = about;
-    const path = join(outdir, `${program}-${version}-setup.exe`);
-    const pictures =
-      icon === undefined ? [] : [...smallerOnes(await readFile(join(home, 'page', icon)), [256])];
-    const drawn = pictures
-      .filter(([size]) => size <= 256)
-      .map(([size, bytes]) => writeIco(bytes, size % 256));
-    const [ico] = drawn;
-    const icoPath = join(folder, 'icon.ico');
-    if (ico !== undefined) await writeFile(icoPath, ico);
-    const script = join(folder, 'setup.nsi');
-    const text = scriptFor(about, {
+    const path = join(outdir, `${about.program}-${about.version}-setup.exe`);
+    const text = scriptFor({
+      ...installer,
       home: resolve(home),
-      maker,
       path: resolve(path),
-      ...(ico === undefined ? {} : { icon: icoPath }),
+      ...(await partsIn(folder, installer)),
     });
-    // NSIS knows by the mark in front that it is UTF-8
-    await writeFile(script, `\u{FEFF}${text}`);
+    const file = join(folder, 'setup.nsi');
+    await writeFile(file, `${MARK}${text}`);
     try {
-      await run(await makensis(), script);
+      await run(await makensis(), file);
     } catch (error) {
       if (error instanceof Error && 'code' in error && error.code === 'ENOENT')
         throw new Error(

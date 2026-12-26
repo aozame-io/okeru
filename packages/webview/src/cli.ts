@@ -22,6 +22,11 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
   installer <app>  makes of the app in that folder (native) what others install it with: a .dmg on
                    macOS, a -setup.exe on Windows (NSIS has to be there) and a .deb on Linux.
                    Written to --out (release)
+  --choices        whoever installs the app can choose: only for oneself or for everyone, and on
+                   Windows the folder. On macOS this makes a .pkg
+  --license <file> the terms of the app, a text to agree to
+  --welcome <file> a text that is shown first (not in a .dmg or .deb)
+  --picture <file> a PNG to show: 164x314 at the side on Windows, 640x400 behind a .dmg
   --maker <name>   who makes the app, such as "Example <hello@example.com>" (the name of the app)
 
 The app is for the system that this runs on: macOS, Windows or Linux.`;
@@ -36,6 +41,12 @@ async function versionHere(): Promise<string | undefined> {
   }
 }
 
+/** Only those that were said. */
+const given = (values: Readonly<Record<string, string | undefined>>): Record<string, string> =>
+  Object.fromEntries(
+    Object.entries(values).flatMap(([name, value]) => (value === undefined ? [] : [[name, value]])),
+  );
+
 async function run(): Promise<void> {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
@@ -43,6 +54,10 @@ async function run(): Promise<void> {
       id: { type: 'string' },
       out: { type: 'string' },
       maker: { type: 'string' },
+      license: { type: 'string' },
+      welcome: { type: 'string' },
+      picture: { type: 'string' },
+      choices: { type: 'boolean', default: false },
       'app-version': { type: 'string' },
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
@@ -61,7 +76,13 @@ async function run(): Promise<void> {
     const installer = await makeInstaller({
       app,
       outdir: values.out ?? 'release',
-      ...(values.maker === undefined ? {} : { maker: values.maker }),
+      choices: values.choices,
+      ...given({
+        maker: values.maker,
+        license: values.license,
+        welcome: values.welcome,
+        picture: values.picture,
+      }),
     });
     console.log(`${installer} is ready to hand out`);
     return;

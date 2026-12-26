@@ -9,7 +9,7 @@ import { join, relative, sep } from 'node:path';
 import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
 
-import type { About } from '../about';
+import type { About, Installer } from '../about';
 import { smallerOnes } from '../pictures';
 import { tarOf, type Entry } from './tar';
 
@@ -88,16 +88,7 @@ ${kinds
 const inFront = (entries: readonly Entry[]): Entry[] =>
   [{ name: '' }, ...entries].map(({ name, ...rest }) => Object.assign(rest, { name: `./${name}` }));
 
-export type Installer = {
-  readonly about: About;
-  /** What lies beside the window, with it. */
-  readonly home: string;
-  /** Whoever makes the app. */
-  readonly maker: string;
-  readonly outdir: string;
-};
-
-export async function makeDeb({ about, home, maker, outdir }: Installer): Promise<string> {
+export async function makeDeb({ about, home, maker, license, outdir }: Installer): Promise<string> {
   const { id, name, program, version, icon, kinds } = about;
   const own = id.toLowerCase();
   const folder = `opt/${own}`;
@@ -131,6 +122,10 @@ export async function makeDeb({ about, home, maker, outdir }: Installer): Promis
     ...(kinds.length === 0
       ? []
       : [{ name: `usr/share/mime/packages/${id}.xml`, bytes: Buffer.from(kindsOf(about)) }]),
+    // Where Debian has the terms of every package
+    ...(license === undefined
+      ? []
+      : [{ name: `usr/share/doc/${own}/copyright`, bytes: await readFile(license) }]),
   ];
   const size = files.reduce((sum, { bytes }) => sum + (bytes?.length ?? 0), 0);
   const control = [

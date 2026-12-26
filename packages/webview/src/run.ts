@@ -1,7 +1,7 @@
-/** Runs a program of the system, and has what it said ready for when it fails. */
+/** Runs a program of the system, and gives what it said. */
 import { spawn } from 'node:child_process';
 
-export async function run(program: string, ...args: readonly string[]): Promise<void> {
+export async function run(program: string, ...args: readonly string[]): Promise<string> {
   const child = spawn(program, args, { stdio: ['ignore', 'pipe', 'pipe'] });
   const said: string[] = [];
   [child.stdout, child.stderr].forEach((stream) => {
@@ -12,5 +12,7 @@ export async function run(program: string, ...args: readonly string[]): Promise<
   const { promise, resolve, reject } = Promise.withResolvers<number | null>();
   child.once('error', reject).once('close', resolve);
   const code = await promise;
-  if (code !== 0) throw new Error(`${program} failed (${String(code)}):\n${said.join('').trim()}`);
+  const text = said.join('').trim();
+  if (code !== 0) throw new Error(`${program} failed (${String(code)}):\n${text}`);
+  return text;
 }
