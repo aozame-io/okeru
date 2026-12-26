@@ -215,4 +215,4 @@ On all of them it opens a folder and uses the clipboard; on Windows and Linux al
 these is refused. An entry of a menu and of the tray is clicked, a key is pressed while the window is hidden, and the app puts itself into
 the login and out again.
 
-Not tried: what a camera and a microphone give, notifications on macOS (nobody is there to allow them), a real login, `getDisplayMedia()`, an app that is signed with a real certificate, and other Linux systems than Ubuntu.
+Not tried: a real camera and microphone, also that they are refused to an app that does not name them, notifications on macOS (nobody is there to allow them), a real login, `getDisplayMedia()`, an app that is signed with a real certificate, and other Linux systems than Ubuntu.
