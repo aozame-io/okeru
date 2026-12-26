@@ -77,7 +77,7 @@ jobs:
           persist-credentials: false
       - name: 使う人の Linux にも要る WebView（開発用の物は入れない）と、キーを打つ道具
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-0 xvfb xauth xdotool xclip imagemagick desktop-file-utils shared-mime-info xdg-utils
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-0 xvfb xauth xdotool xclip imagemagick desktop-file-utils shared-mime-info xdg-utils libglib2.0-bin
       - name: mise（bun だけ）
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
@@ -93,7 +93,9 @@ jobs:
       - run: bun packages/webview/pack.ts --all
       - name: 窓を開いて、読み書きする（速さも測る）
         run: ${{ matrix.screen }} bun packages/webview/tests/window.ts
+      # 1 つ落ちても、ほかの結果は見たい
       - name: キーを打って、OS のファイルを選ぶ画面などを使う
+        if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/keys.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
@@ -106,10 +108,11 @@ jobs:
           retention-days: 3
           if-no-files-found: ignore
       - name: Windows のインストーラーを作る NSIS
-        if: runner.os == 'Windows'
+        if: ${{ !cancelled() && runner.os == 'Windows' }}
         shell: pwsh
         run: if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis --yes --no-progress }
       - name: インストーラーを作り、入れて、使って、消す
+        if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/install.ts
 
   passed:

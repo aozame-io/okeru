@@ -72,11 +72,25 @@ export async function make(): Promise<Made> {
     async [Symbol.asyncDispose]() {
       opened.forEach((one) => one.kill());
       await Promise.all(opened.map((one) => one.exited));
-      // The web view of Windows is a program of its own, and lets go of its files a little later
-      await rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
-      await rm(kept, { recursive: true, force: true });
+      await removed(folder, 20);
+      await removed(kept, 20);
     },
   };
+}
+
+/** The web view of Windows is a program of its own, and lets go of its files a little later. */
+async function removed(path: string, left: number): Promise<void> {
+  try {
+    await rm(path, { recursive: true, force: true });
+  } catch (error) {
+    if (left === 0) {
+      // What is left lies among what is temporary, and says nothing of the app
+      console.error(`okeru-webview: ${path} is still in use: ${String(error)}`);
+      return;
+    }
+    await Bun.sleep(1000);
+    await removed(path, left - 1);
+  }
 }
 
 /** What the page wrote into the file, once `isIt` holds. */

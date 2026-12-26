@@ -38,10 +38,12 @@ async function onLinux(made: Made, installer: string): Promise<void> {
   await Bun.$`${[...root, 'apt-get']} install -y ${installer}`.quiet();
   const file = join(made.folder, `empty${ENDING}`);
   await Bun.write(file, 'x');
-  const type = await Bun.$`xdg-mime query filetype ${file}`.text();
-  check(`the system knows the kind of file: ${type.trim()}`, type.includes('x-okeru-sample'));
+  // As the file managers ask. `xdg-mime query filetype` may look only at what is in the file
+  const said = await Bun.$`gio info --attributes=standard::content-type ${file}`.text();
+  const [, type = ''] = /content-type: (\S+)/u.exec(said) ?? [];
+  check(`the system knows the kind of file: ${type}`, type === 'application/x-okeru-sample');
   const entry = `${ID}.desktop`;
-  const first = await Bun.$`xdg-mime query default ${type.trim()}`.text();
+  const first = await Bun.$`xdg-mime query default ${type}`.text();
   check(`the app is offered for it: ${first.trim()}`, first.trim() === entry);
   await Bun.$`desktop-file-validate /usr/share/applications/${entry}`;
   const close = await opensFile(made, `/opt/${ID}/sample`);
