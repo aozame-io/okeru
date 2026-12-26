@@ -1497,6 +1497,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "okeru-webview"
+version = "0.0.0"
+dependencies = [
+ "muda",
+ "png",
+ "pollster",
+ "rfd",
+ "serde",
+ "serde_json",
+ "sys-locale",
+ "tao",
+ "wry",
+]
+
+[[package]]
 name = "once_cell"
 version = "1.21.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1879,21 +1894,6 @@ dependencies = [
  "cfg-if",
  "cpufeatures",
  "digest",
-]
-
-[[package]]
-name = "okeru-webview"
-version = "0.0.0"
-dependencies = [
- "muda",
- "png",
- "pollster",
- "rfd",
- "serde",
- "serde_json",
- "sys-locale",
- "tao",
- "wry",
 ]
 
 [[package]]

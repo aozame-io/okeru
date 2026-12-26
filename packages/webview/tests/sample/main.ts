@@ -41,7 +41,17 @@ async function write(handle: Handle, text: string): Promise<void> {
   await into.close();
 }
 
+/** Questions that the page takes back while the window answers. On a Mac each late answer is an error that the window has to stand. */
+async function takeBack(): Promise<void> {
+  const asked = Array.from({ length: 500 }, async (_, at) => {
+    const signal = AbortSignal.timeout(1 + (at % 20));
+    await fetch('./manifest.webmanifest', { signal }).catch(() => undefined);
+  });
+  await Promise.all(asked);
+}
+
 async function run(handle: Handle): Promise<void> {
+  await takeBack();
   const file = await handle.getFile();
   await write(handle, 'written over');
   const again = await handle.getFile();
