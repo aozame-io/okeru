@@ -91,3 +91,6 @@ jobs:
     steps:
       - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')
         run: exit 1
+      # 呼んだ先でジョブが 1 つも動かなくても（Mac の空きが無いなど）、上の結果には出てこないことがある
+      - if: needs.window.outputs.passed != 'true'
+        run: exit 1

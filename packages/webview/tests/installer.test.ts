@@ -95,7 +95,7 @@ test.skipIf(Bun.which('makensis') === null)('NSIS makes an installer of the scri
       Bun.write(join(home(), name), name),
     ),
   );
-  const path = join(folder, 'setup.exe');
+  const path = join(folder, 'memo-setup.exe');
   const script = join(folder, 'setup.nsi');
   await Bun.write(script, `\u{FEFF}${scriptFor(about, { home: home(), maker: 'A', path })}`);
   // Without a language, the one for Linux crashes on a file whose name is not in English

@@ -4,6 +4,10 @@ name: 窓
 
 on:
   workflow_call:
+    outputs:
+      passed:
+        description: どの OS でも組み立てて動かせたときだけ true
+        value: ${{ jobs.passed.outputs.passed }}
 
 permissions:
   contents: read
@@ -107,3 +111,15 @@ jobs:
         run: if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis --yes --no-progress }
       - name: インストーラーを作り、入れて、使って、消す
         run: ${{ matrix.screen }} bun packages/webview/tests/install.ts
+
+  passed:
+    name: どの OS でも動いた
+    needs: [build, test]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      passed: ${{ steps.passed.outputs.passed }}
+    steps:
+      - id: passed
+        run: echo "passed=true" >> "$GITHUB_OUTPUT"
