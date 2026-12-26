@@ -2,6 +2,8 @@
  * Uses what the system has from the page of an app that says so, and then from one that does not: `mise run test:system`.
  * Folders, the clipboard, notifications, the camera and the place. What a system cannot do without a person or a device is said.
  */
+import { mkdtemp, rm } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 import { goThrough, hands, picture, type Step } from './hands';
@@ -85,12 +87,14 @@ const expect = (said: Said, expected: Record<string, unknown>): void => {
 {
   await using made = await make(ALLOWED, way);
   const file = join(made.folder, 'system.txt');
-  const folder = join(made.folder, 'フォルダー');
+  // Windows keeps what is temporary among what the apps store, and Edge gives a page no folder in there
+  const place = platform === 'win32' ? await mkdtemp(join(homedir(), 'okeru-')) : made.folder;
+  const folder = join(place, 'フォルダー');
   await Promise.all([
     Bun.write(file, 'first'),
     Bun.write(join(folder, 'old.txt'), 'old'),
     Bun.write(join(folder, 'there.txt'), 'there'),
-    Bun.write(join(made.folder, 'secret.txt'), 'secret'),
+    Bun.write(join(place, 'secret.txt'), 'secret'),
     put('外から'),
   ]);
   made.open(file);
@@ -142,6 +146,8 @@ const expect = (said: Said, expected: Record<string, unknown>): void => {
   } catch (error) {
     await picture('system');
     throw error;
+  } finally {
+    if (place !== made.folder) await rm(place, { recursive: true, force: true });
   }
 }
 {
