@@ -1,4 +1,4 @@
-import { ja, Toasts, UiProvider, type Theme } from '@soroe/ui/hono';
+import { ja, Toasts, UiProvider, type Theme } from '@najimu/ui/hono';
 import { render } from 'hono/jsx/dom';
 
 import { App } from './App';

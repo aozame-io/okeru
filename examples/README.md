@@ -14,7 +14,7 @@ Small apps, each with one use of okeru at its center. The words on their screens
 | [calendar](calendar) | Preact    | `shortcuts` on a long press of the icon ([App.tsx](calendar/src/App.tsx), [manifest](calendar/public/manifest.webmanifest))    |
 
 The screens of check, album, budget, todo and calendar are made of the components of
-[Soroe UI](https://github.com/aozame-io/soroe/tree/main/packages/ui). In the last three, `PwaNotices.tsx` shows what `startPwa()`
+[Najimu](https://github.com/aozame-io/najimu/tree/main/packages/ui). In the last three, `PwaNotices.tsx` shows what `startPwa()`
 says (an update, no network, how to install) with its `Notice`.
 
 They are files only, without a server, so sending later (`resend`) and notifications are not in them.

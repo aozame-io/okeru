@@ -1,4 +1,4 @@
-import { TrashIcon } from '@soroe/icons/react';
+import { TrashIcon } from '@najimu/icons/react';
 import {
   AppLayout,
   Badge,
@@ -12,7 +12,7 @@ import {
   Tabs,
   TextField,
   useToast,
-} from '@soroe/ui/react';
+} from '@najimu/ui/react';
 import { useState } from 'react';
 
 import { PwaNotices } from './PwaNotices';
@@ -82,22 +82,22 @@ export function App() {
             onOrder={(items) =>
               setTasks(tab === 'open' ? [...items, ...done] : [...open, ...items])
             }
+            actions={(task) => (
+              <IconButton
+                icon={<TrashIcon />}
+                label={`「${task.title}」を消す`}
+                onClick={() => remove(task)}
+              />
+            )}
           >
             {(task) => (
-              <div className="row">
-                <Choice
-                  type="checkbox"
-                  checked={task.done}
-                  onChange={(checked) => change(task, checked)}
-                >
-                  {task.title}
-                </Choice>
-                <IconButton
-                  icon={<TrashIcon />}
-                  label={`「${task.title}」を消す`}
-                  onClick={() => remove(task)}
-                />
-              </div>
+              <Choice
+                type="checkbox"
+                checked={task.done}
+                onChange={(checked) => change(task, checked)}
+              >
+                {task.title}
+              </Choice>
             )}
           </SortableList>
         )}

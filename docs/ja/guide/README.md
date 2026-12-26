@@ -33,9 +33,9 @@ okeru が初めてなら、[最初のアプリ](first-app.md)から始めてく�
 | [タイマー](https://github.com/aozame-io/okeru/tree/main/examples/timer)     | Vue      | ブラウザごとの入れ方、画面を点けたままにする     |
 | [アルバム](https://github.com/aozame-io/okeru/tree/main/examples/album)     | React    | ほかのアプリから共有された写真                   |
 | [レシピ](https://github.com/aozame-io/okeru/tree/main/examples/reader)      | Astro    | 一度見たら、また開けるページ                     |
-| [家計簿](https://github.com/aozame-io/okeru/tree/main/examples/budget)      | hono/jsx | 1 つのページの中の 2 画面（Soroe UI）            |
-| [やること](https://github.com/aozame-io/okeru/tree/main/examples/todo)      | React    | アイコンに残りの数を出す（Soroe UI）             |
-| [予定表](https://github.com/aozame-io/okeru/tree/main/examples/calendar)    | Preact   | アイコンの長押しから予定を足す（Soroe UI）       |
+| [家計簿](https://github.com/aozame-io/okeru/tree/main/examples/budget)      | hono/jsx | 1 つのページの中の 2 画面（Najimu）              |
+| [やること](https://github.com/aozame-io/okeru/tree/main/examples/todo)      | React    | アイコンに残りの数を出す（Najimu）               |
+| [予定表](https://github.com/aozame-io/okeru/tree/main/examples/calendar)    | Preact   | アイコンの長押しから予定を足す（Najimu）         |
 | [実機チェック](https://github.com/aozame-io/okeru/tree/main/examples/check) | hono/jsx | 手元の端末で何が動くかを順に試す                 |
 
 ## 確かめてあること

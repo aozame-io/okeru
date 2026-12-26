@@ -7,8 +7,8 @@
     "build": "bun check && vite build"
   },
   "dependencies": {
-    "@soroe/icons": "0.1.0-alpha.9",
-    "@soroe/ui": "0.1.0-alpha.9",
+    "@najimu/icons": "0.1.0",
+    "@najimu/ui": "0.1.0",
     "hono": "5.0.5",
     "@okeru/okeru": "file:../.."
   },

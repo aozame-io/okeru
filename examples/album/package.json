@@ -7,7 +7,7 @@
     "build": "bun check && vite build"
   },
   "dependencies": {
-    "@soroe/ui": "0.1.0-alpha.9",
+    "@najimu/ui": "0.1.0",
     "@okeru/okeru": "file:../..",
     "react": "19.3.1",
     "react-dom": "19.3.1"

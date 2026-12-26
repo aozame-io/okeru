@@ -1,4 +1,4 @@
-import { Badge, Card, Stack } from '@soroe/ui/hono';
+import { Badge, Card, Stack } from '@najimu/ui/hono';
 import type { Child } from 'hono/jsx';
 
 import { CHECKS, useResults, type Check } from './results';

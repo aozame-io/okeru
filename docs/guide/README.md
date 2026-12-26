@@ -36,9 +36,9 @@ and open it again in airplane mode. Their words are in Japanese. The code is in
 | [timer](https://github.com/aozame-io/okeru/tree/main/examples/timer)       | Vue       | how to install in each browser, keeping the screen on |
 | [album](https://github.com/aozame-io/okeru/tree/main/examples/album)       | React     | pictures shared from other apps                       |
 | [reader](https://github.com/aozame-io/okeru/tree/main/examples/reader)     | Astro     | pages that open again once they were seen             |
-| [budget](https://github.com/aozame-io/okeru/tree/main/examples/budget)     | hono/jsx  | two screens in one page, with Soroe UI                |
-| [todo](https://github.com/aozame-io/okeru/tree/main/examples/todo)         | React     | a number on the icon, with Soroe UI                   |
-| [calendar](https://github.com/aozame-io/okeru/tree/main/examples/calendar) | Preact    | shortcuts on a long press of the icon, with Soroe UI  |
+| [budget](https://github.com/aozame-io/okeru/tree/main/examples/budget)     | hono/jsx  | two screens in one page, with Najimu                  |
+| [todo](https://github.com/aozame-io/okeru/tree/main/examples/todo)         | React     | a number on the icon, with Najimu                     |
+| [calendar](https://github.com/aozame-io/okeru/tree/main/examples/calendar) | Preact    | shortcuts on a long press of the icon, with Najimu    |
 | [check](https://github.com/aozame-io/okeru/tree/main/examples/check)       | hono/jsx  | goes through what works on the device in your hand    |
 
 ## What has been tried

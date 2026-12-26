@@ -1,5 +1,5 @@
+import { DataList, Stack } from '@najimu/ui/hono';
 import { onReceived, type Received } from '@okeru/okeru';
-import { DataList, Stack } from '@soroe/ui/hono';
 import { useEffect, useState } from 'hono/jsx/dom';
 
 import { CheckCard } from '../CheckCard';

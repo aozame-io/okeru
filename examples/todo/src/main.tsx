@@ -1,4 +1,4 @@
-import { ja, Toasts, UiProvider } from '@soroe/ui/react';
+import { ja, Toasts, UiProvider } from '@najimu/ui/react';
 import { createRoot } from 'react-dom/client';
 
 import { App } from './App';

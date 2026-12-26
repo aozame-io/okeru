@@ -1,8 +1,8 @@
 body {
   margin: 0;
-  font: var(--soroe-text-m) / 1.6 var(--soroe-font);
-  color: var(--soroe-text);
-  background: var(--soroe-bg);
+  font: var(--najimu-text-m) / 1.6 var(--najimu-font);
+  color: var(--najimu-text);
+  background: var(--najimu-bg);
 }
 
 .grid {
