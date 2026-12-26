@@ -56,6 +56,10 @@ export async function withMenus(handle: Handle): Promise<void> {
     ],
   };
   await setMenu([things]);
+  // The one that comes later takes the place of the one before, with another menu and without one
+  await setTray({ tooltip: 'At first', items: [{ label: 'Show', onClick: choose('nothing') }] });
+  await setTray({ tooltip: 'Without a menu' });
+  await setTray({ tooltip: 'Short', items: [{ label: 'Leave', role: 'quit' }] });
   await setTray(tray);
   done['refused'] = await setShortcuts({
     'CmdOrCtrl+Shift+9': choose('everywhere'),

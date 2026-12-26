@@ -2,7 +2,9 @@
 use crate::window::News;
 use global_hotkey::hotkey::HotKey;
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
-use muda::{CheckMenuItem, IsMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
+use muda::{
+    CheckMenuItem, ContextMenu, IsMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu,
+};
 use serde::Deserialize;
 use std::collections::HashMap;
 use std::error::Error;
@@ -157,7 +159,7 @@ fn edit_of_mac() -> Outcome<Submenu> {
     Ok(Submenu::with_items("Edit", true, &items)?)
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Tray {
     pub tooltip: String,
@@ -177,49 +179,139 @@ pub struct Shortcut {
     pub key: String,
 }
 
+/// Width, height and the dots of a picture.
+type Picture = (u32, u32, Vec<u8>);
+
+/// What the tray was made of, to make it again if the desktop has not heard of it.
+#[cfg(target_os = "linux")]
+struct Made {
+    tray: Tray,
+    of: String,
+    picture: Option<Picture>,
+    tries: u8,
+}
+
+#[cfg_attr(
+    not(target_os = "macos"),
+    expect(unused_variables, reason = "only a Mac has templates")
+)]
+fn show_icon(there: &TrayIcon, icon: Option<Icon>, tray: &Tray) -> tray_icon::Result<()> {
+    #[cfg(target_os = "macos")]
+    if tray.is_template {
+        return there.set_icon_templated(icon);
+    }
+    there.set_icon(icon)
+}
+/// Whether the window of this name asked for it.
+fn is_of(tray: &TrayIcon, of: &str) -> bool {
+    let of_which = tray.id().as_ref().split_once(BETWEEN);
+    of_which.is_some_and(|(window, _)| window == of)
+}
+
 /// What an app has only once. Nothing of it is made before a page asks for it.
 #[derive(Default)]
 pub struct Shared {
     tray: Option<TrayIcon>,
+    #[cfg(target_os = "linux")]
+    made: Option<Made>,
+    /// How many trays there have been.
+    trays: u32,
     pub stays: bool,
     keys: Option<GlobalHotKeyManager>,
     /// By the name of the window that asked.
     taken: HashMap<String, Vec<HotKey>>,
 }
 impl Shared {
-    /// `picture`: width, height and the dots of the picture.
     pub fn set_tray(
         &mut self,
         tray: &Tray,
         of: &str,
-        picture: Option<(u32, u32, Vec<u8>)>,
+        picture: Option<Picture>,
+        news: &EventLoopProxy<News>,
+    ) -> Outcome<()> {
+        #[cfg(target_os = "linux")]
+        let (before, made) = (
+            self.trays,
+            Made {
+                tray: tray.clone(),
+                of: of.to_owned(),
+                picture: picture.clone(),
+                tries: 0,
+            },
+        );
+        self.make_tray(tray, of, picture, news)?;
+        #[cfg(target_os = "linux")]
+        if self.trays != before {
+            self.made = Some(made);
+            self.look_later(news);
+        } else if let Some(looked_at) = &mut self.made {
+            *looked_at = Made {
+                tries: looked_at.tries,
+                ..made
+            };
+        }
+        Ok(())
+    }
+    #[cfg(target_os = "linux")]
+    fn look_later(&self, news: &EventLoopProxy<News>) {
+        let (which, news) = (self.trays, news.clone());
+        gtk::glib::timeout_add_local_once(crate::tray::SETTLED, move || {
+            let _ = news.send_event(News::LookAtTray(which));
+        });
+    }
+    /// Makes the tray again if the desktop does not know of it. `which`: only if there was no other since.
+    #[cfg(target_os = "linux")]
+    pub fn look_at_tray(&mut self, which: u32, news: &EventLoopProxy<News>) {
+        if which != self.trays {
+            return;
+        }
+        let is_lost = self.tray.as_ref().is_some_and(crate::tray::is_lost);
+        let made = self.made.take();
+        let Some(mut made) = made.filter(|made| is_lost && made.tries < crate::tray::TRIES) else {
+            return;
+        };
+        made.tries += 1;
+        self.tray = None;
+        // It could be made before, and the app is of use without it
+        let _ = self.make_tray(&made.tray, &made.of, made.picture.clone(), news);
+        self.made = Some(made);
+        self.look_later(news);
+    }
+    fn make_tray(
+        &mut self,
+        tray: &Tray,
+        of: &str,
+        picture: Option<Picture>,
         news: &EventLoopProxy<News>,
     ) -> Outcome<()> {
         let menu = Menu::new();
         for item in &tray.items {
             menu.append(&*made(item, of)?)?;
         }
+        let menu = (!tray.items.is_empty()).then(|| Box::new(menu) as Box<dyn ContextMenu>);
+        let icon = picture
+            .map(|(width, height, dots)| Icon::from_rgba(dots, width, height))
+            .transpose()?;
+        // Linux has no way to take a menu away again
+        let can_change = menu.is_some() || !cfg!(target_os = "linux");
+        let there = self.tray.as_ref();
+        if let Some(there) = there.filter(|there| can_change && is_of(there, of)) {
+            there.set_menu(menu);
+            there.set_tooltip(Some(&tray.tooltip))?;
+            show_icon(there, icon, tray)?;
+            self.stays = tray.stays;
+            return Ok(());
+        }
         self.tray = None;
+        self.trays = self.trays.wrapping_add(1);
         let mut builder = TrayIconBuilder::new()
-            .with_id(of)
+            // On Linux the one before keeps its name for good, and a second of that name is shown to nobody
+            .with_id(format!("{of}{BETWEEN}{}", self.trays))
             .with_tooltip(&tray.tooltip)
             // As the systems do it: on Windows a click is for the app, and the other button for the menu
             .with_menu_on_left_click(cfg!(target_os = "macos"));
-        if !tray.items.is_empty() {
-            builder = builder.with_menu(Box::new(menu));
-        }
-        if let Some((width, height, dots)) = picture {
-            let icon = Icon::from_rgba(dots, width, height)?;
-            #[cfg(target_os = "macos")]
-            if tray.is_template {
-                builder = builder.with_icon_templated(icon);
-            } else {
-                builder = builder.with_icon(icon);
-            }
-            #[cfg(not(target_os = "macos"))]
-            {
-                builder = builder.with_icon(icon);
-            }
+        if let Some(menu) = menu {
+            builder = builder.with_menu(menu);
         }
         let news = news.clone();
         TrayIconEvent::set_event_handler(Some(move |event| {
@@ -230,30 +322,30 @@ impl Shared {
                 ..
             } = event
             {
-                let _ = news.send_event(News::Chosen(format!(
-                    "{}{BETWEEN}{BETWEEN}{TRAY}",
-                    id.as_ref()
-                )));
+                let (of, _) = id.as_ref().split_once(BETWEEN).unwrap_or_default();
+                let _ = news.send_event(News::Chosen(format!("{of}{BETWEEN}{BETWEEN}{TRAY}")));
             }
         }));
         // A Linux without the library for this makes it panic
         let made = catch_unwind(AssertUnwindSafe(|| builder.build()));
-        self.tray = Some(made.map_err(|_| "this system has no place for it")??);
+        let made = made.map_err(|_| "this system has no place for it")??;
+        show_icon(&made, icon, tray)?;
+        self.tray = Some(made);
         self.stays = tray.stays;
         Ok(())
     }
     pub fn remove_tray(&mut self) {
         self.tray = None;
+        #[cfg(target_os = "linux")]
+        {
+            self.made = None;
+        }
         self.stays = false;
     }
     /// The window of this name is gone.
     pub fn forget(&mut self, of: &str, news: &EventLoopProxy<News>) {
         self.set_keys(&[], of, news);
-        if self
-            .tray
-            .as_ref()
-            .is_some_and(|tray| tray.id().as_ref() == of)
-        {
+        if self.tray.as_ref().is_some_and(|tray| is_of(tray, of)) {
             self.remove_tray();
         }
     }

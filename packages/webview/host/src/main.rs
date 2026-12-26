@@ -22,6 +22,8 @@ mod quit;
 #[cfg(target_os = "linux")]
 mod single;
 mod system;
+#[cfg(target_os = "linux")]
+mod tray;
 mod window;
 mod workers;
 
