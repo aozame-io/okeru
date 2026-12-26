@@ -65,6 +65,7 @@ export async function make(
     ...process.env,
     ...env,
     XDG_DATA_HOME: data,
+    XDG_CONFIG_HOME: join(folder, 'config'),
     XDG_RUNTIME_DIR: folder,
     LOCALAPPDATA: data,
   };

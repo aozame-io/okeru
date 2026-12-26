@@ -7,11 +7,16 @@ use png::Transformations;
 use tao::window::Icon;
 
 /// The small one that `src/index.ts` laid beside the window: to read a large one takes longer than all else before the window is there.
+/// A Mac takes it from the app instead.
 pub fn beside(folder: &Path) -> Option<Icon> {
-    decoded(&std::fs::read(folder.join("icon.png")).ok()?)
+    let (width, height, dots) = dots(&file_beside(folder)?)?;
+    Icon::from_rgba(dots, width, height).ok()
 }
-/// A PNG file as the picture of a window; none for one that cannot be read. A Mac takes it from the app instead.
-fn decoded(file: &[u8]) -> Option<Icon> {
+pub fn file_beside(folder: &Path) -> Option<Vec<u8>> {
+    std::fs::read(folder.join("icon.png")).ok()
+}
+/// The width, the height and the dots of a PNG file: red, green, blue and how much of it is seen. None for one that cannot be read.
+pub fn dots(file: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
     let mut decoder = png::Decoder::new(Cursor::new(file));
     decoder.set_transformations(Transformations::ALPHA | Transformations::normalize_to_color8());
     let mut reader = decoder.read_info().ok()?;
@@ -26,5 +31,5 @@ fn decoded(file: &[u8]) -> Option<Icon> {
             .collect(),
         _ => return None,
     };
-    Icon::from_rgba(rgba, info.width, info.height).ok()
+    Some((info.width, info.height, rgba))
 }

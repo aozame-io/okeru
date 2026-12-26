@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util';
 
 import { version as own } from '../package.json';
 import { makeInstaller, pack } from './index';
+import { CPUS, isCpu } from './thin';
 
 const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a window of its own
 
@@ -18,8 +19,11 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
   --app-version <version>
                    such as 1.2.3 (the version in package.json)
   --allow <what>   what the app uses; the page gets nothing else. One of camera, clipboard, location,
-                   microphone, notifications and screen, and it can be said again for more. Macs
-                   ask with your words: --allow "camera=To show you to the others"
+                   login, microphone, notifications, screen, shortcuts and tray, and it can be said
+                   again for more. Macs ask with your words:
+                   --allow "camera=To show you to the others"
+  --mac <kind>     arm64 (Apple silicon) or x64 (Intel): on macOS, an app for only that kind of
+                   Mac, which is smaller. Without it, the app runs on both
   --help, --version
 
   installer <app>  makes of the app in that folder (native) what others install it with: a .dmg on
@@ -61,6 +65,7 @@ async function run(): Promise<void> {
       welcome: { type: 'string' },
       picture: { type: 'string' },
       allow: { type: 'string', multiple: true, default: [] },
+      mac: { type: 'string' },
       choices: { type: 'boolean', default: false },
       'app-version': { type: 'string' },
       help: { type: 'boolean', short: 'h' },
@@ -98,6 +103,9 @@ async function run(): Promise<void> {
     throw new Error(
       '--id is missing: what the app is called among all apps, such as io.example.app',
     );
+  const { mac } = values;
+  if (mac !== undefined && !isCpu(mac))
+    throw new Error(`--mac is ${CPUS.join(' or ')}, and not ${mac}`);
   const version = values['app-version'] ?? (await versionHere());
   const made = await pack({
     page,
@@ -110,6 +118,7 @@ async function run(): Promise<void> {
       }),
     ),
     ...(version === undefined ? {} : { version }),
+    ...(mac === undefined ? {} : { mac }),
   });
   console.log(`${made} is ready to open`);
 }

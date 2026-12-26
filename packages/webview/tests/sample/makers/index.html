@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- As strict as an app may be: the test has to get in all the same -->
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'" />
+    <title>Notes</title>
+  </head>
+  <body>
+    <h1>Notes</h1>
+    <form>
+      <input name="note" />
+      <button>Add</button>
+    </form>
+    <ul></ul>
+    <button id="open">Open</button>
+    <button id="save">Save</button>
+    <button id="clear">Clear</button>
+    <a href="/index.html" target="_blank">Another window</a>
+    <button id="reload">Reload</button>
+    <button id="quit">Quit</button>
+    <p id="state">ready</p>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

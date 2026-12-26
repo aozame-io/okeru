@@ -27,6 +27,14 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./page": {
+      "types": "./dist/inPage.d.ts",
+      "default": "./dist/inPage.js"
+    },
+    "./test": {
+      "types": "./dist/test.d.ts",
+      "default": "./dist/test.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

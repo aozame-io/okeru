@@ -3,6 +3,7 @@
  * what it found into the file that it was opened with (../window.ts reads it).
  */
 import { write, type Handle } from './file';
+import { withMenus, withoutMenus } from './menus';
 import { trySystem } from './system';
 import { upload } from './upload';
 
@@ -207,6 +208,8 @@ if (location.hash === CHILD) {
       try {
         const all: Record<string, (handle: Handle) => Promise<void>> = {
           'keys.txt': withKeys,
+          'menus.txt': withMenus,
+          'no-menus.txt': withoutMenus,
           'system.txt': trySystem,
           'refused.txt': trySystem,
           'upload.txt': upload,

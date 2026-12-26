@@ -6,6 +6,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
+import { desktop } from './desktop';
 import { goThrough, hands, picture, type Step } from './hands';
 import { found, make } from './made';
 
@@ -42,35 +43,7 @@ const copied = async (): Promise<string> => {
   return said.trim();
 };
 
-/** A Linux without a desktop has nobody to show notifications. */
-async function desktop(): Promise<{
-  address: string;
-  shown: () => Promise<string>;
-  end: () => void;
-}> {
-  const bus = Bun.spawn(['dbus-daemon', '--session', '--nofork', '--print-address'], {
-    stdio: ['ignore', 'pipe', 'ignore'],
-  });
-  const { value } = await bus.stdout.getReader().read();
-  const address = new TextDecoder().decode(value).trim();
-  const python = process.env['PYTHON'] ?? '/usr/bin/python3';
-  const notices = Bun.spawn([python, join(import.meta.dir, 'notices.py')], {
-    env: { ...process.env, DBUS_SESSION_BUS_ADDRESS: address },
-    stdio: ['ignore', 'pipe', 'inherit'],
-  });
-  return {
-    address,
-    end() {
-      notices.kill();
-      bus.kill();
-    },
-    async shown() {
-      notices.kill();
-      return new Response(notices.stdout).text();
-    },
-  };
-}
-const linux = platform === 'linux' ? await desktop() : undefined;
+const linux = platform === 'linux' ? await desktop('notices.py') : undefined;
 /** Where the app finds the desktop. */
 const way = linux === undefined ? {} : { DBUS_SESSION_BUS_ADDRESS: linux.address };
 
@@ -136,11 +109,8 @@ const expect = (said: Said, expected: Record<string, unknown>): void => {
     if ((await Bun.file(join(folder, '中/new.txt')).text()) !== 'in the folder')
       problems.push('the folder has no new file');
     if (platform === 'win32') expect(said, { permission: 'granted', shown: 'show' });
-    if (linux !== undefined) {
+    if (platform === 'linux')
       expect(said, { location: 'unknown', permission: 'granted', shown: 'show', clicked: 'click' });
-      const shown = await linux.shown();
-      if (shown.trim() !== JSON.stringify(['Sample', 'お知らせ', '本文'])) problems.push({ shown });
-    }
   } catch (error) {
     await picture('system');
     throw error;
@@ -161,7 +131,11 @@ const expect = (said: Said, expected: Record<string, unknown>): void => {
   // Without a camera, as here, Edge says NotFoundError before it asks whether the app may use one,
   // so that says nothing. The answer for a camera is tested in host/src/allowed.rs
 }
-linux?.end();
+if (linux !== undefined) {
+  // Of the first app, and none of the second
+  const shown = await linux.end();
+  if (shown.trim() !== JSON.stringify(['Sample', 'お知らせ', '本文'])) problems.push({ shown });
+}
 if (problems.length === 0)
   console.error('okeru-webview: the page has what it was allowed to have, and nothing else');
 else {

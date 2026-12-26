@@ -9,6 +9,7 @@ import { okeruDrag } from './page/drop';
 import { choose, GivenFile, type Choice, type Given } from './page/files';
 import { showDirectoryPicker } from './page/folder';
 import { Notice, okeruNotified } from './page/notification';
+import { okeru, okeruChosen } from './page/system';
 
 type Launch = { readonly files: readonly GivenFile[] };
 
@@ -53,6 +54,8 @@ const launchQueue = {
 };
 
 const added = {
+  okeruWindow: okeru,
+  okeruChosen,
   okeruDrag,
   launchQueue,
   showOpenFilePicker: (choice?: Choice): Promise<GivenFile[]> => choose(false, choice),

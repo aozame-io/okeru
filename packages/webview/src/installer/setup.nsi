@@ -429,6 +429,8 @@ Section Uninstall
   ${If} $0 != ""
     Delete $0
   ${EndIf}
+  ; The app may have put itself there, to open at the login
+  DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${ID}"
   !insertmacro REMOVE_KINDS
   DeleteRegKey SHCTX "${OWN}"
   DeleteRegKey SHCTX "${LISTED}"

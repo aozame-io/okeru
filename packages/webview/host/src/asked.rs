@@ -1,5 +1,6 @@
 //! What a page asks of its window (`src/page.ts`). There are only these few things, and none of them takes a path.
 use crate::files::Files;
+use crate::menus::{Item, Shortcut, Tray};
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 use std::path::Path;
@@ -63,6 +64,12 @@ pub struct Inside {
     pub recursive: bool,
 }
 
+#[derive(Deserialize)]
+pub struct Login {
+    pub wanted: bool,
+    pub hidden: bool,
+}
+
 /// What a page may ask for.
 pub enum Asked {
     /// The files that the window was opened with.
@@ -85,6 +92,15 @@ pub enum Asked {
     /// `alert` and `confirm`, which the web view of a Mac does not show.
     Say(Saying),
     Print,
+    /// All menus of the window.
+    Menu(Vec<Item>),
+    /// Nothing takes it away.
+    Tray(Option<Tray>),
+    Shortcuts(Vec<Shortcut>),
+    /// Whether the app opens when the person logs in, or that it is to.
+    Login(Option<Login>),
+    Show,
+    Hide,
     #[cfg(target_os = "macos")]
     MayNotify,
     #[cfg(target_os = "macos")]
@@ -122,6 +138,12 @@ impl Asked {
             "notify" => Self::Notify(serde_json::from_slice(body).ok()?),
             #[cfg(target_os = "macos")]
             "unnotify" => Self::Unnotify(String::from_utf8(body.to_vec()).ok()?),
+            "menu" => Self::Menu(serde_json::from_slice(body).ok()?),
+            "tray" => Self::Tray(serde_json::from_slice(body).ok()?),
+            "shortcuts" => Self::Shortcuts(serde_json::from_slice(body).ok()?),
+            "login" => Self::Login(serde_json::from_slice(body).ok()?),
+            "show" => Self::Show,
+            "hide" => Self::Hide,
             "print" => Self::Print,
             "close" => Self::Close,
             "closing" => Self::Closing(serde_json::from_slice(body).ok()?),

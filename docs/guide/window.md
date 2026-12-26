@@ -25,12 +25,13 @@ npx @okeru/webview dist --id io.example.app
 
 It is made for the system that you run the command on. For all three, run it on all three, such as in GitHub Actions.
 
-| Option          | What it is                                                                                        |
-| --------------- | ------------------------------------------------------------------------------------------------- |
-| `--id`          | what the app is called among all apps. Do not change it later: what the app stores is found by it |
-| `--out`         | the folder to write into (`native`)                                                               |
-| `--allow`       | what the app uses of the computer ([below](#what-the-app-has-to-ask-for))                         |
-| `--app-version` | the version that the systems show (the one in `package.json`)                                     |
+| Option          | What it is                                                                                                                             |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `--id`          | what the app is called among all apps. Do not change it later: what the app stores is found by it                                      |
+| `--out`         | the folder to write into (`native`)                                                                                                    |
+| `--allow`       | what the app uses of the computer ([below](#what-the-app-has-to-ask-for))                                                              |
+| `--app-version` | the version that the systems show (the one in `package.json`)                                                                          |
+| `--mac`         | `arm64` (Apple silicon) or `x64` (Intel): on macOS, a smaller app that runs only on that kind of Mac. Without it, the app runs on both |
 
 The name, the icon and the kinds of files are taken from the manifest (`short_name` or `name`, `icons`,
 `file_handlers`, and `background_color`, which the window has until the page is there). An icon has to be a PNG.
@@ -128,12 +129,54 @@ npx @okeru/webview dist --id io.example.app --allow notifications --allow "camer
 | `microphone`    | `getUserMedia({ audio: true })`                    | the person is asked | yes                | yes                |
 | `screen`        | `getDisplayMedia()`                                | the person chooses  | the person chooses | the person chooses |
 | `location`      | `navigator.geolocation`                            | no                  | yes                | with GeoClue       |
+| `tray`          | `setTray()`, see [below](#menus-the-tray-and-keys) | yes                 | yes                | with AppIndicator  |
+| `shortcuts`     | `setShortcuts()`                                   | yes                 | yes                | on X11             |
+| `login`         | `setOpensAtLogin()`                                | yes                 | yes                | yes                |
 
 The text after `=` is what macOS shows when it asks for the camera or the microphone. From code, it is
 `pack({ …, allow: { camera: 'To show you to the others', notifications: '' } })`.
 
 When you sign the app for macOS with the hardened runtime, the camera and the microphone need the entitlements
 `com.apple.security.device.camera` and `com.apple.security.device.audio-input` too.
+
+## Menus, the tray and keys
+
+The web has no names for these, so they are in `@okeru/webview/page`. In a browser they do nothing, and one build is enough for both.
+
+```ts
+import { setMenu, setOpensAtLogin, setShortcuts, setTray, showWindow } from '@okeru/webview/page';
+
+await setMenu([
+  {
+    label: 'File',
+    items: [
+      { label: 'Reload', key: 'CmdOrCtrl+R', onClick: () => location.reload() },
+      { role: 'separator' },
+      { role: 'quit' },
+    ],
+  },
+]);
+// The app goes on when its window is closed
+await setTray({
+  staysOpen: true,
+  items: [{ label: 'Open', onClick: showWindow }, { role: 'quit' }],
+});
+// Also while another app is in front. Those that another app has already come back
+const taken = await setShortcuts({ 'CmdOrCtrl+Shift+Space': showWindow });
+// Ask the person first
+await setOpensAtLogin(true, { hidden: true });
+```
+
+- An entry has a `label`, and `key`, `checked`, `disabled` or `items` (a menu in the menu) as needed. With a `role` the system does it itself:
+  `undo`, `redo`, `cut`, `copy`, `paste`, `selectAll`, `minimize`, `fullscreen`, `close`, `quit` or `separator`
+- Calling one again takes the place of what was there. To mark an entry, call `setMenu()` again
+- macOS shows the menus at the top of the screen, and always has the ones to quit and to edit
+- A click on the picture in the tray brings the window back on Windows. On macOS and Linux it opens the menu, so put an entry
+  for the window there
+- On Linux, the tray needs `libayatana-appindicator3-1`, which the `.deb` recommends, and a desktop that shows it (GNOME needs an extension).
+  Without it, `setTray()` fails. Keys that work everywhere are refused on Wayland, which has no way for them
+- On Windows, opening the app again while its window is hidden starts it a second time. On macOS and Linux the window comes back
+- `isInWindow()` says whether the page is in such a window
 
 ## What does not
 
@@ -145,7 +188,7 @@ When you sign the app for macOS with the hardened runtime, the camera and the mi
   safe. As long as okeru cannot do that well, it does not do it. Your app can ask your server for the newest version, and link to it
 - **Running commands, and files that nobody chose.** A mistake in the page would then be a way into the whole computer. The person
   chooses a file or a folder, and the page has that
-- **A tray**, menus of your own, `prompt()` on macOS, and frames that show other sites. Nobody has needed them yet. [Say so](https://github.com/aozame-io/okeru/issues) if you do
+- `prompt()` on macOS, and frames that show other sites. Nobody has needed them yet. [Say so](https://github.com/aozame-io/okeru/issues) if you do
 - On macOS, logging out stops at the app, which closes when nothing would be lost, and else asks. Then log out again
 
 ## What each system needs
@@ -155,6 +198,39 @@ When you sign the app for macOS with the hardened runtime, the camera and the mi
 | macOS   | 11 or later                                                                                         |
 | Windows | the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Windows 11 has it |
 | Linux   | WebKitGTK 4.1 (`libwebkit2gtk-4.1-0` on Ubuntu and Debian), and glibc 2.35 or later                 |
+
+## Test your app
+
+`@okeru/webview/test` opens the app in its real window and uses it from a test, in the same way on macOS, Windows and Linux. It works with every
+test runner. This is one for `bun test`:
+
+```ts
+import { expect, test } from 'bun:test';
+
+import { open } from '@okeru/webview/test';
+
+test('a note is kept', async () => {
+  await using app = await open({ app: 'native' });
+  const page = await app.window();
+  await page.fill('input[name=note]', 'milk');
+  await page.press('Enter');
+  expect(await page.text('li')).toBe('milk');
+
+  app.choose('notes.txt');
+  await page.click('#save');
+  await page.text('#state', 'saved');
+});
+```
+
+- `click()`, `fill()` and `text()` wait for what they name, for up to 10 seconds. `text()` also waits until the text has the second word in it.
+  `evaluate()` runs a function in the page
+- `app.choose()` says which files the person chooses in the next `showOpenFilePicker()` or `showSaveFilePicker()`, and `page.answer(true)` what
+  they say to the next `confirm()`. Without them, they press Cancel. `page.said()` has what they were asked
+- `app.window()` gives the next window, and `app.ended` the exit code
+- The test uses a copy of the app, which begins with nothing stored. What you hand out has no way in for a test
+- The clicks come from the page, not from a mouse. What needs a real one, such as a fullscreen page, does not work, and neither do
+  `showDirectoryPicker()` and `<input type="file">`. In the copy, a Content Security Policy is loosened just enough for the test
+- On a Linux without a screen, put `xvfb-run -a` before the command of the test
 
 ## Before you hand it out
 
@@ -167,9 +243,11 @@ When you sign the app for macOS with the hardened runtime, the camera and the mi
 
 On every change, a small app is made on macOS (Apple silicon and Intel), Windows and Linux (x64 and arm64). There it reads and
 writes files, is used with the keys (the file dialogs, `confirm()`, closing with something unsaved), sends files to a server that
-were chosen or dropped with the mouse, and is installed and removed. How long the start and a file of 64 MB take is measured, and has a limit.
+were chosen or dropped with the mouse, and is installed and removed. The way to test an app above is used on
+all of them too. How long the start and a file of 64 MB take is measured, and has a limit.
 
 On all of them it opens a folder and uses the clipboard; on Windows and Linux also the notifications. An app that did not ask for
-these is refused.
+these is refused. An entry of a menu and of the tray is clicked, a key is pressed while the window is hidden, and the app puts itself into
+the login and out again.
 
-Not tried: a real camera and microphone, also that they are refused to an app that does not name them, notifications on macOS (nobody is there to allow them), `getDisplayMedia()`, an app that is signed with a real certificate, and other Linux systems than Ubuntu.
+Not tried: a real camera and microphone, also that they are refused to an app that does not name them, notifications on macOS (nobody is there to allow them), a real login, `getDisplayMedia()`, an app that is signed with a real certificate, and other Linux systems than Ubuntu.
