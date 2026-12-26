@@ -21,6 +21,7 @@ muda = { version = "0.22.3", default-features = false }
 
 [profile.release]
 strip = true
-lto = "thin"
+lto = true
+codegen-units = 1
 # `panic = "abort"` にはしない。Mac の WebView は、画面が取り消した問い合わせに答えると例外を投げ、wry がそれを受け止める。
 # abort では受け止められず、窓ごと落ちる（objc2 の exception::catch の説明。tests/sample/main.ts の takeBack が試す）

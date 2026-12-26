@@ -1,0 +1,127 @@
+/**
+ * Uses the app with keys, as a person does: a new window, the windows of the system to open and to save a file, `confirm`, and
+ * closing with something that is not saved. Those are not of the page, so only the system can press keys in them:
+ * `mise run test:keys`.
+ */
+import { join } from 'node:path';
+
+import { ends, found, make } from './made';
+
+/** What is pressed, in the words of all three systems. */
+type Key = 'Enter' | 'Escape' | 'a';
+type Hands = { press: (key: Key) => Promise<unknown>; choose: (path: string) => Promise<unknown> };
+
+const windows: Hands = {
+  press: (key) => sendKeys({ Enter: '{ENTER}', Escape: '{ESC}', a: 'a' }[key]),
+  choose: (path) => sendKeys(`${path.replaceAll(/[+^%~(){}[\]]/gu, '{$&}')}{ENTER}`),
+};
+function sendKeys(keys: string): Promise<unknown> {
+  const script = `Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('${keys.replaceAll("'", "''")}')`;
+  return Bun.$`powershell -NoProfile -STA -Command ${script}`.quiet();
+}
+
+const events = (what: string): Promise<unknown> =>
+  Bun.$`osascript -e ${`tell application "System Events" to ${what}`}`.quiet();
+const mac: Hands = {
+  press: (key) => events({ Enter: 'key code 36', Escape: 'key code 53', a: 'keystroke "a"' }[key]),
+  async choose(path) {
+    // The window has a field for a path only after this
+    await events('keystroke "g" using {command down, shift down}');
+    await Bun.sleep(1500);
+    await events(`keystroke ${JSON.stringify(path)}`);
+    await Bun.sleep(1500);
+    await events('key code 36');
+    await Bun.sleep(1500);
+    await events('key code 36');
+  },
+};
+
+const linux: Hands = {
+  press: (key) => Bun.$`xdotool key ${{ Enter: 'Return', Escape: 'Escape', a: 'a' }[key]}`.quiet(),
+  async choose(path) {
+    // With the first letter the field for a path opens. It completes what is typed, so the whole path is pasted
+    await Bun.$`xdotool key slash`.quiet();
+    await Bun.sleep(1000);
+    // It goes on for as long as the clipboard has what it gave, and would keep what it writes to open
+    const clip = Bun.spawn(['xclip', '-selection', 'clipboard'], {
+      stdio: [new Blob([path]), 'ignore', 'ignore'],
+    });
+    await clip.exited;
+    await Bun.$`xdotool key ctrl+a ctrl+v`.quiet();
+    await Bun.sleep(500);
+    await Bun.$`xdotool key Return`.quiet();
+  },
+};
+const hands = { darwin: mac, win32: windows }[process.platform as string] ?? linux;
+
+await using made = await make();
+const { folder, open } = made;
+const said = join(folder, 'keys.txt');
+const chosen = join(folder, 'chosen.txt');
+const saved = join(folder, 'saved.txt');
+await Promise.all([Bun.write(said, 'first'), Bun.write(chosen, 'mine')]);
+
+const steps: readonly (readonly [name: string, act: () => Promise<unknown>])[] = [
+  ['another', () => hands.press('a')],
+  ['open', () => hands.choose(chosen)],
+  ['save', () => hands.choose(saved)],
+  ['cancel', () => hands.press('Escape')],
+  ['agree', () => hands.press('Enter')],
+  ['disagree', () => hands.press('Escape')],
+  ['stay', () => hands.press('Escape')],
+  ['leave', () => hands.press('Enter')],
+];
+type Said = { next: string };
+const isAt =
+  (name: string) =>
+  (what: object): what is Said =>
+    'next' in what && what.next === name;
+
+const app = open(said);
+await steps.reduce(async (before, [name, act]) => {
+  await before;
+  console.error(`okeru-webview: ${name}`);
+  try {
+    await found(said, isAt(name));
+    // Until the system shows its window, of which the page knows nothing
+    await Bun.sleep(3000);
+    await act();
+  } catch (error) {
+    await picture(name);
+    throw error;
+  }
+}, Promise.resolve());
+const hasEnded = await ends(app);
+const last: unknown = await Bun.file(said).json();
+const expected = {
+  another: 'open',
+  open: 'chosen.txt: mine',
+  save: 'saved.txt: saved',
+  cancel: 'AbortError',
+  agree: true,
+  disagree: false,
+  stay: true,
+  next: 'leave',
+};
+const text = await Bun.file(saved).text();
+if (hasEnded && text === 'saved' && Bun.deepEquals(last, expected))
+  console.error('okeru-webview: the keys do what they should');
+else {
+  await picture('end');
+  console.error({ hasEnded, text, last, expected });
+  process.exitCode = 1;
+}
+
+/** What was on the screen when it went wrong, for whoever has to find out. */
+async function picture(name: string): Promise<void> {
+  const to = process.env['PICTURES'];
+  if (to === undefined) return;
+  const path = join(to, `${name}.png`);
+  const script = `Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $p=New-Object System.Drawing.Bitmap $b.Width,$b.Height; [System.Drawing.Graphics]::FromImage($p).CopyFromScreen(0,0,0,0,$p.Size); $p.Save('${path}')`;
+  const command = {
+    darwin: ['screencapture', '-x', path],
+    win32: ['powershell', '-NoProfile', '-Command', script],
+  }[process.platform as string] ?? ['import', '-window', 'root', path];
+  await Bun.$`mkdir -p ${to}`.quiet();
+  await Bun.$`${command}`.nothrow().quiet();
+}

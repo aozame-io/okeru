@@ -35,6 +35,13 @@ pub struct Choice {
     pub kinds: Vec<Kind>,
 }
 
+#[derive(Deserialize)]
+pub struct Saying {
+    pub text: String,
+    /// Whether there is a choice.
+    pub asks: bool,
+}
+
 /// What a page may ask for.
 pub enum Asked {
     /// The files that the window was opened with.
@@ -44,6 +51,10 @@ pub enum Asked {
     Choose(Choice),
     /// The page was asked whether it may be closed. `true` when it would lose something.
     Closing(bool),
+    /// `alert` and `confirm`, which the web view of a Mac does not show.
+    Say(Saying),
+    Print,
+    Close,
 }
 impl Asked {
     /// `name`: what comes after the place for questions in the address.
@@ -54,6 +65,9 @@ impl Asked {
             "read" => Self::Read(number.parse().ok()?),
             "write" => Self::Write(number.parse().ok()?),
             "choose" => Self::Choose(serde_json::from_slice(body).ok()?),
+            "say" => Self::Say(serde_json::from_slice(body).ok()?),
+            "print" => Self::Print,
+            "close" => Self::Close,
             "closing" => Self::Closing(serde_json::from_slice(body).ok()?),
             _ => return None,
         })

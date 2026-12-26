@@ -4,11 +4,12 @@ import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 
 import { version as own } from '../package.json';
-import { pack } from './index';
+import { makeInstaller, pack } from './index';
 
 const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a window of its own
 
   npx @okeru/webview <folder> --id <id> [options]
+  npx @okeru/webview installer <app> [--out <folder>] [--maker <name>]
 
   <folder>         the built web app, with index.html and manifest.webmanifest in it
   --id <id>        what the app is called among all apps, such as io.example.app. Keep it the same:
@@ -17,6 +18,11 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
   --app-version <version>
                    such as 1.2.3 (the version in package.json)
   --help, --version
+
+  installer <app>  makes of the app in that folder (native) what others install it with: a .dmg on
+                   macOS, a -setup.exe on Windows (NSIS has to be there) and a .deb on Linux.
+                   Written to --out (release)
+  --maker <name>   who makes the app, such as "Example <hello@example.com>" (the name of the app)
 
 The app is for the system that this runs on: macOS, Windows or Linux.`;
 
@@ -35,7 +41,8 @@ async function run(): Promise<void> {
     allowPositionals: true,
     options: {
       id: { type: 'string' },
-      out: { type: 'string', default: 'native' },
+      out: { type: 'string' },
+      maker: { type: 'string' },
       'app-version': { type: 'string' },
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
@@ -49,6 +56,16 @@ async function run(): Promise<void> {
     console.log(HELP);
     return;
   }
+  if (positionals[0] === 'installer' && positionals.length <= 2) {
+    const [, app = 'native'] = positionals;
+    const installer = await makeInstaller({
+      app,
+      outdir: values.out ?? 'release',
+      ...(values.maker === undefined ? {} : { maker: values.maker }),
+    });
+    console.log(`${installer} is ready to hand out`);
+    return;
+  }
   const [page, ...rest] = positionals;
   if (page === undefined || rest.length > 0)
     throw new Error('name one folder: npx @okeru/webview dist --id io.example.app');
@@ -59,7 +76,7 @@ async function run(): Promise<void> {
   const version = values['app-version'] ?? (await versionHere());
   const made = await pack({
     page,
-    outdir: values.out,
+    outdir: values.out ?? 'native',
     id: values.id,
     ...(version === undefined ? {} : { version }),
   });

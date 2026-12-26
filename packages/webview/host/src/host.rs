@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use tao::event_loop::EventLoopProxy;
 use tao::window::WindowId;
 use wry::RequestAsyncResponder;
-use wry::http::{Request, StatusCode};
+use wry::http::{HeaderValue, Request, StatusCode};
 
 const QUESTIONS: &str = "/~okeru/";
 
@@ -47,9 +47,7 @@ impl Host {
     ) -> Option<(Answer, RequestAsyncResponder)> {
         let path = request.uri().path();
         let Some(name) = path.strip_prefix(QUESTIONS) else {
-            let read = self.page.read(path);
-            let answer = read.map(|(body, kind)| answer(StatusCode::OK, kind, body));
-            return Some((answer.unwrap_or_else(|error| failed(&error)), responder));
+            return Some((self.file(path, request), responder));
         };
         let empty = |status| answer(status, "text/plain", vec![]);
         if !is_from_page(request, &self.pass) {
@@ -78,12 +76,52 @@ impl Host {
                 self.tell(News::Choose(self.id, choice, responder));
                 return None;
             }
+            Some(Asked::Say(saying)) => {
+                self.tell(News::Say(self.id, saying, responder));
+                return None;
+            }
+            Some(Asked::Print) => {
+                self.tell(News::Print(self.id));
+                empty(StatusCode::OK)
+            }
+            Some(Asked::Close) => {
+                self.tell(News::AskToClose(self.id));
+                empty(StatusCode::OK)
+            }
             Some(Asked::Closing(loses)) => {
                 self.tell(News::Closing(self.id, loses));
                 empty(StatusCode::OK)
             }
         };
         Some((answer, responder))
+    }
+    /// A file of the page, or the part of it that was asked for: a video is not read from its beginning each time.
+    fn file(&self, path: &str, request: &Request<Vec<u8>>) -> Answer {
+        let range = request.headers().get("range");
+        let range = range.and_then(|range| range.to_str().ok());
+        let part = match self.page.read(path, range) {
+            Ok(part) => part,
+            Err(error) => return failed(&error),
+        };
+        let (status, range) = match (part.from, part.bytes.is_empty()) {
+            (None, _) => (StatusCode::OK, None),
+            (Some(_), true) => (
+                StatusCode::RANGE_NOT_SATISFIABLE,
+                Some(format!("bytes */{}", part.whole)),
+            ),
+            (Some(from), false) => {
+                let last = from + part.bytes.len() as u64 - 1;
+                let range = format!("bytes {from}-{last}/{}", part.whole);
+                (StatusCode::PARTIAL_CONTENT, Some(range))
+            }
+        };
+        let mut answer = answer(status, part.kind, part.bytes);
+        let headers = answer.headers_mut();
+        headers.insert("accept-ranges", HeaderValue::from_static("bytes"));
+        if let Some(range) = range.and_then(|range| range.parse().ok()) {
+            headers.insert("content-range", range);
+        }
+        answer
     }
     pub fn tell(&self, news: News) {
         // An app that has ended has nothing more to do

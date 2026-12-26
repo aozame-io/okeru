@@ -9,7 +9,7 @@ use crate::page::Page;
 
 /// `address`: of a PNG file in the page.
 pub fn from_page(page: &Page, address: &str) -> Option<Icon> {
-    decoded(&page.read(address).ok()?.0)
+    decoded(&page.read(address, None).ok()?.bytes)
 }
 
 /// A PNG file as the picture of a window; none for one that cannot be read. A Mac takes it from the app instead.

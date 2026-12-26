@@ -1,16 +1,20 @@
 //! A window for a web app that is already built. Beside this program lie `page/`, with the app, `page.js`, with what is
 //! added to it (`src/page.ts`), and `okeru.json`. `<this> [file…]` opens the app, with each file in a window of its own.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+mod about;
 mod asked;
 mod files;
 mod host;
 mod icon;
 mod page;
+mod placed;
+#[cfg(target_os = "linux")]
+mod single;
 mod system;
 mod window;
 
+use about::About;
 use page::Page;
-use serde::Deserialize;
 use std::cell::Cell;
 use std::error::Error;
 use std::path::PathBuf;
@@ -18,16 +22,8 @@ use std::process::ExitCode;
 use std::sync::Arc;
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
-use window::{App, News};
+use window::{App, Begin, News};
 
-/// `okeru.json`, which `src/pack.ts` wrote from the manifest of the web app.
-#[derive(Deserialize)]
-struct About {
-    id: String,
-    name: String,
-    /// Where the picture is in the page.
-    icon: Option<String>,
-}
 /// Beside the program, or where an app of a Mac has what belongs to it.
 fn folder() -> Result<PathBuf, Box<dyn Error>> {
     let own = std::env::current_exe()?.canonicalize()?;
@@ -52,32 +48,42 @@ fn run() -> Result<(), Box<dyn Error>> {
         .map(|path| std::path::absolute(&path).unwrap_or_else(|_| path.into()))
         .collect();
 
+    #[cfg(target_os = "linux")]
+    let place = single::place(&about.id, &system::kept_in(&about.id)?);
+    #[cfg(target_os = "linux")]
+    if single::hand_over(&place, &paths) {
+        return Ok(());
+    }
+
     let events = EventLoopBuilder::<News>::with_user_event().build();
-    let icon = about.icon.and_then(|icon| icon::from_page(&page, &icon));
-    let mut app = App::new(
-        &about.id,
-        about.name,
-        icon,
-        Arc::new(page),
-        added,
-        events.create_proxy(),
-    )?;
+    #[cfg(target_os = "linux")]
+    {
+        let news = events.create_proxy();
+        single::listen(&place, move |paths| {
+            news.send_event(News::Launch(paths)).is_ok()
+        });
+    }
+    let mut app = App::new(about, Arc::new(page), added, events.create_proxy())?;
     #[cfg(target_os = "macos")]
-    let _menu = window::menu()?;
+    let _menu = window::menu(events.create_proxy())?;
     let has_begun = Cell::new(!paths.is_empty());
     for path in paths {
-        app.open(&events, Some(path))?;
+        app.open(&events, Begin::File(path))?;
     }
     events.run(move |event, target, flow| {
         *flow = ControlFlow::Wait;
         let open = |app: &mut App, path| {
             has_begun.set(true);
-            if let Err(error) = app.open(target, path) {
+            if let Err(error) = app.open(target, Begin::from(path)) {
                 eprintln!("okeru-webview: {error}");
             }
         };
         match event {
-            Event::UserEvent(news) => app.hear(news),
+            Event::UserEvent(news) => {
+                if let Err(error) = app.hear(target, news) {
+                    eprintln!("okeru-webview: {error}");
+                }
+            }
             Event::WindowEvent {
                 window_id,
                 event: WindowEvent::CloseRequested,

@@ -48,6 +48,8 @@ afterAll(async () => {
 test.skipIf(isMac)('the app lies beside its window, with the largest icon', async () => {
   const options = await app('whole', {
     name: 'A / B',
+    background_color: '#f0a',
+    file_handlers: [{ action: './', accept: { 'text/plain': ['.txt', 'text'] } }],
     icons: [
       { src: './icons/small.png', sizes: '192x192' },
       { src: '/icons/large.png', sizes: '512x512' },
@@ -71,7 +73,11 @@ test.skipIf(isMac)('the app lies beside its window, with the largest icon', asyn
   expect(await Bun.file(join(options.outdir, 'okeru.json')).json()).toEqual({
     id,
     name: 'A / B',
+    program: 'a-b',
+    version: '0.0.0',
     icon: 'icons/large.png',
+    background: [255, 0, 170],
+    kinds: [{ type: 'text/plain', endings: ['txt', 'text'] }],
   });
 });
 

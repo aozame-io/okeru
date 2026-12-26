@@ -1,14 +1,16 @@
 //! The windows of the app, each with a web view that fills it.
-use crate::asked::{Choice, Given, json};
+use crate::about::About;
+use crate::asked::{Choice, Given, Saying, json};
 use crate::files::Files;
 use crate::host::{Host, Hosts, pass};
+use crate::icon;
 use crate::page::Page;
+use crate::placed::Placed;
 use crate::system;
 use std::collections::HashMap;
 use std::error::Error;
 use std::path::PathBuf;
 use std::sync::Arc;
-use tao::dpi::LogicalSize;
 use tao::event_loop::{EventLoopProxy, EventLoopWindowTarget};
 #[cfg(windows)]
 use tao::platform::windows::WindowBuilderExtWindows;
@@ -22,6 +24,30 @@ pub enum News {
     /// The page has said whether it would lose something.
     Closing(WindowId, bool),
     Close(WindowId),
+    AskToClose(WindowId),
+    /// `alert` or `confirm`.
+    Say(WindowId, Saying, RequestAsyncResponder),
+    Print(WindowId),
+    /// Another window for a page of the app.
+    Open(String),
+    /// The app was opened again, with these files.
+    #[cfg(target_os = "linux")]
+    Launch(Vec<PathBuf>),
+    /// From the menu of a Mac.
+    #[cfg(target_os = "macos")]
+    Quit,
+}
+
+/// What a new window begins with.
+pub enum Begin {
+    Page,
+    File(PathBuf),
+    Address(String),
+}
+impl From<Option<PathBuf>> for Begin {
+    fn from(path: Option<PathBuf>) -> Self {
+        path.map_or(Self::Page, Self::File)
+    }
 }
 
 struct Shown {
@@ -42,6 +68,10 @@ pub struct App {
     language: String,
     hosts: Hosts,
     windows: HashMap<WindowId, Shown>,
+    /// Where the app stores things.
+    folder: PathBuf,
+    placed: Placed,
+    background: Option<[u8; 3]>,
 }
 
 /// The page has this address in every web view; `app.localhost` is how Windows writes it.
@@ -64,23 +94,27 @@ fn is_own(address: &str) -> bool {
 
 impl App {
     pub fn new(
-        id: &str,
-        name: String,
-        icon: Option<Icon>,
+        about: About,
         page: Arc<Page>,
         added: String,
         news: EventLoopProxy<News>,
     ) -> Result<Self, Box<dyn Error>> {
+        let folder = system::kept_in(&about.id)?;
+        // A Mac takes the picture from the app
+        let icon = about.icon.filter(|_| cfg!(not(target_os = "macos")));
         Ok(Self {
-            context: WebContext::new(Some(system::kept_in(id)?)),
+            context: WebContext::new(Some(folder.clone())),
             language: system::language(),
-            name,
-            icon,
+            icon: icon.and_then(|icon| icon::from_page(&page, &icon)),
+            name: about.name,
+            background: about.background,
             page,
             added,
             news,
             hosts: Hosts::default(),
             windows: HashMap::new(),
+            placed: Placed::read(&folder),
+            folder,
         })
     }
     pub fn is_done(&self) -> bool {
@@ -89,17 +123,34 @@ impl App {
     pub fn open(
         &mut self,
         events: &EventLoopWindowTarget<News>,
-        file: Option<PathBuf>,
+        begin: Begin,
     ) -> Result<(), Box<dyn Error>> {
-        let window = WindowBuilder::new()
+        let other = self.windows.values().next();
+        let placed = other.map_or_else(
+            || self.placed.clone(),
+            |other| Placed::of(&other.window, &self.placed).beside(),
+        );
+        let mut window = WindowBuilder::new()
             .with_title(&self.name)
             .with_window_icon(self.icon.clone())
-            .with_inner_size(LogicalSize::new(1280.0, 800.0));
+            .with_inner_size(placed.size())
+            .with_maximized(placed.is_maximized());
+        if let Some(at) = placed.position(events.available_monitors()) {
+            window = window.with_position(at);
+        }
+        if let Some([red, green, blue]) = self.background {
+            window = window.with_background_color((red, green, blue, 255));
+        }
         // Windows has another one for the taskbar
         #[cfg(windows)]
         let window = window.with_taskbar_icon(self.icon.clone());
         let window = window.build(events)?;
         let id = window.id();
+        let (file, address) = match begin {
+            Begin::Page => (None, ADDRESS.to_owned()),
+            Begin::File(path) => (Some(path), ADDRESS.to_owned()),
+            Begin::Address(address) => (None, address),
+        };
         let files = Arc::new(Files::default());
         let host = Arc::new(Host {
             id,
@@ -109,8 +160,14 @@ impl App {
             pass: pass(),
             news: self.news.clone(),
         });
-        let added = of_page_itself(&format!("const PASS = \"{}\";\n{}", host.pass, self.added));
+        let added = of_page_itself(&format!(
+            "const PASS = \"{}\", IS_MAC = {};\n{}",
+            host.pass,
+            cfg!(target_os = "macos"),
+            self.added
+        ));
         let titled = host.clone();
+        let opening = host.clone();
         let name = name_of(id);
         self.hosts.add(name.clone(), host);
         // On Linux the first window takes the requests of all, for they share the context
@@ -137,11 +194,22 @@ impl App {
                 }
                 stays
             })
-            .with_new_window_req_handler(|address, _| {
-                system::visit(&address);
+            .with_new_window_req_handler(move |address, _| {
+                if is_own(&address) {
+                    opening.tell(News::Open(address));
+                } else {
+                    system::visit(&address);
+                }
                 NewWindowResponse::Deny
             })
-            .with_url(ADDRESS);
+            .with_hotkeys_zoom(true)
+            .with_url(address);
+        // On a Mac it would need what is not public there, and the window has it already
+        #[cfg(not(target_os = "macos"))]
+        let builder = match self.background {
+            Some([red, green, blue]) => builder.with_background_color((red, green, blue, 255)),
+            None => builder,
+        };
         #[cfg(target_os = "linux")]
         let view = {
             use tao::platform::unix::WindowExtUnix;
@@ -169,12 +237,50 @@ impl App {
             self.close(id);
         }
     }
+    /// Asks the page of each window.
+    #[cfg(target_os = "macos")]
+    fn quit(&mut self) {
+        let all: Vec<_> = self.windows.keys().copied().collect();
+        for id in all {
+            self.ask_to_close(id);
+        }
+    }
     fn close(&mut self, id: WindowId) {
-        self.windows.remove(&id);
+        if let Some(shown) = self.windows.remove(&id) {
+            self.placed = Placed::of(&shown.window, &self.placed);
+            self.placed.keep(&self.folder);
+        }
         self.hosts.remove(&name_of(id));
     }
-    pub fn hear(&mut self, news: News) {
+    pub fn hear(
+        &mut self,
+        events: &EventLoopWindowTarget<News>,
+        news: News,
+    ) -> Result<(), Box<dyn Error>> {
         match news {
+            News::Open(address) => self.open(events, Begin::Address(address))?,
+            #[cfg(target_os = "linux")]
+            News::Launch(paths) if paths.is_empty() => self.open(events, Begin::Page)?,
+            #[cfg(target_os = "linux")]
+            News::Launch(paths) => {
+                for path in paths {
+                    self.open(events, Begin::File(path))?;
+                }
+            }
+            #[cfg(target_os = "macos")]
+            News::Quit => self.quit(),
+            News::AskToClose(id) => self.ask_to_close(id),
+            News::Print(id) => {
+                if let Some(shown) = self.windows.get(&id) {
+                    shown.view.print()?;
+                }
+            }
+            News::Say(id, saying, responder) => {
+                if let Some(shown) = self.windows.get(&id) {
+                    let said = system::say(&shown.window, &self.name, &saying.text, saying.asks);
+                    system::wait(said, move |agreed| responder.respond(json(&agreed)));
+                }
+            }
             News::Title(id, title) => {
                 if let Some(shown) = self.windows.get(&id) {
                     let title = if title.is_empty() { &self.name } else { &title };
@@ -183,7 +289,7 @@ impl App {
             }
             News::Choose(id, choice, responder) => {
                 let Some(shown) = self.windows.get(&id) else {
-                    return;
+                    return Ok(());
                 };
                 let paths = system::choose(&shown.window, &choice);
                 let files = shown.files.clone();
@@ -195,7 +301,7 @@ impl App {
             News::Closing(id, false) | News::Close(id) => self.close(id),
             News::Closing(id, true) => {
                 let Some(shown) = self.windows.get_mut(&id) else {
-                    return;
+                    return Ok(());
                 };
                 shown.is_asked = false;
                 let leaves = system::may_leave(&shown.window, &self.name, &self.language);
@@ -207,14 +313,22 @@ impl App {
                 });
             }
         }
+        Ok(())
     }
 }
 
 /// Without these a Mac has no keys for the clipboard, nor to quit.
 #[cfg(target_os = "macos")]
-pub fn menu() -> Result<muda::Menu, Box<dyn Error>> {
-    use muda::{Menu, PredefinedMenuItem as Item, Submenu};
-    let app = Submenu::with_items("App", true, &[&Item::hide(None), &Item::quit(None)])?;
+pub fn menu(news: EventLoopProxy<News>) -> Result<muda::Menu, Box<dyn Error>> {
+    use muda::{Menu, MenuEvent, MenuItem, PredefinedMenuItem as Item, Submenu};
+    // The one that the system has ends the app without asking the pages, and what is not saved would be lost
+    let quit = MenuItem::with_id("quit", "Quit", true, Some("CmdOrCtrl+Q".parse()?));
+    MenuEvent::set_event_handler(Some(std::sync::Arc::new(move |event: MenuEvent| {
+        if event.id() == "quit" {
+            let _ = news.send_event(News::Quit);
+        }
+    })));
+    let app = Submenu::with_items("App", true, &[&Item::hide(None), &quit])?;
     let edit = [
         &Item::cut(None),
         &Item::copy(None),

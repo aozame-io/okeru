@@ -56,7 +56,7 @@ jobs:
     name: ${{ matrix.window }} で動かす
     needs: build
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -71,9 +71,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: 使う人の Linux にも要る WebView（開発用の物は入れない）
+      - name: 使う人の Linux にも要る WebView（開発用の物は入れない）と、キーを打つ道具
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-0 xvfb xauth
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-0 xvfb xauth xdotool xclip imagemagick desktop-file-utils shared-mime-info xdg-utils
       - name: mise（bun だけ）
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
@@ -87,4 +87,23 @@ jobs:
           path: packages/webview/bin/
           merge-multiple: true
       - run: bun packages/webview/pack.ts --all
-      - run: ${{ matrix.screen }} bun packages/webview/tests/window.ts
+      - name: 窓を開いて、読み書きする（速さも測る）
+        run: ${{ matrix.screen }} bun packages/webview/tests/window.ts
+      - name: キーを打って、OS のファイルを選ぶ画面などを使う
+        run: ${{ matrix.screen }} bun packages/webview/tests/keys.ts
+        env:
+          PICTURES: ${{ runner.temp }}/pictures
+      - name: 落ちたときの画面
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pictures-${{ matrix.window }}
+          path: ${{ runner.temp }}/pictures/
+          retention-days: 3
+          if-no-files-found: ignore
+      - name: Windows のインストーラーを作る NSIS
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis --yes --no-progress }
+      - name: インストーラーを作り、入れて、使って、消す
+        run: ${{ matrix.screen }} bun packages/webview/tests/install.ts

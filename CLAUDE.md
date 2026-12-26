@@ -7,7 +7,7 @@
 - Node と `typescript` を使わない。依存にも、mise にも、試験にも入れない（あおきさんの決定、2026-12-26）。型の検査は `bun check`、型の宣言は `Bun.build` の `dts`、コマンドは `bunx --bun`。例外は、npm への公開（`release.yml` の `publish` だけ。`npm publish` でないと来歴の証明が付かない）。`mise run lint:conventions` が見る。
 - 使う人の手元では Node でも動くので、`package.json` の `engines` と対応の表記は残す。Node での動きは試験していない。
 - 公開するパッケージは `packages/` に置き、全部同じ版で一緒に出す。`packages/pwa`（`@okeru/pwa`）では、実行時の依存を足さない。`src/page.ts` と `src/worker.ts` はブラウザで動くので、`node:*` と `Bun.*` を使わない。`src/finish.ts` は Node でも動かすので `Bun.*` を使わない。
-- `packages/webview` の窓（`host/`）だけは Rust で書く。触ったら `mise run lint:rust`・`mise run test:rust`・`mise run test:window`（画面が無ければ `xvfb-run -a` を付ける）を通す。Mac と Windows は CI の `window.yml` だけが試す。`notices.ts` が知らないライセンスで止まったら、配る側に何を求めるかを読んでから `FINE` に足す。
+- `packages/webview` の窓（`host/`）だけは Rust で書く。触ったら `mise run lint:rust`・`mise run test:rust`・`mise run test:window`・`mise run test:keys`（画面が無ければ `xvfb-run -a` を付ける）を通す。インストーラー（`src/installer/`）を触ったら `mise run test:installer`（このパソコンに入れて消す）も。Mac と Windows は CI の `window.yml` だけが試す。`notices.ts` が知らないライセンスで止まったら、配る側に何を求めるかを読んでから `FINE` に足す。
 - `packages/pwa/src/workerSource.ts` は `src/worker.ts` から `mise run build` が書き出す。手で直さない。
 - `keep`・`resend`・`visited`・`onReceived()` のどれも使わないアプリには、その分のコードを除いた小さいワーカーが入る（`src/worker/more.ts` の代わりに `less.ts`）。使う人を選ぶ機能をワーカーに足すときは `more.ts` から出し、`less.ts` に何もしない形を足す。
 - 「対応した」と書くのは、`packages/pwa/e2e/apps` に本物のアプリを置き、`mise run test:apps` で動いたものだけ。

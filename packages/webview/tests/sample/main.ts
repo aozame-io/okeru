@@ -2,15 +2,33 @@
  * A small app that does what an installed web app does with a file, and then tries what a page must not be able to do. It writes
  * what it found into the file that it was opened with (../window.ts reads it).
  */
-type Writable = { write: (text: string) => Promise<void>; close: () => Promise<void> };
+type Writable = {
+  write: (part: string | ArrayBuffer) => Promise<void>;
+  seek: (position: number) => Promise<void>;
+  truncate: (size: number) => Promise<void>;
+  close: () => Promise<void>;
+};
 type Handle = {
+  readonly name: string;
   getFile: () => Promise<File>;
-  createWritable: () => Promise<Writable>;
+  createWritable: (options?: { keepExistingData: boolean }) => Promise<Writable>;
   isSameEntry: (other: Handle) => Promise<boolean>;
 };
+type Choice = { suggestedName?: string; types?: readonly object[] };
+declare const showOpenFilePicker: (choice: Choice) => Promise<Handle[]>;
+declare const showSaveFilePicker: (choice: Choice) => Promise<Handle>;
 declare const launchQueue: {
   setConsumer: (consumer: (launch: { files: readonly Handle[] }) => void) => void;
 };
+
+const BEGAN = Date.now();
+const TEXT = { description: 'Text', accept: { 'text/plain': ['.txt'] } };
+/** The address of another window for a page of the app. It says so where both can read it, and closes itself. */
+const CHILD = '#child';
+const pause = (long: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, long);
+  });
 
 /** The answer to a question to the window that does not come through the functions the window gives. */
 async function status(path: string, word?: string): Promise<number> {
@@ -50,7 +68,49 @@ async function takeBack(): Promise<void> {
   await Promise.all(asked);
 }
 
+/** What a file has after a part of it was written over. */
+async function writeInside(handle: Handle): Promise<string> {
+  await write(handle, 'abcdef');
+  const into = await handle.createWritable({ keepExistingData: true });
+  await into.seek(1);
+  await into.write('BC');
+  await into.truncate(4);
+  await into.close();
+  const file = await handle.getFile();
+  return file.text();
+}
+
+/** The part of a file of the page that was asked for, as a video asks for it. */
+async function part(range: string): Promise<unknown> {
+  const answer = await fetch('./letters.txt', { headers: { range } });
+  return [answer.status, answer.headers.get('content-range'), await answer.text()];
+}
+
+/** How long the page waits for a file of 64 MB, both ways, in milliseconds. */
+async function writeMuch(handle: Handle): Promise<{ write: number; read: number }> {
+  const much = new Uint8Array(64 * 1024 * 1024).fill(7);
+  const start = performance.now();
+  const into = await handle.createWritable();
+  await into.write(much.buffer);
+  await into.close();
+  const written = performance.now();
+  const file = await handle.getFile();
+  const read = new Uint8Array(await file.arrayBuffer());
+  const end = performance.now();
+  if (read.length !== much.length || read.at(-1) !== 7)
+    throw new Error('it is not what was written');
+  return { write: written - start, read: end - written };
+}
+
+async function until<T>(look: () => Promise<T | undefined> | T | undefined): Promise<T> {
+  const found = await look();
+  if (found !== undefined) return found;
+  await pause(100);
+  return until(look);
+}
+
 async function run(handle: Handle): Promise<void> {
+  const { innerWidth: width, innerHeight: height } = globalThis;
   await takeBack();
   const file = await handle.getFile();
   await write(handle, 'written over');
@@ -66,12 +126,85 @@ async function run(handle: Handle): Promise<void> {
     outside: await status('/%2e%2e%2fpage.js'),
     frame: await fromFrame(),
     hasWorker: 'serviceWorker' in navigator,
+    inside: await writeInside(handle),
+    parts: [await part('bytes=2-4'), await part('bytes=-2'), await part('bytes=90-')],
+    size: [width, height],
+    times: { ...(await writeMuch(handle)), began: BEGAN },
   };
   // The page has to be there still after it tried to leave for a file
   location.href = 'file:///etc/hosts';
-  setTimeout(() => void write(handle, JSON.stringify(found)), 500);
+  await pause(500);
+  await write(handle, JSON.stringify(found));
+  // Whoever reads it writes this into the file, and that is seen here
+  await until(async () => {
+    const now = await handle.getFile();
+    return (await now.text()) === 'close' ? true : undefined;
+  });
+  window.close();
 }
 
-launchQueue.setConsumer(({ files: [handle] }) => {
-  if (handle !== undefined) void run(handle);
-});
+/** What a person does with the keys, one after the other (../keys.ts): each step is written down before it begins. */
+async function withKeys(handle: Handle): Promise<void> {
+  const done: Record<string, unknown> = {};
+  const step = async (name: string, task: () => unknown): Promise<void> => {
+    await write(handle, JSON.stringify({ ...done, next: name }));
+    done[name] = await task();
+  };
+  const textOf = async (chosen: Handle | undefined): Promise<string> => {
+    const file = await chosen?.getFile();
+    return `${file?.name ?? ''}: ${(await file?.text()) ?? ''}`;
+  };
+  await step('another', async () => {
+    addEventListener('keydown', () => void window.open(`./index.html${CHILD}`), { once: true });
+    return until(() => localStorage.getItem('child') ?? undefined);
+  });
+  await step('open', async () => {
+    const [chosen] = await showOpenFilePicker({ types: [TEXT] });
+    return textOf(chosen);
+  });
+  await step('save', async () => {
+    const chosen = await showSaveFilePicker({ suggestedName: 'new.txt', types: [TEXT] });
+    await write(chosen, 'saved');
+    return textOf(chosen);
+  });
+  await step('cancel', async () => {
+    try {
+      await showOpenFilePicker({});
+      return 'chosen';
+    } catch (error) {
+      return error instanceof DOMException ? error.name : String(error);
+    }
+  });
+  /* oxlint-disable no-alert -- この窓で動くかを試す */
+  await step('agree', () => confirm('Yes?'));
+  await step('disagree', () => confirm('No?'));
+  /* oxlint-enable no-alert */
+  let isAsked = false;
+  addEventListener('beforeunload', (event) => {
+    isAsked = true;
+    event.preventDefault();
+  });
+  await step('stay', async () => {
+    window.close();
+    await until(() => (isAsked ? true : undefined));
+    // Long enough for the window to close, if it did not wait for the answer
+    await pause(4000);
+    return true;
+  });
+  await step('leave', () => window.close());
+}
+
+if (location.hash === CHILD) {
+  localStorage.setItem('child', 'open');
+  window.close();
+} else
+  launchQueue.setConsumer(({ files: [handle] }) => {
+    if (handle === undefined) return;
+    void (async () => {
+      try {
+        await (handle.name === 'keys.txt' ? withKeys(handle) : run(handle));
+      } catch (error) {
+        await write(handle, JSON.stringify({ error: String(error) }));
+      }
+    })();
+  });
