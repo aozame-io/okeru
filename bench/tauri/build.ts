@@ -1,0 +1,124 @@
+/** 同じ画面を 2 つの窓のアプリにして、大きさと、作るのにかかる時間を出す: `bun bench/tauri/build.ts`。先に mise run build:webview が要る。 */
+import { chmod, cp, mkdir, readdir, rm, stat } from 'node:fs/promises';
+import { join } from 'node:path';
+
+import { makeInstaller, pack, programIn } from '../../packages/webview/dist/index';
+
+const OWN = import.meta.dir;
+const OUT = join(OWN, 'out');
+const page = join(OUT, 'page');
+const timed = async <T>(task: () => Promise<T>): Promise<[T, number]> => {
+  const start = performance.now();
+  const made = await task();
+  return [made, Math.round(performance.now() - start)];
+};
+async function sizeOf(path: string): Promise<number> {
+  const found = await stat(path);
+  if (!found.isDirectory()) return found.size;
+  const inside = await Promise.all((await readdir(path)).map((name) => sizeOf(join(path, name))));
+  return inside.reduce((all, one) => all + one, 0);
+}
+
+await rm(OUT, { recursive: true, force: true });
+await mkdir(join(page, 'part'), { recursive: true });
+await Bun.build({ entrypoints: [join(OWN, 'page/index.html')], outdir: page, minify: true });
+await Promise.all(
+  ['manifest.webmanifest', 'icon.png'].map((name) =>
+    Bun.write(join(page, name), Bun.file(join(OWN, 'page', name))),
+  ),
+);
+// よくあるアプリの部品: 4 KB ほどのコードを 200 個と、半分だけ縮む 8 MB（wasm や画像の代わり）
+await Promise.all(
+  Array.from({ length: 200 }, (_, at) =>
+    Bun.write(
+      join(page, 'part', `${String(at)}.js`),
+      Array.from(
+        { length: 60 },
+        (__, line) =>
+          `export const value${String(at)}_${String(line)} = ${String((at * 7919 + line * 104_729) % 1_000_003)};`,
+      ).join('\n'),
+    ),
+  ),
+);
+let seed = 1;
+const large = new Uint8Array(8 * 1024 * 1024).map((_, at) => {
+  seed = (seed * 48_271) % 2_147_483_647;
+  return at % 128 < 64 ? seed & 255 : 0;
+});
+await Bun.write(join(page, 'large.bin'), large);
+
+/** 画面がほとんど無いアプリ。窓そのものの大きさが分かる */
+const bare = join(OUT, 'bare');
+await mkdir(bare);
+await Promise.all(
+  ['manifest.webmanifest', 'icon.png'].map((name) =>
+    Bun.write(join(bare, name), Bun.file(join(OWN, 'page', name))),
+  ),
+);
+await Bun.write(join(bare, 'index.html'), '<!doctype html><title>Bench</title>');
+
+type Sizes = { program: string; window: number; whole: number; installer: number; ms: number };
+async function okeru(from: string, name: string): Promise<Sizes> {
+  const outdir = join(OUT, name);
+  const [app, ms] = await timed(() =>
+    pack({ page: from, outdir, id: 'io.example.benchokeru', version: '1.0.0' }),
+  );
+  const installer = await makeInstaller({ app, outdir: join(OUT, `${name}-installer`) });
+  const program = programIn(app);
+  return {
+    program,
+    window: await sizeOf(program),
+    whole: await sizeOf(outdir),
+    installer: await sizeOf(installer),
+    ms,
+  };
+}
+const ending = process.platform === 'win32' ? '.exe' : '';
+const bundles =
+  { darwin: 'app,dmg', win32: 'nsis', linux: 'deb' }[process.platform as string] ?? '';
+/** `level`: 最適化の向き。`s` が大きさ、`3` が速さ */
+async function tauri(from: string, name: string, level: string): Promise<Sizes> {
+  const target = join(OUT, 'target', level);
+  const env = { ...process.env, CARGO_TARGET_DIR: target, CARGO_PROFILE_RELEASE_OPT_LEVEL: level };
+  const config = JSON.stringify({ build: { frontendDist: from } });
+  await rm(join(target, 'release/bundle'), { recursive: true, force: true });
+  const [, ms] = await timed(() =>
+    Bun.$`bunx --bun @tauri-apps/cli@2 build --bundles ${bundles} --config ${config}`
+      .cwd(OWN)
+      .env(env)
+      .quiet(),
+  );
+  // Mac では .app の中のものを開く。中に無いと、画面のある普通のアプリとして扱われない
+  const isMac = process.platform === 'darwin';
+  const app = join(OUT, `${name}.app`);
+  if (isMac)
+    await cp(join(target, 'release/bundle/macos/bench-tauri.app'), app, { recursive: true });
+  const program = isMac ? join(app, 'Contents/MacOS/bench-tauri') : join(OUT, `${name}${ending}`);
+  if (!isMac) await Bun.write(program, Bun.file(join(target, 'release', `bench-tauri${ending}`)));
+  await chmod(program, 0o755);
+  const found = await Array.fromAsync(
+    new Bun.Glob('{deb,dmg,nsis}/*.{deb,dmg,exe}').scan({
+      cwd: join(target, 'release/bundle'),
+      absolute: true,
+    }),
+  );
+  const window = await sizeOf(program);
+  return {
+    program,
+    window,
+    whole: isMac ? await sizeOf(app) : window,
+    installer: await sizeOf(found[0] ?? ''),
+    ms,
+  };
+}
+
+await Bun.$`bunx --bun @tauri-apps/cli@2 icon ${join(OWN, 'page/icon.png')}`.cwd(OWN).quiet();
+const result = {
+  okeru: await okeru(page, 'okeru'),
+  tauri: await tauri(page, 'tauri', 's'),
+  tauriFast: await tauri(page, 'tauri-fast', '3'),
+  okeruBare: await okeru(bare, 'okeru-bare'),
+  tauriBare: await tauri(bare, 'tauri-bare', 's'),
+};
+await Bun.write(join(OUT, 'built.json'), JSON.stringify(result, null, 2));
+console.warn(JSON.stringify(result, null, 2));

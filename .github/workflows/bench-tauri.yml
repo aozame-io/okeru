@@ -1,0 +1,47 @@
+# Tauri との比べ（bench/tauri）。このブランチだけで動かし、main には入れない
+name: Tauri と比べる
+
+on:
+  push:
+    branches: [bench/tauri]
+
+concurrency:
+  group: bench-tauri
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+jobs:
+  bench:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: macos-15 }
+          - { os: windows-2025 }
+          - { os: ubuntu-24.04, screen: xvfb-run --auto-servernum }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 窓が Linux で使う WebView
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev librsvg2-dev xvfb xauth
+      - name: mise（bun だけ）
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.13
+          install_args: bun
+          cache: false
+      - run: bun install --frozen-lockfile
+      - run: bun packages/webview/host.ts
+      - run: bun packages/webview/pack.ts
+      - run: bun bench/tauri/build.ts
+      - run: ${{ matrix.screen }} bun bench/tauri/run.ts 15

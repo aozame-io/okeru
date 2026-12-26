@@ -22,6 +22,16 @@
       "rules": { "no-console": "off", "unicorn/no-process-exit": "off" }
     },
     {
+      // 速さは 1 つずつ順に測る。窓が書いた結果の形は、自分で書いたものなので信じる
+      "files": ["bench/**"],
+      "rules": {
+        "no-await-in-loop": "off",
+        "typescript/no-unsafe-type-assertion": "off",
+        "unicorn/no-await-expression-member": "off",
+        "no-underscore-dangle": "off"
+      }
+    },
+    {
       // ブラウザの試験は、決めた順に 1 つずつ動かす。代役の書き方は tests/ と同じく緩める
       "files": ["packages/*/e2e/**"],
       "rules": {

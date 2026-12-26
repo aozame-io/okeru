@@ -3,6 +3,7 @@
   // 決まりは @aozame/dev-tools。型チェックは `bun check`（`mise run typecheck`）。公開物の型の宣言も Bun が作る（packages/pwa/pack.ts）。typescript は入れない。
   "extends": "@aozame/dev-tools/tsconfig.json",
   "include": [
+    "bench/**/*.ts",
     "packages",
     "scripts",
     "tests",
