@@ -8,7 +8,7 @@
     "album": {
       "name": "album",
       "dependencies": {
-        "@najimu/ui": "0.1.2",
+        "@najimu/ui": "0.1.4",
         "@okeru/pwa": "file:../../packages/pwa",
         "react": "19.3.1",
         "react-dom": "19.3.1",
@@ -23,8 +23,8 @@
     "budget": {
       "name": "budget",
       "dependencies": {
-        "@najimu/icons": "0.1.2",
-        "@najimu/ui": "0.1.2",
+        "@najimu/icons": "0.1.4",
+        "@najimu/ui": "0.1.4",
         "@okeru/pwa": "file:../../packages/pwa",
         "hono": "5.0.5",
       },
@@ -35,8 +35,8 @@
     "calendar": {
       "name": "calendar",
       "dependencies": {
-        "@najimu/icons": "0.1.2",
-        "@najimu/ui": "0.1.2",
+        "@najimu/icons": "0.1.4",
+        "@najimu/ui": "0.1.4",
         "@okeru/pwa": "file:../../packages/pwa",
         "preact": "11.3.0",
       },
@@ -47,7 +47,7 @@
     "check": {
       "name": "check",
       "dependencies": {
-        "@najimu/ui": "0.1.2",
+        "@najimu/ui": "0.1.4",
         "@okeru/pwa": "file:../../packages/pwa",
         "hono": "5.0.5",
       },
@@ -87,8 +87,8 @@
     "todo": {
       "name": "todo",
       "dependencies": {
-        "@najimu/icons": "0.1.2",
-        "@najimu/ui": "0.1.2",
+        "@najimu/icons": "0.1.4",
+        "@najimu/ui": "0.1.4",
         "@okeru/pwa": "file:../../packages/pwa",
         "react": "19.3.1",
         "react-dom": "19.3.1",
@@ -249,13 +249,13 @@
 
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
-    "@najimu/core": ["@najimu/core@0.1.2", "", { "dependencies": { "@najimu/theme": "0.1.2" }, "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-MShlH0ygroL9PcHEp2knlFlh2lktqILmr+NZhu0lD6dYkG+jkkKXjaGZJQWoNguorR10U9+bE+cOQ5CDaIZkcA=="],
+    "@najimu/core": ["@najimu/core@0.1.4", "", { "dependencies": { "@najimu/theme": "0.1.4" }, "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-ixP/7sYpza8qIWKTfwmqiGaIXj2tsTxQ2SuTvVM2OXFwXIJhC6AG9SdfDxi9oDPPSRLeeSx9ueEU3ikIX3u1lA=="],
 
-    "@najimu/icons": ["@najimu/icons@0.1.2", "", { "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-2gVi33v8i9AmfcKa6asYPeFYDozREOAxfx4lvs/2ja5Z4qZ+PaHsgG5eAmVePY5+hgWrHD1fhFR3n8cVEqH+Xg=="],
+    "@najimu/icons": ["@najimu/icons@0.1.4", "", { "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-SgOZl4N4IYYB6oT6n0mLqZthZYp99d56eTwOgUFzzAzFOnHtgGflGiGChfFSgEpkj9BqXZar9lGDbRlp4ltCyA=="],
 
-    "@najimu/theme": ["@najimu/theme@0.1.2", "", {}, "sha512-3wyyaPXB9wXMtWuJlN/O5nLCj1cpB55eSJuBTZ2QCkjx08x0L841tKVV5uZPUL/1GzaGCdqP3z5UIY0ZHpknWQ=="],
+    "@najimu/theme": ["@najimu/theme@0.1.4", "", {}, "sha512-1hbUnWhm5/Q5taWjO8nSN35xpNfOr7Rc6qQhTeyLYQb+j+l3fMQJn/w3JnjSbmrnIO5gmTb0Ys45ZweQU0MsJw=="],
 
-    "@najimu/ui": ["@najimu/ui@0.1.2", "", { "dependencies": { "@najimu/core": "0.1.2", "@najimu/theme": "0.1.2" }, "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-hJPxO48TdijP84FxfSJj8Z+XWkhW8SmtK9NqSCU2zzDpx9D69UJ4cyqJ5WjA3A7xoCle1obcxS3GnZA/mzIiVw=="],
+    "@najimu/ui": ["@najimu/ui@0.1.4", "", { "dependencies": { "@najimu/core": "0.1.4", "@najimu/theme": "0.1.4" }, "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-62VXT6c9idk8gIYmo6lyuTZnNkp7O8iNvegZr5cxd3Ae8/GRfitAGd/JTECjeoHA7/Mo0SbByDkv3sdvlVPsiA=="],
 
     "@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.3.1", "", { "dependencies": { "@tybys/wasm-util": "^0.11.0" }, "peerDependencies": { "@emnapi/core": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3 || 2.0.0-beta.4 || 2.0.0-beta.5 || 2.0.0-beta.6 || 2.0.0-rc.1", "@emnapi/runtime": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3 || 2.0.0-beta.4 || 2.0.0-beta.5 || 2.0.0-beta.6 || 2.0.0-rc.1" } }, "sha512-HwDMQm8QfcE7bkg1ufyYB6N+cQ6weleHcU7WDwqviUmO5NLdxQCVd+TSXuLuor5moiGiH74mYsJUNhyI21wjzQ=="],
 
