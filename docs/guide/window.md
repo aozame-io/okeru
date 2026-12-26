@@ -88,7 +88,7 @@ A page can only touch the files that the person chose or opened the app with. It
 - **Notifications.** macOS shows them only for an app that is signed
 - **Opening a folder** (`showDirectoryPicker()`), a tray, menus of your own, `prompt()` on macOS, the camera and the microphone on
   macOS, and frames that show other sites. Nobody has needed them yet. [Say so](https://github.com/aozame-io/okeru/issues) if you do
-- On macOS, "Quit" in the menu of the Dock ends the app without asking. ⌘Q and the menu of the app ask
+- On macOS, logging out stops at the app, which closes when nothing would be lost, and else asks. Then log out again
 - Your own server gets requests from `app://localhost` (`http://app.localhost` on Windows). It has to allow that origin (CORS)
 
 ## What each system needs

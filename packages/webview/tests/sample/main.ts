@@ -179,18 +179,35 @@ async function withKeys(handle: Handle): Promise<void> {
   await step('agree', () => confirm('Yes?'));
   await step('disagree', () => confirm('No?'));
   /* oxlint-enable no-alert */
-  let isAsked = false;
+  let asked = 0;
   addEventListener('beforeunload', (event) => {
-    isAsked = true;
+    asked += 1;
     event.preventDefault();
+    // So slow that whoever wants to close it does so again before there is an answer
+    const end = performance.now() + 1500;
+    // oxlint-disable-next-line no-restricted-syntax -- 答えるまで画面を止める
+    while (performance.now() < end) {}
   });
-  await step('stay', async () => {
-    window.close();
-    await until(() => (isAsked ? true : undefined));
+  /** How often the page was asked, while the window was to close and the person said no. */
+  const stays = async (begin: () => void): Promise<number> => {
+    asked = 0;
+    begin();
+    await until(() => (asked > 0 ? true : undefined));
     // Long enough for the window to close, if it did not wait for the answer
-    await pause(4000);
-    return true;
-  });
+    await pause(8000);
+    return asked;
+  };
+  await step('stay', () =>
+    stays(() => {
+      window.close();
+      window.close();
+      window.close();
+    }),
+  );
+  if (navigator.userAgent.includes('Macintosh')) {
+    await step('quit', () => stays(() => undefined));
+    await step('dock', () => stays(() => undefined));
+  }
   await step('leave', () => window.close());
 }
 

@@ -11,6 +11,7 @@ use std::collections::HashMap;
 use std::error::Error;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 use tao::event_loop::{EventLoopProxy, EventLoopWindowTarget};
 #[cfg(windows)]
 use tao::platform::windows::WindowBuilderExtWindows;
@@ -24,6 +25,8 @@ pub enum News {
     /// The page has said whether it would lose something.
     Closing(WindowId, bool),
     Close(WindowId),
+    /// The person wants to go on with it.
+    Stay(WindowId),
     AskToClose(WindowId),
     /// `alert` or `confirm`.
     Say(WindowId, Saying, RequestAsyncResponder),
@@ -33,7 +36,7 @@ pub enum News {
     /// The app was opened again, with these files.
     #[cfg(target_os = "linux")]
     Launch(Vec<PathBuf>),
-    /// From the menu of a Mac.
+    /// From the menu or the Dock of a Mac.
     #[cfg(target_os = "macos")]
     Quit,
 }
@@ -50,12 +53,21 @@ impl From<Option<PathBuf>> for Begin {
     }
 }
 
+/// How far the closing of a window has come. It is asked for again and again when a key is held, or when the page is slow.
+enum Closing {
+    No,
+    /// The page has not said yet whether it would lose something.
+    PageIsAsked(Instant),
+    PersonIsAsked,
+}
+/// A page that has not answered after this long will not do so any more.
+const SILENT: Duration = Duration::from_secs(3);
+
 struct Shown {
     window: Window,
     view: WebView,
     files: Arc<Files>,
-    /// The page was asked whether it may be closed, and has not said it yet.
-    is_asked: bool,
+    closing: Closing,
 }
 pub struct App {
     name: String,
@@ -222,18 +234,30 @@ impl App {
             window,
             view,
             files,
-            is_asked: false,
+            closing: Closing::No,
         };
         self.windows.insert(id, shown);
         Ok(())
     }
-    /// Asks the page first. A second press closes the window of a page that does not answer.
-    pub fn ask_to_close(&mut self, id: WindowId) {
+    /// The person closes this window. That also has to work when the page hangs, so it is closed when the page is still silent.
+    pub fn close_by_hand(&mut self, id: WindowId) {
+        let closing = self.windows.get(&id).map(|shown| &shown.closing);
+        if matches!(closing, Some(Closing::PageIsAsked(since)) if since.elapsed() > SILENT) {
+            self.close(id);
+        } else {
+            self.ask_to_close(id);
+        }
+    }
+    /// Asks the page first, and only once.
+    fn ask_to_close(&mut self, id: WindowId) {
         let Some(shown) = self.windows.get_mut(&id) else {
             return;
         };
-        let is_silent = std::mem::replace(&mut shown.is_asked, true);
-        if is_silent || shown.view.evaluate_script("okeruMayClose()").is_err() {
+        if !matches!(shown.closing, Closing::No) {
+            return;
+        }
+        shown.closing = Closing::PageIsAsked(Instant::now());
+        if shown.view.evaluate_script("okeruMayClose()").is_err() {
             self.close(id);
         }
     }
@@ -298,18 +322,25 @@ impl App {
                     responder.respond(json(&given.collect::<Vec<_>>()));
                 });
             }
+            News::Stay(id) => {
+                if let Some(shown) = self.windows.get_mut(&id) {
+                    shown.closing = Closing::No;
+                }
+            }
             News::Closing(id, false) | News::Close(id) => self.close(id),
             News::Closing(id, true) => {
                 let Some(shown) = self.windows.get_mut(&id) else {
                     return Ok(());
                 };
-                shown.is_asked = false;
+                shown.closing = Closing::PersonIsAsked;
                 let leaves = system::may_leave(&shown.window, &self.name, &self.language);
                 let news = self.news.clone();
                 system::wait(leaves, move |leaves| {
-                    if leaves {
-                        let _ = news.send_event(News::Close(id));
-                    }
+                    let _ = news.send_event(if leaves {
+                        News::Close(id)
+                    } else {
+                        News::Stay(id)
+                    });
                 });
             }
         }

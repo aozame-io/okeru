@@ -8,6 +8,8 @@ mod host;
 mod icon;
 mod page;
 mod placed;
+#[cfg(target_os = "macos")]
+mod quit;
 #[cfg(target_os = "linux")]
 mod single;
 mod system;
@@ -66,6 +68,8 @@ fn run() -> Result<(), Box<dyn Error>> {
     let mut app = App::new(about, Arc::new(page), added, events.create_proxy())?;
     #[cfg(target_os = "macos")]
     let _menu = window::menu(events.create_proxy())?;
+    #[cfg(target_os = "macos")]
+    quit::ask_first(events.create_proxy())?;
     let has_begun = Cell::new(!paths.is_empty());
     for path in paths {
         app.open(&events, Begin::File(path))?;
@@ -88,7 +92,7 @@ fn run() -> Result<(), Box<dyn Error>> {
                 window_id,
                 event: WindowEvent::CloseRequested,
                 ..
-            } => app.ask_to_close(window_id),
+            } => app.close_by_hand(window_id),
             // A Mac tells of the files that are opened with the app this way
             Event::Opened { urls } => {
                 for path in urls.iter().filter_map(|url| url.to_file_path().ok()) {

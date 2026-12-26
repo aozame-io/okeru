@@ -61,6 +61,21 @@ const chosen = join(folder, 'chosen.txt');
 const saved = join(folder, 'saved.txt');
 await Promise.all([Bun.write(said, 'first'), Bun.write(chosen, 'mine')]);
 
+const app = open(said);
+/** What the menu of the Dock does, which has no keys. */
+const asDock = (): Promise<unknown> => {
+  const script = `ObjC.import('AppKit'); $.NSRunningApplication.runningApplicationWithProcessIdentifier(${String(app.pid)}).terminate`;
+  return Bun.$`osascript -l JavaScript -e ${script}`.quiet();
+};
+/** Three times, as when the key is held. Then the person wants to stay. */
+async function quits(quit: () => Promise<unknown>): Promise<void> {
+  await quit();
+  await quit();
+  await quit();
+  await Bun.sleep(4000);
+  await hands.press('Escape');
+}
+
 const steps: readonly (readonly [name: string, act: () => Promise<unknown>])[] = [
   ['another', () => hands.press('a')],
   ['open', () => hands.choose(chosen)],
@@ -69,6 +84,12 @@ const steps: readonly (readonly [name: string, act: () => Promise<unknown>])[] =
   ['agree', () => hands.press('Enter')],
   ['disagree', () => hands.press('Escape')],
   ['stay', () => hands.press('Escape')],
+  ...(process.platform === 'darwin'
+    ? ([
+        ['quit', () => quits(() => events('keystroke "q" using command down'))],
+        ['dock', () => quits(asDock)],
+      ] as const)
+    : []),
   ['leave', () => hands.press('Enter')],
 ];
 type Said = { next: string };
@@ -77,7 +98,6 @@ const isAt =
   (what: object): what is Said =>
     'next' in what && what.next === name;
 
-const app = open(said);
 await steps.reduce(async (before, [name, act]) => {
   await before;
   console.error(`okeru-webview: ${name}`);
@@ -100,7 +120,8 @@ const expected = {
   cancel: 'AbortError',
   agree: true,
   disagree: false,
-  stay: true,
+  stay: 1,
+  ...(process.platform === 'darwin' ? { quit: 1, dock: 1 } : {}),
   next: 'leave',
 };
 const text = await Bun.file(saved).text();
