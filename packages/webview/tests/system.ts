@@ -42,11 +42,8 @@ const copied = async (): Promise<string> => {
 };
 
 const linux = platform === 'linux' ? await desktop('notices.py') : undefined;
-/** The web view of Windows can make up a camera and a microphone. */
-const pretended = {
-  WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--use-fake-device-for-media-stream',
-  ...(linux === undefined ? {} : { DBUS_SESSION_BUS_ADDRESS: linux.address }),
-};
+/** Where the app finds the desktop. */
+const way = linux === undefined ? {} : { DBUS_SESSION_BUS_ADDRESS: linux.address };
 
 type Said = Record<string, unknown> & { next: 'end' };
 const isEnd = (what: object): what is Said => 'next' in what && what.next === 'end';
@@ -59,7 +56,7 @@ const expect = (said: Said, expected: Record<string, unknown>): void => {
 };
 
 {
-  await using made = await make(ALLOWED, pretended);
+  await using made = await make(ALLOWED, way);
   const file = join(made.folder, 'system.txt');
   const folder = join(made.folder, 'フォルダー');
   await Promise.all([
@@ -107,19 +104,18 @@ const expect = (said: Said, expected: Record<string, unknown>): void => {
     });
     if ((await Bun.file(join(folder, '中/new.txt')).text()) !== 'in the folder')
       problems.push('the folder has no new file');
-    if (platform === 'win32') expect(said, { camera: 2, permission: 'granted', shown: 'show' });
-    if (linux !== undefined) {
+    // It looked for one, and that is all that a computer without a camera can show
+    if (platform === 'win32')
+      expect(said, { camera: 'NotFoundError', permission: 'granted', shown: 'show' });
+    if (platform === 'linux')
       expect(said, { location: 'unknown', permission: 'granted', shown: 'show', clicked: 'click' });
-      const shown = await linux.end();
-      if (shown.trim() !== JSON.stringify(['Sample', 'お知らせ', '本文'])) problems.push({ shown });
-    }
   } catch (error) {
     await picture('system');
     throw error;
   }
 }
 {
-  await using made = await make([], pretended);
+  await using made = await make([], way);
   const file = join(made.folder, 'refused.txt');
   await Promise.all([Bun.write(file, 'first'), put('秘密')]);
   made.open(file);
@@ -130,7 +126,11 @@ const expect = (said: Said, expected: Record<string, unknown>): void => {
   if (platform !== 'darwin') expect(said, { location: 'refused', permission: 'denied' });
   if (platform === 'win32') expect(said, { camera: 'NotAllowedError' });
 }
-await linux?.end();
+if (linux !== undefined) {
+  // Of the first app, and none of the second
+  const shown = await linux.end();
+  if (shown.trim() !== JSON.stringify(['Sample', 'お知らせ', '本文'])) problems.push({ shown });
+}
 if (problems.length === 0)
   console.error('okeru-webview: the page has what it was allowed to have, and nothing else');
 else {

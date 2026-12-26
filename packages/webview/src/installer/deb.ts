@@ -89,7 +89,7 @@ const inFront = (entries: readonly Entry[]): Entry[] =>
   [{ name: '' }, ...entries].map(({ name, ...rest }) => Object.assign(rest, { name: `./${name}` }));
 
 export async function makeDeb({ about, home, maker, license, outdir }: Installer): Promise<string> {
-  const { id, name, program, version, icon, kinds } = about;
+  const { id, name, program, version, icon, kinds, allow } = about;
   const own = id.toLowerCase();
   const folder = `opt/${own}`;
   const arch = { x64: 'amd64', arm64: 'arm64' }[process.arch as string] ?? process.arch;
@@ -135,6 +135,7 @@ export async function makeDeb({ about, home, maker, license, outdir }: Installer
     `Maintainer: ${line(maker)}`,
     `Installed-Size: ${String(Math.ceil(size / 1024))}`,
     'Depends: libwebkit2gtk-4.1-0, libgtk-3-0',
+    ...(allow.includes('tray') ? ['Recommends: libayatana-appindicator3-1'] : []),
     'Section: utils',
     'Priority: optional',
     `Description: ${line(name)}`,

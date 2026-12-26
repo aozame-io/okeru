@@ -17,7 +17,7 @@ use std::time::{Duration, Instant};
 use tao::event_loop::{EventLoopProxy, EventLoopWindowTarget};
 #[cfg(windows)]
 use tao::platform::windows::WindowBuilderExtWindows;
-use tao::window::{Icon, Window, WindowBuilder, WindowId};
+use tao::window::{Fullscreen, Icon, Window, WindowBuilder, WindowId};
 use wry::{NewWindowResponse, RequestAsyncResponder, WebContext, WebView, WebViewBuilder};
 
 /// What has to be done on the first thread, where the windows are.
@@ -413,6 +413,17 @@ impl App {
         match what.strip_prefix(BETWEEN) {
             Some("quit") => self.quit(),
             Some("close") => self.ask_to_close(id),
+            Some("minimize") => {
+                if let Some(shown) = self.windows.get(&id) {
+                    shown.window.set_minimized(true);
+                }
+            }
+            Some("fullscreen") => {
+                if let Some(Shown { window, .. }) = self.windows.get(&id) {
+                    let is_full = window.fullscreen().is_some();
+                    window.set_fullscreen((!is_full).then_some(Fullscreen::Borderless(None)));
+                }
+            }
             Some(role) if role != TRAY =>
             {
                 #[cfg(target_os = "linux")]
@@ -480,6 +491,15 @@ impl App {
     ) -> Result<(), Box<dyn Error>> {
         match news {
             News::Open(address) => self.open(events, Begin::Address(address))?,
+            // The person looks for the window that was closed, and wants no other
+            #[cfg(target_os = "linux")]
+            News::Launch(paths)
+                if paths.is_empty()
+                    && self.windows.len() == 1
+                    && self.windows.values().all(|one| !one.window.is_visible()) =>
+            {
+                self.show_all();
+            }
             #[cfg(target_os = "linux")]
             News::Launch(paths) if paths.is_empty() => self.open(events, Begin::Page)?,
             #[cfg(target_os = "linux")]

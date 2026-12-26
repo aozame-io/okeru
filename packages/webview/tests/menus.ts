@@ -38,15 +38,17 @@ const windowOnLinux = async (): Promise<string> => {
   const said = await Bun.$`xdotool search --sync --onlyvisible --pid ${pid}`.text();
   return said.trim().split('\n').at(-1) ?? '';
 };
+const IN_MENU = ['By hand', 'All'];
 const onLinux: Menus = {
-  async inWindow() {
+  async inWindow(_, label) {
     const place = await Bun.$`xdotool getwindowgeometry --shell ${await windowOnLinux()}`.text();
     const at = (name: string): number =>
       Number(new RegExp(`^${name}=(\\d+)$`, 'mu').exec(place)?.[1]);
     await Bun.$`xdotool mousemove ${at('X') + 25} ${at('Y') + 12} click 1`.quiet();
     await Bun.sleep(1000);
-    // It is the first one of the first menu
-    await Bun.$`xdotool key Down Return`.quiet();
+    // The first menu, and nothing is chosen in it yet
+    const down = Array.from({ length: IN_MENU.indexOf(label) + 1 }, () => 'Down');
+    await Bun.$`xdotool key ${down} Return`.quiet();
   },
   everywhere: () => Bun.$`xdotool key ctrl+shift+9`.quiet(),
   inTray: (label) => Promise.resolve(linux?.tell(label)),
@@ -88,6 +90,7 @@ const person = { darwin: onMac, win32: onWindows }[platform as string] ?? onLinu
 let entry = '';
 const steps: readonly Step[] = [
   ['byHand', () => person.inWindow('Things', 'By hand')],
+  ['bySystem', () => person.inWindow('Things', 'All')],
   ['byKey', () => hands.press('Control+j')],
   ['everywhere', person.everywhere],
   ['inTray', () => person.inTray('Show')],
@@ -106,7 +109,17 @@ const steps: readonly Step[] = [
       await (platform === 'win32' ? windows(`OnTray(${pid})`) : person.inTray('Show'));
     },
   ],
-  ['leave', () => person.inTray('Leave')],
+  [
+    'leave',
+    async () => {
+      if (platform === 'linux') {
+        // The window is still hidden, and comes back when the app is opened again
+        made.open();
+        await windowOnLinux();
+      }
+      await person.inTray('Leave');
+    },
+  ],
 ];
 await goThrough(file, steps);
 const hasEnded = await ends(app);
@@ -117,6 +130,7 @@ if (tray !== undefined) console.error(tray);
 const problems: unknown[] = [];
 const expected = {
   inWindow: true,
+  bySystem: 'all of it',
   refused: ['CmdOrCtrl+Nothing'],
   atFirst: false,
   wanted: true,

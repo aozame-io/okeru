@@ -2,9 +2,9 @@
  * `@okeru/webview/page`: for the page of an app, what the web has no functions for. In a browser each does nothing, so that one app
  * can be used in both.
  */
-import type { Line, okeru, Tray } from './page/system';
+import type { MenuLine, okeru, Tray } from './page/system';
 
-export type { Line as MenuLine, Tray } from './page/system';
+export type { MenuLine, Tray } from './page/system';
 
 /** The window puts it there (`page.ts`). A browser has none. */
 const own = (): typeof okeru | undefined =>
@@ -14,7 +14,7 @@ const own = (): typeof okeru | undefined =>
 /** Whether the page is in a window of `@okeru/webview`. */
 export const isInWindow = (): boolean => own() !== undefined;
 /** The menus at the top of the window, or on a Mac at the top of the screen. They take the place of the ones before. */
-export async function setMenu(menus: readonly Line[]): Promise<void> {
+export async function setMenu(menus: readonly MenuLine[]): Promise<void> {
   await own()?.setMenu(menus);
 }
 /** A picture beside the clock. Nothing (`null`) takes it away. Needs `--allow tray`. */

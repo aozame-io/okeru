@@ -42,27 +42,36 @@ impl Item {
 pub const BETWEEN: char = ' ';
 /// Of the picture beside the clock, when it is clicked itself.
 pub const TRAY: &str = "tray";
-/// Not of the page, but what the system does on the others by itself.
-pub const ROLES: [&str; 7] = ["close", "copy", "cut", "paste", "quit", "redo", "undo"];
+/// What the window does itself where the system does not, and how it is called unless the page has another word.
+const ROLES: [(&str, &str); 10] = [
+    ("close", "Close"),
+    ("copy", "Copy"),
+    ("cut", "Cut"),
+    ("fullscreen", "Full Screen"),
+    ("minimize", "Minimize"),
+    ("paste", "Paste"),
+    ("quit", "Quit"),
+    ("redo", "Redo"),
+    ("selectAll", "Select All"),
+    ("undo", "Undo"),
+];
 
-/// What the system calls it is in the language of the person on a Mac, and what the page says otherwise.
+/// Those that the system does. To close and to quit ask the page first, wherever they are.
 fn of_role(role: &str, label: &str) -> Option<PredefinedMenuItem> {
+    if role == "separator" {
+        return Some(PredefinedMenuItem::separator());
+    }
     let text = Some(label).filter(|label| !label.is_empty());
-    Some(match role {
-        "separator" => PredefinedMenuItem::separator(),
-        "selectAll" => PredefinedMenuItem::select_all(text),
-        "minimize" => PredefinedMenuItem::minimize(text),
-        "fullscreen" => PredefinedMenuItem::fullscreen(text),
-        // These two ask the page first, wherever they are
-        "close" | "quit" => return None,
-        _ if cfg!(target_os = "linux") => return None,
-        "copy" => PredefinedMenuItem::copy(text),
-        "cut" => PredefinedMenuItem::cut(text),
-        "paste" => PredefinedMenuItem::paste(text),
-        "redo" => PredefinedMenuItem::redo(text),
-        "undo" => PredefinedMenuItem::undo(text),
-        _ => return None,
-    })
+    match role {
+        _ if cfg!(target_os = "linux") => None,
+        "copy" => Some(PredefinedMenuItem::copy(text)),
+        "cut" => Some(PredefinedMenuItem::cut(text)),
+        "paste" => Some(PredefinedMenuItem::paste(text)),
+        "redo" => Some(PredefinedMenuItem::redo(text)),
+        "selectAll" => Some(PredefinedMenuItem::select_all(text)),
+        "undo" => Some(PredefinedMenuItem::undo(text)),
+        _ => None,
+    }
 }
 
 /// `of`: the name of the window.
@@ -78,16 +87,16 @@ fn made(item: &Item, of: &str) -> Outcome<Box<dyn IsMenuItem>> {
     if let Some(item) = of_role(role, &item.label) {
         return Ok(Box::new(item));
     }
-    let id = if ROLES.contains(&role) {
+    let own = ROLES.iter().find(|(name, _)| *name == role);
+    let id = if own.is_some() {
         format!("{of}{BETWEEN}{BETWEEN}{role}")
     } else {
         format!("{of}{BETWEEN}{}", item.id)
     };
     let key = item.key.as_deref().map(str::parse).transpose()?;
-    let label = if item.label.is_empty() {
-        role
-    } else {
-        &item.label
+    let label = match own {
+        Some((_, name)) if item.label.is_empty() => name,
+        _ => item.label.as_str(),
     };
     Ok(match item.checked {
         Some(checked) => Box::new(CheckMenuItem::with_id(

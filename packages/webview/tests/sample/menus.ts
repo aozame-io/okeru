@@ -7,6 +7,8 @@ import {
   setShortcuts,
   setTray,
   showWindow,
+  type MenuLine,
+  type Tray,
 } from '../../src/inPage';
 import { write, type Handle } from './file';
 
@@ -31,20 +33,19 @@ export async function withMenus(handle: Handle): Promise<void> {
     await write(handle, JSON.stringify({ ...done, next: name }));
     done[name] = await promise;
   };
-  await setMenu([
-    {
-      label: 'Things',
-      items: [
-        { label: 'By hand', onClick: choose('byHand') },
-        { label: 'By key', key: 'CmdOrCtrl+J', onClick: choose('byKey') },
-        { role: 'separator' },
-        { label: 'Marked', checked: true },
-        { label: 'Off', disabled: true },
-        { label: 'More', items: [{ role: 'copy' }] },
-      ],
-    },
-  ]);
-  await setTray({
+  const things: MenuLine = {
+    label: 'Things',
+    items: [
+      { label: 'By hand', onClick: choose('byHand') },
+      { label: 'All', role: 'selectAll' },
+      { label: 'By key', key: 'CmdOrCtrl+J', onClick: choose('byKey') },
+      { role: 'separator' },
+      { label: 'Marked', checked: true },
+      { label: 'Off', disabled: true },
+      { label: 'More', items: [{ role: 'copy' }] },
+    ],
+  };
+  const tray: Tray = {
     tooltip: 'The sample',
     staysOpen: true,
     onClick: choose('onTray'),
@@ -53,12 +54,22 @@ export async function withMenus(handle: Handle): Promise<void> {
       { role: 'separator' },
       { label: 'Leave', role: 'quit' },
     ],
-  });
+  };
+  await setMenu([things]);
+  await setTray(tray);
   done['refused'] = await setShortcuts({
     'CmdOrCtrl+Shift+9': choose('everywhere'),
     'CmdOrCtrl+Nothing': choose('nothing'),
   });
   await step('byHand');
+  const { promise: selected, resolve } = Promise.withResolvers<string>();
+  document.addEventListener('selectionchange', () => {
+    const text = String(getSelection());
+    if (text !== '') resolve(text);
+  });
+  document.body.replaceChildren('all of it');
+  await write(handle, JSON.stringify({ ...done, next: 'bySystem' }));
+  done['bySystem'] = await selected;
   await step('byKey');
   await step('everywhere', hideWindow);
   await step('inTray');

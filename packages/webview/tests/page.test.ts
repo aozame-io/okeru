@@ -1,0 +1,43 @@
+import { expect, test } from 'bun:test';
+
+import {
+  hideWindow,
+  isInWindow,
+  opensAtLogin,
+  setMenu,
+  setOpensAtLogin,
+  setShortcuts,
+  setTray,
+  showWindow,
+} from '../src/inPage';
+import { isPressed } from '../src/page/keys';
+
+const pressed = (key: string, code: string, ...held: ('alt' | 'ctrl' | 'meta' | 'shift')[]) => ({
+  key,
+  code,
+  altKey: held.includes('alt'),
+  ctrlKey: held.includes('ctrl'),
+  metaKey: held.includes('meta'),
+  shiftKey: held.includes('shift'),
+});
+
+test('the keys of a menu are those that are written, and no more', () => {
+  expect(isPressed('CmdOrCtrl+N', pressed('n', 'KeyN', 'ctrl'))).toBe(true);
+  expect(isPressed('CmdOrCtrl+N', pressed('N', 'KeyN', 'ctrl', 'shift'))).toBe(false);
+  expect(isPressed('CmdOrCtrl+N', pressed('n', 'KeyN'))).toBe(false);
+  // With Shift, the 9 of a keyboard is another letter
+  expect(isPressed('Ctrl+Shift+9', pressed('(', 'Digit9', 'ctrl', 'shift'))).toBe(true);
+  expect(isPressed('Alt+Up', pressed('ArrowUp', 'ArrowUp', 'alt'))).toBe(true);
+  expect(isPressed('F5', pressed('F5', 'F5'))).toBe(true);
+});
+
+test('in a browser the functions of the window do nothing', async () => {
+  expect(isInWindow()).toBe(false);
+  await setMenu([{ label: 'File' }]);
+  await setTray({});
+  await setOpensAtLogin(true);
+  await showWindow();
+  await hideWindow();
+  expect(await opensAtLogin()).toBe(false);
+  expect(await setShortcuts({ 'Ctrl+K': () => undefined })).toEqual(['Ctrl+K']);
+});

@@ -26,6 +26,7 @@ pub fn edit(view: &wry::WebView, role: &str) {
         "cut" => "Cut",
         "paste" => "Paste",
         "redo" => "Redo",
+        "selectAll" => "SelectAll",
         "undo" => "Undo",
         _ => return,
     };

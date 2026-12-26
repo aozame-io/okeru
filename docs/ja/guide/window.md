@@ -112,18 +112,60 @@ Windows で `--choices` を付けたインストーラーは、画面を出さ�
 npx @okeru/webview dist --id io.example.app --allow notifications --allow "camera=To show you to the others"
 ```
 
-| `--allow`       | 画面で使うもの                                     | Mac             | Windows    | Linux            |
-| --------------- | -------------------------------------------------- | --------------- | ---------- | ---------------- |
-| `notifications` | `Notification`                                     | 使える          | 使える     | 使える           |
-| `clipboard`     | `navigator.clipboard.readText()`。毎回は確かめない | 使える          | 使える     | 使える           |
-| `camera`        | `getUserMedia({ video: true })`                    | OS が本人に聞く | 使える     | 使える           |
-| `microphone`    | `getUserMedia({ audio: true })`                    | OS が本人に聞く | 使える     | 使える           |
-| `screen`        | `getDisplayMedia()`                                | 本人が選ぶ      | 本人が選ぶ | 本人が選ぶ       |
-| `location`      | `navigator.geolocation`                            | 使えない        | 使える     | GeoClue があれば |
+| `--allow`       | 画面で使うもの                                     | Mac             | Windows    | Linux                 |
+| --------------- | -------------------------------------------------- | --------------- | ---------- | --------------------- |
+| `notifications` | `Notification`                                     | 使える          | 使える     | 使える                |
+| `clipboard`     | `navigator.clipboard.readText()`。毎回は確かめない | 使える          | 使える     | 使える                |
+| `camera`        | `getUserMedia({ video: true })`                    | OS が本人に聞く | 使える     | 使える                |
+| `microphone`    | `getUserMedia({ audio: true })`                    | OS が本人に聞く | 使える     | 使える                |
+| `screen`        | `getDisplayMedia()`                                | 本人が選ぶ      | 本人が選ぶ | 本人が選ぶ            |
+| `location`      | `navigator.geolocation`                            | 使えない        | 使える     | GeoClue があれば      |
+| `tray`          | `setTray()`（[下の説明](#メニューとトレイとキー)） | 使える          | 使える     | AppIndicator があれば |
+| `shortcuts`     | `setShortcuts()`                                   | 使える          | 使える     | X11 なら              |
+| `login`         | `setOpensAtLogin()`                                | 使える          | 使える     | 使える                |
 
 `=` のあとの文は、Mac がカメラとマイクを使ってよいか聞くときに出ます。使う人の言葉で書いてください。コードからは `pack({ …, allow: { camera: '会議で顔を映すため', notifications: '' } })` です。
 
 Mac 用に hardened runtime で署名するときは、カメラとマイクに `com.apple.security.device.camera` と `com.apple.security.device.audio-input` も要ります。
+
+## メニューとトレイとキー
+
+Web に名前が無いものなので、`@okeru/webview/page` から読み込みます。ブラウザでは何もしないので、ビルドは1つで両方に使えます。
+
+```ts
+import { setMenu, setOpensAtLogin, setShortcuts, setTray, showWindow } from '@okeru/webview/page';
+
+await setMenu([
+  {
+    label: 'File',
+    items: [
+      { label: 'New', key: 'CmdOrCtrl+N', onClick: makeNew },
+      { role: 'separator' },
+      { role: 'quit' },
+    ],
+  },
+]);
+// The app goes on when its window is closed
+await setTray({
+  staysOpen: true,
+  items: [{ label: 'Open', onClick: showWindow }, { role: 'quit' }],
+});
+// Also while another app is in front. Those that another app has already come back
+const taken = await setShortcuts({ 'CmdOrCtrl+Shift+Space': showWindow });
+// Ask the person first
+await setOpensAtLogin(true, { hidden: true });
+```
+
+- 項目には `label` と、要るものだけ `key`・`checked`・`disabled`・`items`（中のメニュー）を書きます。`role` を書くと OS がします。`undo`・`redo`・`cut`・`copy`・`paste`・`selectAll`・`minimize`・`fullscreen`・`close`・`quit`・`separator` があります
+- もう一度呼ぶと、前のものと入れ替わります。印を付けるときも `setMenu()` を呼び直します
+- `staysOpen` を付けると、窓を閉じてもアプリは動き続けます
+- `setShortcuts()` は、ほかのアプリが前にあっても効くキーです。先に使われていて取れなかったものが返ります
+- `setOpensAtLogin()` は、パソコンにログインしたときに開く設定です。本人に聞いてから呼んでください。`hidden` を付けると、窓を出さずに始まります
+- Mac ではメニューが画面の上に出ます。終了と編集のメニューは、書かなくても付きます
+- トレイの絵を押すと、Windows では窓が戻ります。Mac と Linux ではメニューが開くので、窓を出す項目を入れてください
+- Linux のトレイには `libayatana-appindicator3-1`（`.deb` で入れると一緒に入ります）と、トレイを出すデスクトップが要ります（GNOME は拡張機能が要ります）。無いと `setTray()` は失敗します。どこでも効くキーは、仕組みの無い Wayland では取れません
+- 窓を隠したままアプリをもう一度開くと、Mac と Linux では窓が戻り、Windows では2つ目のアプリが始まります
+- `isInWindow()` で、窓の中かどうかが分かります
 
 ## 使えないもの
 
@@ -132,7 +174,7 @@ Mac 用に hardened runtime で署名するときは、カメラとマイクに 
 - **`/my-app/` のような場所に置く前提のビルド**。`/` に置く形でビルドします
 - **自動の更新**。自分を入れ替えるプログラムは、新しい版を本当に作者が作ったのかを確かめる必要があり、作者が鍵を守り続けることになります。安全にできる形ができるまで入れません。アプリから自分のサーバーに最新の版をたずねて、ダウンロードのページへ案内することはできます
 - **コマンドを動かすことと、だれも選んでいないファイル**。画面のまちがい1つが、パソコン全体への入り口になります。本人がファイルかフォルダーを選び、画面はそれだけに触れます
-- **トレイ**、自分で作るメニュー、Mac での `prompt()`、ほかのサイトを出す枠。まだ要る人がいないので入れていません。要るときは [Issue](https://github.com/aozame-io/okeru/issues) で教えてください
+- Mac での `prompt()`、ほかのサイトを出す枠。まだ要る人がいないので入れていません。要るときは [Issue](https://github.com/aozame-io/okeru/issues) で教えてください
 - Mac のログアウトは、アプリのところで一度止まります。失われるものが無ければアプリは閉じ、あれば確かめます。そのあと、もう一度ログアウトします
 
 ## OS ごとに要るもの
@@ -158,6 +200,7 @@ Mac 用に hardened runtime で署名するときは、カメラとマイクに 
 - ファイルを選んで、またはマウスで窓に落として、サーバーへ送る
 - インストーラーで入れて、消す
 - 開くまでの時間と、64 MB のファイルを読み書きする時間を測り、遅すぎれば落とす
-- フォルダーを開き、クリップボードを使う。Windows と Linux では通知、Windows では作りもののカメラも。言っていないアプリでは断られることも確かめる
+- フォルダーを開き、クリップボードを使う。Windows と Linux では通知も。言っていないアプリでは断られることも確かめる
+- メニューとトレイの項目を押し、窓を隠したままキーを押し、ログインで開く設定を入れて外す
 
-まだ試していないのは、本物のカメラとマイク、`getDisplayMedia()`、本物の証明書で署名したアプリと、Ubuntu のほかの Linux です。
+まだ試していないのは、カメラとマイクの映像と音、Mac の通知（許可を押す人がいない）、本当のログイン、`getDisplayMedia()`、本物の証明書で署名したアプリと、Ubuntu のほかの Linux です。

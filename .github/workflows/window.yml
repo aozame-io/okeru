@@ -78,7 +78,7 @@ jobs:
           persist-credentials: false
       - name: 使う人の Linux にも要る WebView（開発用の物は入れない）と、キーを打つ道具
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-0 xvfb xauth xdotool xclip imagemagick python3-gi gir1.2-gtk-3.0 dbus desktop-file-utils shared-mime-info xdg-utils libglib2.0-bin
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-0 libayatana-appindicator3-1 xvfb xauth xdotool xclip imagemagick python3-gi gir1.2-gtk-3.0 dbus desktop-file-utils shared-mime-info xdg-utils libglib2.0-bin
       - name: mise（bun だけ）
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
@@ -108,6 +108,11 @@ jobs:
       - name: 通知やクリップボードなど、OS の機能を使う
         if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/system.ts
+        env:
+          PICTURES: ${{ runner.temp }}/pictures
+      - name: メニュー・トレイ・どこでも効くキー・ログインで開く設定を使う
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/menus.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
       - name: 落ちたときの画面

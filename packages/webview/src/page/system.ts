@@ -2,12 +2,12 @@
 import { ask, isAllowed, system } from './ask';
 import { isPressed } from './keys';
 
-export type Line = {
+export type MenuLine = {
   /** What it says. */
   label?: string;
   /** Such as `CmdOrCtrl+N`. */
   key?: string;
-  /** What the system does itself. It says it in the language of the person, unless there is a label. */
+  /** What the system does itself. It is in English, unless there is a label. */
   role?:
     | 'close'
     | 'copy'
@@ -24,7 +24,7 @@ export type Line = {
   checked?: boolean;
   disabled?: boolean;
   /** The lines of a menu in the menu. */
-  items?: readonly Line[];
+  items?: readonly MenuLine[];
   onClick?: () => void;
 };
 export type Tray = {
@@ -34,23 +34,23 @@ export type Tray = {
   icon?: string;
   /** On a Mac: the picture is a form in black, and has the colour that the others have. */
   isTemplate?: boolean;
-  items?: readonly Line[];
+  items?: readonly MenuLine[];
   /** The app goes on when its last window is closed. The picture brings the window back. */
   staysOpen?: boolean;
   /** The window comes to the front, too. Not on Linux, where a click opens the menu. */
   onClick?: () => void;
 };
-type Sent = Omit<Line, 'items' | 'onClick'> & { id: string; items?: Sent[] };
+type Sent = Omit<MenuLine, 'items' | 'onClick'> & { id: string; items?: Sent[] };
 
 /** By who asked for them, so that new ones take the place of the old ones. */
 const wanted = {
-  menu: new Map<string, Line>(),
-  tray: new Map<string, Line>(),
-  keys: new Map<string, Line>(),
+  menu: new Map<string, MenuLine>(),
+  tray: new Map<string, MenuLine>(),
+  keys: new Map<string, MenuLine>(),
 };
 let onTray: (() => void) | undefined;
 
-function send(lines: readonly Line[], of: 'menu' | 'tray'): Sent[] {
+function send(lines: readonly MenuLine[], of: 'menu' | 'tray'): Sent[] {
   return lines.map(({ items, onClick, ...line }) => {
     const id = `${of}-${String(wanted[of].size)}`;
     wanted[of].set(id, onClick === undefined ? line : { ...line, onClick });
@@ -69,7 +69,7 @@ export function okeruChosen(id: string, isTray: boolean): void {
 }
 
 export const okeru = {
-  async setMenu(menus: readonly Line[]): Promise<void> {
+  async setMenu(menus: readonly MenuLine[]): Promise<void> {
     wanted.menu.clear();
     await ask('menu', JSON.stringify(send(menus, 'menu')));
   },
