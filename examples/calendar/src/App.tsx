@@ -1,4 +1,4 @@
-import { PlusIcon } from '@soroe/icons/preact';
+import { PlusIcon } from '@najimu/icons/preact';
 import {
   AppLayout,
   Button,
@@ -12,7 +12,7 @@ import {
   TextField,
   TimeField,
   todayIn,
-} from '@soroe/ui/preact';
+} from '@najimu/ui/preact';
 import { useEffect, useState } from 'preact/hooks';
 
 import { load, save, type Plan } from './plans';
@@ -67,6 +67,7 @@ export function App() {
         <PwaNotices />
         <Card>
           <Calendar
+            fill
             value={day}
             onChange={setDay}
             noteOf={(one) => {
@@ -76,21 +77,21 @@ export function App() {
           />
         </Card>
         <Card title={nameOf(day)} level={2}>
-          <List label={`${nameOf(day)}の予定`} items={shown} empty={<Empty title="予定は無いよ" />}>
-            {(plan) => (
-              <div class="row">
-                <span>
-                  {plan.time} {plan.title}
-                </span>
-                <Button
-                  quiet
-                  aria-label={`「${plan.title}」を消す`}
-                  onClick={() => setPlans(plans.filter(({ id }) => id !== plan.id))}
-                >
-                  消す
-                </Button>
-              </div>
+          <List
+            label={`${nameOf(day)}の予定`}
+            items={shown}
+            empty={<Empty title="予定は無いよ" />}
+            actions={(plan) => (
+              <Button
+                quiet
+                aria-label={`「${plan.title}」を消す`}
+                onClick={() => setPlans(plans.filter(({ id }) => id !== plan.id))}
+              >
+                消す
+              </Button>
             )}
+          >
+            {(plan) => `${plan.time} ${plan.title}`}
           </List>
         </Card>
       </Stack>

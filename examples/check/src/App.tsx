@@ -1,4 +1,4 @@
-import { AppLayout, Badge, Button, Card, Muted, Stack } from '@soroe/ui/hono';
+import { AppLayout, Badge, Button, Card, Muted, Stack } from '@najimu/ui/hono';
 import { useState } from 'hono/jsx/dom';
 
 import { Awake } from './checks/Awake';

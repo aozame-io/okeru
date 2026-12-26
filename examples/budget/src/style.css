@@ -1,20 +1,6 @@
 body {
   margin: 0;
-  font: var(--soroe-text-m) / 1.6 var(--soroe-font);
-  color: var(--soroe-text);
-  background: var(--soroe-bg);
-}
-
-/* 一覧の 1 行。長い文だけが折り返し、ボタンは右の端に残る */
-.row {
-  display: flex;
-  flex: 1;
-  gap: 0.5rem;
-  align-items: center;
-}
-
-.row > :first-child {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
+  font: var(--najimu-text-m) / 1.6 var(--najimu-font);
+  color: var(--najimu-text);
+  background: var(--najimu-bg);
 }

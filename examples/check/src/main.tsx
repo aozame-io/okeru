@@ -1,4 +1,4 @@
-import { ja, UiProvider } from '@soroe/ui/hono';
+import { ja, UiProvider } from '@najimu/ui/hono';
 import { render } from 'hono/jsx/dom';
 
 import { App } from './App';

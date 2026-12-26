@@ -240,3 +240,15 @@ test('calendar は、長押しの「予定を足す」で開くと、足す画�
     await context.close();
   });
 });
+
+test('budget は、LINE の中で開くと外のブラウザで開き直す手順を見せる', async ({ browser }) => {
+  const context = await browser.newContext({
+    userAgent:
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Safari Line/15.0.0',
+  });
+  const page = await context.newPage();
+  await open(page, 'budget');
+  await page.getByRole('button', { name: '入れ方を見る' }).click();
+  await expect(page.getByRole('dialog')).toContainText('ブラウザ');
+  await context.close();
+});

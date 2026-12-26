@@ -1,6 +1,6 @@
+/** okeru が教えてくれる状態を、Najimu の部品で見せる。更新・オフライン・入れ方の 3 つ */
+import { Button, Dialog, DialogActions, InstallSteps, Notice, Stack } from '@najimu/ui/hono';
 import { startPwa } from '@okeru/okeru';
-/** okeru が教えてくれる状態を、Soroe の部品で見せる。更新・オフライン・入れ方の 3 つ */
-import { Button, Dialog, DialogActions, InstallSteps, Notice, Stack } from '@soroe/ui/hono';
 import { useState, useSyncExternalStore } from 'hono/jsx/dom';
 
 const pwa = startPwa();
@@ -31,7 +31,7 @@ export function PwaNotices() {
                 way === 'prompt' ? (
                   <Button onClick={() => void pwa.install()}>入れる</Button>
                 ) : (
-                  way !== 'browser' && <Button opens={STEPS}>入れ方を見る</Button>
+                  <Button opens={STEPS}>入れ方を見る</Button>
                 )
               }
               onClose={() => {
@@ -39,15 +39,13 @@ export function PwaNotices() {
                 setLater(true);
               }}
             >
-              {way === 'browser'
-                ? 'Safari か Chrome で開き直すと入れられるよ。'
-                : 'ホーム画面から、すぐに開けるようになるよ。'}
+              ホーム画面から、すぐに開けるようになるよ。
             </Notice>
           )}
         </Stack>
       </div>
-      {(way === 'ios' || way === 'mac') && (
-        // Safari には入れるためのボタンが無く、メニューから入れてもらう
+      {way !== undefined && way !== 'prompt' && (
+        // Safari や、LINE などの中のブラウザは、ページから入れられない。手順を見せる
         <Dialog id={STEPS} title="アプリとして入れる">
           <InstallSteps way={way} />
           <DialogActions>

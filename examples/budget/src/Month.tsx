@@ -12,7 +12,7 @@ import {
   Stat,
   todayIn,
   useToast,
-} from '@soroe/ui/hono';
+} from '@najimu/ui/hono';
 import { useState } from 'hono/jsx/dom';
 
 import { KINDS, yen, type Data } from './data';
@@ -103,12 +103,8 @@ export function Month({ data, onChange }: Props) {
           label="今月使ったお金"
           items={entries}
           empty={<Empty title="まだ何も無いよ">上から付けてみてね。</Empty>}
-        >
-          {(entry) => (
-            <div class="row">
-              <span>
-                {entry.day.slice(5).replace('-', '/')} {entry.kind}
-              </span>
+          actions={(entry) => (
+            <>
               <strong>{yen(entry.yen)}</strong>
               <Button
                 quiet
@@ -117,8 +113,10 @@ export function Month({ data, onChange }: Props) {
               >
                 消す
               </Button>
-            </div>
+            </>
           )}
+        >
+          {(entry) => `${entry.day.slice(5).replace('-', '/')} ${entry.kind}`}
         </List>
       </Card>
     </>
