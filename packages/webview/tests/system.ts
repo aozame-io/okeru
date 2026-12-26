@@ -135,9 +135,7 @@ const expect = (said: Said, expected: Record<string, unknown>): void => {
     });
     if ((await Bun.file(join(folder, '中/new.txt')).text()) !== 'in the folder')
       problems.push('the folder has no new file');
-    // It looked for one, and that is all that a computer without a camera can show
-    if (platform === 'win32')
-      expect(said, { camera: 'NotFoundError', permission: 'granted', shown: 'show' });
+    if (platform === 'win32') expect(said, { permission: 'granted', shown: 'show' });
     if (linux !== undefined) {
       expect(said, { location: 'unknown', permission: 'granted', shown: 'show', clicked: 'click' });
       const shown = await linux.shown();
@@ -160,7 +158,8 @@ const expect = (said: Said, expected: Record<string, unknown>): void => {
   console.error(Bun.inspect(said, { depth: 9 }));
   expect(said, { copied: 'NotAllowedError' });
   if (platform !== 'darwin') expect(said, { location: 'refused', permission: 'denied' });
-  if (platform === 'win32') expect(said, { camera: 'NotAllowedError' });
+  // Without a camera, as here, Edge says NotFoundError before it asks whether the app may use one,
+  // so that says nothing. The answer for a camera is tested in host/src/allowed.rs
 }
 linux?.end();
 if (problems.length === 0)

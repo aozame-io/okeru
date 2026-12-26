@@ -172,4 +172,4 @@ were chosen or dropped with the mouse, and is installed and removed. How long th
 On all of them it opens a folder and uses the clipboard; on Windows and Linux also the notifications. An app that did not ask for
 these is refused.
 
-Not tried: what a camera and a microphone give, notifications on macOS (nobody is there to allow them), `getDisplayMedia()`, an app that is signed with a real certificate, and other Linux systems than Ubuntu.
+Not tried: a real camera and microphone, also that they are refused to an app that does not name them, notifications on macOS (nobody is there to allow them), `getDisplayMedia()`, an app that is signed with a real certificate, and other Linux systems than Ubuntu.
