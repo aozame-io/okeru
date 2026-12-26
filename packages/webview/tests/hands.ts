@@ -57,7 +57,10 @@ export const events = (what: string): Promise<unknown> =>
 async function toPath(path: string): Promise<void> {
   await events('keystroke "g" using {command down, shift down}');
   await Bun.sleep(1500);
-  await events(`keystroke ${JSON.stringify(path)}`);
+  // The keys of a keyboard cannot write every name
+  await Bun.$`pbcopy < ${new Blob([path])}`.env({ ...process.env, LC_ALL: 'en_US.UTF-8' });
+  await events('keystroke "a" using command down');
+  await events('keystroke "v" using command down');
   await Bun.sleep(1500);
   await events('key code 36');
   await Bun.sleep(1500);
