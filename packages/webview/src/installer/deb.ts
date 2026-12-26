@@ -1,0 +1,177 @@
+/**
+ * A package for Debian, Ubuntu and what is made of them, without any of their tools. The system itself finds the entry for the menu,
+ * the icon and the kinds of files once they are there.
+ * https://manpages.debian.org/deb.5
+ */
+import { createHash } from 'node:crypto';
+import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { join, relative, sep } from 'node:path';
+import { promisify } from 'node:util';
+import { gzip } from 'node:zlib';
+
+import type { About } from '../about';
+import { smallerOnes } from '../pictures';
+import { tarOf, type Entry } from './tar';
+
+const pressed = promisify(gzip);
+const ICONS = [16, 24, 32, 48, 64, 128, 256, 512];
+
+/** The parts of an `ar`, each at an even place. */
+function arOf(
+  parts: readonly (readonly [name: string, bytes: Uint8Array])[],
+  seconds: number,
+): Uint8Array {
+  const all = parts.flatMap(([name, bytes]) => [
+    Buffer.from(
+      `${name.padEnd(16)}${String(seconds).padEnd(12)}${'0'.padEnd(6)}${'0'.padEnd(6)}${'100644'.padEnd(8)}${String(bytes.length).padEnd(10)}\`\n`,
+    ),
+    bytes,
+    Buffer.from('\n'.repeat(bytes.length % 2)),
+  ]);
+  return Buffer.concat([Buffer.from('!<arch>\n'), ...all]);
+}
+
+/** All folders above these files, each before what is in it. */
+function foldersOf(files: readonly Entry[]): Entry[] {
+  const above = files.flatMap(({ name }) => {
+    const names = name.split('/').slice(0, -1);
+    return names.map((_, at) => `${names.slice(0, at + 1).join('/')}/`);
+  });
+  return [...new Set(above)].toSorted().map((name) => ({ name }));
+}
+
+const xml = (text: string): string =>
+  text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;');
+/** One line: a new one would be the next field. */
+const line = (text: string): string => text.replaceAll(/\s+/gu, ' ').trim();
+
+export const debVersion = (version: string): string => {
+  // A version with a tilde comes before the same one without
+  const said = version.replace('-', '~');
+  if (!/^\d[\d.+~A-Za-z-]*$/u.test(said))
+    throw new Error(`a package cannot have the version ${version}. Take one such as 1.2.3`);
+  return said;
+};
+
+const desktopOf = ({ id, name, program, kinds }: About, folder: string): string =>
+  [
+    '[Desktop Entry]',
+    'Type=Application',
+    `Name=${line(name).replaceAll('\\', String.raw`\\`)}`,
+    `Exec="/${folder}/${program}" %F`,
+    `Icon=${id}`,
+    'Terminal=false',
+    'Categories=Utility;',
+    // By this the bar of the system knows whose window it is
+    `StartupWMClass=${program}`,
+    ...(kinds.length === 0 ? [] : [`MimeType=${kinds.map(({ type }) => `${type};`).join('')}`]),
+    '',
+  ].join('\n');
+
+const kindsOf = ({ name, kinds }: About): string =>
+  `<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+${kinds
+  .map(
+    ({ type, endings }) =>
+      `<mime-type type="${xml(type)}"><comment>${xml(name)}</comment>${endings.map((ending) => `<glob pattern="*.${xml(ending)}"/>`).join('')}</mime-type>`,
+  )
+  .join('\n')}
+</mime-info>
+`;
+
+/** As a package has them: each from its root, which is in it, too. */
+const inFront = (entries: readonly Entry[]): Entry[] =>
+  [{ name: '' }, ...entries].map(({ name, ...rest }) => Object.assign(rest, { name: `./${name}` }));
+
+export type Installer = {
+  readonly about: About;
+  /** What lies beside the window, with it. */
+  readonly home: string;
+  /** Whoever makes the app. */
+  readonly maker: string;
+  readonly outdir: string;
+};
+
+export async function makeDeb({ about, home, maker, outdir }: Installer): Promise<string> {
+  const { id, name, program, version, icon, kinds } = about;
+  const own = id.toLowerCase();
+  const folder = `opt/${own}`;
+  const arch = { x64: 'amd64', arm64: 'arm64' }[process.arch as string] ?? process.arch;
+  const seconds = Math.floor(Date.now() / 1000);
+
+  const found = await readdir(home, { recursive: true, withFileTypes: true });
+  const paths = found
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name));
+  const laid = await Promise.all(
+    paths.map(async (path): Promise<Entry> => {
+      const inside = relative(home, path).split(sep).join('/');
+      return { name: `${folder}/${inside}`, bytes: await readFile(path), runs: inside === program };
+    }),
+  );
+  const pictures =
+    icon === undefined
+      ? new Map<number, Uint8Array>()
+      : smallerOnes(await readFile(join(home, 'page', icon)), ICONS);
+  const files: Entry[] = [
+    ...laid,
+    {
+      name: `usr/share/applications/${id}.desktop`,
+      bytes: Buffer.from(desktopOf(about, folder)),
+    },
+    ...[...pictures].map(([size, bytes]) => ({
+      name: `usr/share/icons/hicolor/${String(size)}x${String(size)}/apps/${id}.png`,
+      bytes,
+    })),
+    ...(kinds.length === 0
+      ? []
+      : [{ name: `usr/share/mime/packages/${id}.xml`, bytes: Buffer.from(kindsOf(about)) }]),
+  ];
+  const size = files.reduce((sum, { bytes }) => sum + (bytes?.length ?? 0), 0);
+  const control = [
+    `Package: ${own}`,
+    `Version: ${debVersion(version)}`,
+    `Architecture: ${arch}`,
+    `Maintainer: ${line(maker)}`,
+    `Installed-Size: ${String(Math.ceil(size / 1024))}`,
+    'Depends: libwebkit2gtk-4.1-0, libgtk-3-0',
+    'Section: utils',
+    'Priority: optional',
+    `Description: ${line(name)}`,
+    '',
+  ].join('\n');
+  const sums = files.map(
+    ({ name: path, bytes = new Uint8Array() }) =>
+      `${createHash('md5').update(bytes).digest('hex')}  ${path}\n`,
+  );
+  const [controls, data] = await Promise.all([
+    pressed(
+      tarOf(
+        inFront([
+          { name: 'control', bytes: Buffer.from(control) },
+          { name: 'md5sums', bytes: Buffer.from(sums.join('')) },
+        ]),
+        seconds,
+      ),
+    ),
+    pressed(tarOf(inFront([...foldersOf(files), ...files]), seconds)),
+  ]);
+  const path = join(outdir, `${program}_${debVersion(version)}_${arch}.deb`);
+  await writeFile(
+    path,
+    arOf(
+      [
+        ['debian-binary', Buffer.from('2.0\n')],
+        ['control.tar.gz', controls],
+        ['data.tar.gz', data],
+      ],
+      seconds,
+    ),
+  );
+  return path;
+}

@@ -3,7 +3,7 @@ type Handler = { readonly accept?: Readonly<Record<string, string | readonly str
 export type Manifest = {
   readonly name: string;
   readonly short_name?: string;
-  readonly id?: string;
+  readonly background_color?: string;
   readonly file_handlers?: readonly Handler[];
   readonly icons?: readonly {
     readonly src: string;
@@ -56,14 +56,16 @@ export function plistFor(
 }
 
 /** The names that an icon file has for PNG pictures of these sizes. */
-const SIZES: Readonly<Record<string, string>> = {
-  '128x128': 'ic07',
-  '256x256': 'ic08',
-  '512x512': 'ic09',
-  '1024x1024': 'ic10',
+const SIZES: Readonly<Record<number, string>> = {
+  32: 'ic11',
+  64: 'ic12',
+  128: 'ic07',
+  256: 'ic08',
+  512: 'ic09',
+  1024: 'ic10',
 };
-/** The PNG pictures, by their size, in one `.icns` file. Those of other sizes have no place in it. */
-export function icnsOf(pictures: ReadonlyMap<string, Uint8Array>): Uint8Array {
+/** The PNG pictures, by their width, in one `.icns` file. Those of other sizes have no place in it. */
+export function icnsOf(pictures: ReadonlyMap<number, Uint8Array>): Uint8Array {
   const parts = [...pictures].flatMap(([size, bytes]) => {
     const name = SIZES[size];
     return name === undefined ? [] : [part(name, bytes)];

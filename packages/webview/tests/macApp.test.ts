@@ -21,8 +21,8 @@ test('the icon file has the pictures of the sizes that a Mac knows', () => {
   const file = Buffer.from(
     icnsOf(
       new Map([
-        ['192x192', new Uint8Array(5)],
-        ['512x512', new Uint8Array([1, 2, 3])],
+        [192, new Uint8Array(5)],
+        [512, new Uint8Array([1, 2, 3])],
       ]),
     ),
   );

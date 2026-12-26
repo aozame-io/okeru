@@ -193,6 +193,16 @@ description = "固めた @okeru/webview を入れて小さなアプリを作り�
 depends = ["build:webview"]
 run = "bun packages/webview/tests/window.ts"
 
+[tasks."test:keys"]
+description = "本物の窓でキーを打ち、OS のファイルを選ぶ画面・保存・確認の窓を使う（Linux では xdotool・xclip・ImageMagick が要る）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/keys.ts"
+
+[tasks."test:installer"]
+description = "インストーラーを作り、このパソコンに入れ、使って、消す（管理者の権限を使うことがあるので、ふだんは CI だけで）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/install.ts"
+
 [tasks."site:dev"]
 description = "ガイドのサイト（site/。docs/guide と docs/ja/guide を VitePress で表示）を開く"
 depends = ["setup"]

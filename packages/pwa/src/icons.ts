@@ -19,7 +19,7 @@ const DRAWING = 1;
 export const MADE = /^icon-(?:maskable-)?\d+\.[\da-f]{8}\.png$/u;
 
 /** Shrinks to `size` by `size`: a new dot is the mean of the part it covers, where clear dots count for less. */
-function shrink(picture: Picture, size: number): Picture {
+export function shrink(picture: Picture, size: number): Picture {
   const across = narrow(picture.dots, picture.width, picture.height, size);
   return { width: size, height: size, dots: solid(narrow(across, picture.height, size, size)) };
 }
@@ -121,7 +121,7 @@ function plate(
 /* oxlint-enable no-restricted-syntax */
 
 /** A colour of the form #rgb or #rrggbb. */
-function colourOf(text: string | undefined): number[] | undefined {
+export function colourOf(text: string | undefined): number[] | undefined {
   const digits = /^#(?:([\da-f]{3})|([\da-f]{6}))$/iu.exec(text ?? '');
   const all = digits?.[2] ?? digits?.[1]?.replaceAll(/./gu, '$&$&');
   return all === undefined

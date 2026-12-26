@@ -1,0 +1,123 @@
+/** Installs the package as it is published, and makes an app of the small web app in sample/ with it. */
+import { mkdtemp, rm } from 'node:fs/promises';
+import { homedir, tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { programIn } from '../src/index';
+
+const PACKAGE = join(import.meta.dir, '..');
+const SAMPLE = join(import.meta.dir, 'sample');
+const BUN = process.execPath;
+const LONGEST = 60_000;
+export const ID = 'io.example.sample';
+
+export type Made = {
+  /** For all that the test writes. It goes away with the app. */
+  readonly folder: string;
+  /** What `pack` wrote: the program, or the app of a Mac. */
+  readonly app: string;
+  readonly program: string;
+  /** Where the app stores things. */
+  readonly kept: string;
+  readonly cli: (...args: string[]) => Promise<string>;
+  readonly open: (...files: string[]) => Bun.Subprocess;
+  /** The same for a program that lies elsewhere. */
+  readonly openAt: (program: string, ...files: string[]) => Bun.Subprocess;
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
+};
+
+export async function make(): Promise<Made> {
+  const folder = await mkdtemp(join(tmpdir(), 'okeru-webview-'));
+  const page = join(folder, 'page');
+  await Bun.build({ entrypoints: [join(SAMPLE, 'index.html')], outdir: page });
+  await Promise.all([
+    ...['manifest.webmanifest', 'icon.png'].map((name) =>
+      Bun.write(join(page, name), Bun.file(join(SAMPLE, name))),
+    ),
+    Bun.write(join(page, 'letters.txt'), 'abcdefghijklmnopqrstuvwxyz'),
+    Bun.write(join(folder, 'package.json'), '{ "private": true, "version": "1.2.3" }'),
+  ]);
+  const file = join(folder, 'package.tgz');
+  await Bun.$`${BUN} pm pack --cwd ${PACKAGE} --filename ${file} --quiet`.quiet();
+  await Bun.$`${BUN} add ${file}`.cwd(folder).quiet();
+  const path = join(folder, 'node_modules/@okeru/webview/dist/cli.js');
+  const cli = async (...args: string[]): Promise<string> => {
+    const said = await Bun.$`${BUN} ${path} ${args}`.cwd(folder).text();
+    return join(folder, said.replace(/ is ready to .*\s*$/u, ''));
+  };
+  const app = await cli('page', '--id', ID, '--out', 'app');
+  const program = programIn(app);
+
+  // What the page stores goes with the folder. A Mac has one place for it
+  const data = join(folder, 'data');
+  const env = { ...process.env, XDG_DATA_HOME: data, XDG_RUNTIME_DIR: folder, LOCALAPPDATA: data };
+  const kept =
+    process.platform === 'darwin'
+      ? join(homedir(), 'Library/Application Support', ID)
+      : join(data, ID);
+  const opened: Bun.Subprocess[] = [];
+  const openAt = (where: string, ...files: string[]): Bun.Subprocess => {
+    const one = Bun.spawn([where, ...files], { stdio: ['ignore', 'inherit', 'inherit'], env });
+    opened.push(one);
+    return one;
+  };
+  return {
+    folder,
+    app,
+    program,
+    kept,
+    cli,
+    openAt,
+    open: (...files) => openAt(program, ...files),
+    async [Symbol.asyncDispose]() {
+      opened.forEach((one) => one.kill());
+      await Promise.all(opened.map((one) => one.exited));
+      await removed(folder, 20);
+      await removed(kept, 20);
+    },
+  };
+}
+
+/** The web view of Windows is a program of its own, and lets go of its files a little later. */
+async function removed(path: string, left: number): Promise<void> {
+  try {
+    await rm(path, { recursive: true, force: true });
+  } catch (error) {
+    if (left === 0) {
+      // What is left lies among what is temporary, and says nothing of the app
+      console.error(`okeru-webview: ${path} is still in use: ${String(error)}`);
+      return;
+    }
+    await Bun.sleep(1000);
+    await removed(path, left - 1);
+  }
+}
+
+/** What the page wrote into the file, once `isIt` holds. */
+export async function found<T>(
+  path: string,
+  isIt: (said: object) => said is T & object,
+): Promise<T> {
+  const end = Date.now() + LONGEST;
+  // oxlint-disable-next-line no-restricted-syntax -- いつ書かれるか分からないので、書かれるまで待つ
+  while (Date.now() < end) {
+    // oxlint-disable-next-line no-await-in-loop -- 窓が書くのを待つ
+    const text = await Bun.file(path).text();
+    const said: unknown = text.startsWith('{') ? JSON.parse(text) : undefined;
+    if (typeof said === 'object' && said !== null) {
+      if ('error' in said) throw new Error(`the page says: ${String(said.error)}`);
+      if (isIt(said)) return said;
+    }
+    // oxlint-disable-next-line no-await-in-loop -- 同上
+    await Bun.sleep(100);
+  }
+  throw new Error(`the page did not write it. The file has: ${await Bun.file(path).text()}`);
+}
+
+/** It ends by itself, and without an error. */
+export async function ends(app: Bun.Subprocess): Promise<boolean> {
+  const timer = setTimeout(() => app.kill(), LONGEST);
+  const code = await app.exited;
+  clearTimeout(timer);
+  return code === 0;
+}

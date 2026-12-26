@@ -51,27 +51,29 @@ impl Files {
         let at = written_at(&path)?;
         Ok((fs::read(&path)?, at))
     }
-    /// Writes beside the file and takes its place, so that a half-written file is never left.
     pub fn write(&self, number: usize, bytes: &[u8]) -> io::Result<()> {
-        let path = self.path(number)?;
-        let mut name = path.file_name().unwrap_or_default().to_owned();
-        name.push(format!(".{}.part", std::process::id()));
-        let beside = path.with_file_name(name);
-        let done = (|| {
-            let mut file = fs::File::create(&beside)?;
-            file.write_all(bytes)?;
-            file.sync_all()?;
-            if let Ok(before) = fs::metadata(&path) {
-                fs::set_permissions(&beside, before.permissions())?;
-            }
-            fs::rename(&beside, &path)
-        })();
-        if done.is_err() {
-            // The file itself is as it was. What is left beside it is of no use
-            let _ = fs::remove_file(&beside);
-        }
-        done
+        write_beside(&self.path(number)?, bytes)
     }
+}
+/// Writes beside the file and takes its place, so that a half-written file is never left.
+pub fn write_beside(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let mut name = path.file_name().unwrap_or_default().to_owned();
+    name.push(format!(".{}.part", std::process::id()));
+    let beside = path.with_file_name(name);
+    let done = (|| {
+        let mut file = fs::File::create(&beside)?;
+        file.write_all(bytes)?;
+        file.sync_all()?;
+        if let Ok(before) = fs::metadata(path) {
+            fs::set_permissions(&beside, before.permissions())?;
+        }
+        fs::rename(&beside, path)
+    })();
+    if done.is_err() {
+        // The file itself is as it was. What is left beside it is of no use
+        let _ = fs::remove_file(&beside);
+    }
+    done
 }
 
 #[cfg(test)]

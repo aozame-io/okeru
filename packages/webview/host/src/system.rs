@@ -82,6 +82,22 @@ pub fn may_leave(window: &Window, name: &str, language: &str) -> Later<bool> {
     })
 }
 
+/// `alert`, or `confirm` when it `asks`. The answer is whether the person agreed.
+pub fn say(window: &Window, name: &str, text: &str, asks: bool) -> Later<bool> {
+    let buttons = if asks {
+        MessageButtons::OkCancel
+    } else {
+        MessageButtons::Ok
+    };
+    let shown = AsyncMessageDialog::new()
+        .set_parent(window)
+        .set_title(name)
+        .set_description(text)
+        .set_buttons(buttons)
+        .show();
+    Box::pin(async move { shown.await == MessageDialogResult::Ok })
+}
+
 /// Only what a browser opens: another address could begin a program.
 fn is_for_browser(address: &str) -> bool {
     ["http://", "https://", "mailto:"].iter().any(|kind| {

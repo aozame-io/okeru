@@ -5,7 +5,6 @@
  *
  * It runs on Node too, so there is no `Bun.*` here.
  */
-import { spawn } from 'node:child_process';
 import {
   chmod,
   copyFile,
@@ -19,7 +18,14 @@ import {
 } from 'node:fs/promises';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 
+import { colourOf } from '../../pwa/src/icons';
+import { MARK, type About, type Kind } from './about';
+import { dressed } from './exe';
 import { icnsOf, plistFor, type Manifest } from './macApp';
+import { smallerOnes } from './pictures';
+import { run } from './run';
+
+export { makeInstaller, type InstallerOptions } from './installer/index';
 
 export type PackOptions = {
   /** The folder with the built web app: `index.html` and `manifest.webmanifest` (or `manifest.json`) lie in it. */
@@ -28,15 +34,13 @@ export type PackOptions = {
   outdir: string;
   /** What the app is called among all apps, such as `io.example.app`. Keep it: what the app stores is found by it. */
   id: string;
-  /** Such as `1.2.3`. A Mac shows it. */
+  /** Such as `1.2.3`. The systems show it. */
   version?: string;
 };
 
 /** What this package has beside its code: `page.js`, `NOTICES.txt` and `bin/`. */
 const OWN = import.meta.dirname;
 const ENDING = process.platform === 'win32' ? '.exe' : '';
-/** Only this tells what was made here from what somebody else has put there. */
-const MARK = 'okeru.json';
 
 async function exists(path: string): Promise<boolean> {
   try {
@@ -112,14 +116,17 @@ const programNameOf = (name: string): string =>
     .replaceAll(/[^\p{L}\p{N}]+/gu, '-')
     .replaceAll(/^-|-$/gu, '') || 'app';
 
-async function sign(app: string): Promise<void> {
-  const child = spawn('codesign', ['--force', '--sign', '-', app], {
-    stdio: ['ignore', 'ignore', 'inherit'],
-  });
-  const { promise, resolve: end, reject } = Promise.withResolvers<number | null>();
-  child.once('error', reject).once('close', end);
-  if ((await promise) !== 0) throw new Error('the app was not signed');
-}
+/** The sizes of the icon in a program for Windows, and in an app of a Mac. */
+const WINDOWS_ICONS = [16, 20, 24, 32, 40, 48, 64, 256];
+const MAC_ICONS = [32, 64, 128, 256, 512, 1024];
+
+const kindsOf = ({ file_handlers: handlers = [] }: Manifest): Kind[] =>
+  handlers
+    .flatMap(({ accept = {} }) => Object.entries(accept))
+    .map(([type, endings]) => ({
+      type,
+      endings: [endings].flat().map((ending) => ending.replace(/^\./u, '')),
+    }));
 
 /** Gives the path of what is to be opened: the program, or on a Mac the app with it. */
 export async function pack({ page, outdir, id, version = '0.0.0' }: PackOptions): Promise<string> {
@@ -132,7 +139,19 @@ export async function pack({ page, outdir, id, version = '0.0.0' }: PackOptions)
   const name = manifest.short_name ?? manifest.name;
   const program = programNameOf(name);
   const [largest] = pictures.toSorted((one, other) => widthOf(other) - widthOf(one));
-  const about = { id, name: manifest.name, icon: largest?.path };
+  const about: About = {
+    id,
+    name: manifest.name,
+    program,
+    version,
+    icon: largest?.path,
+    background: colourOf(manifest.background_color),
+    kinds: kindsOf(manifest),
+  };
+  const iconsOf = async (sizes: readonly number[]): Promise<ReadonlyMap<number, Uint8Array>> =>
+    largest === undefined
+      ? new Map()
+      : smallerOnes(await readFile(join(page, largest.path)), sizes);
 
   const lay = async (inside: string, executable: string): Promise<void> => {
     await Promise.all([inside, dirname(executable)].map((one) => mkdir(one, { recursive: true })));
@@ -149,6 +168,11 @@ export async function pack({ page, outdir, id, version = '0.0.0' }: PackOptions)
     await clear(outdir, outdir);
     const executable = join(outdir, `${program}${ENDING}`);
     await lay(outdir, executable);
+    if (process.platform === 'win32')
+      await writeFile(
+        executable,
+        dressed(await readFile(host), about, await iconsOf(WINDOWS_ICONS)),
+      );
     return executable;
   }
   // A slash or a colon would be a folder
@@ -157,18 +181,12 @@ export async function pack({ page, outdir, id, version = '0.0.0' }: PackOptions)
   const inside = join(contents, 'Resources');
   await clear(app, inside);
   await lay(inside, join(contents, 'MacOS', program));
-  const bySize = await Promise.all(
-    pictures.map(async ({ path, sizes }) => {
-      const bytes = await readFile(join(page, path));
-      return sizes.map((size): [string, Uint8Array] => [size, bytes]);
-    }),
-  );
   await Promise.all([
     writeFile(join(contents, 'Info.plist'), plistFor(manifest, { id, version, program })),
-    writeFile(join(inside, 'icon.icns'), icnsOf(new Map(bySize.flat()))),
+    writeFile(join(inside, 'icon.icns'), icnsOf(await iconsOf(MAC_ICONS))),
   ]);
   // Signed by nobody: enough for the Mac that made it, and what others need before they open it at all
-  await sign(app);
+  await run('codesign', '--force', '--sign', '-', app);
   return app;
 }
 /** The program in what `pack` made. */

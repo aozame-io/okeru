@@ -29,25 +29,51 @@ It is made for the system that you run the command on. For all three, run it on 
 | --------------- | ------------------------------------------------------------------------------------------------- |
 | `--id`          | what the app is called among all apps. Do not change it later: what the app stores is found by it |
 | `--out`         | the folder to write into (`native`)                                                               |
-| `--app-version` | the version that macOS shows (the one in `package.json`)                                          |
+| `--app-version` | the version that the systems show (the one in `package.json`)                                     |
 
 The name, the icon and the kinds of files are taken from the manifest (`short_name` or `name`, `icons`,
-`file_handlers`). An icon has to be a PNG.
+`file_handlers`, and `background_color`, which the window has until the page is there). An icon has to be a PNG.
+
+## Make an installer
+
+```sh
+npx @okeru/webview installer native --maker "Example <hello@example.com>"
+```
+
+It is written into `release`. With it, the app is in the menu of the system, and the file manager offers it for the kinds of
+files in `file_handlers`.
+
+| System  | The installer                                                                                                                                 |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| macOS   | `.dmg`, from which the app is dragged to the applications                                                                                     |
+| Windows | `-setup.exe`, for the person who opens it and without an administrator. Making it takes [NSIS](https://nsis.sourceforge.io) 3 on the computer |
+| Linux   | `.deb`, for Debian, Ubuntu and what is made of them                                                                                           |
+
+It is a step of its own, so that you can sign the app in between. A new version is installed over the old one. Removing the app
+leaves what it stored.
+
+From code, it is `makeInstaller({ app: 'native', outdir: 'release' })`.
 
 ## What works in the window
 
 There are no functions of its own to learn. What an installed web app has in Chrome and Edge is there under the same
 name, also where the web view of the system does not have it:
 
-| The page uses                                          | The window                                          |
-| ------------------------------------------------------ | --------------------------------------------------- |
-| `showOpenFilePicker()`, `showSaveFilePicker()`         | shows the file dialog of the system                 |
-| `getFile()`, `createWritable()` of a file              | reads and writes the file that was chosen           |
-| `launchQueue`                                          | hands over the files that the app was opened with   |
-| `beforeunload`                                         | asks before it closes, when something would be lost |
-| a link with `download` to a `blob:` or `data:` address | asks where to save it                               |
-| `document.title`                                       | shows it as the title of the window                 |
-| a link to another site                                 | opens it in the browser                             |
+| The page uses                                                                  | The window                                                                                                |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `showOpenFilePicker()`, `showSaveFilePicker()`                                 | shows the file dialog of the system                                                                       |
+| `getFile()`, `createWritable()` of a file                                      | reads and writes the file that was chosen, also at a place in it (`seek`, `truncate`, `keepExistingData`) |
+| `launchQueue`                                                                  | hands over the files that the app was opened with                                                         |
+| `beforeunload`                                                                 | asks before it closes, when something would be lost                                                       |
+| a link with `download` to a `blob:` or `data:` address                         | asks where to save it                                                                                     |
+| `document.title`                                                               | shows it as the title of the window                                                                       |
+| `window.open()` and `target="_blank"` to a page of the app, when it is clicked | opens it in another window                                                                                |
+| `window.close()`                                                               | closes it, and asks as above                                                                              |
+| `alert()`, `confirm()`, `print()`                                              | are there on macOS too, whose web view lacks them                                                         |
+| a link to another site                                                         | opens it in the browser                                                                                   |
+| a video or a sound of the app                                                  | reads only the part that is played                                                                        |
+
+The window opens where it was closed, in the same size.
 
 A page can only touch the files that the person chose or opened the app with. It never learns where they are.
 
@@ -57,7 +83,12 @@ A page can only touch the files that the person chose or opened the app with. It
   an app is a new download
 - **An app that a server draws.** Only what is in the folder is shown
 - **A path before your files.** Build for `/`, not for `/my-app/`
-- Notifications, a tray, menus of your own, opening folders, new windows, and frames that show other sites
+- **Updates by themselves.** A program that replaces itself has to be sure who made the new one, which takes keys that you keep
+  safe. As long as okeru cannot do that well, it does not do it. Your app can ask your server for the newest version, and link to it
+- **Notifications.** macOS shows them only for an app that is signed
+- **Opening a folder** (`showDirectoryPicker()`), a tray, menus of your own, `prompt()` on macOS, the camera and the microphone on
+  macOS, and frames that show other sites. Nobody has needed them yet. [Say so](https://github.com/aozame-io/okeru/issues) if you do
+- On macOS, logging out stops at the app, which closes when nothing would be lost, and else asks. Then log out again
 - Your own server gets requests from `app://localhost` (`http://app.localhost` on Windows). It has to allow that origin (CORS)
 
 ## What each system needs
@@ -73,10 +104,12 @@ A page can only touch the files that the person chose or opened the app with. It
 - **Sign it.** okeru does not. macOS and Windows warn about an app that was downloaded and is not signed, or do not open it.
   Signing takes a certificate of yours, and on macOS Apple has to notarize the app too
 - **Leave `NOTICES.txt` where it is.** It has the licenses of the parts of the window, which have to go with it
-- On Windows and Linux, the app is not yet offered for files in the file manager, and the `.exe` has no icon of its own
-  (the window has)
+- On Windows, sign the `.exe` first, then make the installer, then sign that. On macOS, notarize the `.dmg`
 
 ## What has been tried
 
-On every change, a small app is made and opened on macOS (Apple silicon and Intel), Windows and Linux (x64 and arm64), and
-reads and writes a file there. The file dialogs have only been looked at on Linux, and no signed app has been tried yet.
+On every change, a small app is made on macOS (Apple silicon and Intel), Windows and Linux (x64 and arm64). There it reads and
+writes files, is used with the keys (the file dialogs, `confirm()`, closing with something unsaved), and is installed and
+removed. How long the start and a file of 64 MB take is measured, and has a limit.
+
+Not tried: an app that is signed with a real certificate, and other Linux systems than Ubuntu.
