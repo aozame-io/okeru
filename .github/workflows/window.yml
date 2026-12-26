@@ -25,7 +25,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { window: darwin, os: macos-15 }
+          # 両方の Mac で動く物は、どちらの Mac でも組み立てられる。Apple シリコンのほうは空きを長く待つことがある
+          - { window: darwin, os: macos-15-intel }
           - { window: win32-x64, os: windows-2025 }
           # 組み立てた所より古い Linux では動かない（glibc）ので、使える中で古いものを使う
           - { window: linux-x64, os: ubuntu-22.04 }
