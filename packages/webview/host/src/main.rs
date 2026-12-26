@@ -14,6 +14,7 @@ mod quit;
 mod single;
 mod system;
 mod window;
+mod workers;
 
 use about::About;
 use page::Page;
@@ -65,7 +66,7 @@ fn run() -> Result<(), Box<dyn Error>> {
             news.send_event(News::Launch(paths)).is_ok()
         });
     }
-    let mut app = App::new(about, Arc::new(page), added, events.create_proxy())?;
+    let mut app = App::new(&beside, about, Arc::new(page), added, events.create_proxy())?;
     #[cfg(target_os = "macos")]
     let _menu = window::menu(events.create_proxy())?;
     #[cfg(target_os = "macos")]
