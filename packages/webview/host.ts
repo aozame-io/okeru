@@ -10,13 +10,15 @@ const MANIFEST = join(OWN, 'host/Cargo.toml');
 const TARGET = process.env['CARGO_TARGET_DIR'] ?? join(OWN, 'host/target');
 
 type Way = { name: string; targets: string[]; env?: Record<string, string> };
+/** 1 つのファイルで Apple シリコンと Intel の両方。どちらの Mac でも組み立てられ、作ったアプリをどちらにも渡せる */
+const mac: Way = {
+  name: 'darwin',
+  targets: ['aarch64-apple-darwin', 'x86_64-apple-darwin'],
+  env: { MACOSX_DEPLOYMENT_TARGET: '11.0' },
+};
 const ways: Partial<Record<string, Way>> = {
-  // 1 つのファイルで Apple シリコンと Intel の両方。作ったアプリを、どちらの Mac にも渡せる
-  'darwin-arm64': {
-    name: 'darwin',
-    targets: ['aarch64-apple-darwin', 'x86_64-apple-darwin'],
-    env: { MACOSX_DEPLOYMENT_TARGET: '11.0' },
-  },
+  'darwin-arm64': mac,
+  'darwin-x64': mac,
   // C の実行時の部品（VCRUNTIME140.dll）が入っていない Windows でも開くように、中に入れる
   'win32-x64': {
     name: 'win32-x64',
