@@ -63,6 +63,7 @@ export function isFine(license: string): boolean {
 async function cratesFor(target: string): Promise<Crate[]> {
   const text =
     await Bun.$`cargo metadata --format-version 1 --locked --manifest-path ${HOST} --filter-platform ${target}`
+      .cwd(import.meta.dir)
       .quiet()
       .text();
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- cargo が決めている形（--format-version 1）
@@ -99,6 +100,8 @@ async function textsOf({ name, license, manifest_path: manifest }: Crate): Promi
 }
 
 export async function notices(): Promise<string> {
+  // 先に 1 回だけ動かす。rust-toolchain.toml の版がまだ無いと、下の 5 つが同時に入れようとしてぶつかる
+  await Bun.$`cargo fetch --locked --manifest-path ${HOST}`.cwd(import.meta.dir).quiet();
   const all = await Promise.all(TARGETS.map(cratesFor));
   const crates = [...new Map(all.flat().map((crate) => [crate.id, crate])).values()].toSorted(
     (one, other) =>
