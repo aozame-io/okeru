@@ -47,7 +47,7 @@ jobs:
         shell: pwsh
         run: if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis --yes --no-progress }
       # 直す前（PR 39）も同じ機械で測る
-      - run: git worktree add ../before origin/feat/webview
+      - run: git worktree add ../before c356f1e
       - run: bun install --frozen-lockfile
         working-directory: ../before
       - run: bun packages/webview/host.ts

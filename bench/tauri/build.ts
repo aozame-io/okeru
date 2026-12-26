@@ -1,6 +1,6 @@
 /** 同じ画面を 2 つの窓のアプリにして、大きさと、作るのにかかる時間を出す: `bun bench/tauri/build.ts`。先に mise run build:webview が要る。 */
 import { chmod, cp, mkdir, readdir, rm, stat } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 import { makeInstaller, pack, programIn } from '../../packages/webview/dist/index';
 
@@ -84,7 +84,9 @@ const bundles =
 async function tauri(from: string, name: string, level = 's'): Promise<Sizes> {
   const target = join(OUT, 'target', level);
   const env = { ...process.env, CARGO_TARGET_DIR: target, CARGO_PROFILE_RELEASE_OPT_LEVEL: level };
-  const config = JSON.stringify({ build: { frontendDist: from } });
+  // `D:\…` は、Tauri には D という名前の Web の住所に見える
+  const frontendDist = `../out/${basename(from)}`;
+  const config = JSON.stringify({ build: { frontendDist } });
   await rm(join(target, 'release/bundle'), { recursive: true, force: true });
   const [, ms] = await timed(() =>
     Bun.$`${CLI} build --bundles ${bundles} --config ${config}`.cwd(OWN).env(env).quiet(),
