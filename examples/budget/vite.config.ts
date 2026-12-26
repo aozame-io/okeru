@@ -1,4 +1,4 @@
-import { okeru } from '@okeru/okeru/vite';
+import { okeru } from '@okeru/pwa/vite';
 import { defineConfig } from 'vite';
 
 export default defineConfig({

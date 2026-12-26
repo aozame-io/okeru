@@ -13,10 +13,10 @@ npm install
 ## 2. Add okeru
 
 ```sh
-npm install -D @okeru/okeru
+npm install -D @okeru/pwa
 ```
 
-The name is `@okeru/okeru`. The command it brings is `okeru`.
+The name is `@okeru/pwa`. The command it brings is `okeru`.
 
 Put a square picture of 1024x1024 named `icon.png` beside `package.json`. Every icon is made of it.
 
@@ -24,7 +24,7 @@ Make a `vite.config.ts` beside it:
 
 ```ts
 // vite.config.ts
-import { okeru } from '@okeru/okeru/vite';
+import { okeru } from '@okeru/pwa/vite';
 
 export default { plugins: [okeru()] };
 ```
@@ -32,7 +32,7 @@ export default { plugins: [okeru()] };
 And add this to the end of `src/main.ts`:
 
 ```ts
-import { startPwa } from '@okeru/okeru';
+import { startPwa } from '@okeru/pwa';
 
 startPwa();
 ```

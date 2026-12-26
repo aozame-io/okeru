@@ -3,11 +3,11 @@ dist
 coverage
 *.log
 .DS_Store
-e2e/.out
+packages/pwa/e2e/.out
 test-results
 playwright-report
 lefthook-local.yml
-# scripts/pack.ts が worker.ts から書き出す
-src/workerSource.ts
+# packages/pwa/pack.ts が worker.ts から書き出す
+packages/pwa/src/workerSource.ts
 site/.vitepress/cache/
 site/.vitepress/dist/

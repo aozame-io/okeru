@@ -1,0 +1,154 @@
+/**
+ * 本物のアプリ（e2e/apps）を、npm から入れた使う側と同じ形でビルドする。okeru は dist を node_modules に置く。
+ * 版は各アプリの package.json に直指定で書く。
+ */
+import { cp, mkdir, rm } from 'node:fs/promises';
+import { createServer } from 'node:net';
+import { join } from 'node:path';
+
+import { manifest, png, serve } from './site';
+
+const ROOT = join(import.meta.dir, '..');
+const OUT = join(import.meta.dir, '.out');
+const ENV = {
+  ...process.env,
+  NEXT_TELEMETRY_DISABLED: '1',
+  NUXT_TELEMETRY_DISABLED: '1',
+  ASTRO_TELEMETRY_DISABLED: '1',
+};
+
+const share_target = {
+  action: './',
+  method: 'POST',
+  enctype: 'multipart/form-data',
+  params: { text: 'words', files: [{ name: 'pictures', accept: 'image/*' }] },
+};
+const OFFLINE = '<!doctype html><html><head></head><body><h1>offline page</h1></body></html>';
+
+type Env = Record<string, string>;
+export type App = {
+  name: string;
+  /** e2e/apps の中のフォルダ */
+  from: string;
+  /** アイコンと manifest を置くフォルダ */
+  assets: string;
+  /** 画像 1 枚だけを置くフォルダ。manifest とアイコンは okeru が作る */
+  icon?: string;
+  /** 名前だけの manifest は自分で置く。SvelteKit は、つながっているファイルがビルドの途中で無いと止まる */
+  named?: true;
+  /** ビルドの命令。順に走る */
+  build: readonly (readonly string[])[];
+  env?: Env;
+  /** 静的に配るフォルダ */
+  folder?: string;
+  /** 配るときの場所（既定は /） */
+  base?: string;
+  /** 静的でないとき、サーバーを起こす命令。ポートは PORT で渡す */
+  server?: readonly string[];
+  /** ほかのアプリからの共有を受け取るもの */
+  share?: true;
+  /** つながらないときに専用のページ（offline.html）が出るもの */
+  offline?: true;
+};
+export type Running = { url: string; stop: () => Promise<void> };
+
+async function run(command: readonly string[], cwd: string, env: Env = {}): Promise<void> {
+  const child = Bun.spawn([...command], {
+    cwd,
+    env: { ...ENV, ...env },
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  const [out, error, code] = await Promise.all([
+    new Response(child.stdout).text(),
+    new Response(child.stderr).text(),
+    child.exited,
+  ]);
+  if (code !== 0) throw new Error(`${command.join(' ')} (${cwd}) failed\n${out}\n${error}`);
+}
+
+/** アプリを写し、依存と okeru を入れてビルドする。返すのは写した先 */
+export async function buildApp(app: App): Promise<string> {
+  const cwd = join(OUT, app.name.replaceAll(/\W+/gu, '-'));
+  await rm(cwd, { recursive: true, force: true });
+  await cp(join(import.meta.dir, 'apps', app.from), cwd, { recursive: true });
+  const assets = join(cwd, app.assets);
+  await mkdir(assets, { recursive: true });
+  await Promise.all([
+    ...(app.icon === undefined
+      ? [
+          ...[192, 512].map((size) =>
+            Bun.write(join(assets, `icon-${String(size)}.png`), png(size)),
+          ),
+          Bun.write(
+            join(assets, 'manifest.webmanifest'),
+            JSON.stringify(app.share === true ? { ...manifest, share_target } : manifest),
+          ),
+        ]
+      : [Bun.write(join(cwd, app.icon, 'icon.png'), png(1024))]),
+    ...(app.named === true
+      ? [Bun.write(join(assets, 'manifest.webmanifest'), JSON.stringify({ name: 'Test' }))]
+      : []),
+    ...(app.offline === true ? [Bun.write(join(assets, 'offline.html'), OFFLINE)] : []),
+  ]);
+  // 上のフォルダの bunfig.toml と workspace に引きずられないよう、ここだけの依存として入れる
+  await run([process.execPath, 'install', '--no-save'], cwd);
+  await cp(join(ROOT, 'dist'), join(cwd, 'node_modules/@okeru/pwa/dist'), { recursive: true });
+  await cp(join(ROOT, 'package.json'), join(cwd, 'node_modules/@okeru/pwa/package.json'));
+  // oxlint-disable-next-line no-restricted-syntax -- 前のコマンドが終わってから、次を動かす
+  for (const command of app.build) await run(command, cwd, app.env);
+  return cwd;
+}
+
+async function freePort(): Promise<number> {
+  const socket = createServer();
+  await new Promise<void>((resolve) => {
+    socket.listen(0, resolve);
+  });
+  const address = socket.address();
+  await new Promise((resolve) => {
+    socket.close(resolve);
+  });
+  if (address === null || typeof address === 'string') throw new Error('no port');
+  return address.port;
+}
+
+/** ビルドしたアプリを配る。stop() のあとは、つながらない */
+export async function start(app: App, cwd: string): Promise<Running> {
+  if (app.server === undefined) {
+    const site = await serve(join(cwd, app.folder ?? 'dist'), app.base);
+    return {
+      url: new URL(app.base ?? '/', site.url).href,
+      stop: () => {
+        site.close();
+        return Promise.resolve();
+      },
+    };
+  }
+  const port = String(await freePort());
+  const child = Bun.spawn([...app.server], {
+    cwd,
+    env: { ...ENV, PORT: port },
+    stdout: 'ignore',
+    stderr: 'inherit',
+  });
+  const url = `http://localhost:${port}/`;
+  // oxlint-disable-next-line no-restricted-syntax -- サーバーが立ち上がるまで、間を空けて見に行く
+  for (let tries = 0; ; tries += 1) {
+    try {
+      await fetch(url);
+      break;
+    } catch (error) {
+      if (tries === 100) throw error;
+      await Bun.sleep(100);
+    }
+  }
+  return {
+    url,
+    stop: async () => {
+      // SvelteKit のサーバーは、ふつうに止めるとブラウザの接続が切れるのを待ち続ける
+      child.kill('SIGKILL');
+      await child.exited;
+    },
+  };
+}

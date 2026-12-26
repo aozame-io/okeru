@@ -1,5 +1,5 @@
 import { AppLayout, Button, Empty, ErrorBox, Muted, Stack } from '@najimu/ui/react';
-import { onReceived } from '@okeru/okeru';
+import { onReceived } from '@okeru/pwa';
 import { useEffect, useRef, useState } from 'react';
 
 import { add, all, remove, type Picture } from './pictures';

@@ -2,7 +2,7 @@
 
 ## ビルドの設定
 
-どれも書かなくて動きます。`@okeru/okeru/vite` の `okeru()`、`@okeru/okeru/sveltekit`（アダプターの次に渡す）、`finish()`、Nuxt で同じものが使えます。Nuxt では `modules: [['@okeru/okeru/nuxt', { offline: 'page.html' }]]` と書きます。
+どれも書かなくて動きます。`@okeru/pwa/vite` の `okeru()`、`@okeru/pwa/sveltekit`（アダプターの次に渡す）、`finish()`、Nuxt で同じものが使えます。Nuxt では `modules: [['@okeru/pwa/nuxt', { offline: 'page.html' }]]` と書きます。
 
 | 設定          | コマンド                           | 働き                                                                                          |
 | ------------- | ---------------------------------- | --------------------------------------------------------------------------------------------- |
@@ -37,7 +37,7 @@
 
 ```js
 // finish.mjs
-import { finish } from '@okeru/okeru/finish';
+import { finish } from '@okeru/pwa/finish';
 
 const { warnings } = await finish('dist', {
   keep: { '/api/*': { how: 'network-first', days: 7 } },
@@ -53,7 +53,7 @@ for (const warning of warnings) console.warn(warning);
 
 ## 画面で使うもの
 
-どれも `@okeru/okeru` から読み込みます。サーバーがページを描いている間は、何もしません。
+どれも `@okeru/pwa` から読み込みます。サーバーがページを描いている間は、何もしません。
 
 `startPwa({ every, worker })` は、サービスワーカーを動かします。何度呼んでも同じものが返ります。オプションの `worker` で名前を変えたときは、`startPwa({ worker: '/worker.js' })` のように、ここにも場所を書きます。公開したあとで名前を変えてはいけません。前に来た人には、古い名前のものが残り続けます。
 
@@ -82,7 +82,7 @@ for (const warning of warnings) console.warn(warning);
 タイマー、レシピ、楽譜などに使います。
 
 ```ts
-import { keepAwake } from '@okeru/okeru';
+import { keepAwake } from '@okeru/pwa';
 
 const stop = keepAwake();
 setTimeout(stop, 10 * 60_000);

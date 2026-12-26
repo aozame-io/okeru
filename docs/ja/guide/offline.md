@@ -16,7 +16,7 @@ API の返事、サーバーが描いたページ、よそのサイトのファ�
 
 ```ts
 // vite.config.ts
-import { okeru } from '@okeru/okeru/vite';
+import { okeru } from '@okeru/pwa/vite';
 
 export default { plugins: [okeru({ needs: ['/*.wasm'] })] };
 ```
@@ -36,7 +36,7 @@ export default { plugins: [okeru({ needs: ['/*.wasm'] })] };
 
 ```ts
 // vite.config.ts
-import { okeru } from '@okeru/okeru/vite';
+import { okeru } from '@okeru/pwa/vite';
 
 export default {
   plugins: [
@@ -59,7 +59,7 @@ export default {
 `stale-while-revalidate` では、取り直した返事が前と違っていたことを画面で受け取れます。
 
 ```ts
-import { onChanged } from '@okeru/okeru';
+import { onChanged } from '@okeru/pwa';
 
 onChanged((url) => {
   console.log(`${url} has changed. Load it again to show it`);
@@ -81,7 +81,7 @@ onChanged((url) => {
 
 ```ts
 // vite.config.ts
-import { okeru } from '@okeru/okeru/vite';
+import { okeru } from '@okeru/pwa/vite';
 
 export default { plugins: [okeru({ visited: ['/articles/*'] })] };
 ```
@@ -89,7 +89,7 @@ export default { plugins: [okeru({ visited: ['/articles/*'] })] };
 つながっていれば、いつもサーバーから出ます。つながらないときは、いつ残したものかが `copied` で分かります。
 
 ```ts
-import { startPwa } from '@okeru/okeru';
+import { startPwa } from '@okeru/pwa';
 
 startPwa().subscribe(({ copied }) => {
   if (copied !== undefined) console.log(`A copy from ${copied.toLocaleString()}`);

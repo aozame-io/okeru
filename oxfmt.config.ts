@@ -5,13 +5,13 @@ export default {
   ...shared,
   ignorePatterns: [
     '**/node_modules',
-    'e2e/.out',
+    'packages/pwa/e2e/.out',
     'site/.vitepress/cache',
     'site/.vitepress/dist',
     '**/dist',
     'examples/.site',
     '**/.astro',
-    'test-results',
-    'src/workerSource.ts',
+    '**/test-results',
+    'packages/pwa/src/workerSource.ts',
   ],
 };

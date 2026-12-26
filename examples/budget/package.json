@@ -10,7 +10,7 @@
     "@najimu/icons": "0.1.4",
     "@najimu/ui": "0.1.4",
     "hono": "5.0.5",
-    "@okeru/okeru": "file:../.."
+    "@okeru/pwa": "file:../../packages/pwa"
   },
   "devDependencies": {
     "vite": "8.4.6"

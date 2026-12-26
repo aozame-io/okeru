@@ -4,13 +4,13 @@
 
 ## ビルドが止まる
 
-| 出る言葉                                               | すること                                                                                             |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
-| `there are no icons`                                   | `package.json` の隣に、1024x1024 の正方形の `icon.png` を置く                                        |
-| `there is no built app here`                           | 先にビルドする。または、フォルダの名前を渡す: `okeru my-folder`                                      |
-| `say which folder to finish`                           | フォルダが 2 つ以上ある。名前を渡すか、古いほうを消す                                                |
-| `the server for … is built already`                    | コマンドの代わりに `@okeru/okeru/nuxt` か `@okeru/okeru/sveltekit` を使う（[入れ方](frameworks.md)） |
-| `the icon … is 180x180, but the manifest says 192x192` | 本当の大きさを書く。または `icons` を書かずに、okeru に作らせる                                      |
+| 出る言葉                                               | すること                                                                                         |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| `there are no icons`                                   | `package.json` の隣に、1024x1024 の正方形の `icon.png` を置く                                    |
+| `there is no built app here`                           | 先にビルドする。または、フォルダの名前を渡す: `okeru my-folder`                                  |
+| `say which folder to finish`                           | フォルダが 2 つ以上ある。名前を渡すか、古いほうを消す                                            |
+| `the server for … is built already`                    | コマンドの代わりに `@okeru/pwa/nuxt` か `@okeru/pwa/sveltekit` を使う（[入れ方](frameworks.md)） |
+| `the icon … is 180x180, but the manifest says 192x192` | 本当の大きさを書く。または `icons` を書かずに、okeru に作らせる                                  |
 
 ## つながらないと何も出ない
 

@@ -6,24 +6,24 @@
   "options": { "reportUnusedDisableDirectives": "error" },
   "ignorePatterns": [
     "**/node_modules",
-    "dist",
-    "e2e/.out",
-    "e2e/apps",
+    "**/dist",
+    "packages/pwa/e2e/.out",
+    "packages/pwa/e2e/apps",
     "site/.vitepress/cache",
     "site/.vitepress/dist",
     "examples",
-    "test-results",
-    "src/workerSource.ts"
+    "**/test-results",
+    "packages/pwa/src/workerSource.ts"
   ],
   "overrides": [
     {
       // 端末で動く CLI
-      "files": ["src/cli.ts"],
+      "files": ["packages/pwa/src/cli.ts"],
       "rules": { "no-console": "off", "unicorn/no-process-exit": "off" }
     },
     {
       // ブラウザの試験は、決めた順に 1 つずつ動かす。代役の書き方は tests/ と同じく緩める
-      "files": ["e2e/**"],
+      "files": ["packages/*/e2e/**"],
       "rules": {
         "no-await-in-loop": "off",
         "no-empty-function": "off",

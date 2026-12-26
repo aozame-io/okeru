@@ -6,10 +6,10 @@
 - ループの文（`for`・`while` など）は使わず、`map`・`filter`・`find` などで書く。要るときは直前の行に `// oxlint-disable-next-line no-restricted-syntax -- 理由` と書く。
 - Node と `typescript` を使わない。依存にも、mise にも、試験にも入れない（あおきさんの決定、2026-12-26）。型の検査は `bun check`、型の宣言は `Bun.build` の `dts`、コマンドは `bunx --bun`。例外は、npm への公開（`release.yml` の `publish` だけ。`npm publish` でないと来歴の証明が付かない）。`mise run lint:conventions` が見る。
 - 使う人の手元では Node でも動くので、`package.json` の `engines` と対応の表記は残す。Node での動きは試験していない。
-- 実行時の依存は足さない。`src/page.ts` と `src/worker.ts` はブラウザで動くので、`node:*` と `Bun.*` を使わない。`src/finish.ts` は Node でも動かすので `Bun.*` を使わない。
-- `src/workerSource.ts` は `src/worker.ts` から `mise run build` が書き出す。手で直さない。
+- 公開するパッケージは `packages/` に置き、全部同じ版で一緒に出す。`packages/pwa`（`@okeru/pwa`）では、実行時の依存を足さない。`src/page.ts` と `src/worker.ts` はブラウザで動くので、`node:*` と `Bun.*` を使わない。`src/finish.ts` は Node でも動かすので `Bun.*` を使わない。
+- `packages/pwa/src/workerSource.ts` は `src/worker.ts` から `mise run build` が書き出す。手で直さない。
 - `keep`・`resend`・`visited`・`onReceived()` のどれも使わないアプリには、その分のコードを除いた小さいワーカーが入る（`src/worker/more.ts` の代わりに `less.ts`）。使う人を選ぶ機能をワーカーに足すときは `more.ts` から出し、`less.ts` に何もしない形を足す。
-- 「対応した」と書くのは、`e2e/apps` に本物のアプリを置き、`mise run test:apps` で動いたものだけ。
+- 「対応した」と書くのは、`packages/pwa/e2e/apps` に本物のアプリを置き、`mise run test:apps` で動いたものだけ。
 - 版を上げた PR を main に入れると、npm に公開される（`docs/RELEASE.md`）。版は `mise run release:version -- <alpha|beta|rc|patch>` で上げる。
 - プレリリース（`-alpha.N`・`-beta.N`・`-rc.N`）に上げる PR は、Claude がマージしてよい（あおきさんの決定）。
 - 正式版（`x.y.z`）に上げる PR は、Claude がマージせず、「リリースの承認」もしない。`PUBLIC_RELEASE` を `true` にするのも、人に頼まれない限りしない。

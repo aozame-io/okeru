@@ -1,4 +1,4 @@
-import { startPwa, type PwaState } from '@okeru/okeru';
+import { startPwa, type PwaState } from '@okeru/pwa';
 /** okeru を始める。アプリの中で 1 回だけ */
 import { useSyncExternalStore } from 'hono/jsx/dom';
 
