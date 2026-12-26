@@ -29,13 +29,14 @@ await bundle({
 });
 const { cleanupSource } = await import('../src/cleanup');
 await Bun.write('dist/cleanup-sw.js', cleanupSource);
-await Bun.$`bunx tsc -p tsconfig.build.json`;
-// Node's way of finding modules (nodenext) needs the ending. Without it every option silently becomes `any`
-const types = await Array.fromAsync(new Bun.Glob('**/*.d.ts').scan('dist'));
-await Promise.all(
-  types.map(async (name) => {
-    const file = Bun.file(`dist/${name}`);
-    const text = await file.text();
-    await file.write(text.replaceAll(/(from |import\()(['"])(\.\.?\/[^'"]+)\2/gu, '$1$2$3.js$2'));
-  }),
-);
+// With the settings for what is published, which know nothing of Bun, so that a Bun.* in src is an error
+await Bun.$`bun check --no-script -p tsconfig.build.json`;
+// Only the types are taken from this build. With `dts` the JavaScript would be put together in another way
+const typed = await bundle({
+  entrypoints: ['src/page.ts', 'src/finish.ts', 'src/vite.ts', 'src/nuxt.ts', 'src/sveltekit.ts'],
+  target: 'node',
+  dts: true,
+});
+const types = typed.filter(({ kind }) => kind === 'declaration');
+if (types.length === 0) throw new Error('the types were not built');
+await Promise.all(types.map((file) => Bun.write(`dist/${file.path}`, file)));
