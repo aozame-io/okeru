@@ -59,7 +59,7 @@
   },
   "packageManager": "bun@1.5.0",
   "devDependencies": {
-    "@aozame/dev-tools": "0.1.0",
+    "@aozame/dev-tools": "0.1.5",
     "@playwright/test": "1.66.1",
     "@types/bun": "1.5.0",
     "knip": "6.57.0",

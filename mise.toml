@@ -12,8 +12,6 @@ experimental = true
 # 中身が変わり、手元と CI で違うものが動いていても気づけない。
 # bun は package.json の `packageManager` と必ず同じ版にする。
 bun = "1.5.0"
-# 使う人の手元では Node で動く。それを確かめるため（test:install、test:apps）
-node = "26.15.1"
 # コミットに鍵が混ざるのを止める（secrets* タスク）
 gitleaks = "8.30.1"
 # 依存の既知の脆弱性を調べる（audit タスク）
@@ -91,7 +89,7 @@ run = ["tombi lint", "shellcheck $(git ls-files '*.sh')"]
 description = "依存の版がすべて直指定か、bun.lock に同じパッケージの版が重なっていないか、version が main から数字を飛ばさずに進んでいるか"
 depends = ["setup"]
 run = [
-  "bunx syncpack lint",
+  "bunx --bun syncpack lint",
   "bun dedupe --check",
   "bun scripts/release.ts check",
   "bun scripts/release.ts step-main",
@@ -101,6 +99,11 @@ run = [
 description = "version を上げる（引数は patch・alpha・beta・rc・x.y.z など）。main に入れると Release が npm に出す（docs/RELEASE.md）"
 depends = ["setup"]
 run = "bun scripts/release.ts version"
+
+[tasks."lint:conventions"]
+description = "aozame-io の共通の決まり（MIT、Bun、lefthook、Node と typescript を使わないなど）に合っているか"
+depends = ["setup"]
+run = "bunx --bun dev-tools conventions"
 
 [tasks."lint:unused"]
 description = "未使用のファイル・export・依存が無いか"
@@ -152,7 +155,7 @@ depends = ["examples"]
 run = "bunx --bun playwright test -c e2e/playwright.config.ts --project examples"
 
 [tasks."test:install"]
-description = "公開する形に固めた物を npm で入れ、一番古い Node（22）と今の Node で、入口・型・CLI を動かす"
+description = "公開する形に固めた物を入れ、入口・型・CLI を動かす"
 depends = ["build"]
 run = "bun test ./e2e/install.test.ts"
 
@@ -193,6 +196,7 @@ depends = [
   "lint:md",
   "lint:files",
   "lint:deps",
+  "lint:conventions",
   "lint:unused",
   "lint:actions",
   "typecheck",

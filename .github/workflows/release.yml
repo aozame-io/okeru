@@ -89,6 +89,10 @@ jobs:
       contents: read
       # npm の Trusted Publishing と provenance（来歴の証明）の署名に使う OIDC トークン
       id-token: write
+    env:
+      # Node を使うのは、ここの npm publish だけ。Bun はトークンなしの公開と来歴の証明にまだ対応していない。
+      # mise.toml には書かず、このジョブだけに入れる
+      MISE_NODE_VERSION: 26.15.1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

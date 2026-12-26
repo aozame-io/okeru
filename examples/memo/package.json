@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "build": "svelte-check --fail-on-warnings && vite build"
+    "build": "bun check && vite build"
   },
   "dependencies": {
     "@okeru/okeru": "file:../..",
@@ -12,8 +12,6 @@
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "7.4.0",
-    "svelte-check": "4.8.2",
-    "typescript": "6.0.3",
     "vite": "8.4.6"
   }
 }

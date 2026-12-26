@@ -2,8 +2,11 @@ import { expect, test } from '@playwright/test';
 
 import { buildApp, start, type App } from './apps';
 
+const BUN = process.execPath;
+/** コマンドを Bun で動かす。--bun が無いと、中の「node で動かす」という指定に従って Node を探す */
+const bin = (name: string): string[] => [BUN, '--bun', 'x', '--no-install', name];
 const okeru = (...rest: string[]): string[] => [
-  'node',
+  BUN,
   'node_modules/@okeru/okeru/dist/cli.js',
   ...rest,
 ];
@@ -12,12 +15,12 @@ const vite = (name: string, base?: string): App => ({
   from: 'vite',
   assets: `${name}/public`,
   ...(name === 'react' || name === 'svelte' ? { icon: name } : {}),
-  build: [['node', 'node_modules/vite/bin/vite.js', 'build']],
+  build: [[...bin('vite'), 'build']],
   env: { APP: name, BASE: base ?? '/' },
   folder: `${name}/dist`,
   ...(base === undefined ? {} : { base }),
 });
-const next = ['node', 'node_modules/next/dist/bin/next'];
+const next = bin('next');
 
 /** `pages` は、つながらないときも開ける 2 ページ目。`offline` は、サーバーが描き、見ていないページの代わりに専用のページが出るもの */
 const apps: (App & { pages?: true; offline?: true })[] = [
@@ -30,7 +33,7 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     from: 'wasm',
     assets: 'public',
     icon: '.',
-    build: [['node', 'node_modules/vite/bin/vite.js', 'build']],
+    build: [[...bin('vite'), 'build']],
     folder: 'dist',
   },
   {
@@ -38,7 +41,7 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     from: 'hono',
     assets: 'public',
     icon: '.',
-    build: [[process.execPath, 'build.ts'], okeru()],
+    build: [[BUN, 'build.ts'], okeru()],
     folder: 'dist',
   },
   {
@@ -46,10 +49,10 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     from: 'hono',
     assets: 'ssr',
     build: [
-      [process.execPath, 'build', 'ssrclient.ts', '--splitting', '--outdir', 'ssr'],
+      [BUN, 'build', 'ssrclient.ts', '--splitting', '--outdir', 'ssr'],
       okeru('ssr', '--visited', '/'),
     ],
-    server: [process.execPath, 'server.tsx'],
+    server: [BUN, 'server.tsx'],
     offline: true,
   },
   {
@@ -67,7 +70,8 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     from: 'next',
     assets: 'public',
     build: [[...next, 'build'], okeru('--visited', '/')],
-    server: [...next, 'start'],
+    // 間に bun x をはさむと、止めてもサーバーが残る
+    server: [BUN, '--bun', 'node_modules/next/dist/bin/next', 'start'],
     share: true,
     offline: true,
   },
@@ -75,7 +79,7 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     name: 'astro',
     from: 'astro',
     assets: 'public',
-    build: [['node_modules/.bin/astro', 'build'], okeru()],
+    build: [[...bin('astro'), 'build'], okeru()],
     folder: 'dist',
     pages: true,
   },
@@ -83,7 +87,7 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     name: 'sveltekit',
     from: 'sveltekit',
     assets: 'static',
-    build: [['node', 'node_modules/vite/bin/vite.js', 'build'], okeru()],
+    build: [[...bin('vite'), 'build'], okeru()],
     folder: 'build',
     pages: true,
   },
@@ -92,7 +96,7 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     from: 'nuxt',
     assets: 'public',
     icon: '.',
-    build: [['node_modules/.bin/nuxi', 'generate']],
+    build: [[...bin('nuxi'), 'generate']],
     folder: '.output/public',
     pages: true,
   },
@@ -100,9 +104,9 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     name: 'astro server',
     from: 'astro',
     assets: 'public',
-    build: [['node_modules/.bin/astro', 'build'], okeru('--visited', '/')],
+    build: [[...bin('astro'), 'build'], okeru('--visited', '/')],
     env: { SERVER: '1' },
-    server: ['node', 'dist/server/entry.mjs'],
+    server: [BUN, 'dist/server/entry.mjs'],
     offline: true,
   },
   {
@@ -111,9 +115,9 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     assets: 'static',
     icon: '.',
     named: true,
-    build: [['node', 'node_modules/vite/bin/vite.js', 'build']],
+    build: [[...bin('vite'), 'build']],
     env: { SERVER: '1', VITE_SERVER: '1' },
-    server: ['node', 'build/index.js'],
+    server: [BUN, 'build/index.js'],
     offline: true,
   },
   {
@@ -121,8 +125,8 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     from: 'nuxt',
     assets: 'public',
     icon: '.',
-    build: [['node_modules/.bin/nuxi', 'build']],
-    server: ['node', '.output/server/index.mjs'],
+    build: [[...bin('nuxi'), 'build']],
+    server: [BUN, '.output/server/index.mjs'],
     offline: true,
   },
 ];

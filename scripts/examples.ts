@@ -23,7 +23,7 @@ await rm(SITE, { recursive: true, force: true });
 await Promise.all(
   apps.map(async (name) => {
     const folder = join(FROM, name);
-    await Bun.$`bun run build`
+    await Bun.$`bun --bun run build`
       .cwd(folder)
       .env({ ...process.env, BASE: `${base}${name}/`, ASTRO_TELEMETRY_DISABLED: '1' })
       .quiet();
