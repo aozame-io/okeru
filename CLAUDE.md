@@ -8,6 +8,7 @@
 - 使う人の手元では Node でも動くので、`package.json` の `engines` と対応の表記は残す。Node での動きは試験していない。
 - 実行時の依存は足さない。`src/page.ts` と `src/worker.ts` はブラウザで動くので、`node:*` と `Bun.*` を使わない。`src/finish.ts` は Node でも動かすので `Bun.*` を使わない。
 - `src/workerSource.ts` は `src/worker.ts` から `mise run build` が書き出す。手で直さない。
+- `keep`・`resend`・`visited`・`onReceived()` のどれも使わないアプリには、その分のコードを除いた小さいワーカーが入る（`src/worker/more.ts` の代わりに `less.ts`）。使う人を選ぶ機能をワーカーに足すときは `more.ts` から出し、`less.ts` に何もしない形を足す。
 - 「対応した」と書くのは、`e2e/apps` に本物のアプリを置き、`mise run test:apps` で動いたものだけ。
 - 版を上げた PR を main に入れると、npm に公開される（`docs/RELEASE.md`）。版は `mise run release:version -- <alpha|beta|rc|patch>` で上げる。
 - プレリリース（`-alpha.N`・`-beta.N`・`-rc.N`）に上げる PR は、Claude がマージしてよい（あおきさんの決定）。

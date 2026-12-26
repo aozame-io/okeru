@@ -9,7 +9,7 @@ import { BIG, type Build } from './build';
 import { calledIn, type Extras, ownCode, receivingOf, rulesOf, START, startSource } from './extras';
 import { addressFrom, tagsIn, withTags } from './head';
 import { checkManifest } from './manifest';
-import { workerSource } from './workerSource';
+import { smallWorkerSource, workerSource } from './workerSource';
 
 export type FinishOptions = AppOptions &
   Extras & {
@@ -252,10 +252,12 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
       ...(later ? { later } : {}),
     });
   }
+  const plain = visited.length === 0 && Object.keys(rules).length === 0;
+  const source = plain ? smallWorkerSource : workerSource;
   const build: Build = {
     id: total
       .update(JSON.stringify(rules))
-      .update(code + workerSource)
+      .update(code + source)
       .digest('hex')
       .slice(0, 12),
     files,
@@ -263,10 +265,7 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
     ...(visited.length === 0 ? {} : { visited }),
     ...rules,
   };
-  await write(
-    join(folder, worker),
-    `${code}const BUILD = ${JSON.stringify(build)};\n${workerSource}`,
-  );
+  await write(join(folder, worker), `${code}const BUILD = ${JSON.stringify(build)};\n${source}`);
   return {
     files: files.filter(({ later }) => later !== true).length,
     bytes: size,

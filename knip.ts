@@ -8,6 +8,8 @@ export default {
     '.': {
       entry: [
         'src/{page,finish,vite,nuxt,sveltekit,cli,worker}.ts',
+        // scripts/pack.ts が more.ts と差し替える
+        'src/worker/less.ts',
         'scripts/*.ts',
         'e2e/*.{spec,test}.ts',
       ],

@@ -86,16 +86,15 @@ function reach({ width, dots }: Picture): { round: number; square: number; clear
 }
 
 /**
- * Puts the picture in the middle of a full sheet, `inner` wide. Around it is `ground`, and without one the picture's
- * own edge goes on, so that a picture that fills its square still does.
+ * Puts the picture in the middle of a full sheet. Around it is `ground`, and without one the picture's own edge goes on,
+ * so that a picture that fills its square still does.
  */
 function plate(
-  picture: Picture,
+  small: Picture,
   [width, height]: readonly [number, number],
-  inner: number,
   ground: readonly number[] | undefined,
 ): Picture {
-  const small = shrink(picture, inner);
+  const inner = small.width;
   const left = Math.floor((width - inner) / 2);
   const top = Math.floor((height - inner) / 2);
   const dots = new Uint8Array(width * height * 4);
@@ -226,6 +225,13 @@ export async function makeIcons(
 ): Promise<Icons> {
   const { source, ...picture } = await read(path, root);
   const { round, square, clear } = reach(picture);
+  // Every screen has the picture in one of two sizes, and shrinking it takes longer than the rest of a screen
+  const sizes = new Map<number, Picture>();
+  const small = (size: number): Picture => {
+    const made = sizes.get(size) ?? shrink(picture, size);
+    sizes.set(size, made);
+    return made;
+  };
   if (round === 0) throw new Error(`okeru: the picture for the icons, ${path}, is empty`);
 
   const behind = colourOf(background);
@@ -249,15 +255,13 @@ export async function makeIcons(
     files.set(src, () => save(draw()));
     return { src, sizes: `${String(size)}x${String(size)}`, type: 'image/png' };
   };
-  icons.push(
-    ...[192, 512].map((size) => add(`icon-${String(size)}`, size, '', () => shrink(picture, size))),
-  );
+  icons.push(...[192, 512].map((size) => add(`icon-${String(size)}`, size, '', () => small(size))));
   const maskable = add('icon-maskable-512', 512, String(ground), () =>
-    plate(picture, [512, 512], Math.round(512 * kept), ground),
+    plate(small(Math.round(512 * kept)), [512, 512], ground),
   );
   icons.push({ ...maskable, purpose: 'maskable' });
-  files.set(TOUCH_ICON, () => save(plate(picture, [180, 180], Math.round(180 * touch), ground)));
-  files.set(FAVICON, () => writeIco(save(shrink(picture, 48)), 48));
+  files.set(TOUCH_ICON, () => save(plate(small(Math.round(180 * touch)), [180, 180], ground)));
+  files.set(FAVICON, () => writeIco(save(small(48)), 48));
 
   const screens: Icons['screens'] = [];
   if (splash !== undefined) {
@@ -285,7 +289,7 @@ export async function makeIcons(
           const sheet =
             side === 'portrait' ? ([width, height] as const) : ([height, width] as const);
           const file = `apple-splash-${name}${sheet.join('x')}.png`;
-          files.set(file, () => save(plate(picture, sheet, 128 * ratio, colour)));
+          files.set(file, () => save(plate(small(128 * ratio), sheet, colour)));
           screens.push({ path: file, media: `${points} and (orientation: ${side})${media}` });
         });
       });
