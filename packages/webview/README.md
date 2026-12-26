@@ -13,7 +13,7 @@ it, and the window itself is 1 to 3 MB. You need neither Rust nor a settings fil
 
 ```sh
 npm install -D @okeru/webview
-npx okeru-webview dist --id io.example.app
+npx @okeru/webview dist --id io.example.app
 ```
 
 `dist` is the folder your build wrote, with `index.html` and `manifest.webmanifest` in it. The app comes into `native`,

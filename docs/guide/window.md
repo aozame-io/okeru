@@ -12,7 +12,7 @@ reach them by themselves. A window of its own is for an app that you hand out as
 ```sh
 npm install -D @okeru/webview
 npm run build
-npx okeru-webview dist --id io.example.app
+npx @okeru/webview dist --id io.example.app
 ```
 
 `dist` needs an `index.html` and a `manifest.webmanifest` (or `manifest.json`). The app is written into `native`:

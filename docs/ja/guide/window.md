@@ -9,7 +9,7 @@
 ```sh
 npm install -D @okeru/webview
 npm run build
-npx okeru-webview dist --id io.example.app
+npx @okeru/webview dist --id io.example.app
 ```
 
 `dist` には `index.html` と `manifest.webmanifest`（または `manifest.json`）が要ります。アプリは `native` に入ります。

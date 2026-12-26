@@ -8,7 +8,7 @@ import { pack } from './index';
 
 const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a window of its own
 
-  okeru-webview <folder> --id <id> [options]
+  npx @okeru/webview <folder> --id <id> [options]
 
   <folder>         the built web app, with index.html and manifest.webmanifest in it
   --id <id>        what the app is called among all apps, such as io.example.app. Keep it the same:
@@ -51,7 +51,7 @@ async function run(): Promise<void> {
   }
   const [page, ...rest] = positionals;
   if (page === undefined || rest.length > 0)
-    throw new Error('name one folder: okeru-webview dist --id io.example.app');
+    throw new Error('name one folder: npx @okeru/webview dist --id io.example.app');
   if (values.id === undefined)
     throw new Error(
       '--id is missing: what the app is called among all apps, such as io.example.app',
