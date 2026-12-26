@@ -13,11 +13,23 @@ type Hands = { press: (key: Key) => Promise<unknown>; choose: (path: string) => 
 
 const windows: Hands = {
   press: (key) => sendKeys({ Enter: '{ENTER}', Escape: '{ESC}', a: 'a' }[key]),
-  choose: (path) => sendKeys(`${path.replaceAll(/[+^%~(){}[\]]/gu, '{$&}')}{ENTER}`),
+  choose: (path) =>
+    sendKeys(`${path.replaceAll(/[+^%~(){}[\]]/gu, '{$&}')}{ENTER}`, { isInDialog: true }),
 };
-function sendKeys(keys: string): Promise<unknown> {
-  const script = `Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.SendKeys]::SendWait('${keys.replaceAll("'", "''")}')`;
-  return Bun.$`powershell -NoProfile -STA -Command ${script}`.quiet();
+/** `isInDialog`: waits until a dialog of Windows is in front, which takes long the first time. The class of all of them is #32770. */
+async function sendKeys(keys: string, { isInDialog = false } = {}): Promise<void> {
+  const script = `
+    Add-Type -AssemblyName System.Windows.Forms
+    Add-Type -Namespace W -Name U -MemberDefinition '
+      [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+      [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);'
+    function Front { $s = New-Object System.Text.StringBuilder 256; [void][W.U]::GetClassName([W.U]::GetForegroundWindow(), $s, 256); $s.ToString() }
+    $end = (Get-Date).AddSeconds(30)
+    while (${isInDialog ? '$true' : '$false'} -and (Front) -ne '#32770' -and (Get-Date) -lt $end) { Start-Sleep -Milliseconds 200 }
+    Start-Sleep -Milliseconds 500
+    "in front: $(Front)"
+    [System.Windows.Forms.SendKeys]::SendWait('${keys.replaceAll("'", "''")}')`;
+  console.error(await Bun.$`powershell -NoProfile -STA -Command ${script}`.text());
 }
 
 const events = (what: string): Promise<unknown> =>
@@ -138,11 +150,11 @@ async function picture(name: string): Promise<void> {
   const to = process.env['PICTURES'];
   if (to === undefined) return;
   const path = join(to, `${name}.png`);
-  const script = `Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $p=New-Object System.Drawing.Bitmap $b.Width,$b.Height; [System.Drawing.Graphics]::FromImage($p).CopyFromScreen(0,0,0,0,$p.Size); $p.Save('${path}')`;
+  const script = `Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $p=New-Object System.Drawing.Bitmap $b.Width,$b.Height; [System.Drawing.Graphics]::FromImage($p).CopyFromScreen(0,0,0,0,$p.Size); $p.Save('${path}'); $q=New-Object System.Drawing.Bitmap $p,800,600; $m=New-Object IO.MemoryStream; $q.Save($m,[System.Drawing.Imaging.ImageFormat]::Jpeg); 'JPG64:'+[Convert]::ToBase64String($m.ToArray())`;
   const command = {
     darwin: ['screencapture', '-x', path],
     win32: ['powershell', '-NoProfile', '-Command', script],
   }[process.platform as string] ?? ['import', '-window', 'root', path];
   await Bun.$`mkdir -p ${to}`.quiet();
-  await Bun.$`${command}`.nothrow().quiet();
+  console.error(await Bun.$`${command}`.nothrow().text());
 }

@@ -145,7 +145,7 @@ export async function makeSetup({ about, home, maker, outdir }: Installer): Prom
   const folder = await mkdtemp(join(tmpdir(), 'okeru-setup-'));
   try {
     const { program, version, icon } = about;
-    const path = resolve(outdir, `${program}-${version}-setup.exe`);
+    const path = join(outdir, `${program}-${version}-setup.exe`);
     const pictures =
       icon === undefined ? [] : [...smallerOnes(await readFile(join(home, 'page', icon)), [256])];
     const drawn = pictures
@@ -158,7 +158,7 @@ export async function makeSetup({ about, home, maker, outdir }: Installer): Prom
     const text = scriptFor(about, {
       home: resolve(home),
       maker,
-      path,
+      path: resolve(path),
       ...(ico === undefined ? {} : { icon: icoPath }),
     });
     // NSIS knows by the mark in front that it is UTF-8

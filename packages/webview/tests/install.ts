@@ -68,7 +68,7 @@ async function onMac(made: Made, installer: string): Promise<void> {
 }
 
 const shell = async (script: string): Promise<string> => {
-  const said = await Bun.$`powershell -NoProfile -Command ${script}`.text();
+  const said = await Bun.$`pwsh -NoProfile -Command ${script}`.text();
   return said.trim();
 };
 async function onWindows(made: Made, installer: string): Promise<void> {
@@ -82,7 +82,7 @@ async function onWindows(made: Made, installer: string): Promise<void> {
   check(`the program has an icon: ${icon}`, icon === '1');
   // Nobody trusts this one, but Windows puts it only into a program that is whole
   const signer = await shell(
-    `Copy-Item '${made.program}' '${made.folder}\\signed.exe'; $c=New-SelfSignedCertificate -Type CodeSigningCert -Subject CN=okeru-sample -CertStoreLocation Cert:\\CurrentUser\\My; (Set-AuthenticodeSignature '${made.folder}\\signed.exe' $c).SignerCertificate.Subject; Remove-Item $c.PSPath`,
+    `Import-Module Microsoft.PowerShell.Security; Copy-Item '${made.program}' '${made.folder}\\signed.exe'; $c=New-SelfSignedCertificate -Type CodeSigningCert -Subject CN=okeru-sample -CertStoreLocation Cert:\\CurrentUser\\My; (Set-AuthenticodeSignature '${made.folder}\\signed.exe' $c).SignerCertificate.Subject; Remove-Item $c.PSPath`,
   );
   check(`the program can be signed: ${signer}`, signer === 'CN=okeru-sample');
 
