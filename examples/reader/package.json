@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && node finish.js"
+    "build": "astro build && bun finish.js"
   },
   "dependencies": {
     "astro": "7.5.3",
