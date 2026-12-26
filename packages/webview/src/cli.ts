@@ -17,6 +17,9 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
   --out <folder>   where the app is written (native)
   --app-version <version>
                    such as 1.2.3 (the version in package.json)
+  --allow <what>   what the app uses; the page gets nothing else. One of camera, clipboard, location,
+                   microphone, notifications and screen, and it can be said again for more. Macs
+                   ask with your words: --allow "camera=To show you to the others"
   --help, --version
 
   installer <app>  makes of the app in that folder (native) what others install it with: a .dmg on
@@ -57,6 +60,7 @@ async function run(): Promise<void> {
       license: { type: 'string' },
       welcome: { type: 'string' },
       picture: { type: 'string' },
+      allow: { type: 'string', multiple: true, default: [] },
       choices: { type: 'boolean', default: false },
       'app-version': { type: 'string' },
       help: { type: 'boolean', short: 'h' },
@@ -99,6 +103,12 @@ async function run(): Promise<void> {
     page,
     outdir: values.out ?? 'native',
     id: values.id,
+    allow: Object.fromEntries(
+      values.allow.map((one) => {
+        const [name = '', ...reason] = one.split('=');
+        return [name, reason.join('=')];
+      }),
+    ),
     ...(version === undefined ? {} : { version }),
   });
   console.log(`${made} is ready to open`);

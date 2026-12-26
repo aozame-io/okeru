@@ -1,4 +1,14 @@
 /** `okeru.json`, which lies beside the window: what the window (`host/src/about.rs`) and the installers have to know of the app. */
+/** What an app can say that it uses. The page gets nothing else. */
+export const ALLOWABLE = [
+  'camera',
+  'clipboard',
+  'location',
+  'microphone',
+  'notifications',
+  'screen',
+] as const;
+export type Allowable = (typeof ALLOWABLE)[number];
 export type Kind = { readonly type: string; readonly endings: readonly string[] };
 export type About = {
   readonly id: string;
@@ -12,6 +22,7 @@ export type About = {
   readonly background?: readonly number[] | undefined;
   /** The files that the app opens. */
   readonly kinds: readonly Kind[];
+  readonly allow: readonly Allowable[];
 };
 /** The picture of a window, which lies beside it when the app has an icon. A Mac takes it from the app instead. */
 export const ICON = 'icon.png';

@@ -9,9 +9,11 @@ pub type Answer = Response<Cow<'static, [u8]>>;
 
 /// A file as the page knows it.
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Given {
     number: usize,
     name: String,
+    is_folder: bool,
 }
 impl Given {
     pub fn new(files: &Files, path: &Path) -> Self {
@@ -19,6 +21,7 @@ impl Given {
         Self {
             number: files.give(path),
             name: name.to_string_lossy().into_owned(),
+            is_folder: path.is_dir(),
         }
     }
 }
@@ -31,6 +34,9 @@ pub struct Kind {
 pub struct Choice {
     pub saves: bool,
     pub several: bool,
+    /// A folder, and not files.
+    #[serde(default)]
+    pub folder: bool,
     pub name: String,
     pub kinds: Vec<Kind>,
 }
@@ -42,6 +48,21 @@ pub struct Saying {
     pub asks: bool,
 }
 
+/// Something in a folder that the page was given.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Inside {
+    pub name: String,
+    #[serde(default)]
+    pub is_folder: bool,
+    /// Made when it is not there.
+    #[serde(default)]
+    pub create: bool,
+    /// A folder with all that is in it.
+    #[serde(default)]
+    pub recursive: bool,
+}
+
 /// What a page may ask for.
 pub enum Asked {
     /// The files that the window was opened with.
@@ -49,11 +70,30 @@ pub enum Asked {
     Read(usize),
     Write(usize),
     Choose(Choice),
+    /// What is in a folder.
+    List(usize),
+    Within(usize, Inside),
+    Remove(usize, Inside),
+    /// The way from a folder to what is in it.
+    Way(usize, usize),
+    #[cfg(not(windows))]
+    Copied,
+    #[cfg(not(windows))]
+    Copy(String),
     /// The page was asked whether it may be closed. `true` when it would lose something.
     Closing(bool),
     /// `alert` and `confirm`, which the web view of a Mac does not show.
     Say(Saying),
     Print,
+    #[cfg(target_os = "macos")]
+    MayNotify,
+    #[cfg(target_os = "macos")]
+    AskToNotify,
+    #[cfg(target_os = "macos")]
+    Notify(crate::notified::Notice),
+    /// The notification is not needed any more.
+    #[cfg(target_os = "macos")]
+    Unnotify(String),
     Close,
 }
 impl Asked {
@@ -65,7 +105,23 @@ impl Asked {
             "read" => Self::Read(number.parse().ok()?),
             "write" => Self::Write(number.parse().ok()?),
             "choose" => Self::Choose(serde_json::from_slice(body).ok()?),
+            "list" => Self::List(number.parse().ok()?),
+            "within" => Self::Within(number.parse().ok()?, serde_json::from_slice(body).ok()?),
+            "remove" => Self::Remove(number.parse().ok()?, serde_json::from_slice(body).ok()?),
+            "way" => Self::Way(number.parse().ok()?, serde_json::from_slice(body).ok()?),
+            #[cfg(not(windows))]
+            "copied" => Self::Copied,
+            #[cfg(not(windows))]
+            "copy" => Self::Copy(String::from_utf8(body.to_vec()).ok()?),
             "say" => Self::Say(serde_json::from_slice(body).ok()?),
+            #[cfg(target_os = "macos")]
+            "maynotify" => Self::MayNotify,
+            #[cfg(target_os = "macos")]
+            "asktonotify" => Self::AskToNotify,
+            #[cfg(target_os = "macos")]
+            "notify" => Self::Notify(serde_json::from_slice(body).ok()?),
+            #[cfg(target_os = "macos")]
+            "unnotify" => Self::Unnotify(String::from_utf8(body.to_vec()).ok()?),
             "print" => Self::Print,
             "close" => Self::Close,
             "closing" => Self::Closing(serde_json::from_slice(body).ok()?),
@@ -92,6 +148,12 @@ pub fn failed(error: &std::io::Error) -> Answer {
     let status = match error.kind() {
         std::io::ErrorKind::NotFound => StatusCode::NOT_FOUND,
         std::io::ErrorKind::PermissionDenied => StatusCode::FORBIDDEN,
+        // A file where a folder was asked for, or the other way round
+        std::io::ErrorKind::NotADirectory | std::io::ErrorKind::IsADirectory => {
+            StatusCode::CONFLICT
+        }
+        std::io::ErrorKind::DirectoryNotEmpty => StatusCode::UNPROCESSABLE_ENTITY,
+        std::io::ErrorKind::InvalidInput => StatusCode::BAD_REQUEST,
         _ => StatusCode::INTERNAL_SERVER_ERROR,
     };
     answer(status, "text/plain", error.to_string().into_bytes())

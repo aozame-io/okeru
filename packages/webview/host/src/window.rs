@@ -1,5 +1,6 @@
 //! The windows of the app, each with a web view that fills it.
 use crate::about::About;
+use crate::allowed::Allowed;
 use crate::asked::{Choice, Given, Saying, json};
 use crate::files::Files;
 use crate::host::{Host, Hosts, pass};
@@ -31,6 +32,14 @@ pub enum News {
     /// `alert` or `confirm`.
     Say(WindowId, Saying, RequestAsyncResponder),
     Print(WindowId),
+    /// The person clicked on this notification. Before its id stands the name of the window.
+    #[cfg(target_os = "macos")]
+    Notified(String),
+    /// What is in the clipboard.
+    #[cfg(not(windows))]
+    Copied(RequestAsyncResponder),
+    #[cfg(not(windows))]
+    Copy(String),
     /// Another window for a page of the app.
     Open(String),
     /// The app was opened again, with these files.
@@ -74,6 +83,7 @@ pub struct App {
     icon: Option<Icon>,
     page: Arc<Page>,
     added: String,
+    allowed: Arc<Allowed>,
     news: EventLoopProxy<News>,
     /// Where the web view keeps what the page stores.
     context: WebContext,
@@ -91,7 +101,7 @@ const ADDRESS: &str = "app://localhost/";
 const ON_WINDOWS: &str = "http://app.localhost/";
 
 /// What the web view of a window is called where requests come in.
-fn name_of(id: WindowId) -> String {
+pub fn name_of(id: WindowId) -> String {
     format!("{id:?}")
 }
 /// Windows runs what is added in every frame of the page, also in those of other sites. They must not come to know the word in it.
@@ -102,6 +112,15 @@ fn is_own(address: &str) -> bool {
     [ADDRESS, ON_WINDOWS]
         .iter()
         .any(|own| address.starts_with(own))
+}
+
+/// The window shows its own page, and the browser all others.
+fn stays(address: &str) -> bool {
+    let stays = is_own(address) || address == "about:blank" || address == "about:srcdoc";
+    if !stays {
+        system::visit(address);
+    }
+    stays
 }
 
 impl App {
@@ -121,6 +140,7 @@ impl App {
             background: about.background,
             page,
             added,
+            allowed: Arc::new(Allowed::new(about.allow)),
             news,
             hosts: Hosts::default(),
             windows: HashMap::new(),
@@ -169,15 +189,19 @@ impl App {
             files: files.clone(),
             launched: file,
             pass: pass(),
+            #[cfg(not(windows))]
+            allowed: self.allowed.clone(),
             news: self.news.clone(),
         });
         let added = of_page_itself(&format!(
-            "const PASS = \"{}\", IS_MAC = {};\n{}",
+            "const PASS = \"{}\", SYSTEM = \"{}\", ALLOWED = {};\n{}",
             host.pass,
-            cfg!(target_os = "macos"),
+            std::env::consts::OS,
+            self.allowed.names(),
             self.added
         ));
         let titled = host.clone();
+        let allowed = self.allowed.clone();
         let opening = host.clone();
         let name = name_of(id);
         self.hosts.add(name.clone(), host);
@@ -194,17 +218,10 @@ impl App {
         let builder = builder
             .with_initialization_script_for_main_only(added, true)
             .with_clipboard(true)
+            .with_permission_handler(move |kind| allowed.answer(kind))
             .with_devtools(cfg!(debug_assertions))
             .with_document_title_changed_handler(move |title| titled.tell(News::Title(id, title)))
-            // The window shows its own page, and the browser all others
-            .with_navigation_handler(|address| {
-                let stays =
-                    is_own(&address) || address == "about:blank" || address == "about:srcdoc";
-                if !stays {
-                    system::visit(&address);
-                }
-                stays
-            })
+            .with_navigation_handler(|address| stays(&address))
             .with_new_window_req_handler(move |address, _| {
                 if is_own(&address) {
                     opening.tell(News::Open(address));
@@ -227,6 +244,7 @@ impl App {
             use wry::WebViewBuilderExtUnix;
             let view = builder.build_gtk(window.default_vbox().ok_or("the window has no room")?)?;
             crate::drag::tell(&view);
+            self.allowed.tell(&view);
             view
         };
         #[cfg(not(target_os = "linux"))]
@@ -295,11 +313,29 @@ impl App {
             #[cfg(target_os = "macos")]
             News::Quit => self.quit(),
             News::AskToClose(id) => self.ask_to_close(id),
+            #[cfg(target_os = "macos")]
+            News::Notified(id) => {
+                let (name, id) = id.rsplit_once(' ').unwrap_or_default();
+                let shown = self.windows.iter().find(|(id, _)| name_of(**id) == name);
+                if let Some((_, shown)) = shown {
+                    shown.window.set_focus();
+                    let id = serde_json::to_string(id)?;
+                    shown
+                        .view
+                        .evaluate_script(&format!("okeruNotified({id})"))?;
+                }
+            }
             News::Print(id) => {
                 if let Some(shown) = self.windows.get(&id) {
                     shown.view.print()?;
                 }
             }
+            #[cfg(not(windows))]
+            News::Copied(responder) => {
+                crate::clipboard::read(move |text| responder.respond(json(&text)));
+            }
+            #[cfg(not(windows))]
+            News::Copy(text) => crate::clipboard::write(&text),
             News::Say(id, saying, responder) => {
                 if let Some(shown) = self.windows.get(&id) {
                     let said = system::say(&shown.window, &self.name, &saying.text, saying.asks);

@@ -19,9 +19,9 @@ import {
 import { basename, dirname, join, relative, resolve } from 'node:path';
 
 import { colourOf } from '../../pwa/src/icons';
-import { ICON, MARK, type About, type Kind } from './about';
+import { ALLOWABLE, ICON, MARK, type About, type Allowable, type Kind } from './about';
 import { dressed } from './exe';
-import { icnsOf, plistFor, type Manifest } from './macApp';
+import { icnsOf, plistFor, type Allow, type Manifest } from './macApp';
 import { smallerOnes } from './pictures';
 import { run } from './run';
 
@@ -36,6 +36,11 @@ export type PackOptions = {
   id: string;
   /** Such as `1.2.3`. The systems show it. */
   version?: string;
+  /**
+   * What the app uses, such as `{ camera: 'To show you to the others' }`: `camera`, `clipboard`, `location`, `microphone`,
+   * `notifications` and `screen`. Macs show the text when they ask for the camera or the microphone. The page gets nothing else.
+   */
+  allow?: Allow;
 };
 
 /** What this package has beside its code: `page.js`, `NOTICES.txt` and `bin/`. */
@@ -130,10 +135,23 @@ const kindsOf = ({ file_handlers: handlers = [] }: Manifest): Kind[] =>
       endings: [endings].flat().map((ending) => ending.replace(/^\./u, '')),
     }));
 
+const isAllowable = (name: string): name is Allowable => ALLOWABLE.some((one) => one === name);
+
 /** Gives the path of what is to be opened: the program, or on a Mac the app with it. */
-export async function pack({ page, outdir, id, version = '0.0.0' }: PackOptions): Promise<string> {
+export async function pack({
+  page,
+  outdir,
+  id,
+  version = '0.0.0',
+  allow = {},
+}: PackOptions): Promise<string> {
   if (!/^[\dA-Za-z-]+(?:\.[\dA-Za-z-]+)+$/u.test(id))
     throw new Error(`the id is to be like io.example.app, and not ${id}`);
+  const unknown = Object.keys(allow).filter((name) => !isAllowable(name));
+  if (unknown.length > 0)
+    throw new Error(
+      `what can be allowed is ${ALLOWABLE.join(', ')}, and not ${unknown.join(', ')}`,
+    );
   if (isIn(outdir, page) || isIn(page, outdir))
     throw new Error('the web app and what is made of it cannot lie in one another');
   const [host, manifest] = await Promise.all([windowProgram(), manifestOf(page)]);
@@ -149,6 +167,7 @@ export async function pack({ page, outdir, id, version = '0.0.0' }: PackOptions)
     icon: largest?.path,
     background: colourOf(manifest.background_color),
     kinds: kindsOf(manifest),
+    allow: Object.keys(allow).filter(isAllowable),
   };
   const iconsOf = async (sizes: readonly number[]): Promise<ReadonlyMap<number, Uint8Array>> =>
     largest === undefined
@@ -193,7 +212,7 @@ export async function pack({ page, outdir, id, version = '0.0.0' }: PackOptions)
   await clear(app, inside);
   await lay(inside, join(contents, 'MacOS', program));
   await Promise.all([
-    writeFile(join(contents, 'Info.plist'), plistFor(manifest, { id, version, program })),
+    writeFile(join(contents, 'Info.plist'), plistFor(manifest, { id, version, program, allow })),
     writeFile(join(inside, 'icon.icns'), icnsOf(await iconsOf(MAC_ICONS))),
   ]);
   // Signed by nobody: enough for the Mac that made it, and what others need before they open it at all

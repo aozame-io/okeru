@@ -17,6 +17,7 @@ const about = {
   program: 'memo',
   version: '1.2.3-beta.4',
   icon: 'icon.png',
+  allow: [],
   kinds: [{ type: 'application/x-memo', endings: ['memo', 'mm'] }],
 };
 const LONG = `${'長い名前'.repeat(12)}.txt`;

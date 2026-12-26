@@ -3,6 +3,7 @@
  * what it found into the file that it was opened with (../window.ts reads it).
  */
 import { write, type Handle } from './file';
+import { trySystem } from './system';
 import { upload } from './upload';
 
 type Choice = { suggestedName?: string; types?: readonly object[] };
@@ -206,6 +207,8 @@ if (location.hash === CHILD) {
       try {
         const all: Record<string, (handle: Handle) => Promise<void>> = {
           'keys.txt': withKeys,
+          'system.txt': trySystem,
+          'refused.txt': trySystem,
           'upload.txt': upload,
         };
         await (all[handle.name] ?? run)(handle);
