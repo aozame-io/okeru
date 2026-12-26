@@ -77,14 +77,12 @@ async function madeForMac(made: Made): Promise<void> {
       open
       delay 1
       set {across, down} to position of item "Sample.app" of container window
-      set size to icon size of icon view options of container window
+      set iconSize to icon size of icon view options of container window
       set hasPicture to exists background picture of icon view options of container window
       close
-      return (across as text) & " " & (down as text) & " " & (size as text) & " " & (hasPicture as text)
+      return (across as text) & " " & (down as text) & " " & (iconSize as text) & " " & (hasPicture as text)
     end tell
-  end tell`
-    .replaceAll('size to', 'large to')
-    .replaceAll('(size as', '(large as');
+  end tell`;
   const shown = await Bun.$`osascript -e ${script}`.text();
   check(
     `Finder shows it as it was arranged: ${shown.trim()}`,
@@ -129,8 +127,8 @@ async function onMac(made: Made, installer: string): Promise<void> {
   await madeForMac(made);
 }
 
-const shell = async (script: string): Promise<string> => {
-  const said = await Bun.$`pwsh -NoProfile -Command ${script}`.text();
+const shell = async (script: string, program = 'pwsh'): Promise<string> => {
+  const said = await Bun.$`${program} -NoProfile -Command ${script}`.text();
   return said.trim();
 };
 async function onWindows(made: Made, installer: string): Promise<void> {
@@ -180,7 +178,10 @@ async function onWindows(made: Made, installer: string): Promise<void> {
 
 /** Goes through the windows of an installer as a person does. Windows gives each part of them a number. */
 async function clicks(installer: string, folder: string): Promise<string> {
-  return shell(`
+  // The newer one cannot press the buttons of older programs, such as these are
+  const old = 'powershell';
+  const script = `
+    $ErrorActionPreference = 'Stop'
     Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
     $A = [System.Windows.Automation.AutomationElement]; $T = [System.Windows.Automation.TreeScope]
     function By($what, $is) { New-Object System.Windows.Automation.PropertyCondition $what, $is }
@@ -208,7 +209,8 @@ async function clicks(installer: string, folder: string): Promise<string> {
     (Part 1204).GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
     Press 1
     $setup.WaitForExit(20000)
-  `);
+  `;
+  return shell(script, old);
 }
 
 async function withChoices(made: Made, usual: string): Promise<void> {
