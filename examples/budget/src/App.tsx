@@ -1,5 +1,5 @@
-import { HomeIcon, SettingsIcon } from '@soroe/icons/hono';
-import { AppLayout, BottomNav, NavList, Stack } from '@soroe/ui/hono';
+import { HomeIcon, SettingsIcon } from '@najimu/icons/hono';
+import { AppLayout, BottomNav, NavList, Stack } from '@najimu/ui/hono';
 import { useEffect, useState } from 'hono/jsx/dom';
 
 import { load, save, type Data } from './data';

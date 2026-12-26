@@ -1,4 +1,4 @@
-import { Button, Stack } from '@soroe/ui/hono';
+import { Button, Stack } from '@najimu/ui/hono';
 import { useEffect, useState } from 'hono/jsx/dom';
 
 import { CheckCard } from '../CheckCard';

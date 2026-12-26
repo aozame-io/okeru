@@ -8,7 +8,7 @@ import {
   SettingRow,
   useToast,
   useUi,
-} from '@soroe/ui/hono';
+} from '@najimu/ui/hono';
 
 import { asCsv, type Data } from './data';
 

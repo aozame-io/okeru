@@ -1,4 +1,4 @@
-import { ja, UiProvider } from '@soroe/ui/preact';
+import { ja, UiProvider } from '@najimu/ui/preact';
 import { render } from 'preact';
 
 import { App } from './App';
