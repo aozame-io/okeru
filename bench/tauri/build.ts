@@ -5,6 +5,8 @@ import { join } from 'node:path';
 import { makeInstaller, pack, programIn } from '../../packages/webview/dist/index';
 
 const OWN = import.meta.dir;
+/** `bunx` と書くと、Windows では Tauri の CLI が自分の名前を引数と間違える */
+const CLI = [process.execPath, 'x', '--bun', '@tauri-apps/cli@2'];
 const OUT = join(OWN, 'out');
 const page = join(OUT, 'page');
 const timed = async <T>(task: () => Promise<T>): Promise<[T, number]> => {
@@ -58,13 +60,15 @@ await Promise.all(
 await Bun.write(join(bare, 'index.html'), '<!doctype html><title>Bench</title>');
 
 type Sizes = { program: string; window: number; whole: number; installer: number; ms: number };
-async function okeru(from: string, name: string): Promise<Sizes> {
+type Webview = Pick<typeof NEW, 'pack' | 'makeInstaller' | 'programIn'>;
+const NEW = { pack, makeInstaller, programIn };
+async function okeru(from: string, name: string, by = NEW): Promise<Sizes> {
   const outdir = join(OUT, name);
   const [app, ms] = await timed(() =>
-    pack({ page: from, outdir, id: 'io.example.benchokeru', version: '1.0.0' }),
+    by.pack({ page: from, outdir, id: `io.example.bench${name}`, version: '1.0.0' }),
   );
-  const installer = await makeInstaller({ app, outdir: join(OUT, `${name}-installer`) });
-  const program = programIn(app);
+  const installer = await by.makeInstaller({ app, outdir: join(OUT, `${name}-installer`) });
+  const program = by.programIn(app);
   return {
     program,
     window: await sizeOf(program),
@@ -77,16 +81,13 @@ const ending = process.platform === 'win32' ? '.exe' : '';
 const bundles =
   { darwin: 'app,dmg', win32: 'nsis', linux: 'deb' }[process.platform as string] ?? '';
 /** `level`: 最適化の向き。`s` が大きさ、`3` が速さ */
-async function tauri(from: string, name: string, level: string): Promise<Sizes> {
+async function tauri(from: string, name: string, level = 's'): Promise<Sizes> {
   const target = join(OUT, 'target', level);
   const env = { ...process.env, CARGO_TARGET_DIR: target, CARGO_PROFILE_RELEASE_OPT_LEVEL: level };
   const config = JSON.stringify({ build: { frontendDist: from } });
   await rm(join(target, 'release/bundle'), { recursive: true, force: true });
   const [, ms] = await timed(() =>
-    Bun.$`bunx --bun @tauri-apps/cli@2 build --bundles ${bundles} --config ${config}`
-      .cwd(OWN)
-      .env(env)
-      .quiet(),
+    Bun.$`${CLI} build --bundles ${bundles} --config ${config}`.cwd(OWN).env(env).quiet(),
   );
   // Mac では .app の中のものを開く。中に無いと、画面のある普通のアプリとして扱われない
   const isMac = process.platform === 'darwin';
@@ -112,13 +113,16 @@ async function tauri(from: string, name: string, level: string): Promise<Sizes> 
   };
 }
 
-await Bun.$`bunx --bun @tauri-apps/cli@2 icon ${join(OWN, 'page/icon.png')}`.cwd(OWN).quiet();
+await Bun.$`${CLI} icon ${join(OWN, 'page/icon.png')}`.cwd(OWN).quiet();
+/** 直す前の packages/webview/dist/index.js */
+const old = (await import(process.env['BEFORE'] ?? '')) as Webview;
 const result = {
+  before: await okeru(page, 'before', old),
   okeru: await okeru(page, 'okeru'),
-  tauri: await tauri(page, 'tauri', 's'),
-  tauriFast: await tauri(page, 'tauri-fast', '3'),
+  tauri: await tauri(page, 'tauri'),
+  beforeBare: await okeru(bare, 'before-bare', old),
   okeruBare: await okeru(bare, 'okeru-bare'),
-  tauriBare: await tauri(bare, 'tauri-bare', 's'),
+  tauriBare: await tauri(bare, 'tauri-bare'),
 };
 await Bun.write(join(OUT, 'built.json'), JSON.stringify(result, null, 2));
 console.warn(JSON.stringify(result, null, 2));
