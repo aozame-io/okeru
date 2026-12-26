@@ -75,6 +75,22 @@ export const plain = (url: string): string => {
   return at.origin + at.pathname;
 };
 
+/**
+ * The address of a file as the build spells it. Browsers ask for logo@2x.png as it is, and the build has it as
+ * logo%402x.png, which is what encodeURIComponent makes of it.
+ */
+export function spelled(url: string): string {
+  const address = plain(url);
+  if (!address.startsWith(scope)) return address;
+  const parts = address.slice(scope.length).split('/');
+  try {
+    return scope + parts.map((name) => encodeURIComponent(decodeURIComponent(name))).join('/');
+  } catch {
+    // A % that stands for nothing. No file of the build is spelled like that
+    return address;
+  }
+}
+
 export const wait = (ms: number): Promise<void> =>
   new Promise((resolve) => {
     setTimeout(resolve, ms);

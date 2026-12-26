@@ -3,7 +3,7 @@ import type { KeepRule } from '../build';
 import { anywhere, pinOf, kept } from './builds';
 import { DATA, matcher, mayKeep, stillKeeping, tellPages } from './data';
 import { part } from './part';
-import { absolute, type Asked, own, plain } from './shared';
+import { absolute, type Asked, own, spelled } from './shared';
 
 const PREFIX = `${DATA}keep:`;
 const KEPT_AT = 'okeru-kept';
@@ -73,7 +73,7 @@ async function answer(event: Asked, rule: KeepRule): Promise<Response> {
   const { request } = event;
   // A page of an older build may still ask for a file of its own
   const { build } = await pinOf(event.clientId);
-  const file = await anywhere([build], plain(request.url));
+  const file = await anywhere([build], spelled(request.url));
   if (file !== undefined) return part(request, file);
   const old = await find(rule, request);
   if (request.headers.has('range')) return old === undefined ? fetch(request) : part(request, old);
