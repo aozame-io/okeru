@@ -32,7 +32,7 @@ import {
 import { part } from './worker/part';
 import { pressed, pushed } from './worker/push';
 import { dropWaiting, sendWaiting, synced } from './worker/resend';
-import { absolute, own, plain, scope, worker, type Asked } from './worker/shared';
+import { absolute, own, plain, scope, spelled, worker, type Asked } from './worker/shared';
 
 const listed = new Map(own.files.map(({ path, hash }) => [absolute(path), hash]));
 const pages = new Map(
@@ -47,7 +47,7 @@ async function opened(client: string): Promise<void> {
 }
 
 async function answerPage(event: Asked): Promise<Response> {
-  const url = plain(event.request.url);
+  const url = spelled(event.request.url);
   const page = pages.get(url);
   if (page !== undefined) {
     const found = await kept(own.id, page);
@@ -60,7 +60,8 @@ async function answerPage(event: Asked): Promise<Response> {
     const keeping = stillKeeping();
     const answer = (await event.preloadResponse) ?? (await fetch(event.request));
     event.waitUntil(pin(event.resultingClientId, SERVER));
-    if (isVisited(url)) event.waitUntil(keepPage(event.request, answer.clone(), keeping));
+    if (isVisited(event.request.url))
+      event.waitUntil(keepPage(event.request, answer.clone(), keeping));
     return answer;
   } catch (error) {
     const copy = await copyOf(event.request.url);
@@ -88,18 +89,20 @@ async function fetchFile(event: Asked, url: string): Promise<Response> {
 
 async function answerFile(event: Asked): Promise<Response> {
   const { request } = event;
-  const url = plain(request.url);
+  const url = spelled(request.url);
+  // What was kept beside a page has the address the page used
+  const asked = plain(request.url);
   const { build, copied } = await pinOf(event.clientId);
   // A worker of a page is a client of its own, and stays with the build of the page
   if (event.resultingClientId !== '') event.waitUntil(pin(event.resultingClientId, build, copied));
   if (build === SERVER) {
     // The server may no longer have the files of a page that was made earlier
-    const old = copied === undefined ? undefined : await fileOfCopy(url);
+    const old = copied === undefined ? undefined : await fileOfCopy(asked);
     if (old !== undefined) return part(request, old);
     try {
       return await fetchFile(event, url);
     } catch (error) {
-      const found = (await kept(own.id, url)) ?? (await fileOfCopy(url));
+      const found = (await kept(own.id, url)) ?? (await fileOfCopy(asked));
       if (found === undefined) throw error;
       return part(request, found);
     }
@@ -145,7 +148,7 @@ function take(event: Asked): Promise<Response> | undefined {
   if (request.method !== 'GET') return answerShared(event) ?? answerSent(event);
   if (here && request.mode === 'navigate') return answerPage(event);
   const url = plain(request.url);
-  if (here && listed.has(url)) return answerFile(event);
+  if (here && listed.has(spelled(url))) return answerFile(event);
   const found = answerKept(event);
   if (found !== undefined || !here) return found;
   // What the page asks for by itself (an API) goes past the worker, unless it is a file

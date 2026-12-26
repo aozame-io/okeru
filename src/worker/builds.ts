@@ -2,7 +2,7 @@
 /* oxlint-disable no-await-in-loop -- caches are looked through in order, and files are fetched a few at a time */
 import type { Build } from '../build';
 import { fromServer, isOf, UNSURE, type Whole } from './server';
-import { absolute, BUILDS, own, PINS, unredirected, wait, worker } from './shared';
+import { absolute, BUILDS, own, PINS, spelled, unredirected, wait, worker } from './shared';
 
 /** The build of a page that came from the server. Nobody but the server knows which build that is. */
 export const SERVER = 'server';
@@ -247,10 +247,11 @@ export async function keepHeavy(url: string, answer: Response): Promise<void> {
 
 /** Keeps the big files a page loaded before this worker had started, and so past it. */
 export async function keepUsed(urls: readonly string[]): Promise<void> {
+  const used = new Set(urls.map(spelled));
   // oxlint-disable-next-line no-restricted-syntax -- one after another, since these files are big
   for (const file of own.files) {
     const url = absolute(file.path);
-    if (file.later !== true || !urls.includes(url)) continue;
+    if (file.later !== true || !used.has(url)) continue;
     if ((await kept(own.id, url)) !== undefined) continue;
     try {
       await keepHeavy(url, await fromServer(file, false));
