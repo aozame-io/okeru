@@ -25,12 +25,13 @@ npx @okeru/webview dist --id io.example.app
 
 It is made for the system that you run the command on. For all three, run it on all three, such as in GitHub Actions.
 
-| Option          | What it is                                                                                        |
-| --------------- | ------------------------------------------------------------------------------------------------- |
-| `--id`          | what the app is called among all apps. Do not change it later: what the app stores is found by it |
-| `--out`         | the folder to write into (`native`)                                                               |
-| `--allow`       | what the app uses of the computer ([below](#what-the-app-has-to-ask-for))                         |
-| `--app-version` | the version that the systems show (the one in `package.json`)                                     |
+| Option          | What it is                                                                                                                             |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `--id`          | what the app is called among all apps. Do not change it later: what the app stores is found by it                                      |
+| `--out`         | the folder to write into (`native`)                                                                                                    |
+| `--allow`       | what the app uses of the computer ([below](#what-the-app-has-to-ask-for))                                                              |
+| `--app-version` | the version that the systems show (the one in `package.json`)                                                                          |
+| `--mac`         | `arm64` (Apple silicon) or `x64` (Intel): on macOS, a smaller app that runs only on that kind of Mac. Without it, the app runs on both |
 
 The name, the icon and the kinds of files are taken from the manifest (`short_name` or `name`, `icons`,
 `file_handlers`, and `background_color`, which the window has until the page is there). An icon has to be a PNG.

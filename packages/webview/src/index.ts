@@ -24,6 +24,7 @@ import { dressed } from './exe';
 import { icnsOf, plistFor, type Allow, type Manifest } from './macApp';
 import { smallerOnes } from './pictures';
 import { run } from './run';
+import { CPUS, isCpu, thin, type Cpu } from './thin';
 
 export { makeInstaller, type InstallerOptions } from './installer/index';
 
@@ -41,6 +42,8 @@ export type PackOptions = {
    * `microphone`, `notifications`, `screen`, `shortcuts` and `tray`. Macs show the text when they ask for the camera or the microphone. The page gets nothing else.
    */
   allow?: Allow;
+  /** `arm64` (Apple silicon) or `x64` (Intel): the app runs only on such Macs, and is smaller. Without it, it runs on both. */
+  mac?: Cpu;
 };
 
 /** What this package has beside its code: `page.js`, `NOTICES.txt` and `bin/`. */
@@ -144,6 +147,7 @@ export async function pack({
   id,
   version = '0.0.0',
   allow = {},
+  mac,
 }: PackOptions): Promise<string> {
   if (!/^[\dA-Za-z-]+(?:\.[\dA-Za-z-]+)+$/u.test(id))
     throw new Error(`the id is to be like io.example.app, and not ${id}`);
@@ -152,6 +156,9 @@ export async function pack({
     throw new Error(
       `what can be allowed is ${ALLOWABLE.join(', ')}, and not ${unknown.join(', ')}`,
     );
+  // It also comes from code that has no types
+  if (mac !== undefined && !isCpu(mac))
+    throw new Error(`the kind of Mac is ${CPUS.join(' or ')}, and not ${String(mac)}`);
   if (isIn(outdir, page) || isIn(page, outdir))
     throw new Error('the web app and what is made of it cannot lie in one another');
   const [host, manifest] = await Promise.all([windowProgram(), manifestOf(page)]);
@@ -168,6 +175,7 @@ export async function pack({
     background: colourOf(manifest.background_color),
     kinds: kindsOf(manifest),
     allow: Object.keys(allow).filter(isAllowable),
+    mac: process.platform === 'darwin' ? mac : undefined,
   };
   const iconsOf = async (sizes: readonly number[]): Promise<ReadonlyMap<number, Uint8Array>> =>
     largest === undefined
@@ -213,6 +221,8 @@ export async function pack({
   const inside = join(contents, 'Resources');
   await clear(app, inside);
   await lay(inside, join(contents, 'MacOS', program));
+  if (mac !== undefined)
+    await writeFile(join(contents, 'MacOS', program), thin(await readFile(host), mac));
   // Its windows have none, but the tray has
   if (allow.tray !== undefined) await layIcon(inside);
   await Promise.all([

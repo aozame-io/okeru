@@ -102,6 +102,8 @@ test('what cannot be right is said', async () => {
   await mkdir(join(folder, 'empty'));
   await expect(pack(options)).rejects.toThrow('has no name');
   await expect(pack({ ...options, id: '../app' })).rejects.toThrow('io.example.app');
+  const [mac] = ['ppc'] as string[] as 'x64'[];
+  await expect(pack({ ...options, ...(mac && { mac }) })).rejects.toThrow('arm64 or x64');
   await expect(pack({ ...options, page: join(folder, 'empty') })).rejects.toThrow('index.html');
   await expect(pack({ ...options, outdir: join(options.page, 'native') })).rejects.toThrow(
     'one another',
