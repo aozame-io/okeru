@@ -150,11 +150,11 @@ async function picture(name: string): Promise<void> {
   const to = process.env['PICTURES'];
   if (to === undefined) return;
   const path = join(to, `${name}.png`);
-  const script = `Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $p=New-Object System.Drawing.Bitmap $b.Width,$b.Height; [System.Drawing.Graphics]::FromImage($p).CopyFromScreen(0,0,0,0,$p.Size); $p.Save('${path}'); $q=New-Object System.Drawing.Bitmap $p,800,600; $m=New-Object IO.MemoryStream; $q.Save($m,[System.Drawing.Imaging.ImageFormat]::Jpeg); 'JPG64:'+[Convert]::ToBase64String($m.ToArray())`;
+  const script = `Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $p=New-Object System.Drawing.Bitmap $b.Width,$b.Height; [System.Drawing.Graphics]::FromImage($p).CopyFromScreen(0,0,0,0,$p.Size); $p.Save('${path}');`;
   const command = {
     darwin: ['screencapture', '-x', path],
     win32: ['powershell', '-NoProfile', '-Command', script],
   }[process.platform as string] ?? ['import', '-window', 'root', path];
   await Bun.$`mkdir -p ${to}`.quiet();
-  console.error(await Bun.$`${command}`.nothrow().text());
+  await Bun.$`${command}`.nothrow().quiet();
 }
