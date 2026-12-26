@@ -4,9 +4,11 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { writeIco } from '../../pwa/src/png';
 import { debVersion, makeDeb } from '../src/installer/deb';
 import { makeInstaller } from '../src/installer/index';
-import { scriptFor } from '../src/installer/setup';
+import { distributionFor } from '../src/installer/pkg';
+import { scriptFor, writeBmp } from '../src/installer/setup';
 import { tarOf } from '../src/installer/tar';
 
 const about = {
@@ -40,7 +42,14 @@ afterAll(async () => {
 test.skipIf(process.platform !== 'linux')(
   'a package for Debian, as its own tools read it',
   async () => {
-    const installer = { about, home: home(), maker: 'Example\nEvil: yes', outdir: folder };
+    const installer = {
+      about,
+      home: home(),
+      maker: 'Example\nEvil: yes',
+      choices: false,
+      license: join(home(), 'page', LONG),
+      outdir: folder,
+    };
     const path = await makeDeb(installer);
     expect(path).toContain('memo_1.2.3~beta.4_');
     const fields = await Bun.$`dpkg-deb --field ${path}`.text();
@@ -61,6 +70,9 @@ test.skipIf(process.platform !== 'linux')(
     const kinds = await Bun.file(join(into, 'usr/share/mime/packages/io.example.Memo.xml')).text();
     expect(kinds).toContain('<glob pattern="*.memo"/><glob pattern="*.mm"/>');
     expect(kinds).toContain('&amp; &quot;$HOME&quot;');
+    expect(await Bun.file(join(into, 'usr/share/doc/io.example.memo/copyright')).text()).toBe(
+      'long',
+    );
     const icon = Bun.file(join(into, 'usr/share/icons/hicolor/48x48/apps/io.example.Memo.png'));
     expect(await icon.exists()).toBe(true);
   },
@@ -83,7 +95,14 @@ test('a name that has the length of a field is written whole', () => {
 });
 
 test('nothing in a name is read by NSIS', () => {
-  const script = scriptFor(about, { home: '/app', maker: 'A\n!system "bad"', path: '/out.exe' });
+  const script = scriptFor({
+    about,
+    home: '/app',
+    maker: 'A\n!system "bad"',
+    choices: true,
+    welcome: 'Hi\n!system "bad"',
+    path: '/out.exe',
+  });
   expect(script).toContain(String.raw`"メモ & $\"$$HOME$\""`);
   expect(script).not.toContain('\n!system');
   expect(script).toContain(String.raw`Software\Classes\.memo\OpenWithProgids`);
@@ -95,12 +114,46 @@ test.skipIf(Bun.which('makensis') === null)('NSIS makes an installer of the scri
       Bun.write(join(home(), name), name),
     ),
   );
-  const path = join(folder, 'memo-setup.exe');
-  const script = join(folder, 'setup.nsi');
-  await Bun.write(script, `\u{FEFF}${scriptFor(about, { home: home(), maker: 'A', path })}`);
-  // Without a language, the one for Linux crashes on a file whose name is not in English
-  await Bun.$`makensis -WX ${script}`.env({ ...process.env, LC_ALL: 'C.UTF-8' }).quiet();
-  expect(await Bun.file(path).exists()).toBe(true);
+  // Plain, and with all that can be added
+  const all = {
+    choices: true,
+    license: join(home(), 'page.js'),
+    icon: join(folder, 'icon.ico'),
+    picture: join(folder, 'picture.bmp'),
+    welcome: 'Hi $HOME\n"you"',
+  };
+  const picture = { width: 3, height: 2, dots: new Uint8Array(24).fill(90) };
+  await Promise.all([
+    Bun.write(all.icon, writeIco(await Bun.file(join(home(), 'page/icon.png')).bytes(), 0)),
+    Bun.write(all.picture, writeBmp(picture)),
+  ]);
+  await Promise.all(
+    [{ choices: false }, all].map(async (options, at) => {
+      const path = join(folder, `memo-${String(at)}.exe`);
+      const script = join(folder, `memo-${String(at)}.nsi`);
+      const text = scriptFor({ about, home: home(), maker: 'A', path, ...options });
+      await Bun.write(script, `\u{FEFF}${text}`);
+      // Without a language, the one for Linux crashes on a file whose name is not in English
+      await Bun.$`makensis -WX ${script}`.env({ ...process.env, LC_ALL: 'C.UTF-8' }).quiet();
+      expect(await Bun.file(path).exists()).toBe(true);
+    }),
+  );
+});
+
+test('a picture for Windows is the other way round, on white', () => {
+  const dots = Uint8Array.of(1, 2, 3, 255, 9, 9, 9, 0, 4, 5, 6, 255, 7, 8, 9, 255);
+  const file = writeBmp({ width: 2, height: 2, dots });
+  expect(file.length).toBe(54 + 16);
+  expect([...file.subarray(54)]).toEqual([6, 5, 4, 9, 8, 7, 0, 0, 3, 2, 1, 255, 255, 255, 0, 0]);
+});
+
+test('an installer for a Mac asks for whom the app is, and shows only what there is', () => {
+  const installer = { about, home: '', maker: 'A', choices: true, outdir: '' };
+  const plain = distributionFor(installer);
+  expect(plain).toContain('enable_currentUserHome="true"');
+  expect(plain).toContain('<title>メモ &amp; "$HOME"</title>');
+  expect(plain).not.toContain('license');
+  expect(distributionFor({ ...installer, license: 'a.txt' })).toContain('<license file=');
 });
 
 test('where there is no app is said', async () => {

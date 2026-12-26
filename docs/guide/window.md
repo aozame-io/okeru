@@ -49,10 +49,36 @@ files in `file_handlers`.
 | Windows | `-setup.exe`, for the person who opens it and without an administrator. Making it takes [NSIS](https://nsis.sourceforge.io) 3 on the computer |
 | Linux   | `.deb`, for Debian, Ubuntu and what is made of them                                                                                           |
 
+Whoever installs it has nothing to decide: the app goes to the usual place. On Windows, the last page offers a shortcut on the desktop.
+
+### Let people choose
+
+`--choices` makes an installer that asks:
+
+| System  | What can be chosen                                                                      |
+| ------- | --------------------------------------------------------------------------------------- |
+| macOS   | a `.pkg` instead of the `.dmg`: only for oneself, or for everyone who uses the computer |
+| Windows | only for oneself, or for everyone (an administrator has to allow it), and the folder    |
+| Linux   | nothing more. A `.deb` is always for everyone, and knows its place                      |
+
+A new version goes where the old one is. Removing the app touches nothing else in the folder.
+
+### Make it yours
+
+| Option             | What it does                                                                                                                                                                                                                      |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--welcome <file>` | a text that is shown first, on Windows and in a `.pkg`                                                                                                                                                                            |
+| `--license <file>` | the terms, a text. One has to agree to them on Windows and in a `.pkg`. In a `.dmg` and a `.deb` they lie beside the app                                                                                                          |
+| `--picture <file>` | a PNG. On Windows it stands at the side (164×314, or a multiple). In a `.dmg` it lies behind the app, and the window has its size (such as 640×400: the app is at 27% of the width, the folder at 73%, both at 45% of the height) |
+
+On macOS, Finder arranges the `.dmg`. The first time, macOS asks you to allow that.
+
+On Windows, an installer with `--choices` also runs without its windows: `/S`, with `/ALLUSERS` or `/CURRENTUSER`, and `/D=C:\folder` at the end.
+
 It is a step of its own, so that you can sign the app in between. A new version is installed over the old one. Removing the app
 leaves what it stored.
 
-From code, it is `makeInstaller({ app: 'native', outdir: 'release' })`.
+From code, it is `makeInstaller({ app: 'native', outdir: 'release', choices: true })`.
 
 ## What works in the window
 
@@ -75,6 +101,13 @@ name, also where the web view of the system does not have it:
 
 The window opens where it was closed, in the same size.
 
+Files that are chosen with `<input type="file">` or dropped on the window (`drop`) arrive as they do in a browser. Put them into a
+`FormData` and send them to your server with `fetch()`, or with `XMLHttpRequest` to show how far it has come. Three things to know:
+
+- They come from `app://localhost` (`http://app.localhost` on Windows). Your server has to allow that origin (CORS)
+- Sending a `<form action="https://…">` would take the window to another site, so it does not work. Use `fetch()`
+- A dropped file can only be read. To write into the same file, let the person choose it with `showOpenFilePicker()`
+
 A page can only touch the files that the person chose or opened the app with. It never learns where they are.
 
 ## What does not
@@ -89,7 +122,6 @@ A page can only touch the files that the person chose or opened the app with. It
 - **Opening a folder** (`showDirectoryPicker()`), a tray, menus of your own, `prompt()` on macOS, the camera and the microphone on
   macOS, and frames that show other sites. Nobody has needed them yet. [Say so](https://github.com/aozame-io/okeru/issues) if you do
 - On macOS, logging out stops at the app, which closes when nothing would be lost, and else asks. Then log out again
-- Your own server gets requests from `app://localhost` (`http://app.localhost` on Windows). It has to allow that origin (CORS)
 
 ## What each system needs
 
@@ -109,7 +141,7 @@ A page can only touch the files that the person chose or opened the app with. It
 ## What has been tried
 
 On every change, a small app is made on macOS (Apple silicon and Intel), Windows and Linux (x64 and arm64). There it reads and
-writes files, is used with the keys (the file dialogs, `confirm()`, closing with something unsaved), and is installed and
-removed. How long the start and a file of 64 MB take is measured, and has a limit.
+writes files, is used with the keys (the file dialogs, `confirm()`, closing with something unsaved), sends files to a server that
+were chosen or dropped with the mouse, and is installed and removed. How long the start and a file of 64 MB take is measured, and has a limit.
 
 Not tried: an app that is signed with a real certificate, and other Linux systems than Ubuntu.

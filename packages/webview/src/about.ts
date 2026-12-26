@@ -17,3 +17,21 @@ export type About = {
 export const ICON = 'icon.png';
 /** Only this tells what was made here from what somebody else has put there. */
 export const MARK = 'okeru.json';
+
+/** What each kind of installer is made of. */
+export type Installer = {
+  readonly about: About;
+  /** What lies beside the window, with it. */
+  readonly home: string;
+  /** Whoever makes the app. */
+  readonly maker: string;
+  /** The path of the terms that the app is given out under. */
+  readonly license?: string;
+  /** Whether whoever installs the app is asked for whom, and where to. */
+  readonly choices: boolean;
+  /** The path of a PNG picture, which is shown beside or behind what is said. */
+  readonly picture?: string;
+  /** What is said first. */
+  readonly welcome?: string;
+  readonly outdir: string;
+};

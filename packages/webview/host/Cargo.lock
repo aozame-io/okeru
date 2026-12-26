@@ -1500,6 +1500,7 @@ dependencies = [
 name = "okeru-webview"
 version = "0.0.0"
 dependencies = [
+ "gtk",
  "muda",
  "objc2",
  "png",
@@ -1509,6 +1510,7 @@ dependencies = [
  "serde_json",
  "sys-locale",
  "tao",
+ "webkit2gtk",
  "wry",
 ]
 

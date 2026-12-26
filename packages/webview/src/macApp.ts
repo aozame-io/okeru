@@ -13,7 +13,7 @@ export type Manifest = {
 };
 
 type Value = string | boolean | readonly Value[] | { readonly [name: string]: Value };
-const escaped = (text: string): string =>
+export const escaped = (text: string): string =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 function xml(value: Value): string {
   if (typeof value === 'string') return `<string>${escaped(value)}</string>`;
