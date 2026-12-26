@@ -203,6 +203,11 @@ description = "本物の窓でファイルを選び、マウスで落として�
 depends = ["build:webview"]
 run = "bun packages/webview/tests/upload.ts"
 
+[tasks."test:system"]
+description = "本物の窓で、フォルダー・クリップボード・通知・カメラ・場所を使う。使うと言っていないアプリでは断られるか（Linux では dbus-daemon も要る）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/system.ts"
+
 [tasks."test:installer"]
 description = "インストーラーを作り、このパソコンに入れ、使って、消す（管理者の権限を使うことがあるので、ふだんは CI だけで）"
 depends = ["build:webview"]

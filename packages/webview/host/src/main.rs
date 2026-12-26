@@ -2,12 +2,17 @@
 //! added to it (`src/page.ts`), and `okeru.json`. `<this> [file…]` opens the app, with each file in a window of its own.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 mod about;
+mod allowed;
 mod asked;
+#[cfg(not(windows))]
+mod clipboard;
 #[cfg(target_os = "linux")]
 mod drag;
 mod files;
 mod host;
 mod icon;
+#[cfg(target_os = "macos")]
+mod notified;
 mod page;
 mod placed;
 #[cfg(target_os = "macos")]
@@ -59,6 +64,9 @@ fn run() -> Result<(), Box<dyn Error>> {
         return Ok(());
     }
 
+    // Such as in a notification. It would be the name of the file
+    #[cfg(target_os = "linux")]
+    gtk::glib::set_application_name(&about.name);
     let events = EventLoopBuilder::<News>::with_user_event().build();
     #[cfg(target_os = "linux")]
     {

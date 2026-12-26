@@ -11,6 +11,8 @@ type Hands = {
   press: (key: Key) => Promise<unknown>;
   /** In a window of the system to open or to save a file. */
   choose: (path: string) => Promise<unknown>;
+  /** The folder itself. */
+  chooseFolder: (path: string) => Promise<unknown>;
   /** All files of a folder. */
   chooseAll: (folder: string) => Promise<unknown>;
   /** What takes files to a place on the screen with the mouse (drag/). */
@@ -20,6 +22,12 @@ type Hands = {
 const windows: Hands = {
   press: (key) => sendKeys({ Enter: '{ENTER}', Escape: '{ESC}', a: 'a' }[key]),
   choose: (path) => sendKeys(`${forKeys(path)}{ENTER}`, { isInDialog: true }),
+  async chooseFolder(path) {
+    await sendKeys(`${forKeys(path)}{ENTER}`, { isInDialog: true });
+    await Bun.sleep(2000);
+    // It may only have gone into the folder. Then this is for the button
+    await sendKeys('{ENTER}');
+  },
   async chooseAll(folder) {
     const names = await readdir(folder);
     await sendKeys(`${forKeys(folder)}{ENTER}`, { isInDialog: true });
@@ -71,6 +79,10 @@ const mac: Hands = {
     await toPath(path);
     await events('key code 36');
   },
+  async chooseFolder(path) {
+    await toPath(path);
+    await events('key code 36');
+  },
   async chooseAll(folder) {
     const [first = ''] = await readdir(folder);
     await toPath(join(folder, first));
@@ -85,6 +97,13 @@ const linux: Hands = {
   press: (key) => Bun.$`xdotool key ${{ Enter: 'Return', Escape: 'Escape', a: 'a' }[key]}`.quiet(),
   async choose(path) {
     await paste(path);
+    await Bun.$`xdotool key Return`.quiet();
+  },
+  async chooseFolder(path) {
+    // The first time it is only made into the path of a folder
+    await paste(path);
+    await Bun.$`xdotool key Return`.quiet();
+    await Bun.sleep(1500);
     await Bun.$`xdotool key Return`.quiet();
   },
   async chooseAll(folder) {

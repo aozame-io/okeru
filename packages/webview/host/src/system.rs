@@ -20,7 +20,14 @@ pub fn choose(window: &Window, choice: &Choice) -> Later<Vec<PathBuf>> {
         dialog = dialog.set_file_name(&choice.name);
     }
     let paths = |files: Vec<FileHandle>| files.iter().map(|file| file.path().into()).collect();
-    if choice.saves {
+    if choice.folder {
+        // Linux would begin with the files that were last used, where no folder can be chosen
+        if let Some(home) = std::env::var_os("HOME").filter(|_| cfg!(target_os = "linux")) {
+            dialog = dialog.set_directory(home);
+        }
+        let folder = dialog.pick_folder();
+        Box::pin(async move { paths(folder.await.into_iter().collect()) })
+    } else if choice.saves {
         let file = dialog.save_file();
         Box::pin(async move { paths(file.await.into_iter().collect()) })
     } else if choice.several {

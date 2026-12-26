@@ -29,6 +29,7 @@ It is made for the system that you run the command on. For all three, run it on 
 | --------------- | ------------------------------------------------------------------------------------------------- |
 | `--id`          | what the app is called among all apps. Do not change it later: what the app stores is found by it |
 | `--out`         | the folder to write into (`native`)                                                               |
+| `--allow`       | what the app uses of the computer ([below](#what-the-app-has-to-ask-for))                         |
 | `--app-version` | the version that the systems show (the one in `package.json`)                                     |
 
 The name, the icon and the kinds of files are taken from the manifest (`short_name` or `name`, `icons`,
@@ -89,6 +90,7 @@ name, also where the web view of the system does not have it:
 | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
 | `showOpenFilePicker()`, `showSaveFilePicker()`                                 | shows the file dialog of the system                                                                       |
 | `getFile()`, `createWritable()` of a file                                      | reads and writes the file that was chosen, also at a place in it (`seek`, `truncate`, `keepExistingData`) |
+| `showDirectoryPicker()`                                                        | gives the folder that the person chose, with all that lies in it, to read and to write                    |
 | `launchQueue`                                                                  | hands over the files that the app was opened with                                                         |
 | `beforeunload`                                                                 | asks before it closes, when something would be lost                                                       |
 | a link with `download` to a `blob:` or `data:` address                         | asks where to save it                                                                                     |
@@ -110,6 +112,29 @@ Files that are chosen with `<input type="file">` or dropped on the window (`drop
 
 A page can only touch the files that the person chose or opened the app with. It never learns where they are.
 
+## What the app has to ask for
+
+These work only when you say that the app uses them. A page that somebody else got into your app gets nothing more either.
+
+```sh
+npx @okeru/webview dist --id io.example.app --allow notifications --allow "camera=To show you to the others"
+```
+
+| `--allow`       | The page uses                                      | macOS               | Windows            | Linux              |
+| --------------- | -------------------------------------------------- | ------------------- | ------------------ | ------------------ |
+| `notifications` | `Notification`                                     | yes                 | yes                | yes                |
+| `clipboard`     | `navigator.clipboard.readText()`, without a prompt | yes                 | yes                | yes                |
+| `camera`        | `getUserMedia({ video: true })`                    | the person is asked | yes                | yes                |
+| `microphone`    | `getUserMedia({ audio: true })`                    | the person is asked | yes                | yes                |
+| `screen`        | `getDisplayMedia()`                                | the person chooses  | the person chooses | the person chooses |
+| `location`      | `navigator.geolocation`                            | no                  | yes                | with GeoClue       |
+
+The text after `=` is what macOS shows when it asks for the camera or the microphone. From code, it is
+`pack({ …, allow: { camera: 'To show you to the others', notifications: '' } })`.
+
+When you sign the app for macOS with the hardened runtime, the camera and the microphone need the entitlements
+`com.apple.security.device.camera` and `com.apple.security.device.audio-input` too.
+
 ## What does not
 
 - **A service worker.** There is none in the window, and none is needed: every file is on the computer. The new version of
@@ -118,9 +143,9 @@ A page can only touch the files that the person chose or opened the app with. It
 - **A path before your files.** Build for `/`, not for `/my-app/`
 - **Updates by themselves.** A program that replaces itself has to be sure who made the new one, which takes keys that you keep
   safe. As long as okeru cannot do that well, it does not do it. Your app can ask your server for the newest version, and link to it
-- **Notifications.** macOS shows them only for an app that is signed
-- **Opening a folder** (`showDirectoryPicker()`), a tray, menus of your own, `prompt()` on macOS, the camera and the microphone on
-  macOS, and frames that show other sites. Nobody has needed them yet. [Say so](https://github.com/aozame-io/okeru/issues) if you do
+- **Running commands, and files that nobody chose.** A mistake in the page would then be a way into the whole computer. The person
+  chooses a file or a folder, and the page has that
+- **A tray**, menus of your own, `prompt()` on macOS, and frames that show other sites. Nobody has needed them yet. [Say so](https://github.com/aozame-io/okeru/issues) if you do
 - On macOS, logging out stops at the app, which closes when nothing would be lost, and else asks. Then log out again
 
 ## What each system needs
@@ -144,4 +169,7 @@ On every change, a small app is made on macOS (Apple silicon and Intel), Windows
 writes files, is used with the keys (the file dialogs, `confirm()`, closing with something unsaved), sends files to a server that
 were chosen or dropped with the mouse, and is installed and removed. How long the start and a file of 64 MB take is measured, and has a limit.
 
-Not tried: an app that is signed with a real certificate, and other Linux systems than Ubuntu.
+On all of them it opens a folder and uses the clipboard; on Windows and Linux also the notifications, and on Windows the camera (one that
+is made up). An app that did not ask for these is refused.
+
+Not tried: a real camera and microphone, `getDisplayMedia()`, an app that is signed with a real certificate, and other Linux systems than Ubuntu.

@@ -1,8 +1,14 @@
 //! What the windows answer to their pages.
+#[cfg(not(windows))]
+use crate::allowed::Allowed;
 use crate::asked::{Answer, Asked, Given, answer, failed, is_from_page, json};
 use crate::files::Files;
+#[cfg(target_os = "macos")]
+use crate::notified;
 use crate::page::Page;
 use crate::window::News;
+#[cfg(target_os = "macos")]
+use crate::window::name_of;
 use std::collections::HashMap;
 use std::hash::{BuildHasher, Hasher, RandomState};
 use std::path::PathBuf;
@@ -27,6 +33,8 @@ pub struct Host {
     pub files: Arc<Files>,
     pub launched: Option<PathBuf>,
     pub pass: String,
+    #[cfg(not(windows))]
+    pub allowed: Arc<Allowed>,
     pub news: EventLoopProxy<News>,
 }
 impl Host {
@@ -53,47 +61,113 @@ impl Host {
         if !is_from_page(request, &self.pass) {
             return Some((empty(StatusCode::FORBIDDEN), responder));
         }
-        let answer = match Asked::read(name, request.body()) {
-            None => empty(StatusCode::BAD_REQUEST),
-            Some(Asked::Launched) => {
-                let given = self.launched.iter();
-                let given: Vec<_> = given.map(|path| Given::new(&self.files, path)).collect();
-                json(&given)
-            }
-            Some(Asked::Read(number)) => match self.files.read(number) {
-                Ok((body, at)) => {
-                    let mut answer = answer(StatusCode::OK, "application/octet-stream", body);
-                    answer.headers_mut().insert("x-written", at.into());
-                    answer
+        let answer =
+            match Asked::read(name, request.body()) {
+                None => empty(StatusCode::BAD_REQUEST),
+                Some(Asked::Launched) => self.give(Ok(self.launched.iter().cloned().collect())),
+                Some(Asked::Read(number)) => match self.files.read(number) {
+                    Ok((body, at)) => {
+                        let mut answer = answer(StatusCode::OK, "application/octet-stream", body);
+                        answer.headers_mut().insert("x-written", at.into());
+                        answer
+                    }
+                    Err(error) => failed(&error),
+                },
+                Some(Asked::Write(number)) => match self.files.write(number, request.body()) {
+                    Ok(()) => empty(StatusCode::OK),
+                    Err(error) => failed(&error),
+                },
+                Some(Asked::List(number)) => self.give(self.files.inside(number)),
+                Some(Asked::Within(number, what)) => {
+                    let path = self.files.within(number, &what);
+                    match path {
+                        Ok(path) => json(&Given::new(&self.files, &path)),
+                        Err(error) => failed(&error),
+                    }
                 }
-                Err(error) => failed(&error),
-            },
-            Some(Asked::Write(number)) => match self.files.write(number, request.body()) {
-                Ok(()) => empty(StatusCode::OK),
-                Err(error) => failed(&error),
-            },
-            Some(Asked::Choose(choice)) => {
-                self.tell(News::Choose(self.id, choice, responder));
-                return None;
-            }
-            Some(Asked::Say(saying)) => {
-                self.tell(News::Say(self.id, saying, responder));
-                return None;
-            }
-            Some(Asked::Print) => {
-                self.tell(News::Print(self.id));
-                empty(StatusCode::OK)
-            }
-            Some(Asked::Close) => {
-                self.tell(News::AskToClose(self.id));
-                empty(StatusCode::OK)
-            }
-            Some(Asked::Closing(loses)) => {
-                self.tell(News::Closing(self.id, loses));
-                empty(StatusCode::OK)
-            }
-        };
+                Some(Asked::Remove(number, what)) => match self.files.remove(number, &what) {
+                    Ok(()) => empty(StatusCode::OK),
+                    Err(error) => failed(&error),
+                },
+                Some(Asked::Way(folder, to)) => match self.files.way(folder, to) {
+                    Ok(way) => json(&way),
+                    Err(error) => failed(&error),
+                },
+                #[cfg(not(windows))]
+                Some(Asked::Copied | Asked::Copy(_)) if !self.allowed.has("clipboard") => {
+                    empty(StatusCode::FORBIDDEN)
+                }
+                #[cfg(not(windows))]
+                Some(Asked::Copied) => {
+                    self.tell(News::Copied(responder));
+                    return None;
+                }
+                #[cfg(not(windows))]
+                Some(Asked::Copy(text)) => {
+                    self.tell(News::Copy(text));
+                    empty(StatusCode::OK)
+                }
+                Some(Asked::Choose(choice)) => {
+                    self.tell(News::Choose(self.id, choice, responder));
+                    return None;
+                }
+                Some(Asked::Say(saying)) => {
+                    self.tell(News::Say(self.id, saying, responder));
+                    return None;
+                }
+                #[cfg(target_os = "macos")]
+                Some(
+                    Asked::MayNotify | Asked::AskToNotify | Asked::Notify(_) | Asked::Unnotify(_),
+                ) if !self.allowed.has("notifications") => json(&"denied"),
+                #[cfg(target_os = "macos")]
+                Some(Asked::MayNotify) => {
+                    notified::state(&self.news, responder);
+                    return None;
+                }
+                #[cfg(target_os = "macos")]
+                Some(Asked::AskToNotify) => {
+                    notified::ask(&self.news, responder);
+                    return None;
+                }
+                #[cfg(target_os = "macos")]
+                Some(Asked::Notify(notice)) => {
+                    notified::show(&self.news, &self.notice(&notice.id), &notice, responder);
+                    return None;
+                }
+                #[cfg(target_os = "macos")]
+                Some(Asked::Unnotify(id)) => {
+                    notified::take_back(&self.news, &self.notice(&id));
+                    empty(StatusCode::OK)
+                }
+                Some(Asked::Print) => {
+                    self.tell(News::Print(self.id));
+                    empty(StatusCode::OK)
+                }
+                Some(Asked::Close) => {
+                    self.tell(News::AskToClose(self.id));
+                    empty(StatusCode::OK)
+                }
+                Some(Asked::Closing(loses)) => {
+                    self.tell(News::Closing(self.id, loses));
+                    empty(StatusCode::OK)
+                }
+            };
         Some((answer, responder))
+    }
+    /// What the system calls a notification of this window.
+    #[cfg(target_os = "macos")]
+    fn notice(&self, id: &str) -> String {
+        format!("{} {id}", name_of(self.id))
+    }
+    /// Lets the page touch these.
+    fn give(&self, paths: std::io::Result<Vec<PathBuf>>) -> Answer {
+        match paths {
+            Ok(paths) => {
+                let given = paths.iter().map(|path| Given::new(&self.files, path));
+                json(&given.collect::<Vec<_>>())
+            }
+            Err(error) => failed(&error),
+        }
     }
     /// A file of the page, or the part of it that was asked for: a video is not read from its beginning each time.
     fn file(&self, path: &str, request: &Request<Vec<u8>>) -> Answer {

@@ -7,7 +7,7 @@ let Given: typeof GivenFile;
 let stored = 'before';
 
 beforeAll(async () => {
-  Object.assign(globalThis, { PASS: 'word', IS_MAC: false });
+  Object.assign(globalThis, { PASS: 'word', SYSTEM: 'linux', ALLOWED: [] });
   globalThis.fetch = Object.assign(
     async (path: string, { body }: { body: BodyInit }) => {
       if (path.includes('/write/')) stored = await new Response(body).text();
