@@ -68,3 +68,33 @@ test('an order that lacks something is an error', async () => {
   const into = await file().createWritable();
   await expect(into.write({ type: 'write' })).rejects.toThrow('no data');
 });
+
+test('pieces of every kind are put together in their order', async () => {
+  const into = await file().createWritable();
+  const memory = new Uint8Array([97, 98, 99, 100]);
+  await into.write(memory.subarray(1, 3));
+  // What was written does not change with the memory that it came from
+  memory.fill(0);
+  await into.write('あ');
+  await into.write(new Uint8Array([33]).buffer);
+  await into.close();
+  expect(stored).toBe('bcあ!');
+  const more = await file().createWritable({ keepExistingData: true });
+  await more.seek(5);
+  await more.write(new Blob(['?']));
+  await more.write('.');
+  await more.close();
+  expect(stored).toBe('bcあ?.');
+});
+
+test('a file can be read again and again, in every way', async () => {
+  stored = '\uFEFFread';
+  const read = await file().getFile();
+  const bytes = await read.arrayBuffer();
+  new Uint8Array(bytes).fill(0);
+  expect(await read.text()).toBe('read');
+  expect(await read.text()).toBe('read');
+  expect(await new Response(read).text()).toBe('read');
+  expect(read.size).toBe(7);
+  expect(read.lastModified).toBe(5);
+});
