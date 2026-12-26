@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 import { writeIco } from '../../../pwa/src/png';
-import type { About } from '../about';
+import { ICON, type About } from '../about';
 import { numbersOf } from '../exe';
 import { smallerOnes } from '../pictures';
 import { run } from '../run';
@@ -32,7 +32,8 @@ export function scriptFor(
   const endings = [...new Set(kinds.flatMap((kind) => kind.endings))];
   const openWith = (ending: string): string =>
     quoted(`Software\\Classes\\.${ending}\\OpenWithProgids`);
-  const others = ['page.js', 'NOTICES.txt', 'okeru.json'];
+  const pictures = about.icon === undefined ? [] : [ICON];
+  const others = ['page.js', 'NOTICES.txt', 'okeru.json', ...pictures];
   const link = after('$SMPROGRAMS\\', `${name.replaceAll(/[\\/:*?"<>|]/gu, '-')}.lnk`);
   // Windows is told that the kinds of files have changed
   const tell = `System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'`;
