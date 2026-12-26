@@ -31,6 +31,10 @@
       "types": "./dist/inPage.d.ts",
       "default": "./dist/inPage.js"
     },
+    "./test": {
+      "types": "./dist/test.d.ts",
+      "default": "./dist/test.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

@@ -5,7 +5,7 @@ const OWN = import.meta.dir;
 
 export async function writeTypes(folder: string): Promise<void> {
   const built = await Bun.build({
-    entrypoints: ['index', 'inPage'].map((name) => join(OWN, `src/${name}.ts`)),
+    entrypoints: ['index', 'inPage', 'test'].map((name) => join(OWN, `src/${name}.ts`)),
     target: 'node',
     dts: true,
   });

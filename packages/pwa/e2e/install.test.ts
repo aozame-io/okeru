@@ -166,6 +166,14 @@ test('ガイドと README に載せたコードが、固めた物の型に通る
     join(app, 'guide-nuxt.d.ts'),
     'declare const defineNuxtConfig: (config: { modules: string[] }) => object;',
   );
+  // 使う人の所では @types/bun にある
+  await Bun.write(
+    join(app, 'guide-bun.d.ts'),
+    `declare module 'bun:test' {
+      export const test: (name: string, task: () => Promise<void>) => void;
+      export const expect: (value: unknown) => { toBe: (wanted: unknown) => void };
+    }`,
+  );
   const result = await run([
     BUN,
     'check',
@@ -186,6 +194,7 @@ test('ガイドと README に載せたコードが、固めた物の型に通る
     '--types',
     'node,react',
     'guide-nuxt.d.ts',
+    'guide-bun.d.ts',
     ...files,
   ]);
   expect(result).toMatchObject({ code: 0, out: '' });

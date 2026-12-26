@@ -185,6 +185,35 @@ await setOpensAtLogin(true, { hidden: true });
 | Windows | [WebView2 ランタイム](https://developer.microsoft.com/microsoft-edge/webview2/)。Windows 11 には入っています |
 | Linux   | WebKitGTK 4.1（Ubuntu と Debian では `libwebkit2gtk-4.1-0`）と、glibc 2.35 以上                              |
 
+## アプリの試験をする
+
+`@okeru/webview/test` は、アプリを本物の窓で開いて、試験から動かします。Mac・Windows・Linux で同じ書き方です。どの試験の道具とも使えます。`bun test` ならこうです。
+
+```ts
+import { expect, test } from 'bun:test';
+
+import { open } from '@okeru/webview/test';
+
+test('a note is kept', async () => {
+  await using app = await open({ app: 'native' });
+  const page = await app.window();
+  await page.fill('input[name=note]', 'milk');
+  await page.press('Enter');
+  expect(await page.text('li')).toBe('milk');
+
+  app.choose('notes.txt');
+  await page.click('#save');
+  await page.text('#state', 'saved');
+});
+```
+
+- `click()`・`fill()`・`text()` は、指したものが出るまで最長 10 秒待ちます。`text()` は、2 つ目の言葉が入るまでも待ちます。`evaluate()` は、画面の中で関数を動かします
+- `app.choose()` は、次の `showOpenFilePicker()` や `showSaveFilePicker()` で本人が選ぶファイルです。`page.answer(true)` は、次の `confirm()` への返事です。書かなければ「キャンセル」になります。何を聞かれたかは `page.said()` で分かります
+- `app.window()` は次の窓、`app.ended` は終わったときの番号です
+- 試験にはアプリの写しを使い、何も保存していない状態から始めます。配るアプリに、試験のための入り口はありません
+- クリックはマウスではなく、画面の中から起こします。全画面のように本物のクリックが要るものと、`showDirectoryPicker()`、`<input type="file">` は試せません。Content Security Policy は、写しの中だけ、試験に要る分をゆるめます
+- 画面の無い Linux では、試験のコマンドの前に `xvfb-run -a` を付けます
+
 ## 配る前に
 
 - **署名をする**。okeru はしません。署名が無いと、ダウンロードしたアプリに Mac と Windows が警告を出すか、開かせません。署名には自分の証明書が要ります。Mac では Apple の公証も要ります
@@ -202,5 +231,6 @@ await setOpensAtLogin(true, { hidden: true });
 - 開くまでの時間と、64 MB のファイルを読み書きする時間を測り、遅すぎれば落とす
 - フォルダーを開き、クリップボードを使う。Windows と Linux では通知も。言っていないアプリでは断られることも確かめる
 - メニューとトレイの項目を押し、窓を隠したままキーを押し、ログインで開く設定を入れて外す
+- 上の試験の道具で、別の小さなアプリを試験する
 
 まだ試していないのは、カメラとマイクの映像と音、Mac の通知（許可を押す人がいない）、本当のログイン、`getDisplayMedia()`、本物の証明書で署名したアプリと、Ubuntu のほかの Linux です。

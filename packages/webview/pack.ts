@@ -29,7 +29,7 @@ if (missing.length === WINDOWS.length || (process.argv.includes('--all') && miss
 
 await rm(DIST, { recursive: true, force: true });
 await bundle({
-  entrypoints: [join(OWN, 'src/index.ts'), join(OWN, 'src/cli.ts')],
+  entrypoints: ['index', 'cli', 'test'].map((name) => join(OWN, `src/${name}.ts`)),
   target: 'node',
   splitting: true,
   outdir: DIST,
@@ -37,6 +37,14 @@ await bundle({
 await bundle({
   entrypoints: [join(OWN, 'src/page.ts'), join(OWN, 'src/inPage.ts')],
   target: 'browser',
+  minify: { whitespace: true, syntax: true },
+  outdir: DIST,
+});
+// 試験のときだけ、アプリの写しに足す（src/test.ts）
+await bundle({
+  entrypoints: [join(OWN, 'src/test/driver.ts')],
+  target: 'browser',
+  format: 'iife',
   minify: { whitespace: true, syntax: true },
   outdir: DIST,
 });

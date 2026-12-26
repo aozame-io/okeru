@@ -1,0 +1,122 @@
+/**
+ * Tests a small app as whoever made it would, with `@okeru/webview/test` as it is published: `mise run test:makers`. Its window is
+ * the real one.
+ */
+import { dirname, join } from 'node:path';
+
+import type { open as Open } from '../src/test';
+import { make } from './made';
+
+const SAMPLE = join(import.meta.dir, 'sample');
+await using made = await make();
+const { folder } = made;
+const notes = join(folder, 'notes');
+const built = await Bun.build({
+  entrypoints: [join(SAMPLE, 'makers/index.html')],
+  outdir: notes,
+});
+if (!built.success) throw new Error('the page was not built');
+await Bun.write(
+  join(notes, 'manifest.webmanifest'),
+  JSON.stringify({ name: 'Notes', icons: [{ src: 'icon.png', sizes: '512x512' }] }),
+);
+await Bun.write(join(notes, 'icon.png'), Bun.file(join(SAMPLE, 'icon.png')));
+const app = await made.cli('notes', '--id', 'io.example.notes', '--out', 'native-notes');
+const { open } = (await import(join(folder, 'node_modules/@okeru/webview/dist/test.js'))) as {
+  open: typeof Open;
+};
+
+const problems: unknown[] = [];
+const same = (what: string, is: unknown, wanted: unknown): void => {
+  const isRight = Bun.deepEquals(is, wanted);
+  console.error(`okeru-webview: ${isRight ? 'yes' : 'NO'}: ${what}`);
+  if (!isRight) problems.push({ what, is, wanted });
+};
+const failure = async (task: () => Promise<unknown>): Promise<string> => {
+  try {
+    await task();
+    return 'nothing failed';
+  } catch (error) {
+    return String(error);
+  }
+};
+const whole = app.endsWith('.app') ? app : dirname(app);
+/** All files of what is handed out. */
+const print = async (): Promise<string> => {
+  const names = await Array.fromAsync(
+    new Bun.Glob('**/*').scan({ cwd: whole, followSymlinks: false }),
+  );
+  const files = await Promise.all(
+    names
+      .toSorted()
+      .map(async (name) => `${name} ${Bun.hash(await Bun.file(join(whole, name)).bytes())}`),
+  );
+  return files.join('\n');
+};
+
+const before = await print();
+const began = performance.now();
+const list = (): string[] => [...document.querySelectorAll('li')].map((one) => one.textContent);
+{
+  await using opened = await open({ app });
+  const page = await opened.window();
+  console.error(
+    `okeru-webview: the app is there after ${String(Math.round(performance.now() - began))} ms`,
+  );
+  same('it reads', await page.text('h1'), 'Notes');
+  await page.fill('input', 'milk');
+  await page.click('form button');
+  await page.fill('input', '牛乳');
+  await page.press('Enter');
+  same('it writes and presses', await page.evaluate(list), ['milk', '牛乳']);
+  same(
+    'it gives and takes values',
+    await page.evaluate((one: { a: number }, two: number) => one.a + two, { a: 1 }, 2),
+    3,
+  );
+
+  const file = join(folder, 'mine.txt');
+  await Bun.write(file, 'one\ntwo');
+  opened.choose(file);
+  await page.click('#open');
+  await page.text('#state', 'opened mine.txt');
+  same('it opens a file', await page.evaluate(list), ['one', 'two']);
+  const to = join(folder, 'saved.txt');
+  opened.choose(to);
+  await page.click('#save');
+  await page.text('#state', 'saved saved.txt');
+  same('it saves a file', await Bun.file(to).text(), 'one\ntwo');
+  await page.click('#open');
+  same('it cancels', await page.text('#state', 'Error'), 'AbortError');
+
+  await page.click('#clear');
+  await page.answer(true);
+  same('it says no when nothing else is said', await page.evaluate(list), ['one', 'two']);
+  await page.click('#clear');
+  same('it says yes', await page.evaluate(list), []);
+  same('it knows what was asked', await page.said(), ['Clear all notes?', 'Clear all notes?']);
+
+  await page.fill('input', 'kept');
+  await page.press('Enter');
+  await page.click('#reload');
+  same('it goes on after the page is loaded again', await page.text('li'), 'kept');
+  await page.click('a');
+  const other = await opened.window();
+  same('it has the other window', await other.text('li'), 'kept');
+  const missing = await failure(() => other.click('#nothing'));
+  same('it says what is missing', missing, 'Error: there is no #nothing');
+  await other.click('#quit');
+  await page.click('#quit');
+  same('the app ends by itself', await opened.ended, 0);
+}
+{
+  await using opened = await open({ app });
+  const page = await opened.window();
+  same('each time it begins with nothing', await page.evaluate(list), []);
+}
+same('what is handed out is as it was', await print(), before);
+if (problems.length === 0) console.error('okeru-webview: an app can be tested by who makes it');
+else {
+  console.error(Bun.inspect(problems, { depth: 9 }));
+  process.exitCode = 1;
+}

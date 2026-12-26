@@ -274,8 +274,7 @@ impl App {
             use tao::platform::unix::WindowExtUnix;
             use wry::WebViewBuilderExtUnix;
             let view = builder.build_gtk(window.default_vbox().ok_or("the window has no room")?)?;
-            crate::drag::tell(&view);
-            self.allowed.tell(&view);
+            system::as_elsewhere(&view, &self.allowed);
             view
         };
         #[cfg(not(target_os = "linux"))]
