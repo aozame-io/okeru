@@ -8,7 +8,7 @@
     "album": {
       "name": "album",
       "dependencies": {
-        "@najimu/ui": "0.1.0",
+        "@najimu/ui": "0.1.1",
         "@okeru/okeru": "file:../..",
         "react": "19.3.1",
         "react-dom": "19.3.1",
@@ -23,8 +23,8 @@
     "budget": {
       "name": "budget",
       "dependencies": {
-        "@najimu/icons": "0.1.0",
-        "@najimu/ui": "0.1.0",
+        "@najimu/icons": "0.1.1",
+        "@najimu/ui": "0.1.1",
         "@okeru/okeru": "file:../..",
         "hono": "5.0.5",
       },
@@ -35,8 +35,8 @@
     "calendar": {
       "name": "calendar",
       "dependencies": {
-        "@najimu/icons": "0.1.0",
-        "@najimu/ui": "0.1.0",
+        "@najimu/icons": "0.1.1",
+        "@najimu/ui": "0.1.1",
         "@okeru/okeru": "file:../..",
         "preact": "11.3.0",
       },
@@ -47,7 +47,7 @@
     "check": {
       "name": "check",
       "dependencies": {
-        "@najimu/ui": "0.1.0",
+        "@najimu/ui": "0.1.1",
         "@okeru/okeru": "file:../..",
         "hono": "5.0.5",
       },
@@ -87,8 +87,8 @@
     "todo": {
       "name": "todo",
       "dependencies": {
-        "@najimu/icons": "0.1.0",
-        "@najimu/ui": "0.1.0",
+        "@najimu/icons": "0.1.1",
+        "@najimu/ui": "0.1.1",
         "@okeru/okeru": "file:../..",
         "react": "19.3.1",
         "react-dom": "19.3.1",
@@ -251,13 +251,13 @@
 
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
-    "@najimu/core": ["@najimu/core@0.1.0", "", { "dependencies": { "@najimu/theme": "0.1.0" }, "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-Eqgzv3gQCPnz0AMXMcK4+DBn/mDmAqtOplV8HiSKa9+yVjltdrw7c2Kp4R2q2Le49XrZtSP8vsDbo9Qk2Ew+1w=="],
+    "@najimu/core": ["@najimu/core@0.1.1", "", { "dependencies": { "@najimu/theme": "0.1.1" }, "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-wOzrPOqk2RZM9LK8AvF/yFo7z6ca9F38f4eHXKCXe5ozSVBd9fPwEWHst4zh3hQva3K/pN6HcPBuEPB3iVt2fQ=="],
 
-    "@najimu/icons": ["@najimu/icons@0.1.0", "", { "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-Sm7vCEUGbRqVBJTbrSWI0LLxIf3lHE52IChblAb7ZVNanYlCI3HBb+7mzTF8pv4vKe/A558J2ZsbZ7Fmw0IP8A=="],
+    "@najimu/icons": ["@najimu/icons@0.1.1", "", { "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-amu/hVDbAJ7JhDtRZnH1XX5guJL5O3VtqvZD5W4/C0Q4PefaOA36nsmcI5g07sZFfM9oCItn/sspvBjb5BVg0g=="],
 
-    "@najimu/theme": ["@najimu/theme@0.1.0", "", {}, "sha512-WR7E+Rcf2H5L02DjNxA+QlastANB4DS1gxAFar3qfmBkygSVO7JZsYIHXg5gSRfjTje7z0aH6yXkLLP+EhE0RQ=="],
+    "@najimu/theme": ["@najimu/theme@0.1.1", "", {}, "sha512-CdpPAOlaZDmwqZMi2RfajkK3QE1FBwfFX5s4RWVLTnxxUlphCmHfohnjgk34gvcswBg7mWtcOZfYoRGO+6E7dQ=="],
 
-    "@najimu/ui": ["@najimu/ui@0.1.0", "", { "dependencies": { "@najimu/core": "0.1.0", "@najimu/theme": "0.1.0" }, "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-W2DUv8qAaPCCK6wua7DXsIhph0vO3hVHDI5SUDE37OcKwRZIpAkb9E7b+q4wQ4RghjGAzqNkaAiJYK5rlshmRg=="],
+    "@najimu/ui": ["@najimu/ui@0.1.1", "", { "dependencies": { "@najimu/core": "0.1.1", "@najimu/theme": "0.1.1" }, "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-1wYHRpYc4FUoBHcvJqxGeVHqEvs8+S7UMTgphBFN8lKLDsuSOQgAJxFpN4Ti+nL8SiplXh1zQMrcrfztjQnmUg=="],
 
     "@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.2.7", "", { "dependencies": { "@tybys/wasm-util": "^0.10.3" }, "peerDependencies": { "@emnapi/core": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3", "@emnapi/runtime": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3" } }, "sha512-zJccwplOAbgfZju95IUHazLnx9RAPtPN2YGJXI6UbrgeaR9QfPjGrQL6ERkSAtnVCA4Q+83ApGyaX5zdpCaKkQ=="],
 
