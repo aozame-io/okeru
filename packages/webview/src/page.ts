@@ -5,6 +5,7 @@
  * The window puts the word that only this page knows before it, as `PASS` (`page/ask.ts`).
  */
 import { ask, askAndWait, isMac } from './page/ask';
+import { okeruDrag } from './page/drop';
 import { choose, GivenFile, type Choice, type Given } from './page/files';
 
 type Launch = { readonly files: readonly GivenFile[] };
@@ -50,6 +51,7 @@ const launchQueue = {
 };
 
 const added = {
+  okeruDrag,
   launchQueue,
   showOpenFilePicker: (choice?: Choice): Promise<GivenFile[]> => choose(false, choice),
   showSaveFilePicker: async (choice?: Choice) => {
