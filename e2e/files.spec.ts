@@ -5,7 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { finish } from '../src/finish';
 import { controlled, lookAndChange } from './page';
-import { build, manifest, serve, type Site } from './site';
+import { build, manifest, png, serve, type Site } from './site';
 
 /** 1 秒の無音（16 ビット、1 チャンネル、44.1 kHz） */
 function wav(): Uint8Array {
@@ -85,6 +85,41 @@ const seek = (page: Page): Promise<unknown> =>
     await moved;
     return [audio.duration, audio.currentTime];
   });
+
+test('@ や空白や日本語の入った名前のファイルも、つながらないときに出る', async ({ page }) => {
+  const names = ['logo@2x.png', 'a b+c,d.png', '絵.png', '100%.png'];
+  const folder = await build('v3');
+  await Promise.all(names.map((name) => writeFile(`${folder}/${name}`, png(16))));
+  await finish(folder, { manifest });
+  site.folder = folder;
+  await page.goto(site.url);
+  await controlled(page);
+  site.folder = undefined;
+  const shows = (address: string): Promise<boolean> =>
+    page.evaluate(
+      (src) =>
+        new Promise<boolean>((resolve) => {
+          const image = new Image();
+          image.addEventListener('load', () => {
+            resolve(true);
+          });
+          image.addEventListener('error', () => {
+            resolve(false);
+          });
+          image.src = src;
+        }),
+      address,
+    );
+  // HTML に書いたままの形と、encodeURIComponent した形
+  const addresses = [
+    '/logo@2x.png',
+    '/a b+c,d.png',
+    '/絵.png',
+    ...names.map((name) => `/${encodeURIComponent(name)}`),
+  ];
+  const shown = await Promise.all(addresses.map(shows));
+  expect(addresses.filter((_, at) => shown[at] !== true)).toEqual([]);
+});
 
 test('つながらなくても音声が鳴らせて、途中へ飛べる', async ({ page }) => {
   await page.goto(site.url);
