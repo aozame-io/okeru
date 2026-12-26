@@ -15,6 +15,16 @@ export default {
       ],
       project: ['src/**', 'e2e/*.ts', 'tests/**'],
     },
+    'packages/webview': {
+      entry: [
+        // page.ts と driver.ts は pack.ts がそれだけの JavaScript にする
+        'src/{index,cli,page,test}.ts',
+        'src/test/driver.ts',
+        '{host,pack}.ts',
+        'tests/sample/{,makers/}main.ts',
+      ],
+      project: ['src/**', '*.ts', 'tests/**'],
+    },
     site: { project: ['*.ts', '.vitepress/*.ts'] },
   },
 } satisfies KnipConfig;

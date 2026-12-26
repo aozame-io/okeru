@@ -23,6 +23,13 @@
         "@playwright/test": "1.66.1",
       },
     },
+    "packages/webview": {
+      "name": "@okeru/webview",
+      "version": "0.1.0-alpha.3",
+      "bin": {
+        "okeru-webview": "dist/cli.js",
+      },
+    },
     "site": {
       "name": "okeru-site",
       "version": "0.0.0",
@@ -72,6 +79,8 @@
     "@nodelib/fs.walk": ["@nodelib/fs.walk@1.2.8", "", { "dependencies": { "@nodelib/fs.scandir": "2.1.5", "fastq": "^1.6.0" } }, "sha512-oGB+UxlgWcgQkgwo8GcEGwemoTFt3FIO9ababBmaGwXIoBKZ+GTy0pP185beGg7Llih/NSHSV2XAs1lnznocSg=="],
 
     "@okeru/pwa": ["@okeru/pwa@workspace:packages/pwa"],
+
+    "@okeru/webview": ["@okeru/webview@workspace:packages/webview"],
 
     "@oxc-parser/binding-android-arm-eabi": ["@oxc-parser/binding-android-arm-eabi@0.162.0", "", { "os": "android", "cpu": "arm" }, "sha512-zQPzW27l3cG4C35bgQRErvfJnpeeO3A0Aj8raXQMH7619SS+Wjlg+m3hB2QQXGPrGP+ea3ZyAI9YLwXcwP3aBA=="],
 

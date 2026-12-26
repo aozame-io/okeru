@@ -1,0 +1,138 @@
+/** What `pack` writes, with a window that is only a file: the real one is tried in window.ts. */
+import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { isFine } from '../notices';
+import type { pack as Pack, PackOptions } from '../src/index';
+import { plistFor } from '../src/macApp';
+
+const isMac = process.platform === 'darwin';
+const id = 'io.example.app';
+let folder = '';
+let pack: typeof Pack;
+
+/** A new web app in a folder of its own. */
+async function app(name: string, manifest: object): Promise<PackOptions> {
+  const page = join(folder, name, 'page');
+  await Promise.all([
+    Bun.write(join(page, 'index.html'), 'start'),
+    Bun.write(join(page, 'icons/small.png'), 'small'),
+    Bun.write(join(page, 'icons/large.png'), 'large'),
+    Bun.write(join(page, 'manifest.webmanifest'), JSON.stringify(manifest)),
+  ]);
+  return { page, outdir: join(folder, name, 'out'), id };
+}
+
+beforeAll(async () => {
+  folder = await mkdtemp(join(tmpdir(), 'okeru-pack-'));
+  const own = join(folder, 'package');
+  await Bun.build({
+    entrypoints: [join(import.meta.dir, '../src/index.ts')],
+    target: 'node',
+    outdir: own,
+  });
+  const ending = process.platform === 'win32' ? '.exe' : '';
+  const names = ['darwin', 'win32-x64', `${process.platform}-${process.arch}`];
+  await Promise.all([
+    ...names.map((name) => Bun.write(join(own, 'bin', name, `okeru-webview${ending}`), 'window')),
+    Bun.write(join(own, 'page.js'), 'added'),
+    Bun.write(join(own, 'NOTICES.txt'), 'notices'),
+  ]);
+  ({ pack } = (await import(join(own, 'index.js'))) as { pack: typeof Pack });
+});
+afterAll(async () => {
+  await rm(folder, { recursive: true, force: true });
+});
+
+test.skipIf(isMac)('the app lies beside its window, with the largest icon', async () => {
+  const options = await app('whole', {
+    name: 'A / B',
+    background_color: '#f0a',
+    file_handlers: [{ action: './', accept: { 'text/plain': ['.txt', 'text'] } }],
+    icons: [
+      { src: './icons/small.png', sizes: '192x192' },
+      { src: '/icons/large.png', sizes: '512x512' },
+      { src: 'icons/cut.png', sizes: '1024x1024', purpose: 'maskable' },
+      { src: 'missing.png', sizes: '2048x2048' },
+    ],
+  });
+  const program = await pack(options);
+  expect(program).toStartWith(join(options.outdir, 'a-b'));
+  expect(await Bun.file(program).text()).toBe('window');
+  const names = await readdir(options.outdir);
+  expect(names.toSorted()).toEqual(
+    [
+      program.slice(options.outdir.length + 1),
+      'NOTICES.txt',
+      'icon.png',
+      'okeru.json',
+      'page',
+      'page.js',
+    ].toSorted(),
+  );
+  expect(await Bun.file(join(options.outdir, 'okeru.json')).json()).toEqual({
+    id,
+    name: 'A / B',
+    program: 'a-b',
+    version: '0.0.0',
+    icon: 'icons/large.png',
+    background: [255, 0, 170],
+    allow: [],
+    kinds: [{ type: 'text/plain', endings: ['txt', 'text'] }],
+  });
+});
+
+test.skipIf(isMac)('it takes the place of what it made, and of nothing else', async () => {
+  const options = await app('again', { name: '…' });
+  const program = await pack(options);
+  await Bun.write(join(options.outdir, 'page/old.js'), 'old');
+  expect(await pack(options)).toBe(program);
+  expect(await Bun.file(join(options.outdir, 'page/old.js')).exists()).toBe(false);
+
+  const others = join(folder, 'others');
+  await Bun.write(join(others, 'letter.txt'), 'mine');
+  await expect(pack({ ...options, outdir: others })).rejects.toThrow('other things');
+  expect(await Bun.file(join(others, 'letter.txt')).text()).toBe('mine');
+});
+
+test('what cannot be right is said', async () => {
+  const options = await app('wrong', { short_name: 'no name' });
+  await mkdir(join(folder, 'empty'));
+  await expect(pack(options)).rejects.toThrow('has no name');
+  await expect(pack({ ...options, id: '../app' })).rejects.toThrow('io.example.app');
+  const [mac] = ['ppc'] as string[] as 'x64'[];
+  await expect(pack({ ...options, ...(mac && { mac }) })).rejects.toThrow('arm64 or x64');
+  await expect(pack({ ...options, page: join(folder, 'empty') })).rejects.toThrow('index.html');
+  await expect(pack({ ...options, outdir: join(options.page, 'native') })).rejects.toThrow(
+    'one another',
+  );
+  await expect(pack({ ...options, outdir: join(options.page, '..') })).rejects.toThrow(
+    'one another',
+  );
+});
+
+test('an app says what it uses, and only that which there is', async () => {
+  const options = await app('uses', { name: 'Uses' });
+  const allow = { camera: 'to <see>', notifications: '' };
+  const made = await pack({ ...options, allow });
+  const home = isMac ? join(made, 'Contents/Resources') : join(made, '..');
+  expect(await Bun.file(join(home, 'okeru.json')).json()).toMatchObject({
+    allow: ['camera', 'notifications'],
+  });
+  const wrong = Object.fromEntries([['commands', '']]);
+  await expect(pack({ ...options, allow: wrong })).rejects.toThrow('and not commands');
+  const plist = plistFor({ name: 'Uses' }, { id: 'a.b', version: '1', program: 'uses', allow });
+  expect(plist).toContain('<key>NSCameraUsageDescription</key><string>to &lt;see&gt;</string>');
+  expect(plist).not.toContain('NSMicrophone');
+});
+
+test('only licenses that are known to be fine are let in', () => {
+  expect(['MIT', 'MIT/Apache-2.0', '(GPL-3.0 OR MIT) AND Zlib'].map(isFine)).toEqual([
+    true,
+    true,
+    true,
+  ]);
+  expect(['GPL-3.0', 'MIT AND MPL-2.0', ''].map(isFine)).toEqual([false, false, false]);
+});

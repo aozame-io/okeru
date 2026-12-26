@@ -1,0 +1,210 @@
+/** The hands of a person, for each system: they press keys and move the mouse where the page has no say. */
+import { readdir } from 'node:fs/promises';
+import { basename, join } from 'node:path';
+
+import { found } from './made';
+
+const DRAG = join(import.meta.dir, 'drag');
+/** What is pressed, in the words of all three systems. */
+type Key = 'Control+j' | 'Enter' | 'Escape' | 'a';
+type Hands = {
+  press: (key: Key) => Promise<unknown>;
+  /** In a window of the system to open or to save a file. */
+  choose: (path: string) => Promise<unknown>;
+  /** The folder itself. */
+  chooseFolder: (path: string) => Promise<unknown>;
+  /** All files of a folder. */
+  chooseAll: (folder: string) => Promise<unknown>;
+  /** What takes files to a place on the screen with the mouse (drag/). */
+  drag: (place: readonly string[], files: readonly string[]) => Promise<unknown>;
+};
+
+const windows: Hands = {
+  press: (key) => sendKeys({ Enter: '{ENTER}', Escape: '{ESC}', a: 'a', 'Control+j': '^j' }[key]),
+  choose: (path) => sendKeys(`${forKeys(path)}{ENTER}`, { isInDialog: true }),
+  async chooseFolder(path) {
+    await sendKeys(forKeys(path), { isInDialog: true });
+    // Enter would only go into the folder. The first button of every dialog of Windows has the number 1
+    const script = `
+      Add-Type -Namespace W -Name B -MemberDefinition '
+        [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr h, int id);
+        [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint what, IntPtr one, IntPtr two);'
+      $dialog = [W.B]::GetForegroundWindow(); $button = [W.B]::GetDlgItem($dialog, 1)
+      foreach ($i in 1..3) { if ([W.B]::GetForegroundWindow() -eq $dialog) { "button: $button"; [void][W.B]::PostMessage($button, 0xF5, 0, 0); Start-Sleep 2 } }`;
+    console.error(await Bun.$`powershell -NoProfile -Command ${script}`.text());
+  },
+  async chooseAll(folder) {
+    const names = await readdir(folder);
+    await sendKeys(`${forKeys(folder)}{ENTER}`, { isInDialog: true });
+    await Bun.sleep(1500);
+    await sendKeys(`${names.map((name) => `"${forKeys(name)}"`).join(' ')}{ENTER}`, {
+      isInDialog: true,
+    });
+  },
+  drag([x = '', y = ''], files) {
+    const list = files.map((file) => `'${file}'`).join(',');
+    const script = `Add-Type -Path '${join(DRAG, 'windows.cs')}' -ReferencedAssemblies System.Windows.Forms, System.Drawing; [Drag]::Run(${x}, ${y}, @(${list}))`;
+    return Bun.$`powershell -NoProfile -STA -Command ${script}`.text();
+  },
+};
+const forKeys = (text: string): string => text.replaceAll(/[+^%~(){}[\]]/gu, '{$&}');
+/** `isInDialog`: waits until a dialog of Windows is in front, which takes long the first time. The class of all of them is #32770. */
+async function sendKeys(keys: string, { isInDialog = false } = {}): Promise<void> {
+  const script = `
+    Add-Type -AssemblyName System.Windows.Forms
+    Add-Type -Namespace W -Name U -MemberDefinition '
+      [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+      [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);'
+    function Front { $s = New-Object System.Text.StringBuilder 256; [void][W.U]::GetClassName([W.U]::GetForegroundWindow(), $s, 256); $s.ToString() }
+    $end = (Get-Date).AddSeconds(30)
+    while (${isInDialog ? '$true' : '$false'} -and (Front) -ne '#32770' -and (Get-Date) -lt $end) { Start-Sleep -Milliseconds 200 }
+    Start-Sleep -Milliseconds 500
+    "in front: $(Front)"
+    [System.Windows.Forms.SendKeys]::SendWait('${keys.replaceAll("'", "''")}')`;
+  console.error(await Bun.$`powershell -NoProfile -STA -Command ${script}`.text());
+}
+
+export const events = (what: string): Promise<unknown> =>
+  Bun.$`osascript -e ${`tell application "System Events" to ${what}`}`.quiet();
+const IN_FRONT = '(first process whose frontmost is true)';
+/** What System Events says, or nothing where there is no such thing. */
+async function ask(what: string): Promise<string> {
+  const said = await Bun.$`osascript -e ${`tell application "System Events" to ${what}`}`
+    .nothrow()
+    .quiet();
+  return said.stdout.toString().trim();
+}
+/** Asks again until `isIt`, for a computer may be slow. In the end it goes on, and says what there was. */
+async function wait(what: string, isIt: (said: string) => boolean, tries = 20): Promise<boolean> {
+  const said = await ask(what);
+  if (isIt(said)) return true;
+  if (tries > 1) {
+    await Bun.sleep(500);
+    return wait(what, isIt, tries - 1);
+  }
+  console.error(`${what}: ${said}`);
+  return false;
+}
+/** Writes the path into the window to open a file. It has a field for that only when it is asked for one. */
+async function toPath(path: string, tries = 3): Promise<void> {
+  await wait(
+    `get (count of sheets of windows of ${IN_FRONT}) & (subrole of windows of ${IN_FRONT})`,
+    (said) => /[1-9]|AXDialog/u.test(said),
+  );
+  await events('keystroke "g" using {command down, shift down}');
+  await Bun.sleep(1500);
+  // The keys of a keyboard cannot write every name
+  await Bun.$`pbcopy < ${new Blob([path])}`.env({ ...process.env, LC_ALL: 'en_US.UTF-8' });
+  await events('keystroke "a" using command down');
+  await events('keystroke "v" using command down');
+  await Bun.sleep(1500);
+  const field = `get value of attribute "AXValue" of (value of attribute "AXFocusedUIElement" of ${IN_FRONT})`;
+  const isThere = await wait(field, (said) => said.normalize().endsWith(basename(path)), 4);
+  if (!isThere && tries > 1) return toPath(path, tries - 1);
+  await events('key code 36');
+  await Bun.sleep(1500);
+}
+const mac: Hands = {
+  press: (key) =>
+    events(
+      {
+        Enter: 'key code 36',
+        Escape: 'key code 53',
+        a: 'keystroke "a"',
+        'Control+j': 'keystroke "j" using command down',
+      }[key],
+    ),
+  async choose(path) {
+    await toPath(path);
+    await events('key code 36');
+  },
+  async chooseFolder(path) {
+    await toPath(path);
+    await events('key code 36');
+  },
+  async chooseAll(folder) {
+    const [first = ''] = await readdir(folder);
+    await toPath(join(folder, first));
+    await events('keystroke "a" using command down');
+    await Bun.sleep(1000);
+    await events('key code 36');
+  },
+  drag: (place, files) => Bun.$`swift ${join(DRAG, 'mac.swift')} ${place} ${files}`.text(),
+};
+
+const linux: Hands = {
+  press: (key) =>
+    Bun.$`xdotool key ${{ Enter: 'Return', Escape: 'Escape', a: 'a', 'Control+j': 'ctrl+j' }[key]}`.quiet(),
+  async choose(path) {
+    await paste(path);
+    await Bun.$`xdotool key Return`.quiet();
+  },
+  async chooseFolder(path) {
+    // The first time it is only made into the path of a folder
+    await paste(path);
+    await Bun.$`xdotool key Return`.quiet();
+    await Bun.sleep(1500);
+    await Bun.$`xdotool key Return`.quiet();
+  },
+  async chooseAll(folder) {
+    // It goes to the folder, and then the keys are for the list
+    await paste(folder);
+    await Bun.$`xdotool key Return`.quiet();
+    await Bun.sleep(1500);
+    await Bun.$`xdotool key ctrl+a Return`.quiet();
+  },
+  drag: (place, files) =>
+    Bun.$`${process.env['PYTHON'] ?? '/usr/bin/python3'} ${join(DRAG, 'linux.py')} ${place} ${files}`.text(),
+};
+async function paste(path: string): Promise<void> {
+  // This opens the field for a path. It completes what is typed, so the whole path is pasted
+  await Bun.$`xdotool key ctrl+l`.quiet();
+  await Bun.sleep(1000);
+  // It goes on for as long as the clipboard has what it gave, and would keep what it writes to open
+  const clip = Bun.spawn(['xclip', '-selection', 'clipboard'], {
+    stdio: [new Blob([path]), 'ignore', 'ignore'],
+  });
+  await clip.exited;
+  await Bun.$`xdotool key ctrl+a ctrl+v`.quiet();
+  await Bun.sleep(500);
+}
+export const hands: Hands = { darwin: mac, win32: windows }[process.platform as string] ?? linux;
+
+type Said = { next: string };
+const isAt =
+  (name: string) =>
+  (what: object): what is Said =>
+    'next' in what && what.next === name;
+
+export type Step = readonly [name: string, act: () => Promise<unknown>];
+/** Does each thing once the page has written into the file `said` that it is the turn of that. */
+export async function goThrough(said: string, steps: readonly Step[]): Promise<void> {
+  await steps.reduce(async (before, [name, act]) => {
+    await before;
+    console.error(`okeru-webview: ${name}`);
+    try {
+      await found(said, isAt(name));
+      // Until the system shows its window, of which the page knows nothing
+      await Bun.sleep(3000);
+      await act();
+    } catch (error) {
+      await picture(name);
+      throw error;
+    }
+  }, Promise.resolve());
+}
+
+/** What was on the screen when it went wrong, for whoever has to find out. */
+export async function picture(name: string): Promise<void> {
+  const to = process.env['PICTURES'];
+  if (to === undefined) return;
+  const path = join(to, `${name}.png`);
+  const script = `Add-Type -AssemblyName System.Windows.Forms,System.Drawing; $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $p=New-Object System.Drawing.Bitmap $b.Width,$b.Height; [System.Drawing.Graphics]::FromImage($p).CopyFromScreen(0,0,0,0,$p.Size); $p.Save('${path}');`;
+  const command = {
+    darwin: ['screencapture', '-x', path],
+    win32: ['powershell', '-NoProfile', '-Command', script],
+  }[process.platform as string] ?? ['import', '-window', 'root', path];
+  await Bun.$`mkdir -p ${to}`.quiet();
+  await Bun.$`${command}`.nothrow().quiet();
+}
