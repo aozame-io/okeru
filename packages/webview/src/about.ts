@@ -1,3 +1,5 @@
+import type { Cpu } from './thin';
+
 /** `okeru.json`, which lies beside the window: what the window (`host/src/about.rs`) and the installers have to know of the app. */
 /** What an app can say that it uses. The page gets nothing else. */
 export const ALLOWABLE = [
@@ -26,6 +28,8 @@ export type About = {
   /** The files that the app opens. */
   readonly kinds: readonly Kind[];
   readonly allow: readonly Allowable[];
+  /** The only kind of Mac that the app runs on, when it does not run on both. */
+  readonly mac?: Cpu | undefined;
 };
 /** The picture of a window, which lies beside it when the app has an icon. A Mac takes it from the app instead. */
 export const ICON = 'icon.png';
