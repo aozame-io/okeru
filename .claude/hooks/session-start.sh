@@ -34,7 +34,7 @@ if ! sha256sum --check --status "$hashes" 2>/dev/null; then
   rm -f "$hashes"
   # ツールに加えて、mise.toml の postinstall で bun install まで走る
   mise install
-  sha256sum .claude/hooks/session-start.sh mise.toml package.json bun.lock >"$hashes"
+  sha256sum .claude/hooks/session-start.sh mise.toml package.json packages/*/package.json bun.lock >"$hashes"
 fi
 
 # 以降のコマンドで mise のツール（bun 1.5.0 など）が先に見つかるよう、shims を PATH の先頭に置く

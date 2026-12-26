@@ -1,0 +1,135 @@
+#!/usr/bin/env node
+/** The command line: `<command>` after the build finishes what it wrote. */
+import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { parseArgs } from 'node:util';
+
+import { version } from '../package.json';
+import type { How } from './build';
+import { cleanupSource } from './cleanup';
+import { detect, exists } from './detect';
+import { finish } from './finish';
+import { report } from './report';
+
+const HELP = `okeru ${version}: makes a built web app installable and usable offline
+
+  okeru [folder] [options]  finishes a build. Left out, the folder is found
+  okeru clean [folder]      for development: removes the worker a build left behind in the browser
+
+  --offline <page>          the page shown without a network for an address that is not a file.
+                            Left out: offline.html, 200.html, or index.html where it is the only page
+  --needs <files>           files the app does not work without, such as '/*.wasm'. They are kept from the
+                            first visit on, also those of more than 5 MB. Can be given more than once
+  --icon <picture>          the square picture every icon is made of (icon.png, where there is one)
+  --splash                  makes the screens iPhones and iPads show while the app opens
+  --base <address>          the address the folder is served at (/)
+  --worker <file>           the name of the service worker in the folder (sw.js)
+  --also <address=folder>   another folder that is served too. Can be given more than once
+  --visited <page>          a page of the server, such as '/articles/*', that opens again without a
+                            network once it was seen. Can be given more than once
+  --visited-signed-in <page>  the same for a page that is for one person only. Call forget() of
+                            startPwa() when they sign out
+  --keep <address=how>      answers to keep that are not files, such as '/api/*=network-first'.
+                            Or cache-first, or stale-while-revalidate. Can be given more than once
+  --resend <address>        where to what is sent waits for a network. Can be given more than once
+  --add-to-worker <file>    a script that is put into the service worker
+  --help, --version`;
+
+/** Throws for an option it does not know. */
+const read = () =>
+  parseArgs({
+    allowPositionals: true,
+    options: {
+      base: { type: 'string' },
+      icon: { type: 'string' },
+      splash: { type: 'boolean' },
+      offline: { type: 'string' },
+      needs: { type: 'string', multiple: true },
+      worker: { type: 'string' },
+      also: { type: 'string', multiple: true },
+      visited: { type: 'string', multiple: true },
+      'visited-signed-in': { type: 'string', multiple: true },
+      keep: { type: 'string', multiple: true },
+      resend: { type: 'string', multiple: true },
+      'add-to-worker': { type: 'string' },
+      help: { type: 'boolean', short: 'h' },
+      version: { type: 'boolean', short: 'v' },
+    },
+  });
+/** `_next/static=.next/static` or `/api/*=network-first`: an address, and what is said about it. */
+const pair = (text: string): [string, string] => {
+  const [address = '', other] = text.split('=');
+  if (other === undefined) throw new Error(`okeru: ${text} needs an = between its two parts`);
+  return [address, other];
+};
+/** These servers have the sizes of the files in them, and serve what is changed after the build cut off. */
+async function refuseBuiltServer(at: string): Promise<void> {
+  const servers = [
+    { file: join(at, '../server/index.mjs'), use: 'the Nuxt module, @okeru/pwa/nuxt' },
+    { file: join(at, '../adapter-node.js'), use: '@okeru/pwa/sveltekit around the adapter' },
+  ];
+  const built = await Promise.all(
+    servers.map(async ({ file, use }) => ((await exists(file)) ? use : undefined)),
+  );
+  const use = built.find((name) => name !== undefined);
+  if (use !== undefined) {
+    throw new Error(`okeru: the server for ${at} is built already. Use ${use} instead`);
+  }
+}
+
+/** The folder of files that are served as they are. SvelteKit calls it static. */
+async function cleanIn(folder: string | undefined, worker = 'sw.js'): Promise<void> {
+  const into = folder ?? ((await exists('static')) ? 'static' : 'public');
+  if (!(await exists(into))) throw new Error(`okeru: there is no folder ${into}`);
+  await writeFile(join(into, worker), cleanupSource);
+}
+
+async function run(): Promise<void> {
+  const { values, positionals } = read();
+  const {
+    also,
+    visited = [],
+    'visited-signed-in': signedIn = [],
+    keep,
+    'add-to-worker': addToWorker,
+    help,
+    version: asked,
+    ...rest
+  } = values;
+  if (help === true || asked === true) {
+    console.log(help === true ? HELP : version);
+    return;
+  }
+  const clean = positionals[0] === 'clean';
+  const [folder, ...more] = clean ? positionals.slice(1) : positionals;
+  if (more.length > 0) {
+    throw new Error(`okeru: one folder at a time, not ${[folder, ...more].join(' and ')}`);
+  }
+  if (clean) {
+    await cleanIn(folder, rest.worker);
+    return;
+  }
+  const found = folder === undefined ? await detect() : { folder };
+  await refuseBuiltServer(found.folder);
+  if (folder === undefined) console.warn(`okeru: finishing ${found.folder}`);
+  report(
+    await finish(found.folder, {
+      ...found,
+      ...rest,
+      visited: [...visited, ...signedIn.map((path) => ({ path, signedIn: true }))],
+      ...(also === undefined ? {} : { also: Object.fromEntries(also.map(pair)) }),
+      ...(keep === undefined
+        ? {}
+        : // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- finish() says so when it is another word
+          { keep: Object.fromEntries(keep.map(pair)) as Record<string, How> }),
+      ...(addToWorker === undefined ? {} : { addToWorker }),
+    }),
+  );
+}
+
+try {
+  await run();
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error);
+  process.exitCode = 1;
+}

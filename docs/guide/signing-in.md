@@ -10,7 +10,7 @@ next person at that device could read it, without a password and without a netwo
 ## Signing out
 
 ```ts
-import { outbox, startPwa, stopPush } from '@okeru/okeru';
+import { outbox, startPwa, stopPush } from '@okeru/pwa';
 
 const pwa = startPwa();
 const box = outbox();
@@ -53,7 +53,7 @@ okeru leaves out what the server marks as personal, until you write `signedIn: t
 
 ```ts
 // vite.config.ts
-import { okeru } from '@okeru/okeru/vite';
+import { okeru } from '@okeru/pwa/vite';
 
 export default {
   plugins: [

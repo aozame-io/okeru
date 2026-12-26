@@ -38,8 +38,8 @@ export function parse(version: string): Parsed {
 }
 
 /**
- * npm の dist-tag。プレリリースはその段の名前（alpha・beta・rc）に出し、npm i @okeru/okeru の latest は動かさない。
- * 使う人は npm i @okeru/okeru@beta のように段を選んで入れる
+ * npm の dist-tag。プレリリースはその段の名前（alpha・beta・rc）に出し、npm i @okeru/pwa の latest は動かさない。
+ * 使う人は npm i @okeru/pwa@beta のように段を選んで入れる
  */
 export function distTag(version: string): string {
   return /-(?<stage>alpha|beta|rc)\./u.exec(version)?.groups?.['stage'] ?? 'latest';
@@ -161,7 +161,7 @@ function olderThanRelease(a: string, b: string): boolean {
 
 /**
  * version を出したあとで、version に向け直す dist-tag。
- *   正式版なら、それより古い版を指す alpha・beta・rc。npm i @okeru/okeru@beta が、もう出た正式版より古い beta を
+ *   正式版なら、それより古い版を指す alpha・beta・rc。npm i @okeru/pwa@beta が、もう出た正式版より古い beta を
  *     入れないようにするため。新しいプレリリース（例: 次の版の beta）を指すものは動かさない。無いものは作らない
  *   プレリリースを指す latest。npm は最初に出した版に latest を付けるので、正式版がまだ無いパッケージでは
  *     latest が最初の版（名前を取るためだけの中身の無い版も）を指したままになる。一番新しい版に寄せる

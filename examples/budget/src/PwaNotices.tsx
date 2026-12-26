@@ -1,6 +1,6 @@
 /** okeru が教えてくれる状態を、Najimu の部品で見せる。更新・オフライン・入れ方の 3 つ */
 import { Button, Dialog, DialogActions, InstallSteps, Notice, Stack } from '@najimu/ui/hono';
-import { startPwa } from '@okeru/okeru';
+import { startPwa } from '@okeru/pwa';
 import { useState, useSyncExternalStore } from 'hono/jsx/dom';
 
 const pwa = startPwa();

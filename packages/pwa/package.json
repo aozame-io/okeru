@@ -1,0 +1,61 @@
+{
+  "name": "@okeru/pwa",
+  "version": "0.1.0-alpha.3",
+  "description": "Makes a web app installable and usable offline, whatever it is built with. No dependencies.",
+  "keywords": [
+    "pwa",
+    "progressive-web-app",
+    "service-worker",
+    "offline",
+    "manifest",
+    "vite-plugin",
+    "nextjs",
+    "nuxt",
+    "sveltekit",
+    "astro",
+    "hono"
+  ],
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aozame-io/okeru.git",
+    "directory": "packages/pwa"
+  },
+  "bin": {
+    "okeru": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/page.d.ts",
+      "default": "./dist/page.js"
+    },
+    "./finish": {
+      "types": "./dist/finish.d.ts",
+      "default": "./dist/finish.js"
+    },
+    "./vite": {
+      "types": "./dist/vite.d.ts",
+      "default": "./dist/vite.js"
+    },
+    "./nuxt": {
+      "types": "./dist/nuxt.d.ts",
+      "default": "./dist/nuxt.js"
+    },
+    "./sveltekit": {
+      "types": "./dist/sveltekit.d.ts",
+      "default": "./dist/sveltekit.js"
+    },
+    "./cleanup-sw.js": "./dist/cleanup-sw.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}

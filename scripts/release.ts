@@ -1,21 +1,22 @@
 /**
- * 版を上げて npm に出す（.github/workflows/release.yml。手順は docs/RELEASE.md）。soroe の scripts/release.ts と同じ流れ。
+ * packages/* を同じ版でそろえて npm に出す（.github/workflows/release.yml。手順は docs/RELEASE.md）。soroe の scripts/release.ts と同じ流れ。
+ * 版の元は根元の package.json の version。`private: true` のパッケージは、版だけそろえて出さない。
  *
- *   bun scripts/release.ts version <上げ方>   version を上げる（mise run release:version）。patch / minor / major /
+ *   bun scripts/release.ts version <上げ方>   全部の version を上げる（mise run release:version）。patch / minor / major /
  *                                             alpha / beta / rc / x.y.z / x.y.z-beta.N など
- *   bun scripts/release.ts check              version の形と、一般公開の前に出してよい版かを見る（lint:deps）
+ *   bun scripts/release.ts check              version の形とそろい方、一般公開の前に出してよい版かを見る（lint:deps）
  *   bun scripts/release.ts step <前の版>      前の版と npm に出ている版の次に出してよい版か（数字が飛んだら落とす）
  *   bun scripts/release.ts step-main          origin/main の版と比べて step する（lint:deps。比べられなければ飛ばす）
  *   bun scripts/release.ts plan               npm にまだ無い版かを見る（GITHUB_OUTPUT に publish・url）
- *   bun scripts/release.ts publish            npm に出す（もう出ていれば何もしない）
+ *   bun scripts/release.ts publish            まだ出ていないパッケージを npm に出す
  *   bun scripts/release.ts retag              古い版を指す dist-tag を、この版に寄せる
  *   bun scripts/release.ts release            タグ v<版> と GitHub のリリースを作る（無ければ）
  *
  * publish から後ろは「npm とタグの今の状態」を見て足りない分だけを行うので、途中で落ちても同じコマンドでやり直せる。
  * 依存のパッケージは使わない（release.yml の version・release ジョブは bun だけを入れる）。
  */
-import { appendFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { appendFile, readdir, stat } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
 
 import {
   allowedBeforePublic,
@@ -32,13 +33,23 @@ const PUBLIC_RELEASE = false;
 
 process.chdir(resolve(import.meta.dir, '..'));
 
-type Manifest = { name: string; version: string; workspaces?: string[] };
+/** リリースの顔になるパッケージ。版の進み方はこれで見て、環境の URL もこれのページにする */
+const MAIN = '@okeru/pwa';
+/** MAIN の改名の前の名前（0.1.0-alpha.2 まで）。版はその続きから数える */
+const OLD_NAME = '@okeru/okeru';
 
-async function manifest(): Promise<Manifest> {
+type Manifest = { name: string; version: string; private?: boolean; files?: string[] };
+type Package = Manifest & { folder: string };
+
+const read = async (folder: string): Promise<Package> => ({
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 自分の package.json
-  return (await Bun.file('package.json').json()) as Manifest;
-}
-const { name, version } = await manifest();
+  ...((await Bun.file(join(folder, 'package.json')).json()) as Manifest),
+  folder,
+});
+const { version } = await read('.');
+const folders = await readdir('packages');
+const packages = await Promise.all(folders.toSorted().map((name) => read(join('packages', name))));
+const released = packages.filter((one) => one.private !== true);
 
 function fail(message: string): never {
   console.error(`::error::${message}`);
@@ -50,7 +61,7 @@ function registry(path: string): Promise<Response> {
   return fetch(`https://registry.npmjs.org/${path}`, { headers: { 'Cache-Control': 'no-cache' } });
 }
 
-async function isPublished(): Promise<boolean> {
+async function isPublished(name: string): Promise<boolean> {
   const response = await registry(`${name}/${version}`);
   await response.body?.cancel();
   if (response.status !== 200 && response.status !== 404)
@@ -58,25 +69,37 @@ async function isPublished(): Promise<boolean> {
   return response.status === 200;
 }
 
-/** 出した直後の npm は数分 404 を返すので、見えるまで最大 10 分待つ */
+async function unpublished(): Promise<Package[]> {
+  const there = await Promise.all(released.map(({ name }) => isPublished(name)));
+  return released.filter((_, at) => there[at] === false);
+}
+
+/** 出した直後の npm は数分 404 を返すので、全部見えるまで最大 10 分待つ */
 async function waitUntilPublished(): Promise<void> {
   // oxlint-disable-next-line no-restricted-syntax -- 間を空けて見に行き、見えたところで止める
   for (let left = 40; left > 0; left -= 1) {
     // oxlint-disable-next-line no-await-in-loop -- 間を空けて見に行く
-    if (await isPublished()) return;
+    const missing = await unpublished();
+    if (missing.length === 0) return;
     // oxlint-disable-next-line no-await-in-loop -- 同上
     await Bun.sleep(15_000);
   }
-  fail(`${name}@${version} が npm に見えない。見えてから Release を手で起動し直す`);
+  fail(`${version} が npm に見えない。見えてから Release を手で起動し直す`);
 }
 
-/** npm に出ている版の全部。読めないときは止める（空として扱うと、版の検査が別の答えになる） */
-async function publishedVersions(): Promise<string[]> {
+/** npm に出ている版。名前がまだ無ければ undefined。読めないときは止める（空として扱うと、版の検査が別の答えになる） */
+async function versionsOf(name: string): Promise<string[] | undefined> {
   const response = await registry(name);
+  if (response.status === 404) return undefined;
   if (!response.ok) throw new Error(`npm が ${String(response.status)} を返した`);
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- npm の API が決めている形
   const { versions } = (await response.json()) as { versions: Record<string, unknown> };
   return Object.keys(versions);
+}
+
+async function publishedVersions(): Promise<string[]> {
+  const found = await Promise.all([MAIN, OLD_NAME].map((name) => versionsOf(name)));
+  return found.flatMap((versions) => versions ?? []);
 }
 
 async function mainVersion(): Promise<string | undefined> {
@@ -86,6 +109,9 @@ async function mainVersion(): Promise<string | undefined> {
 }
 
 function check(): void {
+  const apart = packages.filter((one) => one.version !== version);
+  if (apart.length > 0)
+    fail(`${apart.map(({ folder }) => folder).join('・')} の version を ${version} にそろえる`);
   if (!VERSION_RE.test(version))
     fail(`version は x.y.z か x.y.z-(alpha|beta|rc).N の形にする（いま: ${version}）`);
   // oxlint-disable-next-line typescript/no-unnecessary-condition -- 一般公開までは定数
@@ -123,45 +149,79 @@ async function bump(how = ''): Promise<void> {
   const next = nextVersion(known, how, PUBLIC_RELEASE);
   if (next === undefined)
     fail(`「${how}」で上げられる版が無い（docs/RELEASE.md の「版の上げ方」）`);
-  await Bun.$`npm version ${next} --no-git-tag-version --ignore-scripts --no-workspaces-update`.quiet();
+  await Promise.all(
+    ['.', ...packages.map(({ folder }) => folder)].map(async (folder) => {
+      const file = join(folder, 'package.json');
+      const text = await Bun.file(file).text();
+      await Bun.write(file, text.replace(`"version": "${version}"`, `"version": "${next}"`));
+    }),
+  );
   await Bun.$`bun install`.quiet();
   console.log(`${version} → ${next}（npm の dist-tag: ${distTag(next)}）`);
 }
 
-/** 出してよい版かを見て、もう出ているかを返す */
-async function verified(): Promise<boolean> {
+/** 出してよい版かを見て、まだ出ていないパッケージを返す */
+async function verified(): Promise<Package[]> {
   check();
-  if (await isPublished()) return true;
-  follows(await publishedVersions());
-  return false;
+  const left = await unpublished();
+  // 途中まで出て止まったときは、同じ版で続きから出す
+  if (left.length === released.length && left.length > 0) follows(await publishedVersions());
+  const names = await Promise.all(
+    left.map(async ({ name }) => ((await versionsOf(name)) === undefined ? [name] : [])),
+  );
+  const missing = names.flat();
+  if (missing.length > 0)
+    fail(
+      `${missing.join('・')} が npm に無い。先に名前を作る（docs/RELEASE.md の「npm への認証」）`,
+    );
+  return left;
 }
 
 async function plan(): Promise<void> {
-  const done = await verified();
-  const url = `https://www.npmjs.com/package/${name}/v/${version}`;
+  const left = await verified();
+  const url = `https://www.npmjs.com/package/${MAIN}/v/${version}`;
   const output = process.env['GITHUB_OUTPUT'];
-  if (output !== undefined) await appendFile(output, `publish=${String(!done)}\nurl=${url}\n`);
-  console.log(`${name}@${version}: ${done ? 'もう npm にある' : 'これから出す'}`);
+  if (output !== undefined)
+    await appendFile(output, `publish=${String(left.length > 0)}\nurl=${url}\n`);
+  console.log(`${version}: これから出すのは ${left.map(({ name }) => name).join('・') || '無し'}`);
 }
 
 async function publish(): Promise<void> {
-  if (await verified()) return;
-  // 開発用の workspaces は外して出す（残すと yarn 1 が入れるときに警告を出す）
-  const { workspaces: _, ...published } = await manifest();
-  await Bun.write('package.json', `${JSON.stringify(published, null, 2)}\n`);
-  await Bun.$`npm publish --access public --ignore-scripts --provenance --tag ${distTag(version)}`;
+  const left = await verified();
+  // npm は files に書いた物が無くても黙って出す。1 つでも欠けていたら、どれも出さない
+  const missing = await Promise.all(
+    left.flatMap(({ folder, files = [] }) =>
+      files.map(async (file) => {
+        const found = await stat(join(folder, file)).catch(() => undefined);
+        return found === undefined ? [join(folder, file)] : [];
+      }),
+    ),
+  );
+  if (missing.flat().length > 0) fail(`${missing.flat().join('・')} が無い`);
+  // oxlint-disable-next-line no-restricted-syntax -- 1 つずつ。どこで落ちたか分かるように
+  for (const { folder } of left) {
+    // oxlint-disable-next-line no-await-in-loop -- 同上
+    await Bun.$`npm publish --access public --ignore-scripts --provenance --tag ${distTag(version)}`.cwd(
+      folder,
+    );
+  }
 }
 
 async function retag(): Promise<void> {
-  const response = await registry(`-/package/${name}/dist-tags`);
-  if (!response.ok) throw new Error(`npm が ${String(response.status)} を返した`);
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- npm の API が決めている形
-  const moved = tagsToMove((await response.json()) as Record<string, string>, version);
-  if (moved.length === 0) return;
+  const moves = await Promise.all(
+    released.map(async ({ name }) => {
+      const response = await registry(`-/package/${name}/dist-tags`);
+      if (!response.ok) throw new Error(`npm が ${String(response.status)} を返した`);
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- npm の API が決めている形
+      const tags = (await response.json()) as Record<string, string>;
+      return tagsToMove(tags, version).map((tag) => ({ name, tag }));
+    }),
+  );
+  if (moves.flat().length === 0) return;
   await waitUntilPublished();
   // oxlint-disable-next-line no-restricted-syntax -- 1 つずつ。どこで落ちたか分かるように
-  for (const tag of moved) {
-    // oxlint-disable-next-line no-await-in-loop -- 1 つずつ。どこで落ちたか分かるように
+  for (const { name, tag } of moves.flat()) {
+    // oxlint-disable-next-line no-await-in-loop -- 同上
     await Bun.$`npm dist-tag add ${`${name}@${version}`} ${tag}`;
   }
 }

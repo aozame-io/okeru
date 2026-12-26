@@ -1,15 +1,15 @@
-/** ガイド（docs/guide と docs/ja/guide）が、中身とも訳とも食い違わないこと。コードの型は e2e/install.test.ts が見る */
+/** ガイド（docs/guide と docs/ja/guide）が、中身とも訳とも食い違わないこと。コードの型は packages/pwa/e2e/install.test.ts が見る */
 import { describe, expect, test } from 'bun:test';
 import { mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { codeIn } from '../e2e/guide';
-import { png } from '../e2e/site';
+import { codeIn } from '../packages/pwa/e2e/guide';
+import { png } from '../packages/pwa/e2e/site';
+import { finish } from '../packages/pwa/src/finish';
+import type { Manifest } from '../packages/pwa/src/manifest';
 import { DOCS, LANGUAGES, PAGES } from '../site/pages';
 import { slugify } from '../site/slugify';
-import { finish } from '../src/finish';
-import type { Manifest } from '../src/manifest';
 
 const read = (folder: string, page: string): Promise<string> =>
   readFile(join(DOCS, folder, page), 'utf8');
@@ -44,6 +44,7 @@ const anchorsIn = (text: string): Set<string> =>
 test('リンクの先のファイルと見出しがある', async () => {
   const all = [
     '../README.md',
+    '../packages/pwa/README.md',
     ...LANGUAGES.flatMap(({ folder }) => files.map((file) => join(folder, file))),
   ];
   const looked = all.map(async (page) => {
@@ -73,9 +74,9 @@ test('リンクの先のファイルと見出しがある', async () => {
 
 describe('書いてある設定が、本当にある', () => {
   test('コマンドの設定', async () => {
-    const help = await readFile(join(DOCS, '../src/cli.ts'), 'utf8');
+    const help = await readFile(join(DOCS, '../packages/pwa/src/cli.ts'), 'utf8');
     const texts = await Promise.all(
-      ['../README.md', ...files.map((name) => join('guide', name))].map((file) =>
+      ['../packages/pwa/README.md', ...files.map((name) => join('guide', name))].map((file) =>
         readFile(join(DOCS, file), 'utf8'),
       ),
     );

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { keepAwake } from '@okeru/okeru';
+import { keepAwake } from '@okeru/pwa';
 import { computed, onScopeDispose, ref, watch } from 'vue';
 
 import { pwa, usePwa } from './usePwa';

@@ -1,66 +1,21 @@
 {
-  "name": "@okeru/okeru",
-  "version": "0.1.0-alpha.2",
-  "description": "Makes a web app installable and usable offline, whatever it is built with. No dependencies.",
-  "keywords": [
-    "pwa",
-    "progressive-web-app",
-    "service-worker",
-    "offline",
-    "manifest",
-    "vite-plugin",
-    "nextjs",
-    "nuxt",
-    "sveltekit",
-    "astro",
-    "hono"
-  ],
+  "name": "okeru",
+  "version": "0.1.0-alpha.3",
+  "private": true,
+  "//": "公開するのは packages の中。版の元はここの version（docs/RELEASE.md）",
   "type": "module",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/aozame-io/okeru.git"
   },
-  "bin": {
-    "okeru": "dist/cli.js"
-  },
-  "exports": {
-    ".": {
-      "types": "./dist/page.d.ts",
-      "default": "./dist/page.js"
-    },
-    "./finish": {
-      "types": "./dist/finish.d.ts",
-      "default": "./dist/finish.js"
-    },
-    "./vite": {
-      "types": "./dist/vite.d.ts",
-      "default": "./dist/vite.js"
-    },
-    "./nuxt": {
-      "types": "./dist/nuxt.d.ts",
-      "default": "./dist/nuxt.js"
-    },
-    "./sveltekit": {
-      "types": "./dist/sveltekit.d.ts",
-      "default": "./dist/sveltekit.js"
-    },
-    "./cleanup-sw.js": "./dist/cleanup-sw.js",
-    "./package.json": "./package.json"
-  },
-  "files": [
-    "dist"
-  ],
   "workspaces": [
+    "packages/*",
     "site"
   ],
-  "engines": {
-    "node": ">=22.12"
-  },
   "packageManager": "bun@1.5.0",
   "devDependencies": {
     "@aozame/dev-tools": "0.1.5",
-    "@playwright/test": "1.66.1",
     "@types/bun": "1.5.0",
     "knip": "6.57.0",
     "lefthook": "2.3.3",

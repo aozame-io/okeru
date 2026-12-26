@@ -9,7 +9,7 @@
   "dependencies": {
     "@najimu/icons": "0.1.2",
     "@najimu/ui": "0.1.2",
-    "@okeru/okeru": "file:../..",
+    "@okeru/pwa": "file:../../packages/pwa",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

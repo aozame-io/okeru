@@ -2,8 +2,8 @@
 
 ## Options of the build
 
-All are optional. `okeru()` of `@okeru/okeru/vite`, `@okeru/okeru/sveltekit` (after the adapter), `finish()` and Nuxt take the
-same ones. In Nuxt: `modules: [['@okeru/okeru/nuxt', { offline: 'page.html' }]]`.
+All are optional. `okeru()` of `@okeru/pwa/vite`, `@okeru/pwa/sveltekit` (after the adapter), `finish()` and Nuxt take the
+same ones. In Nuxt: `modules: [['@okeru/pwa/nuxt', { offline: 'page.html' }]]`.
 
 | Option        | Command line                       | What it does                                                                          |
 | ------------- | ---------------------------------- | ------------------------------------------------------------------------------------- |
@@ -38,7 +38,7 @@ Where you run `okeru` as a command, a script can take its place:
 
 ```js
 // finish.mjs
-import { finish } from '@okeru/okeru/finish';
+import { finish } from '@okeru/pwa/finish';
 
 const { warnings } = await finish('dist', {
   keep: { '/api/*': { how: 'network-first', days: 7 } },
@@ -55,7 +55,7 @@ The script does not look for the folder by itself. For a Next.js server it is
 
 ## In the page
 
-All of these come from `@okeru/okeru`, and do nothing while a server draws the page.
+All of these come from `@okeru/pwa`, and do nothing while a server draws the page.
 
 `startPwa({ every, worker })` starts the service worker. Every call returns the same thing. If you changed
 the name with the option `worker`, say its address here too, such as `startPwa({ worker: '/worker.js' })`. Never change
@@ -86,7 +86,7 @@ that name after you published: people who have been there keep the old one.
 For a timer, a recipe, a score:
 
 ```ts
-import { keepAwake } from '@okeru/okeru';
+import { keepAwake } from '@okeru/pwa';
 
 const stop = keepAwake();
 setTimeout(stop, 10 * 60_000);
