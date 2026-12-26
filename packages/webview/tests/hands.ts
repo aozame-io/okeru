@@ -23,10 +23,16 @@ const windows: Hands = {
   press: (key) => sendKeys({ Enter: '{ENTER}', Escape: '{ESC}', a: 'a' }[key]),
   choose: (path) => sendKeys(`${forKeys(path)}{ENTER}`, { isInDialog: true }),
   async chooseFolder(path) {
-    await sendKeys(`${forKeys(path)}{ENTER}`, { isInDialog: true });
-    await Bun.sleep(2000);
-    // It may only have gone into the folder. Then this is for the button
-    await sendKeys('{ENTER}');
+    await sendKeys(forKeys(path), { isInDialog: true });
+    // Enter would only go into the folder. The first button of every dialog of Windows has the number 1
+    const script = `
+      Add-Type -Namespace W -Name B -MemberDefinition '
+        [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr h, int id);
+        [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint what, IntPtr one, IntPtr two);'
+      $dialog = [W.B]::GetForegroundWindow(); $button = [W.B]::GetDlgItem($dialog, 1)
+      foreach ($i in 1..3) { if ([W.B]::GetForegroundWindow() -eq $dialog) { "button: $button"; [void][W.B]::PostMessage($button, 0xF5, 0, 0); Start-Sleep 2 } }`;
+    console.error(await Bun.$`powershell -NoProfile -Command ${script}`.text());
   },
   async chooseAll(folder) {
     const names = await readdir(folder);
