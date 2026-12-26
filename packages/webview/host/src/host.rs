@@ -41,7 +41,7 @@ impl Host {
     fn answer(self: &Arc<Self>, request: Request<Vec<u8>>, responder: RequestAsyncResponder) {
         let host = self.clone();
         // A large file must not hold the windows up
-        std::thread::spawn(move || {
+        crate::workers::run(move || {
             if let Some((answer, responder)) = host.now(&request, responder) {
                 responder.respond(answer);
             }

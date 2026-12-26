@@ -24,6 +24,8 @@ export type About = {
   readonly kinds: readonly Kind[];
   readonly allow: readonly Allowable[];
 };
+/** The picture of a window, which lies beside it when the app has an icon. A Mac takes it from the app instead. */
+export const ICON = 'icon.png';
 /** Only this tells what was made here from what somebody else has put there. */
 export const MARK = 'okeru.json';
 

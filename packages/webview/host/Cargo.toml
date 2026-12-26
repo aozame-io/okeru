@@ -48,6 +48,8 @@ features = [
 ]
 
 [profile.release]
+# 大きさを先に。窓は WebView に渡すだけなので、速さは 3 と変わらない（bench/tauri で測った）
+opt-level = "s"
 strip = true
 lto = true
 codegen-units = 1

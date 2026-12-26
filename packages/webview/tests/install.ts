@@ -72,22 +72,22 @@ async function madeForMac(made: Made): Promise<void> {
   const more = await extras(made, 640, 400);
   const disk = await made.cli('installer', 'app', '--out', 'pretty', ...more);
   await Bun.$`hdiutil attach -noautoopen ${disk}`.quiet();
+  // Finder has words of its own, and `down` is one of them
   const script = `tell application "Finder"
     tell disk "Sample"
       open
       delay 1
-      set {across, down} to position of item "Sample.app" of container window
+      set place to position of item "Sample.app" of container window
       set iconSize to icon size of icon view options of container window
-      set hasPicture to exists background picture of icon view options of container window
       close
-      return (across as text) & " " & (down as text) & " " & (iconSize as text) & " " & (hasPicture as text)
+      return ((item 1 of place) as text) & " " & ((item 2 of place) as text) & " " & (iconSize as text)
     end tell
   end tell`;
   const shown = await Bun.$`osascript -e ${script}`.text();
-  check(
-    `Finder shows it as it was arranged: ${shown.trim()}`,
-    shown.startsWith('173 144 112 true'),
-  );
+  check(`Finder shows it as it was arranged: ${shown.trim()}`, shown.trim() === '173 144 112');
+  // It gives no answer about the picture, but what it wrote down has the name of it
+  const written = Buffer.from(await Bun.file('/Volumes/Sample/.DS_Store').arrayBuffer());
+  check('Finder shows the picture', written.includes('picture.png'));
   check('the terms are on the disk', await exists('/Volumes/Sample/terms.txt'));
   await Bun.$`hdiutil detach -force /Volumes/Sample`.quiet();
 
@@ -176,43 +176,6 @@ async function onWindows(made: Made, installer: string): Promise<void> {
   await withChoices(made, place);
 }
 
-/** Goes through the windows of an installer as a person does. Windows gives each part of them a number. */
-async function clicks(installer: string, folder: string): Promise<string> {
-  // The newer one cannot press the buttons of older programs, such as these are
-  const old = 'powershell';
-  const script = `
-    $ErrorActionPreference = 'Stop'
-    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-    $A = [System.Windows.Automation.AutomationElement]; $T = [System.Windows.Automation.TreeScope]
-    function By($what, $is) { New-Object System.Windows.Automation.PropertyCondition $what, $is }
-    $setup = Start-Process '${installer}' -PassThru
-    function Part($id) {
-      foreach ($i in 1..100) {
-        $window = $A::RootElement.FindFirst($T::Children, (By $A::ProcessIdProperty $setup.Id))
-        if ($window) {
-          $part = $window.FindFirst($T::Descendants, (By $A::AutomationIdProperty "$id"))
-          if ($part -and $part.Current.IsEnabled) { return $part }
-        }
-        Start-Sleep -Milliseconds 200
-      }
-      throw "there is no $id in: $($window.FindAll($T::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | % { $_.Current.AutomationId + '=' + $_.Current.Name })"
-    }
-    function Press($id) { (Part $id).GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep -Milliseconds 800 }
-    function Names { ($A::RootElement.FindFirst($T::Children, (By $A::ProcessIdProperty $setup.Id)).FindAll($T::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | % { $_.Current.Name }) -join '|' }
-    'first: ' + (Names); Press 1
-    'whom: ' + (Names); Press 1
-    'terms: ' + (Names); Press 1
-    (Part 1019).GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('${folder}'); Press 1
-    [void](Part 1203); foreach ($i in 1..100) { if ((Part 1).Current.IsEnabled) { break } }
-    'last: ' + (Names)
-    (Part 1203).GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
-    (Part 1204).GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern).Toggle()
-    Press 1
-    $setup.WaitForExit(20000)
-  `;
-  return shell(script, old);
-}
-
 async function withChoices(made: Made, usual: string): Promise<void> {
   const more = await extras(made, 164, 314);
   const installer = await made.cli('installer', 'app', '--out', 'asks', '--choices', ...more);
@@ -229,7 +192,13 @@ async function withChoices(made: Made, usual: string): Promise<void> {
   await Bun.write(letter, 'mine');
 
   // Into a folder with other things, which are not to be lost
-  console.error(await clicks(installer, mine));
+  const hands = join(import.meta.dir, 'installer.cs');
+  console.error(
+    await shell(
+      `Add-Type -Path '${hands}'; [Clicks]::Run('${installer}', '${mine}')`,
+      'powershell',
+    ),
+  );
   const own = join(mine, ID);
   const program = join(own, 'sample.exe');
   check('it goes into a folder of its own', await exists(program));

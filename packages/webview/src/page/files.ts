@@ -24,25 +24,52 @@ const isCommand = (part: Part | Command): part is Command =>
   typeof part === 'object' && 'type' in part && !(part instanceof Blob);
 const wrong = (text: string): DOMException => new DOMException(text, 'SyntaxError');
 
+/** As memory, when it is not a Blob. Of its own, for whoever wrote it may use theirs again. */
+const bytesOf = (part: BufferSource | string): Uint8Array<ArrayBuffer> => {
+  if (typeof part === 'string') return new TextEncoder().encode(part);
+  const theirs = ArrayBuffer.isView(part)
+    ? new Uint8Array(part.buffer, part.byteOffset, part.byteLength)
+    : new Uint8Array(part);
+  return new Uint8Array(theirs);
+};
+type Piece = Blob | Uint8Array<ArrayBuffer>;
+const sizeOf = (piece: Piece): number => (piece instanceof Blob ? piece.size : piece.byteLength);
+
 /** What is written, until it is closed. Then all of it is written at once, so that a file is never left half-written. */
 class Draft {
-  /** Pieces, and not one: a file that is written from its beginning to its end is put together only once. */
-  #parts: Blob[];
+  /**
+   * Pieces, and not one: a file that is written from its beginning to its end is put together only once. What came as memory stays
+   * memory: the web view keeps a Blob in another program, and a large file would go there and come back.
+   */
+  #parts: Piece[];
   #size: number;
   #at = 0;
-  constructor(before: Blob) {
-    this.#parts = [before];
-    this.#size = before.size;
+  constructor(before?: Blob) {
+    this.#parts = before === undefined ? [] : [before];
+    this.#size = before?.size ?? 0;
   }
   get all(): Blob {
     const [only, ...more] = this.#parts;
-    const all = only !== undefined && more.length === 0 ? only : new Blob(this.#parts);
+    const all = only instanceof Blob && more.length === 0 ? only : new Blob(this.#parts);
     this.#parts = [all];
     return all;
   }
+  async bytes(): Promise<Uint8Array<ArrayBuffer>> {
+    const pieces = this.#parts.filter((piece) => piece instanceof Uint8Array);
+    if (pieces.length < this.#parts.length) return new Uint8Array(await this.all.arrayBuffer());
+    const [only, ...more] = pieces;
+    if (only !== undefined && more.length === 0) return only;
+    const all = new Uint8Array(this.#size);
+    let at = 0;
+    pieces.forEach((piece) => {
+      all.set(piece, at);
+      at += piece.byteLength;
+    });
+    return all;
+  }
   put(data: Part, at = this.#at): void {
-    const part = new Blob([data]);
-    const end = at + part.size;
+    const part = data instanceof Blob ? data : bytesOf(data);
+    const end = at + sizeOf(part);
     if (at === this.#size) this.#parts.push(part);
     else {
       if (at > this.#size) this.resize(at);
@@ -53,7 +80,7 @@ class Draft {
     this.#at = end;
   }
   resize(size: number): void {
-    if (size > this.#size) this.#parts.push(new Blob([new Uint8Array(size - this.#size)]));
+    if (size > this.#size) this.#parts.push(new Uint8Array(size - this.#size));
     else this.#parts = [this.all.slice(0, size)];
     this.#size = size;
     this.#at = Math.min(this.#at, size);
@@ -75,10 +102,10 @@ class Draft {
 
 /** As `FileSystemWritableFileStream`: a stream that can be written to by itself, too. */
 class Writable extends WritableStream<Part | Command> {
-  constructor(draft: Draft, save: (all: Blob) => Promise<unknown>) {
+  constructor(draft: Draft, save: (all: Uint8Array<ArrayBuffer>) => Promise<unknown>) {
     super({
       write: (part) => draft.do(part),
-      close: async () => void (await save(draft.all)),
+      close: async () => void (await save(await draft.bytes())),
     });
   }
   async write(part: Part | Command): Promise<void> {
@@ -97,6 +124,31 @@ class Writable extends WritableStream<Part | Command> {
   }
 }
 
+/**
+ * The web view keeps a File in another program. Whoever asks for all of it, and most do so once, gets what has just come instead of
+ * having it brought from there. It is given away and not kept, so that a large file does not stay in memory twice.
+ */
+class ReadFile extends File {
+  #bytes: ArrayBuffer | undefined;
+  constructor(bytes: ArrayBuffer, name: string, options: FilePropertyBag) {
+    super([bytes], name, options);
+    this.#bytes = bytes;
+  }
+  #given(): ArrayBuffer | undefined {
+    const bytes = this.#bytes;
+    this.#bytes = undefined;
+    return bytes;
+  }
+  override arrayBuffer(): Promise<ArrayBuffer> {
+    const bytes = this.#given();
+    return bytes === undefined ? super.arrayBuffer() : Promise.resolve(bytes);
+  }
+  override text(): Promise<string> {
+    const bytes = this.#given();
+    return bytes === undefined ? super.text() : Promise.resolve(new TextDecoder().decode(bytes));
+  }
+}
+
 export class GivenFile {
   readonly kind = 'file';
   readonly name: string;
@@ -108,14 +160,12 @@ export class GivenFile {
   async getFile(): Promise<File> {
     const answer = await ask(`read/${String(this.number)}`);
     const lastModified = Number(answer.headers.get('x-written'));
-    return new File([await answer.arrayBuffer()], this.name, { lastModified });
+    return new ReadFile(await answer.arrayBuffer(), this.name, { lastModified });
   }
   async createWritable({ keepExistingData = false } = {}): Promise<Writable> {
-    const before = keepExistingData ? await this.getFile() : new Blob();
+    const before = keepExistingData ? await this.getFile() : undefined;
     // The web view of a Mac gives the window no body that is a Blob
-    return new Writable(new Draft(before), async (all) =>
-      ask(`write/${String(this.number)}`, await all.arrayBuffer()),
-    );
+    return new Writable(new Draft(before), (all) => ask(`write/${String(this.number)}`, all));
   }
   isSameEntry(other: unknown): Promise<boolean> {
     return Promise.resolve(other instanceof GivenFile && other.number === this.number);
