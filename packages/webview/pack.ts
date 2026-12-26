@@ -6,6 +6,7 @@ import { chmod, cp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { notices } from './notices';
+import { writeTypes } from './types';
 
 const OWN = import.meta.dir;
 const DIST = join(OWN, 'dist');
@@ -16,10 +17,9 @@ const WINDOWS = [
   'linux-arm64/okeru-webview',
 ];
 
-async function bundle(config: Bun.BuildConfig): Promise<Bun.BuildArtifact[]> {
+async function bundle(config: Bun.BuildConfig): Promise<void> {
   const built = await Bun.build(config);
   if (!built.success) throw new Error('okeru-webview was not built');
-  return built.outputs;
 }
 
 const found = await Promise.all(WINDOWS.map((path) => Bun.file(join(OWN, 'bin', path)).exists()));
@@ -40,14 +40,7 @@ await bundle({
   minify: { whitespace: true, syntax: true },
   outdir: DIST,
 });
-const typed = await bundle({
-  entrypoints: [join(OWN, 'src/index.ts'), join(OWN, 'src/inPage.ts')],
-  target: 'node',
-  dts: true,
-});
-const types = typed.filter(({ kind }) => kind === 'declaration');
-if (types.length === 0) throw new Error('the types were not built');
-await Promise.all(types.map((file) => Bun.write(join(DIST, file.path), file)));
+await writeTypes(DIST);
 await Bun.write(join(DIST, 'NOTICES.txt'), await notices());
 await cp(join(OWN, 'bin'), join(DIST, 'bin'), { recursive: true });
 // Actions の受け渡しでは、動かしてよいという印が落ちる

@@ -139,7 +139,7 @@ await setMenu([
   {
     label: 'File',
     items: [
-      { label: 'New', key: 'CmdOrCtrl+N', onClick: makeNew },
+      { label: 'Reload', key: 'CmdOrCtrl+R', onClick: () => location.reload() },
       { role: 'separator' },
       { role: 'quit' },
     ],
