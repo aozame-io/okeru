@@ -16,6 +16,22 @@ updates:
       actions:
         update-types: [minor, patch]
 
+  # 窓（packages/webview）の Rust
+  - package-ecosystem: cargo
+    directory: /packages/webview/host
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: Asia/Tokyo
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: '⬆️'
+    groups:
+      crates:
+        update-types: [minor, patch]
+
   - package-ecosystem: bun
     directory: /
     schedule:

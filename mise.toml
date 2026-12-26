@@ -54,6 +54,7 @@ run = [
   "bun lint --no-script --type-aware --fix",
   "tombi format",
   "shfmt --write $(git ls-files '*.sh')",
+  "bunx --bun dev-tools rust fmt",
 ]
 
 [tasks."fmt:check"]
@@ -63,6 +64,7 @@ run = [
   "bun fmt --no-script --check .",
   "tombi format --check",
   "shfmt --diff $(git ls-files '*.sh')",
+  "bunx --bun dev-tools rust fmt:check",
 ]
 
 [tasks.lint]
@@ -122,7 +124,7 @@ run = "bun check --no-script -p ."
 [tasks.test]
 description = "bun test（ビルド後の仕上げと、manifest の検査）"
 depends = ["build"]
-run = "bun test tests packages/pwa/tests"
+run = "bun test tests packages/pwa/tests packages/webview/tests"
 
 [tasks."test:e2e"]
 description = "Chromium で、オフライン・更新・片づけを動かす"
@@ -164,6 +166,33 @@ description = "test:e2e の Chromium を入れる"
 depends = ["setup"]
 run = "bunx --bun playwright install --with-deps chromium"
 
+# --- 窓（packages/webview）。Rust が要る。Linux では libwebkit2gtk-4.1-dev も要る。CI では window.yml が 3 つの OS で動かす ---
+
+[tasks."build:window"]
+description = "この OS の窓を Rust から組み立てて、packages/webview/bin に置く"
+depends = ["setup"]
+run = "bun packages/webview/host.ts"
+
+[tasks."build:webview"]
+description = "npm に出す形を packages/webview/dist に書き出す（窓を組み立て直してから）"
+depends = ["build:window"]
+run = "bun packages/webview/pack.ts"
+
+[tasks."lint:rust"]
+description = "窓の Rust の検査（clippy。警告も 1 件で落とす）"
+depends = ["setup"]
+run = "bunx --bun dev-tools rust lint"
+
+[tasks."test:rust"]
+description = "窓の Rust の試験（cargo test）"
+depends = ["setup"]
+run = "bunx --bun dev-tools rust test"
+
+[tasks."test:window"]
+description = "固めた @okeru/webview を入れて小さなアプリを作り、本物の窓で開く（画面が要る。無ければ xvfb-run で）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/window.ts"
+
 [tasks."site:dev"]
 description = "ガイドのサイト（site/。docs/guide と docs/ja/guide を VitePress で表示）を開く"
 depends = ["setup"]
@@ -176,7 +205,7 @@ run = "bun scripts/site.ts"
 
 [tasks.audit]
 description = "依存に既知の脆弱性が無いか（ネットワークが要る）"
-run = "osv-scanner scan source --config osv-scanner.toml -L bun.lock -L examples/bun.lock"
+run = "osv-scanner scan source --config osv-scanner.toml -L bun.lock -L examples/bun.lock -L packages/webview/host/Cargo.lock"
 
 [tasks."secrets:staged"]
 description = "コミットしようとしている差分に鍵が無いか（pre-commit）"

@@ -2,9 +2,10 @@
 
 okeru (置ける, "can be placed") puts a web app on people's devices, whatever it is built with.
 
-| Package                              | What it does                                                    |
-| ------------------------------------ | --------------------------------------------------------------- |
-| [@okeru/pwa](packages/pwa/README.md) | makes a web app installable from the browser and usable offline |
+| Package                                      | What it does                                                                                |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| [@okeru/pwa](packages/pwa/README.md)         | makes a web app installable from the browser and usable offline                             |
+| [@okeru/webview](packages/webview/README.md) | makes a built web app an app that opens in a window of its own, on macOS, Windows and Linux |
 
 ```sh
 npm install -D @okeru/pwa

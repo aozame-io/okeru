@@ -14,6 +14,7 @@ without a network. For a project you already have, [add it to your framework](fr
 | let people send things without a network                      | [Sending later](sending.md)                 |
 | send notifications                                            | [Notifications](notifications.md)           |
 | take what other apps share, or open files                     | [Sharing and files](sharing.md)             |
+| make an app that opens in its own window, without a browser   | [A window of its own](window.md)            |
 | find out why something does not work, or take okeru out       | [When it does not work](troubleshooting.md) |
 | look up an option or a function                               | [Options and functions](reference.md)       |
 

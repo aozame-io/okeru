@@ -1,0 +1,112 @@
+/** What `pack` writes, with a window that is only a file: the real one is tried in window.ts. */
+import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { isFine } from '../notices';
+import type { pack as Pack, PackOptions } from '../src/index';
+
+const isMac = process.platform === 'darwin';
+const id = 'io.example.app';
+let folder = '';
+let pack: typeof Pack;
+
+/** A new web app in a folder of its own. */
+async function app(name: string, manifest: object): Promise<PackOptions> {
+  const page = join(folder, name, 'page');
+  await Promise.all([
+    Bun.write(join(page, 'index.html'), 'start'),
+    Bun.write(join(page, 'icons/small.png'), 'small'),
+    Bun.write(join(page, 'icons/large.png'), 'large'),
+    Bun.write(join(page, 'manifest.webmanifest'), JSON.stringify(manifest)),
+  ]);
+  return { page, outdir: join(folder, name, 'out'), id };
+}
+
+beforeAll(async () => {
+  folder = await mkdtemp(join(tmpdir(), 'okeru-pack-'));
+  const own = join(folder, 'package');
+  await Bun.build({
+    entrypoints: [join(import.meta.dir, '../src/index.ts')],
+    target: 'node',
+    outdir: own,
+  });
+  const ending = process.platform === 'win32' ? '.exe' : '';
+  const names = ['darwin', 'win32-x64', `${process.platform}-${process.arch}`];
+  await Promise.all([
+    ...names.map((name) => Bun.write(join(own, 'bin', name, `okeru-webview${ending}`), 'window')),
+    Bun.write(join(own, 'page.js'), 'added'),
+    Bun.write(join(own, 'NOTICES.txt'), 'notices'),
+  ]);
+  ({ pack } = (await import(join(own, 'index.js'))) as { pack: typeof Pack });
+});
+afterAll(async () => {
+  await rm(folder, { recursive: true, force: true });
+});
+
+test.skipIf(isMac)('the app lies beside its window, with the largest icon', async () => {
+  const options = await app('whole', {
+    name: 'A / B',
+    icons: [
+      { src: './icons/small.png', sizes: '192x192' },
+      { src: '/icons/large.png', sizes: '512x512' },
+      { src: 'icons/cut.png', sizes: '1024x1024', purpose: 'maskable' },
+      { src: 'missing.png', sizes: '2048x2048' },
+    ],
+  });
+  const program = await pack(options);
+  expect(program).toStartWith(join(options.outdir, 'a-b'));
+  expect(await Bun.file(program).text()).toBe('window');
+  const names = await readdir(options.outdir);
+  expect(names.toSorted()).toEqual(
+    [
+      program.slice(options.outdir.length + 1),
+      'NOTICES.txt',
+      'okeru.json',
+      'page',
+      'page.js',
+    ].toSorted(),
+  );
+  expect(await Bun.file(join(options.outdir, 'okeru.json')).json()).toEqual({
+    id,
+    name: 'A / B',
+    icon: 'icons/large.png',
+  });
+});
+
+test.skipIf(isMac)('it takes the place of what it made, and of nothing else', async () => {
+  const options = await app('again', { name: '…' });
+  const program = await pack(options);
+  await Bun.write(join(options.outdir, 'page/old.js'), 'old');
+  expect(await pack(options)).toBe(program);
+  expect(await Bun.file(join(options.outdir, 'page/old.js')).exists()).toBe(false);
+
+  const others = join(folder, 'others');
+  await Bun.write(join(others, 'letter.txt'), 'mine');
+  await expect(pack({ ...options, outdir: others })).rejects.toThrow('other things');
+  expect(await Bun.file(join(others, 'letter.txt')).text()).toBe('mine');
+});
+
+test('what cannot be right is said', async () => {
+  const options = await app('wrong', { short_name: 'no name' });
+  await mkdir(join(folder, 'empty'));
+  await expect(pack(options)).rejects.toThrow('has no name');
+  await expect(pack({ ...options, id: '../app' })).rejects.toThrow('io.example.app');
+  await expect(pack({ ...options, page: join(folder, 'empty') })).rejects.toThrow('index.html');
+  await expect(pack({ ...options, outdir: join(options.page, 'native') })).rejects.toThrow(
+    'one another',
+  );
+  await expect(pack({ ...options, outdir: join(options.page, '..') })).rejects.toThrow(
+    'one another',
+  );
+});
+
+test('only licenses that are known to be fine are let in', () => {
+  expect(['MIT', 'MIT/Apache-2.0', '(GPL-3.0 OR MIT) AND Zlib'].map(isFine)).toEqual([
+    true,
+    true,
+    true,
+  ]);
+  expect(['GPL-3.0', 'MIT AND MPL-2.0', ''].map(isFine)).toEqual([false, false, false]);
+});

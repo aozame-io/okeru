@@ -1,0 +1,38 @@
+{
+  "name": "@okeru/webview",
+  "version": "0.1.0-alpha.3",
+  "private": true,
+  "description": "Makes a built web app an app that opens in a window of its own, on macOS, Windows and Linux. Without Rust, and without a browser inside.",
+  "keywords": [
+    "desktop",
+    "webview",
+    "pwa",
+    "window",
+    "macos",
+    "windows",
+    "linux"
+  ],
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aozame-io/okeru.git",
+    "directory": "packages/webview"
+  },
+  "bin": {
+    "okeru-webview": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  }
+}

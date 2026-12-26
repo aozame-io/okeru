@@ -1,0 +1,25 @@
+# 窓。OS の WebView に、隣のフォルダーの画面（作ってある Web アプリ）を出す。中身を変えたら NOTICES も作り直される（pack.ts）
+[package]
+name = "okeru-webview"
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+png = "0.18"
+pollster = "1"
+rfd = { version = "0.18", default-features = false, features = ["gtk3"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sys-locale = "0.3"
+tao = "0.38"
+wry = { version = "0.58", features = ["linux-body"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+muda = { version = "0.22.3", default-features = false }
+
+[profile.release]
+strip = true
+lto = "thin"
+panic = "abort"

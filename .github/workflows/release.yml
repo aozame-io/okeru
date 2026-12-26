@@ -73,9 +73,17 @@ jobs:
       - id: plan
         run: bun scripts/release.ts plan
 
+  window:
+    name: 自分の窓（@okeru/webview）
+    needs: version
+    if: needs.version.outputs.publish == 'true' || github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: read
+    uses: $/.github/workflows/window.yml
+
   publish:
     name: npm に公開
-    needs: version
+    needs: [version, window]
     # 手で起動し直したときは、公開済みでも走らせる（dist-tag を寄せるところだけ落ちたとき）
     if: needs.version.outputs.publish == 'true' || github.event_name == 'workflow_dispatch'
     # npm の Trusted Publishing は GitHub ホストのランナーだけが対象
@@ -106,6 +114,13 @@ jobs:
           install_args: node bun
           # 公開するジョブではキャッシュを読まない（ほかのジョブが書いたキャッシュを信じない）
           cache: false
+      - name: 上で組み立てて動かした、3 つの OS の窓
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: window-*
+          path: packages/webview/bin/
+          merge-multiple: true
+      - run: bun packages/webview/pack.ts --all
       - name: npm に公開
         run: |
           bun scripts/release.ts publish

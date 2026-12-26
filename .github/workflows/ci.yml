@@ -75,10 +75,14 @@ jobs:
       - run: mise run test:browsers:install
       - run: mise run test:browsers
 
+  window:
+    name: 自分の窓（@okeru/webview）
+    uses: $/.github/workflows/window.yml
+
   # main のルールで必須にするチェックはこれ 1 つ。上のジョブの名前や数を変えても、ルールを直さなくて済む
   passed:
     name: all-green
-    needs: [check, apps, browsers]
+    needs: [check, apps, browsers, window]
     # 上が落ちたときに飛ばされると「通った」扱いになるので、必ず動かして結果を見る
     if: always()
     runs-on: ubuntu-24.04

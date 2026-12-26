@@ -1,0 +1,130 @@
+//! What the system shows for a page: windows to choose a file and to ask, and the browser.
+use crate::asked::Choice;
+use rfd::{AsyncFileDialog, AsyncMessageDialog, FileHandle, MessageButtons, MessageDialogResult};
+use std::error::Error;
+use std::future::Future;
+use std::path::PathBuf;
+use std::pin::Pin;
+use std::process::{Command, Stdio};
+use tao::window::Window;
+
+pub type Later<T> = Pin<Box<dyn Future<Output = T> + Send>>;
+
+/// Begins on the first thread, as a Mac wants it. The answer may be waited for on another.
+pub fn choose(window: &Window, choice: &Choice) -> Later<Vec<PathBuf>> {
+    let mut dialog = AsyncFileDialog::new().set_parent(window);
+    for kind in &choice.kinds {
+        dialog = dialog.add_filter(&kind.name, &kind.endings);
+    }
+    if !choice.name.is_empty() {
+        dialog = dialog.set_file_name(&choice.name);
+    }
+    let paths = |files: Vec<FileHandle>| files.iter().map(|file| file.path().into()).collect();
+    if choice.saves {
+        let file = dialog.save_file();
+        Box::pin(async move { paths(file.await.into_iter().collect()) })
+    } else if choice.several {
+        let files = dialog.pick_files();
+        Box::pin(async move { paths(files.await.unwrap_or_default()) })
+    } else {
+        let file = dialog.pick_file();
+        Box::pin(async move { paths(file.await.into_iter().collect()) })
+    }
+}
+
+/// Waits on a thread of its own: the windows go on.
+pub fn wait<T: 'static>(later: Later<T>, then: impl FnOnce(T) + Send + 'static) {
+    std::thread::spawn(move || then(pollster::block_on(later)));
+}
+pub fn language() -> String {
+    sys_locale::get_locale().unwrap_or_default()
+}
+
+/// The folder for what the page stores, by the id of the app: two apps may have one name.
+pub fn kept_in(id: &str) -> Result<PathBuf, Box<dyn Error>> {
+    let from = |name: &str| std::env::var_os(name).map(PathBuf::from);
+    let folder = if cfg!(windows) {
+        from("LOCALAPPDATA")
+    } else if cfg!(target_os = "macos") {
+        from("HOME").map(|home| home.join("Library/Application Support"))
+    } else {
+        from("XDG_DATA_HOME").or_else(|| from("HOME").map(|home| home.join(".local/share")))
+    };
+    Ok(folder
+        .ok_or("there is no folder for what the app stores")?
+        .join(id))
+}
+
+/// Asks before what is not saved is lost, in the words of `language`.
+pub fn may_leave(window: &Window, name: &str, language: &str) -> Later<bool> {
+    let (text, leave, stay) = match language.get(..2) {
+        Some("ja") => ("保存していない変更は失われます。", "閉じる", "キャンセル"),
+        Some("zh") => ("未保存的更改将会丢失。", "关闭", "取消"),
+        _ => (
+            "Changes that are not saved will be lost.",
+            "Close",
+            "Cancel",
+        ),
+    };
+    let buttons = MessageButtons::OkCancelCustom(leave.into(), stay.into());
+    let shown = AsyncMessageDialog::new()
+        .set_parent(window)
+        .set_title(name)
+        .set_description(text)
+        .set_buttons(buttons)
+        .show();
+    Box::pin(async move {
+        match shown.await {
+            MessageDialogResult::Ok | MessageDialogResult::Yes => true,
+            MessageDialogResult::Custom(said) => said == leave,
+            _ => false,
+        }
+    })
+}
+
+/// Only what a browser opens: another address could begin a program.
+fn is_for_browser(address: &str) -> bool {
+    ["http://", "https://", "mailto:"].iter().any(|kind| {
+        let start = address.get(..kind.len());
+        start.is_some_and(|start| start.eq_ignore_ascii_case(kind))
+    })
+}
+pub fn visit(address: &str) {
+    if !is_for_browser(address) {
+        return;
+    }
+    let mut command = if cfg!(target_os = "macos") {
+        Command::new("open")
+    } else if cfg!(windows) {
+        let mut command = Command::new("rundll32");
+        command.arg("url.dll,FileProtocolHandler");
+        command
+    } else {
+        Command::new("xdg-open")
+    };
+    command
+        .arg(address)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null());
+    if let Ok(mut child) = command.spawn() {
+        std::thread::spawn(move || child.wait());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_for_browser;
+
+    #[test]
+    fn only_addresses_of_a_browser_are_opened() {
+        assert!(is_for_browser("https://example.com") && is_for_browser("MAILTO:a@example.com"));
+        for other in [
+            "file:///etc/passwd",
+            "calc.exe",
+            "javascript:1",
+            "あああああ",
+        ] {
+            assert!(!is_for_browser(other), "{other}");
+        }
+    }
+}
