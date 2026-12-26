@@ -23,13 +23,19 @@ async function drop(name: string): Promise<void> {
 }
 
 /** The builds of which every file came, the oldest first. Of one that was cut off, only some files are here. */
-export async function whole(): Promise<Whole[]> {
+export async function wholeNames(): Promise<string[]> {
   // caches.keys() is in the order the caches were made, and Promise.all keeps it
+  const names = await buildNames();
+  const lists = await Promise.all(names.map((cacheName) => caches.match(LIST, { cacheName })));
+  return names.filter((_, at) => lists[at] !== undefined);
+}
+
+/** The same builds, with their files. With thousands of files these lists take a while to read. */
+async function whole(): Promise<Whole[]> {
   const names = await buildNames();
   const found = await Promise.all(
     names.map(async (name): Promise<Whole | undefined> => {
-      const cache = await caches.open(name);
-      const list = await cache.match(LIST);
+      const list = await caches.match(LIST, { cacheName: name });
       if (list === undefined) return undefined;
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- this worker wrote it
       return { name, files: (await list.json()) as Build['files'] };
@@ -62,8 +68,8 @@ async function bring(files: Files, last: boolean): Promise<{ missing: Files; err
       try {
         const url = absolute(file.path);
         const name = here.get(file.hash + file.path);
-        const old = name === undefined ? undefined : await caches.open(name);
-        const answer = (await old?.match(url)) ?? (await fromServer(file, last, builds));
+        const old = name === undefined ? undefined : await caches.match(url, { cacheName: name });
+        const answer = old ?? (await fromServer(file, last, builds));
         await cache.put(url, unredirected(answer));
       } catch (error) {
         missing.push(file);
@@ -188,10 +194,12 @@ async function usedBuilds(): Promise<Set<string>> {
  */
 async function dropUnused(): Promise<void> {
   const used = await usedBuilds();
-  const builds = await whole();
-  const before = builds.findLast(({ name }) => name !== BUILDS + own.id);
-  const stay = new Set([BUILDS + own.id, before?.name, ...[...used].map((id) => BUILDS + id)]);
   const names = await buildNames();
+  // Most of the time there is no other build, and every page that opens comes by here
+  if (names.every((name) => name === BUILDS + own.id)) return;
+  const builds = await wholeNames();
+  const before = builds.findLast((name) => name !== BUILDS + own.id);
+  const stay = new Set([BUILDS + own.id, before, ...[...used].map((id) => BUILDS + id)]);
   await Promise.all(names.filter((name) => !stay.has(name)).map(drop));
 }
 
@@ -201,11 +209,9 @@ export async function tidy(): Promise<void> {
   if (installing === null && waiting === null) await dropUnused();
 }
 
-export async function kept(build: string, url: string): Promise<Response | undefined> {
-  if (!(await caches.has(BUILDS + build))) return undefined;
-  const cache = await caches.open(BUILDS + build);
-  return cache.match(url, { ignoreVary: true });
-}
+/** Every file of the app comes by here, so it is one call: opening the cache first would be two more. */
+export const kept = (build: string, url: string): Promise<Response | undefined> =>
+  caches.match(url, { cacheName: BUILDS + build, ignoreVary: true });
 
 /** A file of the first of these builds that has it, or else of any build that is still here. */
 export async function anywhere(

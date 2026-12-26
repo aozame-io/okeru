@@ -15,16 +15,24 @@ import {
   pinOf,
   SERVER,
   tidy,
-  whole,
+  wholeNames,
 } from './worker/builds';
 import { forget, stillKeeping } from './worker/data';
-import { answerKept, tidyKept } from './worker/keep';
+import {
+  answerKept,
+  answerSent,
+  answerShared,
+  copyOf,
+  fileOfCopy,
+  isVisited,
+  keepPage,
+  seen,
+  tidyData,
+} from './worker/more';
 import { part } from './worker/part';
 import { pressed, pushed } from './worker/push';
-import { answerShared } from './worker/receive';
-import { answerSent, dropWaiting, sendWaiting, synced } from './worker/resend';
+import { dropWaiting, sendWaiting, synced } from './worker/resend';
 import { absolute, own, plain, scope, worker, type Asked } from './worker/shared';
-import { copyOf, fileOfCopy, isVisited, keepPage, seen, tidyVisited } from './worker/visited';
 
 const listed = new Map(own.files.map(({ path, hash }) => [absolute(path), hash]));
 const pages = new Map(
@@ -113,14 +121,14 @@ async function preload(): Promise<void> {
 
 async function activate(): Promise<void> {
   await preload();
-  const builds = await whole();
+  const builds = await wholeNames();
   // The first time, the open page came from the server a moment ago, and works offline from now on
   if (builds.length === 1) {
     await worker.clients.claim();
     const open = await worker.clients.matchAll({ includeUncontrolled: true, type: 'all' });
     await Promise.all(open.map(({ id }) => pin(id, own.id)));
   }
-  await Promise.all([tidy(), tidyKept(), tidyVisited()]);
+  await Promise.all([tidy(), tidyData()]);
 }
 
 worker.addEventListener('install', (event) => {

@@ -167,42 +167,84 @@ function chunk(name: string, data: Uint8Array): Uint8Array {
   return Buffer.concat([around.subarray(0, 4), body, around.subarray(4)]);
 }
 
-/** The lines of a picture with one filter on all of them, compressed. */
-function packed({ dots, width, height }: Picture, channels: number, filter: number): Uint8Array {
-  const line = width * channels;
-  const from = (x: number, y: number, c: number): number =>
-    x < 0 || y < 0 ? 0 : (dots[(y * width + x) * 4 + c] ?? 0);
-  const data = new Uint8Array((line + 1) * height);
-  let at = 0;
+/** The lines of a picture, without the alpha where every dot is solid. `same` are the lines equal to the one above. */
+type Lines = { data: Uint8Array; line: number; channels: number; same: readonly boolean[] };
+
+function linesOf({ dots, width, height }: Picture): Lines {
+  const wide = width * 4;
+  const all = Buffer.from(dots.buffer, dots.byteOffset, dots.byteLength);
+  // Most of a screen is one colour, and comparing whole lines is far quicker than going through their dots
+  const same = Array.from({ length: height }, (_, y) => {
+    const at = y * wide;
+    return y > 0 && all.compare(all, at - wide, at, at, at + wide) === 0;
+  });
+  const isClear = (y: number): boolean => {
+    for (let at = y * wide + 3; at < (y + 1) * wide; at += 4) if (dots[at] !== 255) return true;
+    return false;
+  };
+  if (same.some((again, y) => !again && isClear(y))) {
+    return { data: dots, line: wide, channels: 4, same };
+  }
+  const line = width * 3;
+  const data = new Uint8Array(line * height);
   for (let y = 0; y < height; y += 1) {
-    data[at] = filter;
-    at += 1;
+    const to = y * line;
+    if (same[y] === true) {
+      data.copyWithin(to, to - line, to);
+      continue;
+    }
+    const from = y * wide;
     for (let x = 0; x < width; x += 1) {
-      for (let c = 0; c < channels; c += 1) {
-        const up = from(x, y - 1, c);
-        // Only one filter looks at more, and screens have millions of dots
-        const guess = filter === 4 ? paeth(from(x - 1, y, c), up, from(x - 1, y - 1, c)) : up;
-        data[at] = from(x, y, c) - (filter === 0 ? 0 : guess);
-        at += 1;
+      data[to + x * 3] = dots[from + x * 4] ?? 0;
+      data[to + x * 3 + 1] = dots[from + x * 4 + 1] ?? 0;
+      data[to + x * 3 + 2] = dots[from + x * 4 + 2] ?? 0;
+    }
+  }
+  return { data, line, channels: 3, same };
+}
+
+/** Lines with one filter on all of them, compressed. */
+function packed({ data, line, channels, same }: Lines, filter: 0 | 2 | 4): Uint8Array {
+  const out = new Uint8Array((line + 1) * same.length);
+  for (let y = 0; y < same.length; y += 1) {
+    const from = y * line;
+    const to = y * (line + 1) + 1;
+    out[to - 1] = filter;
+    if (filter === 0 || (filter === 2 && y === 0)) {
+      out.set(data.subarray(from, from + line), to);
+    } else if (filter === 2) {
+      // What is left of a line equal to the one above is nothing
+      if (same[y] === true) continue;
+      for (let x = 0; x < line; x += 1) {
+        out[to + x] = (data[from + x] ?? 0) - (data[from + x - line] ?? 0);
+      }
+    } else {
+      for (let x = 0; x < line; x += 1) {
+        const at = from + x;
+        const left = x < channels ? 0 : (data[at - channels] ?? 0);
+        const up = y === 0 ? 0 : (data[at - line] ?? 0);
+        const corner = x < channels || y === 0 ? 0 : (data[at - line - channels] ?? 0);
+        out[to + x] = (data[at] ?? 0) - paeth(left, up, corner);
       }
     }
   }
-  return deflateSync(data, { level: data.length > 4 * 1024 * 1024 ? 6 : 9 });
+  return deflateSync(out, { level: out.length > 4 * 1024 * 1024 ? 6 : 9 });
 }
+/* oxlint-enable no-restricted-syntax */
 
 export function writePng(picture: Picture, colours: Colours = []): Uint8Array {
-  const { width, height, dots } = picture;
-  let channels = 3;
-  for (let at = 3; at < dots.length; at += 4) if (dots[at] !== 255) channels = 4;
-  /* oxlint-enable no-restricted-syntax */
+  const { width, height } = picture;
+  const lines = linesOf(picture);
   const head = new Uint8Array(13);
   const view = new DataView(head.buffer);
   view.setUint32(0, width);
   view.setUint32(4, height);
-  head.set([8, channels === 4 ? 6 : 2], 8);
+  head.set([8, lines.channels === 4 ? 6 : 2], 8);
   // Flat drawings are smallest without a filter, and photos with one. What fills a screen is flat between its lines
-  const [body = new Uint8Array()] = (width * height > 1024 * 1024 ? [2] : [0, 2, 4])
-    .map((filter) => packed(picture, channels, filter))
+  const [body = new Uint8Array()] = (
+    width * height > 1024 * 1024 ? ([2] as const) : ([0, 2, 4] as const)
+  )
+    .map((filter) => packed(lines, filter))
     .toSorted((one, other) => one.length - other.length);
   return Buffer.concat([
     SIGNATURE,

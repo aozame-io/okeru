@@ -2,11 +2,12 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 
 import { manifest, png } from '../e2e/site';
 import type { Build } from '../src/build';
 import { detect } from '../src/detect';
-import { finish } from '../src/finish';
+import { finish, type FinishOptions } from '../src/finish';
 import type { Manifest } from '../src/manifest';
 
 const made: string[] = [];
@@ -80,6 +81,29 @@ describe('finish', () => {
     await writeFile(join(folder, 'new.js'), '');
     const third = await finish(folder, { manifest });
     expect(third.id).not.toBe(first.id);
+  });
+
+  test('使わない機能のコードはワーカーに入れず、どちらのワーカーも重くしない', async () => {
+    const folder = await folderOf({ ...icons, 'index.html': page });
+    const size = async (options: FinishOptions): Promise<number> => {
+      await finish(folder, { manifest, ...options });
+      return gzipSync(await readFile(join(folder, 'sw.js'))).length;
+    };
+    const plain = await size({});
+    // 超えたら、足したコードが全部のアプリに要るものかを見直してから上げる
+    expect(plain).toBeLessThan(5100);
+    const others: FinishOptions[] = [
+      { keep: { '/api/*': 'network-first' } },
+      { resend: ['/api/messages'] },
+      { visited: ['/articles/*'] },
+    ];
+    // oxlint-disable-next-line no-restricted-syntax -- 同じフォルダに順に書く
+    for (const options of others) {
+      // oxlint-disable-next-line no-await-in-loop -- 同じフォルダに順に書く
+      const more = await size(options);
+      expect(more).toBeGreaterThan(plain + 1500);
+      expect(more).toBeLessThan(7600);
+    }
   });
 
   test('配らないファイルと、外すと言われたファイルは入れない', async () => {

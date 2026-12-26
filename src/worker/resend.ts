@@ -1,15 +1,14 @@
-/** Keeps what a page sent without a network, and sends it when there is one again. */
+/** Sends what a page sent without a network, once there is one again. What puts it there is in hold.ts. */
 /* oxlint-disable no-await-in-loop -- what was sent first arrives first */
 import { WAITING, waitingIn, type WaitingRequest } from '../waiting';
-import { DATA, matcher, stillKeeping, tellPages } from './data';
-import { absolute, type Asked, own, scope, worker } from './shared';
+import { DATA, stillKeeping, tellPages } from './data';
+import { absolute, scope } from './shared';
 
 const STORE = `${DATA}resend`;
-const TAG = 'okeru:resend';
+export const TAG = 'okeru:resend';
 const WEEK = 7 * 86_400_000;
 /** The server may take these later: the person has to sign in again, or it is busy. */
 const LATER = new Set([401, 408, 425, 429]);
-const paths = (own.resend ?? []).map(matcher);
 
 type Stored = Omit<WaitingRequest, 'id'> & {
   headers: [string, string][];
@@ -17,9 +16,9 @@ type Stored = Omit<WaitingRequest, 'id'> & {
 };
 
 const keyOf = (id: string): string => absolute(`__okeru/waiting/${id}`);
-const changed = (): Promise<void> => tellPages({ okeru: 'waiting' });
+export const changed = (): Promise<void> => tellPages({ okeru: 'waiting' });
 
-async function put(id: string, about: Stored, body: ArrayBuffer): Promise<void> {
+export async function put(id: string, about: Stored, body: ArrayBuffer): Promise<void> {
   const store = await caches.open(STORE);
   const type = about.headers.find(([name]) => name === 'content-type')?.[1];
   const headers = new Headers({ [WAITING]: JSON.stringify(about) });
@@ -89,49 +88,6 @@ export function sendWaiting(only?: string): Promise<boolean> {
   })();
   line = Promise.allSettled([turn]);
   return turn;
-}
-
-let last = 0;
-async function send({ request }: Asked): Promise<Response> {
-  const keeping = stillKeeping();
-  const { url, method, credentials, signal } = request;
-  const body = await request.arrayBuffer();
-  const headers = new Headers(request.headers);
-  // An answer can get lost after the server did what was asked. By this the server can tell it was the same request
-  if (!headers.has('idempotency-key')) headers.set('idempotency-key', crypto.randomUUID());
-  // What waits already goes first
-  if (await sendWaiting()) {
-    try {
-      return await fetch(url, {
-        method,
-        headers,
-        credentials,
-        signal,
-        body: body.byteLength === 0 ? null : body,
-      });
-    } catch (error) {
-      if (signal.aborted) throw error;
-    }
-  }
-  if (!keeping()) throw new Error('okeru: the person signed out before this was sent');
-  last = Math.max(Date.now(), last + 1);
-  const id = `${String(last)}-${crypto.randomUUID().slice(0, 8)}`;
-  await put(id, { url, method, credentials, headers: [...headers], since: last }, body);
-  await changed();
-  try {
-    // Only Chromium sends when no page is open. Elsewhere it is sent when a page of the app is there again
-    await worker.registration.sync?.register(TAG);
-  } catch {
-    // Switched off by the person
-  }
-  return Response.json({ waiting: true }, { status: 202, headers: { [WAITING]: id } });
-}
-
-/** The answer to something sent to one of the paths that wait. */
-export function answerSent(event: Asked): Promise<Response> | undefined {
-  const { method, url, mode } = event.request;
-  if (method === 'GET' || method === 'HEAD' || mode === 'navigate') return undefined;
-  return paths.some((takes) => takes(url)) ? send(event) : undefined;
 }
 
 /** For the sync event. The browser tries again later when this fails. */

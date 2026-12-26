@@ -1,5 +1,6 @@
 /** Writes the package as it is published into dist: `mise run build`. */
 import { rm } from 'node:fs/promises';
+import { resolve } from 'node:path';
 
 async function bundle(config: Bun.BuildConfig): Promise<Bun.BuildArtifact[]> {
   const built = await Bun.build(config);
@@ -9,16 +10,29 @@ async function bundle(config: Bun.BuildConfig): Promise<Bun.BuildArtifact[]> {
 
 await rm('dist', { recursive: true, force: true });
 // The worker is a file of its own in every app, so it goes into finish.ts as text
-const [worker] = await bundle({
-  entrypoints: ['src/worker.ts'],
-  target: 'browser',
-  format: 'iife',
-  minify: true,
-});
-if (worker === undefined) throw new Error('the worker was not built');
+async function workerWith(parts: 'more' | 'less'): Promise<string> {
+  const [worker] = await bundle({
+    entrypoints: ['src/worker.ts'],
+    target: 'browser',
+    format: 'iife',
+    minify: true,
+    plugins: [
+      {
+        name: 'parts',
+        setup(build) {
+          build.onResolve({ filter: /^\.\/worker\/more$/u }, () => ({
+            path: resolve(`src/worker/${parts}.ts`),
+          }));
+        },
+      },
+    ],
+  });
+  if (worker === undefined) throw new Error('the worker was not built');
+  return JSON.stringify(await worker.text());
+}
 await Bun.write(
   'src/workerSource.ts',
-  `// Written by scripts/pack.ts from worker.ts\nexport const workerSource: string = ${JSON.stringify(await worker.text())};\n`,
+  `// Written by scripts/pack.ts from worker.ts\nexport const workerSource: string = ${await workerWith('more')};\n/** Without what only some apps turn on. */\nexport const smallWorkerSource: string = ${await workerWith('less')};\n`,
 );
 await bundle({ entrypoints: ['src/page.ts'], target: 'browser', outdir: 'dist' });
 await bundle({
