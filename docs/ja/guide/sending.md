@@ -4,7 +4,7 @@
 
 ```ts
 // vite.config.ts
-import { okeru } from '@okeru/okeru/vite';
+import { okeru } from '@okeru/pwa/vite';
 
 export default { plugins: [okeru({ resend: ['/api/messages'] })] };
 ```
@@ -73,7 +73,7 @@ app.post('/api/messages', async (c) => {
 ## 送り待ちを見せる
 
 ```ts
-import { outbox } from '@okeru/okeru';
+import { outbox } from '@okeru/pwa';
 
 const box = outbox();
 const list = document.querySelector<HTMLUListElement>('#waiting')!;

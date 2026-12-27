@@ -9,7 +9,7 @@
   "dependencies": {
     "@najimu/icons": "0.1.4",
     "@najimu/ui": "0.1.4",
-    "@okeru/okeru": "file:../..",
+    "@okeru/pwa": "file:../../packages/pwa",
     "preact": "11.3.0"
   },
   "devDependencies": {

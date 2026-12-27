@@ -31,20 +31,20 @@ arbitre = "3.1.0"
 [hooks]
 # CI では --frozen-lockfile を足す（素の bun install は、食い違った bun.lock を黙って書き換える）
 # SKIP_DEPS があれば依存を入れない（書き込める権限で動く Release のジョブで、依存のコードを動かさないため）
-postinstall = "{% if env.SKIP_DEPS is defined %}true{% else %}bun install{% if env.CI is defined %} --frozen-lockfile{% endif %} && bun scripts/pack.ts && bunx --bun lefthook install{% endif %}"
+postinstall = "{% if env.SKIP_DEPS is defined %}true{% else %}bun install{% if env.CI is defined %} --frozen-lockfile{% endif %} && bun packages/pwa/pack.ts && bunx --bun lefthook install{% endif %}"
 
 [tasks.setup]
 description = "ツールと依存関係をインストールする（各タスクから自動で呼ばれる）"
 run = "mise install"
-sources = ["package.json", "bun.lock", "mise.toml"]
+sources = ["package.json", "packages/*/package.json", "bun.lock", "mise.toml"]
 outputs = ["node_modules/.bin/knip"]
 
 [tasks.build]
-description = "npm に出す形（JS と型の宣言）を dist に書き出す。サービスワーカーを src/workerSource.ts に埋めるのもここ"
+description = "npm に出す形（JS と型の宣言）を packages/pwa/dist に書き出す。サービスワーカーを src/workerSource.ts に埋めるのもここ"
 depends = ["setup"]
-run = "bun scripts/pack.ts"
-sources = ["src/**/*.ts", "scripts/pack.ts", "tsconfig.build.json", "package.json", "bun.lock"]
-outputs = ["dist/finish.js", "src/workerSource.ts"]
+run = "bun packages/pwa/pack.ts"
+sources = ["packages/pwa/src/**/*.ts", "packages/pwa/*.{ts,json}", "bun.lock"]
+outputs = ["packages/pwa/dist/finish.js", "packages/pwa/src/workerSource.ts"]
 
 [tasks.fmt]
 description = "整形し、lint で直せるものを直す"
@@ -122,17 +122,17 @@ run = "bun check --no-script -p ."
 [tasks.test]
 description = "bun test（ビルド後の仕上げと、manifest の検査）"
 depends = ["build"]
-run = "bun test tests"
+run = "bun test tests packages/pwa/tests"
 
 [tasks."test:e2e"]
 description = "Chromium で、オフライン・更新・片づけを動かす"
 depends = ["build"]
-run = "bunx --bun playwright test -c e2e/playwright.config.ts --project worker"
+run = "bunx --bun playwright test -c packages/pwa/e2e/playwright.config.ts --project worker"
 
 [tasks."test:browsers"]
 description = "test:e2e と同じ試験を、WebKit と Firefox で動かす"
 depends = ["build"]
-run = "bunx --bun playwright test -c e2e/playwright.config.ts --project webkit --project firefox"
+run = "bunx --bun playwright test -c packages/pwa/e2e/playwright.config.ts --project webkit --project firefox"
 
 [tasks."test:browsers:install"]
 description = "test:browsers の WebKit と Firefox を入れる"
@@ -140,9 +140,9 @@ depends = ["setup"]
 run = "bunx --bun playwright install --with-deps webkit firefox"
 
 [tasks."test:apps"]
-description = "本物のアプリ（e2e/apps。Vite・hono・Next.js・Astro・SvelteKit・Nuxt）を npm から入れてビルドし、Chromium で動かす"
+description = "本物のアプリ（packages/pwa/e2e/apps。Vite・hono・Next.js・Astro・SvelteKit・Nuxt）を npm から入れてビルドし、Chromium で動かす"
 depends = ["build"]
-run = "bunx --bun playwright test -c e2e/playwright.config.ts --project apps"
+run = "bunx --bun playwright test -c packages/pwa/e2e/playwright.config.ts --project apps"
 
 [tasks.examples]
 description = "サンプルのアプリ（examples）を全部ビルドして examples/.site にまとめる。置く場所は BASE（既定は /okeru/demo/）"
@@ -152,12 +152,12 @@ run = "bun scripts/examples.ts"
 [tasks."test:examples"]
 description = "サンプルのアプリを Chromium で動かす"
 depends = ["examples"]
-run = "bunx --bun playwright test -c e2e/playwright.config.ts --project examples"
+run = "bunx --bun playwright test -c packages/pwa/e2e/playwright.config.ts --project examples"
 
 [tasks."test:install"]
 description = "公開する形に固めた物を入れ、入口・型・CLI を動かす"
 depends = ["build"]
-run = "bun test ./e2e/install.test.ts"
+run = "bun test ./packages/pwa/e2e/install.test.ts"
 
 [tasks."test:e2e:install"]
 description = "test:e2e の Chromium を入れる"
@@ -170,7 +170,7 @@ depends = ["setup"]
 run = "bunx --bun vitepress dev site"
 
 [tasks."site:build"]
-description = "ガイドのサイトを site/.vitepress/dist に書き出す。examples/.site があれば demo/ に置く"
+description = "ガイドのサイトを site/.vitepress/packages/pwa/dist に書き出す。examples/.site があれば demo/ に置く"
 depends = ["setup"]
 run = "bun scripts/site.ts"
 

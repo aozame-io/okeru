@@ -6,12 +6,21 @@
       "name": "okeru",
       "devDependencies": {
         "@aozame/dev-tools": "0.1.5",
-        "@playwright/test": "1.66.1",
         "@types/bun": "1.5.0",
         "knip": "6.57.0",
         "lefthook": "2.3.3",
         "markdownlint-cli2": "0.25.0",
         "syncpack": "15.6.0",
+      },
+    },
+    "packages/pwa": {
+      "name": "@okeru/pwa",
+      "version": "0.1.0-alpha.3",
+      "bin": {
+        "okeru": "dist/cli.js",
+      },
+      "devDependencies": {
+        "@playwright/test": "1.66.1",
       },
     },
     "site": {
@@ -61,6 +70,8 @@
     "@nodelib/fs.stat": ["@nodelib/fs.stat@2.0.5", "", {}, "sha512-RkhPPp2zrqDAQA/2jNhnztcPAlv64XdhIp7a7454A5ovI7Bukxgt7MX7udwAu3zg1DcpPU0rz3VV1SeaqvY4+A=="],
 
     "@nodelib/fs.walk": ["@nodelib/fs.walk@1.2.8", "", { "dependencies": { "@nodelib/fs.scandir": "2.1.5", "fastq": "^1.6.0" } }, "sha512-oGB+UxlgWcgQkgwo8GcEGwemoTFt3FIO9ababBmaGwXIoBKZ+GTy0pP185beGg7Llih/NSHSV2XAs1lnznocSg=="],
+
+    "@okeru/pwa": ["@okeru/pwa@workspace:packages/pwa"],
 
     "@oxc-parser/binding-android-arm-eabi": ["@oxc-parser/binding-android-arm-eabi@0.162.0", "", { "os": "android", "cpu": "arm" }, "sha512-zQPzW27l3cG4C35bgQRErvfJnpeeO3A0Aj8raXQMH7619SS+Wjlg+m3hB2QQXGPrGP+ea3ZyAI9YLwXcwP3aBA=="],
 

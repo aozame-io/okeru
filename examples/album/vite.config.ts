@@ -1,4 +1,4 @@
-import { okeru } from '@okeru/okeru/vite';
+import { okeru } from '@okeru/pwa/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 

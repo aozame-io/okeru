@@ -13,7 +13,7 @@
 | `undefined` | 何も出さない。もうインストールしてあるか、このブラウザではできない      |
 
 ```ts
-import { startPwa } from '@okeru/okeru';
+import { startPwa } from '@okeru/pwa';
 
 const pwa = startPwa();
 const button = document.querySelector<HTMLButtonElement>('#install')!;
@@ -36,7 +36,7 @@ button.addEventListener('click', () => {
 React ではこう書きます。
 
 ```tsx
-import { startPwa } from '@okeru/okeru';
+import { startPwa } from '@okeru/pwa';
 import { useSyncExternalStore } from 'react';
 
 const pwa = startPwa();

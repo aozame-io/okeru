@@ -1,4 +1,4 @@
-import { startPwa, type PwaState } from '@okeru/okeru';
+import { startPwa, type PwaState } from '@okeru/pwa';
 import { onScopeDispose, shallowRef, type ShallowRef } from 'vue';
 
 export const pwa = startPwa();

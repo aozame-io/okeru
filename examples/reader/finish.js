@@ -2,7 +2,7 @@
  * ビルドの仕上げ。`okeru` のコマンドだけでも動くが、そのままだと全部のページを最初に取っておく。
  * ここではページがたくさんあるサイトのつもりで、レシピは見たものだけを残す。
  */
-import { finish } from '@okeru/okeru/finish';
+import { finish } from '@okeru/pwa/finish';
 
 const { warnings } = await finish('dist', {
   base: process.env.BASE ?? '/',

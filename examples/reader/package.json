@@ -8,6 +8,6 @@
   },
   "dependencies": {
     "astro": "7.5.3",
-    "@okeru/okeru": "file:../.."
+    "@okeru/pwa": "file:../../packages/pwa"
   }
 }

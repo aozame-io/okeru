@@ -1,4 +1,5 @@
 # 版を上げて main に入れ、その commit の CI が通ったら、npm に公開して GitHub のリリースを作る。流れは soroe と同じ（docs/RELEASE.md）。
+# packages/* のうち private でないものを、同じ版で一緒に出す。
 # 中身は scripts/release.ts。**版を上げた PR を main に入れることが、公開のスイッチ。** 版が npm にもうあれば何もしない。
 #
 # 公開するのは、CI が通った commit が main の先頭のときだけ。CI の間に main が進んでいたら、進んだ先の CI が通ったときに出す。

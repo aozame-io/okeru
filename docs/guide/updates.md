@@ -11,7 +11,7 @@ is never reloaded behind the back of someone who is typing.
 `ready` becomes `true` when a newer version has arrived, and `update()` reloads into it:
 
 ```ts
-import { startPwa } from '@okeru/okeru';
+import { startPwa } from '@okeru/pwa';
 
 const pwa = startPwa();
 const button = document.querySelector<HTMLButtonElement>('#update')!;
@@ -31,7 +31,7 @@ button.addEventListener('click', () => {
 In React, and in the same way with `hono/jsx`:
 
 ```tsx
-import { startPwa } from '@okeru/okeru';
+import { startPwa } from '@okeru/pwa';
 import { useSyncExternalStore } from 'react';
 
 const pwa = startPwa();

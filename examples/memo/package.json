@@ -7,7 +7,7 @@
     "build": "bun check && vite build"
   },
   "dependencies": {
-    "@okeru/okeru": "file:../..",
+    "@okeru/pwa": "file:../../packages/pwa",
     "svelte": "5.63.0"
   },
   "devDependencies": {

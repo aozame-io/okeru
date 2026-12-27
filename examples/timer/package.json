@@ -7,7 +7,7 @@
     "build": "bun check && vite build"
   },
   "dependencies": {
-    "@okeru/okeru": "file:../..",
+    "@okeru/pwa": "file:../../packages/pwa",
     "vue": "3.5.48"
   },
   "devDependencies": {

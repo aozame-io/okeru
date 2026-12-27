@@ -13,7 +13,7 @@ Browsers differ, and `way` says what is possible here:
 | `undefined` | nothing. It is installed already, or this browser cannot                                    |
 
 ```ts
-import { startPwa } from '@okeru/okeru';
+import { startPwa } from '@okeru/pwa';
 
 const pwa = startPwa();
 const button = document.querySelector<HTMLButtonElement>('#install')!;
@@ -36,7 +36,7 @@ button.addEventListener('click', () => {
 In React:
 
 ```tsx
-import { startPwa } from '@okeru/okeru';
+import { startPwa } from '@okeru/pwa';
 import { useSyncExternalStore } from 'react';
 
 const pwa = startPwa();

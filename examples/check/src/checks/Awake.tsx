@@ -1,5 +1,5 @@
 import { Button } from '@najimu/ui/hono';
-import { keepAwake } from '@okeru/okeru';
+import { keepAwake } from '@okeru/pwa';
 import { useEffect, useState } from 'hono/jsx/dom';
 
 import { CheckCard } from '../CheckCard';

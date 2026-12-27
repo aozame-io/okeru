@@ -63,8 +63,7 @@ jobs:
           base=$(version_at "$BASE_SHA")
           head=$(version_at "$HEAD_SHA")
           # main に入れると公開されるかで決める: 版を変えたか、版が同じでもまだ npm に無い（公開が落ちたときなど）
-          name=$(gh api "repos/$GH_REPO/contents/package.json?ref=$HEAD_SHA" --jq .content | base64 -d | jq -r .name)
-          published=$(curl -sS -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/$name/$head")
+          published=$(curl -sS -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/@okeru/pwa/$head")
           if [[ $head == "$base" && $published == 200 ]]; then
             kind=none
           elif [[ $head == *-* ]]; then

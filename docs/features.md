@@ -14,7 +14,7 @@ Compared in December 2026 with vite-plugin-pwa 2.0.0, Workbox 7.4.1, Serwist 9.6
 | `registerType: 'prompt'`, `workbox-window`, `useRegisterSW`    | `startPwa()`, a store that fits every framework                  |
 | `injectRegister`                                               | added by itself when nothing calls `startPwa()`                  |
 | Periodic looks for a new version                               | `every` of `startPwa()`                                          |
-| `selfDestroying`, Angular's safety worker                      | `@okeru/okeru/cleanup-sw.js`                                     |
+| `selfDestroying`, Angular's safety worker                      | `@okeru/pwa/cleanup-sw.js`                                       |
 | `runtimeCaching`, `workbox-strategies`, Angular's `dataGroups` | `keep`                                                           |
 | `workbox-expiration`                                           | `days` and `entries` of `keep`                                   |
 | `workbox-cacheable-response`                                   | only status 200, and not what `Cache-Control` forbids            |

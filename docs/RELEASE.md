@@ -2,17 +2,23 @@
 
 運用は [soroe](https://github.com/aozame-io/soroe/blob/main/docs/RELEASE.md) に合わせる（あおきさんの決定、2026-12-25）。
 
-版の元は `package.json` の `version`。**版を上げて main に入れると公開される。** main への push の CI（`ci.yml`）が通ったら、Release（`.github/workflows/release.yml`。中身は `scripts/release.ts`）が、その commit について（CI の間に main が進んでいたら、進んだ先の CI が通ったときに）
+公開するパッケージは `packages/` に置き、**全部同じ版で、毎回一緒に出す**（変わっていないものも新しい版で出る）。`private: true` のものは出さない。版の元は根元の `package.json` の `version`。**版を上げて main に入れると公開される。** main への push の CI（`ci.yml`）が通ったら、Release（`.github/workflows/release.yml`。中身は `scripts/release.ts`）が、その commit について（CI の間に main が進んでいたら、進んだ先の CI が通ったときに）
 
 1. 版が npm にまだ無いことと、数字が飛んでいないことを確かめ
-2. GitHub の環境 `npm` で npm に公開し（provenance つき）、dist-tag を寄せ
+2. GitHub の環境 `npm` で全パッケージを npm に公開し（provenance つき）、dist-tag を寄せ
 3. タグ `v<版>` と GitHub のリリース（ノートは自動生成）を作る
 
 CI が落ちた commit では動かない。版を上げていない push では、1 で何もせずに終わる。
 
 ## パッケージの名前
 
-npm の組織 `okeru` の下に、全部 `@okeru/…` で出す（あおきさんの決定、2026-12-25）。本体は `@okeru/okeru`、コマンドの名前は `okeru`。
+npm の組織 `okeru` の下に、全部 `@okeru/…` で出す（あおきさんの決定、2026-12-25）。
+
+| パッケージ   | 場所           | 中身                                                                 |
+| ------------ | -------------- | -------------------------------------------------------------------- |
+| `@okeru/pwa` | `packages/pwa` | Web アプリを、ブラウザから入れられるようにする。コマンド名は `okeru` |
+
+`@okeru/pwa` は 0.1.0-alpha.2 まで `@okeru/okeru` だった（改名はあおきさんの決定、2026-12-26）。古い名前は消さず、`npm deprecate` で移り先を案内する。`native`・`desktop`・`mobile` は、あとで使うかもしれないので空けておく。
 
 組織を取っても、組織の付かない `okeru` という名前は守られない（[npm の説明](https://docs.npmjs.com/about-scopes/)）。まだ入れていない人が `npx okeru` と打つと、npm はその名前のパッケージを動かそうとする。他人に取られないよう、案内だけのパッケージを置いておく。
 
@@ -25,7 +31,7 @@ mise run release:version -- rc            # 0.1.0-beta.1 → 0.1.0-rc.1
 mise run release:version -- patch         # 0.1.0-rc.1 → 0.1.0（正式版）
 ```
 
-書き換わった `package.json` と `bun.lock` を PR にして main に入れる。
+書き換わった `package.json`（全パッケージ）と `bun.lock` を PR にして main に入れる。
 
 - 出せる形は `x.y.z` と `x.y.z-alpha.N` / `-beta.N` / `-rc.N`（番号は 1 から）。数字が飛んだり戻ったりすると、`mise run check`・PR・Release で落ちる（決まりは `scripts/releaseVersion.ts`）
 - 最初の版は `0.1.0-alpha.1`。soroe は `0.0.1` から始めた
@@ -47,7 +53,7 @@ mise run release:version -- patch         # 0.1.0-rc.1 → 0.1.0（正式版）
 
 トークンは置かず、GitHub Actions の OIDC で認証する。設定は npm にもうある名前にしか掛けられないので、パッケージを足すときは先に中身の無い版で名前を作る。
 
-1. ターミナルで名前を作る。`login` が終わってから次を貼る（`@okeru/okeru` と `okeru` は済んだ、2026-12-25）
+1. ターミナルで名前を作る。`login` が終わってから次を貼る
 
    ```sh
    npx npm@latest login
@@ -67,7 +73,7 @@ mise run release:version -- patch         # 0.1.0-rc.1 → 0.1.0（正式版）
    - Allowed actions: `npm publish` と **Allow npm dist-tag**（`npm trust github` コマンドでは dist-tag を許せないので、画面で入れる）
 3. 同じページの Publishing access を **Require two-factor authentication and disallow tokens** にする
 
-Release は今は本体だけを出す。パッケージを足すときに `scripts/release.ts` も直す。
+パッケージを足すときは、`packages/<名前>` に置いて版をそろえ、上の表に足す。npm の名前と登録がそろうまでは `private: true` にしておく。公開のときに要る物（`files` に書いた物）は、`release.yml` の `publish` までに作っておく。
 
 ## 勝手に公開されないための設定
 
@@ -90,7 +96,7 @@ main のルール（Settings → Rules）で必須にするチェックは **all
 使う人の端末には、前の版の okeru が書いたものと、前の版の okeru で開いた画面が残っている。次のものは、変えると古い側と話が通じなくなる。足すのはよい。変えるなら、古い形も読めるようにする。
 
 - キャッシュの名前（`okeru:<scope>:build:` / `pins` / `data:`）。変えると、古いキャッシュが消されずに残り、`forget()` でも消えない
-- 画面とワーカーの間の言葉（`okeru:build`、`okeru:forget`、`okeruSeen` など。`src/worker.ts` の `hear`）。開いたままの古い画面が、新しいワーカーに話しかける
+- 画面とワーカーの間の言葉（`okeru:build`、`okeru:forget`、`okeruSeen` など。`packages/pwa` の `src/worker.ts` の `hear`）。開いたままの古い画面が、新しいワーカーに話しかける
 - 送り待ち（`src/waiting.ts`）と共有（`src/received.ts`）の書き方。前の版が書いたものを、新しい版が読む
 - `sw.js` という名前。変えると、前に来た人の端末で古いワーカーが動き続ける
 - `start_url` と `id` の既定（書かれなければ `start_url` は `./`、`id` は書かない）。変えると、入れたアプリが別のアプリとして扱われる

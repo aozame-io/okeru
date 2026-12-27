@@ -1,16 +1,15 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
-  // 決まりは @aozame/dev-tools。型チェックは `bun check`（`mise run typecheck`）。公開物の型の宣言も Bun が作る（scripts/pack.ts）。typescript は入れない。
+  // 決まりは @aozame/dev-tools。型チェックは `bun check`（`mise run typecheck`）。公開物の型の宣言も Bun が作る（packages/pwa/pack.ts）。typescript は入れない。
   "extends": "@aozame/dev-tools/tsconfig.json",
   "include": [
-    "src",
+    "packages",
     "scripts",
     "tests",
-    "e2e",
     "site/*.ts",
     "site/.vitepress/config.ts",
     "*.ts",
     ".syncpackrc.ts"
   ],
-  "exclude": ["e2e/apps", "e2e/.out"]
+  "exclude": ["**/node_modules", "**/dist", "packages/pwa/e2e/apps", "packages/pwa/e2e/.out"]
 }

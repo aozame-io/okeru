@@ -13,10 +13,10 @@ npm install
 ## 2. okeru を入れる
 
 ```sh
-npm install -D @okeru/okeru
+npm install -D @okeru/pwa
 ```
 
-パッケージの名前は `@okeru/okeru` です。入ってくるコマンドの名前は `okeru` です。
+パッケージの名前は `@okeru/pwa` です。入ってくるコマンドの名前は `okeru` です。
 
 `package.json` の隣に、1024x1024 の正方形の画像を `icon.png` という名前で置きます。アイコンはすべてこの 1 枚から作られます。
 
@@ -24,7 +24,7 @@ npm install -D @okeru/okeru
 
 ```ts
 // vite.config.ts
-import { okeru } from '@okeru/okeru/vite';
+import { okeru } from '@okeru/pwa/vite';
 
 export default { plugins: [okeru()] };
 ```
@@ -32,7 +32,7 @@ export default { plugins: [okeru()] };
 `src/main.ts` の最後に、これを足します。
 
 ```ts
-import { startPwa } from '@okeru/okeru';
+import { startPwa } from '@okeru/pwa';
 
 startPwa();
 ```

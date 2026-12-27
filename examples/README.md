@@ -21,4 +21,4 @@ They are files only, without a server, so sending later (`resend`) and notificat
 
 `mise run examples` builds all of them into `examples/.site`. To work on one, run `bun install` in this
 folder after `mise run build`, and then `bun run dev` in the folder of the app. They take okeru from
-this repository (`file:../..`); in an app of your own, install `@okeru/okeru`.
+this repository (`file:../../packages/pwa`); in an app of your own, install `@okeru/pwa`.

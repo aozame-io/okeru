@@ -11,7 +11,7 @@ export default {
       ci: 'ci.yml',
       // 人がマージすると決めている PR のラベル（docs/RELEASE.md）
       humanMergeLabel: 'release',
-      npm: '@okeru/okeru',
+      npm: '@okeru/pwa',
       // ファイルの分け方。上から順に当てて、最初に当たった種類にする。counted が false の種類は、PR の重さに数えない
       categories: [
         {
