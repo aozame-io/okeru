@@ -4,10 +4,6 @@ name: 窓
 
 on:
   workflow_call:
-    outputs:
-      passed:
-        description: どの OS でも組み立てて動かせたときだけ true
-        value: ${{ jobs.passed.outputs.passed }}
 
 permissions:
   contents: read
@@ -71,11 +67,7 @@ jobs:
           - { window: win32-x64, os: windows-2025 }
           - { window: linux-x64, os: ubuntu-24.04, screen: xvfb-run --auto-servernum }
           - { window: linux-arm64, os: ubuntu-24.04-arm, screen: xvfb-run --auto-servernum }
-    # 最初の印で、機械が空かずに始まらなかったか、始まってから落ちたかを、あとで見分ける
     steps: &try
-      - id: started
-        run: echo "started=true" >> "$GITHUB_OUTPUT"
-        shell: bash
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -138,7 +130,8 @@ jobs:
         run: ${{ matrix.screen }} bun packages/webview/tests/install.ts
 
   # Apple シリコンの Mac は GitHub 全体で足りず、15 分待っても空かないと、始まらないまま取り消される（2026-12-27 は 3 回に 1 回ほど）。
-  # そのときだけ、3 回まで試す。始まってから落ちたものは、やり直さない
+  # そのときだけ、3 回まで試す。始まってから落ちたものと、人や新しい push が取り消したものは、やり直さない。
+  # 始まらなかったジョブは、画面と API では cancelled なのに、needs の結果では abandoned になる（GitHub の説明には無い。2026-12-27 に記録で確かめた）
   mac:
     name: ${{ matrix.window }} で動かす
     needs: build
@@ -148,33 +141,24 @@ jobs:
       matrix:
         include:
           - { window: darwin, os: macos-15, screen: '' }
-    outputs:
-      started: ${{ steps.started.outputs.started }}
     steps: *try
 
   mac-second:
     name: darwin で動かす（2 回目）
     needs: [build, mac]
-    if: >-
-      !cancelled() && needs.build.result == 'success'
-      && needs.mac.result == 'cancelled' && needs.mac.outputs.started != 'true'
+    if: always() && needs.build.result == 'success' && needs.mac.result == 'abandoned'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     strategy:
       matrix:
         include:
           - { window: darwin, os: macos-15, screen: '' }
-    outputs:
-      started: ${{ steps.started.outputs.started }}
     steps: *try
 
   mac-third:
     name: darwin で動かす（3 回目）
-    needs: [build, mac, mac-second]
-    if: >-
-      !cancelled() && needs.build.result == 'success'
-      && needs.mac.result == 'cancelled' && needs.mac.outputs.started != 'true'
-      && needs.mac-second.result == 'cancelled' && needs.mac-second.outputs.started != 'true'
+    needs: [build, mac-second]
+    if: always() && needs.build.result == 'success' && needs.mac-second.result == 'abandoned'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     strategy:
@@ -183,18 +167,17 @@ jobs:
           - { window: darwin, os: macos-15, screen: '' }
     steps: *try
 
+  # 呼んだ側は、このジョブが通ったかを API に聞く（名前を変えたら、ci.yml と release.yml も変える）。
+  # Mac が 1 回でも空かないと、全部通っても、呼んだ側の needs には結果も outputs も届かない（2026-12-27）
   passed:
     name: どの OS でも動いた
     needs: [build, test, mac, mac-second, mac-third]
     # Mac はどれか 1 回が通ればよい
     if: >-
-      !cancelled() && needs.build.result == 'success' && needs.test.result == 'success'
+      always() && needs.build.result == 'success' && needs.test.result == 'success'
       && (needs.mac.result == 'success' || needs.mac-second.result == 'success' || needs.mac-third.result == 'success')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
-    outputs:
-      passed: ${{ steps.passed.outputs.passed }}
     steps:
-      - id: passed
-        run: echo "passed=true" >> "$GITHUB_OUTPUT"
+      - run: echo "どの OS でも動いた"
