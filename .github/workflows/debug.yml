@@ -38,7 +38,7 @@ jobs:
           LINGERS: ${{ matrix.lingers }}
         run: |
           for _ in $(seq 1 "$LOAD"); do yes > /dev/null & done
-          TIME=180000 bun packages/webview/tests/again.ts 2>&1 | grep -v '^$' | tail -60
+          TIME=60000 bun packages/webview/tests/again.ts 2>&1 | grep -v '^$' | tail -60
           for _ in 1 2 3; do bun packages/webview/tests/makers.ts 2>&1 | grep -E 'NO:|CLOSED|closing|closed|tested|rror' ; done
           killall yes || true
       - if: always()
