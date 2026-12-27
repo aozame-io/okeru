@@ -41,8 +41,8 @@ export function Settings({ data, onChange }: Props) {
             { id: 'light', title: '明るい' },
             { id: 'dark', title: '暗い' },
           ]}
-          selected={theme}
-          onSelect={setTheme}
+          value={theme}
+          onChange={setTheme}
         />
       </SettingRow>
       <SettingRow title="書き出す" description="表計算で開ける CSV のファイルにするよ">

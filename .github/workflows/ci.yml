@@ -118,9 +118,7 @@ jobs:
     timeout-minutes: 5
     permissions: {}
     steps:
-      - if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
-        run: exit 1
-      # 飛ばしてよいのは窓だけ
+      # 窓だけは、この下で見る（関わらない変更では飛ばし、Mac が空かなければ試し直すので、結果の言葉だけでは分からない）
       - if: needs.check.result != 'success' || needs.apps.result != 'success' || needs.browsers.result != 'success' || needs.changes.result != 'success'
         run: exit 1
       # 呼んだ先でジョブが 1 つも動かなくても（Mac の空きが無いなど）、上の結果には出てこないことがある
