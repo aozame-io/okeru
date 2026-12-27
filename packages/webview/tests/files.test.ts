@@ -1,10 +1,11 @@
 /** What a page writes into a file, against what the web says of it, without a window. */
-import { beforeAll, expect, test } from 'bun:test';
+import { afterAll, beforeAll, expect, test } from 'bun:test';
 
 import type { GivenFile } from '../src/page/files';
 
 let Given: typeof GivenFile;
 let stored = 'before';
+const realFetch = globalThis.fetch;
 
 beforeAll(async () => {
   Object.assign(globalThis, { PASS: 'word', SYSTEM: 'linux', ALLOWED: [] });
@@ -16,6 +17,10 @@ beforeAll(async () => {
     { preconnect: () => undefined },
   ) as typeof fetch;
   ({ GivenFile: Given } = await import('../src/page/files'));
+});
+// The files of all tests run in one place, and others need the real one
+afterAll(() => {
+  globalThis.fetch = realFetch;
 });
 const file = (): GivenFile => new Given({ number: 1, name: 'a.txt' });
 
