@@ -52,7 +52,12 @@ export type App = {
 };
 export type Running = { url: string; stop: () => Promise<void> };
 
-async function run(command: readonly string[], cwd: string, env: Env = {}): Promise<void> {
+/** コマンドを動かし、書いたものを返す */
+export async function output(
+  command: readonly string[],
+  cwd: string,
+  env: Env = {},
+): Promise<string> {
   const child = Bun.spawn([...command], {
     cwd,
     env: { ...ENV, ...env },
@@ -65,6 +70,7 @@ async function run(command: readonly string[], cwd: string, env: Env = {}): Prom
     child.exited,
   ]);
   if (code !== 0) throw new Error(`${command.join(' ')} (${cwd}) failed\n${out}\n${error}`);
+  return out;
 }
 
 /** アプリを写し、依存と okeru を入れてビルドする。返すのは写した先 */
@@ -92,11 +98,11 @@ export async function buildApp(app: App): Promise<string> {
     ...(app.offline === true ? [Bun.write(join(assets, 'offline.html'), OFFLINE)] : []),
   ]);
   // 上のフォルダの bunfig.toml と workspace に引きずられないよう、ここだけの依存として入れる
-  await run([process.execPath, 'install', '--no-save'], cwd);
+  await output([process.execPath, 'install', '--no-save'], cwd);
   await cp(join(ROOT, 'dist'), join(cwd, 'node_modules/@okeru/pwa/dist'), { recursive: true });
   await cp(join(ROOT, 'package.json'), join(cwd, 'node_modules/@okeru/pwa/package.json'));
   // oxlint-disable-next-line no-restricted-syntax -- 前のコマンドが終わってから、次を動かす
-  for (const command of app.build) await run(command, cwd, app.env);
+  for (const command of app.build) await output(command, cwd, app.env);
   return cwd;
 }
 

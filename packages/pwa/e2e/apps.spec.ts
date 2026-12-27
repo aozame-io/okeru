@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { buildApp, start, type App } from './apps';
+import { buildApp, output, start, type App } from './apps';
 
 const BUN = process.execPath;
 /** コマンドを Bun で動かす。--bun が無いと、中の「node で動かす」という指定に従って Node を探す */
@@ -136,10 +136,22 @@ apps.forEach((app) => {
     page,
     context,
   }) => {
-    const { url, stop } = await start(app, await buildApp(app));
+    const cwd = await buildApp(app);
+    const { url, stop } = await start(app, cwd);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     try {
+      // 正しく作ったアプリに、doctor がまちがいを言わない
+      const built = app.folder ?? (app.from === 'hono' ? app.assets : undefined);
+      await Promise.all(
+        [built, url].map(async (target) => {
+          const said = await output(
+            okeru('doctor', ...(target === undefined ? [] : [target])),
+            cwd,
+          );
+          expect(said).toContain('okeru: nothing wrong was found');
+        }),
+      );
       await page.goto(url);
       await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
       await expect(page.locator('#s')).toContainText('"ready":false');

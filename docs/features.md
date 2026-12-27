@@ -52,6 +52,7 @@ Compared in December 2026 with vite-plugin-pwa 2.0.0, Workbox 7.4.1, Serwist 9.6
 | -------------------------------- | ------------------------------------------------------------------------------------------ |
 | `onReceived()`                   | taking a share needs a service worker, a place to keep it, and a page that asks for it     |
 | `keepAwake()`                    | the browser drops the lock whenever the page is hidden, which is easily missed             |
+| `okeru doctor`                   | finds what a build cannot see, such as a file the host does not serve                      |
 | `way: 'browser'` of `startPwa()` | inside LINE or Instagram the app cannot be installed, and the steps for Safari do not work |
 
 Thought of and left out, because okeru would add nothing to the browser:
