@@ -8,6 +8,7 @@ import { version } from '../package.json';
 import type { How } from './build';
 import { cleanupSource } from './cleanup';
 import { detect, exists } from './detect';
+import { diagnose, textOf } from './doctor';
 import { finish } from './finish';
 import { report } from './report';
 
@@ -15,6 +16,9 @@ const HELP = `okeru ${version}: makes a built web app installable and usable off
 
   okeru [folder] [options]  finishes a build. Left out, the folder is found
   okeru clean [folder]      for development: removes the worker a build left behind in the browser
+  okeru doctor [folder or address]  looks for mistakes, and says what to do about them. Changes nothing. Left
+                            out, it looks at the project here. With the address of a published app, such as
+                            https://example.com, at what the host makes of it. Takes --also and --worker
 
   --offline <page>          the page shown without a network for an address that is not a file.
                             Left out: offline.html, 200.html, or index.html where it is the only page
@@ -84,6 +88,26 @@ async function cleanIn(folder: string | undefined, worker = 'sw.js'): Promise<vo
   await writeFile(join(into, worker), cleanupSource);
 }
 
+/** Prints what is wrong. A mistake makes the command fail, so that CI can run it. */
+async function doctor(
+  targets: readonly string[],
+  { also, worker, ...others }: ReturnType<typeof read>['values'],
+): Promise<void> {
+  const [other] = Object.keys(others);
+  if (other !== undefined) {
+    throw new Error(`okeru: doctor takes only --also and --worker, not --${other}`);
+  }
+  if (targets.length > 1) {
+    throw new Error(`okeru: one folder or address at a time, not ${targets.join(' and ')}`);
+  }
+  const diagnosis = await diagnose(targets[0], {
+    ...(also === undefined ? {} : { also: Object.fromEntries(also.map(pair)) }),
+    ...(worker === undefined ? {} : { worker }),
+  });
+  console.log(textOf(diagnosis));
+  if (diagnosis.findings.some(({ kind }) => kind === 'mistake')) process.exitCode = 1;
+}
+
 async function run(): Promise<void> {
   const { values, positionals } = read();
   const {
@@ -98,6 +122,10 @@ async function run(): Promise<void> {
   } = values;
   if (help === true || asked === true) {
     console.log(help === true ? HELP : version);
+    return;
+  }
+  if (positionals[0] === 'doctor') {
+    await doctor(positionals.slice(1), values);
     return;
   }
   const clean = positionals[0] === 'clean';

@@ -63,6 +63,10 @@ second one shows the new text. [Updates](updates.md) tells how to show people a 
 ## 6. Put it online
 
 Upload `dist` to any host with **HTTPS**. Browsers allow all of this only with HTTPS and on `localhost`, so
-the address of your computer in the home network (`http://192.168…`) does not work on a phone.
+the address of your computer in the home network (`http://192.168…`) does not work on a phone. Then let okeru look at what the host makes of it:
+
+```sh
+npx okeru doctor https://your-app
+```
 
 Next: [choose what is there without a network](offline.md), or [add an install button](installing.md).

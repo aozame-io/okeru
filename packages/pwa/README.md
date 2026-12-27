@@ -42,7 +42,7 @@ import { startPwa } from '@okeru/pwa';
 startPwa();
 ```
 
-That is all: the app can be installed, and opens without a network.
+That is all: the app can be installed, and opens without a network. If it does not, `npx okeru doctor` says why.
 
 ## Add what you need
 
