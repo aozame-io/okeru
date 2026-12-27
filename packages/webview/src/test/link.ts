@@ -125,7 +125,9 @@ export class Link {
       await this.#answer(request, response);
     } catch (error) {
       if (!response.headersSent) response.writeHead(500);
-      response.end(String(error));
+      response.end();
+      // For who wrote the test, and not for the page
+      console.error('okeru-webview:', error);
     }
   }
   async #answer(request: IncomingMessage, response: ServerResponse): Promise<void> {
