@@ -153,7 +153,7 @@ jobs:
     steps: *try
 
   mac-second:
-    name: ${{ matrix.window }} で動かす（2 回目）
+    name: darwin で動かす（2 回目）
     needs: [build, mac]
     if: >-
       !cancelled() && needs.build.result == 'success'
@@ -169,7 +169,7 @@ jobs:
     steps: *try
 
   mac-third:
-    name: ${{ matrix.window }} で動かす（3 回目）
+    name: darwin で動かす（3 回目）
     needs: [build, mac, mac-second]
     if: >-
       !cancelled() && needs.build.result == 'success'
