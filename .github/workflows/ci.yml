@@ -106,11 +106,6 @@ jobs:
     name: 自分の窓（@okeru/webview）
     needs: changes
     if: needs.changes.outputs.window != 'false'
-    permissions:
-      contents: read
-      # Mac の機械が空かなかっただけかを見る
-      actions: read
-      checks: read
     uses: $/.github/workflows/window.yml
 
   # main のルールで必須にするチェックはこれ 1 つ。上のジョブの名前や数を変えても、ルールを直さなくて済む

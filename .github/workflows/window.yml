@@ -71,11 +71,7 @@ jobs:
           - { window: win32-x64, os: windows-2025 }
           - { window: linux-x64, os: ubuntu-24.04, screen: xvfb-run --auto-servernum }
           - { window: linux-arm64, os: ubuntu-24.04-arm, screen: xvfb-run --auto-servernum }
-    # 最初の印で、機械が空かずに始まらなかったか、始まってから落ちたかを、あとで見分ける
     steps: &try
-      - id: started
-        run: echo "started=true" >> "$GITHUB_OUTPUT"
-        shell: bash
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -139,8 +135,7 @@ jobs:
 
   # Apple シリコンの Mac は GitHub 全体で足りず、15 分待っても空かないと、始まらないまま取り消される（2026-12-27 は 3 回に 1 回ほど）。
   # そのときだけ、3 回まで試す。始まってから落ちたものと、人や新しい push が取り消したものは、やり直さない。
-  # needs の結果では見分けられない。画面では「取り消し」と出るのに `needs.mac.result == 'cancelled' && !cancelled()` は成り立たず、
-  # 2 回目が飛ばされた（2026-12-27）。印（注釈）の「not acquired」で見る
+  # 始まらなかったジョブは、画面と API では cancelled なのに、needs の結果では abandoned になる（GitHub の説明には無い。2026-12-27 に記録で確かめた）
   mac:
     name: ${{ matrix.window }} で動かす
     needs: build
@@ -150,78 +145,24 @@ jobs:
       matrix:
         include:
           - { window: darwin, os: macos-15, screen: '' }
-    outputs:
-      started: ${{ steps.started.outputs.started }}
     steps: *try
-
-  mac-look:
-    name: darwin の機械が空かなかったか
-    needs: [build, mac]
-    if: >-
-      always() && needs.build.result == 'success'
-      && needs.mac.result != 'success' && needs.mac.outputs.started != 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      actions: read
-      checks: read
-    outputs:
-      again: ${{ steps.look.outputs.again }}
-    steps:
-      - id: look
-        env:
-          GH_TOKEN: ${{ github.token }}
-          JOB: darwin で動かす
-          RESULT: ${{ needs.mac.result }}
-        run: &look |
-          echo "needs の結果: $RESULT"
-          jobs="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100"
-          id=$(gh api "$jobs" --jq '.jobs[] | select((.name | endswith(env.JOB)) and .conclusion == "cancelled") | .id')
-          again=false
-          if [[ -n $id ]]; then
-            again=$(gh api "repos/$GITHUB_REPOSITORY/check-runs/$id/annotations" --jq 'any(.[].message; contains("not acquired by Runner"))')
-          fi
-          echo "again=$again" | tee -a "$GITHUB_OUTPUT"
 
   mac-second:
     name: darwin で動かす（2 回目）
-    needs: mac-look
-    if: always() && needs.mac-look.outputs.again == 'true'
+    needs: [build, mac]
+    if: always() && needs.build.result == 'success' && needs.mac.result == 'abandoned'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     strategy:
       matrix:
         include:
           - { window: darwin, os: macos-15, screen: '' }
-    outputs:
-      started: ${{ steps.started.outputs.started }}
     steps: *try
-
-  mac-second-look:
-    name: darwin の機械が空かなかったか（2 回目）
-    needs: [mac-look, mac-second]
-    if: >-
-      always() && needs.mac-look.outputs.again == 'true'
-      && needs.mac-second.result != 'success' && needs.mac-second.outputs.started != 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      actions: read
-      checks: read
-    outputs:
-      again: ${{ steps.look.outputs.again }}
-    steps:
-      - id: look
-        env:
-          GH_TOKEN: ${{ github.token }}
-          JOB: darwin で動かす（2 回目）
-          RESULT: ${{ needs.mac-second.result }}
-        run: *look
 
   mac-third:
     name: darwin で動かす（3 回目）
-    needs: mac-second-look
-    if: always() && needs.mac-second-look.outputs.again == 'true'
+    needs: [build, mac-second]
+    if: always() && needs.build.result == 'success' && needs.mac-second.result == 'abandoned'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     strategy:

@@ -79,9 +79,6 @@ jobs:
     if: needs.version.outputs.publish == 'true' || github.event_name == 'workflow_dispatch'
     permissions:
       contents: read
-      # Mac の機械が空かなかっただけかを見る
-      actions: read
-      checks: read
     uses: $/.github/workflows/window.yml
 
   publish:
