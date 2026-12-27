@@ -5,6 +5,11 @@
   "description": "The guide (docs/guide) as a site, rendered with VitePress",
   "type": "module",
   "devDependencies": {
-    "vitepress": "2.0.0-alpha.21"
+    "@fontsource-variable/noto-sans-jp": "5.3.2",
+    "@najimu/theme": "0.1.4",
+    "@najimu/ui": "0.1.4",
+    "subset-font": "2.10.0",
+    "vitepress": "2.0.0-alpha.21",
+    "vue": "3.5.48"
   }
 }
