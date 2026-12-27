@@ -134,6 +134,19 @@ pub fn visit(address: &str) {
     }
 }
 
+/// What is different in the web view of Linux.
+#[cfg(target_os = "linux")]
+pub fn as_elsewhere(view: &wry::WebView, allowed: &crate::allowed::Allowed) {
+    use webkit2gtk::{SettingsExt, WebViewExt};
+    use wry::WebViewExtUnix;
+    crate::drag::tell(view);
+    allowed.tell(view);
+    // A page of the app opens another window also when it was not a click that made it do so
+    if let Some(settings) = WebViewExt::settings(&view.webview()) {
+        settings.set_javascript_can_open_windows_automatically(true);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::is_for_browser;

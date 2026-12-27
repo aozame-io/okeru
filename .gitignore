@@ -11,3 +11,8 @@ lefthook-local.yml
 packages/pwa/src/workerSource.ts
 site/.vitepress/cache/
 site/.vitepress/dist/
+
+# 開発レポート（pages.yml が Sodatsu で作る）の道具、控え、出力
+.sodatsu
+.sodatsu-cache
+site/.vitepress/dev-report

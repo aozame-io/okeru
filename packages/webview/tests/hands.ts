@@ -1,6 +1,6 @@
 /** The hands of a person, for each system: they press keys and move the mouse where the page has no say. */
 import { readdir } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 import { found } from './made';
 
@@ -21,9 +21,9 @@ type Hands = {
 
 const windows: Hands = {
   press: (key) => sendKeys({ Enter: '{ENTER}', Escape: '{ESC}', a: 'a', 'Control+j': '^j' }[key]),
-  choose: (path) => sendKeys(`${forKeys(path)}{ENTER}`, { isInDialog: true }),
+  choose: (path) => inDialog(path, { enters: true, closes: true }),
   async chooseFolder(path) {
-    await sendKeys(forKeys(path), { isInDialog: true });
+    await inDialog(path);
     // Enter would only go into the folder. The first button of every dialog of Windows has the number 1
     const script = `
       Add-Type -Namespace W -Name B -MemberDefinition '
@@ -36,11 +36,10 @@ const windows: Hands = {
   },
   async chooseAll(folder) {
     const names = await readdir(folder);
-    await sendKeys(`${forKeys(folder)}{ENTER}`, { isInDialog: true });
+    await inDialog(folder, { enters: true });
     await Bun.sleep(1500);
-    await sendKeys(`${names.map((name) => `"${forKeys(name)}"`).join(' ')}{ENTER}`, {
-      isInDialog: true,
-    });
+    const all = names.map((name) => `"${name}"`).join(' ');
+    await inDialog(all, { enters: true, closes: true });
   },
   drag([x = '', y = ''], files) {
     const list = files.map((file) => `'${file}'`).join(',');
@@ -48,27 +47,46 @@ const windows: Hands = {
     return Bun.$`powershell -NoProfile -STA -Command ${script}`.text();
   },
 };
-const forKeys = (text: string): string => text.replaceAll(/[+^%~(){}[\]]/gu, '{$&}');
-/** `isInDialog`: waits until a dialog of Windows is in front, which takes long the first time. The class of all of them is #32770. */
-async function sendKeys(keys: string, { isInDialog = false } = {}): Promise<void> {
-  const script = `
-    Add-Type -AssemblyName System.Windows.Forms
-    Add-Type -Namespace W -Name U -MemberDefinition '
-      [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
-      [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int n);'
-    function Front { $s = New-Object System.Text.StringBuilder 256; [void][W.U]::GetClassName([W.U]::GetForegroundWindow(), $s, 256); $s.ToString() }
-    $end = (Get-Date).AddSeconds(30)
-    while (${isInDialog ? '$true' : '$false'} -and (Front) -ne '#32770' -and (Get-Date) -lt $end) { Start-Sleep -Milliseconds 200 }
-    Start-Sleep -Milliseconds 500
-    "in front: $(Front)"
-    [System.Windows.Forms.SendKeys]::SendWait('${keys.replaceAll("'", "''")}')`;
+const inPowershell = async (script: string): Promise<void> =>
   console.error(await Bun.$`powershell -NoProfile -STA -Command ${script}`.text());
+async function inDialog(text: string, { enters = false, closes = false } = {}): Promise<void> {
+  const given = `'${text.replaceAll("'", "''")}', $${String(enters)}, $${String(closes)}`;
+  await inPowershell(
+    `Add-Type -Path '${join(import.meta.dir, 'dialog.cs')}' -ReferencedAssemblies System.Windows.Forms; [Dialog]::Write(${given})`,
+  );
 }
+const sendKeys = (keys: string): Promise<void> =>
+  inPowershell(
+    `Add-Type -AssemblyName System.Windows.Forms; Start-Sleep -Milliseconds 500; [System.Windows.Forms.SendKeys]::SendWait('${keys}')`,
+  );
 
 export const events = (what: string): Promise<unknown> =>
   Bun.$`osascript -e ${`tell application "System Events" to ${what}`}`.quiet();
-/** The window has a field for a path only after this. */
-async function toPath(path: string): Promise<void> {
+const IN_FRONT = '(first process whose frontmost is true)';
+/** What System Events says, or nothing where there is no such thing. */
+async function ask(what: string): Promise<string> {
+  const said = await Bun.$`osascript -e ${`tell application "System Events" to ${what}`}`
+    .nothrow()
+    .quiet();
+  return said.stdout.toString().trim();
+}
+/** Asks again until `isIt`, for a computer may be slow. In the end it goes on, and says what there was. */
+async function wait(what: string, isIt: (said: string) => boolean, tries = 20): Promise<boolean> {
+  const said = await ask(what);
+  if (isIt(said)) return true;
+  if (tries > 1) {
+    await Bun.sleep(500);
+    return wait(what, isIt, tries - 1);
+  }
+  console.error(`${what}: ${said}`);
+  return false;
+}
+/** Writes the path into the window to open a file. It has a field for that only when it is asked for one. */
+async function toPath(path: string, tries = 3): Promise<void> {
+  await wait(
+    `get (count of sheets of windows of ${IN_FRONT}) & (subrole of windows of ${IN_FRONT})`,
+    (said) => /[1-9]|AXDialog/u.test(said),
+  );
   await events('keystroke "g" using {command down, shift down}');
   await Bun.sleep(1500);
   // The keys of a keyboard cannot write every name
@@ -76,6 +94,9 @@ async function toPath(path: string): Promise<void> {
   await events('keystroke "a" using command down');
   await events('keystroke "v" using command down');
   await Bun.sleep(1500);
+  const field = `get value of attribute "AXValue" of (value of attribute "AXFocusedUIElement" of ${IN_FRONT})`;
+  const isThere = await wait(field, (said) => said.normalize().endsWith(basename(path)), 4);
+  if (!isThere && tries > 1) return toPath(path, tries - 1);
   await events('key code 36');
   await Bun.sleep(1500);
 }

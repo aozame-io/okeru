@@ -51,6 +51,9 @@ pub enum News {
     Quit,
     SetMenu(WindowId, Vec<Item>, RequestAsyncResponder),
     SetTray(WindowId, Option<Tray>, RequestAsyncResponder),
+    /// Whether the desktop has taken it: the one that was made as this one.
+    #[cfg(target_os = "linux")]
+    LookAtTray(u32),
     SetShortcuts(WindowId, Vec<Shortcut>, RequestAsyncResponder),
     /// In a menu, by the picture beside the clock or by a key (`menus.rs` says how it is written).
     Chosen(String),
@@ -274,8 +277,7 @@ impl App {
             use tao::platform::unix::WindowExtUnix;
             use wry::WebViewBuilderExtUnix;
             let view = builder.build_gtk(window.default_vbox().ok_or("the window has no room")?)?;
-            crate::drag::tell(&view);
-            self.allowed.tell(&view);
+            system::as_elsewhere(&view, &self.allowed);
             view
         };
         #[cfg(not(target_os = "linux"))]
@@ -518,6 +520,8 @@ impl App {
                 let said = self.set_tray(id, tray).map_err(|error| error.to_string());
                 responder.respond(answered(said));
             }
+            #[cfg(target_os = "linux")]
+            News::LookAtTray(which) => self.shared.look_at_tray(which, &self.news),
             News::SetShortcuts(id, shortcuts, responder) => {
                 let refused = self.shared.set_keys(&shortcuts, &name_of(id), &self.news);
                 responder.respond(json(&refused));

@@ -4,7 +4,11 @@ import type { KnipConfig } from 'knip';
 export default {
   ...shared,
   workspaces: {
-    '.': { entry: ['scripts/*.ts'], project: ['scripts/**', 'tests/**'] },
+    '.': {
+      // sodatsu.config.ts は開発レポートの設定。pages.yml が、別に取ってくる Sodatsu に読ませる
+      entry: ['scripts/*.ts', 'sodatsu.config.ts'],
+      project: ['scripts/**', 'tests/**'],
+    },
     'packages/pwa': {
       entry: [
         // worker.ts は pack.ts が文字列にして finish.ts に埋めるので、import では辿れない
@@ -17,10 +21,11 @@ export default {
     },
     'packages/webview': {
       entry: [
-        // page.ts は pack.ts が page.js にする
-        'src/{index,cli,page}.ts',
+        // page.ts と driver.ts は pack.ts がそれだけの JavaScript にする
+        'src/{index,cli,page,test}.ts',
+        'src/test/driver.ts',
         '{host,pack}.ts',
-        'tests/sample/main.ts',
+        'tests/sample/{,makers/}main.ts',
       ],
       project: ['src/**', '*.ts', 'tests/**'],
     },
