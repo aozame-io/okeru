@@ -1,0 +1,38 @@
+name: debug
+on:
+  push:
+    branches: [debug/close-window]
+permissions:
+  contents: read
+  actions: read
+env:
+  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+jobs:
+  again:
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01
+        with:
+          version: 2026.12.13
+          install_args: bun
+          cache: false
+      - run: bun install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: window-*
+          path: packages/webview/bin/
+          merge-multiple: true
+          run-id: 52073451217
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - run: bun packages/webview/pack.ts --all
+      - run: TIMES=60 bun packages/webview/tests/again.ts
+      - run: WAIT=1 TIMES=25 bun packages/webview/tests/again.ts
+      - if: always()
+        run: |
+          sleep 20
+          ls -la ~/Library/Logs/DiagnosticReports /Library/Logs/DiagnosticReports || true
+          for f in $(ls ~/Library/Logs/DiagnosticReports/*.ips | grep -iE 'notes|sample' | head -2); do echo "=== $f"; head -c 14000 "$f"; done
