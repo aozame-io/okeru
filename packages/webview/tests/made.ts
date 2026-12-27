@@ -8,7 +8,7 @@ import { programIn } from '../src/index';
 const PACKAGE = join(import.meta.dir, '..');
 const SAMPLE = join(import.meta.dir, 'sample');
 const BUN = process.execPath;
-const LONGEST = 60_000;
+const LONGEST = 150_000;
 export const ID = 'io.example.sample';
 
 export type Made = {

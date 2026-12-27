@@ -230,6 +230,7 @@ test('a note is kept', async () => {
 - The test uses a copy of the app, which begins with nothing stored. What you hand out has no way in for a test
 - The clicks come from the page, not from a mouse. What needs a real one, such as a fullscreen page, does not work, and neither do
   `showDirectoryPicker()` and `<input type="file">`. In the copy, a Content Security Policy is loosened just enough for the test
+- It can use up to five windows of the app at a time
 - On a Linux without a screen, put `xvfb-run -a` before the command of the test
 
 ## Before you hand it out

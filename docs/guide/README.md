@@ -17,6 +17,7 @@ without a network. For a project you already have, [add it to your framework](fr
 | make an app that opens in its own window, without a browser   | [A window of its own](window.md)            |
 | find out why something does not work, or take okeru out       | [When it does not work](troubleshooting.md) |
 | look up an option or a function                               | [Options and functions](reference.md)       |
+| try it on your phone first                                    | [Sample apps](examples.md)                  |
 
 > [!CAUTION]
 > Three mistakes harm people, and no error tells you about them. Read these before you publish:
@@ -24,23 +25,6 @@ without a network. For a project you already have, [add it to your framework](fr
 > - Personal data stays on the device after signing out: [Signing in](signing-in.md)
 > - The same thing is sent twice: [Sending later](sending.md#the-same-thing-can-arrive-twice)
 > - Signing out is itself put off until later: [Sending later](sending.md#name-each-address)
-
-## See it in an app
-
-[Open the sample apps](https://aozame-io.github.io/okeru/demo/) on your phone, add one to the home screen,
-and open it again in airplane mode. Their words are in Japanese. The code is in
-[examples](https://github.com/aozame-io/okeru/tree/main/examples):
-
-| App                                                                        | Made with | Shows                                                 |
-| -------------------------------------------------------------------------- | --------- | ----------------------------------------------------- |
-| [memo](https://github.com/aozame-io/okeru/tree/main/examples/memo)         | Svelte    | working without a network, a button for a new version |
-| [timer](https://github.com/aozame-io/okeru/tree/main/examples/timer)       | Vue       | how to install in each browser, keeping the screen on |
-| [album](https://github.com/aozame-io/okeru/tree/main/examples/album)       | React     | pictures shared from other apps                       |
-| [reader](https://github.com/aozame-io/okeru/tree/main/examples/reader)     | Astro     | pages that open again once they were seen             |
-| [budget](https://github.com/aozame-io/okeru/tree/main/examples/budget)     | hono/jsx  | two screens in one page, with Najimu                  |
-| [todo](https://github.com/aozame-io/okeru/tree/main/examples/todo)         | React     | a number on the icon, with Najimu                     |
-| [calendar](https://github.com/aozame-io/okeru/tree/main/examples/calendar) | Preact    | shortcuts on a long press of the icon, with Najimu    |
-| [check](https://github.com/aozame-io/okeru/tree/main/examples/check)       | hono/jsx  | goes through what works on the device in your hand    |
 
 ## What has been tried
 

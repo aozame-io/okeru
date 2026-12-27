@@ -7,14 +7,16 @@ import { found } from './made';
 const DRAG = join(import.meta.dir, 'drag');
 /** What is pressed, in the words of all three systems. */
 type Key = 'Control+j' | 'Enter' | 'Escape' | 'a';
+/** Whether the page still waits for what this step does. */
+type IsWaiting = () => Promise<boolean>;
 type Hands = {
   press: (key: Key) => Promise<unknown>;
   /** In a window of the system to open or to save a file. */
-  choose: (path: string) => Promise<unknown>;
+  choose: (path: string, isWaiting: IsWaiting) => Promise<unknown>;
   /** The folder itself. */
-  chooseFolder: (path: string) => Promise<unknown>;
+  chooseFolder: (path: string, isWaiting: IsWaiting) => Promise<unknown>;
   /** All files of a folder. */
-  chooseAll: (folder: string) => Promise<unknown>;
+  chooseAll: (folder: string, isWaiting: IsWaiting) => Promise<unknown>;
   /** What takes files to a place on the screen with the mouse (drag/). */
   drag: (place: readonly string[], files: readonly string[]) => Promise<unknown>;
 };
@@ -81,12 +83,24 @@ async function wait(what: string, isIt: (said: string) => boolean, tries = 20): 
   console.error(`${what}: ${said}`);
   return false;
 }
+/** What there is of windows of the system, and whether there is one to open or to save a file. */
+const DIALOGS = `get (count of sheets of windows of ${IN_FRONT}) & (subrole of windows of ${IN_FRONT})`;
+const isDialog = (said: string): boolean => /[1-9]|AXDialog/u.test(said);
+/**
+ * Presses the button to open or to save. While that window still goes to the folder, the key does nothing, so it is pressed again. By then
+ * the window of the next step may be there, so the page is asked last.
+ */
+async function agree(isWaiting: IsWaiting, tries = 8): Promise<void> {
+  await events('key code 36');
+  await Bun.sleep(3000);
+  const said = await ask(DIALOGS);
+  if (tries === 1 || !isDialog(said) || !(await isWaiting())) return;
+  console.error(`the window is still there: ${said}`);
+  await agree(isWaiting, tries - 1);
+}
 /** Writes the path into the window to open a file. It has a field for that only when it is asked for one. */
 async function toPath(path: string, tries = 3): Promise<void> {
-  await wait(
-    `get (count of sheets of windows of ${IN_FRONT}) & (subrole of windows of ${IN_FRONT})`,
-    (said) => /[1-9]|AXDialog/u.test(said),
-  );
+  await wait(DIALOGS, isDialog);
   await events('keystroke "g" using {command down, shift down}');
   await Bun.sleep(1500);
   // The keys of a keyboard cannot write every name
@@ -110,20 +124,20 @@ const mac: Hands = {
         'Control+j': 'keystroke "j" using command down',
       }[key],
     ),
-  async choose(path) {
+  async choose(path, isWaiting) {
     await toPath(path);
-    await events('key code 36');
+    await agree(isWaiting);
   },
-  async chooseFolder(path) {
+  async chooseFolder(path, isWaiting) {
     await toPath(path);
-    await events('key code 36');
+    await agree(isWaiting);
   },
-  async chooseAll(folder) {
+  async chooseAll(folder, isWaiting) {
     const [first = ''] = await readdir(folder);
     await toPath(join(folder, first));
     await events('keystroke "a" using command down');
     await Bun.sleep(1000);
-    await events('key code 36');
+    await agree(isWaiting);
   },
   drag: (place, files) => Bun.$`swift ${join(DRAG, 'mac.swift')} ${place} ${files}`.text(),
 };
@@ -172,7 +186,7 @@ const isAt =
   (what: object): what is Said =>
     'next' in what && what.next === name;
 
-export type Step = readonly [name: string, act: () => Promise<unknown>];
+export type Step = readonly [name: string, act: (isWaiting: IsWaiting) => Promise<unknown>];
 /** Does each thing once the page has written into the file `said` that it is the turn of that. */
 export async function goThrough(said: string, steps: readonly Step[]): Promise<void> {
   await steps.reduce(async (before, [name, act]) => {
@@ -182,7 +196,10 @@ export async function goThrough(said: string, steps: readonly Step[]): Promise<v
       await found(said, isAt(name));
       // Until the system shows its window, of which the page knows nothing
       await Bun.sleep(3000);
-      await act();
+      await act(async () => {
+        const now: unknown = await Bun.file(said).json();
+        return typeof now === 'object' && now !== null && isAt(name)(now);
+      });
     } catch (error) {
       await picture(name);
       throw error;
