@@ -139,7 +139,8 @@ jobs:
 
   # Apple シリコンの Mac は GitHub 全体で足りず、15 分待っても空かないと、始まらないまま取り消される（2026-12-27 は 3 回に 1 回ほど）。
   # そのときだけ、3 回まで試す。始まってから落ちたものと、人や新しい push が取り消したものは、やり直さない。
-  # `!cancelled()` は、空かなかったジョブが 1 つあるだけでも成り立たず、2 回目が飛ばされた（2026-12-27）。always() で動かし、理由は印（注釈）で見る
+  # needs の結果では見分けられない。画面では「取り消し」と出るのに `needs.mac.result == 'cancelled' && !cancelled()` は成り立たず、
+  # 2 回目が飛ばされた（2026-12-27）。印（注釈）の「not acquired」で見る
   mac:
     name: ${{ matrix.window }} で動かす
     needs: build
@@ -171,7 +172,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           JOB: darwin で動かす
+          RESULT: ${{ needs.mac.result }}
         run: &look |
+          echo "needs の結果: $RESULT"
           jobs="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100"
           id=$(gh api "$jobs" --jq '.jobs[] | select((.name | endswith(env.JOB)) and .conclusion == "cancelled") | .id')
           again=false
@@ -212,6 +215,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           JOB: darwin で動かす（2 回目）
+          RESULT: ${{ needs.mac-second.result }}
         run: *look
 
   mac-third:
