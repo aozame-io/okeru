@@ -1,8 +1,8 @@
-/** 同じ画面を 2 つの窓のアプリにして、大きさと、作るのにかかる時間を出す: `bun bench/tauri/build.ts`。先に mise run build:webview が要る。 */
+/** 同じ画面を 2 つの窓のアプリにして、大きさと、作るのにかかる時間を出す: `bun bench/tauri/build.ts`。AFTER と BEFORE に、比べる 2 つの @okeru/webview の dist/index.js を渡す。 */
 import { chmod, cp, mkdir, readdir, rm, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
-import { makeInstaller, pack, programIn } from '../../packages/webview/dist/index';
+import type { makeInstaller, pack, programIn } from '../../packages/webview/src/index';
 
 const OWN = import.meta.dir;
 /** `bunx` と書くと、Windows では Tauri の CLI が自分の名前を引数と間違える */
@@ -60,9 +60,12 @@ await Promise.all(
 await Bun.write(join(bare, 'index.html'), '<!doctype html><title>Bench</title>');
 
 type Sizes = { program: string; window: number; whole: number; installer: number; ms: number };
-type Webview = Pick<typeof NEW, 'pack' | 'makeInstaller' | 'programIn'>;
-const NEW = { pack, makeInstaller, programIn };
-async function okeru(from: string, name: string, by = NEW): Promise<Sizes> {
+type Webview = {
+  pack: typeof pack;
+  makeInstaller: typeof makeInstaller;
+  programIn: typeof programIn;
+};
+async function okeru(from: string, name: string, by: Webview): Promise<Sizes> {
   const outdir = join(OUT, name);
   const [app, ms] = await timed(() =>
     by.pack({ page: from, outdir, id: `io.example.bench${name}`, version: '1.0.0' }),
@@ -116,14 +119,15 @@ async function tauri(from: string, name: string, level = 's'): Promise<Sizes> {
 }
 
 await Bun.$`${CLI} icon ${join(OWN, 'page/icon.png')}`.cwd(OWN).quiet();
-/** 直す前の packages/webview/dist/index.js */
+/** 機能を足す前と、npm に出した版 */
 const old = (await import(process.env['BEFORE'] ?? '')) as Webview;
+const now = (await import(process.env['AFTER'] ?? '')) as Webview;
 const result = {
   before: await okeru(page, 'before', old),
-  okeru: await okeru(page, 'okeru'),
+  okeru: await okeru(page, 'okeru', now),
   tauri: await tauri(page, 'tauri'),
   beforeBare: await okeru(bare, 'before-bare', old),
-  okeruBare: await okeru(bare, 'okeru-bare'),
+  okeruBare: await okeru(bare, 'okeru-bare', now),
   tauriBare: await tauri(bare, 'tauri-bare'),
 };
 await Bun.write(join(OUT, 'built.json'), JSON.stringify(result, null, 2));
