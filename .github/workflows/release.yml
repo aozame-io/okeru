@@ -85,7 +85,10 @@ jobs:
     name: npm に公開
     needs: [version, window]
     # 手で起動し直したときは、公開済みでも走らせる（dist-tag を寄せるところだけ落ちたとき）
-    if: needs.version.outputs.publish == 'true' || github.event_name == 'workflow_dispatch'
+    # 窓は passed で見る。Mac の機械が空かずに試し直したとき、全部通っても window の結果は success にならない
+    if: >-
+      !cancelled() && needs.version.result == 'success' && needs.window.outputs.passed == 'true'
+      && (needs.version.outputs.publish == 'true' || github.event_name == 'workflow_dispatch')
     # npm の Trusted Publishing は GitHub ホストのランナーだけが対象
     runs-on: ubuntu-24.04
     # dist-tag を寄せるときは、出した版が npm に見えるまで最大 10 分待つ
@@ -129,6 +132,8 @@ jobs:
   release:
     name: タグと GitHub のリリース
     needs: [version, publish]
+    # 何も書かないと、もっと前のジョブ（空かなかった Mac）の結果まで見て、公開したのに飛ばされる
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
     runs-on: ubuntu-24.04
     # 公開直後は npm が数分 404 を返すので、release.ts が最大 10 分待つ
     timeout-minutes: 15

@@ -1,0 +1,10 @@
+{
+  "name": "okeru-e2e-moving-vite",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "vite": "8.4.4",
+    "vite-plugin-pwa": "2.0.0",
+    "workbox-window": "7.4.1"
+  }
+}

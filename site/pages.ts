@@ -8,7 +8,7 @@ export const DOCS = join(import.meta.dirname, '../docs');
 const SECTIONS = [
   {
     title: { en: 'Get started', ja: 'はじめに' },
-    pages: ['guide', 'first-app', 'frameworks', 'examples'],
+    pages: ['guide', 'first-app', 'frameworks', 'moving', 'examples'],
   },
   {
     title: { en: 'Features', ja: '機能' },

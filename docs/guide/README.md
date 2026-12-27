@@ -7,6 +7,7 @@ without a network. For a project you already have, [add it to your framework](fr
 
 | What                                                          | Page                                        |
 | ------------------------------------------------------------- | ------------------------------------------- |
+| move from vite-plugin-pwa or next-pwa                         | [Move from another library](moving.md)      |
 | choose what is there without a network                        | [Offline](offline.md)                       |
 | tell people that a new version is here                        | [Updates](updates.md)                       |
 | have a button to install, set the icon, the name, the colours | [Installing](installing.md)                 |
