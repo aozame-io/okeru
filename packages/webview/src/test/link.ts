@@ -26,6 +26,7 @@ export class Link {
   readonly #fresh: Page[] = [];
   readonly #wanted: ((page: Page) => void)[] = [];
   #number = 0;
+  #hasEnded = false;
   readonly server = createServer((request, response) => {
     void this.#try(request, response);
   });
@@ -41,6 +42,7 @@ export class Link {
     return `http://127.0.0.1:${String((this.server.address() as AddressInfo).port)}/${this.#word}`;
   }
   end(): void {
+    this.#hasEnded = true;
     this.server.closeAllConnections();
     this.server.close();
     [...this.#waiting.keys()].forEach((number) => this.#leave(number, 'the app has ended'));
@@ -61,6 +63,8 @@ export class Link {
     }
   }
   #send(window: string, name: Command['name'], given: readonly unknown[]): Promise<unknown> {
+    // Nobody is there any more to answer
+    if (this.#hasEnded) return Promise.reject(new Error('the app has ended'));
     this.#number += 1;
     const command = { number: this.#number, name, given };
     const { promise, resolve, reject } = Promise.withResolvers<unknown>();

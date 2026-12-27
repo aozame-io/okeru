@@ -52,18 +52,18 @@ open(said);
 await goThrough(said, [
   [
     'one',
-    async () => {
+    async (isWaiting) => {
       await hands.press('a');
       await Bun.sleep(3000);
-      await hands.choose(first);
+      await hands.choose(first, isWaiting);
     },
   ],
   [
     'several',
-    async () => {
+    async (isWaiting) => {
       await hands.press('a');
       await Bun.sleep(3000);
-      await hands.chooseAll(all);
+      await hands.chooseAll(all, isWaiting);
     },
   ],
   ['zone', async () => console.error(await hands.drag(['550', '450'], files))],

@@ -11,8 +11,15 @@ const NAMES = ['メモ.txt', 'other.txt'];
 const FIRST = 'first';
 /** Of the last window, as it was kept. The next one has it again. */
 const SIZE = [640, 480];
-/** In milliseconds. Far more than it takes on a computer of today, so that a slow one in the CI does not fail. */
-const LIMITS = { start: 20_000, write: 15_000, read: 15_000 };
+/**
+ * In milliseconds. In the CI, Linux and the Macs with Apple silicon are steady (64 MB written in 0.4 to 1.9 seconds), so a window that
+ * has become slow is seen there. Windows (1.4 to 13.6) and the Macs with Intel (1.5 to 27.7) are not, and there it only has to go on.
+ */
+const isSteady =
+  process.platform === 'linux' || (process.platform === 'darwin' && process.arch === 'arm64');
+const LIMITS = isSteady
+  ? { start: 20_000, write: 6000, read: 6000 }
+  : { start: 40_000, write: 60_000, read: 40_000 };
 const expectedIn = (name: string): object => ({
   name,
   text: FIRST,

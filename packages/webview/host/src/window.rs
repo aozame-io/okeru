@@ -9,7 +9,11 @@ use crate::menus::{self, BETWEEN, Item, Shared, Shortcut, TRAY, Tray};
 use crate::page::Page;
 use crate::placed::Placed;
 use crate::system;
+#[cfg(target_os = "macos")]
+use objc2::{rc::Retained, runtime::AnyObject};
 use std::collections::HashMap;
+#[cfg(target_os = "macos")]
+use std::collections::VecDeque;
 use std::error::Error;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -18,6 +22,8 @@ use tao::event_loop::{EventLoopProxy, EventLoopWindowTarget};
 #[cfg(windows)]
 use tao::platform::windows::WindowBuilderExtWindows;
 use tao::window::{Fullscreen, Icon, Window, WindowBuilder, WindowId};
+#[cfg(target_os = "macos")]
+use wry::WebViewExtMacOS;
 use wry::{NewWindowResponse, RequestAsyncResponder, WebContext, WebView, WebViewBuilder};
 
 /// What has to be done on the first thread, where the windows are.
@@ -49,6 +55,9 @@ pub enum News {
     /// From the menu or the Dock of a Mac.
     #[cfg(target_os = "macos")]
     Quit,
+    /// The web view that was closed first may go now.
+    #[cfg(target_os = "macos")]
+    LetGo,
     SetMenu(WindowId, Vec<Item>, RequestAsyncResponder),
     SetTray(WindowId, Option<Tray>, RequestAsyncResponder),
     /// Whether the desktop has taken it: the one that was made as this one.
@@ -82,6 +91,12 @@ enum Closing {
 }
 /// A page that has not answered after this long will not do so any more.
 const SILENT: Duration = Duration::from_secs(3);
+/// So long a web view stays after its window has closed. `WebKit` may hold it until what the page has drawn last has come. Were it the last
+/// one to hold it, the view would end in the middle of that, and macOS 15 then reads what is no longer there: the whole app crashes, with all
+/// its other windows (seen in about one of some hundred runs of `tests/makers.ts`). `WebKit` mended the same for iOS in 7069e61f5.
+/// The page goes on for as long, so it is not more than a moment. (To load `about:blank` instead does not end it: it then stayed for longer.)
+#[cfg(target_os = "macos")]
+const LINGERS: Duration = Duration::from_secs(1);
 
 struct Shown {
     window: Window,
@@ -103,6 +118,9 @@ pub struct App {
     language: String,
     hosts: Hosts,
     windows: HashMap<WindowId, Shown>,
+    /// The web views of windows that have just closed.
+    #[cfg(target_os = "macos")]
+    leaving: VecDeque<Retained<AnyObject>>,
     /// Where the app stores things.
     folder: PathBuf,
     placed: Placed,
@@ -172,6 +190,8 @@ impl App {
             news,
             hosts: Hosts::default(),
             windows: HashMap::new(),
+            #[cfg(target_os = "macos")]
+            leaving: VecDeque::new(),
             placed: Placed::read(&folder),
             folder,
             about: Arc::new(about),
@@ -453,8 +473,19 @@ impl App {
         if let Some(shown) = self.windows.remove(&id) {
             self.placed = Placed::of(&shown.window, &self.placed);
             self.placed.keep(&self.folder);
+            #[cfg(target_os = "macos")]
+            self.linger(&shown.view);
         }
         self.hosts.remove(&name_of(id));
+    }
+    #[cfg(target_os = "macos")]
+    fn linger(&mut self, view: &WebView) {
+        self.leaving.push_back(view.webview().into());
+        let news = self.news.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(LINGERS);
+            let _ = news.send_event(News::LetGo);
+        });
     }
     /// What is in the window would be lost, so the person decides.
     fn ask_to_leave(&mut self, id: WindowId) {
@@ -512,6 +543,8 @@ impl App {
             }
             #[cfg(target_os = "macos")]
             News::Quit => self.quit(),
+            #[cfg(target_os = "macos")]
+            News::LetGo => drop(self.leaving.pop_front()),
             News::SetMenu(id, items, responder) => {
                 let said = self.set_menu(id, &items).map_err(|error| error.to_string());
                 responder.respond(answered(said));
