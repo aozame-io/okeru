@@ -16,8 +16,8 @@ jobs:
       fail-fast: false
       matrix:
         load: [5]
-        lingers: ['0', '2000']
-        part: [1, 2]
+        lingers: ['new']
+        part: [1]
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -38,7 +38,8 @@ jobs:
           LINGERS: ${{ matrix.lingers }}
         run: |
           for _ in $(seq 1 "$LOAD"); do yes > /dev/null & done
-          TIME=1200000 bun packages/webview/tests/again.ts 2>&1 | grep -v '^$' | tail -60
+          TIME=180000 bun packages/webview/tests/again.ts 2>&1 | grep -v '^$' | tail -60
+          for _ in 1 2 3; do bun packages/webview/tests/makers.ts 2>&1 | grep -E 'NO:|CLOSED|closing|closed|tested|rror' ; done
           killall yes || true
       - if: always()
         run: |

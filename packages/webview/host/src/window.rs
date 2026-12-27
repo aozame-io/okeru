@@ -91,8 +91,9 @@ enum Closing {
 }
 /// A page that has not answered after this long will not do so any more.
 const SILENT: Duration = Duration::from_secs(3);
-/// So long a web view stays after its window has closed. What the page has drawn last may still be on its way, and `WebKit` itself holds the
-/// view until that has come. Were it the last one to hold it, it would end the page while it still draws it, and the app would crash.
+/// So long a web view stays after its window has closed. `WebKit` may hold it until what the page has drawn last has come. Were it the last
+/// one to hold it, the view would end in the middle of that, and macOS 15 then reads what is no longer there: the whole app crashes, with all
+/// its other windows (seen in about one of some hundred runs of `tests/makers.ts`). `WebKit` mended the same for iOS in 7069e61f5.
 #[cfg(target_os = "macos")]
 const LINGERS: Duration = Duration::from_secs(2);
 
@@ -478,16 +479,12 @@ impl App {
     }
     #[cfg(target_os = "macos")]
     fn linger(&mut self, view: &WebView) {
-        if std::env::var("LINGERS").is_ok_and(|time| time == "0") {
-            return;
-        }
+        // The page itself ends at once, and with it its sound and its connections
+        let _ = view.load_url("about:blank");
         self.leaving.push_back(view.webview().into());
         let news = self.news.clone();
         std::thread::spawn(move || {
-            let time = std::env::var("LINGERS")
-                .ok()
-                .and_then(|time| time.parse().ok());
-            std::thread::sleep(time.map_or(LINGERS, Duration::from_millis));
+            std::thread::sleep(LINGERS);
             let _ = news.send_event(News::LetGo);
         });
     }
