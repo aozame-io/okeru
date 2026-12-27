@@ -31,9 +31,11 @@ const isKept = (page: Page, path: string): Promise<void> =>
     .toBe(true);
 const needs = { needs: ['/*.wasm'] };
 
-let site: Site;
+let site: Site | undefined;
 test.afterEach(() => {
-  site.close();
+  // 飛ばした試験では、まだ無い
+  site?.close();
+  site = undefined;
 });
 
 async function openTwice(page: Page, size: number): Promise<void> {

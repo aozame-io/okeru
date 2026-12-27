@@ -4,7 +4,11 @@ import type { KnipConfig } from 'knip';
 export default {
   ...shared,
   workspaces: {
-    '.': { entry: ['scripts/*.ts'], project: ['scripts/**', 'tests/**'] },
+    '.': {
+      // sodatsu.config.ts は開発レポートの設定。pages.yml が、別に取ってくる Sodatsu に読ませる
+      entry: ['scripts/*.ts', 'sodatsu.config.ts'],
+      project: ['scripts/**', 'tests/**'],
+    },
     'packages/pwa': {
       entry: [
         // worker.ts は pack.ts が文字列にして finish.ts に埋めるので、import では辿れない
