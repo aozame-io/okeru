@@ -1,0 +1,129 @@
+/* 日本語の並びは site/japaneseFont.ts が上書きする */
+:root {
+  --okeru-font: "Najimu Sans", system-ui, sans-serif;
+  --okeru-font-mono: "Najimu Mono", ui-monospace, monospace;
+}
+
+/* :lang() は、VitePress が言語ごとに決めている並びを上書きするため */
+:root,
+:lang(ja) {
+  --vp-font-family-base: var(--okeru-font);
+  --vp-font-family-mono: var(--okeru-font-mono);
+}
+
+/* 色は soroe のサイトと同じ */
+:root {
+  --vp-c-brand-1: #4a4ac4;
+  --vp-c-brand-2: #5b5bd6;
+  --vp-c-brand-3: #5b5bd6;
+  --vp-c-brand-soft: rgb(91 91 214 / 14%);
+}
+
+.dark {
+  --vp-c-brand-1: #a9a9f5;
+  --vp-c-brand-2: #8f8ff0;
+  --vp-c-brand-3: #5b5bd6;
+  --vp-c-brand-soft: rgb(143 143 240 / 18%);
+}
+
+.okeru-shot {
+  position: relative;
+  display: block;
+  max-width: 1152px;
+  margin: 0 24px 56px;
+}
+
+.okeru-shot img {
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+}
+
+.okeru-shot-label {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  padding: 6px 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  background: #5b5bd6;
+  border-radius: 20px;
+}
+
+.dark .okeru-shot-light,
+html:not(.dark) .okeru-shot-dark {
+  display: none;
+}
+
+@media (width >= 1248px) {
+  .okeru-shot {
+    margin-inline: auto;
+  }
+}
+
+/* 日本語の題名を語の途中で折らない（auto-phrase の無いブラウザでは今までどおり） */
+h1:lang(ja),
+.tagline:lang(ja) {
+  word-break: auto-phrase;
+}
+
+/* 無いページ（NotFound.ts）。絵の色は、このサイトの明暗に合わせて言い直す */
+.okeru-not-found {
+  --najimu-accent: var(--vp-c-brand-2);
+  --najimu-surface-hover: var(--vp-c-bg-soft);
+
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  padding: 64px 24px 96px;
+  text-align: center;
+}
+
+.okeru-not-found-art {
+  width: 200px;
+  max-width: 100%;
+  margin-bottom: 12px;
+  color: var(--vp-c-text-2);
+}
+
+.okeru-not-found-art svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.okeru-not-found-code {
+  font-family: var(--vp-font-family-mono);
+  font-size: 13px;
+  color: var(--vp-c-text-2);
+  letter-spacing: 0.08em;
+}
+
+.okeru-not-found-title {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.okeru-not-found-text {
+  max-width: 34em;
+  margin: 0;
+  color: var(--vp-c-text-2);
+}
+
+.okeru-not-found-link {
+  padding: 6px 18px;
+  margin-top: 16px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--vp-c-white);
+  background: var(--vp-c-brand-3);
+  border-radius: 20px;
+}
+
+.okeru-not-found-link:hover {
+  background: var(--vp-c-brand-2);
+}

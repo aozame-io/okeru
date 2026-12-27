@@ -8,6 +8,7 @@
     "tests",
     "site/*.ts",
     "site/.vitepress/config.ts",
+    "site/.vitepress/theme",
     "*.ts",
     ".syncpackrc.ts"
   ],

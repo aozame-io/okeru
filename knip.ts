@@ -29,6 +29,6 @@ export default {
       ],
       project: ['src/**', '*.ts', 'tests/**'],
     },
-    site: { project: ['*.ts', '.vitepress/*.ts'] },
+    site: { project: ['*.ts', '.vitepress/*.ts', '.vitepress/theme/*.{ts,vue}'] },
   },
 } satisfies KnipConfig;

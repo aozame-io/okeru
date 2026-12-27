@@ -8,12 +8,13 @@ import { codeIn } from '../packages/pwa/e2e/guide';
 import { png } from '../packages/pwa/e2e/site';
 import { finish } from '../packages/pwa/src/finish';
 import type { Manifest } from '../packages/pwa/src/manifest';
-import { DOCS, LANGUAGES, PAGES } from '../site/pages';
+import { DEMO_DIR } from '../site/meta';
+import { DOCS, fileOf, LANGUAGES, PAGES } from '../site/pages';
 import { slugify } from '../site/slugify';
 
 const read = (folder: string, page: string): Promise<string> =>
   readFile(join(DOCS, folder, page), 'utf8');
-const files = ['README.md', ...PAGES.map((page) => `${page}.md`)];
+const files = PAGES.map(fileOf);
 
 LANGUAGES.forEach(({ folder }) => {
   test(`${folder}: 目次に無いページも、ページの無い目次も無い`, async () => {
@@ -35,6 +36,19 @@ files.forEach((file) => {
       Array.from(text.matchAll(/^> \[!(\w+)\]$/gmu), ([, kind = '']) => kind);
     expect(warnings(japanese)).toEqual(warnings(english));
   });
+});
+
+test('トップページの行き先が、どちらの言語も同じで、ページがある', async () => {
+  const [english = [], japanese = []] = await Promise.all(
+    ['index.md', 'ja/index.md'].map(async (file) => {
+      const text = await readFile(join(DOCS, file), 'utf8');
+      return Array.from(text.matchAll(/^ +link: (.+)$/gmu), ([, link = '']) => link);
+    }),
+  );
+  expect(japanese.map((link) => link.replace(/^\/ja\//u, '/'))).toEqual(english);
+  const pages = english.filter((link) => link !== `/${DEMO_DIR}/`);
+  expect(pages.filter((link) => !PAGES.includes(link.slice(1)))).toEqual([]);
+  expect(japanese.filter((link) => link.startsWith('/ja/'))).toHaveLength(pages.length);
 });
 
 const withoutCode = (text: string): string => text.replaceAll(/^[> ]*```.*?^[> ]*```$/gmsu, '');

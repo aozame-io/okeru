@@ -229,9 +229,14 @@ depends = ["setup"]
 run = "bunx --bun vitepress dev site"
 
 [tasks."site:build"]
-description = "ガイドのサイトを site/.vitepress/packages/pwa/dist に書き出す。examples/.site があれば demo/ に置く"
+description = "ガイドのサイトを site/.vitepress/dist に書き出す。examples/.site があれば demo/ に置く"
 depends = ["setup"]
 run = "bun scripts/site.ts"
+
+[tasks."site:pictures"]
+description = "サイトのトップページの絵（docs/images）を、サンプルのアプリから撮り直す"
+depends = ["examples"]
+run = "bun packages/pwa/e2e/pictures.ts"
 
 [tasks.audit]
 description = "依存に既知の脆弱性が無いか（ネットワークが要る）"
