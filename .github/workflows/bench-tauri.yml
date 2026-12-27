@@ -43,8 +43,8 @@ jobs:
           cache: false
       - run: bun install --frozen-lockfile
       # npm に出した版。使う人と同じ入れ方をする
-      - run: mkdir ../npm && cd ../npm && echo '{}' > package.json && bun add @okeru/webview@0.1.0-alpha.4
-        shell: bash
+      - run: bun ci
+        working-directory: bench/tauri/npm
       # メニューなどの機能を足す前（PR 44 のマージ）も同じ機械で測る
       - run: git worktree add ../before da46a1b9a9ae9a6ee629595443ce6815b4b0aebb
       - run: bun install --frozen-lockfile
@@ -55,9 +55,10 @@ jobs:
         working-directory: ../before
       - name: NSIS
         if: runner.os == 'Windows'
+        shell: pwsh
         run: if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis --yes --no-progress }
       - run: bun bench/tauri/build.ts
         env:
           BEFORE: ${{ github.workspace }}/../before/packages/webview/dist/index.js
-          AFTER: ${{ github.workspace }}/../npm/node_modules/@okeru/webview/dist/index.js
+          AFTER: ${{ github.workspace }}/bench/tauri/npm/node_modules/@okeru/webview/dist/index.js
       - run: ${{ matrix.screen }} bun bench/tauri/run.ts 15
