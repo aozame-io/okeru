@@ -2,6 +2,9 @@ name: debug
 on:
   push:
     branches: [debug/close-window]
+concurrency:
+  group: debug
+  cancel-in-progress: true
 permissions:
   contents: read
   actions: read
@@ -35,4 +38,4 @@ jobs:
         run: |
           sleep 20
           ls -la ~/Library/Logs/DiagnosticReports /Library/Logs/DiagnosticReports || true
-          for f in $(ls ~/Library/Logs/DiagnosticReports/*.ips | grep -iE 'notes|sample' | head -2); do echo "=== $f"; head -c 14000 "$f"; done
+          for f in ~/Library/Logs/DiagnosticReports/*otes*.ips; do echo "=== $f"; head -c 14000 "$f"; done
