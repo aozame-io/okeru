@@ -31,6 +31,7 @@ jobs:
       - run: bun packages/webview/host.ts
       - run: bun packages/webview/pack.ts
       - name: 何度も
+        shell: bash
         env:
           LOAD: ${{ matrix.load }}
         run: |
