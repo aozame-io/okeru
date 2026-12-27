@@ -88,7 +88,10 @@ export async function open({ app, files = [], env = {}, timeout = 30_000 }: Opti
     await promise;
     const opened = new App(child, link, clear);
     // Whoever waits for the page would wait for ever
-    child.once('close', () => link.end());
+    child.once('close', (code, signal) => {
+      console.error('okeru-webview: CLOSED', Date.now(), code, signal);
+      link.end();
+    });
     return opened;
   } catch (error) {
     await clear();

@@ -13,6 +13,11 @@ env:
 jobs:
   again:
     runs-on: macos-15-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        load: [0, 4, 8]
+        part: [1, 2]
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -32,8 +37,22 @@ jobs:
           run-id: 52073451217
           github-token: ${{ secrets.GITHUB_TOKEN }}
       - run: bun packages/webview/pack.ts --all
-      - run: TIMES=60 bun packages/webview/tests/again.ts
-      - run: WAIT=1 TIMES=25 bun packages/webview/tests/again.ts
+      - name: 何度も
+        env:
+          LOAD: ${{ matrix.load }}
+        run: |
+          for _ in $(seq 1 "$LOAD"); do yes > /dev/null & done
+          bad=0
+          for at in $(seq 1 45); do
+            if ! bun packages/webview/tests/makers.ts > one.log 2>&1; then
+              bad=$((bad + 1))
+              echo "::: $at"
+              tail -40 one.log
+            fi
+            if [[ $SECONDS -gt 1050 ]]; then break; fi
+          done
+          echo "bad: $bad of $at"
+          killall yes || true
       - if: always()
         run: |
           sleep 20

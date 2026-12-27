@@ -113,7 +113,9 @@ const list = (): string[] => [...document.querySelectorAll('li')].map((one) => o
   same('it has the other window', await other.text('li'), 'kept');
   const missing = await failure(() => other.click('#nothing'));
   same('it says what is missing', missing, 'Error: there is no #nothing');
+  console.error('okeru-webview: closing other', Date.now());
   await other.click('#quit');
+  console.error('okeru-webview: closed other', Date.now());
   await page.click('#quit');
   same('the app ends by itself', await opened.ended, 0);
 }
