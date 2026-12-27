@@ -84,6 +84,17 @@ test('CLI がフォルダを仕上げ、使い方と間違いを短く言う', a
   expect(await run([BUN, CLI, 'clean', 'dist'])).toMatchObject({ code: 0 });
   expect(await readFile(join(dist, 'sw.js'), 'utf8')).toContain('unregister');
 
+  const right = await run([BUN, CLI, 'doctor', 'dist', '--worker', 'sw.js']);
+  expect(right.code).toBe(0);
+  expect(right.out).toContain('! sw.js is the one of `okeru clean`');
+  await rm(join(dist, 'sw.js'));
+  const wrong = await run([BUN, CLI, 'doctor']);
+  expect(wrong).toMatchObject({ code: 1, error: '' });
+  expect(wrong.out).toContain('✗ ');
+  const other = await run([BUN, CLI, 'doctor', '--splash']);
+  expect(other).toMatchObject({ code: 1, out: '' });
+  expect(other.error).toContain('not --splash');
+
   expect(await run([BUN, CLI, '--version'])).toEqual({
     code: 0,
     out: `${version}\n`,
