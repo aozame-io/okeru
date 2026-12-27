@@ -74,11 +74,18 @@ test('リンクの先のファイルと見出しがある', async () => {
 
 describe('書いてある設定が、本当にある', () => {
   test('コマンドの設定', async () => {
-    const help = await readFile(join(DOCS, '../packages/pwa/src/cli.ts'), 'utf8');
-    const texts = await Promise.all(
-      ['../packages/pwa/README.md', ...files.map((name) => join('guide', name))].map((file) =>
-        readFile(join(DOCS, file), 'utf8'),
+    const commands = await Promise.all(
+      ['pwa', 'webview'].map((name) =>
+        readFile(join(DOCS, `../packages/${name}/src/cli.ts`), 'utf8'),
       ),
+    );
+    const help = commands.join('\n');
+    const texts = await Promise.all(
+      [
+        '../packages/pwa/README.md',
+        '../packages/webview/README.md',
+        ...files.map((name) => join('guide', name)),
+      ].map((file) => readFile(join(DOCS, file), 'utf8')),
     );
     texts.forEach((text) => {
       const used = Array.from(

@@ -9,6 +9,7 @@ export default {
     'site/.vitepress/cache',
     'site/.vitepress/dist',
     '**/dist',
+    'packages/webview/host/target',
     'examples/.site',
     '**/.astro',
     '**/test-results',

@@ -1,0 +1,7 @@
+# Rust の版と、整形（rustfmt）・検査（clippy）の道具。使うのは packages/webview の窓だけ。cargo と dev-tools rust（@aozame/dev-tools）が rustup で入れる。
+# mise.toml の [tools] に置かないのは、窓を触らない人の `mise install` と CI に数百 MB 足すことになるため。
+[toolchain]
+# 版は必ず明示で書く（`stable` を置かない）。新しい版は clippy の決まりが増えるので、上げるときは手で上げる
+channel = "1.100.1"
+profile = "minimal"
+components = ["clippy", "rustfmt"]

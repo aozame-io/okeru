@@ -4,6 +4,7 @@ import { cp, mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
+import { writeTypes } from '../../webview/types';
 import { exports as entries, name as packageName, version } from '../package.json';
 import { codeIn } from './guide';
 import { manifest, png } from './site';
@@ -152,11 +153,26 @@ test('ガイドと README に載せたコードが、固めた物の型に通る
     }),
   );
   const files = written.flat();
+  // 窓のページのコードには、窓の型も要る
+  const webview = join(PACKAGE, '../webview');
+  const installed = join(app, 'node_modules/@okeru/webview');
+  await Promise.all([
+    writeTypes(join(installed, 'dist')),
+    Bun.write(join(installed, 'package.json'), Bun.file(join(webview, 'package.json'))),
+  ]);
   expect(files.length).toBeGreaterThan(20);
   // Nuxt が設定のファイルに用意する関数
   await Bun.write(
     join(app, 'guide-nuxt.d.ts'),
     'declare const defineNuxtConfig: (config: { modules: string[] }) => object;',
+  );
+  // 使う人の所では @types/bun にある
+  await Bun.write(
+    join(app, 'guide-bun.d.ts'),
+    `declare module 'bun:test' {
+      export const test: (name: string, task: () => Promise<void>) => void;
+      export const expect: (value: unknown) => { toBe: (wanted: unknown) => void };
+    }`,
   );
   const result = await run([
     BUN,
@@ -178,6 +194,7 @@ test('ガイドと README に載せたコードが、固めた物の型に通る
     '--types',
     'node,react',
     'guide-nuxt.d.ts',
+    'guide-bun.d.ts',
     ...files,
   ]);
   expect(result).toMatchObject({ code: 0, out: '' });

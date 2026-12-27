@@ -66,6 +66,10 @@ test('network-first: 遅いときは待ちきらずに残した返事を出し�
   });
   const signed = { headers: { authorization: 'Bearer x' } };
   expect(await get(page, '/api/a', signed)).toBe('1');
+  // 残すのは返事を渡したあとなので、残し終わってから遅くする
+  await expect
+    .poll(() => page.evaluate(async () => (await caches.match('/api/a')) !== undefined))
+    .toBe(true);
   site.api = async () => {
     await new Promise((resolve) => {
       setTimeout(resolve, 800);

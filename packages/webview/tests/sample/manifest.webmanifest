@@ -1,0 +1,8 @@
+{
+  "name": "Sample",
+  "background_color": "#fe8",
+  "icons": [{ "src": "./icon.png", "sizes": "512x512" }],
+  "file_handlers": [
+    { "action": "./", "accept": { "application/x-okeru-sample": [".okerusample"] } }
+  ]
+}

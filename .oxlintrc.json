@@ -18,7 +18,7 @@
   "overrides": [
     {
       // 端末で動く CLI
-      "files": ["packages/pwa/src/cli.ts"],
+      "files": ["packages/*/src/cli.ts"],
       "rules": { "no-console": "off", "unicorn/no-process-exit": "off" }
     },
     {

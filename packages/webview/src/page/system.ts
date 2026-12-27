@@ -1,0 +1,127 @@
+/** What the web has no name for: the functions of `@okeru/webview/page` (`../inPage.ts`) come here through `okeruWindow`. */
+import { ask, isAllowed, system } from './ask';
+import { isPressed } from './keys';
+
+export type MenuLine = {
+  /** What it says. */
+  label?: string;
+  /** Such as `CmdOrCtrl+N`. */
+  key?: string;
+  /** What the system does itself. It is in English, unless there is a label. */
+  role?:
+    | 'close'
+    | 'copy'
+    | 'cut'
+    | 'fullscreen'
+    | 'minimize'
+    | 'paste'
+    | 'quit'
+    | 'redo'
+    | 'selectAll'
+    | 'separator'
+    | 'undo';
+  /** With this there is a mark at it, or a place for one. */
+  checked?: boolean;
+  disabled?: boolean;
+  /** The lines of a menu in the menu. */
+  items?: readonly MenuLine[];
+  onClick?: () => void;
+};
+export type Tray = {
+  /** Shown when the mouse is on the picture. */
+  tooltip?: string;
+  /** The way to a PNG picture in the app, such as `/tray.png`. Without it, it is the icon of the app. */
+  icon?: string;
+  /** On a Mac: the picture is a form in black, and has the colour that the others have. */
+  isTemplate?: boolean;
+  items?: readonly MenuLine[];
+  /** The app goes on when its last window is closed. The picture brings the window back. */
+  staysOpen?: boolean;
+  /** The window comes to the front, too. Not on Linux, where a click opens the menu. */
+  onClick?: () => void;
+};
+type Sent = Omit<MenuLine, 'items' | 'onClick'> & { id: string; items?: Sent[] };
+
+/** By who asked for them, so that new ones take the place of the old ones. */
+const wanted = {
+  menu: new Map<string, MenuLine>(),
+  tray: new Map<string, MenuLine>(),
+  keys: new Map<string, MenuLine>(),
+};
+let onTray: (() => void) | undefined;
+
+function send(lines: readonly MenuLine[], of: 'menu' | 'tray'): Sent[] {
+  return lines.map(({ items, onClick, ...line }) => {
+    const id = `${of}-${String(wanted[of].size)}`;
+    wanted[of].set(id, onClick === undefined ? line : { ...line, onClick });
+    return { ...line, id, ...(items === undefined ? {} : { items: send(items, of) }) };
+  });
+}
+
+/** The window says it when the person has chosen one. */
+export function okeruChosen(id: string, isTray: boolean): void {
+  if (isTray) onTray?.();
+  else
+    Object.values(wanted)
+      .find((lines) => lines.has(id))
+      ?.get(id)
+      ?.onClick?.();
+}
+
+export const okeru = {
+  async setMenu(menus: readonly MenuLine[]): Promise<void> {
+    wanted.menu.clear();
+    await ask('menu', JSON.stringify(send(menus, 'menu')));
+  },
+  async setTray(tray: Tray | null): Promise<void> {
+    wanted.tray.clear();
+    onTray = tray?.onClick;
+    const {
+      tooltip = document.title,
+      icon = null,
+      isTemplate = false,
+      items = [],
+      staysOpen = false,
+    } = tray ?? {};
+    const sent = { tooltip, icon, isTemplate, stays: staysOpen, items: send(items, 'tray') };
+    await ask('tray', JSON.stringify(tray === null ? null : sent));
+  },
+  /** Gives the keys that another app has already, or that there are not. */
+  async setShortcuts(shortcuts: Readonly<Record<string, () => void>>): Promise<string[]> {
+    wanted.keys = new Map(
+      Object.entries(shortcuts).map(([key, onClick]) => [`key-${key}`, { key, onClick }]),
+    );
+    const sent = [...wanted.keys].map(([id, { key }]) => ({ id, key }));
+    const answer = await ask('shortcuts', JSON.stringify(sent));
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 同じ版の窓が書いた答え
+    const refused = (await answer.json()) as string[];
+    return refused.map((id) => id.replace('key-', ''));
+  },
+  async opensAtLogin(): Promise<boolean> {
+    const answer = await ask('login', 'null');
+    return (await answer.json()) === true;
+  },
+  async setOpensAtLogin(isWanted: boolean, { hidden = false } = {}): Promise<void> {
+    await ask('login', JSON.stringify({ wanted: isWanted, hidden }));
+  },
+  async showWindow(): Promise<void> {
+    await ask('show');
+  },
+  async hideWindow(): Promise<void> {
+    // Without the picture there would be no way back
+    if (!isAllowed('tray'))
+      throw new DOMException('the app does not use the tray', 'NotAllowedError');
+    await ask('hide');
+  },
+};
+
+// The web view of Windows has the keys, and the menu does not come to know of them
+if (system === 'windows')
+  addEventListener('keydown', (event: KeyboardEvent) => {
+    const line = [...wanted.menu.values()].find(
+      ({ key, disabled }) => key !== undefined && disabled !== true && isPressed(key, event),
+    );
+    if (line?.onClick === undefined || event.defaultPrevented) return;
+    event.preventDefault();
+    line.onClick();
+  });

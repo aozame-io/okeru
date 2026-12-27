@@ -14,6 +14,7 @@ export const PAGES = [
   'sending',
   'notifications',
   'sharing',
+  'window',
   'troubleshooting',
   'reference',
 ];

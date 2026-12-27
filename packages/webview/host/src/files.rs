@@ -1,0 +1,240 @@
+//! The files that a page may touch: those that the person chose for it or opened it with, and no others. The page knows them by
+//! a number and a name, never by where they are.
+use crate::asked::Inside;
+use std::collections::HashMap;
+use std::fs;
+use std::io::{self, Write};
+use std::path::{Component, Path, PathBuf};
+use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::time::UNIX_EPOCH;
+
+/// Of one window.
+#[derive(Default)]
+pub struct Files {
+    given: Mutex<List>,
+}
+/// Both ways, for a folder may have many files.
+#[derive(Default)]
+struct List {
+    paths: Vec<PathBuf>,
+    numbers: HashMap<PathBuf, usize>,
+}
+
+/// When the file was last written, in milliseconds as a page counts them.
+fn written_at(path: &Path) -> io::Result<u64> {
+    let since = fs::metadata(path)?.modified()?.duration_since(UNIX_EPOCH);
+    let millis = since.map_or(0, |time| time.as_millis());
+    Ok(u64::try_from(millis).unwrap_or(u64::MAX))
+}
+
+impl Files {
+    /// Lets the page touch the file from now on. The same file has the same number.
+    pub fn give(&self, path: &Path) -> usize {
+        // One that is not there yet has no other name than this
+        let path = path.canonicalize().unwrap_or_else(|_| path.to_owned());
+        let mut given = self.list();
+        if let Some(number) = given.numbers.get(&path) {
+            return *number;
+        }
+        let number = given.paths.len();
+        given.paths.push(path.clone());
+        given.numbers.insert(path, number);
+        number
+    }
+    fn list(&self) -> MutexGuard<'_, List> {
+        self.given.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+    fn path(&self, number: usize) -> io::Result<PathBuf> {
+        let path = self.list().paths.get(number).cloned();
+        path.ok_or_else(|| io::Error::new(io::ErrorKind::PermissionDenied, "not given to the page"))
+    }
+    /// What is in a folder. A link to somewhere else is left out: the person has not chosen that.
+    pub fn inside(&self, number: usize) -> io::Result<Vec<PathBuf>> {
+        let folder = self.path(number)?;
+        let mut paths = vec![];
+        for one in fs::read_dir(&folder)? {
+            let path = one?.path();
+            if lies_in(&path, &folder) {
+                paths.push(path);
+            }
+        }
+        Ok(paths)
+    }
+    /// A file or a folder right in a folder.
+    pub fn within(&self, number: usize, what: &Inside) -> io::Result<PathBuf> {
+        let path = in_folder(&self.path(number)?, &what.name)?;
+        if what.create && !path.exists() {
+            if what.is_folder {
+                fs::create_dir(&path)?;
+            } else {
+                fs::File::create_new(&path)?;
+            }
+        }
+        match (fs::metadata(&path)?.is_dir(), what.is_folder) {
+            (true, false) => Err(io::ErrorKind::IsADirectory.into()),
+            (false, true) => Err(io::ErrorKind::NotADirectory.into()),
+            _ => Ok(path),
+        }
+    }
+    pub fn remove(&self, number: usize, what: &Inside) -> io::Result<()> {
+        let path = in_folder(&self.path(number)?, &what.name)?;
+        match (fs::symlink_metadata(&path)?.is_dir(), what.recursive) {
+            (true, true) => fs::remove_dir_all(path),
+            (true, false) => fs::remove_dir(path),
+            (false, _) => fs::remove_file(path),
+        }
+    }
+    /// The names on the way from a folder to what lies in it, or nothing when it lies elsewhere.
+    pub fn way(&self, folder: usize, to: usize) -> io::Result<Option<Vec<String>>> {
+        let (folder, to) = (self.path(folder)?, self.path(to)?);
+        Ok(to.strip_prefix(folder).ok().map(|way| {
+            let names = way.iter().map(|name| name.to_string_lossy().into_owned());
+            names.collect()
+        }))
+    }
+    /// What is in the file, and when it was written.
+    pub fn read(&self, number: usize) -> io::Result<(Vec<u8>, u64)> {
+        let path = self.path(number)?;
+        // In this order: when it is written between the two, the page sees a file that has changed since
+        let at = written_at(&path)?;
+        Ok((fs::read(&path)?, at))
+    }
+    pub fn write(&self, number: usize, bytes: &[u8]) -> io::Result<()> {
+        write_beside(&self.path(number)?, bytes)
+    }
+}
+/// Also when it is a link: what it leads to has to lie there.
+fn lies_in(path: &Path, folder: &Path) -> bool {
+    path.canonicalize()
+        .is_ok_and(|path| path.starts_with(folder))
+}
+/// `name` is that of something right in the folder, and never a way out of it.
+fn in_folder(folder: &Path, name: &str) -> io::Result<PathBuf> {
+    let mut parts = Path::new(name).components();
+    let is_name = matches!((parts.next(), parts.next()), (Some(Component::Normal(part)), None) if part == name);
+    // On Windows a name with a colon is a part of a file that nobody sees
+    if !is_name || (cfg!(windows) && name.contains(':')) {
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, "not a name"));
+    }
+    let path = folder.join(name);
+    if fs::symlink_metadata(&path).is_ok() && !lies_in(&path, folder) {
+        return Err(io::ErrorKind::PermissionDenied.into());
+    }
+    Ok(path)
+}
+/// Writes beside the file and takes its place, so that a half-written file is never left.
+pub fn write_beside(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let mut name = path.file_name().unwrap_or_default().to_owned();
+    name.push(format!(".{}.part", std::process::id()));
+    let beside = path.with_file_name(name);
+    let done = (|| {
+        let mut file = fs::File::create(&beside)?;
+        file.write_all(bytes)?;
+        file.sync_all()?;
+        if let Ok(before) = fs::metadata(path) {
+            fs::set_permissions(&beside, before.permissions())?;
+        }
+        fs::rename(&beside, path)
+    })();
+    if done.is_err() {
+        // The file itself is as it was. What is left beside it is of no use
+        let _ = fs::remove_file(&beside);
+    }
+    done
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn folder(name: &str) -> PathBuf {
+        let folder =
+            std::env::temp_dir().join(format!("okeru-webview-{name}-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        folder
+    }
+
+    #[test]
+    fn a_file_is_read_and_written_in_its_place() {
+        let folder = folder("write");
+        let path = folder.join("a.txt");
+        fs::write(&path, "one").unwrap();
+        let files = Files::default();
+        let number = files.give(&path);
+        assert_eq!(
+            files.give(
+                &folder
+                    .join("../")
+                    .join(folder.file_name().unwrap())
+                    .join("a.txt")
+            ),
+            number
+        );
+        assert_eq!(files.read(number).unwrap().0, b"one");
+        files.write(number, b"two").unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"two");
+        assert_eq!(fs::read_dir(&folder).unwrap().count(), 1);
+        fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn what_was_not_given_is_not_touched() {
+        let files = Files::default();
+        let error = files.read(0).unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::PermissionDenied);
+        assert!(files.write(3, b"").is_err());
+    }
+
+    fn named(name: &str) -> Inside {
+        serde_json::from_value(serde_json::json!({ "name": name })).unwrap()
+    }
+
+    #[test]
+    fn a_folder_gives_only_what_lies_in_it() {
+        let own = folder("within");
+        fs::write(own.join("a.txt"), "a").unwrap();
+        let files = Files::default();
+        let number = files.give(&own);
+        for wrong in ["", ".", "..", "../a", "a/b", "/etc", "a.txt/"] {
+            let error = files.within(number, &named(wrong)).unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::InvalidInput, "{wrong}");
+        }
+        assert_eq!(
+            files.within(number, &named("b")).unwrap_err().kind(),
+            io::ErrorKind::NotFound
+        );
+        #[cfg(unix)]
+        {
+            std::os::unix::fs::symlink("/etc", own.join("out")).unwrap();
+            assert_eq!(files.inside(number).unwrap().len(), 1);
+            for denied in [
+                files.within(number, &named("out")).map(drop),
+                files.remove(number, &named("out")),
+            ] {
+                assert_eq!(denied.unwrap_err().kind(), io::ErrorKind::PermissionDenied);
+            }
+        }
+        let sub = Inside {
+            is_folder: true,
+            create: true,
+            ..named("sub")
+        };
+        let sub = files.give(&files.within(number, &sub).unwrap());
+        let file = Inside {
+            create: true,
+            ..named("c.txt")
+        };
+        let file = files.give(&files.within(sub, &file).unwrap());
+        assert_eq!(files.way(number, file).unwrap().unwrap(), ["sub", "c.txt"]);
+        assert_eq!(files.way(sub, number).unwrap(), None);
+        assert_eq!(
+            files.within(number, &named("sub")).unwrap_err().kind(),
+            io::ErrorKind::IsADirectory
+        );
+        assert_eq!(
+            files.remove(number, &named("sub")).unwrap_err().kind(),
+            io::ErrorKind::DirectoryNotEmpty
+        );
+        fs::remove_dir_all(own).unwrap();
+    }
+}

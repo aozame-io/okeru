@@ -1,0 +1,110 @@
+/**
+ * What the window adds to a page before anything else runs in it: the parts of the web that Chrome and Edge have for installed apps,
+ * and that the web views of the systems do not. An app that works as an installed web app needs no line of code for the window.
+ *
+ * The window puts the word that only this page knows before it, as `PASS` (`page/ask.ts`).
+ */
+import { ask, askAndWait, isAllowed, system } from './page/ask';
+import { okeruDrag } from './page/drop';
+import { choose, GivenFile, type Choice, type Given } from './page/files';
+import { showDirectoryPicker } from './page/folder';
+import { Notice, okeruNotified } from './page/notification';
+import { okeru, okeruChosen } from './page/system';
+
+type Launch = { readonly files: readonly GivenFile[] };
+
+/** A download asks where to: a web view has no list of downloads, and the person would not find it. */
+async function download({ href, download: name }: HTMLAnchorElement): Promise<void> {
+  const answer = await fetch(href);
+  const bytes = await answer.blob();
+  try {
+    const [file] = await choose(true, { suggestedName: name });
+    const into = await file?.createWritable();
+    await into?.write(bytes);
+    await into?.close();
+  } catch (error) {
+    if (!(error instanceof DOMException && error.name === 'AbortError')) throw error;
+  }
+}
+const isDownload = (link: HTMLAnchorElement): boolean =>
+  link.hasAttribute('download') && /^(?:blob|data):/u.test(link.href);
+// oxlint-disable-next-line typescript/unbound-method -- 下で、押されたリンクに付けて呼ぶ
+const { click } = HTMLAnchorElement.prototype;
+/** Also for a link that is on no page, which tells nobody that it was clicked. */
+HTMLAnchorElement.prototype.click = function onClick(this: HTMLAnchorElement): void {
+  if (isDownload(this)) void download(this);
+  else click.call(this);
+};
+addEventListener('click', (event) => {
+  const link = event.target instanceof Element ? event.target.closest('a') : null;
+  if (event.defaultPrevented || link === null || !isDownload(link)) return;
+  event.preventDefault();
+  void download(link);
+});
+
+const launchQueue = {
+  setConsumer(consumer: (launch: Launch) => void): void {
+    void (async () => {
+      const answer = await ask('launched');
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 同じ版の窓が書いた答え
+      const files = (await answer.json()) as Given[];
+      consumer({ files: files.map((file) => new GivenFile(file)) });
+    })();
+  },
+};
+
+const added = {
+  okeruWindow: okeru,
+  okeruChosen,
+  okeruDrag,
+  launchQueue,
+  showOpenFilePicker: (choice?: Choice): Promise<GivenFile[]> => choose(false, choice),
+  showSaveFilePicker: async (choice?: Choice) => {
+    const [file] = await choose(true, choice);
+    return file;
+  },
+  // An app that has a button to quit
+  close(): void {
+    void ask('close');
+  },
+  /** The window asks before it closes, as a browser does. */
+  okeruMayClose(): void {
+    const event = new Event('beforeunload', { cancelable: true });
+    const isFree = dispatchEvent(event);
+    void ask('closing', JSON.stringify(!isFree));
+  },
+};
+const say = (text: unknown, asks: boolean): string =>
+  askAndWait('say', JSON.stringify({ text: String(text), asks }));
+/** Those that the web view of a Mac leaves out without a word: `confirm` would always say no. */
+const addedOnMac = {
+  alert: (text: unknown = ''): void => void say(text, false),
+  confirm: (text: unknown = ''): boolean => say(text, true) === 'true',
+  print: (): void => void ask('print'),
+  ...(isAllowed('notifications') ? { Notification: Notice, okeruNotified } : {}),
+};
+Object.entries({
+  ...added,
+  // The web view of Windows is that of Edge, which has it
+  ...(system === 'windows' ? {} : { showDirectoryPicker }),
+  ...(system === 'macos' ? addedOnMac : {}),
+}).forEach(([name, value]) => {
+  Object.defineProperty(globalThis, name, { value, configurable: true });
+});
+// The others ask each time, or say no when nothing was pressed. The one of Windows only has to be allowed to
+if (system !== 'windows' && isAllowed('clipboard')) {
+  const clipboard = {
+    async readText(): Promise<unknown> {
+      const answer = await ask('copied');
+      return answer.json();
+    },
+    async writeText(text: unknown): Promise<void> {
+      await ask('copy', String(text));
+    },
+  };
+  Object.entries(clipboard).forEach(([name, value]) => {
+    Object.defineProperty(navigator.clipboard, name, { value, configurable: true });
+  });
+}
+// There is nothing to keep for when there is no network: the page is on the computer
+Reflect.deleteProperty(Navigator.prototype, 'serviceWorker');
