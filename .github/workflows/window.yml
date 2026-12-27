@@ -138,7 +138,8 @@ jobs:
         run: ${{ matrix.screen }} bun packages/webview/tests/install.ts
 
   # Apple シリコンの Mac は GitHub 全体で足りず、15 分待っても空かないと、始まらないまま取り消される（2026-12-27 は 3 回に 1 回ほど）。
-  # そのときだけ、3 回まで試す。始まってから落ちたものは、やり直さない
+  # そのときだけ、3 回まで試す。始まってから落ちたものと、人や新しい push が取り消したものは、やり直さない。
+  # `!cancelled()` は、空かなかったジョブが 1 つあるだけでも成り立たず、2 回目が飛ばされた（2026-12-27）。always() で動かし、理由は印（注釈）で見る
   mac:
     name: ${{ matrix.window }} で動かす
     needs: build
@@ -152,12 +153,37 @@ jobs:
       started: ${{ steps.started.outputs.started }}
     steps: *try
 
-  mac-second:
-    name: darwin で動かす（2 回目）
+  mac-look:
+    name: darwin の機械が空かなかったか
     needs: [build, mac]
     if: >-
-      !cancelled() && needs.build.result == 'success'
-      && needs.mac.result == 'cancelled' && needs.mac.outputs.started != 'true'
+      always() && needs.build.result == 'success'
+      && needs.mac.result != 'success' && needs.mac.outputs.started != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      checks: read
+    outputs:
+      again: ${{ steps.look.outputs.again }}
+    steps:
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB: darwin で動かす
+        run: &look |
+          jobs="repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs?per_page=100"
+          id=$(gh api "$jobs" --jq '.jobs[] | select((.name | endswith(env.JOB)) and .conclusion == "cancelled") | .id')
+          again=false
+          if [[ -n $id ]]; then
+            again=$(gh api "repos/$GITHUB_REPOSITORY/check-runs/$id/annotations" --jq 'any(.[].message; contains("not acquired by Runner"))')
+          fi
+          echo "again=$again" | tee -a "$GITHUB_OUTPUT"
+
+  mac-second:
+    name: darwin で動かす（2 回目）
+    needs: mac-look
+    if: always() && needs.mac-look.outputs.again == 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     strategy:
@@ -168,13 +194,30 @@ jobs:
       started: ${{ steps.started.outputs.started }}
     steps: *try
 
+  mac-second-look:
+    name: darwin の機械が空かなかったか（2 回目）
+    needs: [mac-look, mac-second]
+    if: >-
+      always() && needs.mac-look.outputs.again == 'true'
+      && needs.mac-second.result != 'success' && needs.mac-second.outputs.started != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      checks: read
+    outputs:
+      again: ${{ steps.look.outputs.again }}
+    steps:
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB: darwin で動かす（2 回目）
+        run: *look
+
   mac-third:
     name: darwin で動かす（3 回目）
-    needs: [build, mac, mac-second]
-    if: >-
-      !cancelled() && needs.build.result == 'success'
-      && needs.mac.result == 'cancelled' && needs.mac.outputs.started != 'true'
-      && needs.mac-second.result == 'cancelled' && needs.mac-second.outputs.started != 'true'
+    needs: mac-second-look
+    if: always() && needs.mac-second-look.outputs.again == 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     strategy:
@@ -188,7 +231,7 @@ jobs:
     needs: [build, test, mac, mac-second, mac-third]
     # Mac はどれか 1 回が通ればよい
     if: >-
-      !cancelled() && needs.build.result == 'success' && needs.test.result == 'success'
+      always() && needs.build.result == 'success' && needs.test.result == 'success'
       && (needs.mac.result == 'success' || needs.mac-second.result == 'success' || needs.mac-third.result == 'success')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
