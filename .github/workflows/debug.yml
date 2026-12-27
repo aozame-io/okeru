@@ -7,7 +7,6 @@ concurrency:
   cancel-in-progress: true
 permissions:
   contents: read
-  actions: read
 env:
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 jobs:
@@ -16,8 +15,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        load: [0, 4, 8]
-        part: [1, 2]
+        load: [0, 4]
+        part: [1]
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -29,32 +28,20 @@ jobs:
           install_args: bun
           cache: false
       - run: bun install --frozen-lockfile
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          pattern: window-*
-          path: packages/webview/bin/
-          merge-multiple: true
-          run-id: 52073451217
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-      - run: bun packages/webview/pack.ts --all
+      - run: bun packages/webview/host.ts
+      - run: bun packages/webview/pack.ts
       - name: 何度も
         env:
           LOAD: ${{ matrix.load }}
         run: |
           for _ in $(seq 1 "$LOAD"); do yes > /dev/null & done
-          bad=0
-          for at in $(seq 1 45); do
-            if ! bun packages/webview/tests/makers.ts > one.log 2>&1; then
-              bad=$((bad + 1))
-              echo "::: $at"
-              tail -40 one.log
-            fi
-            if [[ $SECONDS -gt 1050 ]]; then break; fi
+          for _ in 1 2 3; do
+            LINGERS=0 bun packages/webview/tests/again.ts 2>&1 | grep -v '^$' | tail -5
+            LINGERS=2000 bun packages/webview/tests/again.ts 2>&1 | grep -v '^$' | tail -5
           done
-          echo "bad: $bad of $at"
           killall yes || true
       - if: always()
         run: |
           sleep 20
           ls -la ~/Library/Logs/DiagnosticReports /Library/Logs/DiagnosticReports || true
-          for f in ~/Library/Logs/DiagnosticReports/*otes*.ips; do echo "=== $f"; head -c 14000 "$f"; done
+          for f in ~/Library/Logs/DiagnosticReports/*any*.ips; do echo "=== $f"; head -c 9000 "$f"; done
