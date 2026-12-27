@@ -31,6 +31,8 @@ developer tools of Chrome at **Application → Service workers** and the console
   meant: [Updates](updates.md)
 - **It stays old**: look at `https://your-app/sw.js` in the browser. If it is the old file, the host or a CDN
   holds on to it. Have `sw.js` served with `Cache-Control: no-cache`
+- **It stays old since you moved to okeru** from another library: the service worker has another address than the
+  old one. [Move from another library](moving.md#the-name-or-the-scope-was-changed)
 - **In development**: a build you tried on the same `localhost` address left its service worker behind. Vite
   and Nuxt clear it. Elsewhere, run `okeru clean` before the server starts
 
