@@ -11,6 +11,8 @@ export default {
         // scripts/pack.ts が more.ts と差し替える
         'src/worker/less.ts',
         'scripts/*.ts',
+        // 開発レポートの設定。pages.yml が、別に取ってくる Sodatsu に読ませる
+        'sodatsu.config.ts',
         'e2e/*.{spec,test}.ts',
       ],
       project: ['src/**', 'scripts/**', 'e2e/*.ts', 'tests/**'],
