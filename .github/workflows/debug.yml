@@ -15,9 +15,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        load: [0, 4]
-        part: [1]
-    timeout-minutes: 25
+        load: [2, 5]
+        lingers: ['0', '2000']
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -34,15 +34,13 @@ jobs:
         shell: bash
         env:
           LOAD: ${{ matrix.load }}
+          LINGERS: ${{ matrix.lingers }}
         run: |
           for _ in $(seq 1 "$LOAD"); do yes > /dev/null & done
-          for _ in 1 2 3; do
-            LINGERS=0 bun packages/webview/tests/again.ts 2>&1 | grep -v '^$' | tail -5
-            LINGERS=2000 bun packages/webview/tests/again.ts 2>&1 | grep -v '^$' | tail -5
-          done
+          TIME=900000 bun packages/webview/tests/again.ts 2>&1 | grep -v '^$' | tail -60
           killall yes || true
       - if: always()
         run: |
           sleep 20
           ls -la ~/Library/Logs/DiagnosticReports /Library/Logs/DiagnosticReports || true
-          for f in ~/Library/Logs/DiagnosticReports/*any*.ips; do echo "=== $f"; head -c 9000 "$f"; done
+          for f in ~/Library/Logs/DiagnosticReports/*otes*.ips; do echo "=== $f"; head -c 9000 "$f"; done

@@ -1,43 +1,57 @@
 /** Only to find out why an app ends when one of its windows is closed. */
 import { join } from 'node:path';
 
-import { programIn } from '../src/index';
+import type { open as Open } from '../src/test';
 import { make } from './made';
 
+const SAMPLE = join(import.meta.dir, 'sample');
+const AT_ONCE = 4;
 await using made = await make();
 const { folder } = made;
+const notes = join(folder, 'notes');
+await Bun.build({ entrypoints: [join(SAMPLE, 'makers/index.html')], outdir: notes });
 await Bun.write(
-  join(folder, 'many/index.html'),
-  `<!doctype html><title>Many</title><style>div{position:absolute;width:60px;height:60px;background:#48c;will-change:transform}</style><body><script>
-  const all = Array.from({ length: 30 }, () => document.body.appendChild(document.createElement('div')));
-  const draw = (time) => {
-    all.forEach((one, at) => { one.style.transform = 'translate(' + (at * 15 + Math.sin(time / 90 + at) * 40) + 'px,' + at * 10 + 'px)'; one.textContent = String(Math.round(time)); });
-    requestAnimationFrame(draw);
+  join(notes, 'manifest.webmanifest'),
+  JSON.stringify({ name: 'Notes', icons: [{ src: 'icon.png', sizes: '512x512' }] }),
+);
+await Bun.write(join(notes, 'icon.png'), Bun.file(join(SAMPLE, 'icon.png')));
+const app = await made.cli('notes', '--id', 'io.example.notes', '--out', 'native-notes');
+const { open } = (await import(join(folder, 'node_modules/@okeru/webview/dist/test.js'))) as {
+  open: typeof Open;
+};
+const end = Date.now() + Number(process.env['TIME'] ?? 60_000);
+const count = { closed: 0, crashed: 0, other: 0 };
+async function round(): Promise<void> {
+  if (Date.now() > end) return;
+  await using opened = await open({ app });
+  let code: number | null | undefined;
+  const watch = async (): Promise<void> => {
+    code = await opened.ended;
   };
-  if (location.search === '?child') { requestAnimationFrame(draw); setTimeout(() => window.close(), 50 + Math.random() * 1200); }
-  else {
-    let left = 250;
-    const timer = setInterval(() => {
-      if (left === 0) { clearInterval(timer); setTimeout(() => window.close(), 5000); return; }
-      left -= 1;
-      window.open('/index.html?child', '_blank');
-    }, 350);
+  void watch();
+  try {
+    const page = await opened.window();
+    const others = await Array.from({ length: AT_ONCE }).reduce<
+      Promise<Awaited<ReturnType<typeof opened.window>>[]>
+    >(async (before) => {
+      const all = await before;
+      await page.click('a');
+      const one = await opened.window();
+      return [...all, one];
+    }, Promise.resolve([]));
+    await Promise.all(others.map((other) => other.click('#nothing').catch(() => 'not there')));
+    await others.reduceRight(async (before, other) => {
+      await before;
+      await other.click('#quit');
+      await page.text('h1');
+      count.closed += 1;
+    }, Promise.resolve());
+  } catch (error) {
+    await Bun.sleep(500);
+    count[code === null ? 'crashed' : 'other'] += 1;
+    console.error(String(error), code);
   }
-  </script>`,
-);
-await Bun.write(
-  join(folder, 'many/manifest.webmanifest'),
-  JSON.stringify({ name: 'Many', icons: [{ src: 'icon.png', sizes: '512x512' }] }),
-);
-await Bun.write(join(folder, 'many/icon.png'), Bun.file(join(import.meta.dir, 'sample/icon.png')));
-const program = programIn(
-  await made.cli('many', '--id', 'io.example.many', '--out', 'native-many'),
-);
-const began = Date.now();
-const app = Bun.spawn([program], { stdio: ['ignore', 'inherit', 'inherit'] });
-const timer = setTimeout(() => app.kill(), 170_000);
-await app.exited;
-clearTimeout(timer);
-console.error(
-  `RESULT lingers ${String(process.env['LINGERS'])}: code ${String(app.exitCode)} signal ${String(app.signalCode)} after ${String(Date.now() - began)} ms`,
-);
+  await round();
+}
+await round();
+console.error(`RESULT lingers ${String(process.env['LINGERS'])}: ${JSON.stringify(count)}`);
