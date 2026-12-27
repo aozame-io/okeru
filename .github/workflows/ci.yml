@@ -116,12 +116,18 @@ jobs:
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    permissions: {}
+    permissions:
+      actions: read
     steps:
       # 窓だけは、この下で見る（関わらない変更では飛ばし、Mac が空かなければ試し直すので、結果の言葉だけでは分からない）
       - if: needs.check.result != 'success' || needs.apps.result != 'success' || needs.browsers.result != 'success' || needs.changes.result != 'success'
         run: exit 1
       # 呼んだ先でジョブが 1 つも動かなくても（Mac の空きが無いなど）、上の結果には出てこないことがある
       # 窓に関わらない変更だと分かっているとき（false）だけ、動かなくてよい
-      - if: needs.changes.outputs.window != 'false' && needs.window.outputs.passed != 'true'
-        run: exit 1
+      - if: needs.changes.outputs.window != 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq 'any(.jobs[]; .name == "自分の窓（@okeru/webview） / どの OS でも動いた" and .conclusion == "success")')
+          echo "窓がどの OS でも動いた: $passed"
+          [[ $passed == true ]]
