@@ -5,7 +5,6 @@ import type { open as Open } from '../src/test';
 import { make } from './made';
 
 const SAMPLE = join(import.meta.dir, 'sample');
-const AT_ONCE = 4;
 await using made = await make();
 const { folder } = made;
 const notes = join(folder, 'notes');
@@ -31,17 +30,13 @@ async function round(): Promise<void> {
   void watch();
   try {
     const page = await opened.window();
-    const others = await Array.from({ length: AT_ONCE }).reduce<
-      Promise<Awaited<ReturnType<typeof opened.window>>[]>
-    >(async (before) => {
-      const all = await before;
-      await page.click('a');
-      const one = await opened.window();
-      return [...all, one];
-    }, Promise.resolve([]));
-    await Promise.all(others.map((other) => other.click('#nothing').catch(() => 'not there')));
-    await others.reduceRight(async (before, other) => {
+    const many = Array.from({ length: 40 });
+    await many.reduce<Promise<void>>(async (before) => {
       await before;
+      await page.click('a');
+      const other = await opened.window();
+      await other.text('h1');
+      await Bun.sleep(Math.random() * 400);
       await other.click('#quit');
       await page.text('h1');
       count.closed += 1;
