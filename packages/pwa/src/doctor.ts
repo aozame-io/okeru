@@ -1,5 +1,5 @@
 /** `okeru doctor`: looks for mistakes that a build cannot see, and says what to do about them. Changes nothing. */
-import { join } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 
 import { exists, foundIn, onlyOne, type Found } from './detect';
 import { type Finding, warning } from './doctor/finding';
@@ -14,8 +14,9 @@ const ON_SITE =
 
 async function builtIn(root: string, target: string | undefined): Promise<Found | undefined> {
   if (target === undefined) return onlyOne(await foundIn(root), 'look at', root);
-  if (!(await exists(join(root, target)))) throw new Error(`okeru: there is no folder ${target}`);
-  return { folder: join(root, target) };
+  const folder = isAbsolute(target) ? target : join(root, target);
+  if (!(await exists(folder))) throw new Error(`okeru: there is no folder ${target}`);
+  return { folder };
 }
 
 /** `target` is a folder, the address of a published app, or left out for the project in `root`. */
@@ -39,7 +40,7 @@ export async function diagnose(
     return {
       looked: 'package.json',
       findings: [...(project.wired === undefined ? [notWired(project)] : []), ...ofProject],
-      next: 'There is no built app here. Build it, and run this again to have that looked at too',
+      next: 'No built app was found here. Build it and run this again, or name its folder: okeru doctor my-folder',
     };
   }
   const all: Found = {
