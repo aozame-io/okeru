@@ -22,21 +22,21 @@ export default defineConfig({
   projects: [
     {
       name: 'worker',
-      testIgnore: ['apps.spec.ts', 'examples.spec.ts'],
+      testIgnore: ['apps.spec.ts', 'moving.spec.ts', 'examples.spec.ts'],
       timeout: 12_000,
       use: chromium,
     },
     // Playwright の WebKit は Safari と同じエンジンだが、Safari そのものでも iPhone でもない
     ...(['webkit', 'firefox'] as const).map((browserName) => ({
       name: browserName,
-      testIgnore: ['apps.spec.ts', 'examples.spec.ts'],
+      testIgnore: ['apps.spec.ts', 'moving.spec.ts', 'examples.spec.ts'],
       timeout: 30_000,
       use: { browserName },
     })),
     // 依存を入れてビルドするので長い
     {
       name: 'apps',
-      testMatch: 'apps.spec.ts',
+      testMatch: ['apps.spec.ts', 'moving.spec.ts'],
       timeout: 120_000,
       expect: { timeout: 10_000 },
       use: chromium,

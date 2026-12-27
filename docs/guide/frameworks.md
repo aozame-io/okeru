@@ -2,6 +2,7 @@
 
 Three steps for every framework: a picture, the build, and one call in the page. If you have no project yet,
 start with [your first app](first-app.md), which also says how to get the package.
+If the app uses vite-plugin-pwa or next-pwa, read [Move from another library](moving.md) too.
 
 **The picture:** put a square `icon.png` of 1024x1024 beside `package.json`.
 

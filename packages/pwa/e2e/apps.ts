@@ -47,6 +47,8 @@ export type App = {
   server?: readonly string[];
   /** ほかのアプリからの共有を受け取るもの */
   share?: true;
+  /** ほかに書き足すファイル */
+  files?: Readonly<Record<string, string>>;
   /** つながらないときに専用のページ（offline.html）が出るもの */
   offline?: true;
 };
@@ -89,6 +91,7 @@ export async function buildApp(app: App): Promise<string> {
     ...(app.named === true
       ? [Bun.write(join(assets, 'manifest.webmanifest'), JSON.stringify({ name: 'Test' }))]
       : []),
+    ...Object.entries(app.files ?? {}).map(([name, body]) => Bun.write(join(cwd, name), body)),
     ...(app.offline === true ? [Bun.write(join(assets, 'offline.html'), OFFLINE)] : []),
   ]);
   // 上のフォルダの bunfig.toml と workspace に引きずられないよう、ここだけの依存として入れる
@@ -103,7 +106,7 @@ export async function buildApp(app: App): Promise<string> {
 async function freePort(): Promise<number> {
   const socket = createServer();
   await new Promise<void>((resolve) => {
-    socket.listen(0, resolve);
+    socket.listen(0, '127.0.0.1', resolve);
   });
   const address = socket.address();
   await new Promise((resolve) => {
@@ -113,8 +116,8 @@ async function freePort(): Promise<number> {
   return address.port;
 }
 
-/** ビルドしたアプリを配る。stop() のあとは、つながらない */
-export async function start(app: App, cwd: string): Promise<Running> {
+/** ビルドしたアプリを配る。stop() のあとは、つながらない。`at` は、前のものと同じポートで配り直すとき */
+export async function start(app: App, cwd: string, at?: string): Promise<Running> {
   if (app.server === undefined) {
     const site = await serve(join(cwd, app.folder ?? 'dist'), app.base);
     return {
@@ -125,7 +128,7 @@ export async function start(app: App, cwd: string): Promise<Running> {
       },
     };
   }
-  const port = String(await freePort());
+  const port = at ?? String(await freePort());
   const child = Bun.spawn([...app.server], {
     cwd,
     env: { ...ENV, PORT: port },
