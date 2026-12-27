@@ -112,12 +112,12 @@ export async function checkFolder(
   const place = placeOf(names, worker);
   if (place === undefined) {
     return [
-      project !== undefined && project.wired === undefined
-        ? notWired(project)
-        : mistake(
-            `there is no ${worker} in ${found.folder}, so nothing opens without a network`,
-            'Build again, and look for the lines that start with okeru:. If the worker has another name, say it with --worker',
-          ),
+      mistake(
+        `there is no ${worker} in ${found.folder}, so nothing opens without a network`,
+        project !== undefined && project.wired === undefined
+          ? howToWire(project.uses)
+          : 'Build again, and look for the lines that start with okeru:. If the worker has another name, say it with --worker',
+      ),
     ];
   }
   const build = buildIn(await readFile(join(found.folder, place), 'utf8'));
@@ -145,5 +145,9 @@ export async function checkFolder(
   return checked.flat();
 }
 
+/** A warning only: a build that is started by something else than a script of package.json is not seen. */
 export const notWired = ({ uses }: Project): Finding =>
-  mistake('okeru is not a part of the build', howToWire(uses));
+  warning(
+    'neither the settings of a framework nor a script in package.json runs okeru',
+    `${howToWire(uses)}. If something else runs it, all is well`,
+  );

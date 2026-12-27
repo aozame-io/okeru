@@ -29,6 +29,7 @@ tell you:
 - A mistake (`✗`) makes the command fail, so it can run in CI. A warning (`!`) does not
 - Name the folder if it is not found by itself: `okeru doctor my-folder`. If you gave `--also` or `--worker`
   to the build, give them here too
+- A build that is started by something else than a script of `package.json` is not seen. Name the folder there too
 - It does not open the app. Whether your own code works without a network, only trying it shows
 
 ## The build stops

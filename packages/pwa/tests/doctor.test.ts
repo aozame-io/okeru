@@ -34,7 +34,8 @@ describe('手元のアプリ', () => {
         async (dependencies) => {
           const root = await projectOf({ 'package.json': JSON.stringify({ dependencies }) });
           const { findings } = await diagnose(undefined, { root });
-          expect(findings.map(({ what }) => what)).toEqual(['okeru is not a part of the build']);
+          // scripts の外（mise など）から動かすビルドは見えないので、まちがいとは言い切らない
+          expect(findings.map(({ kind }) => kind)).toEqual(['warning']);
           return findings[0]?.fix ?? '';
         },
       ),
@@ -53,6 +54,21 @@ describe('手元のアプリ', () => {
   test('つないだのにワーカーが無ければ、ビルドし直すように言う', async () => {
     const root = await projectOf({ ...vite, ...built });
     says(await found(undefined, { root }), ['mistake: there is no sw.js in']);
+  });
+
+  test('ワーカーの無いフォルダがあり、つないでもいなければ、まちがいとしてつなぎ方を言う', async () => {
+    const root = await projectOf({ ...vite, ...built, 'vite.config.ts': '' });
+    const { findings } = await diagnose(undefined, { root });
+    says(
+      findings.map(({ kind, what, fix }) => `${kind}: ${what} ${fix}`),
+      ['mistake: there is no sw.js in'],
+    );
+    expect(findings[0]?.fix).toContain('@okeru/pwa/vite');
+  });
+
+  test('フォルダは、絶対パスでも渡せる', async () => {
+    const root = await finished();
+    expect(await found(join(root, 'dist'), { root: '.' })).toEqual([]);
   });
 
   test('スクリプトから呼ぶ形も、つないだと見る', async () => {
