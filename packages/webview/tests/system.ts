@@ -82,10 +82,10 @@ const expect = (said: Said, expected: Record<string, unknown>): void => {
     ],
     [
       'folder',
-      async () => {
+      async (isWaiting) => {
         await hands.press('a');
         await Bun.sleep(3000);
-        await hands.chooseFolder(folder);
+        await hands.chooseFolder(folder, isWaiting);
       },
     ],
   ];
