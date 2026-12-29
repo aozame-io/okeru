@@ -2,6 +2,14 @@
 
 What changed for `@okeru/pwa`, newest first. Both packages get the same version at the same time. For the window, see [What's new in @okeru/webview](../webview/whats-new.md). `npx okeru --version` says which one you have.
 
+## 0.1.0-alpha.9
+
+29 December 2026
+
+**Fixed:**
+
+- `keepAwake()` asks again [half a second after a press](keep-awake.md#know-whether-it-worked). Before, a button that turns it on and off saw `'on'` too early, and turned it off
+
 ## 0.1.0-alpha.8
 
 29 December 2026
