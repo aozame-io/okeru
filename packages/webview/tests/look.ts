@@ -86,6 +86,7 @@ async function isOnTop(pid: string): Promise<boolean> {
     freed: { state: 'normal', x: 150, y: 110 },
     full: { state: 'fullscreen' },
     again: { state: 'normal', width: 650, height: 540 },
+    lowered: { state: 'normal', width: 650, height: 540 },
     minimized: { state: 'minimized' },
     shown: { state: 'normal' },
     left: { state: 'normal', width: 650, height: 540 },

@@ -145,6 +145,16 @@ fn set(window: &Window, wanted: State) {
     if is_full != (wanted == State::Fullscreen) {
         window.set_fullscreen((!is_full).then_some(Fullscreen::Borderless(None)));
     }
+    // A Mac takes a second or so to leave it, and may fill the screen again when it is told more until then
+    #[cfg(target_os = "macos")]
+    if is_full && wanted != State::Fullscreen {
+        return mac::once_left(window, wanted == State::Maximized);
+    }
+    // Linux does not say so of a window that fills the whole screen, though it goes back to it
+    #[cfg(not(target_os = "macos"))]
+    if is_full && wanted == State::Normal {
+        return window.set_maximized(false);
+    }
     let is_large = window.is_maximized();
     if wanted != State::Fullscreen && is_large != (wanted == State::Maximized) {
         window.set_maximized(!is_large);
@@ -183,6 +193,52 @@ fn move_to(window: &Window, (x, y): (Along, Along)) {
     if is_reachable(on_screens.into(), window.available_monitors()) {
         free(window);
         window.set_outer_position(at);
+    }
+}
+
+#[cfg(target_os = "macos")]
+mod mac {
+    use block2::RcBlock;
+    use objc2::rc::Retained;
+    use objc2::runtime::AnyObject;
+    use objc2::{class, msg_send, sel};
+    use objc2_foundation::ns_string;
+    use std::cell::RefCell;
+    use std::ptr::{NonNull, null};
+    use std::rc::Rc;
+    use tao::platform::macos::WindowExtMacOS;
+    use tao::window::Window;
+
+    /// Makes the window as large as it should be, once it does not fill the whole screen any more.
+    pub fn once_left(window: &Window, is_large: bool) {
+        let native: *mut AnyObject = window.ns_window().cast();
+        let held: Rc<RefCell<Option<Retained<AnyObject>>>> = Rc::default();
+        let own = held.clone();
+        let block = RcBlock::new(move |news: NonNull<AnyObject>| {
+            // SAFETY: the notification is there while this runs, and its object is the window that it is about. This is the first thread, as
+            // all news of windows are. `zoom:` takes the one who asks, or nothing. It waits for the others who hear of it.
+            unsafe {
+                let native: Option<Retained<AnyObject>> = msg_send![news.as_ref(), object];
+                if let Some(native) = native {
+                    let is_so: bool = msg_send![&*native, isZoomed];
+                    if is_so != is_large {
+                        let () = msg_send![&*native, performSelector: sel!(zoom:), withObject: null::<AnyObject>(), afterDelay: 0.0_f64];
+                    }
+                }
+                if let Some(own) = own.take() {
+                    let center: Retained<AnyObject> =
+                        msg_send![class!(NSNotificationCenter), defaultCenter];
+                    let () = msg_send![&*center, removeObserver: &*own];
+                }
+            }
+        });
+        // SAFETY: the window is one of ours, and lives while this runs. The center keeps the block, and gives what it is taken away by.
+        let observer: Retained<AnyObject> = unsafe {
+            let center: Retained<AnyObject> =
+                msg_send![class!(NSNotificationCenter), defaultCenter];
+            msg_send![&*center, addObserverForName: ns_string!("NSWindowDidExitFullScreenNotification"), object: native, queue: null::<AnyObject>(), usingBlock: &*block]
+        };
+        held.replace(Some(observer));
     }
 }
 
