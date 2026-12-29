@@ -29,9 +29,7 @@
   border-radius: 12px;
 }
 
-/* 絵と同じ高さにして、押したときに下の文が動かないようにする */
 .okeru-shot video {
-  aspect-ratio: 16 / 10;
   background: #17110f;
 }
 
