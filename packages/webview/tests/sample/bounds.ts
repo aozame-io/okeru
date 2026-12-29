@@ -1,4 +1,4 @@
-import { getWindowBounds, setWindowState, type WindowBounds } from '../../src/inPage';
+import { showWindow, getWindowBounds, setWindowState, type WindowBounds } from '../../src/inPage';
 import { write, type Handle } from './file';
 
 /** The address of the other window, which only says how it is. */
@@ -104,7 +104,19 @@ export async function withBounds(handle: Handle): Promise<void> {
     }
   };
   addEventListener('keydown', () => void tried(), { once: true });
-  await write(handle, JSON.stringify({ next: 'filled' }));
+  const focus = [document.hasFocus()];
+  await new Promise((resolve) => {
+    setTimeout(resolve, 3000);
+  });
+  focus.push(document.hasFocus());
+  if (!document.hasFocus()) {
+    await showWindow();
+    await new Promise((resolve) => {
+      setTimeout(resolve, 2000);
+    });
+  }
+  focus.push(document.hasFocus());
+  await write(handle, JSON.stringify({ next: 'filled', focus }));
   const filled = await isFilled;
   await document.exitFullscreen();
   const left = await once(({ state, width }) => state === 'normal' && isNear(width, 650));

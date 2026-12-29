@@ -69,7 +69,13 @@ async function isOnTop(pid: string): Promise<boolean> {
   const app = made.open(file);
   await goThrough(file, [
     ['another', () => hands.press('a')],
-    ['filled', () => hands.press('a')],
+    [
+      'filled',
+      async () => {
+        console.error('PROBE', await Bun.file(file).text());
+        await hands.press('a');
+      },
+    ],
   ]);
   const said = await found(file, isEnd);
   console.error(Bun.inspect(said, { depth: 9 }));
