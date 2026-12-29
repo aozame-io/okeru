@@ -4,6 +4,8 @@
   "extends": ["./node_modules/@aozame/dev-tools/oxlint.json"],
   // 要らなくなった無効化コメントを見つける。extends では引き継がれないので、ここに書く
   "options": { "reportUnusedDisableDirectives": "error" },
+  // 外から来たデータの決まり（docs/DATA.md）
+  "jsPlugins": ["./scripts/lint/outsideData.ts"],
   "ignorePatterns": [
     "**/node_modules",
     "**/dist",
@@ -16,6 +18,30 @@
     "packages/pwa/src/workerSource.ts"
   ],
   "overrides": [
+    {
+      "files": ["packages/*/src/**"],
+      "rules": {
+        "outside-data/read-with-model": "error",
+        "outside-data/named-values": "error"
+      }
+    },
+    {
+      // 読むのと、ブランドを付けるのは、ここだけ
+      "files": ["packages/pwa/src/model/{read,text}.ts"],
+      "rules": {
+        "outside-data/read-with-model": "off",
+        "outside-data/named-values": "off"
+      }
+    },
+    {
+      // まだモデルで読んでいない所。減らすだけで、足さない
+      "files": [
+        "packages/pwa/src/{waiting,page,worker}.ts",
+        "packages/pwa/src/{page,worker}/**",
+        "packages/webview/src/**"
+      ],
+      "rules": { "outside-data/read-with-model": "off" }
+    },
     {
       // 端末で動く CLI
       "files": ["packages/*/src/cli.ts"],
