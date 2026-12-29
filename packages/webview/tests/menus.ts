@@ -90,13 +90,21 @@ const onMac: Menus = {
     const place = await Bun.$`osascript -e ${script}`.text();
     const [x = 0, y = 0, width = 0, height = 0] = place.split(',').map(Number);
     const at = [x + width / 2, y + height / 2].map(String);
-    await Bun.$`swift ${join(import.meta.dir, 'click.swift')} ${at}`.quiet();
+    await picture(`before-${label}`);
+    const clicked = await Bun.$`swift ${join(import.meta.dir, 'click.swift')} ${at}`
+      .nothrow()
+      .quiet();
+    console.error(place, at, clicked.exitCode, clicked.stderr.toString());
     await Bun.sleep(1000);
+    await picture(`clicked-${label}`);
     await downTo(label, 125).reduce(async (before, down) => {
       await before;
       await events(`key code ${String(down)}`);
     }, Promise.resolve());
+    await picture(`down-${label}`);
     await events('key code 36');
+    await Bun.sleep(1000);
+    await picture(`chosen-${label}`);
   },
   async inTray(label) {
     const tray = `menu bar item 1 of menu bar 2 of ${inApp}`;

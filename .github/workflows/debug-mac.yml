@@ -1,0 +1,41 @@
+name: Mac のメニューを調べる
+on:
+  push:
+    branches: [debug/mac-menus]
+permissions:
+  contents: read
+concurrency:
+  group: debug-mac-menus
+  cancel-in-progress: true
+jobs:
+  look:
+    name: Mac で見る
+    runs-on: macos-15
+    timeout-minutes: 25
+    env:
+      PICTURES: ${{ github.workspace }}/../pictures
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.13
+          install_args: bun
+          cache: false
+      - run: bun install --frozen-lockfile
+      - run: bun packages/webview/host.ts
+      - run: bun packages/webview/pack.ts
+      - run: bun packages/webview/tests/menus.ts
+      - name: インストーラー
+        if: ${{ !cancelled() }}
+        run: bun packages/webview/tests/install.ts
+      - name: 画面
+        if: ${{ !cancelled() }}
+        run: |
+          for one in "$PICTURES"/*.png; do
+            sips -Z 1100 -s format jpeg -s formatOptions 45 "$one" --out /tmp/one.jpg >/dev/null
+            echo "PICTURE $(basename "$one")"
+            base64 -i /tmp/one.jpg -b 180
+            echo "END"
+          done
