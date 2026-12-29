@@ -967,6 +967,23 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
+    fn a_key_stops_what_runs_in_a_terminal() {
+        // As in an app that a script has begun with `&`
+        // SAFETY: it takes two numbers. No other test here is told to end by it.
+        unsafe { libc::signal(libc::SIGINT, libc::SIG_IGN) };
+        let window = window();
+        let terminal = json!({ "columns": 80, "rows": 24 });
+        let number = window.begin(json!({ "program": "/bin/sh", "terminal": terminal }));
+        let number = number.unwrap();
+        window.types(number, "echo a$((1+1)); sleep 60\r");
+        window.hears(number, "a2");
+        window.types(number, "\u{3}");
+        window.types(number, "echo b$((1+1))\r");
+        window.hears(number, "b2");
+    }
+
+    #[cfg(unix)]
+    #[test]
     fn closing_a_terminal_ends_what_runs_in_it() {
         let window = window();
         let terminal = json!({ "columns": 80, "rows": 24 });

@@ -221,6 +221,7 @@ test('ガイドと README に載せたコードが、固めた物の型に通る
         rows: number;
         loadAddon(addon: object): void;
         open(parent: HTMLElement): void;
+        focus(): void;
         write(data: string | Uint8Array, done?: () => void): void;
         onData(listener: (text: string) => void): object;
         onResize(listener: (size: { cols: number; rows: number }) => void): object;

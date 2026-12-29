@@ -17,6 +17,6 @@ All of these come from `@okeru/webview/page`. In a browser they do nothing, so t
 | `startCommand(program, args, options)` | `any-command`   | begins a program, and gives its input and output as streams                          |
 | `openTerminal(options)`                | `any-command`   | opens a [terminal](../commands.md#a-terminal) with the shell of the person           |
 
-All but `isInWindow()` give a promise. It fails with a `NotAllowedError` when the app did not say that it uses the thing. Those that run programs also take a command that is in [`commands`](../commands.md#only-some-commands).
+All but `isInWindow()` give a promise. It fails with a `NotAllowedError` when the app did not say that it uses the thing. `runCommand()` and `startCommand()` also take a command that is in [`commands`](../commands.md#only-some-commands).
 
 Files, notifications, the clipboard, the camera and the others have the names of the web: [In the window](../in-the-window.md) and [What the app has to ask for](../permissions.md).

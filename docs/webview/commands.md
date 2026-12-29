@@ -15,19 +15,19 @@ const { code, output, errors } = await runCommand('git', ['status', '--short']);
 console.log(code === 0 ? output : errors);
 ```
 
-`runCommand()` waits until the program has ended. Another `code` than 0 is no error here, as each program means something else by it. Each argument reaches the program as it is, also with spaces and quotes in it: no shell reads it.
+`runCommand()` waits until the program has ended. Another `code` than 0 throws no error, as each program means something else by it, so look at `code` yourself. Each argument reaches the program as it is, also with spaces and quotes in it: no shell reads it. Only a `.cmd` or `.bat` file of Windows, such as `npm`, is read by `cmd.exe`, and okeru escapes the arguments for that.
 
-| Option     | What it is                                                                                                                   |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `cwd`      | the folder it runs in: a path, or a folder that the person [has chosen](files.md). Without it, the home folder of the person |
-| `env`      | variables besides those that the app has                                                                                     |
-| `input`    | what the program reads, a text or bytes                                                                                      |
-| `signal`   | stops it, such as `AbortSignal.timeout(10_000)`                                                                              |
-| `encoding` | the letters it writes in, when they are not UTF-8. Some programs of a Japanese Windows need `shift_jis`                      |
+| Option     | What it is                                                                                                                                           |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `cwd`      | the folder it runs in: a path, or on macOS and Linux also a folder that the person [has chosen](files.md). Without it, the home folder of the person |
+| `env`      | variables besides those that the app has                                                                                                             |
+| `input`    | what the program reads, a text or bytes                                                                                                              |
+| `signal`   | stops it, such as `AbortSignal.timeout(10_000)`                                                                                                      |
+| `encoding` | the letters it writes in, when they are not UTF-8. Some programs of a Japanese Windows need `shift_jis`                                              |
 
-A file that the person has chosen can be an argument too: `runCommand('ffmpeg', ['-i', file, 'out.mp4'])`. The program gets its path, and the page does not learn it. On Windows this works with files, but not with folders.
+A file that the person has chosen can be an argument too: `runCommand('ffmpeg', ['-i', file, 'out.mp4'])`. The program gets its path. okeru does not tell the page that path, but the program may write it in its output. On Windows this works with files, but not with folders.
 
-For a pipe or `&&` there is `runInShell('git log | head -5')`. `sh` reads the line, and on Windows `cmd.exe`. **Never put anything into that line that you have not written yourself**, such as the name of a file: `a & rm -rf ~` would be a command. `runCommand()` has no such problem.
+For a pipe or `&&` there is `runInShell('git log | head -5')`, with the same options and the same result. `sh` reads the line, and on Windows `cmd.exe`. **Never put anything into that line that is not written in your code**, such as the name of a file or what the person has typed (command injection). With a file named `a & rm -rf ~`, all in the home folder would be deleted. For such texts there is `runCommand()`.
 
 ## A program that goes on
 
@@ -69,6 +69,7 @@ const keys = shell.input.getWriter();
 screen.onData((text) => void keys.write(text));
 screen.onResize(({ cols, rows }) => void shell.resize(cols, rows));
 addEventListener('resize', () => fit.fit());
+screen.focus();
 // The shell waits until the screen has drawn what came before
 await shell.output.pipeTo(
   new WritableStream({ write: (part) => new Promise((done) => screen.write(part, done)) }),
@@ -76,19 +77,19 @@ await shell.output.pipeTo(
 screen.write('\r\n[ended]');
 ```
 
-Colours, `vim`, `top` and Ctrl+C work, for the shell has a real terminal: a pty on macOS and Linux, and ConPTY on Windows (from Windows 10 1809 on). It is the shell of the person, and `cmd.exe` on Windows. `openTerminal({ program: 'powershell.exe' })` opens another, with `args`, `cwd` and `env` as above. `ended` gives its code.
+Colours, Ctrl+C, and programs that fill the screen, such as `vim` and `top`, work, for the shell is in a pseudo terminal: a pty on macOS and Linux, and ConPTY on Windows (from Windows 10 1809 on). It is the login shell of the person, and `cmd.exe` on Windows. `openTerminal({ program: 'powershell.exe' })` opens another, with `args`, `cwd` and `env` as above. `ended` gives its code.
 
 ## When the page goes
 
-Programs belong to the page that began them. They are stopped when the window closes, when the page is loaded again or moves to another page, and when you call `stop()`: first they are asked to end, and after 2 seconds they are ended. What they have begun themselves is stopped too. On Windows, commands are ended at once.
+Programs belong to the page that began them. They are stopped when the window closes, when the page is loaded again or moves to another page, and when you call `stop()`. On macOS and Linux they are asked to end first, and what is still there after 2 seconds is ended, with all that they have begun themselves, also with `nohup`. On Windows, commands are ended at once, and terminals close as the window of a console does.
 
-- What makes itself free of its terminal goes on, such as with `nohup`
-- When a command has ended by itself, what it left running goes on
-- When the app crashes, macOS and Linux do not end a command that writes nothing
+- What has made itself a service goes on (a daemon, which has left its session and its parent), and so does what runs as another user, such as with `sudo`
+- When a command has ended without being stopped, what it left running in the background goes on
+- When the app crashes, a command on macOS and Linux that writes nothing may go on
 
 ## Only some commands
 
-If your app needs only a few commands, name them instead of `any-command`. Nothing else runs then, no shell and no terminal of the person either.
+If your app needs only a few commands, name them instead of `any-command`. Nothing else runs then, and `runInShell()` and `openTerminal()` do not work.
 
 ```ts
 // okeru.config.ts
@@ -99,38 +100,40 @@ export default defineConfig({
     page: 'dist',
     id: 'io.example.app',
     commands: [
-      ['git', 'status', '--short'],
-      ['ffmpeg', '-i', '*', '-y', '*'],
+      ['ffprobe', '-hide_banner', '<file>'],
+      ['sw_vers', '-productVersion'],
     ],
   },
 });
 ```
 
-`*` stands for one argument that the page chooses. It cannot begin with `-`, so it is never another option. The page cannot give `env`, and `cwd` has to be a folder that the person has chosen. On the command line it is `--command "git status --short"`.
+`<file>` stands for one file or folder that the person has chosen. The page cannot put a path there itself. `*` stands for any one argument that the page chooses, only not one that begins with `-`. The commands run in the home folder of the person, and the page can give neither `cwd` nor `env`: many programs, such as `git`, read settings in the folder that they run in, and those can name other commands.
 
-Look at what the program itself can do. With `['sh', '-c', '*']` or `['bun', '*']`, anything runs again. `git` runs what the settings of a folder say, so a folder of somebody else can bring its own commands.
+On the command line it is `--command "ffprobe -hide_banner <file>"`, once for each command. It is taken apart at the spaces, so an argument with a space in it has to be in the file.
+
+Look at what the program itself can do. **With a program that runs the code it is given, such as `['sh', '-c', '*']` or `['bun', '*']`, anything runs again.** With `*`, the page can also name any path or address: `['ffmpeg', '-i', '*', '*']` could write over every file of the person, and send them away.
 
 ## Safety
 
-With `any-command`, code that gets into your page can read, change and send every file of the person, and install programs. All that okeru allows or refuses for files does not matter any more then.
+If bad code gets into the page of an app with `any-command`, it can read, change, delete and send all files that the person can, and install other programs. What okeru allows or refuses for files does not matter any more then, for commands go around it.
 
-What okeru does: only the page in your app can ask for a program. A frame, another site and a page that a server on this computer shows are refused, and a link to another site opens in the browser. Nothing runs in an app that does not say so.
+What okeru does: only the page in your app can ask for a program. Frames, other sites and what a server on this computer shows are refused, and a link to another site opens in the browser. Without `any-command` and `commands`, no app runs anything.
 
 What you have to do:
 
-- **Give the page a Content-Security-Policy.** Code that gets in from outside then does not run. okeru tells you when `index.html` has none
+- **When a few commands are enough, do not take `any-command`.** Name [only those](#only-some-commands)
+- **Give the page a Content-Security-Policy.** Code that gets in from outside then mostly does not run. It does not take the place of the other points. okeru tells you when `index.html` has none
 
   ```html
   <meta
     http-equiv="Content-Security-Policy"
-    content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:"
+    content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; base-uri 'none'"
   />
   ```
 
 - **Never put what comes from outside into the page as HTML.** Take `textContent` and not `innerHTML` for the output of programs, the names of files, and what a server says
 - **Load no scripts from other sites.** Build them into the app, and look at the packages that you add
-- Ask the person before something is changed or deleted
-- When a few commands are enough, name only those
+- **Ask the person before a command changes or deletes something**
 
 ## What does not work
 

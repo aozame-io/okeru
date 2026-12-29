@@ -30,8 +30,9 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
                    clipboard, location, login, microphone, notifications, screen, shortcuts and tray,
                    and it can be said again for more. Macs ask with your words:
                    --allow "camera=To show you to the others"
-  --command <line> a command that the page may run, such as "git status", where any-command would be
-                   too much. * stands for one argument that the page chooses. It can be said again
+  --command <line> a command that the page may run, such as "ffprobe <file>", where any-command would
+                   be too much. <file> stands for a file that the person has chosen, and * for one
+                   argument that the page chooses. It can be said again
   --help, --version
 
   dev [folder]     while you make the app: runs the Vite of that folder (.) and shows its page in the

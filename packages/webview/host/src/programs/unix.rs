@@ -88,6 +88,26 @@ fn terminal(size: Size) -> io::Result<(File, OwnedFd)> {
     Ok((ours.into(), its))
 }
 
+/// What runs between fork and exec: a session of its own, and signals as they are at first. An app that was begun with `&` in a script has
+/// been told to pass over Ctrl+C, and its programs would do so too.
+fn begins_anew() -> io::Result<()> {
+    for signal in [
+        libc::SIGHUP,
+        libc::SIGINT,
+        libc::SIGQUIT,
+        libc::SIGTERM,
+        libc::SIGCHLD,
+        libc::SIGTSTP,
+        libc::SIGTTIN,
+        libc::SIGTTOU,
+    ] {
+        // SAFETY: it may be called between fork and exec, and nothing of this app is called by it.
+        unsafe { libc::signal(signal, libc::SIG_DFL) };
+    }
+    // SAFETY: as above, and it takes nothing.
+    done(unsafe { libc::setsid() }).map(drop)
+}
+
 pub fn start(ready: &Ready) -> io::Result<Started> {
     let mut command = Command::new(&ready.program);
     command
@@ -103,7 +123,7 @@ pub fn start(ready: &Ready) -> io::Result<Started> {
         // SAFETY: both may be called between fork and exec, and nothing else is done there.
         unsafe {
             command.pre_exec(|| {
-                done(libc::setsid())?;
+                begins_anew()?;
                 done(libc::ioctl(0, CLAIM, 0))?;
                 Ok(())
             });
@@ -122,7 +142,7 @@ pub fn start(ready: &Ready) -> io::Result<Started> {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     // SAFETY: it may be called between fork and exec, and nothing else is done there.
-    unsafe { command.pre_exec(|| done(libc::setsid()).map(drop)) };
+    unsafe { command.pre_exec(begins_anew) };
     let mut child = command.spawn()?;
     let (Some(input), Some(output), Some(errors)) =
         (child.stdin.take(), child.stdout.take(), child.stderr.take())

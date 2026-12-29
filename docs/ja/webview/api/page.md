@@ -15,8 +15,8 @@
 | `runCommand(program, args, options)`   | `any-command`    | [プログラムを実行](../commands.md)し、終了するまで待つ                                |
 | `runInShell(line, options)`            | `any-command`    | 1 行のコマンドをシェルで実行する                                                      |
 | `startCommand(program, args, options)` | `any-command`    | プログラムを起動し、入出力をストリームで返す                                          |
-| `openTerminal(options)`                | `any-command`    | ユーザーのシェルを[ターミナル](../commands.md#ターミナルを表示する)で起動する         |
+| `openTerminal(options)`                | `any-command`    | ユーザーのシェルを[ターミナル](../commands.md#ターミナルの表示)で起動する             |
 
-`isInWindow()` 以外の関数は Promise を返します。必要な権限を指定していない場合は、`NotAllowedError` で失敗します。プログラムを実行する関数は、[`commands`](../commands.md#実行できるコマンドを限定する) に指定したコマンドであれば `any-command` がなくても使えます。
+`isInWindow()` 以外の関数は Promise を返します。必要な権限を指定していない場合は、`NotAllowedError` で失敗します。`runCommand()` と `startCommand()` は、[`commands`](../commands.md#実行できるコマンドの限定) に指定したコマンドであれば `any-command` がなくても使えます。
 
 ファイル、通知、クリップボード、カメラなどは、Web 標準と同じ名前の API で使えます。詳しくは[ウィンドウで使える機能](../in-the-window.md)と[権限の指定](../permissions.md)を参照してください。
