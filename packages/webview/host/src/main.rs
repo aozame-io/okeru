@@ -107,12 +107,10 @@ fn run() -> Result<(), Box<dyn Error>> {
     let mut first = Launch::read(std::env::args_os().skip(1));
 
     #[cfg(not(target_os = "macos"))]
-    let door = {
-        match single::begin(&about.id, &system::kept_in(&about.id)?, &first) {
-            Begun::First(door) => Some(door),
-            Begun::Alone => None,
-            Begun::HandedOver => return Ok(()),
-        }
+    let door = match single::begin(&about.id, &system::kept_in(&about.id)?, &first) {
+        Begun::First(door) => Some(door),
+        Begun::Alone => None,
+        Begun::HandedOver => return Ok(()),
     };
 
     // Such as in a notification. It would be the name of the file
@@ -137,14 +135,13 @@ fn run() -> Result<(), Box<dyn Error>> {
     let mut app = App::new(&beside, about, Arc::new(page), added, events.create_proxy())?;
     menus::listen(events.create_proxy());
     #[cfg(target_os = "macos")]
-    app.show_menu(None);
-    #[cfg(target_os = "macos")]
-    dock::set_menu(&entries)?;
-    #[cfg(target_os = "macos")]
-    quit::ask_first(events.create_proxy())?;
-    #[cfg(target_os = "macos")]
-    if has_file_menu {
-        services::listen(events.create_proxy())?;
+    {
+        app.show_menu(None);
+        dock::set_menu(&entries)?;
+        quit::ask_first(events.create_proxy())?;
+        if has_file_menu {
+            services::listen(events.create_proxy())?;
+        }
     }
     let has_begun = Cell::new(!first.is_plain());
     if has_begun.get() {
@@ -177,30 +174,16 @@ fn run() -> Result<(), Box<dyn Error>> {
                 window_id,
                 event: WindowEvent::Focused(true),
                 ..
-            } => {
-                app.front = Some(window_id);
-                app.is_back(window_id);
-                #[cfg(target_os = "macos")]
-                app.show_menu(Some(window_id));
-                // The taskbar has a new button by then, if the window was hidden or is new
-                #[cfg(windows)]
-                app.show_marks();
-            }
+            } => app.is_back(window_id),
             // The Dock of a Mac
             Event::Reopen { .. } => app.show_all(),
             // A Mac tells of the files and the links that are opened with the app this way
             Event::Opened { urls } => {
                 let (files, links): (Vec<_>, Vec<_>) =
                     urls.iter().partition(|url| url.scheme() == "file");
-                let opened = Launch {
-                    paths: files
-                        .iter()
-                        .filter_map(|url| url.to_file_path().ok())
-                        .collect(),
-                    links: links.iter().map(ToString::to_string).collect(),
-                    ..Launch::default()
-                };
-                launch(&mut app, opened);
+                let paths = files.iter().filter_map(|url| url.to_file_path().ok());
+                let links = links.iter().map(ToString::to_string);
+                launch(&mut app, Launch::of(paths.collect(), links.collect()));
             }
             #[cfg(target_os = "macos")]
             Event::MainEventsCleared if !has_begun.get() && services::awaited().is_some() => {

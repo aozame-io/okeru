@@ -133,7 +133,7 @@ pub struct App {
     hosts: Hosts,
     windows: HashMap<WindowId, Shown>,
     /// The one that the person used last.
-    pub front: Option<WindowId>,
+    front: Option<WindowId>,
     count: u64,
     /// All windows are to close, and where they are is kept already.
     is_leaving: bool,
@@ -519,6 +519,12 @@ impl App {
     }
     /// The person is in this window again.
     pub fn is_back(&mut self, id: WindowId) {
+        self.front = Some(id);
+        #[cfg(target_os = "macos")]
+        self.show_menu(Some(id));
+        // The taskbar has a new button by then, if the window was hidden or is new
+        #[cfg(windows)]
+        self.show_marks();
         if let Some(shown) = self.windows.get_mut(&id) {
             shown.is_away = false;
         }
@@ -902,6 +908,13 @@ impl App {
             }
             News::Slept(is_asleep) => self.slept(is_asleep)?,
             News::Screens(id, responder) => responder.respond(json(&self.screens(id))),
+            news => self.hear_of_one(news)?,
+        }
+        Ok(())
+    }
+    /// What only the window itself is to do, or what the person is asked in it.
+    fn hear_of_one(&mut self, news: News) -> Result<(), Box<dyn Error>> {
+        match news {
             News::Show(id) => self.show(id),
             News::Hide(id) => {
                 if let Some(shown) = self.windows.get(&id) {
@@ -955,6 +968,8 @@ impl App {
             }
             News::Closing(id, false) | News::Close(id) => self.close(id),
             News::Closing(id, true) => self.ask_to_leave(id),
+            // `hear` has done it
+            _ => {}
         }
         Ok(())
     }

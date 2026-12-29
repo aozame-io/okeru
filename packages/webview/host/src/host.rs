@@ -67,7 +67,6 @@ impl Host {
         let Some(name) = path.strip_prefix(QUESTIONS) else {
             return Some((self.file(path, request), responder));
         };
-        let empty = |status| answer(status, "text/plain", vec![]);
         if !self.pass.is_with(request) {
             return Some((empty(StatusCode::FORBIDDEN), responder));
         }
@@ -169,106 +168,73 @@ impl Host {
         asked: Asked,
         responder: RequestAsyncResponder,
     ) -> Option<(Answer, RequestAsyncResponder)> {
-        let empty = |status| answer(status, "text/plain", vec![]);
-        let answer = match asked {
-            Asked::Tray(_) if !self.allowed.has(What::Tray) => empty(StatusCode::FORBIDDEN),
-            Asked::Shortcuts(_) | Asked::Shortcut(_) if !self.allowed.has(What::Shortcuts) => {
-                empty(StatusCode::FORBIDDEN)
+        if needed(&asked).is_some_and(|what| !self.allowed.has(what)) {
+            return Some((empty(StatusCode::FORBIDDEN), responder));
+        }
+        let news = match asked {
+            Asked::Menu(items) => News::SetMenu(self.id, items, responder),
+            Asked::Popup(popup) => News::ShowPopup(self.id, popup, responder),
+            Asked::Tray(tray) => News::SetTray(self.id, tray, responder),
+            Asked::Shortcuts(shortcuts) => News::SetShortcuts(self.id, shortcuts, responder),
+            Asked::Shortcut(key) => News::LookAtKey(self.id, key, responder),
+            Asked::Identity(Some(verify)) => News::Verify(self.id, verify, responder),
+            Asked::Bounds => News::Bounds(self.id, responder),
+            Asked::Screens => News::Screens(self.id, responder),
+            Asked::WatchSleep => News::WatchSleep(responder),
+            // Only what the maker has said, so that a page cannot find out what else there is at home
+            Asked::Find(search) if !self.about.services.contains(&search.service) => {
+                return Some((empty(StatusCode::FORBIDDEN), responder));
             }
-            Asked::WhenClosed(WhenClosed::Tray) if !self.allowed.has(What::Tray) => {
-                empty(StatusCode::FORBIDDEN)
-            }
-            Asked::Login(_) if !self.allowed.has(What::Login) => empty(StatusCode::FORBIDDEN),
-            Asked::Identity(_) if !self.allowed.has(What::Identity) => empty(StatusCode::FORBIDDEN),
-            Asked::Change(Change::Top(_)) if !self.allowed.has(What::Top) => {
-                empty(StatusCode::FORBIDDEN)
-            }
-            Asked::Mark(_) if !self.allowed.has(What::Badge) => empty(StatusCode::FORBIDDEN),
-            Asked::Secret(_) | Asked::SetSecret(_) if !self.allowed.has(What::Secrets) => {
-                empty(StatusCode::FORBIDDEN)
-            }
-            Asked::Awake(_) if !self.allowed.has(What::Awake) => empty(StatusCode::FORBIDDEN),
-            Asked::Idle if !self.allowed.has(What::Idle) => empty(StatusCode::FORBIDDEN),
-            Asked::Power | Asked::WatchSleep if !self.allowed.has(What::Power) => {
-                empty(StatusCode::FORBIDDEN)
-            }
-            Asked::Idle => match crate::idle::seconds() {
-                Ok(seconds) => json(&seconds),
-                Err(error) => failed(&error),
-            },
-            Asked::Power => json(&crate::power::read()),
-            Asked::WatchSleep => {
-                self.tell(News::WatchSleep(responder));
+            // It takes seconds, and the few threads that stay are for files
+            Asked::Find(search) => {
+                std::thread::spawn(move || responder.respond(said(network::find(&search))));
                 return None;
             }
-            Asked::Screens => {
-                self.tell(News::Screens(self.id, responder));
+            // The person may have to answer first
+            Asked::Bluetooth => {
+                std::thread::spawn(move || responder.respond(said(bluetooth::list())));
                 return None;
             }
-            Asked::Device if !self.allowed.has(What::Device) => empty(StatusCode::FORBIDDEN),
-            Asked::Load(_) if !self.allowed.has(What::Load) => empty(StatusCode::FORBIDDEN),
-            Asked::Apps if !self.allowed.has(What::Apps) => empty(StatusCode::FORBIDDEN),
-            Asked::Menu(items) => {
-                self.tell(News::SetMenu(self.id, items, responder));
-                return None;
+            asked => return Some((self.at_once(asked), responder)),
+        };
+        self.tell(news);
+        None
+    }
+    /// What needs no answer of the first thread.
+    fn at_once(&self, asked: Asked) -> Answer {
+        let told = |news| {
+            self.tell(news);
+            empty(StatusCode::OK)
+        };
+        let About { id, name, .. } = &*self.about;
+        match asked {
+            Asked::WhenClosed(what) => told(News::WhenClosed(what)),
+            Asked::Show => told(News::Show(self.id)),
+            Asked::Hide => told(News::Hide(self.id)),
+            Asked::Open(Opening { address, place }) if is_own(address.as_ref()) => {
+                told(News::Open(self.id, address.as_ref().to_owned(), place))
             }
-            Asked::Popup(popup) => {
-                self.tell(News::ShowPopup(self.id, popup, responder));
-                return None;
-            }
-            Asked::Tray(tray) => {
-                self.tell(News::SetTray(self.id, tray, responder));
-                return None;
-            }
-            Asked::Shortcuts(shortcuts) => {
-                self.tell(News::SetShortcuts(self.id, shortcuts, responder));
-                return None;
-            }
-            Asked::Shortcut(key) => {
-                self.tell(News::LookAtKey(self.id, key, responder));
-                return None;
-            }
-            Asked::WhenClosed(what) => {
-                self.tell(News::WhenClosed(what));
-                empty(StatusCode::OK)
-            }
-            Asked::Login(None) => json(&login::is_set(&self.about.id)),
+            Asked::Change(change) => told(News::Change(self.id, change)),
+            Asked::Mark(mark) => told(News::Mark(self.id, mark)),
+            Asked::Print => told(News::Print(self.id)),
+            Asked::Close => told(News::AskToClose(self.id)),
+            Asked::Closing(loses) => told(News::Closing(self.id, loses)),
+            Asked::Login(None) => json(&login::is_set(id)),
             Asked::Login(Some(login)) => {
-                let About { id, name, .. } = &*self.about;
-                match login::set(id, name, login.wanted, login.hidden) {
-                    Ok(()) => empty(StatusCode::OK),
-                    Err(error) => failed(&std::io::Error::other(error.to_string())),
-                }
+                let set = login::set(id, name, login.wanted, login.hidden);
+                done(set.map_err(|error| std::io::Error::other(error.to_string())))
             }
             Asked::Identity(None) => json(&identity::can()),
-            Asked::Identity(Some(verify)) => {
-                self.tell(News::Verify(self.id, verify, responder));
-                return None;
-            }
             Asked::Awake(wanted) => {
                 let mut awake = self.awake.lock().unwrap_or_else(PoisonError::into_inner);
                 // The new one is there before the old one goes
-                match wanted
-                    .map(|what| Held::new(what, &self.about.name))
-                    .transpose()
-                {
-                    Ok(held) => {
-                        *awake = held;
-                        empty(StatusCode::OK)
-                    }
-                    Err(error) => failed(&error),
-                }
+                let held = wanted.map(|what| Held::new(what, name)).transpose();
+                done(held.map(|held| *awake = held))
             }
-            Asked::Secret(secret) => match secrets::get(&self.about.id, &secret.name) {
-                Ok(text) => json(&text),
-                Err(error) => failed(&error),
-            },
-            Asked::SetSecret(secret) => {
-                match secrets::set(&self.about.id, &self.about.name, &secret) {
-                    Ok(()) => empty(StatusCode::OK),
-                    Err(error) => failed(&error),
-                }
-            }
+            Asked::Secret(secret) => said(secrets::get(id, &secret.name)),
+            Asked::SetSecret(secret) => done(secrets::set(id, name, &secret)),
+            Asked::Idle => said(crate::idle::seconds()),
+            Asked::Power => json(&crate::power::read()),
             Asked::System => json(&crate::os::read()),
             Asked::Device => said(crate::device::read()),
             // The web view of Windows does not tell its page that it is hidden, as the others do
@@ -276,87 +242,14 @@ impl Host {
             Asked::Load(true) if !crate::load::is_seen(self.handle) => json(&()),
             Asked::Load(_) => said(crate::load::read()),
             Asked::Apps => said(crate::apps::read()),
-            // Only what the maker has said, so that a page cannot find out what else there is at home
-            Asked::Find(search)
-                if !self.allowed.has(What::Network)
-                    || !self.about.services.contains(&search.service) =>
-            {
-                empty(StatusCode::FORBIDDEN)
-            }
-            Asked::Find(search) => {
-                // It takes seconds, and the few threads that stay are for files
-                std::thread::spawn(move || {
-                    responder.respond(match network::find(&search) {
-                        Ok(found) => json(&found),
-                        Err(error) => failed(&error),
-                    });
-                });
-                return None;
-            }
-            Asked::Usb if !self.allowed.has(What::Usb) => empty(StatusCode::FORBIDDEN),
-            Asked::Usb => match usb::list() {
-                Ok(found) => json(&found),
-                Err(error) => failed(&error),
-            },
-            Asked::Bluetooth if !self.allowed.has(What::Bluetooth) => empty(StatusCode::FORBIDDEN),
-            Asked::Bluetooth => {
-                // The person may have to answer first
-                std::thread::spawn(move || {
-                    responder.respond(match bluetooth::list() {
-                        Ok(found) => json(&found),
-                        Err(error) => failed(&error),
-                    });
-                });
-                return None;
-            }
+            Asked::Usb => said(usb::list()),
             Asked::Command(wanted) => self.command(wanted),
-            Asked::Show => {
-                self.tell(News::Show(self.id));
-                empty(StatusCode::OK)
-            }
-            Asked::Hide => {
-                self.tell(News::Hide(self.id));
-                empty(StatusCode::OK)
-            }
-            Asked::Bounds => {
-                self.tell(News::Bounds(self.id, responder));
-                return None;
-            }
-            Asked::Open(Opening { address, place }) => {
-                if is_own(address.as_ref()) {
-                    self.tell(News::Open(self.id, address.as_ref().to_owned(), place));
-                    empty(StatusCode::OK)
-                } else {
-                    empty(StatusCode::BAD_REQUEST)
-                }
-            }
-            Asked::Change(change) => {
-                self.tell(News::Change(self.id, change));
-                empty(StatusCode::OK)
-            }
-            Asked::Mark(mark) => {
-                self.tell(News::Mark(self.id, mark));
-                empty(StatusCode::OK)
-            }
-            Asked::Print => {
-                self.tell(News::Print(self.id));
-                empty(StatusCode::OK)
-            }
-            Asked::Close => {
-                self.tell(News::AskToClose(self.id));
-                empty(StatusCode::OK)
-            }
-            Asked::Closing(loses) => {
-                self.tell(News::Closing(self.id, loses));
-                empty(StatusCode::OK)
-            }
             _ => empty(StatusCode::BAD_REQUEST),
-        };
-        Some((answer, responder))
+        }
     }
     fn command(&self, wanted: Option<bool>) -> Answer {
         let Some(name) = &self.about.command else {
-            return answer(StatusCode::FORBIDDEN, "text/plain", vec![]);
+            return empty(StatusCode::FORBIDDEN);
         };
         let Some(wanted) = wanted else {
             return json(&command::is_set(name));
@@ -365,10 +258,7 @@ impl Host {
         if wanted && self.about.dev.is_some() {
             return failed(&std::io::Error::other("only the app that is made has it"));
         }
-        match command::set(name, wanted) {
-            Ok(()) => answer(StatusCode::OK, "text/plain", vec![]),
-            Err(error) => failed(&error),
-        }
+        done(command::set(name, wanted))
     }
     /// What the system calls a notification of this window.
     #[cfg(target_os = "macos")]
@@ -437,6 +327,34 @@ impl Host {
     }
 }
 
+/// What the maker of the app has to have said for this. The rest is of every app.
+fn needed(asked: &Asked) -> Option<What> {
+    Some(match asked {
+        Asked::Tray(_) | Asked::WhenClosed(WhenClosed::Tray) => What::Tray,
+        Asked::Shortcuts(_) | Asked::Shortcut(_) => What::Shortcuts,
+        Asked::Login(_) => What::Login,
+        Asked::Identity(_) => What::Identity,
+        Asked::Change(Change::Top(_)) => What::Top,
+        Asked::Mark(_) => What::Badge,
+        Asked::Secret(_) | Asked::SetSecret(_) => What::Secrets,
+        Asked::Awake(_) => What::Awake,
+        Asked::Idle => What::Idle,
+        Asked::Power | Asked::WatchSleep => What::Power,
+        Asked::Device => What::Device,
+        Asked::Load(_) => What::Load,
+        Asked::Apps => What::Apps,
+        Asked::Find(_) => What::Network,
+        Asked::Usb => What::Usb,
+        Asked::Bluetooth => What::Bluetooth,
+        _ => return None,
+    })
+}
+fn empty(status: StatusCode) -> Answer {
+    answer(status, "text/plain", vec![])
+}
+fn done(what: std::io::Result<()>) -> Answer {
+    what.map_or_else(|error| failed(&error), |()| empty(StatusCode::OK))
+}
 fn said<T: serde::Serialize>(what: std::io::Result<T>) -> Answer {
     match what {
         Ok(what) => json(&what),

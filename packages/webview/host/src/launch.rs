@@ -56,6 +56,13 @@ impl Launch {
         }
         launch
     }
+    pub fn of(paths: Vec<PathBuf>, links: Vec<String>) -> Self {
+        Self {
+            paths,
+            links,
+            ..Self::default()
+        }
+    }
     pub fn is_plain(&self) -> bool {
         self.paths.is_empty() && self.links.is_empty() && self.open.is_none() && self.menu.is_none()
     }

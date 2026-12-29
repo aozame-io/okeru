@@ -70,6 +70,20 @@ onReceived(async ({ files }) => {
 });
 ```
 
+`notes ./my-folder` のようにフォルダーを指定してアプリを開いた場合は、`launchQueue` の `files` に `FileSystemDirectoryHandle` が入ります。
+
+```ts
+declare const launchQueue: {
+  setConsumer(consumer: (launch: { files: FileSystemHandle[] }) => void): void;
+};
+
+launchQueue.setConsumer(({ files: [first] }) => {
+  if (first?.kind === 'directory') console.log(`the folder ${first.name}`);
+});
+```
+
+`onReceived()` が扱うのはファイルだけです。`launchQueue` の受け取り先は 1 つしか登録できないため、2 つを同時に使わないでください。
+
 [開いたファイルに上書き保存する](../pwa/sharing.md#開いたファイルに上書き保存する)には、`handles` を使います。
 
 import { defineConfig } from '@okeru/webview/config';
