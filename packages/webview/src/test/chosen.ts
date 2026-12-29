@@ -5,7 +5,10 @@ import { buffer } from 'node:stream/consumers';
 
 import { Choose, heardIn } from '../model/heard';
 
-/** The files that the test has chosen, as the window would give them (`host/src/files.rs`). */
+/**
+ * The files that the test has chosen, as the window would give them (`host/src/files.rs`). Their numbers are below zero, where the window
+ * has none.
+ */
 export class Chosen {
   /** For each dialog that comes. */
   readonly next: string[][] = [];
@@ -20,12 +23,12 @@ export class Chosen {
       const paths = this.next.shift() ?? [];
       const given = (several ? paths : paths.slice(0, 1)).map((path) => {
         if (!this.#files.includes(path)) this.#files.push(path);
-        return { number: `test-${String(this.#files.indexOf(path))}`, name: basename(path) };
+        return { number: -1 - this.#files.indexOf(path), name: basename(path) };
       });
       response.end(JSON.stringify(given));
       return;
     }
-    const path = this.#files[Number(name.replace('test-', ''))];
+    const path = this.#files[-1 - Number(name)];
     if (path === undefined) {
       response.writeHead(404).end();
       return;
