@@ -21,6 +21,7 @@ All of it can be in [okeru.config.ts](config.md) instead, also the folder and th
 | `--out <folder>`          | the folder to write into (`native`). A folder with other things in it is left alone, and is an error                            |
 | `--app-version <version>` | the version that the systems show (the one in `package.json`)                                                                   |
 | `--allow <what>`          | what the app uses of the computer ([list](../permissions.md)). Say it again for more                                            |
+| `--command <name>`        | [what opens the app in a terminal](../command.md), such as `notes`                                                              |
 | `--service <type>`        | with `--allow network`: the kind of [devices](../devices.md) that the app looks for, such as `_ipp._tcp`. Say it again for more |
 
 ## See it while you make it

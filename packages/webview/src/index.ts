@@ -10,6 +10,7 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 
 import { colourOf } from '../../pwa/src/icons';
 import { ICON, MARK } from './about';
+import { scriptsOf } from './command';
 import { dressed } from './exe';
 import { icnsOf, plistFor, typesOf } from './macApp';
 import { aboutOf } from './model/about';
@@ -64,7 +65,7 @@ const MAC_ICONS = [32, 64, 128, 256, 512, 1024];
 
 /** Gives the path of what is to be opened: the program, or on a Mac the app with it. */
 export async function pack(options: PackOptions): Promise<string> {
-  const { page, outdir, id, version, allow, services, fileMenu } = packSettings(options);
+  const { page, outdir, id, version, allow, command, services, fileMenu } = packSettings(options);
   if (isIn(outdir, page) || isIn(page, outdir))
     throw new Error('the web app and what is made of it cannot lie in one another');
   if ((allow.network === undefined) !== (services.length === 0))
@@ -77,7 +78,8 @@ export async function pack(options: PackOptions): Promise<string> {
   const about = aboutOf({
     id,
     name,
-    program: programNameOf(short),
+    program: command ?? programNameOf(short),
+    command,
     version,
     icon,
     background: colourOf(said.background),
@@ -103,6 +105,12 @@ export async function pack(options: PackOptions): Promise<string> {
       copyFile(host, executable),
     ]);
     await chmod(executable, 0o755);
+    if (command === undefined) return;
+    const scripts = Object.entries(scriptsOf(command, process.platform));
+    await mkdir(join(inside, 'bin'), { recursive: true });
+    await Promise.all(
+      scripts.map(([file, text]) => writeFile(join(inside, 'bin', file), text, { mode: 0o755 })),
+    );
   };
   const layIcon = async (inside: string): Promise<void> => {
     if (icon === undefined) return;

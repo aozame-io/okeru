@@ -8,6 +8,7 @@ import { join, resolve } from 'node:path';
 
 import { readPng, writeIco, type Picture } from '../../../pwa/src/png';
 import { ICON } from '../about';
+import { scriptsOf } from '../command';
 import { numbersOf } from '../exe';
 import type { Installer } from '../model/about';
 import { smallerOnes } from '../pictures';
@@ -47,6 +48,7 @@ export type Script = Pick<Installer, 'about' | 'maker' | 'choices' | 'welcome'> 
 export function scriptFor(options: Script): string {
   const { about, home, maker, choices, welcome, icon, license, picture, path, signer } = options;
   const { id, name, program, version, kinds, links, shortcuts, fileMenu } = about;
+  const scripts = about.command === undefined ? [] : Object.keys(scriptsOf(about.command, 'win32'));
   const pictures = about.icon === undefined ? [] : [ICON];
   const files = [`${program}.exe`, 'page.js', 'NOTICES.txt', 'okeru.json', ...pictures];
   const endings = [...new Set(kinds.flatMap((kind) => kind.endings))];
@@ -73,7 +75,6 @@ export function scriptFor(options: Script): string {
     ),
     ...(welcome === undefined ? [] : [`!define WELCOME ${paragraphs(welcome)}`]),
     ...(choices ? ['!define CHOICES'] : []),
-    ...(shortcuts.length === 0 ? [] : ['!define SHORTCUTS']),
     ...(signer === undefined
       ? []
       : [
@@ -83,10 +84,26 @@ export function scriptFor(options: Script): string {
     macro('PUT_FILES', [
       ...files.map((file) => `File ${quoted(join(home, file))}`),
       `File /r ${quoted(join(home, 'page'))}`,
+      ...(scripts.length === 0
+        ? []
+        : [
+            String.raw`SetOutPath "$INSTDIR\bin"`,
+            ...scripts.map((file) => `File ${quoted(join(home, 'bin', file))}`),
+            'SetOutPath $INSTDIR',
+          ]),
     ]),
+    macro('REMOVE_FILES', [
+      ...files.map((file) => `Delete "$INSTDIR\\${quoted(file).slice(1)}`),
+      ...scripts.map((file) => `Delete "$INSTDIR\\bin\\${file}"`),
+      String.raw`RMDir "$INSTDIR\bin"`,
+    ]),
+    // The app takes itself out of the Path: a text there may be longer than NSIS can read, and would be cut off.
+    // And Windows knows the menu in the taskbar only by the program that has made it
     macro(
-      'REMOVE_FILES',
-      files.map((file) => `Delete "$INSTDIR\\${quoted(file).slice(1)}`),
+      'FORGET',
+      scripts.length === 0 && shortcuts.length === 0
+        ? []
+        : [String.raw`ExecWait '"$INSTDIR\${PROGRAM}" --forget'`],
     ),
     macro(
       'ADD_KINDS',

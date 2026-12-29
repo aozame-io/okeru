@@ -91,6 +91,12 @@ named! {
         });
         fits.then_some(()).ok_or("a service is called like _ipp._tcp")
     };
+    /// What opens the app in a terminal.
+    CommandName: 1..=50, |name| {
+        let is_plain = |letter: u8| letter.is_ascii_lowercase() || letter.is_ascii_digit() || letter == b'-';
+        let fits = !name.starts_with('-') && name.bytes().all(is_plain);
+        fits.then_some(()).ok_or("a command is to be like notes")
+    };
     /// Of a file in the page.
     PageAddress: 0..=10_000, |_| Ok(());
 }

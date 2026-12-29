@@ -13,6 +13,8 @@
 | `checkShortcut(key)`                  | `shortcuts`            | [キーが空いているか](../shortcuts.md#キーが空いているか調べる)を調べ、`free`、`taken`、`unknown`、`unusable` のいずれかを返す |
 | `opensAtLogin()`                      | `login`                | [ログイン時の自動起動](../login.md)が有効かどうかを返す                                                                       |
 | `setOpensAtLogin(wanted, { hidden })` | `login`                | ログイン時の自動起動を設定する。`hidden` を指定すると、ウィンドウを表示せずに起動する                                         |
+| `hasCommand()`                        |                        | [ターミナルからアプリを開く](../command.md)コマンドが有効かどうかを返す                                                       |
+| `setCommand(wanted)`                  |                        | コマンドを有効または無効にする。`command` オプションの指定が必要                                                              |
 | `networkDevices(service, { wait })`   | `network`              | 同じネットワークにある、指定した種類の[機器](../devices.md)を返す                                                             |
 | `usbDevices()`                        | `usb`                  | [USB でつながっている機器](../devices.md#usb-の機器)を返す                                                                    |
 | `bluetoothDevices()`                  | `bluetooth`            | [Bluetooth でペアリングした機器](../devices.md#bluetooth-の機器)と、接続の状態を返す                                          |

@@ -169,6 +169,8 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.networkDevices('_ipp._tcp', 3000);
       await okeru.usbDevices();
       await okeru.bluetoothDevices();
+      await okeru.hasCommand();
+      await okeru.setCommand(true);
       await okeru.showWindow();
       await okeru.hideWindow();
       await okeru.setAlwaysOnTop(true);
@@ -192,6 +194,7 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       'find',
       'usb',
       'bluetooth',
+      'command',
       'identity',
       'show',
       'hide',

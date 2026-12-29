@@ -214,6 +214,17 @@ export async function usbDevices(): Promise<UsbDevice[]> {
 export async function bluetoothDevices(): Promise<BluetoothDevice[]> {
   return (await own()?.bluetoothDevices()) ?? [];
 }
+/** Whether a terminal finds the app by its command. Needs `command` in the options. */
+export async function hasCommand(): Promise<boolean> {
+  return (await own()?.hasCommand()) ?? false;
+}
+/**
+ * Lets a terminal find the app, or not any more. Ask the person first. A Mac may want a password. Fails with an
+ * `InvalidModificationError` when another command has the name. Needs `command` in the options.
+ */
+export async function setCommand(isWanted: boolean): Promise<void> {
+  await own()?.setCommand(isWanted);
+}
 /** Brings the window to the front. */
 export async function showWindow(): Promise<void> {
   await own()?.showWindow();

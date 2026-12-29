@@ -3,10 +3,12 @@ import { expect, test } from 'bun:test';
 import {
   checkShortcut,
   deviceInfo,
+  hasCommand,
   hideWindow,
   isInWindow,
   openApps,
   opensAtLogin,
+  setCommand,
   setMenu,
   setOpensAtLogin,
   setShortcuts,
@@ -42,6 +44,7 @@ test('in a browser the functions of the window do nothing', async () => {
   await setMenu([{ label: 'File' }]);
   await setTray({});
   await setOpensAtLogin(true);
+  await setCommand(true);
   await showWindow();
   await hideWindow();
   expect(await opensAtLogin()).toBe(false);
@@ -50,6 +53,7 @@ test('in a browser the functions of the window do nothing', async () => {
   expect(await systemLoad()).toBeNull();
   expect(await openApps()).toEqual([]);
   watchSystemLoad(() => undefined)();
+  expect(await hasCommand()).toBe(false);
   expect(await setShortcuts({ 'Ctrl+K': () => undefined })).toEqual(['Ctrl+K']);
   expect(await checkShortcut('Ctrl+K')).toBe('unusable');
 });

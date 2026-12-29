@@ -31,6 +31,16 @@ export const ProgramName = pipe(
 );
 export type ProgramName = InferOutput<typeof ProgramName>;
 
+/** What opens the app in a terminal: `notes .`. The window reads the same (`host/src/names.rs`). */
+export const CommandName = pipe(
+  text('CommandName', { min: 1, max: 50 }),
+  regex(
+    /^[\da-z][\da-z-]*$/u,
+    ({ input }) => `${input} is no name for a command. Take one such as notes`,
+  ),
+);
+export type CommandName = InferOutput<typeof CommandName>;
+
 /** A package for Debian takes no other, and every file that is handed out has it in its name. */
 export const Version = pipe(
   text('Version', { min: 1, max: 100 }),

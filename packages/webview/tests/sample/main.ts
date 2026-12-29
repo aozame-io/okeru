@@ -2,6 +2,7 @@ import { tryAwake } from './awake';
 import { RUNS, runs, showsBadge } from './badge';
 import { OTHER, tellBounds, withBounds } from './bounds';
 import { whenClosed } from './closing';
+import { throughCommand, withCommand } from './command';
 import { findDevices } from './devices';
 /**
  * A small app that does what an installed web app does with a file, and then tries what a page must not be able to do. It writes
@@ -220,6 +221,7 @@ else
         const all: Record<string, (handle: Handle) => Promise<void>> = {
           'again.okerusample': afterReload,
           'badge.txt': showsBadge,
+          'command.txt': withCommand,
           'keys.txt': withKeys,
           'launches.txt': withLaunches,
           'link.txt': withLink,
@@ -240,6 +242,7 @@ else
           'devices.txt': findDevices,
           'bluetooth.txt': findDevices,
           'no-devices.txt': findDevices,
+          'through.txt': throughCommand,
           'upload.txt': upload,
         };
         await (all[handle.name] ?? run)(handle);

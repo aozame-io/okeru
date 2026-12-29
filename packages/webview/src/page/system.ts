@@ -234,6 +234,12 @@ export const okeru = {
   async bluetoothDevices(): Promise<BluetoothDevice[]> {
     return bluetoothIn(await ask('bluetooth'));
   },
+  async hasCommand(): Promise<boolean> {
+    return isYes(await ask('command', 'null'));
+  },
+  async setCommand(isWanted: boolean): Promise<void> {
+    await ask('command', JSON.stringify(isWanted));
+  },
   async showWindow(): Promise<void> {
     await ask('show');
   },

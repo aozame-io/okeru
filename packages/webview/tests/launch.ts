@@ -2,7 +2,9 @@
  * Opens an app again while it is open: with a link, with nothing and with a file. By default each gets a window of its own, and with
  * `focus-existing` in the manifest all of them come to the window that is there: `mise run test:launch`.
  */
-import { join } from 'node:path';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { delimiter, join } from 'node:path';
 
 import { goThrough, type Step } from './hands';
 import { ends, found, make, type Made } from './made';
@@ -70,9 +72,29 @@ async function inAnother(): Promise<void> {
   if (!(await ends(app))) problems.push('the app with two windows did not end');
 }
 
+/** Another command has the name already, and keeps it. */
+async function withoutCommand(): Promise<void> {
+  const others = await mkdtemp(join(tmpdir(), 'okeru-others-'));
+  await Promise.all(
+    ['sample', 'sample.cmd'].map((file) => Bun.write(join(others, file), 'echo other')),
+  );
+  // Windows calls it `Path`
+  const name = Object.keys(process.env).find((one) => one.toUpperCase() === 'PATH') ?? 'PATH';
+  const path = `${others}${delimiter}${process.env[name] ?? ''}`;
+  await using made = await make([], { [name]: path });
+  const file = join(made.folder, 'command.txt');
+  await Bun.write(file, 'first');
+  made.open(file);
+  const said = await found(file, (what): what is { said: unknown[] } => 'next' in what);
+  const refused = 'InvalidModificationError';
+  if (!Bun.deepEquals(said.said, [false, refused, false, refused])) problems.push(said);
+  await rm(others, { recursive: true });
+}
+
 // A Mac has one place for what the app stores, so not at once
 await inOneWindow();
 await inAnother();
+await withoutCommand();
 if (problems.length === 0) console.error('okeru-webview: what is opened goes where it should');
 else {
   console.error(Bun.inspect(problems, { depth: 9 }));

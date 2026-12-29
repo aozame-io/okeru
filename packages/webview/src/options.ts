@@ -15,6 +15,11 @@ export type PackOptions = {
    * `microphone`, `network`, `notifications`, `power`, `screen`, `secrets`, `shortcuts`, `top`, `tray` and `usb`. Macs show the text when they ask for Bluetooth, the camera, the microphone or the network. The page gets nothing else.
    */
   allow?: Allow;
+  /**
+   * What opens the app in a terminal, such as `notes` for `notes ./folder`. The page puts it there with `setCommand()` when the person
+   * wants it. The file of the program is called the same.
+   */
+  command?: string;
   /** What the app looks for on the network, such as `['_ipp._tcp']` for printers. It takes `network` in `allow`, too. */
   services?: readonly string[];
   /** Entries of the app in the menu that Explorer and the Finder show for a file. They are there once the app is installed. */

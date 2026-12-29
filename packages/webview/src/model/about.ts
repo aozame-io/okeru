@@ -11,6 +11,7 @@ import { MARK } from '../about';
 import {
   AppId,
   AppName,
+  CommandName,
   FileEnding,
   LinkScheme,
   Maker,
@@ -47,6 +48,8 @@ const About = object({
   icon: optional(PagePath),
   /** Red, green and blue. */
   background: optional(tuple([Shade, Shade, Shade])),
+  /** What opens the app in a terminal, once the person wants it. */
+  command: optional(CommandName),
   /** The files that the app opens. */
   kinds: array(Kind),
   /** The links that open the app, such as `notes://item/3`. */

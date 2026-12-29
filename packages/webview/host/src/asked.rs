@@ -151,6 +151,8 @@ pub enum Asked {
     Find(Search),
     Usb,
     Bluetooth,
+    /// Whether a terminal finds the app, or that it is to.
+    Command(Option<bool>),
     Show,
     Hide,
     /// How the window is, and how large.
@@ -219,6 +221,7 @@ impl Asked {
             "find" => Self::Find(said(body)?),
             "usb" => Self::Usb,
             "bluetooth" => Self::Bluetooth,
+            "command" => Self::Command(said(body)?),
             "show" => Self::Show,
             "hide" => Self::Hide,
             "open" => Self::Open(said(body)?),
@@ -266,9 +269,13 @@ pub fn failed(error: &std::io::Error) -> Answer {
         std::io::ErrorKind::NotADirectory | std::io::ErrorKind::IsADirectory => {
             StatusCode::CONFLICT
         }
-        // The file is not as the page knows it
-        std::io::ErrorKind::ResourceBusy => StatusCode::PRECONDITION_FAILED,
-        std::io::ErrorKind::DirectoryNotEmpty => StatusCode::UNPROCESSABLE_ENTITY,
+        // The file is not as the page knows it, or the person has pressed Cancel
+        std::io::ErrorKind::ResourceBusy | std::io::ErrorKind::Interrupted => {
+            StatusCode::PRECONDITION_FAILED
+        }
+        std::io::ErrorKind::DirectoryNotEmpty | std::io::ErrorKind::AlreadyExists => {
+            StatusCode::UNPROCESSABLE_ENTITY
+        }
         // This computer has nothing that could do it
         std::io::ErrorKind::Unsupported => StatusCode::NOT_IMPLEMENTED,
         std::io::ErrorKind::InvalidInput => StatusCode::BAD_REQUEST,

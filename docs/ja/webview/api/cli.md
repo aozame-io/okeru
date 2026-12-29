@@ -22,6 +22,7 @@ okeru-webview signing [file ...] [options]
 | `--app-version <version>` | OS に表示されるバージョン（`package.json` のバージョン）                                                                       |
 | `--allow <what>`          | アプリで使う機能の[権限](../permissions.md)。複数ある場合は繰り返し指定する                                                    |
 | `--service <type>`        | `--allow network` と一緒に指定する、アプリで探す[機器](../devices.md)の種類。例: `_ipp._tcp`。複数ある場合は繰り返し指定する   |
+| `--command <name>`        | [ターミナルからアプリを開く](../command.md)ためのコマンド名。例: `notes`                                                       |
 
 ## 開発中のページを表示する
 

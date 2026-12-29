@@ -33,6 +33,8 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
                    --allow "camera=To show you to the others"
   --service <type> with --allow network: what the app looks for on the network, such as _ipp._tcp
                    for printers. It can be said again for more
+  --command <name> what opens the app in a terminal, such as notes for: notes ./folder
+                   The page puts it there with setCommand() when the person wants it
   --help, --version
 
   dev [folder]     while you make the app: runs the Vite of that folder (.) and shows its page in the
@@ -76,6 +78,7 @@ async function run(): Promise<void> {
       allow: { type: 'string', multiple: true },
       // Until 0.1.0. pack() says what to do instead
       service: { type: 'string', multiple: true },
+      command: { type: 'string' },
       mac: { type: 'string' },
       choices: { type: 'boolean' },
       sign: { type: 'boolean' },
@@ -109,7 +112,10 @@ async function run(): Promise<void> {
   };
   if (positionals[0] === 'dev' && positionals.length <= 2) {
     const { id } = values;
-    process.exitCode = await develop(positionals[1] ?? '.', { ...said({ id }), ...uses });
+    process.exitCode = await develop(positionals[1] ?? '.', {
+      ...said({ id, command: values.command }),
+      ...uses,
+    });
     return;
   }
   if (positionals[0] === 'signing') {
@@ -153,6 +159,7 @@ async function run(): Promise<void> {
     outdir: values.out ?? file.outdir ?? 'native',
     id,
     ...uses,
+    ...said({ command: values.command }),
     ...(version === undefined ? {} : { version }),
     ...said({ mac: values.mac }),
   });

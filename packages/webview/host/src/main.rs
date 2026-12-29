@@ -11,6 +11,7 @@ mod bluetooth;
 mod bounds;
 #[cfg(not(windows))]
 mod clipboard;
+mod command;
 mod dev;
 mod device;
 #[cfg(target_os = "macos")]
@@ -71,7 +72,7 @@ use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
 use window::{App, News};
 
-/// The one that removes the app says so (`src/installer/setup.nsi`).
+/// The one that removes the app says so (`src/installer/setup.ts`). It has to be the first word: a link could have others in it.
 #[cfg(windows)]
 const FORGET: &str = "--forget";
 /// The last window is closed.
@@ -95,13 +96,14 @@ fn folder() -> Result<PathBuf, Box<dyn Error>> {
 fn run() -> Result<(), Box<dyn Error>> {
     let beside = folder()?;
     let about: About = serde_json::from_slice(&std::fs::read(beside.join("okeru.json"))?)?;
-    let page = Page::new(beside.join("page"));
-    let added = std::fs::read_to_string(beside.join("page.js"))?;
     #[cfg(windows)]
     if std::env::args_os().nth(1).is_some_and(|one| one == FORGET) {
+        command::forget(about.command.as_ref());
         jump_list::forget();
         return Ok(());
     }
+    let page = Page::new(beside.join("page"));
+    let added = std::fs::read_to_string(beside.join("page.js"))?;
     let mut first = Launch::read(std::env::args_os().skip(1));
 
     #[cfg(not(target_os = "macos"))]
