@@ -9,74 +9,11 @@ import { ALLOWABLE } from '../src/about';
 import { aboutOf } from '../src/model/about';
 import { countIn, type FileNumber, type SystemInfo } from '../src/page/given';
 import type { MenuLine } from '../src/page/system';
+import { asks, beginAsking, endAsking, has, wanted } from './asking';
 import messages from './messages.json';
 
-type Asked = { name: string; body: unknown };
-const asked: Asked[] = [];
-const { fetch: realFetch } = globalThis;
-
-/** What the body says. That of a file or a text for the clipboard is no JSON. */
-const said = (body: unknown): unknown => {
-  if (typeof body !== 'string' || body === '') return undefined;
-  try {
-    return JSON.parse(body);
-  } catch {
-    return body;
-  }
-};
-/** What the window says of a key. */
-let keyState = 'free';
-const wanted = (...names: string[]): Asked[] =>
-  messages.asked
-    .filter(({ name }) => names.includes(name.replace(/\/\d+$/u, '')))
-    .map(({ name, body }) => ({ name, body }));
-/** What the page asks while it does this. */
-async function asks(task: () => Promise<unknown>): Promise<Asked[]> {
-  asked.length = 0;
-  await task();
-  return [...asked];
-}
-
-beforeAll(() => {
-  Object.assign(globalThis, {
-    PASS: 'word',
-    SYSTEM: 'linux',
-    ALLOWED: ['power', 'tray'],
-    document: { title: '', fullscreenElement: null, baseURI: 'app://localhost/index.html' },
-    location: { protocol: 'app:', host: 'localhost' },
-  });
-  globalThis.fetch = Object.assign(
-    (path: string, { body }: { body: BodyInit }) => {
-      const name = path.replace('/~okeru/', '');
-      asked.push({ name, body: said(body) });
-      const answer = ['bluetooth', 'find', 'list/2', 'shortcuts', 'usb', 'way/2'].includes(name)
-        ? []
-        : messages.given;
-      const { apps, device, load, power, screens, system } = messages;
-      const known: Record<string, unknown> = {
-        choose: [messages.given],
-        identity: body === 'null' ? true : 'verified',
-        shortcut: keyState,
-        idle: 1.5,
-        apps,
-        device,
-        load,
-        power,
-        screens,
-        system,
-      };
-      return Promise.resolve(Response.json(known[name] ?? answer));
-    },
-    { preconnect: () => undefined },
-  ) as typeof fetch;
-});
-// The files of all tests run in one place, and others need the real one
-afterAll(() => {
-  globalThis.fetch = realFetch;
-  Object.assign(globalThis, { ALLOWED: [] });
-  Reflect.deleteProperty(globalThis, 'document');
-  Reflect.deleteProperty(globalThis, 'location');
-});
+beforeAll(beginAsking);
+afterAll(endAsking);
 
 test('the page asks for files and folders as it is written', async () => {
   const { choose } = await import('../src/page/files');
@@ -205,47 +142,12 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
 
 test('an answer about a key that the page does not know is refused', async () => {
   const { okeru } = await import('../src/page/system');
-  keyState = 'perhaps';
+  has.key = 'perhaps';
   await okeru.checkShortcut('Ctrl+K').then(
     () => expect.unreachable(),
     (error: unknown) => expect(error).toBeInstanceOf(TypeError),
   );
-  keyState = 'free';
-});
-
-test('the page asks for the size and the place of its window as it is written', async () => {
-  const { okeru } = await import('../src/page/system');
-  const { opening, sized } = await import('../src/page/bounds');
-  expect(
-    await asks(async () => {
-      // The answer here is one of a file
-      await okeru.getWindowBounds().catch(() => undefined);
-      await okeru.setWindowState('maximized');
-      await okeru.setWindowState('minimized');
-      await okeru.setWindowState('fullscreen');
-      await okeru.setWindowState('normal');
-      const open = opening(() => null);
-      open('notes.html', '', 'popup,Width=400,height=300, screenY=20,left=x');
-      open('notes.html', '_self', 'width=400');
-      open('https://example.com', '', 'width=400');
-      sized.resizeTo(640, 480.5);
-      sized.moveTo(-20, 40);
-    }),
-  ).toEqual(wanted('state', 'open', 'resize', 'move'));
-});
-
-test('the page asks for a mark on the icon as it is written', async () => {
-  const { okeru } = await import('../src/page/system');
-  const { badge } = await import('../src/page/badge');
-  expect(
-    await asks(async () => {
-      await badge.setAppBadge(5);
-      await badge.clearAppBadge();
-      await okeru.setProgress(0.4);
-    }),
-  ).toEqual(wanted('badge', 'progress'));
-  await expect(badge.setAppBadge(-1)).rejects.toThrow(TypeError);
-  await expect(okeru.setProgress(Number.NaN)).rejects.toThrow(TypeError);
+  has.key = 'free';
 });
 
 test('the page reads what the window says of the computer', async () => {

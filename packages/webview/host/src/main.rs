@@ -18,6 +18,7 @@ mod device;
 mod dock;
 #[cfg(target_os = "linux")]
 mod drag;
+mod dropped;
 mod files;
 mod host;
 mod icon;
@@ -28,6 +29,7 @@ mod jump_list;
 mod launch;
 mod load;
 mod login;
+mod mail;
 mod menus;
 #[cfg(test)]
 mod messages;

@@ -15,6 +15,7 @@ import { withMenus, withoutMenus, withKey } from './menus';
 import { tryPower } from './power';
 import { trySecrets } from './secrets';
 import { trySystem } from './system';
+import { TAB, takeTabs, withTabs } from './tabs';
 import { upload } from './upload';
 
 type Choice = { suggestedName?: string; types?: readonly object[] };
@@ -204,6 +205,7 @@ if (location.hash === CHILD || location.search === '?from=icon') {
 } else if (location.search.startsWith('?link=')) showLink();
 else if (location.hash === OTHER) tellBounds();
 else if (location.hash === RUNS) void runs();
+else if (location.hash === TAB) takeTabs();
 else
   launchQueue.setConsumer((launch) => {
     const {
@@ -237,6 +239,7 @@ else
           'secrets.txt': trySecrets,
           'secrets-again.txt': trySecrets,
           'no-secrets.txt': trySecrets,
+          'tabs.txt': withTabs,
           'system.txt': trySystem,
           'refused.txt': trySystem,
           'devices.txt': findDevices,

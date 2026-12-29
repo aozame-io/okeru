@@ -1,15 +1,16 @@
 //! What the windows answer to their pages.
 use crate::about::About;
 use crate::allowed::{Allowed, What};
-use crate::asked::{Answer, Asked, Given, Launched, Pass, answer, failed, json};
+use crate::asked::{Answer, Arrived, Asked, Given, Launched, Pass, answer, failed, json};
 use crate::awake::Held;
 use crate::bluetooth;
-use crate::bounds::{Change, Opening};
+use crate::bounds::Change;
 use crate::command;
 use crate::files::Files;
 use crate::identity;
 use crate::launch::Launches;
 use crate::login;
+use crate::mail::Mail;
 use crate::menus::WhenClosed;
 #[cfg(target_os = "macos")]
 use crate::names::NoticeId;
@@ -20,7 +21,7 @@ use crate::notified;
 use crate::page::Page;
 use crate::secrets;
 use crate::usb;
-use crate::window::{News, is_own};
+use crate::window::{Between, News};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -39,6 +40,7 @@ pub struct Host {
     pub handle: isize,
     pub page: Arc<Page>,
     pub files: Arc<Files>,
+    pub mail: Arc<Mail>,
     pub launches: Launches,
     pub pass: Pass,
     pub about: Arc<About>,
@@ -169,6 +171,16 @@ impl Host {
             Asked::Bounds => News::Bounds(self.id, responder),
             Asked::Screens => News::Screens(self.id, responder),
             Asked::WatchSleep => News::WatchSleep(responder),
+            Asked::Windows => News::Between(self.id, Between::List(responder)),
+            Asked::Dropped => News::Between(self.id, Between::Dropped(responder)),
+            Asked::Open(opening) => match self.files.paths(&opening.files) {
+                Ok(files) => News::Between(self.id, Between::Open(opening, files, responder)),
+                Err(error) => return Some((failed(&error), responder)),
+            },
+            Asked::Send(sending) => match self.files.paths(&sending.files) {
+                Ok(files) => News::Between(self.id, Between::Send(sending, files, responder)),
+                Err(error) => return Some((failed(&error), responder)),
+            },
             // Only what the maker has said, so that a page cannot find out what else there is at home
             Asked::Find(search) if !self.about.services.contains(&search.service) => {
                 return Some((empty(StatusCode::FORBIDDEN), responder));
@@ -199,8 +211,13 @@ impl Host {
             Asked::WhenClosed(what) => told(News::WhenClosed(what)),
             Asked::Show => told(News::Show(self.id)),
             Asked::Hide => told(News::Hide(self.id)),
-            Asked::Open(Opening { address, place }) if is_own(address.as_ref()) => {
-                told(News::Open(self.id, address.as_ref().to_owned(), place))
+            Asked::Take => {
+                let handed = self.mail.hand();
+                json(&handed.map(|handed| Arrived::new(&self.files, handed)))
+            }
+            Asked::Took(number, failure) => {
+                self.mail.done(number, failure);
+                empty(StatusCode::OK)
             }
             Asked::Change(change) => told(News::Change(self.id, change)),
             Asked::Mark(mark) => told(News::Mark(self.id, mark)),

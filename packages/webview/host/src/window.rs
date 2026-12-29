@@ -33,6 +33,9 @@ use tao::window::{Fullscreen, Icon, Window, WindowBuilder, WindowId};
 use wry::WebViewExtMacOS;
 use wry::{NewWindowResponse, RequestAsyncResponder, WebContext, WebView, WebViewBuilder};
 
+mod between;
+pub use between::Between;
+
 /// What has to be done on the first thread, where the windows are.
 pub enum News {
     Title(WindowId, String),
@@ -87,6 +90,8 @@ pub enum News {
     Bounds(WindowId, RequestAsyncResponder),
     Change(WindowId, Change),
     Mark(WindowId, Mark),
+    /// What the page has to do with the other windows of the app.
+    Between(WindowId, Between),
 }
 
 /// How far the closing of a window has come. It is asked for again and again when a key is held, or when the page is slow.
@@ -278,6 +283,7 @@ impl App {
             page: self.page.clone(),
             files: Arc::new(Files::default()),
             launches: begin.into(),
+            mail: Arc::default(),
             pass: Pass::new(),
             about: self.about.clone(),
             allowed: self.allowed.clone(),
@@ -316,7 +322,7 @@ impl App {
         // What the page said of it, and how many dots of the screen one of that page has
         wanted: Option<(Wanted, f64)>,
         is_hidden: bool,
-    ) -> Result<(), Box<dyn Error>> {
+    ) -> Result<WindowId, Box<dyn Error>> {
         let address = begin.address();
         let kind = kind_of(&address);
         let placed = self.place_for(&kind);
@@ -328,8 +334,9 @@ impl App {
         let id = window.id();
         let host = Arc::new(self.host(&window, begin));
         let added = of_page_itself(&format!(
-            "const PASS = \"{}\", SYSTEM = \"{}\", ALLOWED = {};\n{}",
+            "const PASS = \"{}\", WINDOW = {}, SYSTEM = \"{}\", ALLOWED = {};\n{}",
             host.pass.word(),
+            serde_json::to_string(&WindowName::from(id))?,
             std::env::consts::OS,
             self.allowed.names(),
             self.added
@@ -399,7 +406,8 @@ impl App {
             popup: None,
         };
         self.windows.insert(id, shown);
-        Ok(())
+        self.tell_of_windows();
+        Ok(id)
     }
     /// The app is opened, for the first time or again.
     pub fn launch(
@@ -759,6 +767,7 @@ impl App {
     fn close(&mut self, id: WindowId) {
         self.shared.forget(&id.into(), &self.news);
         if let Some(shown) = self.windows.remove(&id) {
+            shown.host.mail.refuse();
             if !self.is_leaving {
                 self.keep_place(&shown);
             }
@@ -769,6 +778,7 @@ impl App {
         if self.marks.forget(id) {
             self.show_marks();
         }
+        self.tell_of_windows();
     }
     #[cfg(target_os = "macos")]
     fn linger(&mut self, view: &WebView) {
@@ -908,6 +918,7 @@ impl App {
             }
             News::Slept(is_asleep) => self.slept(is_asleep)?,
             News::Screens(id, responder) => responder.respond(json(&self.screens(id))),
+            News::Between(id, what) => self.between(events, id, what),
             news => self.hear_of_one(news)?,
         }
         Ok(())
@@ -958,6 +969,7 @@ impl App {
                     let title = if title.is_empty() { own } else { &title };
                     shown.window.set_title(title);
                 }
+                self.tell_of_windows();
             }
             News::Choose(id, choice, responder) => self.choose_files(id, &choice, responder),
             News::Stay(id) => {

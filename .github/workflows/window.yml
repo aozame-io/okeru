@@ -248,6 +248,11 @@ jobs:
       - name: つながっている機器を探す
         if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/devices.ts
+      - name: タブを渡し、ウィンドウの外へ出す
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/tabs.ts
+        env:
+          PICTURES: ${{ runner.temp }}/pictures
       - name: アプリを作る人の試験の道具で、アプリを試す
         if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/makers.ts

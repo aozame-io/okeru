@@ -167,6 +167,22 @@
     { "name": "badge", "body": { "count": 5 } },
     { "name": "badge", "body": null },
     { "name": "progress", "body": 0.4 },
+    {
+      "name": "open",
+      "body": {
+        "address": "app://localhost/tab.html",
+        "place": { "left": 500, "top": 300.5, "width": 400, "height": 300 },
+        "data": "{\"text\":\"メモ\",\"file\":{\"okeru:file\":0}}",
+        "files": [0]
+      }
+    },
+    { "name": "open", "body": { "address": "app://localhost/", "place": {}, "files": [] } },
+    { "name": "windows" },
+    { "name": "send", "body": { "to": "WindowId(1)", "data": "null", "files": [] } },
+    { "name": "take" },
+    { "name": "took/3", "body": null },
+    { "name": "took/3", "body": "Error: no room" },
+    { "name": "dropped" },
     { "name": "close" },
     { "name": "closing", "body": true },
     { "name": "say", "body": { "text": "Really?", "asks": true } },
@@ -182,6 +198,12 @@
     },
     { "name": "unnotify", "body": "tnew%20mail", "only": "macos" }
   ],
+  "arrived": {
+    "number": 3,
+    "data": "{\"okeru:file\":0}",
+    "files": [{ "number": 0, "name": "メモ.txt", "isFolder": false }]
+  },
+  "listed": { "id": "WindowId(1)", "title": "メモ", "isOwn": true },
   "networkDevice": {
     "name": "居間のプリンター",
     "host": "printer.local",

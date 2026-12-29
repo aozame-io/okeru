@@ -15,6 +15,7 @@ import { launchQueue, okeruLaunched } from './page/launch';
 import { Notice, okeruNotified } from './page/notification';
 import { okeruSlept } from './page/power';
 import { okeru, okeruChosen } from './page/system';
+import { okeruSent, okeruWindows, windows } from './page/windows';
 
 /** A download asks where to: a web view has no list of downloads, and the person would not find it. */
 async function download({ href, download: name }: HTMLAnchorElement): Promise<void> {
@@ -46,7 +47,9 @@ addEventListener('click', (event) => {
 });
 
 const added = {
-  okeruWindow: okeru,
+  okeruWindow: { ...okeru, ...windows },
+  okeruSent,
+  okeruWindows,
   okeruChosen,
   okeruSlept,
   okeruDrag,

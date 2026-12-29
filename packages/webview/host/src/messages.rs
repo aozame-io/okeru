@@ -2,10 +2,12 @@
 //! it. This looks at the side of the window, and `tests/messages.test.ts` at the side of the page.
 use crate::about::About;
 use crate::allowed::Allowed;
-use crate::asked::{Asked, Given, Launched};
+use crate::asked::{Arrived, Asked, Given, Launched, Listed};
 use crate::bluetooth;
 use crate::files::Files;
 use crate::launch::{page_for_file, page_for_link};
+use crate::mail::Handed;
+use crate::names::WindowName;
 use crate::network::Device;
 use crate::usb;
 use serde_json::{Value, json};
@@ -160,4 +162,22 @@ fn a_launch_is_given_as_it_is_written() {
     };
     let launched = serde_json::to_value([launched]).unwrap();
     assert_eq!(launched, messages()["launched"]);
+}
+
+#[test]
+fn what_another_window_has_sent_is_given_as_it_is_written() {
+    let written = &messages()["arrived"];
+    let handed = Handed {
+        number: 3,
+        text: written["data"].as_str().unwrap().to_owned(),
+        files: vec!["/none/メモ.txt".into()],
+    };
+    let arrived = Arrived::new(&Files::default(), handed);
+    assert_eq!(serde_json::to_value(arrived).unwrap(), *written);
+    let listed = Listed {
+        id: WindowName::given("WindowId(1)"),
+        title: "メモ".into(),
+        is_own: true,
+    };
+    assert_eq!(serde_json::to_value(listed).unwrap(), messages()["listed"]);
 }
