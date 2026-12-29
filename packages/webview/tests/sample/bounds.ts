@@ -96,8 +96,15 @@ export async function withBounds(handle: Handle): Promise<void> {
     });
     fill(innerWidth >= screen.width && innerHeight >= screen.height);
   };
-  addEventListener('keydown', () => void begin(), { once: true });
-  await write(handle, JSON.stringify({ next: 'filled' }));
+  const tried = async (): Promise<void> => {
+    try {
+      await begin();
+    } catch (error) {
+      await write(handle, JSON.stringify({ error: String(error) }));
+    }
+  };
+  addEventListener('keydown', () => void tried(), { once: true });
+  await write(handle, JSON.stringify({ next: 'filled', hasFocus: document.hasFocus() }));
   const filled = await isFilled;
   await document.exitFullscreen();
   const left = await once(({ state, width }) => state === 'normal' && isNear(width, 650));

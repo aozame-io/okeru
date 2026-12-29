@@ -110,6 +110,8 @@ fn set(window: &Window, wanted: State) {
     // Each only when it is so: a system may move the window for the question alone
     if window.is_minimized() {
         window.set_minimized(false);
+        // On a Mac the keys would still go to another window of the app
+        window.set_focus();
     }
     let is_full = window.fullscreen().is_some();
     if is_full != (wanted == State::Fullscreen) {
