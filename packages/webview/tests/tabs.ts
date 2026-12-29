@@ -76,6 +76,7 @@ const expected = {
   gone: 'NotFoundError',
   inside: null,
   escape: null,
+  lost: [0, 0, 0, 0],
   next: 'end',
 };
 if (!Bun.deepEquals(said, expected)) problems.push({ said, expected });
