@@ -4,17 +4,13 @@ on:
 permissions:
   contents: read
 jobs:
-  windows:
-    runs-on: windows-2025
+  mac:
+    runs-on: macos-15
     timeout-minutes: 25
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      PICTURES: pictures
+      PICTURES: /tmp/pictures
     steps:
-      - shell: powershell
-        run: |
-          foreach ($page in 'privacy-webcam', 'privacy-location', 'startupapps', 'privacy-microphone', 'privacy-location', 'startupapps') { rundll32 url.dll,FileProtocolHandler "ms-settings:$page"; 1..6 | ForEach-Object { Start-Sleep 2; "OPEN $page $($_*2)s: $((Get-Process SystemSettings -ErrorAction SilentlyContinue).Id)" } }
-          Get-Process SystemSettings -ErrorAction SilentlyContinue | Stop-Process -Force
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -28,7 +24,27 @@ jobs:
       - run: bun packages/webview/pack.ts
       - run: bun packages/webview/tests/paste.ts
       - if: ${{ !cancelled() }}
-        shell: powershell
-        run: |
-          Get-WinEvent -FilterHashtable @{ LogName = 'Application', 'System'; StartTime = (Get-Date).AddMinutes(-6) } -ErrorAction SilentlyContinue | Select-Object -First 60 | ForEach-Object { "EVENT $($_.TimeCreated) $($_.ProviderName) $($_.Id) $(($_.Message -replace '\s+', ' '))" }
-          Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-TWinUI/Operational', 'Microsoft-Windows-AppModel-Runtime/Admin', 'Microsoft-Windows-Immersive-Shell/Operational'; StartTime = (Get-Date).AddMinutes(-4) } -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'ontrolpanel|SystemSettings' } | ForEach-Object { "SHELL $($_.TimeCreated) $($_.Id) $(($_.Message -replace '\s+', ' '))" }
+        run: bun packages/webview/tests/system.ts
+      - if: ${{ !cancelled() }}
+        run: defaults write -g AppleLanguages -array ja en
+      - if: ${{ !cancelled() }}
+        run: bun packages/webview/tests/guide.ts
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      PICTURES: pictures
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.13
+          install_args: bun
+          cache: false
+      - run: bun install --frozen-lockfile
+      - run: bun packages/webview/host.ts
+      - run: bun packages/webview/pack.ts
+      - run: bun packages/webview/tests/paste.ts

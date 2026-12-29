@@ -50,6 +50,8 @@ pub enum News {
     /// The page has said whether it would lose something.
     Closing(WindowId, bool),
     Close(WindowId),
+    /// Its page has had time enough to answer.
+    Silent(WindowId),
     /// The person wants to go on with it.
     Stay(WindowId),
     AskToClose(WindowId),
@@ -195,23 +197,28 @@ pub struct App {
     background: Option<[u8; 3]>,
 }
 
-/// The page has this address in every web view; `app.localhost` is how Windows writes it.
+/// Where every web view finds the page.
 pub const ADDRESS: &str = "app://localhost/";
-const ON_WINDOWS: &str = "http://app.localhost/";
+/// How the web view of Windows writes that. Elsewhere this would be the address of a server on this computer, whoever that belongs to.
+pub const WRITTEN: &str = if cfg!(windows) {
+    "http://app.localhost/"
+} else {
+    ADDRESS
+};
 
 /// Windows runs what is added in every frame of the page, also in those of other sites. They must not come to know the word in it.
 fn of_page_itself(script: &str) -> String {
-    format!("if (window === window.top) {{ (() => {{ {script}\n}})(); }}")
+    format!(
+        "if (window === window.top && location.href.startsWith('{WRITTEN}')) {{ (() => {{ {script}\n}})(); }}"
+    )
 }
 /// Whether it is a page of the app.
 pub fn is_own(address: &str) -> bool {
-    [ADDRESS, ON_WINDOWS]
-        .iter()
-        .any(|own| address.starts_with(own))
+    address.starts_with(WRITTEN) || address.starts_with(ADDRESS)
 }
 
 fn kind_of(address: &str) -> Kind {
-    let mut own = [ADDRESS, ON_WINDOWS].into_iter();
+    let mut own = [ADDRESS, WRITTEN].into_iter();
     Kind::of(
         own.find_map(|own| address.strip_prefix(own))
             .unwrap_or_default(),
@@ -636,6 +643,27 @@ impl App {
         }
         shown.closing = Closing::PageIsAsked(Instant::now());
         if shown.view.evaluate_script("okeruMayClose()").is_err() {
+            self.close(id);
+        }
+    }
+    /// The person wants it closed. The page may still keep something, but it does not hold up the window.
+    fn let_go(&mut self, id: WindowId) {
+        let Some(shown) = self.windows.get_mut(&id) else {
+            return;
+        };
+        shown.closing = Closing::PageIsAsked(Instant::now());
+        if shown.view.evaluate_script("okeruLeave()").is_err() {
+            return self.close(id);
+        }
+        let news = self.news.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(SILENT);
+            let _ = news.send_event(News::Silent(id));
+        });
+    }
+    fn close_silent(&mut self, id: WindowId) {
+        let closing = self.windows.get(&id).map(|shown| &shown.closing);
+        if matches!(closing, Some(Closing::PageIsAsked(since)) if since.elapsed() >= SILENT) {
             self.close(id);
         }
     }
@@ -1175,11 +1203,34 @@ impl App {
                     shown.closing = Closing::No;
                 }
             }
-            News::Closing(id, false) | News::Close(id) => self.close(id),
+            News::Closing(id, false) => self.close(id),
+            News::Close(id) => self.let_go(id),
+            News::Silent(id) => self.close_silent(id),
             News::Closing(id, true) => self.ask_to_leave(id),
             // `hear` has done it
             _ => {}
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_server_of_this_computer_is_not_the_page() {
+        assert!(is_own("app://localhost/a") && is_own(WRITTEN));
+        assert_eq!(is_own("http://app.localhost/a"), cfg!(windows));
+        for other in [
+            "http://app.localhost:8080/",
+            "http://app.localhost.example.com/",
+            "https://app.localhost/",
+            "http://localhost/",
+            "app://other/",
+            "about:blank",
+        ] {
+            assert!(!is_own(other), "{other}");
+        }
     }
 }
