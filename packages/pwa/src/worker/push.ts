@@ -29,7 +29,12 @@ function read(text: string | undefined): Notice | undefined {
   const message = tableIn(text);
   const notice = tableOf(message['notification']);
   const { title, navigate, actions } = notice;
-  if (message['web_push'] !== 8030 || !isText(title) || !isAddress(navigate)) return undefined;
+  if (message['web_push'] !== 8030) return undefined;
+  if (!isText(title) || !isAddress(navigate)) {
+    // Safari shows none either
+    console.warn('okeru: a push needs a title and an address (navigate)');
+    return undefined;
+  }
   return {
     ...notice,
     title,
