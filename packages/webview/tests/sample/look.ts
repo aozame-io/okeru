@@ -3,7 +3,7 @@ import { write, type Handle } from './file';
 import { refusal } from './menus';
 
 let state = 'none';
-export const beat = (now: string): void => {
+const beat = (now: string): void => {
   state = now;
 };
 setInterval(() => {
