@@ -1,11 +1,12 @@
 //! The windows of the app, each with a web view that fills it.
 use crate::about::About;
 use crate::allowed::Allowed;
-use crate::asked::{Answer, Choice, Given, Saying, failed, json};
+use crate::asked::{Answer, Choice, Given, Pass, Saying, failed, json};
 use crate::files::Files;
-use crate::host::{Host, Hosts, pass};
+use crate::host::{Host, Hosts};
 use crate::icon;
-use crate::menus::{self, BETWEEN, Item, Shared, Shortcut, TRAY, Tray};
+use crate::menus::{self, Chosen, Item, Role, Shared, Shortcut, Tray, What};
+use crate::names::{AppName, WindowName};
 use crate::page::Page;
 use crate::placed::Placed;
 use crate::system;
@@ -39,9 +40,9 @@ pub enum News {
     /// `alert` or `confirm`.
     Say(WindowId, Saying, RequestAsyncResponder),
     Print(WindowId),
-    /// The person clicked on this notification. Before its id stands the name of the window.
+    /// The person clicked on this notification.
     #[cfg(target_os = "macos")]
-    Notified(String),
+    Notified(crate::notified::Name),
     /// What is in the clipboard.
     #[cfg(not(windows))]
     Copied(RequestAsyncResponder),
@@ -64,8 +65,8 @@ pub enum News {
     #[cfg(target_os = "linux")]
     LookAtTray(u32),
     SetShortcuts(WindowId, Vec<Shortcut>, RequestAsyncResponder),
-    /// In a menu, by the picture beside the clock or by a key (`menus.rs` says how it is written).
-    Chosen(String),
+    /// In a menu, by the picture beside the clock or by a key.
+    Chosen(Chosen),
     Show(WindowId),
     Hide(WindowId),
 }
@@ -106,7 +107,7 @@ struct Shown {
     menu: Option<muda::Menu>,
 }
 pub struct App {
-    name: String,
+    name: AppName,
     icon: Option<Icon>,
     beside: PathBuf,
     page: Arc<Page>,
@@ -138,10 +139,6 @@ pub struct App {
 const ADDRESS: &str = "app://localhost/";
 const ON_WINDOWS: &str = "http://app.localhost/";
 
-/// What the web view of a window is called where requests come in.
-pub fn name_of(id: WindowId) -> String {
-    format!("{id:?}")
-}
 /// Windows runs what is added in every frame of the page, also in those of other sites. They must not come to know the word in it.
 fn of_page_itself(script: &str) -> String {
     format!("if (window === window.top) {{ (() => {{ {script}\n}})(); }}")
@@ -198,7 +195,7 @@ impl App {
             is_hidden: false,
             shared: Shared::default(),
             #[cfg(target_os = "macos")]
-            menu: menus::menu(&[], "")?,
+            menu: menus::menu(&[], &WindowName::given(""))?,
         })
     }
     pub fn is_done(&self) -> bool {
@@ -215,7 +212,7 @@ impl App {
             |other| Placed::of(&other.window, &self.placed).beside(),
         );
         let mut window = WindowBuilder::new()
-            .with_title(&self.name)
+            .with_title(self.name.as_ref())
             .with_window_icon(self.icon.clone())
             .with_inner_size(placed.size())
             .with_maximized(placed.is_maximized())
@@ -242,14 +239,14 @@ impl App {
             page: self.page.clone(),
             files: files.clone(),
             launched: file,
-            pass: pass(),
+            pass: Pass::new(),
             about: self.about.clone(),
             allowed: self.allowed.clone(),
             news: self.news.clone(),
         });
         let added = of_page_itself(&format!(
             "const PASS = \"{}\", SYSTEM = \"{}\", ALLOWED = {};\n{}",
-            host.pass,
+            host.pass.word(),
             std::env::consts::OS,
             self.allowed.names(),
             self.added
@@ -257,11 +254,12 @@ impl App {
         let titled = host.clone();
         let allowed = self.allowed.clone();
         let opening = host.clone();
-        let name = name_of(id);
+        let name = WindowName::from(id);
         self.hosts.add(name.clone(), host);
         // On Linux the first window takes the requests of all, for they share the context
         let is_taken = self.context.is_custom_protocol_registered("app");
-        let mut builder = WebViewBuilder::new_with_web_context(&mut self.context).with_id(&name);
+        let mut builder =
+            WebViewBuilder::new_with_web_context(&mut self.context).with_id(name.as_ref());
         if !is_taken {
             let hosts = self.hosts.clone();
             builder = builder.with_asynchronous_custom_protocol(
@@ -349,7 +347,7 @@ impl App {
         }
     }
     fn set_menu(&mut self, id: WindowId, items: &[Item]) -> Result<(), Box<dyn Error>> {
-        let made = menus::menu(items, &name_of(id))?;
+        let made = menus::menu(items, &id.into())?;
         let Some(shown) = self.windows.get_mut(&id) else {
             return Ok(());
         };
@@ -403,12 +401,15 @@ impl App {
             return Ok(());
         };
         let file = match &tray.icon {
-            Some(address) => self.page.read(address, None).ok().map(|part| part.bytes),
+            Some(address) => self
+                .page
+                .read(address.as_ref(), None)
+                .ok()
+                .map(|part| part.bytes),
             None => icon::file_beside(&self.beside),
         };
         let picture = file.and_then(|file| icon::dots(&file));
-        self.shared
-            .set_tray(&tray, &name_of(id), picture, &self.news)
+        self.shared.set_tray(&tray, &id.into(), picture, &self.news)
     }
     pub fn show_all(&self) {
         for id in self.windows.keys() {
@@ -422,61 +423,66 @@ impl App {
             shown.window.set_focus();
         }
     }
-    fn choose(&mut self, chosen: &str) -> Result<(), Box<dyn Error>> {
-        if chosen == "quit" {
+    fn named(&self, name: &WindowName) -> Option<WindowId> {
+        let mut all = self.windows.keys().copied();
+        all.find(|id| WindowName::from(*id) == *name)
+    }
+    fn choose(&mut self, chosen: Chosen) -> Result<(), Box<dyn Error>> {
+        let Chosen::Of(name, what) = chosen else {
             self.quit();
             return Ok(());
-        }
-        let (name, what) = chosen.split_once(BETWEEN).unwrap_or_default();
-        let id = self.windows.keys().find(|id| name_of(**id) == name);
-        let Some(id) = id.copied() else {
+        };
+        let Some(id) = self.named(&name) else {
             return Ok(());
         };
-        match what.strip_prefix(BETWEEN) {
-            Some("quit") => self.quit(),
-            Some("close") => self.ask_to_close(id),
-            Some("minimize") => {
+        match what {
+            What::Does(Role::Quit) => self.quit(),
+            What::Does(Role::Close) => self.ask_to_close(id),
+            What::Does(Role::Minimize) => {
                 if let Some(shown) = self.windows.get(&id) {
                     shown.window.set_minimized(true);
                 }
             }
-            Some("fullscreen") => {
+            What::Does(Role::Fullscreen) => {
                 if let Some(Shown { window, .. }) = self.windows.get(&id) {
                     let is_full = window.fullscreen().is_some();
                     window.set_fullscreen((!is_full).then_some(Fullscreen::Borderless(None)));
                 }
             }
-            Some(role) if role != TRAY =>
-            {
-                #[cfg(target_os = "linux")]
+            #[cfg(target_os = "linux")]
+            What::Does(role) => {
                 if let Some(shown) = self.windows.get(&id) {
                     crate::clipboard::edit(&shown.view, role);
                 }
             }
-            role => {
-                if role.is_some() {
-                    self.show(id);
-                }
-                if let Some(shown) = self.windows.get(&id) {
-                    let what = serde_json::to_string(role.unwrap_or(what))?;
-                    let is_own = role.is_some();
-                    shown
-                        .view
-                        .evaluate_script(&format!("okeruChosen({what}, {is_own})"))?;
-                }
+            // The other systems do it themselves
+            #[cfg(not(target_os = "linux"))]
+            What::Does(_) => {}
+            What::Tray => {
+                self.show(id);
+                self.tell_chosen(id, "tray", true)?;
             }
+            What::Line(line) => self.tell_chosen(id, line.as_ref(), false)?,
+        }
+        Ok(())
+    }
+    fn tell_chosen(&self, id: WindowId, what: &str, is_tray: bool) -> Result<(), Box<dyn Error>> {
+        if let Some(shown) = self.windows.get(&id) {
+            let what = serde_json::to_string(what)?;
+            let script = format!("okeruChosen({what}, {is_tray})");
+            shown.view.evaluate_script(&script)?;
         }
         Ok(())
     }
     fn close(&mut self, id: WindowId) {
-        self.shared.forget(&name_of(id), &self.news);
+        self.shared.forget(&id.into(), &self.news);
         if let Some(shown) = self.windows.remove(&id) {
             self.placed = Placed::of(&shown.window, &self.placed);
             self.placed.keep(&self.folder);
             #[cfg(target_os = "macos")]
             self.linger(&shown.view);
         }
-        self.hosts.remove(&name_of(id));
+        self.hosts.remove(&id.into());
     }
     #[cfg(target_os = "macos")]
     fn linger(&mut self, view: &WebView) {
@@ -505,12 +511,11 @@ impl App {
     }
     /// The person has clicked on a notification.
     #[cfg(target_os = "macos")]
-    fn notified(&self, id: &str) -> Result<(), Box<dyn Error>> {
-        let (name, id) = id.rsplit_once(' ').unwrap_or_default();
-        let shown = self.windows.iter().find(|(id, _)| name_of(**id) == name);
-        if let Some((_, shown)) = shown {
+    fn notified(&self, name: &crate::notified::Name) -> Result<(), Box<dyn Error>> {
+        let id = self.named(&name.of);
+        if let Some(shown) = id.and_then(|id| self.windows.get(&id)) {
             shown.window.set_focus();
-            let id = serde_json::to_string(id)?;
+            let id = serde_json::to_string(name.id.as_ref())?;
             shown
                 .view
                 .evaluate_script(&format!("okeruNotified({id})"))?;
@@ -556,10 +561,11 @@ impl App {
             #[cfg(target_os = "linux")]
             News::LookAtTray(which) => self.shared.look_at_tray(which, &self.news),
             News::SetShortcuts(id, shortcuts, responder) => {
-                let refused = self.shared.set_keys(&shortcuts, &name_of(id), &self.news);
+                let refused = self.shared.set_keys(&shortcuts, &id.into(), &self.news);
+                let refused: Vec<&str> = refused.iter().map(AsRef::as_ref).collect();
                 responder.respond(json(&refused));
             }
-            News::Chosen(id) => self.choose(&id)?,
+            News::Chosen(chosen) => self.choose(chosen)?,
             News::Show(id) => self.show(id),
             News::Hide(id) => {
                 if let Some(shown) = self.windows.get(&id) {
@@ -568,7 +574,7 @@ impl App {
             }
             News::AskToClose(id) => self.ask_to_close(id),
             #[cfg(target_os = "macos")]
-            News::Notified(id) => self.notified(&id)?,
+            News::Notified(name) => self.notified(&name)?,
             News::Print(id) => {
                 if let Some(shown) = self.windows.get(&id) {
                     shown.view.print()?;
@@ -588,7 +594,8 @@ impl App {
             }
             News::Title(id, title) => {
                 if let Some(shown) = self.windows.get(&id) {
-                    let title = if title.is_empty() { &self.name } else { &title };
+                    let own = self.name.as_ref();
+                    let title = if title.is_empty() { own } else { &title };
                     shown.window.set_title(title);
                 }
             }

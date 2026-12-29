@@ -1,17 +1,17 @@
 //! What the windows answer to their pages.
 use crate::about::About;
-use crate::allowed::Allowed;
-use crate::asked::{Answer, Asked, Given, answer, failed, is_from_page, json};
+use crate::allowed::{Allowed, What};
+use crate::asked::{Answer, Asked, Given, Pass, answer, failed, json};
 use crate::files::Files;
 use crate::login;
+#[cfg(target_os = "macos")]
+use crate::names::NoticeId;
+use crate::names::WindowName;
 #[cfg(target_os = "macos")]
 use crate::notified;
 use crate::page::Page;
 use crate::window::News;
-#[cfg(target_os = "macos")]
-use crate::window::name_of;
 use std::collections::HashMap;
-use std::hash::{BuildHasher, Hasher, RandomState};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use tao::event_loop::EventLoopProxy;
@@ -21,19 +21,13 @@ use wry::http::{HeaderValue, Request, StatusCode};
 
 const QUESTIONS: &str = "/~okeru/";
 
-/// A word that nobody can guess: `RandomState` begins with numbers from the system.
-pub fn pass() -> String {
-    let some = || RandomState::new().build_hasher().finish();
-    format!("{:016x}{:016x}", some(), some())
-}
-
 /// What a window answers to its page.
 pub struct Host {
     pub id: WindowId,
     pub page: Arc<Page>,
     pub files: Arc<Files>,
     pub launched: Option<PathBuf>,
-    pub pass: String,
+    pub pass: Pass,
     pub about: Arc<About>,
     pub allowed: Arc<Allowed>,
     pub news: EventLoopProxy<News>,
@@ -59,14 +53,14 @@ impl Host {
             return Some((self.file(path, request), responder));
         };
         let empty = |status| answer(status, "text/plain", vec![]);
-        if !is_from_page(request, &self.pass) {
+        if !self.pass.is_with(request) {
             return Some((empty(StatusCode::FORBIDDEN), responder));
         }
         let answer =
             match Asked::read(name, request.body()) {
-                None => empty(StatusCode::BAD_REQUEST),
-                Some(Asked::Launched) => self.give(Ok(self.launched.iter().cloned().collect())),
-                Some(Asked::Read(number)) => match self.files.read(number) {
+                Err(why) => answer(StatusCode::BAD_REQUEST, "text/plain", why.into_bytes()),
+                Ok(Asked::Launched) => self.give(Ok(self.launched.iter().cloned().collect())),
+                Ok(Asked::Read(number)) => match self.files.read(number) {
                     Ok((body, at)) => {
                         let mut answer = answer(StatusCode::OK, "application/octet-stream", body);
                         answer.headers_mut().insert("x-written", at.into());
@@ -74,73 +68,78 @@ impl Host {
                     }
                     Err(error) => failed(&error),
                 },
-                Some(Asked::Write(number)) => match self.files.write(number, request.body()) {
+                Ok(Asked::Write(number)) => match self.files.write(number, request.body()) {
                     Ok(()) => empty(StatusCode::OK),
                     Err(error) => failed(&error),
                 },
-                Some(Asked::List(number)) => self.give(self.files.inside(number)),
-                Some(Asked::Within(number, what)) => {
+                Ok(Asked::List(number)) => self.give(self.files.inside(number)),
+                Ok(Asked::Within(number, what)) => {
                     let path = self.files.within(number, &what);
                     match path {
                         Ok(path) => json(&Given::new(&self.files, &path)),
                         Err(error) => failed(&error),
                     }
                 }
-                Some(Asked::Remove(number, what)) => match self.files.remove(number, &what) {
+                Ok(Asked::Remove(number, what)) => match self.files.remove(number, &what) {
                     Ok(()) => empty(StatusCode::OK),
                     Err(error) => failed(&error),
                 },
-                Some(Asked::Way(folder, to)) => match self.files.way(folder, to) {
+                Ok(Asked::Way(folder, to)) => match self.files.way(folder, to) {
                     Ok(way) => json(&way),
                     Err(error) => failed(&error),
                 },
                 #[cfg(not(windows))]
-                Some(Asked::Copied | Asked::Copy(_)) if !self.allowed.has("clipboard") => {
+                Ok(Asked::Copied | Asked::Copy(_)) if !self.allowed.has(What::Clipboard) => {
                     empty(StatusCode::FORBIDDEN)
                 }
                 #[cfg(not(windows))]
-                Some(Asked::Copied) => {
+                Ok(Asked::Copied) => {
                     self.tell(News::Copied(responder));
                     return None;
                 }
                 #[cfg(not(windows))]
-                Some(Asked::Copy(text)) => {
+                Ok(Asked::Copy(text)) => {
                     self.tell(News::Copy(text));
                     empty(StatusCode::OK)
                 }
-                Some(Asked::Choose(choice)) => {
+                Ok(Asked::Choose(choice)) => {
                     self.tell(News::Choose(self.id, choice, responder));
                     return None;
                 }
-                Some(Asked::Say(saying)) => {
+                Ok(Asked::Say(saying)) => {
                     self.tell(News::Say(self.id, saying, responder));
                     return None;
                 }
                 #[cfg(target_os = "macos")]
-                Some(
+                Ok(
                     Asked::MayNotify | Asked::AskToNotify | Asked::Notify(_) | Asked::Unnotify(_),
-                ) if !self.allowed.has("notifications") => json(&"denied"),
+                ) if !self.allowed.has(What::Notifications) => json(&"denied"),
                 #[cfg(target_os = "macos")]
-                Some(Asked::MayNotify) => {
+                Ok(Asked::MayNotify) => {
                     notified::state(&self.news, responder);
                     return None;
                 }
                 #[cfg(target_os = "macos")]
-                Some(Asked::AskToNotify) => {
+                Ok(Asked::AskToNotify) => {
                     notified::ask(&self.news, responder);
                     return None;
                 }
                 #[cfg(target_os = "macos")]
-                Some(Asked::Notify(notice)) => {
-                    notified::show(&self.news, &self.notice(&notice.id), &notice, responder);
+                Ok(Asked::Notify(notice)) => {
+                    notified::show(
+                        &self.news,
+                        &self.notice(notice.id.clone()),
+                        &notice,
+                        responder,
+                    );
                     return None;
                 }
                 #[cfg(target_os = "macos")]
-                Some(Asked::Unnotify(id)) => {
-                    notified::take_back(&self.news, &self.notice(&id));
+                Ok(Asked::Unnotify(id)) => {
+                    notified::take_back(&self.news, &self.notice(id));
                     empty(StatusCode::OK)
                 }
-                Some(asked) => return self.of_the_window(asked, responder),
+                Ok(asked) => return self.of_the_window(asked, responder),
             };
         Some((answer, responder))
     }
@@ -152,9 +151,11 @@ impl Host {
     ) -> Option<(Answer, RequestAsyncResponder)> {
         let empty = |status| answer(status, "text/plain", vec![]);
         let answer = match asked {
-            Asked::Tray(_) if !self.allowed.has("tray") => empty(StatusCode::FORBIDDEN),
-            Asked::Shortcuts(_) if !self.allowed.has("shortcuts") => empty(StatusCode::FORBIDDEN),
-            Asked::Login(_) if !self.allowed.has("login") => empty(StatusCode::FORBIDDEN),
+            Asked::Tray(_) if !self.allowed.has(What::Tray) => empty(StatusCode::FORBIDDEN),
+            Asked::Shortcuts(_) if !self.allowed.has(What::Shortcuts) => {
+                empty(StatusCode::FORBIDDEN)
+            }
+            Asked::Login(_) if !self.allowed.has(What::Login) => empty(StatusCode::FORBIDDEN),
             Asked::Menu(items) => {
                 self.tell(News::SetMenu(self.id, items, responder));
                 return None;
@@ -201,8 +202,8 @@ impl Host {
     }
     /// What the system calls a notification of this window.
     #[cfg(target_os = "macos")]
-    fn notice(&self, id: &str) -> String {
-        format!("{} {id}", name_of(self.id))
+    fn notice(&self, id: NoticeId) -> notified::Name {
+        notified::Name::new(self.id.into(), id)
     }
     /// Lets the page touch these.
     fn give(&self, paths: std::io::Result<Vec<PathBuf>>) -> Answer {
@@ -250,19 +251,19 @@ impl Host {
 
 /// The hosts of all windows, by the name of the web view that asks.
 #[derive(Clone, Default)]
-pub struct Hosts(Arc<Mutex<HashMap<String, Arc<Host>>>>);
+pub struct Hosts(Arc<Mutex<HashMap<WindowName, Arc<Host>>>>);
 impl Hosts {
-    fn all(&self) -> MutexGuard<'_, HashMap<String, Arc<Host>>> {
+    fn all(&self) -> MutexGuard<'_, HashMap<WindowName, Arc<Host>>> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
-    pub fn add(&self, name: String, host: Arc<Host>) {
+    pub fn add(&self, name: WindowName, host: Arc<Host>) {
         self.all().insert(name, host);
     }
-    pub fn remove(&self, name: &str) {
+    pub fn remove(&self, name: &WindowName) {
         self.all().remove(name);
     }
     pub fn answer(&self, name: &str, request: Request<Vec<u8>>, responder: RequestAsyncResponder) {
-        let host = self.all().get(name).cloned();
+        let host = self.all().get(&WindowName::given(name)).cloned();
         match host {
             Some(host) => host.answer(request, responder),
             // The window has closed
