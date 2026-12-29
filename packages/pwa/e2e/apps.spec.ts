@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { buildApp, output, start, type App } from './apps';
+import { buildApp, LEFT_ALONE, output, start, type App } from './apps';
 
 const BUN = process.execPath;
 /** コマンドを Bun で動かす。--bun が無いと、中の「node で動かす」という指定に従って Node を探す */
@@ -152,6 +152,8 @@ apps.forEach((app) => {
           expect(said).toContain('okeru: nothing wrong was found');
         }),
       );
+      const worker = await page.request.get(new URL('sw.js', url).href);
+      expect(await worker.text()).toContain(JSON.stringify(LEFT_ALONE));
       await page.goto(url);
       await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
       await expect(page.locator('#s')).toContainText('"ready":false');
@@ -220,4 +222,31 @@ apps.forEach((app) => {
       await stop();
     }
   });
+});
+
+test('hono のサーバーは、ブラウザで動くコードを 1 行も書かなくても、つながらないときに開ける', async ({
+  page,
+}) => {
+  const app: App = {
+    name: 'hono server without a client',
+    from: 'hono',
+    assets: 'ssr',
+    icon: true,
+    offline: true,
+    build: [okeru('ssr')],
+    env: { NO_CLIENT: '1' },
+    server: [BUN, 'server.tsx'],
+  };
+  const cwd = await buildApp(app);
+  const { url, stop } = await start(app, cwd);
+  try {
+    expect(await output(okeru('doctor', url), cwd)).toContain('okeru: nothing wrong was found');
+    await page.goto(url);
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    await stop();
+    await page.goto(new URL('never-seen', url).href);
+    await expect(page.locator('h1')).toHaveText('offline page');
+  } finally {
+    await stop();
+  }
 });

@@ -370,6 +370,43 @@
     font-weight: 400;
   }
 
+  /* 大きさの比べ */
+  .versus {
+    display: grid;
+    gap: 26px;
+    width: 1120px;
+  }
+  .versus div {
+    display: grid;
+    grid-template-columns: 170px 90px 1fr;
+    gap: 8px;
+    align-items: center;
+    font-size: 26px;
+  }
+  .versus b {
+    grid-row: span 2;
+    font-size: 34px;
+  }
+  .versus i {
+    padding: 2px 18px;
+    background: #d9d1ce;
+    border-radius: 8px;
+    font-style: normal;
+    font-weight: 700;
+    white-space: nowrap;
+    transform-origin: left;
+    animation: grow 0.6s ease-out both;
+  }
+  .versus .own {
+    color: #fff;
+    background: #b54302;
+  }
+  @keyframes grow {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
   /* 右の札 */
   #side {
     position: absolute;

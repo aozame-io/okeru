@@ -10,6 +10,7 @@ import type { WindowApps } from './windowApps';
 /** 動画に出る字が書いてあるファイル */
 const TEXTS = [
   'webview.ts',
+  'versus.ts',
   'windowApps.ts',
   'apps.ts',
   '../../../../examples/memo/src/App.svelte',

@@ -11,5 +11,12 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["src/page.ts", "src/finish.ts", "src/vite.ts", "src/nuxt.ts", "src/sveltekit.ts"]
+  "include": [
+    "src/page.ts",
+    "src/finish.ts",
+    "src/config.ts",
+    "src/vite.ts",
+    "src/nuxt.ts",
+    "src/sveltekit.ts"
+  ]
 }

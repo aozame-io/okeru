@@ -1,6 +1,6 @@
 # ビルドのオプション
 
-Vite のプラグイン、Nuxt のモジュール、SvelteKit のアダプターのラッパー、`finish()` に指定できるオプションです。ほとんどは[コマンドライン](cli.md)でも指定できます。
+[okeru.config.ts](config.md)、Vite のプラグイン、Nuxt のモジュール、SvelteKit のアダプターのラッパー、`finish()` に指定できるオプションです。ほとんどは[コマンドライン](cli.md)でも指定できます。
 
 ## オプション一覧
 
@@ -22,6 +22,7 @@ Vite のプラグイン、Nuxt のモジュール、SvelteKit のアダプター
 | `leaveOut`    |                                    | キャッシュしないファイルを判定する関数。例: `(path) => path.endsWith('.pdf')`                                             |
 | `also`        | `--also _next/static=.next/static` | ビルドの出力フォルダーと一緒に配信する別のフォルダー                                                                      |
 | `base`        | `--base`                           | フォルダーを配信する URL のパス。Vite、Nuxt、SvelteKit では自動で設定される                                               |
+| `root`        |                                    | アプリのフォルダー。`icon` のパスの基準になる                                                                             |
 | `worker`      | `--worker`                         | サービスワーカーのファイル名（`sw.js`）                                                                                   |
 
 `keep` には、`'network-first'` などの文字列だけでなく、次の項目を持つオブジェクトも指定できます。
@@ -37,7 +38,18 @@ Vite のプラグイン、Nuxt のモジュール、SvelteKit のアダプター
 
 ## コマンドラインで指定できない設定
 
-`manifest`、`leaveOut`、`keep` の `days` などは、コマンドラインでは指定できません。これらを使う場合は、`okeru` コマンドの代わりに、次のようなスクリプトを実行してください。
+`manifest`、`leaveOut`、`keep` の `days` などは、コマンドラインでは指定できません。これらを使う場合は、[okeru.config.ts](config.md) に書いてください。
+
+```ts
+// okeru.config.ts
+import { defineConfig } from '@okeru/pwa/config';
+
+export default defineConfig({
+  pwa: { keep: { '/api/*': { how: 'network-first', days: 7 } } },
+});
+```
+
+ビルドの中でほかの処理も行う場合は、`okeru` コマンドの代わりに、次のようなスクリプトを実行できます。
 
 ```js
 // finish.mjs

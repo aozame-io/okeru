@@ -25,7 +25,7 @@ It gives the path of what is to be opened: the program, or on macOS the `.app`.
 | `page`    |          | the folder with the built web app                                                                              |
 | `outdir`  |          | the folder to write into. It is written anew each time. One with other things in it is an error                |
 | `id`      |          | what the app is called among all apps, such as `io.example.app`. Do not change it later                        |
-| `version` | `0.0.0`  | the version that the systems show. Only the command line takes it from `package.json`                          |
+| `version` | `0.0.0`  | the version that the systems show. Only the command line and the plugin of Vite take it from `package.json`    |
 | `allow`   | `{}`     | [what the app uses](../permissions.md). The text is what macOS shows when it asks for the camera or microphone |
 | `mac`     | both     | `'arm64'` or `'x64'`                                                                                           |
 

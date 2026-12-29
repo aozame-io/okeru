@@ -1,0 +1,55 @@
+# okeru.config.ts
+
+アプリの設定は、1 つのファイルにまとめて書けます。ファイルは、アプリのフォルダーの `package.json` と同じ場所に置きます。必須ではなく、ファイルがなくても okeru は動作します。
+
+```ts
+// okeru.config.ts
+import { defineConfig } from '@okeru/pwa/config';
+
+export default defineConfig({
+  pwa: {
+    keep: { '/api/*': { how: 'network-first', days: 7 } },
+  },
+  webview: {
+    page: 'dist',
+    id: 'io.example.app',
+  },
+});
+```
+
+`pwa` には、[ビルドのオプション](options.md)を指定します。`webview` は [`@okeru/webview`](../../webview/api/config.md) の設定で、使わない場合は省略します。片方のパッケージしかインストールしていなくても、エディターの補完は `pwa` と `webview` の両方で効きます。
+
+## 設定ファイルが読み込まれる場所
+
+| 使うもの                                     | 設定ファイルを探すフォルダー  |
+| -------------------------------------------- | ----------------------------- |
+| `okeru` コマンド（`okeru doctor` も同じ）    | コマンドを実行したフォルダー  |
+| Vite のプラグイン                            | `vite.config.ts` のフォルダー |
+| Nuxt のモジュール                            | アプリのフォルダー            |
+| SvelteKit のアダプターをラップする `okeru()` | ビルドを実行したフォルダー    |
+
+プラグイン、モジュール、SvelteKit の `okeru()` に `root`（アプリのフォルダー）を指定した場合は、そのフォルダーを探します。`finish()` は設定ファイルを読み込まず、引数で渡したオプションだけを使います。
+
+ほかのフォルダーは探しません。モノレポでは、アプリごとのフォルダーに設定ファイルを置き、そのフォルダーでコマンドを実行してください。
+
+## 優先順位
+
+同じオプションをコマンドやプラグインにも指定した場合は、コマンドやプラグインの値が優先されます。2 つの値は統合されません。たとえば、コマンドラインで `--keep` を指定すると、設定ファイルの `keep` はすべて無視されます。
+
+設定ファイルに書いたパスは、設定ファイルのあるフォルダーが基準になります。`root` を指定した場合、`icon` だけは `root` が基準になります。
+
+## ファイル名
+
+`okeru.config.ts`、`okeru.config.mts`、`okeru.config.js`、`okeru.config.mjs` のいずれかです。複数あるとエラーになります。
+
+`.ts` と `.mts` は、Node 22.18 以降または Bun で読み込めます。それより古い Node では、`okeru.config.mjs` を使ってください。Node は型を取り除くだけなので、`enum` などの構文は使えません。
+
+## エラー
+
+設定に誤りがあると、ビルドを中止し、誤りの場所を表示します。
+
+```text
+okeru: okeru.config.ts, in `pwa`: `keep['/api/*'].days`: it has to be a number, and is a string
+```
+
+存在しないオプションを書いた場合は、警告だけを表示します。`webview` に誤りがあっても `okeru` は動作し、`pwa` に誤りがあっても `okeru-webview` は動作します。

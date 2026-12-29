@@ -3,6 +3,7 @@
 | Page                               | What is there                                                    |
 | ---------------------------------- | ---------------------------------------------------------------- |
 | [Options of the build](options.md) | everything you can say to the plugin, the module and the command |
+| [okeru.config.ts](config.md)       | the options in a file of their own                               |
 | [Command line](cli.md)             | `okeru`, `okeru clean` and `okeru doctor`                        |
 | [In the page](page.md)             | `startPwa()` and the other functions for the browser             |
 
@@ -12,8 +13,10 @@
 | -------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `@okeru/pwa`               | what runs [in the page](page.md)                                                                         |
 | `@okeru/pwa/vite`          | `okeru()`, the plugin of Vite                                                                            |
+| `@okeru/pwa/hono`          | `okeru()`, the middleware for a server ([hono](../frameworks/hono.md#on-a-server))                       |
 | `@okeru/pwa/sveltekit`     | `okeru()`, which goes around an adapter ([SvelteKit](../frameworks/sveltekit.md))                        |
 | `@okeru/pwa/nuxt`          | the module of [Nuxt](../frameworks/nuxt.md)                                                              |
+| `@okeru/pwa/config`        | `defineConfig()`, for [okeru.config.ts](config.md)                                                       |
 | `@okeru/pwa/finish`        | `finish()`, for a script of yours                                                                        |
 | `@okeru/pwa/cleanup-sw.js` | a service worker that [removes okeru](../troubleshooting.md#take-okeru-out-again) from people's browsers |
 

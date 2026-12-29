@@ -1,6 +1,6 @@
 {
   "name": "@okeru/pwa",
-  "version": "0.1.0-alpha.9",
+  "version": "0.1.0",
   "description": "Makes a web app installable and usable offline, whatever it is built with. No dependencies.",
   "keywords": [
     "pwa",
@@ -34,6 +34,10 @@
       "types": "./dist/finish.d.ts",
       "default": "./dist/finish.js"
     },
+    "./config": {
+      "types": "./dist/config.d.ts",
+      "default": "./dist/config.js"
+    },
     "./vite": {
       "types": "./dist/vite.d.ts",
       "default": "./dist/vite.js"
@@ -45,6 +49,10 @@
     "./sveltekit": {
       "types": "./dist/sveltekit.d.ts",
       "default": "./dist/sveltekit.js"
+    },
+    "./hono": {
+      "types": "./dist/hono.d.ts",
+      "default": "./dist/hono.js"
     },
     "./cleanup-sw.js": "./dist/cleanup-sw.js",
     "./package.json": "./package.json"

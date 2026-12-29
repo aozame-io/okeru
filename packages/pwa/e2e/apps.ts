@@ -25,6 +25,12 @@ const share_target = {
 };
 const OFFLINE = '<!doctype html><html><head></head><body><h1>offline page</h1></body></html>';
 
+/** 設定ファイルが、どのつなぎ方でも読まれるかを見る印 */
+export const LEFT_ALONE = '/left-alone/*';
+const CONFIG = `import { defineConfig } from '@okeru/pwa/config';
+export default defineConfig({ pwa: { ignore: ['${LEFT_ALONE}'] } });
+`;
+
 type Env = Record<string, string>;
 export type App = {
   name: string;
@@ -86,6 +92,7 @@ export async function buildApp(app: App): Promise<string> {
   const assets = join(cwd, app.assets);
   await mkdir(assets, { recursive: true });
   await Promise.all([
+    Bun.write(join(cwd, 'okeru.config.ts'), CONFIG),
     ...(app.icon === true
       ? [Bun.write(join(assets, 'icon.png'), png(1024))]
       : [
@@ -140,7 +147,7 @@ export async function start(app: App, cwd: string, at?: string): Promise<Running
   const port = at ?? String(await freePort());
   const child = Bun.spawn([...app.server], {
     cwd,
-    env: { ...ENV, PORT: port },
+    env: { ...ENV, ...app.env, PORT: port },
     stdout: 'ignore',
     stderr: 'inherit',
   });

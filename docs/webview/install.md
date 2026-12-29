@@ -36,9 +36,11 @@ npx @okeru/webview dist --id io.example.app
 
 Add `native` and `release` to `.gitignore`.
 
+When the options become many, put them into [okeru.config.ts](api/config.md). With Vite, [a plugin](api/config.md#with-vite) makes the app at the end of the build.
+
 > [!IMPORTANT]
 > `--id` is what the app is called among all apps, such as `io.example.app`. Never change it after you handed the app out: what the app stores is found by it, and people would lose sight of what they made.
 
 ## The version
 
-`@okeru/webview` and [`@okeru/pwa`](../pwa/install.md#packages) are released at the same time under the same version, and you can use one without the other. Names may still change from one version to the next. [What's new](whats-new.md) lists what came with each version.
+`@okeru/webview` and [`@okeru/pwa`](../pwa/install.md#packages) are released at the same time under the same version, and you can use one without the other. Before 1.0.0, names may still change, but only in a version such as 0.2.0. [What's new](whats-new.md) lists what came with each version.
