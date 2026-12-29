@@ -9,7 +9,7 @@ import { join } from 'node:path';
 
 import type { Locale } from './apps';
 import { card, inline } from './draw';
-import { versus } from './versus';
+import { rivals, versus } from './versus';
 import { buildWindowApps, type WindowApps } from './windowApps';
 import { CLOSE, FIELD, KEEP, MENU, openWindowSet, SAVE } from './windowSet';
 
@@ -49,8 +49,8 @@ async function shoot(locale: Locale, apps: WindowApps): Promise<void> {
     en: 'Here is a web app in a browser: a small one, for notes.',
   });
   await wait(300);
-  const install = '$ npm install -D @okeru/webview';
-  const pack = '$ npx @okeru/webview dist --id io.example.memo';
+  const install = '$ bun add -d @okeru/webview';
+  const pack = '$ bunx @okeru/webview dist --id io.example.memo';
   await terminal('$ ');
   await film('show', 'wide', true);
   await say(
@@ -100,17 +100,25 @@ async function shoot(locale: Locale, apps: WindowApps): Promise<void> {
   );
   await wait(400);
 
-  // 軽さ。勝っていない所も書く
-  await film('html', 'wide', '');
+  // ほかのツールとの比べ。勝っていない所も書く
+  await film('html', 'wide', rivals(locale));
   await film('show', 'wide', true);
-  await say(
-    {
-      ja: 'ほぼ空のアプリで|比べると、インストーラーは、どの OS でも Tauri より小さくなりました。',
-      en: 'For a nearly empty app,| the installer is smaller than that of Tauri on every system.',
-    },
-    () => film('html', 'wide', versus(locale)),
-  );
-  await wait(1800);
+  await say({
+    ja: '同じように WebView を使う Tauri と、ブラウザを丸ごと同梱する Electron と、比べてみました。',
+    en: 'Tauri uses the web view of the system too, and Electron packs a whole browser. Here is how they compare.',
+  });
+  await film('html', 'wide', versus(locale, 'size'));
+  await say({
+    ja: 'ほぼ空のアプリなら、インストーラーは、okeru がいちばん小さくなりました。',
+    en: 'For a nearly empty app, the installer is the smallest with okeru.',
+  });
+  await wait(1200);
+  await film('html', 'wide', versus(locale, 'time'));
+  await say({
+    ja: 'Rust のビルドがないので、アプリの作り直しも速く終わります。',
+    en: 'There is no Rust to build, so making the app again is quick, too.',
+  });
+  await wait(1500);
   await film('show', 'wide', false);
 
   // 残る
@@ -120,7 +128,7 @@ async function shoot(locale: Locale, apps: WindowApps): Promise<void> {
   await say(
     {
       ja: 'メモを|書いて「残す」を押し、|ウィンドウを閉じます。',
-      en: 'Write| a note, press Save,| and close the window.',
+      en: 'Write| a note, press Save to keep it on this computer,| and close the window.',
     },
     async () => {
       await press(FIELD);
@@ -218,7 +226,7 @@ async function shoot(locale: Locale, apps: WindowApps): Promise<void> {
         'side',
         card(
           'Terminal',
-          '$ npx @okeru/webview dist \\\n    --id io.example.memo \\\n    〔--allow shortcuts〕',
+          '$ bunx @okeru/webview dist \\\n    --id io.example.memo \\\n    〔--allow shortcuts〕',
           'dark',
         ),
       ),
@@ -226,7 +234,7 @@ async function shoot(locale: Locale, apps: WindowApps): Promise<void> {
   await wait(900);
 
   // 配る
-  const installer = '$ npx @okeru/webview installer native';
+  const installer = '$ bunx @okeru/webview installer native';
   await terminal(installer);
   await film('show', 'wide', true);
   await say(
@@ -263,7 +271,7 @@ async function shoot(locale: Locale, apps: WindowApps): Promise<void> {
   await film(
     'html',
     'end',
-    `<img src="${mark}" alt=""><b>@okeru/webview</b><code>npm install -D @okeru/webview</code><small>aozame-io.github.io/okeru</small>`,
+    `<img src="${mark}" alt=""><b>@okeru/webview</b><code>bun add -d @okeru/webview</code><small>aozame-io.github.io/okeru</small>`,
   );
   await film('set', 'end', 'gone', false);
   await say({

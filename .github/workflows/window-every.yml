@@ -22,19 +22,31 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun packages/webview/host.ts
       - run: bun packages/webview/pack.ts
-      - run: bun packages/webview/tests/system.ts
+      - run: bun packages/webview/tests/paste.ts
+      - if: ${{ !cancelled() }}
+        run: bun packages/webview/tests/system.ts
       - if: ${{ !cancelled() }}
         run: defaults write -g AppleLanguages -array ja en
       - if: ${{ !cancelled() }}
         run: bun packages/webview/tests/guide.ts
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      PICTURES: pictures
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.13
+          install_args: bun
+          cache: false
+      - run: bun install --frozen-lockfile
+      - run: bun packages/webview/host.ts
+      - run: bun packages/webview/pack.ts
+      - run: bun packages/webview/tests/paste.ts
       - if: ${{ !cancelled() }}
-        run: |
-          set -o pipefail
-          sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "SELECT service, client, client_type, auth_value, auth_reason, auth_version, csreq IS NULL, flags FROM access WHERE service = 'kTCCServiceAccessibility'"
-          sudo log show --last 3m --style compact --predicate 'process == "tccd" AND eventMessage CONTAINS "io.example.sample"' | grep -E 'AUTHREQ_RESULT|Publishing' | tail -40 | cut -c1-600
-          cd "$PICTURES"
-          for one in guide-before guide-settings guide-moved guide-allowed; do
-            [ -f "$one.png" ] || continue
-            sips -s format jpeg -s formatOptions 70 "$one.png" --out "$one.jpg" > /dev/null
-            echo "=== $one"; base64 -i "$one.jpg"; echo "=== end"
-          done
+        run: bun packages/webview/tests/system.ts

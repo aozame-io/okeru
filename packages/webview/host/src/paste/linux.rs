@@ -1,4 +1,5 @@
 //! On X11, as every desktop there tells which window is in front. On Wayland no app may know that, or press keys for another.
+use super::Front;
 use std::error::Error;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -18,6 +19,7 @@ type Outcome<T> = Result<T, Box<dyn Error>>;
 const V: u32 = 0x76;
 const CONTROL: u32 = 0xffe3;
 
+pub type Target = Window;
 pub struct Others {
     x: Arc<X>,
     /// The window of another app that was in front last. 0 before there was one.
@@ -143,15 +145,16 @@ impl Others {
     pub fn ask(&self) -> bool {
         true
     }
-    /// Whether there is one to go to.
-    pub fn go(&self) -> bool {
-        self.last().is_some_and(|window| self.x.go(window).is_ok())
+    /// The one that it goes to, if there is one.
+    pub fn go(&self) -> Option<Target> {
+        self.last().filter(|window| self.x.go(*window).is_ok())
     }
-    pub fn is_there(&self) -> bool {
-        let last = self.last();
-        last.is_some()
-            && self.x.in_front() == last
-            && self.x.is_no_key_held().is_ok_and(|is_free| is_free)
+    pub fn front(&self, target: Target) -> Front {
+        match self.x.other_in_front() {
+            Some(window) if window != target => Front::Other,
+            Some(_) if self.x.is_no_key_held().is_ok_and(|is_free| is_free) => Front::Target,
+            _ => Front::Neither,
+        }
     }
     pub fn press(&self) -> bool {
         self.x.press().is_ok()

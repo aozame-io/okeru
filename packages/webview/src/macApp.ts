@@ -1,6 +1,7 @@
 /** What makes a folder an app of a Mac: its `Info.plist` and its icon. */
 import type { Allow } from './about';
 import type { About } from './model/about';
+import { run } from './run';
 
 export type Value = string | boolean | readonly Value[] | { readonly [name: string]: Value };
 export const escaped = (text: string): string =>
@@ -33,22 +34,76 @@ export const entitlementsFor = ({ allow }: Pick<About, 'allow'>): string =>
   );
 
 const REASONS = {
+  bluetooth: 'NSBluetoothAlwaysUsageDescription',
   camera: 'NSCameraUsageDescription',
   microphone: 'NSMicrophoneUsageDescription',
+  network: 'NSLocalNetworkUsageDescription',
 };
+
+/** What this Mac calls the files that end so. One that it does not know gets a name that begins with `dyn.` */
+export async function typesOf(endings: readonly string[]): Promise<ReadonlyMap<string, string>> {
+  const all = [...new Set(endings)];
+  if (all.length === 0) return new Map();
+  // JavaScript here knows no name of that framework, so it is asked for by the class
+  const script = `$.NSBundle.bundleWithPath('/System/Library/Frameworks/UniformTypeIdentifiers.framework').load;
+    const type = $.NSClassFromString('UTType');
+    function run(all) { return all.map((one) => ObjC.unwrap(type.typeWithFilenameExtension(one).identifier)).join('\\n'); }`;
+  const said = await run('osascript', '-l', 'JavaScript', '-e', script, ...all);
+  const names = said.trim().split('\n');
+  return new Map(all.map((ending, at) => [ending, names[at] ?? '']));
+}
+/** The entries in the menu of a file (`host/src/services.rs`), and the kinds of files that no Mac knows. */
+function servicesOf(
+  { id, fileMenu }: About,
+  types: ReadonlyMap<string, string>,
+): Readonly<Record<string, Value>> {
+  if (fileMenu.length === 0) return {};
+  const isKnown = (ending: string): boolean => /^(?!dyn\.)./u.test(types.get(ending) ?? '');
+  const typeOf = (ending: string): string =>
+    (isKnown(ending) ? types.get(ending) : undefined) ?? `${id}.${ending}`;
+  const unknown = [...new Set(fileMenu.flatMap(({ files }) => files))].filter(
+    (ending) => !isKnown(ending),
+  );
+  return {
+    NSServices: fileMenu.map(({ name, files }, at) => ({
+      NSMessage: 'okeruOpen',
+      // A Mac drops all before a slash, and this only looks like one
+      NSMenuItem: { default: name.replaceAll('/', '\u{2215}') },
+      NSUserData: String(at),
+      NSSendFileTypes: [...new Set(files.map((ending) => typeOf(ending)))],
+      // Without it, a Mac does not show the entry
+      NSRequiredContext: {},
+    })),
+    UTImportedTypeDeclarations: unknown.map((ending) => ({
+      UTTypeIdentifier: typeOf(ending),
+      UTTypeConformsTo: ['public.data'],
+      UTTypeTagSpecification: { 'public.filename-extension': [ending] },
+    })),
+  };
+}
 
 /** `short`: what the app is called where there is little room. The Mac tells apps apart by their `id`. */
 export function plistFor(
-  { id, name, version, program, kinds }: About,
-  { short, allow = {} }: { short: string; allow?: Allow },
+  about: About,
+  {
+    short,
+    allow = {},
+    types = new Map(),
+  }: {
+    short: string;
+    allow?: Allow;
+    types?: ReadonlyMap<string, string>;
+  },
 ): string {
-  const types = kinds.map(({ type, endings }) => ({
+  const { id, name, version, program, kinds: opened, links, services } = about;
+  const kinds = opened.map(({ type, endings }) => ({
     CFBundleTypeName: type,
     CFBundleTypeExtensions: endings,
     CFBundleTypeRole: 'Editor',
     // The app is offered for the files, and takes none away from another one
     LSHandlerRank: 'Alternate',
   }));
+  const schemes = links.map(({ scheme }) => scheme);
   // What the Mac says when it asks the person. Without it, it ends an app that wants to use one
   const reasons = Object.entries(REASONS).flatMap(([what, key]) =>
     Object.entries(allow)
@@ -64,10 +119,21 @@ export function plistFor(
     CFBundlePackageType: 'APPL',
     CFBundleShortVersionString: version,
     CFBundleVersion: version,
-    CFBundleDocumentTypes: types,
+    CFBundleDocumentTypes: kinds,
+    ...(schemes.length === 0
+      ? {}
+      : { CFBundleURLTypes: [{ CFBundleURLName: id, CFBundleURLSchemes: schemes }] }),
     NSHighResolutionCapable: true,
     LSMinimumSystemVersion: '11.0',
     ...Object.fromEntries(reasons),
+    ...servicesOf(about, types),
+    ...(services.length === 0
+      ? {}
+      : {
+          NSBonjourServices: services,
+          // Without it a Mac lets the page speak to no device whose answers are not encrypted, and few devices can do that
+          NSAppTransportSecurity: { NSAllowsLocalNetworking: true },
+        }),
   };
   return plist(info);
 }

@@ -59,7 +59,7 @@ export async function filesInFolder(): Promise<string[]> {
 }
 ```
 
-ページは `launchQueue` を通じてファイルを受け取ります。`@okeru/pwa` の `onReceived()` を使うと、ウィンドウでもブラウザでも同じコードで受け取れます。
+ファイルは 1 つずつ新しいウィンドウで開き、`action` に指定したページを表示します。[同じウィンドウで開く](links.md#同じウィンドウで開く)こともできます。ページは `launchQueue` を通じてファイルを受け取ります。`@okeru/pwa` の `onReceived()` を使うと、ウィンドウでもブラウザでも同じコードで受け取れます。
 
 ```ts
 import { onReceived } from '@okeru/pwa';
@@ -70,7 +70,69 @@ onReceived(async ({ files }) => {
 });
 ```
 
+`notes ./my-folder` のようにフォルダーを指定してアプリを開いた場合は、`launchQueue` の `files` に `FileSystemDirectoryHandle` が入ります。
+
+```ts
+declare const launchQueue: {
+  setConsumer(consumer: (launch: { files: FileSystemHandle[] }) => void): void;
+};
+
+launchQueue.setConsumer(({ files: [first] }) => {
+  if (first?.kind === 'directory') console.log(`the folder ${first.name}`);
+});
+```
+
+`onReceived()` が扱うのはファイルだけです。`launchQueue` の受け取り先は 1 つしか登録できないため、2 つを同時に使わないでください。
+
 [開いたファイルに上書き保存する](../pwa/sharing.md#開いたファイルに上書き保存する)には、`handles` を使います。
+
+import { defineConfig } from '@okeru/webview/config';
+
+## 同じファイルを複数のウィンドウで開く
+
+同じファイルを複数のウィンドウで開いたり、同時にほかのアプリで編集したりできます。ページが最後に読み書きしたあとでファイルが変更されていると、`close()` で保存するときに、上書きするかどうかをユーザーに確認します。ユーザーが「キャンセル」を押すと、`close()` は `AbortError` で失敗し、ほかの場所で行われた変更はそのまま残ります。
+
+この確認はウィンドウだけの機能で、Chrome と Edge では確認なしに上書きされます。変更内容を独自の画面で示す場合は、保存する前に `lastModified` を比較してください。
+
+```ts
+export async function isChanged(handle: FileSystemFileHandle, opened: File): Promise<boolean> {
+  const now = await handle.getFile();
+  return now.lastModified !== opened.lastModified;
+}
+```
+
+`getFile()` を呼び出すと、ページが最新の内容を読み込んだものとして扱われ、ウィンドウでの確認は表示されません。変更されていた場合は、ページ側で確認してください。
+
+## ファイルの右クリックメニュー
+
+エクスプローラーや Finder でファイルを右クリックすると、OS のメニューが出ます。`fileMenu` を書くと、指定した種類のファイルのメニューに、アプリの項目を足せます。
+
+```ts
+// okeru.config.ts
+import { defineConfig } from '@okeru/webview/config';
+
+export default defineConfig({
+  webview: {
+    page: 'dist',
+    id: 'io.example.app',
+    fileMenu: [{ name: 'Resize with Photos', url: '/resize', files: ['.png', '.jpg'] }],
+  },
+});
+```
+
+`url` のページは、上と同じように `launchQueue` か `onReceived()` でファイルを受け取ります。ファイルを複数選んだときは、1 つずつ別のウィンドウで開きます。
+
+| OS      | 項目が出る場所                                                                                      |
+| ------- | --------------------------------------------------------------------------------------------------- |
+| Windows | ファイルの右クリックメニュー。Windows 11 では「その他のオプションを確認」の中（Shift+F10 でも開く） |
+| macOS   | ファイルの右クリックメニューの「サービス」または「クイックアクション」                              |
+| Linux   | 出ない                                                                                              |
+
+- **アプリを[インストール](installer.md)すると出て**、削除すると消えます。macOS では、アプリを「アプリケーション」フォルダーに入れてください。一度起動するまで出ないことがあります。ユーザーは、キーボードの設定の「サービス」で項目をオフにできます
+- **Windows 11** の最初に出るメニューに項目を足せるのは、[パッケージ ID](https://blogs.windows.com/windowsdeveloper/2021/07/19/extending-the-context-menu-and-share-dialog-in-windows-11/) を持つアプリだけです。それには署名した専用のパッケージが必要で、okeru は作りません
+- **Linux** には共通の方法がなく、ファイルマネージャーごとに違います。`file_handlers` を書くと、「別のアプリケーションで開く」にアプリが出ます
+- ページが受け取るのは、選ばれたファイルだけです。同じフォルダーのほかのファイルは読めません
+- 項目は 16 個まで書けます
 
 ## 未保存の内容があるときに確認する
 
