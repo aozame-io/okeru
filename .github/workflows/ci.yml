@@ -103,7 +103,8 @@ jobs:
     needs: seen
     if: ${{ !cancelled() && needs.seen.outputs.same != 'true' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # ふだんは 3 分ほど。Ubuntu のパッケージのダウンロードが遅い日は、10 分では試験が始まる前に止まった
+    timeout-minutes: 25
     strategy:
       # 片方で落ちても、もう片方の結果は見たい
       fail-fast: false
