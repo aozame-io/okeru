@@ -561,6 +561,9 @@ impl App {
             .with_document_title_changed_handler(move |title| titled.tell(News::Title(id, title)))
             .with_navigation_handler(|address| stays(&address))
             .with_new_window_req_handler(move |address, said| {
+                if std::env::var_os("OKERU_D").is_some() {
+                    return NewWindowResponse::Deny;
+                }
                 if is_own(&address) {
                     opening.tell(News::Open(id, address, Wanted::from(&said)));
                 } else {
