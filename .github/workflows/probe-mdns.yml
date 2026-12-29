@@ -28,29 +28,12 @@ jobs:
       - shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
-          Get-NetConnectionProfile | Format-List Name, InterfaceAlias, NetworkCategory
-          Get-NetFirewallProfile | Format-Table Name, Enabled, DefaultInboundAction
-          Get-NetFirewallRule -DisplayGroup 'mDNS' | Format-Table DisplayName, Enabled, Profile, Direction, Action
-          Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\Dnscache\Parameters' | Format-List
-          Get-NetUDPEndpoint -LocalPort 5353 | Format-Table LocalAddress, OwningProcess
-          Get-NetIPAddress -AddressFamily IPv4 | Format-Table IPAddress, InterfaceAlias
+          Get-NetIPAddress -AddressFamily IPv4 | Format-Table IPAddress, InterfaceAlias, InterfaceIndex
+          cargo test --manifest-path probe/Cargo.toml --target-dir probe/target
           Start-Process bun -ArgumentList 'packages/webview/tests/say.ts' -NoNewWindow -RedirectStandardError say.txt
           Start-Sleep 3
           Write-Output '=== as it is'; ./probe/target/debug/probe.exe
-          Resolve-DnsName okeru-test-plain.local -MdnsOnly -Type A | Format-List
-          Resolve-DnsName _okeru-test._tcp.local -MdnsOnly -Type PTR | Format-List
-          Write-Output '=== mdns rules on'
-          Get-NetFirewallRule -DisplayGroup 'mDNS' | Set-NetFirewallRule -Enabled True -Profile Any
-          ./probe/target/debug/probe.exe
-          Write-Output '=== firewall off'
-          Set-NetFirewallProfile -All -Enabled False
-          ./probe/target/debug/probe.exe
-          Write-Output '=== mdns on, dnscache new'
-          Set-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\Dnscache\Parameters' EnableMDNS 1 -Type DWord
-          Get-CimInstance Win32_Service -Filter "Name='Dnscache'" | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
-          Start-Sleep 4
-          ./probe/target/debug/probe.exe
-          Get-NetUDPEndpoint -LocalPort 5353 | Format-Table LocalAddress, OwningProcess
-          Write-Output '=== heard by the device'
-          Get-Content say.txt | Select-Object -First 80
+          Write-Output '=== asked again, any'; $env:ASK = 'any'; ./probe/target/debug/probe.exe
+          $env:ASK = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object IPAddress -like '10.*').InterfaceIndex
+          Write-Output "=== asked again, $env:ASK"; ./probe/target/debug/probe.exe
           exit 0
