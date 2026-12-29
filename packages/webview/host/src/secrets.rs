@@ -297,6 +297,7 @@ mod system {
     }
     /// SAFETY: `T` has to be the form of the function.
     unsafe fn function<T>(name: &CStr) -> Result<Symbol<'static, T>> {
+        // SAFETY: whoever calls this says so
         unsafe { library()?.get(name.to_bytes_with_nul()) }.map_err(Error::other)
     }
     fn nowhere(why: &str) -> Error {
