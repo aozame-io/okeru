@@ -27,8 +27,13 @@ await Promise.all([
     const told = {
       name: 'told',
       configureServer({ middlewares, ws }) {
-        ws.on('connection', () => writeFileSync(${JSON.stringify(join(folder, 'listens.txt'))}, ''));
+        let asked = 0;
+        ws.on('connection', () => {
+          console.error('okeru-webview: the page listens', Date.now() - asked, 'ms after it asked for what changes');
+          writeFileSync(${JSON.stringify(join(folder, 'listens.txt'))}, '');
+        });
         middlewares.use((request, response, next) => {
+          if (request.url === '/text.ts') asked = Date.now();
           response.once('finish', () => {
             appendFileSync(${JSON.stringify(join(folder, 'asked.txt'))}, \`\${response.statusCode} \${request.method} \${request.url}\\n\`);
           });
