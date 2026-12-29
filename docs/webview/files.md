@@ -90,8 +90,6 @@ launchQueue.setConsumer(({ files: [first] }) => {
 
 `handles` has what you need to [save into the opened file](../pwa/sharing.md#save-into-an-opened-file).
 
-import { defineConfig } from '@okeru/webview/config';
-
 ## The same file in two windows
 
 People can open one file in several windows, and change it in another app at the same time. When `close()` finds that the file has changed since your page last read or wrote it, the window asks whether to replace it. If the person says no, `close()` fails with an `AbortError`, and the file stays as the other one left it.
