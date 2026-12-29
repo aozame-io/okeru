@@ -15,16 +15,16 @@ impl From<f64> for Height {
 }
 /// Where the button to fill the screen is in the web view: the left, the top, the width and the height, in the dots of the screen.
 #[derive(Clone, Copy, Debug, Deserialize)]
-#[cfg_attr(not(windows), allow(dead_code, reason = "only Windows has to know"))]
+#[cfg_attr(not(windows), expect(dead_code, reason = "only Windows has to know"))]
 pub struct Button(i32, i32, i32, i32);
 #[derive(Clone, Copy, Debug, Deserialize)]
 pub struct Bar {
     #[cfg_attr(
-        not(target_os = "macos"),
-        allow(dead_code, reason = "the page puts its own buttons")
+        not(any(target_os = "macos", test)),
+        expect(dead_code, reason = "the page puts its own buttons")
     )]
     pub height: Height,
-    #[cfg_attr(not(windows), allow(dead_code, reason = "only Windows has to know"))]
+    #[cfg_attr(not(windows), expect(dead_code, reason = "only Windows has to know"))]
     pub button: Option<Button>,
 }
 

@@ -281,23 +281,18 @@ impl App {
             self.place_of(shown).keep(&self.folder, &shown.kind);
         }
     }
-    pub fn open(
+    fn window(
         &mut self,
         events: &EventLoopWindowTarget<News>,
-        begin: Begin,
-    ) -> Result<(), Box<dyn Error>> {
-        let (file, address, wanted, scale) = begin.parts();
-        let kind = kind_of(&address);
-        let placed = self.place_for(&kind).with(wanted, scale);
-        let is_clear = self.allowed.has(allowed::What::Transparent);
-        // It would lie before what is behind the window
-        let background = self.background.filter(|_| !is_clear);
+        placed: &Placed,
+        background: Option<[u8; 3]>,
+    ) -> Result<Window, Box<dyn Error>> {
         let mut window = WindowBuilder::new()
             .with_title(self.name.as_ref())
             .with_window_icon(self.icon.clone())
             .with_inner_size(placed.size())
             .with_maximized(placed.is_maximized())
-            .with_transparent(is_clear)
+            .with_transparent(self.allowed.has(allowed::What::Transparent))
             .with_visible(!std::mem::take(&mut self.is_hidden));
         if let Some(at) = placed.position(events.available_monitors()) {
             window = window.with_position(at);
@@ -311,7 +306,20 @@ impl App {
         // Windows has another one for the taskbar
         #[cfg(windows)]
         let window = window.with_taskbar_icon(self.icon.clone());
-        let window = window.build(events)?;
+        Ok(window.build(events)?)
+    }
+    pub fn open(
+        &mut self,
+        events: &EventLoopWindowTarget<News>,
+        begin: Begin,
+    ) -> Result<(), Box<dyn Error>> {
+        let (file, address, wanted, scale) = begin.parts();
+        let kind = kind_of(&address);
+        let placed = self.place_for(&kind).with(wanted, scale);
+        let is_clear = self.allowed.has(allowed::What::Transparent);
+        // It would lie before what is behind the window
+        let background = self.background.filter(|_| !is_clear);
+        let window = self.window(events, &placed, background)?;
         let id = window.id();
         let files = Arc::new(Files::default());
         let host = Arc::new(Host {
@@ -697,6 +705,40 @@ impl App {
             responder.respond(json(&given.collect::<Vec<_>>()));
         });
     }
+    /// The person has started the app again.
+    #[cfg(target_os = "linux")]
+    fn launch(
+        &mut self,
+        events: &EventLoopWindowTarget<News>,
+        paths: Vec<PathBuf>,
+    ) -> Result<(), Box<dyn Error>> {
+        if !paths.is_empty() {
+            for path in paths {
+                self.open(events, Begin::File(path))?;
+            }
+            return Ok(());
+        }
+        // The person looks for the window that was closed, and wants no other
+        if self.windows.len() == 1 && self.windows.values().all(|one| !one.window.is_visible()) {
+            self.show_all();
+            return Ok(());
+        }
+        self.open(events, Begin::Page)
+    }
+    fn say(&self, id: WindowId, saying: &Saying, responder: RequestAsyncResponder) {
+        if let Some(shown) = self.windows.get(&id) {
+            let said = system::say(&shown.window, &self.name, &saying.text, saying.asks);
+            system::wait(said, move |agreed| responder.respond(json(&agreed)));
+        }
+    }
+    fn retitle(&self, id: WindowId, title: &str) {
+        if let Some(shown) = self.windows.get(&id) {
+            let own = self.name.as_ref();
+            shown
+                .window
+                .set_title(if title.is_empty() { own } else { title });
+        }
+    }
     pub fn hear(
         &mut self,
         events: &EventLoopWindowTarget<News>,
@@ -708,23 +750,8 @@ impl App {
                 let scale = from.map_or(1.0, |shown| shown.window.scale_factor());
                 self.open(events, Begin::Address(address, wanted, scale))?;
             }
-            // The person looks for the window that was closed, and wants no other
             #[cfg(target_os = "linux")]
-            News::Launch(paths)
-                if paths.is_empty()
-                    && self.windows.len() == 1
-                    && self.windows.values().all(|one| !one.window.is_visible()) =>
-            {
-                self.show_all();
-            }
-            #[cfg(target_os = "linux")]
-            News::Launch(paths) if paths.is_empty() => self.open(events, Begin::Page)?,
-            #[cfg(target_os = "linux")]
-            News::Launch(paths) => {
-                for path in paths {
-                    self.open(events, Begin::File(path))?;
-                }
-            }
+            News::Launch(paths) => self.launch(events, paths)?,
             #[cfg(target_os = "macos")]
             News::Quit => self.quit(),
             #[cfg(target_os = "macos")]
@@ -795,19 +822,8 @@ impl App {
             }
             #[cfg(not(windows))]
             News::Copy(text) => crate::clipboard::write(&text),
-            News::Say(id, saying, responder) => {
-                if let Some(shown) = self.windows.get(&id) {
-                    let said = system::say(&shown.window, &self.name, &saying.text, saying.asks);
-                    system::wait(said, move |agreed| responder.respond(json(&agreed)));
-                }
-            }
-            News::Title(id, title) => {
-                if let Some(shown) = self.windows.get(&id) {
-                    let own = self.name.as_ref();
-                    let title = if title.is_empty() { own } else { &title };
-                    shown.window.set_title(title);
-                }
-            }
+            News::Say(id, saying, responder) => self.say(id, &saying, responder),
+            News::Title(id, title) => self.retitle(id, &title),
             News::Choose(id, choice, responder) => self.choose_files(id, &choice, responder),
             News::Stay(id) => {
                 self.is_leaving = false;
