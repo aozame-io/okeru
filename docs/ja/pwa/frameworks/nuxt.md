@@ -1,23 +1,23 @@
 # Nuxt
 
-モジュールは、`nuxi generate` でもサーバーでも使えます。
+モジュールは、`nuxi generate` とサーバーの両方に対応しています。
 
-## 用意する
+## セットアップ
 
-`package.json` の隣に、1024x1024 の正方形の `icon.png` を置き、モジュールを足します。
+先に[パッケージをインストール](../install.md)してください。`package.json` と同じ場所に 1024x1024 の正方形の `icon.png` を置き、モジュールを追加します。
 
 ```ts
 // nuxt.config.ts
 export default defineNuxtConfig({ modules: ['@okeru/pwa/nuxt'] });
 ```
 
-設定は名前の隣に書きます: `modules: [['@okeru/pwa/nuxt', { offline: 'page.html' }]]`
+オプションは、`modules: [['@okeru/pwa/nuxt', { offline: 'page.html' }]]` のようにモジュール名と一緒に指定します。
 
-manifest とアイコンは、モジュールがすべてのページの head に入れます。`localhost` でビルドを試したときに残ったサービスワーカーも片づけるので、`dev` のスクリプトはそのままで大丈夫です。
+モジュールは、すべてのページの `<head>` にマニフェストとアイコンを追加します。`localhost` で試したビルドのサービスワーカーも自動で削除するため、`dev` スクリプトを変更する必要はありません。
 
-## 状態を見せる
+## アプリの状態を表示する
 
-サーバーでも分かる状態から始め、ブラウザに出てから変化を受け取ります。`<PwaNotice />` を `app.vue` に置いてください。
+このコンポーネントは、サーバーでのレンダリング時の状態を初期値とし、ブラウザで表示されてから状態の変化を受け取ります。`<PwaNotice />` を `app.vue` に置いてください。
 
 ```vue
 <!-- app/components/PwaNotice.vue -->
@@ -44,8 +44,8 @@ onUnmounted(() => stop?.());
 </template>
 ```
 
-## つながらないとき
+## オフライン用のページ
 
-`nuxi generate` は `200.html` を書き出し、残していないアドレスではこれが出ます。サーバーを動かすなら `public/offline.html` を作り、一度見たらまた開けるページを [`visited`](../server-pages.md) に書きます。
+`nuxi generate` が出力する `200.html` は、キャッシュされていない URL で表示されます。サーバーを使う場合は `public/offline.html` を用意し、一度表示したページをオフラインでも開けるようにするには [`visited`](../server-pages.md) にその URL を指定してください。
 
-`@vite-pwa/nuxt` を使っているなら、先に外してください。そこからの乗り換えは、まだ試していません。
+`@vite-pwa/nuxt` を使っている場合は、先に取り除いてください。`@vite-pwa/nuxt` からの移行は確認していません。

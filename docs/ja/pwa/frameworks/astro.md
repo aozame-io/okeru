@@ -1,18 +1,18 @@
 # Astro
 
-## 用意する
+## セットアップ
 
-`package.json` の隣に、1024x1024 の正方形の `icon.png` を置き、scripts に `okeru` を足します。
+先に[パッケージをインストール](../install.md)してください。`package.json` と同じ場所に 1024x1024 の正方形の `icon.png` を置き、`scripts` に `okeru` を追加します。
 
 ```json
 { "scripts": { "dev": "okeru clean && astro dev", "build": "astro build && okeru" } }
 ```
 
-`okeru clean` は、`localhost` でビルドを試したときに残ったサービスワーカーを片づけます。
+`okeru clean` は、`localhost` で試したビルドのサービスワーカーを削除します。実行しないと、古いアプリが表示され続けます。
 
-## 状態を見せる
+## アプリの状態を表示する
 
-Astro の部品なら、ブラウザで動くフレームワークは要りません。`<PwaNotice />` を layout に置いてください。
+Astro コンポーネントを使えば、ブラウザ側のフレームワークは不要です。`<PwaNotice />` をレイアウトに置いてください。
 
 ```astro
 <!-- src/components/PwaNotice.astro -->
@@ -29,16 +29,16 @@ Astro の部品なら、ブラウザで動くフレームワークは要りま�
 </script>
 ```
 
-## つながらないときのページ
+## オフライン用のページ
 
-Astro は `src/pages/offline.astro` を `offline/index.html` に書き出すので、自動では見つかりません。次のどれかにします。
+Astro は `src/pages/offline.astro` を `offline/index.html` に出力するため、okeru はこのページを自動では見つけられません。次のいずれかの方法で対応してください。
 
-- `astro.config.mjs` に `build: { format: 'file' }` と書く
-- 名前を渡す: `okeru --offline offline/index.html`
-- 出来上がった `offline.html` を `public` に置く
+- `astro.config.mjs` に `build: { format: 'file' }` を指定する
+- `okeru --offline offline/index.html` のようにファイルを指定する
+- 完成した `offline.html` を `public` に置く
 
-## サーバーを動かすとき
+## サーバーを使う場合
 
-サーバーが描くページの head には、[manifest へのリンク](../name-and-icon.md#サーバーが描くページ)が要ります。一度見たらまた開けるページは、`okeru --visited '/articles/*'` のように書きます（[サーバーが描くページ](../server-pages.md)）。試しているのは `@astrojs/node` です。
+サーバーでレンダリングするページの `<head>` に、[マニフェストへのリンク](../name-and-icon.md#サーバーがレンダリングするページのタグ)を追加してください。一度表示したページをオフラインでも開けるようにするには、`okeru --visited '/articles/*'` のように指定します（[サーバーがレンダリングするページ](../server-pages.md)）。動作は `@astrojs/node` で確認しています。
 
-サンプルの[レシピ](https://github.com/aozame-io/okeru/tree/main/examples/reader)は Astro で作っています。読んだページだけを残します。
+サンプルアプリの[レシピ](https://github.com/aozame-io/okeru/tree/main/examples/reader)は Astro で作っています。このアプリは、表示したページだけをキャッシュします。

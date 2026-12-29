@@ -1,30 +1,30 @@
-# 画面で使うもの
+# ページで使う関数
 
-どれも `@okeru/pwa` から読み込みます。サーバーがページを描いている間は、何もしません。
+すべて `@okeru/pwa` から import します。サーバーでのレンダリング中は何もしません。
 
-`startPwa({ every, reload, worker })` は、サービスワーカーを動かします。何度呼んでも同じものが返ります。`every` と `reload` は[更新](../updates.md)にあります。オプションの `worker` で名前を変えたときは、`startPwa({ worker: '/worker.js' })` のように、ここにも場所を書きます。公開したあとで名前を変えてはいけません。前に来た人には、古い名前のものが残り続けます。
+`startPwa({ every, reload, worker })` は、サービスワーカーを起動します。何度呼び出しても同じオブジェクトを返します。`every` と `reload` については[更新](../updates.md)を参照してください。ビルドのオプション `worker` でファイル名を変更した場合は、`startPwa({ worker: '/worker.js' })` のように、ここでもその URL を指定します。公開したあとでファイル名を変更しないでください。以前アクセスしたユーザーの端末には、古いファイル名のサービスワーカーが残り続けます。
 
-| `startPwa()` の中     | 働き                                                                       |
-| --------------------- | -------------------------------------------------------------------------- |
-| `get()`               | `{ way, installed, ready, online, copied }`                                |
-| `subscribe(listener)` | 今と、変わるたびに関数を呼ぶ。返ってくる関数で止まる                       |
-| `install()`           | [インストール](../install-button.md)するかを本人に聞く。したかどうかが返る |
-| `update()`            | 読み直して[新しい版](../updates.md)にする                                  |
-| `forget()`            | [その人について](../signing-in.md)残したものを消す                         |
+| 戻り値のメソッド      | 説明                                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `get()`               | 現在の状態 `{ way, installed, ready, online, copied }` を返す                                                |
+| `subscribe(listener)` | 呼び出した時点と、状態が変わるたびにリスナーを呼び出す。購読を解除する関数を返す                             |
+| `install()`           | アプリを[インストール](../install-button.md)するかどうかをユーザーに確認し、インストールされたかどうかを返す |
+| `update()`            | ページを再読み込みして[新しいバージョン](../updates.md)に切り替える                                          |
+| `forget()`            | [ユーザーの個人データ](../signing-in.md)のキャッシュを削除する                                               |
 
-`online` はブラウザの `navigator.onLine` の値です。実際にはつながらないのに `true` のことがあります。
+`way` と `installed` については[インストールボタン](../install-button.md)、`ready` については[更新](../updates.md)、`copied` については[サーバーがレンダリングするページ](../server-pages.md)を参照してください。`online` は、ブラウザの `navigator.onLine` の値です。実際には通信できない状態でも `true` になることがあります。
 
-| 関数                                     | 働き                                                                                   |
-| ---------------------------------------- | -------------------------------------------------------------------------------------- |
-| `outbox()`                               | [送り待ち](../sending.md#送り待ちを見せる): `get`・`subscribe`・`read`・`send`・`drop` |
-| `onChanged(listener)`                    | 残した返事が[変わった](../api-answers.md)ことを知らせる                                |
-| `onReceived(listener)`                   | [共有されたもの](../sharing.md)と、開いたファイルを渡す                                |
-| `canPush()`                              | このブラウザで[通知](../notifications.md)が使えるか                                    |
-| `startPush(publicKey)`                   | 許可をもらい、サーバーに要るものを返す                                                 |
-| `stopPush()`                             | 通知を止める                                                                           |
-| `keepAwake({ onChange })`                | [画面を点けたままにする](../keep-awake.md)                                             |
-| `every(pause, task, { retry, timeout })` | 時計で決めて[くり返す](../always-open.md): `now`・`stop`                               |
-| `toggleFullscreen()`                     | [全画面](../always-open.md#全画面にする)にする、または戻す                             |
-| `openedAsApp()`                          | [アイコンから開いた](../always-open.md#アプリとして開いているか)か                     |
-| `storageState()`                         | [置いてある量](../always-open.md#端末の空き): `usage`・`quota`・`persisted`            |
-| `askPersist()`                           | 消さないようにブラウザに頼む                                                           |
+| 関数                                     | 説明                                                                                                                  |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `outbox()`                               | [送信待ちのデータ](../sending.md#送信待ちのデータを表示する)を扱う。`get`、`subscribe`、`read`、`send`、`drop` がある |
+| `onChanged(listener)`                    | キャッシュしたレスポンスの[内容が変わった](../api-answers.md)ときに通知する                                           |
+| `onReceived(listener)`                   | [ほかのアプリから共有されたデータ](../sharing.md)や、アプリで開いたファイルを受け取る                                 |
+| `canPush()`                              | このブラウザで[通知](../notifications.md)を受け取れるかどうかを返す                                                   |
+| `startPush(publicKey)`                   | 通知の許可を求め、サーバーに必要な情報を返す                                                                          |
+| `stopPush()`                             | 通知の受け取りをやめる                                                                                                |
+| `keepAwake({ onChange })`                | [画面のスリープを防ぐ](../keep-awake.md)                                                                              |
+| `every(pause, task, { retry, timeout })` | 時刻に合わせて処理を[繰り返す](../always-open.md)。`now`、`stop` がある                                               |
+| `toggleFullscreen()`                     | ページの[全画面表示](../always-open.md#全画面で表示する)を切り替える                                                  |
+| `openedAsApp()`                          | ページが[アイコンから開かれた](../always-open.md#アプリとして開かれているかを判定する)かどうかを返す                  |
+| `storageState()`                         | [ストレージの使用状況](../always-open.md#端末のストレージ)を返す。`usage`、`quota`、`persisted` がある                |
+| `askPersist()`                           | ストレージのデータを自動で削除しないよう、ブラウザに要求する                                                          |

@@ -1,18 +1,18 @@
 # SvelteKit
 
-サーバーを動かすかどうかで、足し方が変わります。
+okeru の組み込み方は、アプリをサーバーで動かすかどうかによって異なります。
 
-## ファイルだけのとき
+## 静的サイトの場合
 
-`@sveltejs/adapter-static` を使うなら、ビルドのあとに `okeru` を動かします。
+`@sveltejs/adapter-static` を使う場合は、ビルドのあとに `okeru` を実行します。
 
 ```json
 { "scripts": { "dev": "okeru clean && vite dev", "build": "vite build && okeru" } }
 ```
 
-## サーバーを動かすとき
+## サーバーを使う場合
 
-ビルドの途中でファイルの大きさがサーバーに記録されるので、okeru はその中で、アダプターを包んで動かします。
+サーバー用のビルドではファイルのサイズが記録されるため、okeru をビルドの途中で実行する必要があります。次のようにアダプターを okeru でラップします。
 
 ```js
 import { okeru } from '@okeru/pwa/sveltekit';
@@ -23,21 +23,21 @@ import { sveltekit } from '@sveltejs/kit/vite';
 export default { plugins: [sveltekit({ adapter: okeru(node()) })] };
 ```
 
-設定は 2 つ目に渡します: `okeru(node(), { visited: ['/articles/*'] })`。試しているのは `@sveltejs/adapter-node` です。
+オプションは、`okeru(node(), { visited: ['/articles/*'] })` のように第 2 引数で渡します。動作は `@sveltejs/adapter-node` で確認しています。
 
-## アイコンと manifest
+## アイコンとマニフェスト
 
-`package.json` の隣に、1024x1024 の正方形の `icon.png` を置き、`src/app.html` の head にこれを書きます。
+先に[パッケージをインストール](../install.md)してください。`package.json` と同じ場所に 1024x1024 の正方形の `icon.png` を置き、`src/app.html` の `<head>` に次のタグを追加します。
 
 ```html
 <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
 ```
 
-SvelteKit は、まだ無いファイルへのリンクがあると止まります。[名前](../name-and-icon.md)だけでもよいので、`static` に `manifest.webmanifest` を置いてください。
+SvelteKit は、存在しないファイルへのリンクがあるとエラーになります。[アプリ名](../name-and-icon.md)だけの内容でもかまわないので、`static` に `manifest.webmanifest` を置いてください。
 
-## 状態を見せる
+## アプリの状態を表示する
 
-`startPwa()` の返すものは、そのまま Svelte のストアになります。サーバーがページを描いている間は、何もしません。この部品を `+layout.svelte` に置いてください。
+`startPwa()` の戻り値は、そのまま Svelte のストアとして使えます。サーバーでのレンダリング中は何もしません。次のコンポーネントを `+layout.svelte` に置いてください。
 
 ```svelte
 <!-- src/PwaNotice.svelte -->
@@ -54,4 +54,4 @@ SvelteKit は、まだ無いファイルへのリンクがあると止まりま�
 </aside>
 ```
 
-つながらないとき、ファイルだけのアプリでは、アダプターの `fallback` に書いた `200.html` が出ます。サーバーを動かすアプリでは、`static/offline.html` を作ってください。
+静的サイトでは、アダプターの `fallback` に `200.html` を指定しておくと、オフラインのときにそのページが表示されます。サーバーを使う場合は `static/offline.html` を用意してください。

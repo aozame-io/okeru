@@ -1,18 +1,18 @@
 # hono
 
-hono は、ブラウザ（`hono/jsx/dom`）でもサーバーでも画面を描けます。okeru はどちらでも使えます。
+hono は、ブラウザ（`hono/jsx/dom`）とサーバーのどちらでもレンダリングできます。okeru は両方に対応しています。
 
-## ブラウザで描く
+## ブラウザでレンダリングする場合
 
-`package.json` の隣に、1024x1024 の正方形の `icon.png` を置き、ビルドのあとに `okeru` を動かします。これは Bun でビルドする例です。
+先に[パッケージをインストール](../install.md)してください。`package.json` と同じ場所に 1024x1024 の正方形の `icon.png` を置き、ビルドのあとに `okeru` を実行します。次の例では Bun でビルドしています。
 
 ```json
 { "scripts": { "build": "bun build index.html --outdir dist --minify && okeru" } }
 ```
 
-Vite を使うなら、コマンドの代わりに、[React](react.md) と同じプラグインを足します。
+Vite を使う場合は、コマンドの代わりに、[React](react.md) と同じようにプラグインを追加します。
 
-つながっていないこと、新しい版が来たこと、インストールのボタン。この 3 つは 1 つの部品で出せます。
+オフラインであることの表示、新しいバージョンの通知、インストールボタンは、1 つのコンポーネントにまとめられます。アプリの任意の場所に置いて使います。
 
 ```jsx
 // src/PwaNotice.jsx
@@ -33,23 +33,25 @@ export function PwaNotice() {
 }
 ```
 
-サンプルの[家計簿](https://github.com/aozame-io/okeru/tree/main/examples/budget)と[実機チェック](https://github.com/aozame-io/okeru/tree/main/examples/check)は、この形で作っています。
+サンプルアプリの[家計簿](https://github.com/aozame-io/okeru/tree/main/examples/budget)と[実機チェック](https://github.com/aozame-io/okeru/tree/main/examples/check)は、この方法で作っています。
 
-## サーバーで描く
+## サーバーでレンダリングする場合
 
-サーバーがそのまま配るフォルダの名前を渡します。ここでは `public` で、ブラウザで動くコードもその中にビルドしています。
+ブラウザでレンダリングする場合と同じように、先に `icon.png` を置いてください。
+
+サーバーが静的ファイルとして配信するフォルダーを指定します。この例では `public` で、ブラウザ用のコードもこのフォルダーにビルドしています。
 
 ```json
 { "scripts": { "build": "bun build client.ts --outdir public && okeru public" } }
 ```
 
-そのフォルダに `offline.html` を置いてください。残していないページの代わりに出ます。サーバーが描くページの head には、manifest へのリンクを書きます。
+このフォルダーに `offline.html` を置いてください。キャッシュされていないページの代わりに表示されます。サーバーがレンダリングするページの `<head>` には、マニフェストへのリンクを追加します。
 
 ```html
 <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
 ```
 
-ブラウザで動くコードで okeru を始め、新しい版が来たらボタンを出します。
+ブラウザ用のコードで okeru を起動し、新しいバージョンが届いたらボタンを表示します。
 
 ```ts
 import { startPwa } from '@okeru/pwa';
@@ -63,4 +65,4 @@ pwa.subscribe(({ ready }) => {
 button.addEventListener('click', () => pwa.update());
 ```
 
-一度見たらまた開けるページは、コマンドに書きます: `okeru public --visited '/articles/*'`（[サーバーが描くページ](../server-pages.md)）
+一度表示したページをオフラインでも開けるようにするには、`okeru public --visited '/articles/*'` のようにコマンドラインで指定します（[サーバーがレンダリングするページ](../server-pages.md)）。

@@ -55,7 +55,7 @@ export default {
 
 | In `VitePWA()`                          | In okeru                                                                                                                            |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `manifest`                              | `manifest`, as it is. Leave `icons` out to have them [made of one picture](install-button.md)                                       |
+| `manifest`                              | `manifest`, as it is. Leave `icons` out to have them [made of one picture](name-and-icon.md#the-icon)                               |
 | `filename`                              | [`worker`](#the-name-or-the-scope-was-changed), with the same name                                                                  |
 | `registerType`, `injectRegister`        | nothing. An open page is reloaded only when [`reload`](updates.md#a-screen-nobody-reloads) says so                                  |
 | `workbox.globPatterns`                  | nothing. Every file of the build is kept, also pictures and fonts. `leaveOut` takes some away                                       |

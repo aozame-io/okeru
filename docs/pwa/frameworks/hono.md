@@ -4,7 +4,7 @@ hono can draw in the browser (`hono/jsx/dom`) or on a server. okeru works with b
 
 ## In the browser
 
-Put a square `icon.png` of 1024x1024 beside `package.json`, and run `okeru` after the build. This one builds with Bun:
+[Install](../install.md) the package. Put a square `icon.png` of 1024x1024 beside `package.json`, and run `okeru` after the build. This one builds with Bun:
 
 ```json
 { "scripts": { "build": "bun build index.html --outdir dist --minify && okeru" } }

@@ -23,7 +23,7 @@ features:
     details: メニュー、トレイ、グローバルショートカット、ログイン時の自動起動を使えます。
     link: /ja/webview/menus
   - title: 使えるのは許可した機能だけ
-    details: カメラやフォルダなど、アプリが使う機能をあらかじめ指定します。指定していない機能は使えません。
+    details: カメラやフォルダーなど、アプリが使う機能をあらかじめ指定します。指定していない機能は使えません。
     link: /ja/webview/permissions
   - title: インストーラーを作れる
     details: 1 つのコマンドで .dmg、-setup.exe、.deb を作ります。署名の手順と、GitHub Actions で 3 つとも作る手順も用意しています。
