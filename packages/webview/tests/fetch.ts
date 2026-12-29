@@ -4,18 +4,25 @@
  */
 import { dirname, join } from 'node:path';
 
-import type { appFetch as AppFetch } from '../src/page/fetch';
+import type { appFetch as AppFetch } from '../src/inPage';
 import type { open as Open } from '../src/test';
 import { limits } from './limits';
 import { make } from './made';
 import { cookies, friend, gone, stranger, strangers, TEN } from './servers';
 
-declare const okeruWindow: { appFetch: typeof AppFetch };
+declare const appFetch: typeof AppFetch;
 
 await using made = await make();
 const { folder, cli } = made;
 await Promise.all([
-  Bun.write(join(folder, 'talks/index.html'), '<!doctype html><title>Talks</title>'),
+  Bun.build({
+    entrypoints: [join(import.meta.dir, 'sample/fetch.ts')],
+    outdir: join(folder, 'talks'),
+  }),
+  Bun.write(
+    join(folder, 'talks/index.html'),
+    '<!doctype html><title>Talks</title><script type="module" src="/fetch.js"></script>',
+  ),
   Bun.write(join(folder, 'talks/manifest.json'), '{ "name": "Talks" }'),
 ]);
 const port = String(friend.port);
@@ -58,7 +65,7 @@ const at = `http://127.0.0.1:${port}`;
   same(
     'it sends and gets what fetch() does',
     await page.evaluate(async (url: string) => {
-      const answer = await okeruWindow.appFetch(`${url}#part`, {
+      const answer = await appFetch(`${url}#part`, {
         method: 'post',
         headers: { 'x-api-key': 'a key', authorization: 'Bearer b' },
         body: new URLSearchParams({ a: 'あ' }),
@@ -90,14 +97,12 @@ const at = `http://127.0.0.1:${port}`;
   same(
     'it takes a Request, and gives errors of the server as answers',
     await page.evaluate(async (url: string) => {
-      const told = await okeruWindow.appFetch(
-        new Request(`${url}/told`, { method: 'PUT', body: 'milk' }),
-      );
+      const told = await appFetch(new Request(`${url}/told`, { method: 'PUT', body: 'milk' }));
       const { method, body } = (await told.json()) as { method: string; body: string };
-      const missing = await okeruWindow.appFetch(new URL(`${url}/missing`));
-      const nothing = await okeruWindow.appFetch(`${url}/nothing`);
-      const head = await okeruWindow.appFetch(`${url}/told`, { method: 'HEAD' });
-      const own = await okeruWindow.appFetch('/manifest.json');
+      const missing = await appFetch(new URL(`${url}/missing`));
+      const nothing = await appFetch(`${url}/nothing`);
+      const head = await appFetch(`${url}/told`, { method: 'HEAD' });
+      const own = await appFetch('/manifest.json');
       return [
         [method, body],
         [missing.ok, missing.status, await missing.text()],
@@ -112,10 +117,10 @@ const at = `http://127.0.0.1:${port}`;
     'much goes both ways',
     await page.evaluate(
       async (url: string, size: number) => {
-        const much = await okeruWindow.appFetch(`${url}/much`);
+        const much = await appFetch(`${url}/much`);
         const bytes = new Uint8Array(await much.arrayBuffer());
         const count = async (body: BodyInit): Promise<unknown> => {
-          const answer = await okeruWindow.appFetch(`${url}/count`, { method: 'POST', body });
+          const answer = await appFetch(`${url}/count`, { method: 'POST', body });
           return answer.json();
         };
         let left = 5;
@@ -150,7 +155,7 @@ const at = `http://127.0.0.1:${port}`;
   same(
     'what is packed comes unpacked',
     await page.evaluate(async (url: string) => {
-      const answer = await okeruWindow.appFetch(url);
+      const answer = await appFetch(url);
       return answer.text();
     }, `${at}/zipped`),
     'small',
@@ -158,10 +163,10 @@ const at = `http://127.0.0.1:${port}`;
   same(
     'each piece is there as soon as it comes',
     await page.evaluate(async (url: string) => {
-      const answer = await okeruWindow.appFetch(`${url}/lines`);
+      const answer = await appFetch(`${url}/lines`);
       const reader = answer.body?.pipeThrough(new TextDecoderStream()).getReader();
       const first = await reader?.read();
-      await okeruWindow.appFetch(`${url}/on`);
+      await appFetch(`${url}/on`);
       const second = await reader?.read();
       const end = await reader?.read();
       return [first?.value, second?.value, end?.done];
@@ -179,7 +184,6 @@ const at = `http://127.0.0.1:${port}`;
           return error instanceof Error ? error.name : String(error);
         }
       };
-      const { appFetch } = okeruWindow;
       const stop = new AbortController();
       const answer = await appFetch(`${url}/endless`, { signal: stop.signal });
       const reader = answer.body?.getReader();
@@ -202,9 +206,9 @@ const at = `http://127.0.0.1:${port}`;
   same(
     'cookies are neither kept nor hidden',
     await page.evaluate(async (url: string) => {
-      const first = await okeruWindow.appFetch(url);
-      await okeruWindow.appFetch(url);
-      await okeruWindow.appFetch(url, { headers: { cookie: 'b=2' } });
+      const first = await appFetch(url);
+      await appFetch(url);
+      await appFetch(url, { headers: { cookie: 'b=2' } });
       return [first.headers.get('set-cookie'), document.cookie];
     }, `${at}/cookies`),
     ['a=1', ''],
@@ -216,7 +220,7 @@ const at = `http://127.0.0.1:${port}`;
     'many at once',
     await page.evaluate(async (url: string) => {
       const answers = Array.from({ length: 100 }, async () => {
-        const answer = await okeruWindow.appFetch(url);
+        const answer = await appFetch(url);
         return answer.text();
       });
       const texts = await Promise.all(answers);
@@ -232,7 +236,7 @@ const at = `http://127.0.0.1:${port}`;
     'an app that names nothing gets nothing',
     await page.evaluate(async (address: string) => {
       try {
-        await okeruWindow.appFetch(address);
+        await appFetch(address);
         return 'reached';
       } catch (error) {
         return error instanceof Error ? error.name : String(error);

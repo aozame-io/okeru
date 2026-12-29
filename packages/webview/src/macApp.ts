@@ -2,7 +2,7 @@
 import type { Allow } from './about';
 import type { About } from './model/about';
 
-type Value = string | boolean | readonly Value[] | { readonly [name: string]: Value };
+export type Value = string | boolean | readonly Value[] | { readonly [name: string]: Value };
 export const escaped = (text: string): string =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 function xml(value: Value): string {
@@ -12,8 +12,8 @@ function xml(value: Value): string {
   const entries = Object.entries(value);
   return `<dict>${entries.map(([name, one]) => `<key>${escaped(name)}</key>${xml(one)}`).join('')}</dict>`;
 }
-
-const plistOf = (value: Value): string => `<?xml version="1.0" encoding="UTF-8"?>
+/** A file of the kind that Apple's systems and tools read. */
+export const plist = (value: Value): string => `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">${xml(value)}</plist>
 `;
@@ -24,7 +24,7 @@ const ENTITLEMENTS = {
   microphone: 'com.apple.security.device.audio-input',
 };
 export const entitlementsFor = ({ allow }: Pick<About, 'allow'>): string =>
-  plistOf(
+  plist(
     Object.fromEntries(
       Object.entries(ENTITLEMENTS).flatMap(([what, name]) =>
         allow.some((one) => one === what) ? [[name, true]] : [],
@@ -95,7 +95,7 @@ export function plistFor(
     ...Object.fromEntries(reasons),
     ...(transport === undefined ? {} : { NSAppTransportSecurity: transport }),
   };
-  return plistOf(info);
+  return plist(info);
 }
 
 /** The names that an icon file has for PNG pictures of these sizes. */

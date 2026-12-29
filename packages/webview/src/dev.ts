@@ -22,7 +22,7 @@ import { PagePath } from './model/names';
 import { tell } from './model/options';
 import type { PackOptions } from './options';
 import { letIn } from './policy';
-import { run } from './run';
+import { notOpened, run } from './run';
 import { removed } from './test/copy';
 import { NAME } from './vite';
 
@@ -170,7 +170,11 @@ export async function develop(path: string, said: Partial<PackOptions> = {}): Pr
     tell('the page is in the window of the app. Close it to end');
     const child = spawn(programIn(app), { stdio: ['ignore', 'inherit', 'inherit'] });
     const { promise, resolve: ended, reject } = Promise.withResolvers<number>();
-    child.once('error', reject).once('close', (code) => ended(code ?? 0));
+    child
+      .once('error', (error) => {
+        reject(notOpened(error));
+      })
+      .once('close', (code) => ended(code ?? 0));
     const end = (): void => void child.kill();
     process.once('SIGINT', end).once('SIGTERM', end);
     return await promise;

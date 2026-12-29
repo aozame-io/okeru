@@ -18,8 +18,7 @@
       "shortcuts",
       "tray"
     ],
-    "fetch": ["https://api.example.com", "https://*", "local"],
-    "mac": "arm64"
+    "fetch": ["https://api.example.com", "https://*", "local"]
   },
   "asked": [
     { "name": "launched" },

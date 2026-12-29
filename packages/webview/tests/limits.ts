@@ -1,9 +1,9 @@
 /** What `appFetch()` may not reach, however it is asked: a part of `fetch.ts`. */
-import type { appFetch as AppFetch } from '../src/page/fetch';
+import type { appFetch as AppFetch } from '../src/inPage';
 import type { Page } from '../src/test';
 import { friend, stranger, selfSigned } from './servers';
 
-declare const okeruWindow: { appFetch: typeof AppFetch };
+declare const appFetch: typeof AppFetch;
 
 export async function limits(
   page: Page,
@@ -16,7 +16,6 @@ export async function limits(
     'it follows as a browser does, and nowhere else',
     await page.evaluate(
       async (url: string, elsewhere: string) => {
-        const { appFetch } = okeruWindow;
         const leads = (to: string, status = 302): string =>
           `${url}/leads?${String(new URLSearchParams({ to, status: String(status) }))}`;
         const failure = async (task: Promise<unknown>): Promise<string> => {
@@ -63,7 +62,7 @@ export async function limits(
         Promise.all(
           addresses.map(async (address) => {
             try {
-              await okeruWindow.appFetch(address);
+              await appFetch(address);
               return 'reached';
             } catch (error) {
               return error instanceof Error ? error.name : String(error);
@@ -84,7 +83,7 @@ export async function limits(
     'an error says what was wrong',
     await page.evaluate(async (address: string) => {
       try {
-        await okeruWindow.appFetch(address);
+        await appFetch(address);
         return '';
       } catch (error) {
         return error instanceof Error ? error.message : '';
@@ -98,7 +97,7 @@ export async function limits(
       'a server that cannot say who it is gets nothing',
       await page.evaluate(
         (url: string) =>
-          okeruWindow.appFetch(url, { method: 'POST', body: 'a secret' }).then(
+          appFetch(url, { method: 'POST', body: 'a secret' }).then(
             () => 'reached',
             (error: unknown) => (error instanceof Error ? error.name : String(error)),
           ),

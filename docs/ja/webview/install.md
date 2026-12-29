@@ -30,7 +30,7 @@ bunx @okeru/webview dist --id io.example.app
 
 | OS      | `native` に出力されるもの                                      |
 | ------- | -------------------------------------------------------------- |
-| macOS   | `<名前>.app`。Apple シリコンと Intel の両方に対応              |
+| macOS   | `<名前>.app`。Apple シリコンの Mac 用                          |
 | Windows | `<名前>.exe` と必要なファイル。フォルダーごと配布する          |
 | Linux   | 実行ファイル `<名前>` と必要なファイル。フォルダーごと配布する |
 
