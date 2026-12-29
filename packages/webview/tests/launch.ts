@@ -9,16 +9,21 @@ import { delimiter, join } from 'node:path';
 import { goThrough, type Step } from './hands';
 import { ends, found, make, type Made } from './made';
 
-/** What somebody could write into a link to get at more. None of it may be more than text. */
-const LINK = 'okerusample://item/3?a=1&b=%22"メモ';
-const IN_ADDRESS = `/index.html?link=${encodeURIComponent(LINK)}`;
+const isMac = process.platform === 'darwin';
+/**
+ * What somebody could write into a link to get at more. None of it may be more than text. A Mac opens only what is an address already:
+ * `open` would write all else anew, with `%2522` for `%22`.
+ */
+const LINK = `okerusample://item/3?a=1&b=%22${isMac ? '%E3%83%A1' : '"メモ'}`;
+const AFTER = 'okerusample:after';
+const inAddress = (link: string): string => `/index.html?link=${encodeURIComponent(link)}`;
 const problems: unknown[] = [];
 const isEnd = (what: object): what is Record<string, unknown> =>
   'next' in what && what.next === 'end';
 
 /** As the system does it: a Mac has the app that runs do it, and on the others another one hands it over and ends. */
 async function again({ app, open }: Made, ...words: string[]): Promise<void> {
-  if (process.platform === 'darwin') {
+  if (isMac) {
     await Bun.$`open -a ${app} ${words.filter((word) => word !== '--link')}`;
     return;
   }
@@ -38,14 +43,21 @@ async function inOneWindow(): Promise<void> {
   await Promise.all(files.map((path) => Bun.write(path, 'first')));
   const app = await run(made, 'launches.txt', [
     // Windows makes several words of it, and only the first one may count
-    ['link', () => again(made, '--link', LINK, ...(process.platform === 'darwin' ? [] : files))],
-    ['plain', () => again(made)],
+    ['link', () => again(made, '--link', LINK, ...(isMac ? [] : files))],
+    [
+      'plain',
+      async () => {
+        await again(made);
+        // There it is a click in the Dock: the window comes to the front, and the page stays where it was. What it gets is what comes next
+        if (isMac) await again(made, '--link', AFTER);
+      },
+    ],
     ['files', () => again(made, ...files)],
   ]);
   const said = await found(files[0] ?? '', isEnd);
   const expected = {
-    link: [IN_ADDRESS],
-    plain: ['/'],
+    link: [inAddress(LINK)],
+    plain: [isMac ? inAddress(AFTER) : '/'],
     files: ['/', 'again.okerusample', 'other.txt'],
     // It never left the page that it had
     address: '/',
