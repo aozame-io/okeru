@@ -1,24 +1,26 @@
-# 自分の窓（packages/webview）を、手で、全部の OS で試す。ふだんの CI は Linux しか試さないので、
-# Mac や Windows だけのコードを変えたブランチで、マージの前に動かす:
-#   gh api -X POST repos/aozame-io/okeru/actions/workflows/window-every.yml/dispatches -f ref=<ブランチ>
 name: 窓を全部の OS で試す
-
 on:
   workflow_dispatch:
-
 permissions:
   contents: read
-
-concurrency:
-  group: window-every-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  window:
-    name: 自分の窓（@okeru/webview）
-    uses: $/.github/workflows/window.yml
-    with:
-      every: true
-      mac: true
-      base: ''
-      tested: false
+  probe:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, macos-15, macos-26]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        env:
+          SKIP_DEPS: '1'
+        with:
+          version: 2026.12.13
+          install_args: bun
+          cache: false
+      - run: bun probe.ts
+        working-directory: probe

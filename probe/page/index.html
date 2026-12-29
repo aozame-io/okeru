@@ -1,0 +1,22 @@
+<!doctype html><meta charset=utf-8><title>Probe</title><p id=a style="font-family:system-ui">あA</p><p id=b style="font:-apple-system-body">b</p><p id=c>c</p><p id=d style="font:menu">d</p><p id=e style="font:caption">d</p>
+<script type=module>
+const out={};
+const t=async(n,f)=>{try{out[n]=await Promise.race([f(),new Promise(r=>setTimeout(()=>r('nothing'),4000))])}catch(e){out[n]=e.name+': '+e.message}};
+const cs=(i)=>{const s=getComputedStyle(document.getElementById(i));return s.fontSize+' '+s.fontFamily+' h='+document.getElementById(i).offsetHeight};
+await t('secure',()=>isSecureContext);
+await t('ua',()=>navigator.userAgent);
+await t('has',()=>['wakeLock','getBattery'].map(n=>n+':'+(n in navigator)).concat(['IdleDetector','getScreenDetails'].map(n=>n+':'+(n in globalThis))));
+await t('visible',()=>document.visibilityState+' '+document.hasFocus());
+await t('wake',async()=>{globalThis.lock=await navigator.wakeLock.request('screen');return 'held '+lock.released});
+await t('battery',async()=>{const b=await navigator.getBattery();return {c:b.charging,l:b.level,d:String(b.dischargingTime)}});
+await t('screens',async()=>{const s=await getScreenDetails();return s.screens.length});
+await t('screen',()=>({w:screen.width,h:screen.height,aw:screen.availWidth,ah:screen.availHeight,ext:screen.isExtended,dpr:devicePixelRatio,iw:innerWidth,ih:innerHeight,ow:outerWidth,x:screenX,y:screenY}));
+await t('dark',()=>matchMedia('(prefers-color-scheme: dark)').matches);
+await t('fonts',()=>({system:cs('a'),apple:cs('b'),plain:cs('c'),menu:cs('d'),caption:cs('e')}));
+await t('changes',async()=>{const l=[];matchMedia('(prefers-color-scheme: dark)').addEventListener('change',e=>l.push('dark '+e.matches));addEventListener('resize',()=>l.push('resize '+devicePixelRatio+' '+innerWidth));globalThis.l=l;return 0});
+launchQueue.setConsumer(async({files:[f]})=>{const w=async(x)=>{const s=await f.createWritable();await s.write(JSON.stringify(x,null,1));await s.close()};
+ await w({...out,step:'first'});
+ await new Promise(r=>setTimeout(r,20000));
+ await w({...out,later:{l:globalThis.l,dark:matchMedia('(prefers-color-scheme: dark)').matches,dpr:devicePixelRatio,iw:innerWidth,plain:cs('c'),apple:cs('b'),menu:cs('d'),lock:globalThis.lock?.released},step:'last'});
+});
+</script>

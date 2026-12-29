@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "dependencies": {
+    "@okeru/webview": "0.1.0"
+  }
+}
