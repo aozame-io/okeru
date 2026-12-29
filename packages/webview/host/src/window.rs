@@ -78,6 +78,16 @@ pub enum Begin {
     File(PathBuf),
     Address(String),
 }
+impl Begin {
+    /// The file that the page is given, and where it is.
+    fn parts(self) -> (Option<PathBuf>, String) {
+        match self {
+            Self::Page => (None, ADDRESS.to_owned()),
+            Self::File(path) => (Some(path), ADDRESS.to_owned()),
+            Self::Address(address) => (None, address),
+        }
+    }
+}
 impl From<Option<PathBuf>> for Begin {
     fn from(path: Option<PathBuf>) -> Self {
         path.map_or(Self::Page, Self::File)
@@ -231,11 +241,7 @@ impl App {
         let window = window.with_taskbar_icon(self.icon.clone());
         let window = window.build(events)?;
         let id = window.id();
-        let (file, address) = match begin {
-            Begin::Page => (None, ADDRESS.to_owned()),
-            Begin::File(path) => (Some(path), ADDRESS.to_owned()),
-            Begin::Address(address) => (None, address),
-        };
+        let (file, address) = begin.parts();
         let files = Arc::new(Files::default());
         let host = Arc::new(Host {
             id,
