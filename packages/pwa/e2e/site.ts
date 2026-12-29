@@ -180,3 +180,13 @@ window.plain = async () => (await import('./plain.js')).text;`,
   await finish(folder, { manifest, offline: 'index.html', ...options });
   return folder;
 }
+
+/** startPwa() に渡すものを変えたアプリ */
+export const withOptions = async (name: string, options: string): Promise<string> => {
+  const folder = await build(name);
+  const file = join(folder, 'app.js');
+  const code = await readFile(file, 'utf8');
+  await writeFile(file, code.replace('startPwa()', `startPwa(${options})`));
+  await finish(folder, { manifest, offline: 'index.html' });
+  return folder;
+};

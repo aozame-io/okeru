@@ -43,18 +43,18 @@ export default {
 };
 ```
 
-| `VitePWA()` の設定                      | okeru での設定                                                                                                                                                               |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `manifest`                              | そのまま `manifest` に指定する。`icons` を省略すると、[1 枚の画像から生成する](name-and-icon.md#アイコン)                                                                    |
-| `filename`                              | 同じファイル名を [`worker`](#サービスワーカーのファイル名や-scope-を変更していた場合) に指定する                                                                             |
-| `registerType`、`injectRegister`        | 不要。開いているページを再読み込みするのは、[`reload`](updates.md#操作する人がいない画面) の関数が許可したときだけ                                                           |
-| `workbox.globPatterns`                  | 不要。画像やフォントを含め、ビルドで出力されたファイルをすべてキャッシュする。除外するファイルは `leaveOut` で指定する                                                       |
-| `workbox.maximumFileSizeToCacheInBytes` | [`needs`](big-files.md)                                                                                                                                                      |
-| `workbox.navigateFallback`              | [`offline`](offline.md)。シングルページアプリでは自動で設定される。オンラインでも端末のキャッシュから表示する場合は [`pages`](offline.md#url-ごとに表示するページを指定する) |
-| `workbox.navigateFallbackDenylist`      | [`ignore`](offline.md#サービスワーカーの対象から外す)                                                                                                                        |
-| `workbox.runtimeCaching`                | [`keep`](api-answers.md)                                                                                                                                                     |
-| `strategies: 'injectManifest'`          | okeru にない機能だけを [`addToWorker`](worker-code.md) で追加する                                                                                                            |
-| `pwaAssets`                             | [`icon`](name-and-icon.md#アイコン)                                                                                                                                          |
+| `VitePWA()` の設定                      | okeru での設定                                                                                                                                                                       |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `manifest`                              | そのまま `manifest` に指定する。`icons` を省略すると、[1 枚の画像から生成する](name-and-icon.md#アイコン)                                                                            |
+| `filename`                              | 同じファイル名を [`worker`](#サービスワーカーのファイル名や-scope-を変更していた場合) に指定する                                                                                     |
+| `registerType`、`injectRegister`        | 不要。開いているページを再読み込みするのは、[`reload`](updates.md#操作する人がいない画面) の関数が許可したときと、[`within`](updates.md#更新の期限を設定する) の期限になったときだけ |
+| `workbox.globPatterns`                  | 不要。画像やフォントを含め、ビルドで出力されたファイルをすべてキャッシュする。除外するファイルは `leaveOut` で指定する                                                               |
+| `workbox.maximumFileSizeToCacheInBytes` | [`needs`](big-files.md)                                                                                                                                                              |
+| `workbox.navigateFallback`              | [`offline`](offline.md)。シングルページアプリでは自動で設定される。オンラインでも端末のキャッシュから表示する場合は [`pages`](offline.md#url-ごとに表示するページを指定する)         |
+| `workbox.navigateFallbackDenylist`      | [`ignore`](offline.md#サービスワーカーの対象から外す)                                                                                                                                |
+| `workbox.runtimeCaching`                | [`keep`](api-answers.md)                                                                                                                                                             |
+| `strategies: 'injectManifest'`          | okeru にない機能だけを [`addToWorker`](worker-code.md) で追加する                                                                                                                    |
+| `pwaAssets`                             | [`icon`](name-and-icon.md#アイコン)                                                                                                                                                  |
 
 ページ側のコードでは、`registerSW()` と `useRegisterSW()` を `startPwa()` に置き換えます。`needRefresh` は `ready` に、`updateServiceWorker()` は `update()` に対応します。更新ボタンの例は[更新](updates.md)にあります。`tsconfig.json` の `vite-plugin-pwa/client` も削除してください。
 
