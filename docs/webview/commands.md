@@ -81,6 +81,8 @@ screen.write('\r\n[ended]');
 
 Colours, Ctrl+C, and programs that fill the screen, such as `vim` and `top`, work, for the shell is in a pseudo terminal: a pty on macOS and Linux, and ConPTY on Windows (from Windows 10 1809 on). It is the login shell of the person, and `cmd.exe` on Windows. `openTerminal({ program: 'powershell.exe' })` opens another, with `args`, `cwd` and `env` as above. `ended` gives its code.
 
+If your app has [menus](menus.md), they get their keys before the page. With an entry for `CmdOrCtrl+W` or `CmdOrCtrl+F`, Ctrl+W and Ctrl+F do not reach the shell on Windows and Linux. While the terminal has the focus, call `setMenu()` with a menu that leaves out such a `key`. On macOS these entries take Command, and Ctrl stays free for the shell.
+
 ## When the page goes
 
 Programs belong to the page that began them. They are stopped when the window closes, when the page is loaded again or moves to another page, and when you call `stop()`. On macOS and Linux they are asked to end first, and what is still there after 2 seconds is ended, with all that they have begun themselves, also with `nohup`. On Windows, commands are ended at once, and terminals close as the window of a console does.
