@@ -10,6 +10,11 @@ The first full release. Coming from 0.1.0-alpha.9, there is nothing you have to 
 
 `npm install -D @okeru/webview` gives you this version. Names may still change before 1.0.0, but only in a version such as 0.2.0, which npm does not take by itself when `package.json` says `^0.1.0`.
 
+**Added:**
+
+- The options can be in [`okeru.config.ts`](api/config.md). `okeru-webview` and `okeru-webview installer` then need nothing more
+- [A plugin of Vite](api/config.md#with-vite), `webview()` of `@okeru/webview/vite`, makes the app at the end of the build
+
 **Fixed:**
 
 - On Linux, the dialogs to [open and save files](files.md) and to choose a folder have a title in the language of the system. Before, it was always English

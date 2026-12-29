@@ -10,6 +10,11 @@
 
 `npm install -D @okeru/webview` で、このバージョンがインストールされます。1.0.0 までは、API の名前などが変わる可能性があります。その場合は 0.2.0 のようにバージョンを上げます。`package.json` の指定が `^0.1.0` であれば、0.2.0 に自動で更新されることはありません。
 
+**追加:**
+
+- オプションを [`okeru.config.ts`](api/config.md) に書けるようにしました。`okeru-webview` と `okeru-webview installer` を、オプションなしで実行できます
+- [Vite のプラグイン](api/config.md#vite-で使う)（`@okeru/webview/vite` の `webview()`）を追加しました。ビルドの最後にアプリを作成します
+
 **修正:**
 
 - Linux で、[ファイルを開く・保存する](files.md)ダイアログと、フォルダーを選択するダイアログのタイトルを、システムの言語で表示するようにしました。以前は常に英語でした

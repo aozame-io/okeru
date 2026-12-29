@@ -10,9 +10,19 @@ The first full release. Coming from 0.1.0-alpha.9, there is nothing you have to 
 
 `npm install -D @okeru/pwa` gives you this version. Names may still change before 1.0.0, but only in a version such as 0.2.0, which npm does not take by itself when `package.json` says `^0.1.0`.
 
+**Added:**
+
+- The options can be in [`okeru.config.ts`](api/config.md), one file for `@okeru/pwa` and `@okeru/webview`. Nothing changes without it
+- `okeru()` of `@okeru/pwa/hono`, a middleware that makes [a hono server](frameworks/hono.md#on-a-server) installable and usable offline with one line. If you wrote the link to the manifest by hand, take it out: pages that have one are left as they are
+
 **Changed:**
 
 - The picture for the icons now goes into `public`: `public/icon.png`, or `static/icon.png` in SvelteKit. Devices do not download it unless the app itself uses it. One beside `package.json` still works, with the same icons, and the build says where to move it ([the icon](name-and-icon.md#the-icon))
+
+**Fixed:**
+
+- A development server of Vite that ends or starts again no longer finishes the folder of the last build
+- With `--also`, `okeru` still finds `_next/static` of a Next.js server by itself
 
 **Not tried yet:**
 
