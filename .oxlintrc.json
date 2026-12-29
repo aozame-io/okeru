@@ -19,7 +19,7 @@
   ],
   "overrides": [
     {
-      "files": ["packages/*/src/**"],
+      "files": ["packages/*/src/**", "packages/*/*.ts"],
       "rules": {
         "outside-data/read-with-model": "error",
         "outside-data/named-values": "error"
