@@ -35,6 +35,7 @@ export default defineConfig({
 | `version`   | the version in `package.json`                                  | the version that the systems show                                                                                                                                    |
 | `allow`     | `{}`                                                           | [what the app uses](../permissions.md), with the text that macOS shows                                                                                               |
 | `mac`       | both                                                           | `'arm64'` or `'x64'`                                                                                                                                                 |
+| `helper`    |                                                                | the path of a [program of your own](../helper.md) that goes into the app, already built                                                                              |
 | `installer` |                                                                | for `okeru-webview installer`: `outdir` (`release`), `maker`, `choices`, `license`, `welcome` and `picture`, as in [`makeInstaller()`](pack.md#makeinstalleroptions) |
 
 In the same file, `pwa` is for [`@okeru/pwa`](../../pwa/api/config.md). The editor knows both parts, whichever of the two packages you installed.

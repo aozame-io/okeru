@@ -42,6 +42,7 @@ Before a version goes to npm, a small app is made on Windows and Linux (x64 and 
 - It is installed and removed
 - It opens a folder and uses the clipboard, and on Windows and Linux the notifications. An app that did not ask for these is refused
 - An entry of a menu and of the tray is clicked, a key is pressed while the window is hidden, and the app puts itself into the login and out again
+- The page calls [a program](helper.md) that comes with the app
 - The [way to test an app](testing.md) is used on another small app
 - The start and a file of 64 MB are timed, and have a limit
 

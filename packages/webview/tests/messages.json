@@ -18,7 +18,8 @@
       "shortcuts",
       "tray"
     ],
-    "mac": "arm64"
+    "mac": "arm64",
+    "helper": true
   },
   "asked": [
     { "name": "launched" },
@@ -88,6 +89,8 @@
     { "name": "shortcuts", "body": [{ "id": "key-Ctrl+K", "key": "Ctrl+K" }] },
     { "name": "login", "body": null },
     { "name": "login", "body": { "wanted": true, "hidden": false } },
+    { "name": "help", "body": { "name": "count", "value": { "to": [3, null] }, "files": [1] } },
+    { "name": "help", "body": { "name": "stop", "files": [] } },
     { "name": "show" },
     { "name": "hide" },
     { "name": "close" },

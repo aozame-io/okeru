@@ -9,8 +9,9 @@ import { chmod, copyFile, cp, mkdir, readdir, readFile, rm, writeFile } from 'no
 import { basename, dirname, join, relative, resolve } from 'node:path';
 
 import { colourOf } from '../../pwa/src/icons';
-import { ICON, MARK } from './about';
+import { helperOf, ICON, MARK } from './about';
 import { dressed } from './exe';
+import { helperFor } from './helper';
 import { icnsOf, plistFor } from './macApp';
 import { aboutOf } from './model/about';
 import { exists, manifestIn } from './model/manifest';
@@ -65,10 +66,16 @@ const MAC_ICONS = [32, 64, 128, 256, 512, 1024];
 
 /** Gives the path of what is to be opened: the program, or on a Mac the app with it. */
 export async function pack(options: PackOptions): Promise<string> {
-  const { page, outdir, id, version, allow, mac } = packSettings(options);
+  const { page, outdir, id, version, allow, mac, helper: path } = packSettings(options);
   if (isIn(outdir, page) || isIn(page, outdir))
     throw new Error('the web app and what is made of it cannot lie in one another');
-  const [host, said] = await Promise.all([windowProgram(), manifestIn(page)]);
+  if (path !== undefined && isIn(path, outdir))
+    throw new Error(`the helper lies in ${outdir}, which is written anew. Build it elsewhere`);
+  const [host, said, helper] = await Promise.all([
+    windowProgram(),
+    manifestIn(page),
+    path === undefined ? undefined : helperFor(path, mac),
+  ]);
   said.notes.forEach((note) => tell(note));
   const { name, short, icon, kinds } = said;
   const about = aboutOf({
@@ -81,6 +88,7 @@ export async function pack(options: PackOptions): Promise<string> {
     kinds,
     allow: Object.keys(allow),
     mac: process.platform === 'darwin' ? mac : undefined,
+    helper: helper === undefined ? undefined : true,
   });
   const { program } = about;
   const iconsOf = async (sizes: readonly number[]): Promise<ReadonlyMap<number, Uint8Array>> =>
@@ -96,6 +104,10 @@ export async function pack(options: PackOptions): Promise<string> {
       copyFile(host, executable),
     ]);
     await chmod(executable, 0o755);
+    if (helper === undefined) return;
+    const beside = join(dirname(executable), `${helperOf(program)}${ENDING}`);
+    await writeFile(beside, helper);
+    await chmod(beside, 0o755);
   };
   const layIcon = async (inside: string): Promise<void> => {
     if (icon === undefined) return;
@@ -134,6 +146,11 @@ export async function pack(options: PackOptions): Promise<string> {
     writeFile(join(inside, 'icon.icns'), icnsOf(await iconsOf(MAC_ICONS))),
   ]);
   // Signed by nobody: enough for the Mac that made it, and what others need before they open it at all
+  if (helper !== undefined) {
+    // What lies in an app is signed before it. It may need what it was allowed, such as to write programs into its memory
+    const beside = join(contents, 'MacOS', helperOf(program));
+    await run('codesign', '--force', '--preserve-metadata=entitlements', '--sign', '-', beside);
+  }
   await run('codesign', '--force', '--sign', '-', app);
   return app;
 }

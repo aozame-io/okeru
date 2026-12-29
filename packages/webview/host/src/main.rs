@@ -10,6 +10,7 @@ mod dev;
 #[cfg(target_os = "linux")]
 mod drag;
 mod files;
+mod helper;
 mod host;
 mod icon;
 mod login;

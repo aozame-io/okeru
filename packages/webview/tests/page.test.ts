@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import {
+  callHelper,
   hideWindow,
   isInWindow,
   opensAtLogin,
@@ -40,4 +41,6 @@ test('in a browser the functions of the window do nothing', async () => {
   await hideWindow();
   expect(await opensAtLogin()).toBe(false);
   expect(await setShortcuts({ 'Ctrl+K': () => undefined })).toEqual(['Ctrl+K']);
+  // Its answer would be missed
+  await expect(callHelper('resize')).rejects.toThrow('isInWindow()');
 });

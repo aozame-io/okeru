@@ -1,7 +1,7 @@
 /** The part of a window for one kind of Mac. The real one is opened in install.ts, on a Mac. */
 import { expect, test } from 'bun:test';
 
-import { thin } from '../src/thin';
+import { cpusOf, thin } from '../src/thin';
 
 /** As `lipo` lays them: the mark, how many there are, and where each lies. All of it is in big-endian order. */
 function both(parts: readonly { number: number; text: string }[]): Uint8Array {
@@ -32,4 +32,14 @@ test('only the part for one kind is left', () => {
 test('a window without that part is not made into an app', () => {
   expect(() => thin(both([ARM]), 'x64')).toThrow('no part for x64');
   expect(() => thin(Buffer.from('a program for one'), 'arm64')).toThrow('both kinds');
+});
+
+test('it is known on which Macs a program runs', () => {
+  const one = Buffer.alloc(32);
+  one.writeUInt32LE(0xfe_ed_fa_cf, 0);
+  one.writeUInt32LE(ARM.number, 4);
+  expect(cpusOf(one)).toEqual(['arm64']);
+  expect(cpusOf(both([INTEL, ARM]))).toEqual(['arm64', 'x64']);
+  expect(cpusOf(Buffer.from('#!/bin/sh and more'))).toEqual([]);
+  expect(cpusOf(Buffer.from('no'))).toEqual([]);
 });

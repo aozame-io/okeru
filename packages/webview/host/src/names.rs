@@ -69,6 +69,8 @@ named! {
     Label: 0..=10_000, |_| Ok(());
     /// Such as `CmdOrCtrl+N`.
     Keys: 0..=1000, |_| Ok(());
+    /// What the page wants of the helper.
+    HelpName: 1..=1000, |_| Ok(());
     /// Of a file in the page.
     PageAddress: 0..=10_000, |_| Ok(());
 }

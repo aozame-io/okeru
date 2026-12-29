@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 import { readPng, writeIco, type Picture } from '../../../pwa/src/png';
-import { ICON } from '../about';
+import { helperOf, ICON } from '../about';
 import { numbersOf } from '../exe';
 import type { Installer } from '../model/about';
 import { smallerOnes } from '../pictures';
@@ -45,7 +45,9 @@ export function scriptFor(options: Script): string {
   const { about, home, maker, choices, welcome, icon, license, picture, path } = options;
   const { id, name, program, version, kinds } = about;
   const pictures = about.icon === undefined ? [] : [ICON];
-  const files = [`${program}.exe`, 'page.js', 'NOTICES.txt', 'okeru.json', ...pictures];
+  const helper = `${helperOf(program)}.exe`;
+  const helpers = about.helper === true ? [helper] : [];
+  const files = [`${program}.exe`, 'page.js', 'NOTICES.txt', 'okeru.json', ...pictures, ...helpers];
   const endings = [...new Set(kinds.flatMap((kind) => kind.endings))];
   const openWith = (ending: string): string =>
     quoted(`Software\\Classes\\.${ending}\\OpenWithProgids`);
@@ -58,6 +60,8 @@ export function scriptFor(options: Script): string {
     NUMBERS: numbersOf(version).join('.'),
     MAKER: maker,
     PROGRAM: `${program}.exe`,
+    // Also where the app has none any more: the version before may have had one
+    HELPER: helper,
     LINK: `${name.replaceAll(/[\\/:*?"<>|]/gu, '-')}.lnk`,
     OUT: path,
     ICON: icon,

@@ -21,6 +21,8 @@ npx @okeru/webview installer native                # 3. make the installer
 
 macOS の公証には Hardened Runtime が必要で、有効にするとカメラとマイクが使えなくなります。カメラやマイクを使うアプリには、エンタイトルメント `com.apple.security.device.camera` と `com.apple.security.device.audio-input` を追加してください。
 
+[独自のプログラム（ヘルパー）](helper.md)を同梱した場合は、先にヘルパーに署名し、そのあとでアプリに署名します。macOS では `Contents/MacOS/<name>-helper` にあり、ヘルパーにも Hardened Runtime が必要です。Bun で作ったヘルパーには、さらに[専用のエンタイトルメント](https://bun.com/docs/bundler/executables)が必要です。Windows では `<name>-helper.exe` です。
+
 実際の証明書で署名したアプリの動作は、まだ確認していません。
 
 ## `NOTICES.txt` を削除しない

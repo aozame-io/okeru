@@ -21,10 +21,11 @@ All of it can be in [okeru.config.ts](config.md) instead, also the folder and th
 | `--app-version <version>` | the version that the systems show (the one in `package.json`)                                                             |
 | `--allow <what>`          | what the app uses of the computer ([list](../permissions.md)). Say it again for more                                      |
 | `--mac <kind>`            | `arm64` (Apple silicon) or `x64` (Intel): on macOS, a smaller app for only that kind of Mac                               |
+| `--helper <file>`         | a [program of your own](../helper.md) that goes into the app, already built                                               |
 
 ## See it while you make it
 
-`dev` runs the Vite of `[folder]` (`.`), and shows its page in the window of the app. `--id` and `--allow` are those above. More in [While you make the app](../developing.md).
+`dev` runs the Vite of `[folder]` (`.`), and shows its page in the window of the app. `--id`, `--allow` and `--helper` are those above. More in [While you make the app](../developing.md).
 
 ## Make an installer
 

@@ -21,6 +21,8 @@ npx @okeru/webview installer native                # 3. make the installer
 
 On macOS, the hardened runtime that notarizing asks for shuts off the camera and the microphone. An app that uses them needs the entitlements `com.apple.security.device.camera` and `com.apple.security.device.audio-input`.
 
+With [a helper](helper.md), sign that first, and the app after it. On macOS, it is `Contents/MacOS/<name>-helper`, and needs the hardened runtime too. One that Bun made needs [entitlements of its own](https://bun.com/docs/bundler/executables) there. On Windows, it is `<name>-helper.exe`.
+
 An app that is signed with a real certificate has not been tried by us yet.
 
 ## Leave `NOTICES.txt` where it is

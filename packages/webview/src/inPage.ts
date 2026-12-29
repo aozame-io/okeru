@@ -49,3 +49,20 @@ export async function showWindow(): Promise<void> {
 export async function hideWindow(): Promise<void> {
   await own()?.hideWindow();
 }
+/**
+ * Has the helper of the app do something, and gives what it answers: `await callHelper('resize', { width: 100 }, [file])`. `value` is
+ * anything that JSON can have. `files` are those that the person has chosen, and the helper comes to know where they are. Fails with the
+ * words of the helper, and in a browser, where there is none. Needs `--helper`.
+ */
+export function callHelper(
+  name: string,
+  value?: unknown,
+  files: readonly FileSystemHandle[] = [],
+): Promise<unknown> {
+  const window = own();
+  if (window === undefined)
+    return Promise.reject(
+      new DOMException('a browser has no helper. Ask isInWindow() first', 'NotSupportedError'),
+    );
+  return window.callHelper(name, value, files);
+}

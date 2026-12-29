@@ -26,6 +26,7 @@ export default {
         'src/test/driver.ts',
         '{host,pack}.ts',
         'tests/sample/{,makers/,dev/}main.ts',
+        'tests/sample/helper/helper.ts',
       ],
       project: ['src/**', '*.ts', 'tests/**'],
     },

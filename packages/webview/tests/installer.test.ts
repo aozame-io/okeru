@@ -33,6 +33,7 @@ beforeAll(async () => {
   folder = await mkdtemp(join(tmpdir(), 'okeru-installer-'));
   await Promise.all([
     Bun.write(join(home(), 'memo'), 'window'),
+    Bun.write(join(home(), 'memo-helper'), 'helper'),
     Bun.write(join(home(), 'page', LONG), 'long'),
     Bun.write(join(home(), 'page/icon.png'), Bun.file(join(import.meta.dir, 'sample/icon.png'))),
   ]);
@@ -63,6 +64,7 @@ test.skipIf(process.platform !== 'linux')(
     const own = join(into, 'opt/io.example.memo');
     expect(await Bun.file(join(own, 'page', LONG)).text()).toBe('long');
     expect(await modeOf(join(own, 'memo'))).toBe(0o755);
+    expect(await modeOf(join(own, 'memo-helper'))).toBe(0o755);
     expect(await modeOf(join(own, 'page', LONG))).toBe(0o644);
     const entry = await Bun.file(
       join(into, 'usr/share/applications/io.example.Memo.desktop'),
@@ -114,8 +116,8 @@ test('nothing in a name is read by NSIS', () => {
 
 test.skipIf(Bun.which('makensis') === null)('NSIS makes an installer of the script', async () => {
   await Promise.all(
-    ['memo.exe', 'page.js', 'NOTICES.txt', 'okeru.json', 'icon.png'].map((name) =>
-      Bun.write(join(home(), name), name),
+    ['memo.exe', 'memo-helper.exe', 'page.js', 'NOTICES.txt', 'okeru.json', 'icon.png'].map(
+      (name) => Bun.write(join(home(), name), name),
     ),
   );
   // Plain, and with all that can be added
@@ -135,7 +137,13 @@ test.skipIf(Bun.which('makensis') === null)('NSIS makes an installer of the scri
       const path = join(folder, `memo-${String(at)}.exe`);
       const script = join(folder, `memo-${String(at)}.nsi`);
       const text = scriptFor({
-        ...installerOf({ about, home: home(), maker: 'A', outdir: folder, ...options }),
+        ...installerOf({
+          about: { ...about, ...(options.choices ? { helper: true } : {}) },
+          home: home(),
+          maker: 'A',
+          outdir: folder,
+          ...options,
+        }),
         path,
         ...(options.choices ? files : {}),
       });
@@ -145,6 +153,21 @@ test.skipIf(Bun.which('makensis') === null)('NSIS makes an installer of the scri
       expect(await Bun.file(path).exists()).toBe(true);
     }),
   );
+});
+
+test('the helper is put there where the app has one, and always removed', () => {
+  const parts = { home: '/app', maker: 'A', choices: false, outdir: '/' };
+  const scripts = [about, { ...about, helper: true }].map((one) =>
+    scriptFor({ ...installerOf({ about: one, ...parts }), path: '/out.exe' }),
+  );
+  expect(scripts.map((script) => /^File .*memo-helper\.exe"$/mu.test(script))).toEqual([
+    false,
+    true,
+  ]);
+  scripts.forEach((script) => {
+    expect(script).toContain('!define HELPER "memo-helper.exe"');
+    expect(script.match(/!insertmacro FREE "\$INSTDIR\\\$\{HELPER\}"/gu)).toHaveLength(2);
+  });
 });
 
 test('a picture for Windows is the other way round, on white', () => {

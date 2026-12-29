@@ -99,6 +99,7 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
   };
   const items = Object.keys(roles).map((role) => ({ role }) as MenuLine);
   const line = { label: 'New', key: 'CmdOrCtrl+N', checked: true, disabled: false };
+  const file = { number: 1 } as unknown as FileSystemHandle;
   expect(
     await asks(async () => {
       await okeru.setMenu([{ label: 'All', items: [...items, line] }]);
@@ -114,10 +115,12 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.setShortcuts({ 'Ctrl+K': () => undefined });
       await okeru.opensAtLogin();
       await okeru.setOpensAtLogin(true);
+      await okeru.callHelper('count', { to: [3, null] }, [file]);
+      await okeru.callHelper('stop');
       await okeru.showWindow();
       await okeru.hideWindow();
     }),
-  ).toEqual(wanted('menu', 'tray', 'shortcuts', 'login', 'show', 'hide'));
+  ).toEqual(wanted('menu', 'tray', 'shortcuts', 'login', 'help', 'show', 'hide'));
 });
 
 test('a notification says what it is', async () => {

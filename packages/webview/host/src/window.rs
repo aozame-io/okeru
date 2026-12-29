@@ -3,6 +3,7 @@ use crate::about::About;
 use crate::allowed::Allowed;
 use crate::asked::{Answer, Choice, Given, Pass, Saying, failed, json};
 use crate::files::Files;
+use crate::helper::Helper;
 use crate::host::{Host, Hosts};
 use crate::icon;
 use crate::menus::{self, Chosen, Item, Role, Shared, Shortcut, Tray, What};
@@ -123,6 +124,7 @@ pub struct App {
     page: Arc<Page>,
     added: String,
     allowed: Arc<Allowed>,
+    helper: Option<Arc<Helper>>,
     news: EventLoopProxy<News>,
     /// Where the web view keeps what the page stores.
     context: WebContext,
@@ -208,6 +210,7 @@ impl App {
             page,
             added,
             allowed: Arc::new(Allowed::new(about.allow.clone())),
+            helper: Helper::of(&about)?.map(Arc::new),
             news,
             hosts: Hosts::default(),
             windows: HashMap::new(),
@@ -221,6 +224,16 @@ impl App {
             #[cfg(target_os = "macos")]
             menu: menus::menu(&[], &WindowName::given(""))?,
         })
+    }
+    /// What runs in the page of a window before all else.
+    fn added_for(&self, pass: &Pass) -> String {
+        of_page_itself(&format!(
+            "const PASS = \"{}\", SYSTEM = \"{}\", ALLOWED = {};\n{}",
+            pass.word(),
+            std::env::consts::OS,
+            self.allowed.names(),
+            self.added
+        ))
     }
     pub fn is_done(&self) -> bool {
         self.windows.is_empty()
@@ -262,15 +275,10 @@ impl App {
             pass: Pass::new(),
             about: self.about.clone(),
             allowed: self.allowed.clone(),
+            helper: self.helper.clone(),
             news: self.news.clone(),
         });
-        let added = of_page_itself(&format!(
-            "const PASS = \"{}\", SYSTEM = \"{}\", ALLOWED = {};\n{}",
-            host.pass.word(),
-            std::env::consts::OS,
-            self.allowed.names(),
-            self.added
-        ));
+        let added = self.added_for(&host.pass);
         let titled = host.clone();
         let allowed = self.allowed.clone();
         let opening = host.clone();

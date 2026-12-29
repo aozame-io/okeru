@@ -166,6 +166,26 @@ test('an app says what it uses, and only that which there is', async () => {
   expect(plist).not.toContain('NSMicrophone');
 });
 
+test.skipIf(isMac)('a helper lies beside the window, and is said to be there', async () => {
+  const options = await app('helped', { name: 'Helped' });
+  const ending = process.platform === 'win32' ? '.exe' : '';
+  const helper = join(folder, 'helped/target/works');
+  await expect(pack({ ...options, helper })).rejects.toThrow('Build it first');
+  await Bun.write(`${helper}${ending}`, 'helper');
+  await pack({ ...options, helper });
+  const beside = Bun.file(join(options.outdir, `helped-helper${ending}`));
+  expect(await beside.text()).toBe('helper');
+  const { mode } = await beside.stat();
+  if (process.platform !== 'win32') expect(mode % 0o1000).toBe(0o755);
+  expect(await Bun.file(join(options.outdir, 'okeru.json')).json()).toMatchObject({ helper: true });
+  // It would be gone before it is looked at
+  const inside = pack({ ...options, helper: join(options.outdir, 'works') });
+  await expect(inside).rejects.toThrow('written anew');
+  await pack(options);
+  expect(await beside.exists()).toBe(false);
+  expect(await Bun.file(join(options.outdir, 'okeru.json')).json()).not.toHaveProperty('helper');
+});
+
 test('only licenses that are known to be fine are let in', () => {
   expect(['MIT', 'MIT/Apache-2.0', '(GPL-3.0 OR MIT) AND Zlib'].map(isFine)).toEqual([
     true,

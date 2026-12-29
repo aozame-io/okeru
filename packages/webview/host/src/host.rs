@@ -3,6 +3,7 @@ use crate::about::About;
 use crate::allowed::{Allowed, What};
 use crate::asked::{Answer, Asked, Given, Pass, answer, failed, json};
 use crate::files::Files;
+use crate::helper::Helper;
 use crate::login;
 #[cfg(target_os = "macos")]
 use crate::names::NoticeId;
@@ -30,6 +31,8 @@ pub struct Host {
     pub pass: Pass,
     pub about: Arc<About>,
     pub allowed: Arc<Allowed>,
+    /// Nothing where the app has none.
+    pub helper: Option<Arc<Helper>>,
     pub news: EventLoopProxy<News>,
 }
 impl Host {
@@ -176,6 +179,19 @@ impl Host {
                     Err(error) => failed(&std::io::Error::other(error.to_string())),
                 }
             }
+            Asked::Help(help) => match (&self.helper, help.with_paths(&self.files)) {
+                (None, _) => empty(StatusCode::FORBIDDEN),
+                (_, Err(error)) => failed(&error),
+                (Some(helper), Ok(help)) => {
+                    helper.ask(help, move |said| {
+                        responder.respond(match said {
+                            Ok(said) => json(&said),
+                            Err(error) => failed(&error),
+                        });
+                    });
+                    return None;
+                }
+            },
             Asked::Show => {
                 self.tell(News::Show(self.id));
                 empty(StatusCode::OK)

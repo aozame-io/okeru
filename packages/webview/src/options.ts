@@ -17,6 +17,11 @@ export type PackOptions = {
   allow?: Allow;
   /** `arm64` (Apple silicon) or `x64` (Intel): the app runs only on such Macs, and is smaller. Without it, it runs on both. */
   mac?: Cpu;
+  /**
+   * The path of a program of your own, already built, that comes with the app. The page talks to it with `callHelper()`, and can run
+   * no other one. On Windows `.exe` can be left out.
+   */
+  helper?: string;
 };
 
 export type InstallerOptions = {

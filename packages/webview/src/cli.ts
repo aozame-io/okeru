@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /** The command line: `okeru-webview <folder> --id io.example.app`, or only `okeru-webview` where okeru.config.ts says the rest. */
+import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { passedOver, said } from '../../pwa/src/configFile';
@@ -33,6 +34,8 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
                    --allow "camera=To show you to the others"
   --mac <kind>     arm64 (Apple silicon) or x64 (Intel): on macOS, an app for only that kind of
                    Mac, which is smaller. Without it, the app runs on both
+  --helper <file>  a program of your own that comes with the app, already built. The page talks to it
+                   with callHelper(), and can run no other one
   --help, --version
 
   dev [folder]     while you make the app: runs the Vite of that folder (.) and shows its page in the
@@ -62,6 +65,7 @@ async function run(): Promise<void> {
       picture: { type: 'string' },
       allow: { type: 'string', multiple: true },
       mac: { type: 'string' },
+      helper: { type: 'string' },
       choices: { type: 'boolean' },
       'app-version': { type: 'string' },
       help: { type: 'boolean', short: 'h' },
@@ -89,7 +93,8 @@ async function run(): Promise<void> {
         };
   if (positionals[0] === 'dev' && positionals.length <= 2) {
     const { id } = values;
-    process.exitCode = await develop(positionals[1] ?? '.', { ...said({ id }), ...allow });
+    const helper = values.helper === undefined ? undefined : resolve(values.helper);
+    process.exitCode = await develop(positionals[1] ?? '.', { ...said({ id, helper }), ...allow });
     return;
   }
   if (positionals[0] === 'installer' && positionals.length <= 2) {
@@ -128,6 +133,7 @@ async function run(): Promise<void> {
     outdir: values.out ?? file.outdir ?? 'native',
     id,
     ...allow,
+    ...said({ helper: values.helper }),
     ...(version === undefined ? {} : { version }),
     ...(mac === undefined ? {} : { mac }),
   });

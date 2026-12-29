@@ -59,7 +59,8 @@ impl Files {
     fn list(&self) -> MutexGuard<'_, List> {
         self.given.lock().unwrap_or_else(PoisonError::into_inner)
     }
-    fn path(&self, number: FileNumber) -> io::Result<PathBuf> {
+    /// Where it is. The page never comes to know it, but the helper of the app does.
+    pub fn path(&self, number: FileNumber) -> io::Result<PathBuf> {
         let path = self.list().paths.get(number.0).cloned();
         path.ok_or_else(|| io::Error::new(io::ErrorKind::PermissionDenied, "not given to the page"))
     }

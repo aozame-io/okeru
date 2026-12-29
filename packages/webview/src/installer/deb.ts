@@ -9,6 +9,7 @@ import { join, relative, sep } from 'node:path';
 import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
 
+import { helperOf } from '../about';
 import type { About, Installer } from '../model/about';
 import type { Version } from '../model/names';
 import { smallerOnes } from '../pictures';
@@ -91,6 +92,7 @@ export async function makeDeb({ about, home, maker, license, outdir }: Installer
   const arch = { x64: 'amd64', arm64: 'arm64' }[process.arch as string] ?? process.arch;
   const seconds = Math.floor(Date.now() / 1000);
 
+  const programs = new Set<string>([program, helperOf(program)]);
   const found = await readdir(home, { recursive: true, withFileTypes: true });
   const paths = found
     .filter((entry) => entry.isFile())
@@ -98,7 +100,11 @@ export async function makeDeb({ about, home, maker, license, outdir }: Installer
   const laid = await Promise.all(
     paths.map(async (path): Promise<Entry> => {
       const inside = relative(home, path).split(sep).join('/');
-      return { name: `${folder}/${inside}`, bytes: await readFile(path), runs: inside === program };
+      return {
+        name: `${folder}/${inside}`,
+        bytes: await readFile(path),
+        runs: programs.has(inside),
+      };
     }),
   );
   const pictures =

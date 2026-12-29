@@ -21,10 +21,11 @@ okeru-webview installer [app] [options]
 | `--app-version <version>` | OS に表示されるバージョン（`package.json` のバージョン）                                                                       |
 | `--allow <what>`          | アプリで使う機能の[権限](../permissions.md)。複数ある場合は繰り返し指定する                                                    |
 | `--mac <kind>`            | `arm64`（Apple シリコン）または `x64`（Intel）。macOS で、指定した種類の Mac 専用の、サイズの小さいアプリを作成する            |
+| `--helper <file>`         | アプリに同梱する、ビルド済みの[独自のプログラム](../helper.md)                                                                 |
 
 ## 開発中のページを表示する
 
-`dev` は、`[folder]`（`.`）の Vite を起動し、そのページをアプリのウィンドウに表示します。`--id` と `--allow` は上の表と同じです。詳しくは[開発中にウィンドウで確認する](../developing.md)を参照してください。
+`dev` は、`[folder]`（`.`）の Vite を起動し、そのページをアプリのウィンドウに表示します。`--id`、`--allow`、`--helper` は上の表と同じです。詳しくは[開発中にウィンドウで確認する](../developing.md)を参照してください。
 
 ## インストーラーを作成する
 

@@ -34,11 +34,11 @@ Yes. Give the same folder to both. The service worker of [`@okeru/pwa`](../pwa/i
 
 ## Can it have a server or run commands?
 
-No. It shows files, and the page has only what the person chose. Why, and what else is left out, is in [What does not work](limits.md).
+Not any command. The page has only what the person chose, and [What does not work](limits.md) says why. But you can put [one program of your own](helper.md) into the app, and the page can call that.
 
 ## Why no Electron or Tauri?
 
-If you need more than a page, such as code of your own beside it, take one of these. `@okeru/webview` is for a web app that is finished already: one command, without a second project, and without a browser in the download.
+`@okeru/webview` is for a web app that is finished already: one command, without a second project, and without a browser in the download. A task that the web cannot do can go into [a program of your own](helper.md). If your code has to reach into the window itself, or if most of the app is native, take one of these.
 
 ## Does it work on phones?
 

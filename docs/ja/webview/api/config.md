@@ -35,6 +35,7 @@ export default defineConfig({
 | `version`   | `package.json` のバージョン                                                 | OS に表示されるバージョン                                                                                                                                                     |
 | `allow`     | `{}`                                                                        | アプリで使う機能の[権限](../permissions.md)と、macOS で表示する文                                                                                                             |
 | `mac`       | 両方に対応                                                                  | `'arm64'` または `'x64'`                                                                                                                                                      |
+| `helper`    |                                                                             | アプリに同梱する、ビルド済みの[独自のプログラム](../helper.md)のパス                                                                                                          |
 | `installer` |                                                                             | `okeru-webview installer` の設定。`outdir`（`release`）、`maker`、`choices`、`license`、`welcome`、`picture`。内容は [`makeInstaller()`](pack.md#makeinstalleroptions) と同じ |
 
 同じファイルの `pwa` には、[`@okeru/pwa`](../../pwa/api/config.md) の設定を書けます。片方のパッケージしかインストールしていなくても、エディターの補完は `pwa` と `webview` の両方で効きます。

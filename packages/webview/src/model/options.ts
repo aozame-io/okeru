@@ -23,6 +23,7 @@ const Pack = object({
   version: optional(Version, '0.0.0'),
   allow: optional(record(What, Reason), {}),
   mac: optional(Mac),
+  helper: optional(DiskPath),
 });
 const Install = object({
   app: DiskPath,

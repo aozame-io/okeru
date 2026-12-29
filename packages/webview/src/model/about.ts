@@ -2,7 +2,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { array, boolean, type InferOutput, object, optional, parse, tuple } from 'valibot';
+import { array, boolean, type InferOutput, literal, object, optional, parse, tuple } from 'valibot';
 
 import { DiskPath } from '../../../pwa/src/model/names';
 import { checked, jsonIn } from '../../../pwa/src/model/read';
@@ -42,6 +42,8 @@ const About = object({
   mac: optional(Mac),
   /** The server that the page comes from while the app is being made (`dev.ts`). pack() never writes it. */
   dev: optional(Port),
+  /** Whether a program of whoever makes the app lies beside the window (`helperOf`). */
+  helper: optional(literal(true)),
 });
 export type About = InferOutput<typeof About>;
 

@@ -14,4 +14,7 @@ pub struct About {
     pub allow: Vec<What>,
     /// Where the page comes from while the app is being made. An app that is handed out has none.
     pub dev: Option<DevServer>,
+    /// Whether a program of whoever makes the app lies beside this one (`helper.rs`).
+    #[serde(default)]
+    pub helper: bool,
 }
