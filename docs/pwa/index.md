@@ -40,7 +40,7 @@ features:
 ## Add it to an app made with Vite
 
 ```sh
-npm install -D @okeru/pwa
+bun add -d @okeru/pwa
 ```
 
 Put a square `icon.png` of 1024x1024 into `public`, and add the plugin:

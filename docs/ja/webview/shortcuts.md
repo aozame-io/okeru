@@ -12,7 +12,7 @@ if (taken.length > 0) console.warn(`Another app has ${taken.join(', ')}`);
 グローバルショートカットを使うには、アプリの作成時に権限を指定します。
 
 ```sh
-npx @okeru/webview dist --id io.example.app --allow shortcuts
+bunx @okeru/webview dist --id io.example.app --allow shortcuts
 ```
 
 - `setShortcuts()` は、登録できなかったキーを返します。ほかのアプリがすでに使っているか、存在しないキーを指定した場合です

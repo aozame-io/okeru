@@ -3,7 +3,7 @@
 With Vite, you can write the page while it is in the window of the app:
 
 ```sh
-npx @okeru/webview dev
+bunx @okeru/webview dev
 ```
 
 This runs the Vite of the folder and opens the window. What you save is there at once, as in the browser, and the page keeps its state where Vite can do that. Close the window to end.

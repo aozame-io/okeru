@@ -3,13 +3,13 @@
 In the folder of the project, after a build:
 
 ```sh
-npx okeru doctor
+bunx okeru doctor
 ```
 
 And at the app where you published it:
 
 ```sh
-npx okeru doctor https://your-app
+bunx okeru doctor https://your-app
 ```
 
 It says what is wrong and what to do about it, and changes nothing. It looks for what the build itself cannot
@@ -32,6 +32,6 @@ tell you:
 Run it after the build. A mistake ends the job with an error, so a broken build is not published:
 
 ```yaml
-- run: npm run build
-- run: npx okeru doctor
+- run: bun run build
+- run: bunx okeru doctor
 ```

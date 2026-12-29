@@ -14,7 +14,7 @@
 
 ## The window stays empty
 
-The build is made for a folder such as `/my-app/`. Build for `/` (`base: '/'` in Vite). To look at the page while it is an app, open the same build with `npx vite preview` first: what fails there fails here too.
+The build is made for a folder such as `/my-app/`. Build for `/` (`base: '/'` in Vite). To look at the page while it is an app, open the same build with `bunx vite preview` first: what fails there fails here too.
 
 ## My server refuses what the app asks
 

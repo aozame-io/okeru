@@ -12,7 +12,7 @@ if (taken.length > 0) console.warn(`Another app has ${taken.join(', ')}`);
 The app has to say that it uses them:
 
 ```sh
-npx @okeru/webview dist --id io.example.app --allow shortcuts
+bunx @okeru/webview dist --id io.example.app --allow shortcuts
 ```
 
 - `setShortcuts()` gives back the keys that could not be had, because another app has them or there are no such keys
