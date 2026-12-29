@@ -52,7 +52,7 @@ It keeps out somebody who sits down at a computer that was left open. It is a qu
 - What the app stored is on the disk as it was before, and another program of the same person can read it
 - If somebody else's code gets into your page, that code can leave the question out
 
-So do not hand a secret to the page before the person was asked, and do not send "it was verified" to a server as a proof. The server cannot check it.
+For a password or a token, let the system [give it out only after it has asked](secrets.md#only-for-the-person-at-the-computer): that is a lock. And do not send "it was verified" to a server as a proof. The server cannot check it.
 
 ## Signing in to a server
 

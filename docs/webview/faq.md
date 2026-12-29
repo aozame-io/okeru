@@ -20,6 +20,8 @@ The build is made for a folder such as `/my-app/`. Build for `/` (`base: '/'` in
 
 The page comes from `app://localhost`, and on Windows from `http://app.localhost`. Your server has to allow both (CORS). Cookies of your server are those of another site to this page, so a token in a header is the safer way to sign in.
 
+For a server that you cannot change, there is [`appFetch()`](fetch.md).
+
 ## Something works in the browser and not here
 
 It may be that the app has to [say that it uses it](permissions.md), or that it is one of the things that [do not work](limits.md).
@@ -34,7 +36,7 @@ Yes. Give the same folder to both. The service worker of [`@okeru/pwa`](../pwa/i
 
 ## Can it have a server or run commands?
 
-Not any command. The page has only what the person chose, and [What does not work](limits.md) says why. But you can put [one program of your own](helper.md) into the app, and the page can call that.
+Not any command, and [What does not work](limits.md) says why. But you can put [one program of your own](helper.md) into the app, and the page can call that.
 
 ## Why no Electron or Tauri?
 

@@ -42,9 +42,9 @@ class App {
   window(): Promise<Page> {
     return this.#link.window();
   }
-  /** What the person chooses in the next dialog to open or to save a file. Without paths, and without this, they press Cancel. */
+  /** What the person chooses in the next dialog for files, for a folder or to save a file. Without paths, and without this, they press Cancel. */
   choose(...paths: readonly string[]): void {
-    this.#link.chosen.next.push(paths.map((path) => absolute(path)));
+    this.#link.chosen.push(paths.map((path) => absolute(path)));
   }
   async close(): Promise<void> {
     this.#child.kill();

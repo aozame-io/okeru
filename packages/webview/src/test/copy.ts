@@ -53,7 +53,7 @@ export async function copyOf(
   const names = await readdir(join(inside, 'page'), { recursive: true });
   await Promise.all([
     // It is another app now, and nobody has a newer version of that
-    writeFile(join(inside, MARK), JSON.stringify({ ...about, id, update: undefined })),
+    writeFile(join(inside, MARK), JSON.stringify({ ...about, id, test: true, update: undefined })),
     writeFile(added, `${page}\n{const AT=${JSON.stringify(address)};${driver}\n}`),
     ...names
       .filter((name) => /\.html?$/iu.test(name))

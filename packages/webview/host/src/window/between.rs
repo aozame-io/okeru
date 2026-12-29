@@ -3,18 +3,18 @@
 use super::{App, Begin, News, answered, is_own};
 use crate::asked::{Answer, Listed, Opening, Sending, failed, json};
 use crate::dropped::Dropped;
+use crate::files::Handle;
 use crate::mail;
 use crate::names::{Sent, WindowName};
-use std::path::PathBuf;
 use tao::event_loop::EventLoopWindowTarget;
 use tao::window::WindowId;
 use wry::RequestAsyncResponder;
 
 pub enum Between {
     /// As `News::Open`, but with a place, and with something for the page.
-    Open(Opening, Vec<PathBuf>, RequestAsyncResponder),
+    Open(Opening, Vec<Handle>, RequestAsyncResponder),
     List(RequestAsyncResponder),
-    Send(Sending, Vec<PathBuf>, RequestAsyncResponder),
+    Send(Sending, Vec<Handle>, RequestAsyncResponder),
     /// What was sent to this window long ago.
     Late(u64),
     /// The person has let go of what they dragged.
@@ -62,7 +62,7 @@ impl App {
         events: &EventLoopWindowTarget<News>,
         from: WindowId,
         opening: Opening,
-        files: Vec<PathBuf>,
+        files: Vec<Handle>,
         responder: RequestAsyncResponder,
     ) {
         let address = opening.address.as_ref();
@@ -97,7 +97,7 @@ impl App {
         &self,
         to: WindowId,
         data: Sent,
-        files: Vec<PathBuf>,
+        files: Vec<Handle>,
         tell: impl FnOnce(Answer) + Send + 'static,
     ) {
         let Some(shown) = self.windows.get(&to) else {

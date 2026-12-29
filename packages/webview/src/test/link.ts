@@ -2,8 +2,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-import { Acts, Done, heardIn, type LoadId, Next, type WindowId } from '../model/heard';
-import { Chosen } from './chosen';
+import { Acts, Choose, Done, heardIn, type LoadId, Next, type WindowId } from '../model/heard';
 import type { Command } from './commands';
 import { Page } from './page';
 
@@ -19,7 +18,8 @@ type Loaded = { load: LoadId; response: ServerResponse | undefined };
 
 /** Where the pages ask what they are to do. */
 export class Link {
-  readonly chosen = new Chosen();
+  /** The paths for each dialog that comes. */
+  readonly chosen: string[][] = [];
   readonly #timeout: number;
   readonly #loaded = new Map<WindowId, Loaded>();
   readonly #queued = new Map<WindowId, Command[]>();
@@ -137,8 +137,7 @@ export class Link {
   }
   async #answer(request: IncomingMessage, response: ServerResponse): Promise<void> {
     response.setHeader('access-control-allow-origin', '*');
-    response.setHeader('access-control-expose-headers', 'x-written');
-    const [, word, what, ...more] = (request.url ?? '').split('/');
+    const [, word, what] = (request.url ?? '').split('/');
     if (word !== this.#word) {
       response.writeHead(403).end();
       return;
@@ -163,6 +162,12 @@ export class Link {
       response.end();
       return;
     }
-    await this.chosen.answer(more, request, response);
+    if (what === 'choose') {
+      const { several } = await heardIn(Choose, request);
+      const paths = this.chosen.shift() ?? [];
+      response.end(JSON.stringify(several ? paths : paths.slice(0, 1)));
+      return;
+    }
+    response.writeHead(404).end();
   }
 }

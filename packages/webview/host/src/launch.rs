@@ -1,5 +1,6 @@
 //! What the app is opened with: files, or a link of its own such as `notes://item/3`. Any page in a browser can open such a link, so it is
 //! only text for the page of the app, and nothing here does anything because of it.
+use crate::asked::Launched;
 use crate::names::{Ending, Place, Scheme};
 use crate::window::ADDRESS;
 use serde::{Deserialize, Serialize};
@@ -121,7 +122,6 @@ fn in_address(text: &str) -> String {
 }
 
 /// What a new window begins with, or what one that is there gets.
-#[derive(Clone)]
 pub struct Begin {
     /// Where it is in the app, such as `/open`, or its whole address.
     pub page: String,
@@ -139,21 +139,14 @@ impl Begin {
 }
 /// What the window was opened with, first and later, until the page takes it.
 #[derive(Default)]
-pub struct Launches(Mutex<(Option<Begin>, Vec<Begin>)>);
-impl From<Begin> for Launches {
-    fn from(begin: Begin) -> Self {
-        let launches = Self::default();
-        launches.add(begin);
-        launches
-    }
-}
+pub struct Launches(Mutex<(Option<Launched>, Vec<Launched>)>);
 impl Launches {
-    pub fn add(&self, begin: Begin) {
+    pub fn add(&self, launched: Launched) {
         let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        all.1.push(begin);
+        all.1.push(launched);
     }
     /// A page that was loaded again gets the last one again, as in a browser: it would have lost its files.
-    pub fn take(&self, is_new: bool) -> Vec<Begin> {
+    pub fn take(&self, is_new: bool) -> Vec<Launched> {
         let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         let (last, waiting) = &mut *all;
         let mut taken = std::mem::take(waiting);
@@ -170,6 +163,7 @@ impl Launches {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::files::Files;
     use serde_json::json;
 
     fn read(words: &[&str]) -> Launch {
@@ -241,10 +235,13 @@ mod tests {
     #[test]
     fn a_launch_is_taken_once_and_again_when_the_page_is_loaded_again() {
         let launches = Launches::default();
-        let add = |page: &str| launches.add(Begin::at(page.to_owned()));
+        let add = |page: &str| {
+            let begin = Begin::at(page.to_owned());
+            launches.add(Launched::new(&Files::default(), begin));
+        };
         let take = |is_new| {
             let all = launches.take(is_new).into_iter();
-            all.map(|begin| begin.page).collect::<Vec<_>>()
+            all.map(|launched| launched.target).collect::<Vec<_>>()
         };
         let none: [String; 0] = [];
         assert_eq!(take(true), none);
