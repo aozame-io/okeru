@@ -45,10 +45,16 @@ test('pages のアドレスは、サーバーに聞かずにそのページを�
   page,
 }) => {
   await open(page, await boards('v1'));
-  site.asked = [];
+  const calls: unknown[] = [];
+  site.api = ({ path, headers }) => {
+    if (path === '/boards/1' || path === '/about/') calls.push({ path, headers });
+    return undefined;
+  };
+  await page.goto(`${site.url}about/`);
+  await expect(page.locator('h1')).toHaveText('about v1');
   await page.goto(`${site.url}boards/1?from=link`);
   await expect(page.locator('h1')).toHaveText('v1');
-  expect(site.asked).not.toContain('/boards/1');
+  expect(calls).toEqual([]);
   // ファイルのあるアドレスは、そのファイルのまま
   await page.goto(`${site.url}boards/plan.txt`);
   await expect(page.locator('body')).toHaveText('a plan');
@@ -86,23 +92,25 @@ test('枠（iframe）の中に出すページも、アドレスで選べる', as
   });
   await open(page, folder);
   site.folder = undefined;
-  const framed = async (path: string): Promise<string | null> => {
-    await page.evaluate(
-      (src) =>
-        new Promise((resolve) => {
-          const frame = document.createElement('iframe');
-          frame.addEventListener('load', resolve);
-          frame.src = src;
-          document.body.replaceChildren(frame);
-        }),
-      path,
-    );
-    const heading = page.frames().at(-1)?.locator('h1').first();
-    return (await heading?.count()) === 0 ? null : ((await heading?.textContent()) ?? null);
-  };
-  expect(await framed('/other/1')).toBe('v1');
-  expect(await framed('/framed/1')).toBe('blank');
-  expect(['v1', 'blank']).not.toContain(await framed('/alone/1'));
+  const framed = (path: string): Promise<void> =>
+    page.evaluate((src) => {
+      const frame = document.createElement('iframe');
+      frame.src = src;
+      document.body.replaceChildren(frame);
+    }, path);
+  const heading = page.frameLocator('iframe').locator('h1');
+  await framed('/other/1');
+  await expect(heading).toHaveText('v1');
+  await framed('/framed/1');
+  await expect(heading).toHaveText('blank');
+  // 開けなかった枠が load を知らせるかは、ブラウザによって違う
+  const failed = page.waitForEvent('requestfailed', (request) =>
+    request.url().endsWith('/alone/1'),
+  );
+  await framed('/alone/1');
+  await failed;
+  await page.waitForTimeout(500);
+  await expect(heading.filter({ hasText: /^(?:v1|blank)$/u })).toHaveCount(0);
 });
 
 test('ignore のアドレスには、画面の移動も画像も送信も、サービスワーカーが返事をしない', async ({
