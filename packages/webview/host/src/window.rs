@@ -10,6 +10,7 @@ use crate::menus::{self, Chosen, Item, Role, Shared, Shortcut, Tray, What};
 use crate::names::{AppName, WindowName};
 use crate::page::Page;
 use crate::placed::Placed;
+use crate::recent;
 use crate::system;
 #[cfg(target_os = "macos")]
 use objc2::{rc::Retained, runtime::AnyObject};
@@ -32,6 +33,8 @@ use wry::{NewWindowResponse, RequestAsyncResponder, WebContext, WebView, WebView
 pub enum News {
     Title(WindowId, String),
     Choose(WindowId, Choice, RequestAsyncResponder),
+    /// The person has chosen these, and they are there.
+    Used(Vec<PathBuf>),
     /// The page has said whether it would lose something.
     Closing(WindowId, bool),
     Close(WindowId),
@@ -330,6 +333,7 @@ impl App {
             self.show_all();
             return Ok(());
         }
+        self.used(&launch.paths);
         for begin in self.begins(launch.paths, &launch.links) {
             if self.about.reuses && is_there {
                 self.hand_in(begin)?;
@@ -338,6 +342,13 @@ impl App {
             }
         }
         Ok(())
+    }
+    /// The person finds these again beside the app, when it is one that opens files.
+    fn used(&self, paths: &[PathBuf]) {
+        if self.about.dev.is_none() && !self.about.kinds.is_empty() {
+            let there = paths.iter().filter(|path| path.exists());
+            there.for_each(|path| recent::add(path));
+        }
     }
     /// Each file and each link on its own, unless one window is to have all.
     fn begins(&self, paths: Vec<PathBuf>, links: &[String]) -> Vec<Begin> {
@@ -657,11 +668,14 @@ impl App {
                 };
                 let paths = system::choose(&shown.window, &choice);
                 let files = shown.host.files.clone();
+                let news = self.news.clone();
                 system::wait(paths, move |paths| {
                     let given = paths.iter().map(|path| Given::new(&files, path));
                     responder.respond(json(&given.collect::<Vec<_>>()));
+                    let _ = news.send_event(News::Used(paths));
                 });
             }
+            News::Used(paths) => self.used(&paths),
             News::Stay(id) => {
                 if let Some(shown) = self.windows.get_mut(&id) {
                     shown.closing = Closing::No;

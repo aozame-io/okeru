@@ -3,7 +3,7 @@ use crate::about::About;
 use crate::allowed::{Allowed, What};
 use crate::asked::{Answer, Asked, Given, Launched, Pass, answer, failed, json};
 use crate::command;
-use crate::files::Files;
+use crate::files::{FileNumber, Files};
 use crate::launch::Launches;
 use crate::login;
 #[cfg(target_os = "macos")]
@@ -58,96 +58,93 @@ impl Host {
         if !self.pass.is_with(request) {
             return Some((empty(StatusCode::FORBIDDEN), responder));
         }
-        let answer = match Asked::read(name, request.body()) {
-            Err(why) => answer(StatusCode::BAD_REQUEST, "text/plain", why.into_bytes()),
-            Ok(Asked::Launched(is_new)) => self.launched(is_new),
-            Ok(Asked::Read(number)) => match self.files.read(number) {
-                Ok((body, at)) => {
-                    let mut answer = answer(StatusCode::OK, "application/octet-stream", body);
-                    answer.headers_mut().insert("x-written", at.into());
-                    answer
-                }
-                Err(error) => failed(&error),
-            },
-            Ok(Asked::Write(number)) => match self.files.write(number, request.body()) {
-                Ok(()) => empty(StatusCode::OK),
-                Err(error) => failed(&error),
-            },
-            Ok(Asked::Overwrite(number)) => match self.files.overwrite(number, request.body()) {
-                Ok(()) => empty(StatusCode::OK),
-                Err(error) => failed(&error),
-            },
-            Ok(Asked::List(number)) => self.give(self.files.inside(number)),
-            Ok(Asked::Within(number, what)) => {
-                let path = self.files.within(number, &what);
-                match path {
-                    Ok(path) => json(&Given::new(&self.files, &path)),
+        let answer =
+            match Asked::read(name, request.body()) {
+                Err(why) => answer(StatusCode::BAD_REQUEST, "text/plain", why.into_bytes()),
+                Ok(Asked::Launched(is_new)) => self.launched(is_new),
+                Ok(Asked::Read(number)) => match self.files.read(number) {
+                    Ok((body, at)) => {
+                        let mut answer = answer(StatusCode::OK, "application/octet-stream", body);
+                        answer.headers_mut().insert("x-written", at.into());
+                        answer
+                    }
                     Err(error) => failed(&error),
+                },
+                Ok(Asked::Write(number)) => {
+                    self.write(number, |files| files.write(number, request.body()))
                 }
-            }
-            Ok(Asked::Remove(number, what)) => match self.files.remove(number, &what) {
-                Ok(()) => empty(StatusCode::OK),
-                Err(error) => failed(&error),
-            },
-            Ok(Asked::Way(folder, to)) => match self.files.way(folder, to) {
-                Ok(way) => json(&way),
-                Err(error) => failed(&error),
-            },
-            #[cfg(not(windows))]
-            Ok(Asked::Copied | Asked::Copy(_)) if !self.allowed.has(What::Clipboard) => {
-                empty(StatusCode::FORBIDDEN)
-            }
-            #[cfg(not(windows))]
-            Ok(Asked::Copied) => {
-                self.tell(News::Copied(responder));
-                return None;
-            }
-            #[cfg(not(windows))]
-            Ok(Asked::Copy(text)) => {
-                self.tell(News::Copy(text));
-                empty(StatusCode::OK)
-            }
-            Ok(Asked::Choose(choice)) => {
-                self.tell(News::Choose(self.id, choice, responder));
-                return None;
-            }
-            Ok(Asked::Say(saying)) => {
-                self.tell(News::Say(self.id, saying, responder));
-                return None;
-            }
-            #[cfg(target_os = "macos")]
-            Ok(Asked::MayNotify | Asked::AskToNotify | Asked::Notify(_) | Asked::Unnotify(_))
-                if !self.allowed.has(What::Notifications) =>
-            {
-                json(&"denied")
-            }
-            #[cfg(target_os = "macos")]
-            Ok(Asked::MayNotify) => {
-                notified::state(&self.news, responder);
-                return None;
-            }
-            #[cfg(target_os = "macos")]
-            Ok(Asked::AskToNotify) => {
-                notified::ask(&self.news, responder);
-                return None;
-            }
-            #[cfg(target_os = "macos")]
-            Ok(Asked::Notify(notice)) => {
-                notified::show(
-                    &self.news,
-                    &self.notice(notice.id.clone()),
-                    &notice,
-                    responder,
-                );
-                return None;
-            }
-            #[cfg(target_os = "macos")]
-            Ok(Asked::Unnotify(id)) => {
-                notified::take_back(&self.news, &self.notice(id));
-                empty(StatusCode::OK)
-            }
-            Ok(asked) => return self.of_the_window(asked, responder),
-        };
+                Ok(Asked::Overwrite(number)) => {
+                    self.write(number, |files| files.overwrite(number, request.body()))
+                }
+                Ok(Asked::List(number)) => self.give(self.files.inside(number)),
+                Ok(Asked::Within(number, what)) => {
+                    let path = self.files.within(number, &what);
+                    match path {
+                        Ok(path) => json(&Given::new(&self.files, &path)),
+                        Err(error) => failed(&error),
+                    }
+                }
+                Ok(Asked::Remove(number, what)) => match self.files.remove(number, &what) {
+                    Ok(()) => empty(StatusCode::OK),
+                    Err(error) => failed(&error),
+                },
+                Ok(Asked::Way(folder, to)) => match self.files.way(folder, to) {
+                    Ok(way) => json(&way),
+                    Err(error) => failed(&error),
+                },
+                #[cfg(not(windows))]
+                Ok(Asked::Copied | Asked::Copy(_)) if !self.allowed.has(What::Clipboard) => {
+                    empty(StatusCode::FORBIDDEN)
+                }
+                #[cfg(not(windows))]
+                Ok(Asked::Copied) => {
+                    self.tell(News::Copied(responder));
+                    return None;
+                }
+                #[cfg(not(windows))]
+                Ok(Asked::Copy(text)) => {
+                    self.tell(News::Copy(text));
+                    empty(StatusCode::OK)
+                }
+                Ok(Asked::Choose(choice)) => {
+                    self.tell(News::Choose(self.id, choice, responder));
+                    return None;
+                }
+                Ok(Asked::Say(saying)) => {
+                    self.tell(News::Say(self.id, saying, responder));
+                    return None;
+                }
+                #[cfg(target_os = "macos")]
+                Ok(
+                    Asked::MayNotify | Asked::AskToNotify | Asked::Notify(_) | Asked::Unnotify(_),
+                ) if !self.allowed.has(What::Notifications) => json(&"denied"),
+                #[cfg(target_os = "macos")]
+                Ok(Asked::MayNotify) => {
+                    notified::state(&self.news, responder);
+                    return None;
+                }
+                #[cfg(target_os = "macos")]
+                Ok(Asked::AskToNotify) => {
+                    notified::ask(&self.news, responder);
+                    return None;
+                }
+                #[cfg(target_os = "macos")]
+                Ok(Asked::Notify(notice)) => {
+                    notified::show(
+                        &self.news,
+                        &self.notice(notice.id.clone()),
+                        &notice,
+                        responder,
+                    );
+                    return None;
+                }
+                #[cfg(target_os = "macos")]
+                Ok(Asked::Unnotify(id)) => {
+                    notified::take_back(&self.news, &self.notice(id));
+                    empty(StatusCode::OK)
+                }
+                Ok(asked) => return self.of_the_window(asked, responder),
+            };
         Some((answer, responder))
     }
     /// Whatever is not about files or what the person is told: the window itself, its menus, and what the web has no name for.
@@ -240,6 +237,23 @@ impl Host {
                 target: begin.page,
             });
         json(&all.collect::<Vec<_>>())
+    }
+    fn write(
+        &self,
+        number: FileNumber,
+        write: impl FnOnce(&Files) -> std::io::Result<()>,
+    ) -> Answer {
+        let new = self.files.not_there(number);
+        match write(&self.files) {
+            Ok(()) => {
+                // It was chosen when nothing could be opened there yet
+                if let Some(path) = new {
+                    self.tell(News::Used(vec![path]));
+                }
+                answer(StatusCode::OK, "text/plain", vec![])
+            }
+            Err(error) => failed(&error),
+        }
     }
     /// Lets the page touch these.
     fn give(&self, paths: std::io::Result<Vec<PathBuf>>) -> Answer {

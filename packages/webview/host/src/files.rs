@@ -73,6 +73,10 @@ impl Files {
         let path = self.list().paths.get(number.0).cloned();
         path.ok_or_else(|| io::Error::new(io::ErrorKind::PermissionDenied, "not given to the page"))
     }
+    /// The path when nothing is there yet.
+    pub fn not_there(&self, number: FileNumber) -> Option<PathBuf> {
+        self.path(number).ok().filter(|path| !path.exists())
+    }
     /// What is in a folder. A link to somewhere else is left out: the person has not chosen that.
     pub fn inside(&self, number: FileNumber) -> io::Result<Vec<PathBuf>> {
         let folder = self.path(number)?;

@@ -25,6 +25,7 @@ mod page;
 mod placed;
 #[cfg(target_os = "macos")]
 mod quit;
+mod recent;
 #[cfg(not(target_os = "macos"))]
 mod single;
 mod system;
