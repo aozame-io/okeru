@@ -151,6 +151,8 @@ export class Folder {
   }
 }
 
+/** ブラウザではなく、アプリの窓の中 */
+export const isInApp = isInWindow();
 export const canOpenFolder = window.showDirectoryPicker !== undefined;
 /** 選ばなかったときは undefined */
 export async function chooseFolder(): Promise<Folder | undefined> {

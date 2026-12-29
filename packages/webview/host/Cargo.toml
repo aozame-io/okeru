@@ -136,6 +136,7 @@ libc = "0.2"
 [target."cfg(windows)".dependencies]
 same-file = "1"
 webview2-com = "0.39"
+windows-core = "0.62"
 windows-future = "0.3"
 windows-registry = "0.6"
 

@@ -596,6 +596,10 @@ impl App {
         };
         #[cfg(not(target_os = "linux"))]
         let view = builder.build(window)?;
+        #[cfg(not(target_os = "linux"))]
+        if !self.allowed.has(crate::allowed::What::Screen) {
+            crate::screen::refuse(&view);
+        }
         #[cfg(target_os = "macos")]
         if self.about.dev.is_some() {
             inspectable(&view);

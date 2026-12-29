@@ -36,6 +36,8 @@ bunx @okeru/webview dist --id io.example.app --allow notifications --allow "came
 | `identity`      | `verifyPerson()` ([Ask who it is](verify.md))                                                                                          | yes                                  | with Windows Hello | no                             |
 | `any-command`   | `runCommand()`, `openTerminal()` and others ([Commands and terminals](commands.md)). **The page can then do anything on the computer** | yes                                  | yes                | yes                            |
 
+How to record and save with them is in [Record pictures and sound](recording.md).
+
 The text after `=` is what macOS shows when it asks for the camera, the microphone, the local network, Bluetooth or a folder. In [okeru.config.ts](api/config.md) and from code, it is
 `allow: { camera: 'To show you to the others', notifications: '' }`.
 

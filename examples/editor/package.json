@@ -25,6 +25,8 @@
     "@najimu/icons": "0.2.0-alpha.9",
     "@najimu/ui": "0.2.0-alpha.9",
     "@okeru/webview": "file:../../packages/webview",
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/xterm": "6.0.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
