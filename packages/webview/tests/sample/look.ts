@@ -2,10 +2,21 @@ import { getWindowBounds, setAlwaysOnTop, setProgress } from '../../src/inPage';
 import { write, type Handle } from './file';
 import { refusal } from './menus';
 
+let state = 'none';
+export const beat = (now: string): void => {
+  state = now;
+};
+setInterval(() => {
+  void fetch(`/beat-${state}-${location.hash.slice(1)}`);
+}, 3000);
 /** Goes on once whoever looks from outside (../look.ts) has written `go` into the file. */
 export async function seen(handle: Handle): Promise<void> {
+  beat('asks');
   const file = await handle.getFile();
-  if ((await file.text()) === 'go') return;
+  beat('reads');
+  const text = await file.text();
+  beat('waits');
+  if (text === 'go') return;
   await new Promise((resolve) => {
     setTimeout(resolve, 100);
   });
