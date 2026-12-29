@@ -23,8 +23,9 @@ jobs:
       - run: bun packages/webview/host.ts
       - run: bun packages/webview/pack.ts
       - run: |
-          for turn in 1 2 3 4 5 6 7 8; do
+          bun packages/webview/tests/paste.ts || true
+          for turn in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do
             echo "TURN $turn"; rm -f /tmp/guide.log
             bun packages/webview/tests/guide.ts || true
-            echo "LOG"; tail -90 /tmp/guide.log
+            echo "LOG"; grep -A60 "may=true" /tmp/guide.log
           done

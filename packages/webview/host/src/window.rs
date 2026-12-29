@@ -937,15 +937,9 @@ impl App {
     }
     #[cfg(target_os = "macos")]
     fn follow(&mut self) {
-        let begun = std::time::Instant::now();
         let may = self.paster.may();
-        let asked = begun.elapsed();
         self.guide.take_if(|guide| may || !guide.follow());
-        crate::note(&format!(
-            "follow may={may} asked={asked:?} all={:?} there={}",
-            begun.elapsed(),
-            self.guide.is_some()
-        ));
+        crate::note(&format!("follow may={may} there={}", self.guide.is_some()));
         if self.guide.is_some() {
             crate::guide::later(&self.news);
         }
@@ -1271,7 +1265,11 @@ impl App {
             News::Pasting => self.paster.go_on(&self.news),
             News::MayPaste(responder) => {
                 let may = self.paster.may();
-                crate::note(&format!("page may={may}"));
+                // The page goes on now, and nothing is to stand there that asks for it
+                #[cfg(target_os = "macos")]
+                let was = self.guide.take_if(|_| may).is_some();
+                #[cfg(target_os = "macos")]
+                crate::note(&format!("page may={may} was={was}"));
                 responder.respond(json(&may));
             }
             News::AskToPaste(look, responder) => {
