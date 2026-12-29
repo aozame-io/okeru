@@ -3,3 +3,6 @@
 
 *.png binary
 *.woff2 binary
+
+# Windows のコマンドは、CRLF でないと動かないことがある
+*.bat text eol=crlf
