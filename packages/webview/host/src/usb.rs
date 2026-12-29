@@ -1,7 +1,7 @@
 //! What is plugged into the computer. Each system has a list of it, and nothing is said to the devices themselves.
 use nusb::MaybeFuture;
 use serde::{Deserialize, Serialize};
-use std::io::{Error, ErrorKind, Result};
+use std::io::{Error, Result};
 
 #[derive(Debug, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -14,6 +14,8 @@ pub struct Device {
 }
 /// What a hub says that it is. Others are plugged into it, and it does nothing of its own.
 const HUB: u8 = 9;
+/// `ENOENT`: Linux has no list at all.
+const NO_SUCH_FILE: u32 = 2;
 
 fn plain(text: Option<&str>) -> String {
     text.unwrap_or_default().trim().to_owned()
@@ -21,15 +23,9 @@ fn plain(text: Option<&str>) -> String {
 pub fn list() -> Result<Vec<Device>> {
     let all = match nusb::list_devices().wait() {
         Ok(all) => all,
-        Err(error) => {
-            let error = Error::from(error);
-            // A computer without USB, such as a virtual one
-            return if error.kind() == ErrorKind::NotFound {
-                Ok(vec![])
-            } else {
-                Err(error)
-            };
-        }
+        // A computer without USB, such as a virtual one
+        Err(error) if error.os_error() == Some(NO_SUCH_FILE) => return Ok(vec![]),
+        Err(error) => return Err(Error::from(error)),
     };
     let mut found: Vec<Device> = all
         .filter(|one| one.class() != HUB)
