@@ -1,12 +1,13 @@
 /**
- * アプリを作るのにかかる時間を比べる: `bun bench/tauri/time.ts <template|cargo|small> [最初から作る回数] [作り直す回数]`。
+ * アプリを作るのにかかる時間を比べる: `bun bench/tauri/time.ts <template|cargo|small|electron> [最初から作る回数] [作り直す回数]`。
  * どちらも npm の版を CLI で動かし、画面のフォルダーからインストーラーができるまでを測る。先に bench/tauri/npm で `bun ci`。
- * small は Tauri の公式の小さくする設定、template は create-tauri-app が最初から書く設定、cargo は何も書かないときの Cargo の決まり。
+ * small は Tauri の公式の小さくする設定、template は create-tauri-app が最初から書く設定、cargo は何も書かないときの Cargo の決まり。electron は Tauri の代わりに Electron を測る。
  */
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
+import { electron } from './electron';
 import { bare, makePages, OUT, page, sizeOf } from './pages';
 
 const OWN = import.meta.dir;
@@ -40,11 +41,21 @@ async function timed(cwd: string, env: Env, ...commands: string[][]): Promise<nu
   }
   return performance.now() - start;
 }
+/** Mac の hdiutil は、CI でたまに「Resource busy」で落ちる。okeru は中でやり直すので、ほかも落ちたら測り直す */
+async function retried(task: () => Promise<number>, left = 3): Promise<number> {
+  try {
+    return await task();
+  } catch (error) {
+    if (left === 0 || !String(error).includes('Resource busy')) throw error;
+    console.warn('retried: Resource busy');
+    return retried(task, left - 1);
+  }
+}
 /** 決めた回数だけ、順に測る */
 async function several(times: number, task: (at: number) => Promise<number>): Promise<number[]> {
   const found: number[] = [];
   // oxlint-disable-next-line no-restricted-syntax -- 1 つずつ順に測る
-  for (let at = 0; at < times; at += 1) found.push(await task(at));
+  for (let at = 0; at < times; at += 1) found.push(await retried(() => task(at)));
   return found;
 }
 
@@ -73,9 +84,18 @@ const okeru = async (from: string): Promise<number> => {
   apps.push(ms);
   return ms + (await timed(OWN, {}, [...cli, 'installer', app, '--out', `${app}-installer`]));
 };
+/** 比べる相手 */
+const other = async (from: string): Promise<number> => {
+  if (kind !== 'electron') return tauri(from);
+  const start = performance.now();
+  await electron(from, 'time-electron');
+  return performance.now() - start;
+};
 const forget = async (): Promise<void> => {
   await Promise.all(
-    [target, app, `${app}-installer`].map((path) => rm(path, { recursive: true, force: true })),
+    [target, app, `${app}-installer`, join(OUT, 'time-electron')].map((path) =>
+      rm(path, { recursive: true, force: true }),
+    ),
   );
 };
 /** 画面を 1 行だけ変える。何も変えないと、Cargo は何もしない */
@@ -85,6 +105,27 @@ const change = async (from: string, at: number): Promise<void> => {
   await Bun.write(path, `${text.replace(/<!--.*-->$/u, '')}<!--${String(at)}-->`);
 };
 
+/** Electron だけは、取得と最初のインストーラーまでをまとめて測る */
+async function fetchedElectron(): Promise<{ ms: number; bytes: number }> {
+  const root = await mkdtemp(join(tmpdir(), 'bench-'));
+  const modules = join(OWN, 'electron/node_modules');
+  const env = {
+    BUN_INSTALL_CACHE_DIR: join(root, 'bun'),
+    ELECTRON_CACHE: join(root, 'electron'),
+    electron_config_cache: join(root, 'electron'),
+    ELECTRON_BUILDER_CACHE: join(root, 'builder'),
+  };
+  await Promise.all([forget(), rm(modules, { recursive: true, force: true })]);
+  const start = performance.now();
+  await timed(join(OWN, 'electron'), env, [process.execPath, 'ci']);
+  // Electron と、包む道具の部品は、最初に包むときに取ってくる
+  await electron(page, 'time-electron', env);
+  const ms = performance.now() - start;
+  const parts = [modules, env.ELECTRON_CACHE, env.ELECTRON_BUILDER_CACHE];
+  const sizes = await Promise.all(parts.map((path) => sizeOf(path).catch(() => 0)));
+  await rm(root, { recursive: true, force: true });
+  return { ms, bytes: sizes.reduce((all, one) => all + one, 0) };
+}
 /** 何も入っていないパソコンで、要るものを取ってくる。Rust のほかに要るもの（MSVC・Xcode・WebKitGTK）は入れていない */
 async function fetched(name: 'okeru' | 'tauri'): Promise<{ ms: number; bytes: number }> {
   const root = await mkdtemp(join(tmpdir(), 'bench-'));
@@ -120,9 +161,9 @@ async function fetched(name: 'okeru' | 'tauri'): Promise<{ ms: number; bytes: nu
   return { ms, bytes: sizes.reduce((all, one) => all + one, 0) };
 }
 
-const installerIn = async (folder: string): Promise<string> => {
+const installerIn = async (folder: string, where = '**/'): Promise<string> => {
   const [found = ''] = await Array.fromAsync(
-    new Bun.Glob('**/*.{deb,dmg,exe}').scan({ cwd: folder, absolute: true }),
+    new Bun.Glob(`${where}*.{deb,dmg,exe}`).scan({ cwd: folder, absolute: true }),
   );
   return found;
 };
@@ -130,11 +171,18 @@ const installerIn = async (folder: string): Promise<string> => {
 async function installed(): Promise<Record<string, number>> {
   const files = {
     okeru: await installerIn(`${app}-installer`),
-    tauri: await installerIn(join(target, 'release/bundle')),
+    other:
+      kind === 'electron'
+        ? await installerIn(join(OUT, 'time-electron'), '')
+        : await installerIn(join(target, 'release/bundle')),
   };
-  const place = async (name: 'okeru' | 'tauri'): Promise<string> => {
+  const place = async (name: 'okeru' | 'other'): Promise<string> => {
     if (process.platform === 'darwin')
-      return name === 'okeru' ? app : join(target, 'release/bundle/macos/bench-tauri.app');
+      return name === 'okeru'
+        ? app
+        : kind === 'electron'
+          ? join(OUT, 'time-electron/mac-arm64/bench-electron.app')
+          : join(target, 'release/bundle/macos/bench-tauri.app');
     if (process.platform === 'linux') {
       const to = join(OUT, `time-${name}-placed`);
       await rm(to, { recursive: true, force: true });
@@ -143,7 +191,9 @@ async function installed(): Promise<Record<string, number>> {
     }
     const local = process.env['LOCALAPPDATA'] ?? '';
     const to =
-      name === 'okeru' ? join(local, 'Programs/io.example.time') : join(local, 'bench-tauri');
+      name === 'okeru'
+        ? join(local, 'Programs/io.example.time')
+        : join(local, kind === 'electron' ? 'Programs/bench-electron' : 'bench-tauri');
     // 前の画面のファイルを残さない
     await rm(to, { recursive: true, force: true });
     await Bun.$`${files[name]} /S`.quiet();
@@ -151,9 +201,9 @@ async function installed(): Promise<Record<string, number>> {
   };
   return {
     okeruInstaller: await sizeOf(files.okeru),
-    tauriInstaller: await sizeOf(files.tauri),
+    otherInstaller: await sizeOf(files.other),
     okeruInstalled: await sizeOf(await place('okeru')),
-    tauriInstalled: await sizeOf(await place('tauri')),
+    otherInstalled: await sizeOf(await place('other')),
   };
 }
 
@@ -168,6 +218,9 @@ const say = (name: string, found: unknown): void => {
   result[name] = found;
   console.warn(name, JSON.stringify(found));
 };
+if (kind === 'electron')
+  say('fetch and first', await several(COLD, async () => (await fetchedElectron()).ms));
+if (kind === 'electron') say('fetch electron', await fetchedElectron());
 if (kind === 'small') {
   const each: Record<string, unknown[]> = { okeru: [], tauri: [] };
   // oxlint-disable-next-line no-restricted-syntax -- 1 つずつ順に測る
@@ -185,8 +238,8 @@ const first = async (task: () => Promise<number>): Promise<number> => {
   return task();
 };
 say('first okeru', await several(COLD, () => first(() => okeru(page))));
-say('first tauri', await several(COLD, () => first(() => tauri(page))));
-say('target bytes', await sizeOf(target));
+say('first other', await several(COLD, () => first(() => other(page))));
+if (kind !== 'electron') say('target bytes', await sizeOf(target));
 // oxlint-disable-next-line no-restricted-syntax -- 1 つずつ順に測る
 for (const [name, from] of [
   ['page', page],
@@ -194,13 +247,13 @@ for (const [name, from] of [
 ] as const) {
   // 画面を替えた 1 回めは捨てる
   await okeru(from);
-  await tauri(from);
-  const both: Record<string, number[]> = { okeru: [], tauri: [] };
+  await retried(() => other(from));
+  const both: Record<string, number[]> = { okeru: [], other: [] };
   // oxlint-disable-next-line no-restricted-syntax -- 1 つずつ順に測る
   for (let at = 0; at < AGAIN; at += 1) {
     await change(from, at);
     both['okeru']?.push(await okeru(from));
-    both['tauri']?.push(await tauri(from));
+    both['other']?.push(await retried(() => other(from)));
   }
   say(`again ${name}`, both);
   say(`sizes ${name}`, await installed());

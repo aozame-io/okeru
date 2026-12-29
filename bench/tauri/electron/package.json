@@ -1,0 +1,14 @@
+{
+  "name": "bench-electron",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bench",
+  "homepage": "https://example.com",
+  "license": "MIT",
+  "author": "Example <hello@example.com>",
+  "main": "main.mjs",
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  }
+}

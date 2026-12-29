@@ -1,0 +1,20 @@
+{
+  "appId": "io.example.benchelectron",
+  "productName": "bench-electron",
+  "npmRebuild": false,
+  "linux": {
+    "target": "deb",
+    "icon": "../page/icon.png",
+    "category": "Utility"
+  },
+  "win": {
+    "target": "nsis",
+    "icon": "../page/icon.png"
+  },
+  "mac": {
+    "target": "dmg",
+    "icon": "../page/icon.png",
+    "identity": "-"
+  },
+  "publish": null
+}

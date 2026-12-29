@@ -3,6 +3,7 @@ import { chmod, cp, rm } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
 import type { makeInstaller, pack, programIn } from '../../packages/webview/src/index';
+import { electron, electronProgram } from './electron';
 import { bare, makePages, OUT, page, sizeOf } from './pages';
 
 const OWN = import.meta.dir;
@@ -80,6 +81,7 @@ const now = (await import(process.env['AFTER'] ?? '')) as Webview;
 const result = {
   okeru: await okeru(page, 'okeru', now),
   tauri: await tauri(page, 'tauri'),
+  electron: { program: electronProgram(await electron(page, 'electron', {}, ['--dir'])) },
   okeruBare: await okeru(bare, 'okeru-bare', now),
   tauriBare: await tauri(bare, 'tauri-bare'),
 };

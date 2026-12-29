@@ -15,19 +15,20 @@ permissions:
 env:
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+# okeru も Tauri も Electron も、npm の版を使う
 jobs:
-  # アプリを作る時間。okeru も Tauri の CLI も npm の版
-  time:
-    name: 時間 ${{ matrix.os }} ${{ matrix.kind }}
+  # 起動・メモリー・ファイルの読み書き
+  speed:
+    name: 速さ ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+    timeout-minutes: 60
     strategy:
       fail-fast: false
-      # Mac の機械は少ないので、ほかの試験の分を空けておく
-      max-parallel: 1
       matrix:
-        os: [macos-15]
-        kind: [template, small, cargo]
+        include:
+          - { os: macos-15 }
+          - { os: windows-2025 }
+          - { os: ubuntu-24.04, screen: xvfb-run --auto-servernum }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,14 +47,86 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis --yes --no-progress }
+      # Chromium の守りは、利用者の名前空間が要る
+      - if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: bun ci
         working-directory: bench/tauri/npm
+      - run: bun ci
+        working-directory: bench/tauri/electron
+      - run: bun bench/tauri/build.ts
+        env:
+          AFTER: ${{ github.workspace }}/bench/tauri/npm/node_modules/@okeru/webview/dist/index.js
+      - run: ${{ matrix.screen }} bun bench/tauri/run.ts 15
+  # アプリを作る時間と、大きさ
+  time:
+    name: 時間 ${{ matrix.os }} ${{ matrix.kind }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-24.04]
+        kind: [template, small, electron]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 窓が Linux で使う WebView
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev librsvg2-dev xvfb xauth
+      - name: mise（bun だけ）
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.13
+          install_args: bun
+          cache: false
+      - run: bun install --frozen-lockfile
+      - name: NSIS
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis --yes --no-progress }
+      # Chromium の守りは、利用者の名前空間が要る
+      - if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: bun ci
+        working-directory: bench/tauri/npm
+      - run: bun ci
+        working-directory: bench/tauri/electron
       - run: bun bench/tauri/time.ts ${{ matrix.kind }} 3 5
-      # .dmg の縮め方を変えると、どれだけ小さくなるか
-      - if: runner.os == 'macOS'
-        run: |
-          disk=$(ls bench/tauri/out/time-okeru-installer/*.dmg)
-          for form in UDZO ULFO ULMO; do
-            time hdiutil convert "$disk" -format "$form" -ov -o "$RUNNER_TEMP/$form.dmg" > /dev/null
-            stat -f '%z %N' "$RUNNER_TEMP/$form.dmg"
-          done
+  # Mac の機械は少ないので、ほかの試験の分を空けておく
+  time-mac:
+    name: 時間 macos-15 ${{ matrix.kind }}
+    runs-on: macos-15
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        kind: [template, small, electron]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 窓が Linux で使う WebView
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev librsvg2-dev xvfb xauth
+      - name: mise（bun だけ）
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.13
+          install_args: bun
+          cache: false
+      - run: bun install --frozen-lockfile
+      - name: NSIS
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis --yes --no-progress }
+      # Chromium の守りは、利用者の名前空間が要る
+      - if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: bun ci
+        working-directory: bench/tauri/npm
+      - run: bun ci
+        working-directory: bench/tauri/electron
+      - run: bun bench/tauri/time.ts ${{ matrix.kind }} 3 5

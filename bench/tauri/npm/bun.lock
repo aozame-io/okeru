@@ -4,13 +4,13 @@
   "workspaces": {
     "": {
       "dependencies": {
-        "@okeru/webview": "0.1.0-alpha.9",
+        "@okeru/webview": "0.1.0",
         "@tauri-apps/cli": "2.13.1",
       },
     },
   },
   "packages": {
-    "@okeru/webview": ["@okeru/webview@0.1.0-alpha.9", "", { "bin": { "okeru-webview": "dist/cli.js" } }, "sha512-A6qQnk7dhnQR6Jrcv3wnFxGCtDn/1BERVLFnLU5c+q0CPpAz2M0BN7tsM5z36hxox5Zvlhr9RQCZtdxwfqiY2Q=="],
+    "@okeru/webview": ["@okeru/webview@0.1.0", "", { "bin": { "okeru-webview": "dist/cli.js" } }, "sha512-aZApAgR4OMu3i6wnHUbu+T3BzTmp+mV/YvcWMShQQfchNez6CCHUphSuahRLDK70Cb0cNlGX/F9fh1K+AzhsGA=="],
 
     "@tauri-apps/cli": ["@tauri-apps/cli@2.13.1", "", { "optionalDependencies": { "@tauri-apps/cli-darwin-arm64": "2.13.1", "@tauri-apps/cli-darwin-x64": "2.13.1", "@tauri-apps/cli-linux-arm-gnueabihf": "2.13.1", "@tauri-apps/cli-linux-arm64-gnu": "2.13.1", "@tauri-apps/cli-linux-arm64-musl": "2.13.1", "@tauri-apps/cli-linux-riscv64-gnu": "2.13.1", "@tauri-apps/cli-linux-x64-gnu": "2.13.1", "@tauri-apps/cli-linux-x64-musl": "2.13.1", "@tauri-apps/cli-win32-arm64-msvc": "2.13.1", "@tauri-apps/cli-win32-ia32-msvc": "2.13.1", "@tauri-apps/cli-win32-x64-msvc": "2.13.1" }, "bin": { "tauri": "tauri.js" } }, "sha512-vWZwWKQonYVj82KWxLXXfY4v6wao53t+yFaDvwe+widsox7UJ2yJlzM/RKPFRyjNABkg9RTG6m7QprmZuyHk7g=="],
 

@@ -1,6 +1,6 @@
 /**
  * どちらの窓にも同じこの画面を出す。渡されたファイルに、測った時刻と速さを書く。
- * 窓とのやりとりだけが違う: Okeru は Web の標準（launchQueue とファイルの取っ手）、Tauri は invoke。
+ * 窓とのやりとりだけが違う: Okeru は Web の標準（launchQueue とファイルの取っ手）、Tauri は invoke、Electron は ipcRenderer。
  */
 type Bytes = Uint8Array<ArrayBuffer>;
 type Port = {
@@ -20,6 +20,12 @@ declare const launchQueue: {
   setConsumer: (consumer: (launch: { files: readonly Handle[] }) => void) => void;
 };
 type Tauri = { core: { invoke: <T>(name: string, body?: Bytes) => Promise<T> } };
+/** electron/preload.cjs が渡すもの */
+type Electron = {
+  launched: () => Promise<string>;
+  read: () => Promise<Bytes>;
+  write: (bytes: Bytes) => Promise<void>;
+};
 
 const SCRIPT = Date.now();
 const MB = 1024 * 1024;
@@ -34,6 +40,13 @@ function port(): Promise<Port> {
       write: (bytes) => invoke('write', bytes),
     }));
   }
+  const { bench } = globalThis as { bench?: Electron };
+  if (bench !== undefined)
+    return bench.launched().then((name) => ({
+      name,
+      read: async () => new Uint8Array(await bench.read()),
+      write: bench.write,
+    }));
   return new Promise((resolve) => {
     launchQueue.setConsumer(({ files: [handle] }) => {
       if (handle === undefined) return;

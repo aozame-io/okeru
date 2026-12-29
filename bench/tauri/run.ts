@@ -4,9 +4,9 @@ import { join } from 'node:path';
 
 const OUT = join(import.meta.dir, 'out');
 const TIMES = Number(process.argv[2] ?? 20);
-type Built = Record<'okeru' | 'tauri', { program: string }>;
+type Built = Record<'okeru' | 'tauri' | 'electron', { program: string }>;
 const built = (await Bun.file(join(OUT, 'built.json')).json()) as Built;
-const names = ['okeru', 'tauri'] as const;
+const names = ['okeru', 'tauri', 'electron'] as const;
 type Name = (typeof names)[number];
 /** script と painted は窓を開くまで、memory は MB、ほかはミリ秒 */
 const KEYS = [
@@ -129,7 +129,7 @@ async function once(name: Name, kind: string, at: number, weighs: boolean): Prom
 }
 /** 代わる代わる。順番の得が片方に寄らないように、先に開くほうも入れ替える。最初の 1 回ずつは捨てる */
 async function rounds(kind: string, times: number, weighs: boolean): Promise<Record<Name, Said[]>> {
-  const found: Record<Name, Said[]> = { okeru: [], tauri: [] };
+  const found: Record<Name, Said[]> = { okeru: [], tauri: [], electron: [] };
   // oxlint-disable-next-line no-restricted-syntax -- 1 つずつ順に測る
   for (let at = 0; at <= times; at += 1)
     // oxlint-disable-next-line no-restricted-syntax -- 1 つずつ順に測る
@@ -156,6 +156,7 @@ const table = Object.entries(all).flatMap(([kind, found]) =>
     what: `${kind} ${key}`,
     okeru: middle(found.okeru.map((one) => one[key] ?? Number.NaN)),
     tauri: middle(found.tauri.map((one) => one[key] ?? Number.NaN)),
+    electron: middle(found.electron.map((one) => one[key] ?? Number.NaN)),
   })),
 );
 console.warn(Bun.inspect.table(table));
