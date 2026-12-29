@@ -39,18 +39,6 @@ const server = Bun.serve({
   async fetch(request) {
     const name = new URL(request.url).pathname.slice(1);
     const headers = { 'access-control-allow-origin': '*' };
-    if (name === 'other')
-      return new Response(
-        `<script>
-          (async () => {
-            const own = globalThis.webkit?.messageHandlers?.okeru;
-            const save = { name: 'save', file: 'a', type: 'text/plain', data: 'YQ==' };
-            const saved = own === undefined ? 'no way' : await own.postMessage(save).catch(() => 'refused');
-            parent.postMessage([typeof globalThis.okeruApp, saved], '*');
-          })();
-        </script>`,
-        { headers: { 'content-type': 'text/html' } },
-      );
     if (name === 'next') {
       const what = next;
       next = '';

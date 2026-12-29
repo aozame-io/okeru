@@ -95,7 +95,15 @@ await check('safe', () => [innerWidth, innerHeight, document.documentElement.cli
 await check('frame', async () => {
   // A page of another site, shown inside: it must not get what page.js has
   const frame = document.createElement('iframe');
-  frame.src = `${SERVER}/other`;
+  frame.sandbox.add('allow-scripts');
+  frame.srcdoc = `<script>
+    (async () => {
+      const own = globalThis.webkit?.messageHandlers?.okeru;
+      const save = { name: 'save', file: 'a', type: 'text/plain', data: 'YQ==' };
+      const saved = own === undefined ? 'no way' : await own.postMessage(save).catch(() => 'refused');
+      parent.postMessage([typeof globalThis.okeruApp, saved], '*');
+    })();
+  </script>`;
   frame.hidden = true;
   const { promise, resolve } = Promise.withResolvers<unknown>();
   setTimeout(resolve, 5000, 'nothing came');
