@@ -66,6 +66,11 @@ okeru が外から受け取るデータは、入ってくる所で確かめ、**
 - OS から文字列で戻ってくるもの（メニューの id、通知の名前）は、作る所と読む所を並べて置き、読んだらすぐ型に戻す（`Chosen`、`notified::Name`）
 - **画面と窓のやりとりと `okeru.json` は、TypeScript と Rust の両方に書いてある。** 全部の形を `packages/webview/tests/messages.json` に 1 つずつ置き、`tests/messages.test.ts` と `host/src/messages.rs` が両側から確かめる。片方だけ変えると落ちる … **試験**
 
+## リポジトリの道具
+
+`packages/*/*.ts` も、ビルドのときと同じく Valibot で読む（`packages/webview/cargo.ts` など） … **lint**。`scripts/release.ts` だけは、npm に公開するジョブが
+依存を入れないので、`scripts/releaseRead.ts` に手で書く。npm の返事が読めないときは、「まだ出ていない」と読み違えないように、必ず止める。
+
 ## 使う人に見せない
 
 配る型（`dist/*.d.ts`）には、ブランドも Valibot の型も出さない。設定の型は、どちらのパッケージも `src/options.ts` に手で書いたふつうの型で、モデルは別のファイルにある。

@@ -5,6 +5,8 @@
  */
 import type { Brand } from 'valibot';
 
+export type { Brand } from 'valibot';
+
 export type Table = Readonly<Record<string, unknown>>;
 
 /** The page of one window, or a worker of it, as the browser calls it. Empty where there is none. */

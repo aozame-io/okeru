@@ -19,6 +19,13 @@ import { appendFile, readdir, stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
 import {
+  type Manifest,
+  manifestFrom,
+  type PackageName,
+  tagsFrom,
+  versionsFrom,
+} from './releaseRead';
+import {
   allowedBeforePublic,
   allowedNext,
   distTag,
@@ -34,14 +41,13 @@ const PUBLIC_RELEASE = false;
 process.chdir(resolve(import.meta.dir, '..'));
 
 /** リリースの顔になるパッケージ。版の進み方はこれで見て、環境の URL もこれのページにする */
-const MAIN = '@okeru/pwa';
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ここで決めている名前
+const MAIN = '@okeru/pwa' as PackageName;
 
-type Manifest = { name: string; version: string; private?: boolean; files?: string[] };
 type Package = Manifest & { folder: string };
 
 const read = async (folder: string): Promise<Package> => ({
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 自分の package.json
-  ...((await Bun.file(join(folder, 'package.json')).json()) as Manifest),
+  ...manifestFrom(await Bun.file(join(folder, 'package.json')).json(), folder),
   folder,
 });
 const { version } = await read('.');
@@ -59,7 +65,7 @@ function registry(path: string): Promise<Response> {
   return fetch(`https://registry.npmjs.org/${path}`, { headers: { 'Cache-Control': 'no-cache' } });
 }
 
-async function isPublished(name: string): Promise<boolean> {
+async function isPublished(name: PackageName): Promise<boolean> {
   const response = await registry(`${name}/${version}`);
   await response.body?.cancel();
   if (response.status !== 200 && response.status !== 404)
@@ -86,13 +92,11 @@ async function waitUntilPublished(): Promise<void> {
 }
 
 /** npm に出ている版。名前がまだ無ければ undefined。読めないときは止める（空として扱うと、版の検査が別の答えになる） */
-async function versionsOf(name: string): Promise<string[] | undefined> {
+async function versionsOf(name: PackageName): Promise<string[] | undefined> {
   const response = await registry(name);
   if (response.status === 404) return undefined;
   if (!response.ok) throw new Error(`npm が ${String(response.status)} を返した`);
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- npm の API が決めている形
-  const { versions } = (await response.json()) as { versions: Record<string, unknown> };
-  return Object.keys(versions);
+  return versionsFrom(await response.json());
 }
 
 async function publishedVersions(): Promise<string[]> {
@@ -101,8 +105,7 @@ async function publishedVersions(): Promise<string[]> {
 
 async function mainVersion(): Promise<string | undefined> {
   const shown = await Bun.$`git show origin/main:package.json`.quiet().nothrow();
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 自分の package.json
-  return shown.exitCode === 0 ? (shown.json() as Manifest).version : undefined;
+  return shown.exitCode === 0 ? manifestFrom(shown.json(), 'origin/main').version : undefined;
 }
 
 function check(): void {
@@ -209,9 +212,7 @@ async function retag(): Promise<void> {
     released.map(async ({ name }) => {
       const response = await registry(`-/package/${name}/dist-tags`);
       if (!response.ok) throw new Error(`npm が ${String(response.status)} を返した`);
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- npm の API が決めている形
-      const tags = (await response.json()) as Record<string, string>;
-      return tagsToMove(tags, version).map((tag) => ({ name, tag }));
+      return tagsToMove(tagsFrom(await response.json()), version).map((tag) => ({ name, tag }));
     }),
   );
   if (moves.flat().length === 0) return;
