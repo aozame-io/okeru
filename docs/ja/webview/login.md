@@ -20,4 +20,4 @@ npx @okeru/webview dist --id io.example.app --allow login --allow tray
 
 - `opensAtLogin()` は、現在の設定を返します。ブラウザでは常に `false` です
 - `setOpensAtLogin(false)` を呼び出すと、自動起動を解除します
-- npm に新しいバージョンを公開する前に毎回、自動起動の登録と解除を確認しています。ただし、実際にログインしたときの起動はまだ確認していません
+- 自動起動の登録と解除は、npm に公開する前の[動作確認](introduction.md#動作確認の範囲)に含まれています。ただし、実際にログインしたときの起動はまだ確認していません

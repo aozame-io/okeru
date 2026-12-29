@@ -58,7 +58,7 @@ export const JAPANESE: Locale & {
   },
   picture: {
     pwa: {
-      alt: 'okeru で作った 3 つのアプリをスマートフォンに表示した画像。ToDo リスト、家計簿、カレンダー',
+      alt: 'okeru で作った 3 つのアプリをスマートフォンに表示した画像。やること、家計簿、予定表',
       watch: '動画で見る（1 分半）',
     },
     webview: { alt: 'okeru で作った家計簿アプリを、Linux の専用ウィンドウで開いた画像' },
