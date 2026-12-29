@@ -1,25 +1,31 @@
-//! `NSURLSession`. It tells of what comes on a queue of its own, one after the other, so nothing here may wait.
+//! `NSURLSession`. It tells of what comes on threads of the system. For one task that is one thing after the other: the next one waits
+//! until the one before has returned, and so does the server.
 use super::{Body, Exchange, Head, Outgoing, latin, taken};
 use block2::DynBlock;
 use objc2::rc::Retained;
 use objc2::runtime::{NSObject, NSObjectProtocol, ProtocolObject};
 use objc2::{AnyThread, define_class, msg_send};
 use objc2_foundation::{
-    NSData, NSError, NSHTTPURLResponse, NSInputStream, NSMutableURLRequest, NSOutputStream,
-    NSStream, NSString, NSURL, NSURLAuthenticationChallenge, NSURLAuthenticationMethodServerTrust,
-    NSURLCredential, NSURLRequest, NSURLRequestCachePolicy, NSURLResponse, NSURLSession,
-    NSURLSessionAuthChallengeDisposition, NSURLSessionConfiguration, NSURLSessionDataDelegate,
-    NSURLSessionDataTask, NSURLSessionDelegate, NSURLSessionResponseDisposition, NSURLSessionTask,
-    NSURLSessionTaskDelegate,
+    NSData, NSError, NSHTTPURLResponse, NSInputStream, NSMutableURLRequest, NSOperationQueue,
+    NSOutputStream, NSStream, NSString, NSURL, NSURLAuthenticationChallenge,
+    NSURLAuthenticationMethodServerTrust, NSURLCredential, NSURLRequest, NSURLRequestCachePolicy,
+    NSURLResponse, NSURLSession, NSURLSessionAuthChallengeDisposition, NSURLSessionConfiguration,
+    NSURLSessionDataDelegate, NSURLSessionDataTask, NSURLSessionDelegate,
+    NSURLSessionResponseDisposition, NSURLSessionTask, NSURLSessionTaskDelegate,
 };
 use std::collections::HashMap;
 use std::ptr::{NonNull, null_mut};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::task::{Wake, Waker};
 use std::time::Duration;
 
 /// A page that listens to some streams of one server has to be able to ask it for more. By itself it would be 6.
 const CONNECTIONS: isize = 32;
+/// So many threads tell of what comes. The system has 64 for all of the window.
+const THREADS: isize = 48;
+/// So many of them may wait for a page that reads slowly. The others have to go on, for the page may want something else first.
+const HELD: usize = 32;
 /// Only the page knows how long an answer may take. By itself it would be a minute, and here it is what a session has at most.
 const WEEK: f64 = 7.0 * 24.0 * 60.0 * 60.0;
 
@@ -32,6 +38,16 @@ fn tasks() -> MutexGuard<'static, Tasks> {
 }
 fn exchange_of(task: &NSURLSessionTask) -> Option<Arc<Exchange>> {
     tasks().get(&task.taskIdentifier()).cloned()
+}
+
+/// Waits until the page has read enough. To suspend a task (`Watch`) is not enough: about every second time the Mac goes on all the
+/// same, and all of the answer would be in memory.
+fn hold(exchange: &Exchange) {
+    static HOLDING: AtomicUsize = AtomicUsize::new(0);
+    if HOLDING.fetch_add(1, Ordering::SeqCst) < HELD {
+        pollster::block_on(exchange.room());
+    }
+    HOLDING.fetch_sub(1, Ordering::SeqCst);
 }
 
 /// Whether the Mac still does something about it.
@@ -130,6 +146,7 @@ define_class!(
         fn has(&self, _session: &NSURLSession, task: &NSURLSessionDataTask, data: &NSData) {
             if let Some(exchange) = exchange_of(task) {
                 exchange.has(&data.to_vec());
+                hold(&exchange);
             }
         }
     }
@@ -166,12 +183,15 @@ fn session() -> &'static NSURLSession {
         settings.setHTTPMaximumConnectionsPerHost(CONNECTIONS);
         // SAFETY: `init` of an NSObject takes nothing and gives the object.
         let delegate: Retained<Delegate> = unsafe { msg_send![Delegate::alloc(), init] };
-        // SAFETY: without a queue the session makes one, which does one thing after the other.
+        // By itself it would be one thread for all tasks, and one page that does not read would hold them all up
+        let queue = NSOperationQueue::new();
+        queue.setMaxConcurrentOperationCount(THREADS);
+        // SAFETY: the delegate can be told of several tasks at once: what it has is behind locks.
         unsafe {
             NSURLSession::sessionWithConfiguration_delegate_delegateQueue(
                 &settings,
                 Some(ProtocolObject::from_ref(&*delegate)),
-                None,
+                Some(&queue),
             )
         }
     })

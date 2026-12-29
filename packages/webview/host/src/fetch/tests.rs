@@ -149,7 +149,6 @@ fn pieces_go_and_come_one_by_one() {
 
 #[test]
 fn the_server_waits_for_a_page_that_reads_nothing() {
-    // What stands in between holds some of it, and on a Mac a lot when the server is this near
     const ALL: usize = 1024 * 1024 * 1024;
     let (address, thread) = server(|mut stream| {
         heard(&mut stream, b"\r\n\r\n");
@@ -175,8 +174,49 @@ fn the_server_waits_for_a_page_that_reads_nothing() {
     ));
     assert_eq!(now(|reply| head(&fetches, number, reply)).0, 200);
     let left = thread.join().unwrap();
-    assert!(left < ALL / 2, "{left}");
+    // What stands in between holds some of it
+    assert!(left < ALL / 16, "{left}");
     fetches.stop(number);
+}
+
+#[test]
+fn a_page_that_reads_late_gets_all_of_it_and_holds_up_nobody() {
+    // More than may wait at once on a Mac
+    const MANY: usize = 40;
+    let whole: Vec<u8> = (0..800_000_u32).flat_map(u32::to_le_bytes).collect();
+    let fetches = Arc::<Fetches>::default();
+    let begin = |body: Vec<u8>| {
+        let (address, thread) = server(move |mut stream| {
+            heard(&mut stream, b"\r\n\r\n");
+            let head = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n", body.len());
+            stream.write_all(head.as_bytes()).unwrap();
+            stream.write_all(&body).unwrap();
+        });
+        let wanted = wanted(&address, r#""body":"nothing""#);
+        let number = number(&begin_with(&fetches, wanted));
+        assert_eq!(now(|reply| head(&fetches, number, reply)).0, 200);
+        (number, thread)
+    };
+    let all = |number: FetchNumber| {
+        let mut came = vec![];
+        loop {
+            let (status, piece) = now(|reply| more(&fetches, number, reply));
+            assert_eq!(status, 200, "{}", letters(&piece));
+            if piece.is_empty() {
+                return came;
+            }
+            came.extend(piece);
+        }
+    };
+    let late: Vec<_> = (0..MANY).map(|_| begin(whole.clone())).collect();
+    std::thread::sleep(Duration::from_millis(500));
+    let (other, thread) = begin(b"at once".to_vec());
+    assert_eq!(all(other), b"at once");
+    thread.join().unwrap();
+    for (number, thread) in late {
+        assert!(all(number) == whole);
+        thread.join().unwrap();
+    }
 }
 
 #[test]
