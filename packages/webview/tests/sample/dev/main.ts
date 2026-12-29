@@ -23,4 +23,6 @@ async function tell(now: string): Promise<void> {
 }
 // oxlint-disable-next-line typescript/no-unnecessary-condition -- ビルドしたページには無い
 import.meta.hot?.accept('./text', (now?: { text: string }) => void tell(now?.text ?? ''));
-void tell(text);
+// WebKit gives the colours of a page without styles as long as one of its files is on the way
+if (document.readyState === 'complete') void tell(text);
+else window.addEventListener('load', () => void tell(text), { once: true });
