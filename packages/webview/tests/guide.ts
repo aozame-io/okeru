@@ -2,6 +2,8 @@
  * Looks at what stands beside the settings of a Mac while the person is there to allow an app to paste: `mise run test:guide`. Here the
  * person has to allow it, and a machine of GitHub does so itself.
  */
+import { rm } from 'node:fs/promises';
+import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 import { picture } from './hands';
@@ -21,8 +23,10 @@ async function permit(isAllowed: boolean): Promise<void> {
   const which = `service = 'kTCCServiceAccessibility' AND client = '${ID}'`;
   const add = `INSERT INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier, flags) VALUES ('kTCCServiceAccessibility', '${ID}', 0, 2, 4, 1, 'UNUSED', 0);`;
   await Bun.$`sudo sqlite3 ${KEPT} ${`DELETE FROM access WHERE ${which};${isAllowed ? add : ''}`}`;
-  // It has read them already
+  // It has read them already, and says so itself when the person does it
   await Bun.$`sudo killall tccd`.nothrow().quiet();
+  const say = `import Foundation; DistributedNotificationCenter.default().postNotificationName(.init("com.apple.accessibility.api"), object: nil, userInfo: nil, deliverImmediately: true); RunLoop.main.run(until: Date() + 1)`;
+  await Bun.$`swift -e ${say}`.nothrow();
 }
 
 if (process.platform === 'darwin') {
@@ -31,8 +35,11 @@ if (process.platform === 'darwin') {
   await Bun.$`swiftc -o ${tool} ${join(import.meta.dir, 'paper/windows.swift')}`;
   const file = join(made.folder, 'guide.txt');
   await Bun.write(file, 'first');
+  // The settings list only apps that lie where apps do
+  const app = join(homedir(), 'Applications', 'okeru test.app');
+  await Bun.$`ditto ${made.app} ${app}`;
   // The app of the terminal has the permission already, and an app that it opens itself would have it from there
-  await Bun.$`open -n ${made.app} --args ${file}`;
+  await Bun.$`open -n ${app} --args ${file}`;
   await found(file, (said): said is object => 'next' in said && said.next === 'settings');
   const processes = await Bun.$`pgrep -f ${file}`.text();
   const id = processes.trim().split('\n')[0] ?? '';
@@ -62,7 +69,7 @@ if (process.platform === 'darwin') {
     await Bun.sleep(6000);
     await look('settings', isAround);
     const to =
-      'tell application "System Events" to tell process "System Settings" to set position of window 1 to {8, 90}';
+      'tell application "System Events" to tell (first process whose bundle identifier is "com.apple.systempreferences") to set position of window 1 to {8, 90}';
     await Bun.$`osascript -e ${to}`.nothrow();
     await Bun.sleep(1000);
     // There is room for the text at the right now
@@ -82,6 +89,7 @@ if (process.platform === 'darwin') {
   } finally {
     await permit(false);
     await Bun.$`kill ${id}`.nothrow();
+    await rm(app, { recursive: true, force: true });
   }
 }
 if (problems.length === 0) console.error('okeru-webview: the guide stands beside the settings');
