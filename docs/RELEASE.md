@@ -6,7 +6,7 @@
 
 1. 版が npm にまだ無いことと、数字が飛んでいないことを確かめ
 2. GitHub の環境 `npm` で全パッケージを npm に公開し（provenance つき）、dist-tag を寄せ
-3. タグ `v<版>` と GitHub のリリース（ノートは自動生成）を作る
+3. タグ `v<版>` と GitHub のリリース（新着情報の節と、自動生成の PR の一覧）を作る
 
 出るのは版を上げた commit の中身だけで、公開の間も main にほかの PR を入れてよい（あとから入ったものは次の版で出る）。CI が落ちたら何も出さずに止まり、次に main に入った commit で、もう一度同じ版を出そうとする。版を上げていない push では、1 で何もせずに終わる。
 
@@ -39,18 +39,20 @@ mise run release:version -- patch         # 0.1.0-rc.1 → 0.1.0（正式版）
 - 出せる形は `x.y.z` と `x.y.z-alpha.N` / `-beta.N` / `-rc.N`（番号は 1 から）。数字が飛んだり戻ったりすると、`mise run check`・PR・Release で落ちる（決まりは `scripts/releaseVersion.ts`）
 - 最初の版は `0.1.0-alpha.1`。soroe は `0.0.1` から始めた
 - プレリリースの dist-tag は `alpha`・`beta`・`rc`。正式版がまだ無いうちは `latest` もその版に寄せる。正式版を出すと、それより古い版を指す dist-tag をその版に寄せる
-- 正式版の `0.1.0` は、出すと決めたときに `scripts/release.ts` の `PUBLIC_RELEASE` を `true` にする変更を、版上げと同じ PR に入れる
+- 最初の正式版は `0.1.0`（あおきさんの決定、2026-12-29）。その PR で `scripts/release.ts` の `PUBLIC_RELEASE` を `true` にした
 - 版を変えた PR には自動でラベルが付く（正式版は `release`、プレリリースは `prerelease`）
 
 ## 正式版は人が承認する
 
 正式版に上げる PR は、あおきさんが GitHub の画面で承認するまでマージできないようにする（`.github/workflows/release-gate.yml`）。承認は PR の Checks → Release gate → **Review deployments** → `release-approval` → **Approve and deploy**。Claude は承認もマージもしない。プレリリース（`-alpha.N`・`-beta.N`・`-rc.N`）に上げる PR は承認なしで、Claude がマージしてよい（あおきさんの決定、2026-12-25）。
 
-次の設定を終えるまでは、決まりだけで止まっている。最初の正式版の前に行う。
+マージのボタンも、承認のあとにあおきさんが押す。承認したあとに commit を足すと、承認はもう一度要る。
 
-1. Settings → Environments で `release-approval` を作る。**Required reviewers** に自分を入れ、**Prevent self-review** はオフ、**Allow administrators to bypass** もオフ。ブランチは絞らない
-2. Settings → Secrets and variables → Actions → Variables で `RELEASE_APPROVAL` = `true`
-3. main のルールの必須チェックに `リリースの承認` と `version を変える PR か` を足す
+GitHub の設定は 2026-12-26 に済ませた。
+
+- Settings → Environments の `release-approval`: **Required reviewers** はあおきさん、**Prevent self-review** と **Allow administrators to bypass** はオフ。ブランチは絞らない
+- Settings → Secrets and variables → Actions → Variables の `RELEASE_APPROVAL` = `true`
+- main のルールの必須チェックに `リリースの承認` と `version を変える PR か`
 
 ## npm への認証（Trusted Publishing）
 

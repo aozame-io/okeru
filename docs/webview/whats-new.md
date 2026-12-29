@@ -2,6 +2,16 @@
 
 What changed for `@okeru/webview`, newest first. Both packages get the same version at the same time. For the other one, see [What's new in @okeru/pwa](../pwa/whats-new.md). `npx @okeru/webview --version` says which one you have.
 
+## 0.1.0
+
+29 December 2026
+
+The first full release. It works the same as 0.1.0-alpha.9, so if you have that one, there is nothing to change. If you come from 0.1.0-alpha.7 or older, the version of your app has to begin with a number: `1.2.3`, not `v1.2.3`.
+
+`npm install -D @okeru/webview` gives you this version. Names may still change before 1.0.0, but only in a version such as 0.2.0, which npm does not take by itself when `package.json` says `^0.1.0`.
+
+**Not tried yet:** Macs with Intel, a real camera and microphone, notifications on macOS, a real login, an app that is signed with a real certificate, and other Linux systems than Ubuntu. [What has been tried](introduction.md#what-has-been-tried) has the whole list.
+
 ## 0.1.0-alpha.9
 
 29 December 2026

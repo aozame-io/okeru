@@ -1,6 +1,6 @@
 {
   "name": "okeru",
-  "version": "0.1.0-alpha.9",
+  "version": "0.1.0",
   "private": true,
   "//": "公開するのは packages の中。版の元はここの version（docs/RELEASE.md）",
   "type": "module",

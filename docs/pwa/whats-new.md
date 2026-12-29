@@ -2,6 +2,24 @@
 
 What changed for `@okeru/pwa`, newest first. Both packages get the same version at the same time. For the window, see [What's new in @okeru/webview](../webview/whats-new.md). `npx okeru --version` says which one you have.
 
+## 0.1.0
+
+29 December 2026
+
+The first full release. It works the same as 0.1.0-alpha.9, so if you have that one, there is nothing to change. If you come from an older one, look at the versions below, above all at [0.1.0-alpha.8](#010-alpha8).
+
+`npm install -D @okeru/pwa` gives you this version. Names may still change before 1.0.0, but only in a version such as 0.2.0, which npm does not take by itself when `package.json` says `^0.1.0`.
+
+**Not tried yet:**
+
+- A real iPhone, iPad or Android phone. The service worker is tried in Chromium, WebKit (the engine of Safari) and Firefox, on computers. So [keeping the screen on](keep-awake.md), [filling it](always-open.md) and [the screens while an app starts](name-and-icon.md) have not been seen on a device
+- [Notifications](notifications.md) through the servers of Google, Apple and Mozilla
+- [The share menu](sharing.md) of a real Android phone
+- [Sending](sending.md) after the app was closed
+- Vercel
+
+Try what you use of these on real devices before you count on it.
+
 ## 0.1.0-alpha.9
 
 29 December 2026
