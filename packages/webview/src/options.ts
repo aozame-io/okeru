@@ -29,6 +29,8 @@ export type PackOptions = {
    * no other one. On Windows `.exe` can be left out.
    */
   helper?: string;
+  /** Where the app finds newer versions of itself, once its page calls `startUpdates()`. Without it, it never looks for one. */
+  update?: UpdateSource;
 };
 
 type FileMenu = {
@@ -38,6 +40,12 @@ type FileMenu = {
   url: string;
   /** How the names of these files end, such as `['.png', '.jpg']`. */
   files: readonly string[];
+};
+export type UpdateSource = {
+  /** The folder on a server that you put newer versions into, such as `https://example.com/app`. It has to be https. */
+  from: string;
+  /** What `okeru-webview update-key` says. The app takes only what was signed with the secret key that belongs to it. */
+  publicKey: string;
 };
 
 export type InstallerOptions = {

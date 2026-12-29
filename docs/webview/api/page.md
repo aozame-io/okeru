@@ -35,6 +35,7 @@ All of these come from `@okeru/webview/page`. In a browser they do nothing, so t
 | `verifyPerson(reason)`                | `identity`          | asks, and gives `'verified'`, `'refused'` or `'unavailable'`                                                                                           |
 | `showWindow()`                        |                     | brings the window to the front                                                                                                                         |
 | `hideWindow()`                        | `tray`              | hides it, and the app goes on                                                                                                                          |
+| `startUpdates(options)`               |                     | looks for [newer versions](../updates.md) of the app and puts them in                                                                                  |
 | `callHelper(name, value, files)`      |                     | calls a [program of your own](../helper.md) that you put into the app with `--helper`, and gives its answer                                            |
 | `getWindowBounds()`                   |                     | gives [the state, the place and the size](../window-and-icon.md#how-large-it-is-and-where) of the window                                               |
 | `setWindowState(state)`               |                     | makes it `maximized`, `minimized`, `fullscreen` or `normal`                                                                                            |
@@ -48,6 +49,6 @@ All of these come from `@okeru/webview/page`. In a browser they do nothing, so t
 | `droppedAt(event)`                    |                     | for `dragend`: where a [tab was let go](../tabs.md#drag-a-tab) outside of all windows of the app                                                       |
 | `setProgress(part)`                   | `badge`             | shows [how far something has come](../window-and-icon.md#a-number-and-a-bar-on-the-icon) on the icon. `null` takes it away                             |
 
-All but `isInWindow()`, `windowId()`, `onSent()` and `onWindowsChanged()` and those that begin with `watch` give a promise. It fails with a `NotAllowedError` when the app did not say that it uses the thing. Those with `watch` give the function that ends them, and throw that error at once.
+All but `isInWindow()`, `windowId()`, `onSent()`, `onWindowsChanged()`, `startUpdates()` and those that begin with `watch` give a promise. It fails with a `NotAllowedError` when the app did not say that it uses the thing. Those with `watch` give the function that ends them, and throw that error at once.
 
 Files, notifications, the clipboard, the camera and the others have the names of the web: [In the window](../in-the-window.md) and [What the app has to ask for](../permissions.md).

@@ -15,6 +15,11 @@ fn checked(text: String, least: usize, most: usize, fits: Fits) -> Result<String
     fits(&text)?;
     Ok(text)
 }
+fn is_hex(text: &str) -> Result<(), &'static str> {
+    let fits = text.bytes().all(|letter| letter.is_ascii_hexdigit());
+    fits.then_some(())
+        .ok_or("it has other letters than 0 to 9 and a to f")
+}
 /// `Name: 1..=10`, and what else has to be so.
 macro_rules! named {
     ($($(#[$about:meta])* $name:ident: $least:literal..=$most:literal, $fits:expr;)*) => {$(
@@ -105,6 +110,23 @@ named! {
     HelpName: 1..=1000, |_| Ok(());
     /// Of a file in the page.
     PageAddress: 0..=10_000, |_| Ok(());
+    /// Such as `1.2.3`. Which one is newer is looked at where that matters.
+    AppVersion: 1..=100, |_| Ok(());
+    /// The folder on a server that newer versions are in, without a slash at the end.
+    UpdateFolder: 1..=2000, |address| {
+        let fits = address.starts_with("https://") && !address.contains(char::is_whitespace);
+        fits.then_some(()).ok_or("newer versions only come over https")
+    };
+    /// A file in that folder, which has the same name on this computer. No server changes these letters.
+    UpdateFile: 1..=250, |name| {
+        let is_plain = |letter: u8| letter.is_ascii_alphanumeric() || matches!(letter, b'.' | b'_' | b'-');
+        let fits = name.bytes().all(is_plain) && name.starts_with(|letter: char| letter.is_ascii_alphanumeric());
+        fits.then_some(()).ok_or("not the name of a file")
+    };
+    /// 32 bytes of Ed25519.
+    PublicKey: 64..=64, is_hex;
+    /// 64 bytes of Ed25519.
+    Signature: 128..=128, is_hex;
 }
 #[cfg(target_os = "macos")]
 named! {

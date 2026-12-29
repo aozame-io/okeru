@@ -42,6 +42,7 @@ import {
   Version,
   What,
 } from './names';
+import { UpdateSettings } from './update';
 
 /** Strict: `accept` and others look as if they did something. */
 const FileMenu = strictObject({
@@ -74,6 +75,7 @@ const Pack = object({
   // As many as `setup.nsi` removes again
   fileMenu: optional(pipe(array(FileMenu), maxLength(16, 'there can be 16 entries at most')), []),
   helper: optional(DiskPath),
+  update: optional(UpdateSettings),
 });
 /** Strict: whoever writes a password into it is to hear that this does nothing. */
 const SignOptions = strictObject({

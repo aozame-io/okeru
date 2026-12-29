@@ -36,6 +36,9 @@ Var program
 ; Where it goes when nobody chooses
 Var usual
 Var wrong
+; Begun by the app itself, which ends (/UPDATE), and is to open again (/REOPEN)
+Var isUpdate
+Var reopens
 !ifdef CHOICES
   Var forMe
   Var forAll
@@ -128,6 +131,19 @@ Function place
   ${EndIf}
 FunctionEnd
 
+; Opens the app again after an update, the old one too when the new one could not be put in
+Function reopen
+  ${If} $reopens == "yes"
+  ${AndIf} ${FileExists} "$program"
+    ${If} $scope == "all"
+      ; By the desktop, for the app is not to be an administrator when this is
+      Exec '"$WINDIR\explorer.exe" "$program"'
+    ${Else}
+      Exec '"$program"'
+    ${EndIf}
+  ${EndIf}
+FunctionEnd
+
 ; Begins anew as an administrator. It comes back only when nobody allowed that
 !macro ELEVATE file arguments
   UserInfo::GetAccountType
@@ -136,6 +152,12 @@ FunctionEnd
     StrCpy $1 "${arguments}"
     ${If} ${Silent}
       StrCpy $1 "/S $1"
+    ${EndIf}
+    ${If} $isUpdate == "yes"
+      StrCpy $1 "/UPDATE $1"
+    ${EndIf}
+    ${If} $reopens == "yes"
+      StrCpy $1 "/REOPEN $1"
     ${EndIf}
     ClearErrors
     ExecShell "runas" "${file}" $1
@@ -159,6 +181,17 @@ Function .onInit
     ; From /D=, which is for whoever installs without the windows
     StrCpy $given $INSTDIR
   !endif
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/UPDATE" $1
+  ${IfNot} ${Errors}
+    StrCpy $isUpdate "yes"
+  ${EndIf}
+  ClearErrors
+  ${GetOptions} $0 "/REOPEN" $1
+  ${IfNot} ${Errors}
+    StrCpy $reopens "yes"
+  ${EndIf}
   StrCpy $scope "me"
   ReadRegStr $1 HKCU "${LISTED}" InstallLocation
   ReadRegStr $2 HKLM "${LISTED}" InstallLocation
@@ -194,6 +227,7 @@ Function .onInit
     UserInfo::GetAccountType
     Pop $0
     ${If} $0 != "Admin"
+      Call reopen
       SetErrorLevel 4
       Quit
     ${EndIf}
@@ -312,6 +346,9 @@ FunctionEnd
     Delete "${file}"
     ${If} ${Errors}
       MessageBox MB_OK|MB_ICONSTOP "$(isOpen)" /SD IDOK
+      !ifndef __UNINSTALL__
+        Call reopen
+      !endif
       SetErrorLevel 2
       Quit
     ${EndIf}
@@ -377,14 +414,37 @@ FunctionEnd
   ${Loop}
 !macroend
 
+; The app that began this one still ends. It goes on when that takes too long, as after another window that stays open, and then finds the
+; program in use
+Function waitUntilFree
+  ${If} $isUpdate != "yes"
+  ${OrIfNot} ${FileExists} "$program"
+    Return
+  ${EndIf}
+  StrCpy $R2 0
+  ${Do}
+    ClearErrors
+    ; Windows lets nobody write to a program that runs
+    FileOpen $R3 "$program" a
+    ${IfNot} ${Errors}
+      FileClose $R3
+      Return
+    ${EndIf}
+    Sleep 250
+    IntOp $R2 $R2 + 1
+  ${LoopUntil} $R2 >= 120
+FunctionEnd
+
 Section
   !insertmacro USE_SCOPE
   Call settle
   ${If} $wrong != ""
     MessageBox MB_OK|MB_ICONSTOP "$(isWrong)" /SD IDOK
+    Call reopen
     SetErrorLevel 3
     Quit
   ${EndIf}
+  Call waitUntilFree
   !insertmacro FREE $program
   !insertmacro FREE "$INSTDIR\${PROGRAM}"
   !insertmacro FREE "$INSTDIR\${HELPER}"
@@ -434,6 +494,8 @@ Section
   !insertmacro REMOVE_FILE_MENU
   !insertmacro ADD_FILE_MENU
   !insertmacro TELL
+  StrCpy $program "$INSTDIR\${PROGRAM}"
+  Call reopen
 SectionEnd
 
 Function putOnDesktop

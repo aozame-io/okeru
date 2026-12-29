@@ -9,10 +9,12 @@ import {
   usbIn,
 } from './devices';
 import {
-  helpIn,
   isYes,
-  numberOf,
+  type Newer,
+  newerIn,
   textsIn,
+  helpIn,
+  numberOf,
   amountIn,
   type ScreenInfo,
   screensIn,
@@ -31,46 +33,9 @@ import {
 } from './given';
 import { isPressed } from './keys';
 import { loadNow, type SystemLoad, watchLoad } from './load';
+import type { MenuLine, Tray } from './menu';
 import { powerNow, watchPower, watchSleep } from './power';
 
-export type MenuLine = {
-  /** What it says. */
-  label?: string;
-  /** Such as `CmdOrCtrl+N`. */
-  key?: string;
-  /** What the system does itself. It is in English, unless there is a label. */
-  role?:
-    | 'close'
-    | 'copy'
-    | 'cut'
-    | 'fullscreen'
-    | 'minimize'
-    | 'paste'
-    | 'quit'
-    | 'redo'
-    | 'selectAll'
-    | 'separator'
-    | 'undo';
-  /** With this there is a mark at it, or a place for one. */
-  checked?: boolean;
-  disabled?: boolean;
-  /** The lines of a menu in the menu. */
-  items?: readonly MenuLine[];
-  onClick?: () => void;
-};
-export type Tray = {
-  /** Shown when the mouse is on the picture. */
-  tooltip?: string;
-  /** The way to a PNG picture in the app, such as `/tray.png`. Without it, it is the icon of the app. */
-  icon?: string;
-  /** On a Mac: the picture is a form in black, and has the colour that the others have. */
-  isTemplate?: boolean;
-  items?: readonly MenuLine[];
-  /** The app goes on when its last window is closed. The picture brings the window back. */
-  staysOpen?: boolean;
-  /** The window comes to the front, too. Not on Linux, where a click opens the menu. */
-  onClick?: () => void;
-};
 /** How a window fills the screen. */
 export type WindowState = 'fullscreen' | 'maximized' | 'minimized' | 'normal';
 /** In the dots of the page, and with the frame of the window. */
@@ -254,6 +219,13 @@ export const okeru = {
   },
   async showWindow(): Promise<void> {
     await ask('show');
+  },
+  /** The newer version that is on this computer now. */
+  async newer(): Promise<Newer | undefined> {
+    return newerIn(await ask('newer'));
+  },
+  async update(): Promise<void> {
+    await ask('update');
   },
   async hideWindow(): Promise<void> {
     // Without the picture there would be no way back

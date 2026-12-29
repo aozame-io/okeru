@@ -35,6 +35,7 @@
 | `verifyPerson(reason)`                | `identity`             | 本人確認を行い、`'verified'`、`'refused'`、`'unavailable'` のいずれかを返す                                                                                  |
 | `showWindow()`                        |                        | ウィンドウを最前面に表示する                                                                                                                                 |
 | `hideWindow()`                        | `tray`                 | ウィンドウを隠す。アプリは動作を続ける                                                                                                                       |
+| `startUpdates(options)`               |                        | アプリの[新しいバージョン](../updates.md)を確認し、更新する                                                                                                  |
 | `callHelper(name, value, files)`      |                        | `--helper` でアプリに同梱した[独自のプログラム](../helper.md)を呼び出し、その結果を返す                                                                      |
 | `getWindowBounds()`                   |                        | ウィンドウの[状態、位置、大きさ](../window-and-icon.md#大きさと位置)を返す                                                                                   |
 | `setWindowState(state)`               |                        | ウィンドウを `maximized`、`minimized`、`fullscreen`、`normal` のいずれかにする                                                                               |
@@ -48,6 +49,6 @@
 | `droppedAt(event)`                    |                        | `dragend` で使い、アプリのウィンドウの外で[タブを放した位置](../tabs.md#ドラッグで移す)を返す                                                                |
 | `setProgress(part)`                   | `badge`                | アイコンに[進み具合](../window-and-icon.md#アイコンの数字と進み具合)を表示する。`null` を渡すと消す                                                          |
 
-`isInWindow()`、`windowId()`、`onSent()`、`onWindowsChanged()` と、`watch` で始まる関数以外は、Promise を返します。必要な権限を指定していない場合は、`NotAllowedError` で失敗します。`watch` で始まる関数は、終了するための関数を返し、権限がない場合はその場で例外を投げます。
+`isInWindow()`、`windowId()`、`onSent()`、`onWindowsChanged()`、`startUpdates()` と、`watch` で始まる関数以外は、Promise を返します。必要な権限を指定していない場合は、`NotAllowedError` で失敗します。`watch` で始まる関数は、終了するための関数を返し、権限がない場合はその場で例外を投げます。
 
 ファイル、通知、クリップボード、カメラなどは、Web 標準と同じ名前の API で使えます。詳しくは[ウィンドウで使える機能](../in-the-window.md)と[権限の指定](../permissions.md)を参照してください。

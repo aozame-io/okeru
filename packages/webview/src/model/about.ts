@@ -26,6 +26,7 @@ import {
   Version,
   What,
 } from './names';
+import { UpdateSource } from './update';
 
 /** `page`: the one that gets such files, when it is not the first one. */
 const Kind = object({ type: MediaType, endings: array(FileEnding), page: optional(Place) });
@@ -63,6 +64,8 @@ const About = object({
   fileMenu: optional(array(FileMenu), []),
   /** What the app looks for on the network. The page can look for nothing else. */
   services: optional(array(ServiceType), []),
+  /** Where newer versions are, for an app that looks for them. */
+  update: optional(UpdateSource),
   /** The server that the page comes from while the app is being made (`dev.ts`). pack() never writes it. */
   dev: optional(Port),
   /** Whether a program of whoever makes the app lies beside the window (`helperOf`). */

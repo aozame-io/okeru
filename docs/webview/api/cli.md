@@ -5,6 +5,7 @@ okeru-webview [folder] [--id <id>] [options]
 okeru-webview dev [folder] [--id <id>] [--allow <what>] [--service <type>]
 okeru-webview installer [app] [options]
 okeru-webview signing [file ...] [options]
+okeru-webview update-key [--id <id>]
 ```
 
 Run it as `bunx @okeru/webview` (`npx @okeru/webview` with npm), or as `okeru-webview` in the scripts of `package.json`.
@@ -21,6 +22,7 @@ All of it can be in [okeru.config.ts](config.md) instead, also the folder and th
 | `--out <folder>`          | the folder to write into (`native`). A folder with other things in it is left alone, and is an error                            |
 | `--app-version <version>` | the version that the systems show (the one in `package.json`)                                                                   |
 | `--allow <what>`          | what the app uses of the computer ([list](../permissions.md)). Say it again for more                                            |
+| `--update <address>`      | the folder on the web with [newer versions](../updates.md), and `--public-key <key>` with what `update-key` says                |
 | `--helper <file>`         | a [program of your own](../helper.md) that goes into the app, already built                                                     |
 | `--command <name>`        | [what opens the app in a terminal](../command.md), such as `notes`                                                              |
 | `--service <type>`        | with `--allow network`: the kind of [devices](../devices.md) that the app looks for, such as `_ipp._tcp`. Say it again for more |
@@ -51,5 +53,9 @@ It says what is missing for [signing](../signing.md), and what to do next. On ma
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `--issuer <id>`         | the Issuer ID of App Store Connect, which the `.p8` takes                                                                   |
 | `--github <owner/name>` | puts what `--sign` needs into the secrets of that repository, with `gh` ([GitHub Actions](../signing.md#on-github-actions)) |
+
+## Make the key for updates
+
+`okeru-webview update-key` makes the key that [newer versions](../updates.md) are signed with, and says what to write into the file. It takes `--id`, if the file does not say it. If there is a key already, it stays, and is only said again.
 
 `--help` shows all of this, and `--version` the version. A mistake ends with the exit code 1.

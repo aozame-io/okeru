@@ -5,6 +5,7 @@ okeru-webview [folder] [--id <id>] [options]
 okeru-webview dev [folder] [--id <id>] [--allow <what>] [--service <type>]
 okeru-webview installer [app] [options]
 okeru-webview signing [file ...] [options]
+okeru-webview update-key [--id <id>]
 ```
 
 `bunx @okeru/webview` で実行します（npm では `npx @okeru/webview`）。`package.json` の `scripts` の中では `okeru-webview` と書きます。
@@ -24,6 +25,7 @@ okeru-webview signing [file ...] [options]
 | `--service <type>`        | `--allow network` と一緒に指定する、アプリで探す[機器](../devices.md)の種類。例: `_ipp._tcp`。複数ある場合は繰り返し指定する   |
 | `--command <name>`        | [ターミナルからアプリを開く](../command.md)ためのコマンド名。例: `notes`                                                       |
 | `--helper <file>`         | アプリに同梱する、ビルド済みの[独自のプログラム](../helper.md)                                                                 |
+| `--update <address>`      | [自動更新](../updates.md)のファイルを公開する場所の URL。`--public-key <key>` に、`update-key` で表示された公開鍵も指定する    |
 
 ## 開発中のページを表示する
 
@@ -51,5 +53,9 @@ okeru-webview signing [file ...] [options]
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `--issuer <id>`         | App Store Connect に表示される Issuer ID。`.p8` を指定するときに必要                                                               |
 | `--github <owner/name>` | `--sign` に必要な情報を、`gh` を使ってリポジトリの Secrets に登録する（[GitHub Actions](../signing.md#github-actions-で署名する)） |
+
+## 更新用の鍵を作成する
+
+`okeru-webview update-key` は、[自動更新](../updates.md)に使う鍵を作成し、設定ファイルに書く内容を表示します。設定ファイルに `id` がない場合は、`--id` を指定してください。鍵がすでにある場合は、作り直さずに同じ内容を表示します。
 
 `--help` はこの一覧を、`--version` はバージョンを表示します。エラーがあると、終了コード 1 を返します。

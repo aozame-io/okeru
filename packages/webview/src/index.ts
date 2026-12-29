@@ -18,12 +18,13 @@ import { icnsOf, plistFor, typesOf } from './macApp';
 import { aboutOf } from './model/about';
 import { exists, manifestIn } from './model/manifest';
 import { packSettings, tell } from './model/options';
+import { orderedOf, updateFileFor } from './model/update';
 import type { PackOptions } from './options';
 import { smallerOnes } from './pictures';
 import { run } from './run';
 
 export { makeInstaller } from './installer/index';
-export type { InstallerOptions, PackOptions } from './options';
+export type { InstallerOptions, PackOptions, UpdateSource } from './options';
 
 /** What this package has beside its code: `page.js`, `NOTICES.txt` and `bin/`. */
 const OWN = import.meta.dirname;
@@ -63,9 +64,11 @@ export async function pack(options: PackOptions): Promise<string> {
     services,
     fileMenu,
     helper: path,
+    update,
   } = packSettings(options);
   if (isIn(outdir, page) || isIn(page, outdir))
     throw new Error('the web app and what is made of it cannot lie in one another');
+  if (update !== undefined) orderedOf(version);
   if ((allow.network === undefined) !== (services.length === 0))
     throw new Error(
       'an app that looks for devices on the network says both why, as `network` in `allow`, and for which `services`, such as _ipp._tcp',
@@ -95,6 +98,7 @@ export async function pack(options: PackOptions): Promise<string> {
     fileMenu,
     services,
     helper: helper === undefined ? undefined : true,
+    ...(update === undefined ? {} : { update: { ...update, file: updateFileFor() } }),
   });
   const { program } = about;
   const iconsOf = async (sizes: readonly number[]): Promise<ReadonlyMap<number, Uint8Array>> =>

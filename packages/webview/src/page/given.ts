@@ -62,6 +62,9 @@ export async function textIn(answer: Response): Promise<string> {
   if (!isText(text)) throw wrong();
   return text;
 }
+export type Arrived = { number: number; data: string; files: Given[] };
+export type DroppedAt = { left?: number; top?: number };
+export type Newer = { readonly version: string; readonly tried: boolean };
 /** The same words as `Verdict` in `host/src/identity.rs`. */
 const VERDICTS = ['verified', 'refused', 'unavailable'] as const;
 export type Verdict = (typeof VERDICTS)[number];
@@ -80,8 +83,6 @@ export async function boundsIn(answer: Response): Promise<WindowBounds> {
     throw wrong();
   return { state: known, x, y, width, height };
 }
-export type Arrived = { number: number; data: string; files: Given[] };
-export type DroppedAt = { left?: number; top?: number };
 /** How the computer gets its power. */
 export type PowerInfo = {
   /** From 0 to 1. `null` when there is no battery. */
@@ -223,6 +224,13 @@ export async function dropIn(answer: Response): Promise<DroppedAt | null> {
   if (!Array.isArray(at)) throw wrong();
   const { 0: left, 1: top } = tableOf(at);
   return isLength(left) && isLength(top) ? { left, top } : {};
+}
+export async function newerIn(answer: Response): Promise<Newer | undefined> {
+  const newer = await jsonIn(answer);
+  if (newer === null) return undefined;
+  const { version, tried } = tableOf(newer);
+  if (!isText(version)) throw wrong();
+  return { version, tried: tried === true };
 }
 const PERMISSIONS = ['denied', 'granted'] as const;
 const KEY_STATES = ['free', 'taken', 'unknown', 'unusable'] as const;

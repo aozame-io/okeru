@@ -2,7 +2,8 @@
 use crate::allowed::What;
 use crate::dev::DevServer;
 use crate::launch::{Kind, Links};
-use crate::names::{AppId, AppName, CommandName, PageAddress, ServiceType};
+use crate::names::{AppId, AppName, AppVersion, CommandName, PageAddress, ServiceType};
+use crate::update::Source;
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -22,6 +23,9 @@ pub struct About {
     /// What it may look for on the network.
     #[serde(default)]
     pub services: Vec<ServiceType>,
+    pub version: AppVersion,
+    /// Where newer versions are. Without it, the app never asks for one.
+    pub update: Option<Source>,
     /// Where the page comes from while the app is being made. An app that is handed out has none.
     pub dev: Option<DevServer>,
     /// What the menu of its icon has, from `shortcuts` of the manifest.

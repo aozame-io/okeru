@@ -16,6 +16,7 @@ use crate::page::Page;
 use crate::placed::{Kind, Placed};
 use crate::screens;
 use crate::system;
+use crate::update::Updates;
 #[cfg(target_os = "macos")]
 use objc2::{rc::Retained, runtime::AnyObject};
 use std::collections::HashMap;
@@ -93,6 +94,8 @@ pub enum News {
     Mark(WindowId, Mark),
     /// What the page has to do with the other windows of the app.
     Between(WindowId, Between),
+    /// The page wants the app to go on as the newer version.
+    Update,
 }
 
 /// How far the closing of a window has come. It is asked for again and again when a key is held, or when the page is slow.
@@ -150,6 +153,9 @@ pub struct App {
     /// Where the app stores things.
     folder: PathBuf,
     about: Arc<About>,
+    updates: Option<Arc<Updates>>,
+    /// The app is to open again as the newer version, once all windows have closed.
+    is_updating: bool,
     /// `Slept` comes.
     hears_sleep: bool,
     shared: Shared,
@@ -222,7 +228,10 @@ impl App {
         news: EventLoopProxy<News>,
     ) -> Result<Self, Box<dyn Error>> {
         let folder = system::kept_in(&about.id)?;
+        let about = Arc::new(about);
         Ok(Self {
+            updates: Updates::new(&about, beside, &folder).map(Arc::new),
+            is_updating: false,
             context: WebContext::new(Some(folder.clone())),
             language: system::language(),
             icon: icon::beside(beside),
@@ -242,7 +251,7 @@ impl App {
             #[cfg(target_os = "macos")]
             leaving: VecDeque::new(),
             folder,
-            about: Arc::new(about),
+            about,
             hears_sleep: false,
             shared: Shared::default(),
             marks: Marks::default(),
@@ -263,6 +272,14 @@ impl App {
     }
     pub fn is_done(&self) -> bool {
         self.windows.is_empty()
+    }
+    /// The app ends now. No window is there any more, so nobody loses anything by a newer version.
+    pub fn leave(&mut self) {
+        if let Some(updates) = self.updates.take()
+            && let Err(error) = updates.install(self.is_updating)
+        {
+            eprintln!("okeru-webview: {error}");
+        }
     }
     /// Beside the last window of this kind, or where one was closed.
     fn place_for(&self, kind: &Kind) -> Placed {
@@ -301,6 +318,7 @@ impl App {
             pass: Pass::new(),
             about: self.about.clone(),
             allowed: self.allowed.clone(),
+            updates: self.updates.clone(),
             news: self.news.clone(),
             awake: Mutex::default(),
             helper: self.helper.clone(),
@@ -980,8 +998,13 @@ impl App {
                 self.tell_of_windows();
             }
             News::Choose(id, choice, responder) => self.choose_files(id, &choice, responder),
+            News::Update => {
+                self.is_updating = true;
+                self.quit();
+            }
             News::Stay(id) => {
                 self.is_leaving = false;
+                self.is_updating = false;
                 if let Some(shown) = self.windows.get_mut(&id) {
                     shown.closing = Closing::No;
                 }

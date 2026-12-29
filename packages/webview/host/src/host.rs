@@ -21,6 +21,7 @@ use crate::network;
 use crate::notified;
 use crate::page::Page;
 use crate::secrets;
+use crate::update::Updates;
 use crate::usb;
 use crate::window::{Between, News};
 use std::collections::HashMap;
@@ -48,6 +49,7 @@ pub struct Host {
     pub allowed: Arc<Allowed>,
     /// Nothing where the app has none.
     pub helper: Option<Arc<Helper>>,
+    pub updates: Option<Arc<Updates>>,
     pub news: EventLoopProxy<News>,
     /// The computer stays awake as long as this is there, and at most as long as the window.
     pub awake: Mutex<Option<Held>>,
@@ -198,6 +200,14 @@ impl Host {
                 std::thread::spawn(move || responder.respond(said(bluetooth::list())));
                 return None;
             }
+            // It may take minutes
+            Asked::Newer => {
+                let Some(updates) = self.updates.clone() else {
+                    return Some((empty(StatusCode::FORBIDDEN), responder));
+                };
+                std::thread::spawn(move || responder.respond(said(updates.look())));
+                return None;
+            }
             Asked::Help(help) => match (&self.helper, help.with_paths(&self.files)) {
                 (None, _) => return Some((empty(StatusCode::FORBIDDEN), responder)),
                 (_, Err(error)) => return Some((failed(&error), responder)),
@@ -260,6 +270,11 @@ impl Host {
             Asked::Apps => said(crate::apps::read()),
             Asked::Usb => said(usb::list()),
             Asked::Command(wanted) => self.command(wanted),
+            Asked::Update => match &self.updates {
+                None => empty(StatusCode::FORBIDDEN),
+                Some(updates) if !updates.is_ready() => empty(StatusCode::NOT_FOUND),
+                Some(_) => told(News::Update),
+            },
             _ => empty(StatusCode::BAD_REQUEST),
         }
     }

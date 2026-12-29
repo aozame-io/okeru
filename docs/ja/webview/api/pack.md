@@ -31,6 +31,7 @@ Bun と Node のどちらでも実行できます。作成されるのは、実�
 | `services` | `[]`       | アプリで探す、[ネットワークの機器](../devices.md)の種類。`allow` の `network` も必要                           |
 | `command`  | なし       | [ターミナルからアプリを開く](../command.md)ためのコマンド名。例: `notes`                                       |
 | `helper`   |            | アプリに同梱する、ビルド済みの[独自のプログラム](../helper.md)のパス                                           |
+| `update`   |            | `{ from, publicKey }`。[自動更新](../updates.md)のファイルを公開する場所の URL と、公開鍵                      |
 
 `version` には、`1.2.3` や `1.2.3-beta.4` のように数字で始まる値を指定します。先頭に `v` は付けません。
 

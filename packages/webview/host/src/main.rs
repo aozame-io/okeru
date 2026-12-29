@@ -56,6 +56,7 @@ mod system;
 mod threads;
 #[cfg(target_os = "linux")]
 mod tray;
+mod update;
 mod usb;
 mod window;
 mod workers;
@@ -67,7 +68,7 @@ use page::Page;
 use single::Begun;
 use std::cell::Cell;
 use std::error::Error;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::Arc;
 #[cfg(not(target_os = "macos"))]
@@ -97,14 +98,26 @@ fn folder() -> Result<PathBuf, Box<dyn Error>> {
     )
 }
 
+/// What the program is begun for without a window: by the one that removes the app, or by the app that puts a newer version in.
+#[cfg(windows)]
+fn errand(about: &About, _: &Path) -> Option<Result<(), Box<dyn Error>>> {
+    let is_one = std::env::args_os().nth(1).is_some_and(|one| one == FORGET);
+    is_one.then(|| {
+        command::forget(about.command.as_ref());
+        jump_list::forget();
+        Ok(())
+    })
+}
+#[cfg(not(windows))]
+fn errand(about: &About, beside: &Path) -> Option<Result<(), Box<dyn Error>>> {
+    update::Finishing::asked().map(|finishing| finishing.run(about, beside))
+}
+
 fn run() -> Result<(), Box<dyn Error>> {
     let beside = folder()?;
     let about: About = serde_json::from_slice(&std::fs::read(beside.join("okeru.json"))?)?;
-    #[cfg(windows)]
-    if std::env::args_os().nth(1).is_some_and(|one| one == FORGET) {
-        command::forget(about.command.as_ref());
-        jump_list::forget();
-        return Ok(());
+    if let Some(done) = errand(&about, &beside) {
+        return done;
     }
     threads::allow(&about.allow);
     let page = Page::new(beside.join("page"));
@@ -203,6 +216,7 @@ fn run() -> Result<(), Box<dyn Error>> {
         if has_begun.get() && app.is_done() {
             #[cfg(not(target_os = "macos"))]
             IS_ENDING.store(true, Ordering::Relaxed);
+            app.leave();
             *flow = ControlFlow::Exit;
         }
     })

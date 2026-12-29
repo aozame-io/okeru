@@ -155,10 +155,14 @@ export async function develop(path: string, said: Partial<PackOptions> = {}): Pr
       );
     if (base !== '/') throw new Error(`\`base\` is ${base}, but in the window the app is at /`);
     const own = plugins.find(({ name }) => name === NAME)?.api ?? {};
-    const told = await toldIn(configFile === undefined ? root : dirname(configFile), {
-      ...own,
-      ...said,
-    });
+    // What is being made has no newer version
+    const { update: _, ...told } = await toldIn(
+      configFile === undefined ? root : dirname(configFile),
+      {
+        ...own,
+        ...said,
+      },
+    );
     await server.listen();
     const page = join(temporary, 'page');
     await layAt(page, `http://127.0.0.1:${String(port)}/`);

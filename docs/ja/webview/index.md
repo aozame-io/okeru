@@ -28,6 +28,9 @@ features:
   - title: インストーラーを作れる
     details: 1 つのコマンドで .dmg、-setup.exe、.deb を作ります。--sign を付けると、署名と Apple の公証まで済みます。GitHub Actions で 3 つとも作る手順も用意しています。
     link: /ja/webview/installer
+  - title: 自動更新
+    details: アプリが新しいバージョンに自動で切り替わります。受け入れるのは、開発者が署名したバージョンだけです。書き方は @okeru/pwa と同じです。
+    link: /ja/webview/updates
   - title: 実際のウィンドウでテストできる
     details: 3 つの OS のどれでも、テストコードからウィンドウ内のクリック、入力、表示の確認ができます。
     link: /ja/webview/testing

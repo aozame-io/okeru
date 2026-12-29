@@ -4,8 +4,17 @@
  */
 import { own } from './inPage/own';
 import type { KeyState, Verdict } from './page/given';
-import type { MenuLine, Tray, WhenClosed } from './page/system';
+import type { MenuLine, Tray } from './page/menu';
+import type { WhenClosed } from './page/system';
+import { start, type UpdateOptions, type Updates } from './updates';
 
+export type { MenuLine, Tray } from './page/menu';
+export type { WindowBounds, WindowState, WhenClosed } from './page/system';
+export type { BluetoothDevice, NetworkDevice, UsbDevice } from './page/devices';
+export type { SleepState } from './page/power';
+export type { SystemLoad } from './page/load';
+export type { AppWindow, NewWindow } from './page/windows';
+export type { UpdateOptions, Updates, UpdateState } from './updates';
 export {
   preventSleep,
   powerInfo,
@@ -39,10 +48,6 @@ export {
   onWindowsChanged,
   droppedAt,
 } from './inPage/windows';
-export type { MenuLine, Tray, WindowBounds, WindowState, WhenClosed } from './page/system';
-export type { BluetoothDevice, NetworkDevice, UsbDevice } from './page/devices';
-export type { SleepState } from './page/power';
-export type { SystemLoad } from './page/load';
 export type {
   DroppedAt,
   Verdict,
@@ -53,7 +58,6 @@ export type {
   OpenApp,
   SystemInfo,
 } from './page/given';
-export type { AppWindow, NewWindow } from './page/windows';
 
 /** Whether the page is in a window of `@okeru/webview`. */
 export const isInWindow = (): boolean => own() !== undefined;
@@ -158,3 +162,8 @@ export function callHelper(
     );
   return window.callHelper(name, value, files);
 }
+/**
+ * Looks for newer versions of the app, and says when one is ready. Call it once, early; every call returns the same thing. Needs
+ * `update` in `okeru.config.ts`.
+ */
+export const startUpdates = (options: UpdateOptions = {}): Updates => start(own(), options);

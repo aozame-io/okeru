@@ -141,10 +141,11 @@ const inFront = (entries: readonly Entry[]): Entry[] =>
   [{ name: '' }, ...entries].map(({ name, ...rest }) => Object.assign(rest, { name: `./${name}` }));
 
 export async function makeDeb({ about, home, maker, license, outdir }: Installer): Promise<string> {
-  const { id, name, program, version, icon, kinds, links, allow, command } = about;
+  const { id, name, program, version, icon, kinds, links, allow, command, update } = about;
   const recommended = [
     ...(allow.includes('tray') ? ['libayatana-appindicator3-1'] : []),
     ...(allow.includes('network') ? ['avahi-daemon'] : []),
+    ...(update === undefined ? [] : ['pkexec | policykit-1']),
   ];
   const own = id.toLowerCase();
   const folder = `opt/${own}`;
@@ -203,7 +204,8 @@ export async function makeDeb({ about, home, maker, license, outdir }: Installer
     `Architecture: ${arch}`,
     `Maintainer: ${line(maker)}`,
     `Installed-Size: ${String(Math.ceil(size / 1024))}`,
-    'Depends: libwebkit2gtk-4.1-0, libgtk-3-0',
+    // The window gets a newer version with `curl`, and asks for the password with `pkexec`
+    `Depends: libwebkit2gtk-4.1-0, libgtk-3-0${update === undefined ? '' : ', curl, ca-certificates'}`,
     ...(recommended.length === 0 ? [] : [`Recommends: ${recommended.join(', ')}`]),
     'Section: utils',
     'Priority: optional',

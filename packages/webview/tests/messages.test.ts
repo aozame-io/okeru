@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { ALLOWABLE } from '../src/about';
 import { aboutOf } from '../src/model/about';
 import { countIn, type FileNumber, type SystemInfo } from '../src/page/given';
-import type { MenuLine } from '../src/page/system';
+import type { MenuLine } from '../src/page/menu';
 import { asks, beginAsking, endAsking, has, wanted } from './asking';
 import messages from './messages.json';
 
@@ -114,6 +114,8 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.showWindow();
       await okeru.hideWindow();
       await okeru.setAlwaysOnTop(true);
+      await okeru.newer().catch(() => undefined);
+      await okeru.update();
     }),
   ).toEqual(
     wanted(
@@ -136,6 +138,8 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       'bluetooth',
       'command',
       'help',
+      'newer',
+      'update',
       'identity',
       'show',
       'hide',
