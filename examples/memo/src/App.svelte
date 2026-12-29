@@ -29,7 +29,7 @@
 <!-- 書いている途中で画面が変わらないように、更新は押してもらってから -->
 {#if $pwa.ready}
   <p class="news">
-    新しい版があるよ。
+    新しいバージョンがあるよ。
     <button onclick={pwa.update}>更新する</button>
   </p>
 {/if}

@@ -41,7 +41,7 @@ async function shoot(locale: Locale, apps: Apps): Promise<void> {
   await film(
     'html',
     'title',
-    `<img src="${mark}" alt=""><small>${{ ja: 'Web アプリを、使う人の端末に置く', en: "Put your web app on people's devices" }[locale]}</small><b>${{ ja: 'okeru のご紹介', en: 'Introducing okeru' }[locale]}</b>`,
+    `<img src="${mark}" alt=""><small>${{ ja: 'Web アプリを、ユーザーの端末に置く', en: "Put your web app on people's devices" }[locale]}</small><b>${{ ja: 'okeru のご紹介', en: 'Introducing okeru' }[locale]}</b>`,
   );
   await film(
     'html',
@@ -54,7 +54,7 @@ async function shoot(locale: Locale, apps: Apps): Promise<void> {
   await set.start();
 
   await say({
-    ja: 'Web アプリを、使う人の端末に置けるようにする、okeru をご紹介します。',
+    ja: 'Web アプリを、ユーザーの端末に置けるようにする、okeru をご紹介します。',
     en: "okeru puts your web app on people's devices.",
   });
   await film('set', 'title', 'gone', true);
@@ -67,7 +67,7 @@ async function shoot(locale: Locale, apps: Apps): Promise<void> {
   });
   await say(
     {
-      ja: '電波の無い所で|開くと|、使えません。',
+      ja: 'オフラインのときに|開くと|、使えません。',
       en: 'Without a network,| it does not| open at all.',
     },
     () => connect(false),
@@ -125,14 +125,14 @@ async function shoot(locale: Locale, apps: Apps): Promise<void> {
   await wait(700);
   await say(
     {
-      ja: 'つながらなくても動かすための仕組みは、|ビルドのときに okeru が作ります。',
+      ja: 'オフラインで動かすためのサービスワーカーは、|ビルドのときに okeru が作ります。',
       en: 'The part that works offline| is made by okeru when you build.',
     },
     () =>
       side(
         card('Terminal', `$ npm run build\n…\n${apps.report[0] ?? ''}`, 'dark'),
         note({
-          ja: 'サービスワーカーを自分で書く必要はありません',
+          ja: '自分で書く必要はありません',
           en: 'You write no service worker yourself',
         }),
       ),
@@ -183,15 +183,15 @@ async function shoot(locale: Locale, apps: Apps): Promise<void> {
 
   // つながらないとき
   await film('close');
-  await side(big({ ja: 'つながらなくても開く', en: 'It opens without a network' }));
+  await side(big({ ja: 'オフラインでも開く', en: 'It opens without a network' }));
   await say(
     {
-      ja: 'もう一度、|電波を切って、|開いてみます。',
+      ja: 'もう一度、|オフラインにして、|開いてみます。',
       en: 'Cut the network| again,| and open it.',
     },
     async () => {
       await connect(false);
-      await film('add', 'side', chip({ ja: '電波なし', en: 'No network' }, 'off'));
+      await film('add', 'side', chip({ ja: 'オフライン', en: 'No network' }, 'off'));
     },
     launch,
   );
@@ -208,10 +208,10 @@ async function shoot(locale: Locale, apps: Apps): Promise<void> {
 
   // 更新
   await connect(true);
-  await side(big({ ja: '更新で、入力が消えない', en: 'Updates lose no input' }));
+  await side(big({ ja: '更新しても、入力が消えない', en: 'Updates lose no input' }));
   await say(
     {
-      ja: '次は、更新です。|メモを書いている途中で、|新しい版を公開しました。',
+      ja: '次は、更新です。|メモを書いている途中で、|新しいバージョンを公開しました。',
       en: 'Next, updates.| While someone is writing a note,| you publish a new version.',
     },
     async () => {
@@ -222,21 +222,21 @@ async function shoot(locale: Locale, apps: Apps): Promise<void> {
       await film(
         'add',
         'side',
-        chip({ ja: '新しい版を公開した', en: 'A new version is published' }),
+        chip({ ja: '新しいバージョンを公開した', en: 'A new version is published' }),
       );
       await publish();
     },
   );
   await say(
     {
-      ja: '入力は、消えません。|okeru は、画面を勝手に読み直さないからです。',
+      ja: '入力は、消えません。|okeru は、ページを勝手に再読み込みしないからです。',
       en: 'Nothing typed is lost,| because okeru never reloads the page by itself.',
     },
     () => type({ ja: '、駅で待ち合わせ', en: ' at 7, at the station' }),
   );
   await say(
     {
-      ja: '書き終わってから、|更新のボタンを押すと、|新しい版になります。',
+      ja: '書き終わってから、|更新のボタンを押すと、|新しいバージョンになります。',
       en: 'Save the note first,| then press Update,| and the new version is there.',
     },
     () => tap(inside.locator('form button')),
@@ -253,7 +253,7 @@ async function shoot(locale: Locale, apps: Apps): Promise<void> {
   await film(
     'html',
     'wide',
-    `<div class="grid">${FRAMEWORKS.map((name, at) => `<div style="animation-delay:${String(at * 90)}ms">${name}</div>`).join('')}</div>${note({ ja: 'どれも、変更のたびに本物のアプリで確かめています', en: 'Each is tested with a real app on every change' })}`,
+    `<div class="grid">${FRAMEWORKS.map((name, at) => `<div style="animation-delay:${String(at * 90)}ms">${name}</div>`).join('')}</div>${note({ ja: 'どれも、変更のたびに実際のアプリでテストしています', en: 'Each is tested with a real app on every change' })}`,
   );
   await say({
     ja: '使い方は、何で作ったアプリでも、ほとんど同じです。',
@@ -265,7 +265,7 @@ async function shoot(locale: Locale, apps: Apps): Promise<void> {
     `<img class="window" src="${desktop}" alt=""><div class="note"><b>@okeru/webview</b>　macOS・Windows・Linux</div>`,
   );
   await say({
-    ja: '同じアプリを、パソコンで、自分の窓で開くアプリにすることもできます。',
+    ja: '同じアプリを、専用のウィンドウで開く、デスクトップアプリにすることもできます。',
     en: 'The same app can also open in its own window on a computer.',
   });
 
