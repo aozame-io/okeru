@@ -21,7 +21,7 @@ npm の組織 `okeru` の下に、全部 `@okeru/…` で出す（あおきさ�
 
 `@okeru/webview` には、4 つの窓（Mac は Apple シリコンと Intel で 1 つ、Windows、Linux の x64 と arm64）を全部入れる。合わせても数 MB で、OS ごとにパッケージを分けると npm の名前と登録が 5 つに増えるため。窓は Release の中で `window.yml` が組み立て、3 つの OS で動かしてから出す。中で使う部品のライセンスの文（`NOTICES.txt`）も `packages/webview/notices.ts` が作って入れる。
 
-`@okeru/pwa` は 0.1.0-alpha.2 まで `@okeru/okeru` だった（改名はあおきさんの決定、2026-12-26）。古い名前は消さず、`npm deprecate` で移り先を案内する。`native`・`desktop`・`mobile` は、あとで使うかもしれないので空けておく。
+`@okeru/pwa` は 0.1.0-alpha.2 まで `@okeru/okeru` だった（改名はあおきさんの決定、2026-12-26）。古い名前は npm から消す（あおきさんの決定、2026-12-29）。公開から 72 時間を過ぎたパッケージは、直近 1 週間のダウンロードが 300 未満などの[条件](https://docs.npmjs.com/policies/unpublish/)がそろうまで消せない。`native`・`desktop`・`mobile` は、あとで使うかもしれないので空けておく。
 
 組織を取っても、組織の付かない `okeru` という名前は守られない（[npm の説明](https://docs.npmjs.com/about-scopes/)）。まだ入れていない人が `npx okeru` と打つと、npm はその名前のパッケージを動かそうとする。他人に取られないよう、案内だけのパッケージを置いておく。
 
