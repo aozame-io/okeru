@@ -22,7 +22,6 @@ okeru-webview signing [file ...] [options]
 | `--app-version <version>` | OS に表示されるバージョン（`package.json` のバージョン）                                                                                        |
 | `--allow <what>`          | アプリで使う機能の[権限](../permissions.md)。複数ある場合は繰り返し指定する                                                                     |
 | `--command <line>`        | `any-command` の代わりに、ページから[実行できるコマンド](../commands.md#実行できるコマンドを限定する)を指定する。複数ある場合は繰り返し指定する |
-| `--mac <kind>`            | `arm64`（Apple シリコン）または `x64`（Intel）。macOS で、指定した種類の Mac 専用の、サイズの小さいアプリを作成する                             |
 
 ## 開発中のページを表示する
 

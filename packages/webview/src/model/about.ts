@@ -13,7 +13,6 @@ import {
   AppName,
   Command,
   FileEnding,
-  Mac,
   Maker,
   MediaType,
   PagePath,
@@ -41,8 +40,6 @@ const About = object({
   allow: array(What),
   /** What the page may run without `any-command`. */
   commands: optional(array(Command)),
-  /** The only kind of Mac that the app runs on, when it does not run on both. */
-  mac: optional(Mac),
   /** The server that the page comes from while the app is being made (`dev.ts`). pack() never writes it. */
   dev: optional(Port),
 });

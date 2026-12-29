@@ -22,8 +22,7 @@
     "commands": [
       ["git", "status"],
       ["ffmpeg", "-i", "*"]
-    ],
-    "mac": "arm64"
+    ]
   },
   "asked": [
     { "name": "launched" },

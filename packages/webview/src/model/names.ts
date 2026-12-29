@@ -1,9 +1,19 @@
 /** What an app and its parts are called. The window reads the same names again, as `host/src/about.rs` has them. */
-import { array, check, type InferOutput, minLength, object, picklist, pipe, regex } from 'valibot';
+import {
+  array,
+  check,
+  type InferOutput,
+  minLength,
+  object,
+  picklist,
+  pipe,
+  regex,
+  unknown,
+} from 'valibot';
 
 import { FilePath } from '../../../pwa/src/model/names';
 import { amount, text } from '../../../pwa/src/model/text';
-import { ALLOWABLE, CPUS } from '../about';
+import { ALLOWABLE } from '../about';
 
 /** What the app is called among all apps. What it stores is found by it. */
 export const AppId = pipe(
@@ -76,7 +86,14 @@ export const Port = amount('Port', { min: 1, max: 65_535, whole: true });
 export type Port = InferOutput<typeof Port>;
 
 export const What = picklist(ALLOWABLE);
-export const Mac = picklist(CPUS);
+/** Which Macs an app is for. It was an option until 0.1.0, so some still say it. */
+export const Mac = pipe(
+  unknown(),
+  check(
+    (kind) => kind === 'arm64',
+    'an app runs only on Macs with Apple silicon now. Leave out `mac`, or stay with version 0.1.0 of okeru for Macs with Intel',
+  ),
+);
 
 /** Why the app uses something. Without one, the Mac says only what it is. */
 export const Reason = text('Reason', { min: 0, max: 1000 });
