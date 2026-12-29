@@ -72,14 +72,14 @@ export async function chosenOnMac(made: Made, app: string, check: Check): Promis
       await Bun.sleep(2000);
     }
   };
-  await Array.from({ length: 4 }, (_, round) => round).reduce(async (before, round) => {
+  await Array.from({ length: 8 }, (_, round) => round).reduce(async (before, round) => {
     await before;
     await once(round);
   }, Promise.resolve());
-  await Bun.$`echo PLAIN >> /tmp/okeru-note.txt; open ${app}`.nothrow();
+  await Bun.$`open ${app}`.nothrow();
   await Bun.sleep(4000);
+  await state('plain');
   await Bun.$`pkill -f ${app}`.nothrow();
-  console.error(await Bun.file('/tmp/okeru-note.txt').text());
   check('all rounds are done', true);
   throw new Error('enough was seen');
 }

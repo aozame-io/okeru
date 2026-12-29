@@ -363,11 +363,6 @@ impl App {
     /// The person clicks on the app in the Dock.
     #[cfg(target_os = "macos")]
     pub fn reopen(&mut self, events: &EventLoopWindowTarget<News>) -> Result<(), Box<dyn Error>> {
-        crate::services::note(&format!(
-            "REOPEN windows {} leaving {}",
-            self.windows.len(),
-            self.leaving.len()
-        ));
         // It was closed a moment ago, and only waits for its end
         if self.windows.is_empty() && !self.leaving.is_empty() {
             return self.launch(events, Launch::default());
@@ -492,8 +487,6 @@ impl App {
         wanted: Option<(Wanted, f64)>,
         is_hidden: bool,
     ) -> Result<WindowId, Box<dyn Error>> {
-        #[cfg(target_os = "macos")]
-        crate::services::note(&format!("OPEN {} files {}", begin.page, begin.paths.len()));
         let address = begin.address();
         let kind = kind_of(&address);
         let placed = self.place_for(&kind);
@@ -617,11 +610,6 @@ impl App {
         events: &EventLoopWindowTarget<News>,
         launch: Launch,
     ) -> Result<(), Box<dyn Error>> {
-        #[cfg(target_os = "macos")]
-        crate::services::note(&format!(
-            "APP LAUNCH {launch:?} windows {}",
-            self.windows.len()
-        ));
         let is_there = !self.windows.is_empty();
         if !is_there {
             // On a Mac it may have been about to end
@@ -751,8 +739,6 @@ impl App {
     }
     /// Asks the page first, and only once.
     fn ask_to_close(&mut self, id: WindowId) {
-        #[cfg(target_os = "macos")]
-        crate::services::note(&format!("ASK TO CLOSE {id:?}"));
         let Some(shown) = self.windows.get_mut(&id) else {
             return;
         };
@@ -1073,8 +1059,6 @@ impl App {
         }
     }
     fn close(&mut self, id: WindowId) {
-        #[cfg(target_os = "macos")]
-        crate::services::note(&format!("CLOSE {id:?}"));
         if let Some(shown) = self.windows.remove(&id) {
             self.forget(id, &shown.host);
             if !self.is_leaving {

@@ -182,9 +182,7 @@ fn run() -> Result<(), Box<dyn Error>> {
     }
     events.run(move |event, target, flow| {
         *flow = ControlFlow::Wait;
-        let launch = |app: &mut App, launch: Launch| {
-            #[cfg(target_os = "macos")]
-            services::note(&format!("LAUNCH {launch:?}"));
+        let launch = |app: &mut App, launch| {
             has_begun.set(true);
             tell(app.launch(target, launch));
         };

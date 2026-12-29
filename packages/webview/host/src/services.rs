@@ -44,7 +44,6 @@ extern "C-unwind" fn chosen(
     data: Option<&NSString>,
     _: *mut *mut AnyObject,
 ) {
-    note("CHOSEN");
     let launch = Launch {
         menu: data.and_then(|data| data.to_string().parse().ok()),
         paths: files_on(board),
@@ -77,35 +76,11 @@ fn files_on(board: &AnyObject) -> Vec<PathBuf> {
         .collect()
 }
 
-/// DEBUG
-pub fn note(what: &str) {
-    use std::io::Write;
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_millis();
-    if let Ok(mut file) = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open("/tmp/okeru-note.txt")
-    {
-        let _ = writeln!(file, "{} {now} {what}", std::process::id());
-    }
-}
 type Began = extern "C-unwind" fn(&AnyObject, Sel, &AnyObject);
 extern "C-unwind" fn began(own: &AnyObject, _: Sel, notice: &AnyObject) {
     // SAFETY: a notice has a dictionary or nothing, and this entry of it is a number. Sent to nothing, each of these gives nothing.
     unsafe {
         let about: Option<Retained<AnyObject>> = msg_send![notice, userInfo];
-        let said: Option<Retained<NSString>> = about
-            .as_ref()
-            .and_then(|about| msg_send![about, description]);
-        let events: *mut AnyObject =
-            msg_send![class!(NSAppleEventManager), sharedAppleEventManager];
-        let event: Option<Retained<AnyObject>> = msg_send![events, currentAppleEvent];
-        let event: Option<Retained<NSString>> =
-            event.and_then(|event| msg_send![&event, description]);
-        note(&format!("BEGAN {said:?} EVENT {event:?}"));
         let usual: Option<Retained<AnyObject>> = about.and_then(|about| {
             msg_send![&about, objectForKey: ns_string!("NSApplicationLaunchIsDefaultLaunchKey")]
         });
