@@ -266,6 +266,7 @@ mod tests {
         assert!(line.is_ascii() && line.ends_with('\n'), "{line}");
         assert_eq!(line.matches('\n').count(), 1, "{line}");
         let read: Value = serde_json::from_str(&line).unwrap();
+        let path = usual(path.into_os_string().into_string().unwrap());
         assert_eq!(read["files"], json!([path]));
         assert_eq!(read["value"], value);
         let denied = help("a", &Value::Null, &[1]).with_paths(&files).err();
