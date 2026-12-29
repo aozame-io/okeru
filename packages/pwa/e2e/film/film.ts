@@ -41,7 +41,7 @@ async function shoot(locale: Locale, apps: Apps): Promise<void> {
   await film(
     'html',
     'title',
-    `<img src="${mark}" alt=""><small>${{ ja: 'PWA を簡単に作れるライブラリ', en: 'The easy way to build a PWA' }[locale]}</small><b>${{ ja: 'okeru のご紹介', en: 'Introducing okeru' }[locale]}</b>`,
+    `<img src="${mark}" alt=""><small>${{ ja: 'PWA を簡単に作れるライブラリ', en: 'A library that makes it easy to build a PWA' }[locale]}</small><b>${{ ja: 'okeru のご紹介', en: 'Introducing okeru' }[locale]}</b>`,
   );
   await film(
     'html',
