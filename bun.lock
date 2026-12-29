@@ -5,7 +5,7 @@
     "": {
       "name": "okeru",
       "devDependencies": {
-        "@aozame/dev-tools": "0.1.8",
+        "@aozame/dev-tools": "0.1.9",
         "@types/bun": "1.5.0",
         "knip": "6.57.0",
         "lefthook": "2.3.3",
@@ -52,7 +52,7 @@
     "katex": "0.18.2",
   },
   "packages": {
-    "@aozame/dev-tools": ["@aozame/dev-tools@0.1.8", "", { "peerDependencies": { "@types/bun": ">=1.5", "knip": ">=6", "lefthook": ">=2", "markdownlint": ">=0.41", "markdownlint-cli2": ">=0.25", "postcss": ">=8", "stylelint": ">=18", "stylelint-config-recess-order": ">=7", "stylelint-config-standard": ">=41", "syncpack": ">=15" }, "optionalPeers": ["@types/bun", "knip", "lefthook", "markdownlint", "markdownlint-cli2", "postcss", "stylelint", "stylelint-config-recess-order", "stylelint-config-standard", "syncpack"], "bin": { "dev-tools": "dist/cli.js" } }, "sha512-5AAeMqrGyOgzTYQgcSMLcXoz9VJfu/T4Nu7fFmtS78geyVlAQ+nVNPBISwXqwC5hTWzcSS01lAZsyvhvIcAnKQ=="],
+    "@aozame/dev-tools": ["@aozame/dev-tools@0.1.9", "", { "peerDependencies": { "@types/bun": ">=1.5", "knip": ">=6", "lefthook": ">=2", "markdownlint": ">=0.41", "markdownlint-cli2": ">=0.25", "postcss": ">=8", "stylelint": ">=18", "stylelint-config-recess-order": ">=7", "stylelint-config-standard": ">=41", "syncpack": ">=15" }, "optionalPeers": ["@types/bun", "knip", "lefthook", "markdownlint", "markdownlint-cli2", "postcss", "stylelint", "stylelint-config-recess-order", "stylelint-config-standard", "syncpack"], "bin": { "dev-tools": "dist/cli.js" } }, "sha512-gcGWrN48cE9IBwCcupdnvET3gLk3bVaFFWdRvvXeV0Kne2X0xKOoI78a+bb/+noLf166Ifq1U3qAZzO5kN/lCA=="],
 
     "@emnapi/core": ["@emnapi/core@2.0.0-beta.3", "", { "dependencies": { "@emnapi/wasi-threads": "2.2.0", "tslib": "^2.4.0" } }, "sha512-KA+gOBtbifRATmUa/Gpf5C2B2EJ0r4brHUT3XSgACeHREcuiObXH56xd+B3fFsEFbUT04VBEe6MuZiCtMp0tQg=="],
 
