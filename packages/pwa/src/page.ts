@@ -2,9 +2,10 @@
 import { ask } from './page/ask';
 import { sendWhenBack } from './page/data';
 import { openedAsApp } from './page/opened';
-import { reloadWhen } from './page/reload';
+import { momentIn, reloadBy, reloadWhen } from './page/reload';
 import { tellUsed } from './page/used';
 import { tellPages } from './page/visited';
+import { byHand } from './page/way';
 import { isMoment } from './shape';
 
 export { type AwakeOptions, type AwakeState, keepAwake } from './page/awake';
@@ -27,6 +28,8 @@ export type PwaState = {
   installed: boolean;
   /** Whether a newer build is here. The page stays as it is until update() or a reload. */
   ready: boolean;
+  /** When the page is reloaded into the newer build at the latest, if `within` was given and one is here. */
+  until: Date | undefined;
   online: boolean;
   /** When this page was made, if it is a copy from an earlier visit, shown because there is no network. */
   copied: Date | undefined;
@@ -55,9 +58,15 @@ export type PwaOptions = {
   /**
    * For a screen nobody reloads, such as one on a wall. Once a newer build is here, this is asked every few seconds,
    * and the page is reloaded when it says true. What is not saved is lost then, so say false while somebody uses the
-   * page, and save before you say true. Left out, the page is never reloaded by itself.
+   * page, and save before you say true. Without this and `within`, the page is never reloaded by itself.
    */
   reload?: () => boolean | Promise<boolean>;
+  /**
+   * Minutes after which the page is reloaded into a newer build, counted from when this page found it, also while
+   * `reload` says false. `until` of the state says when that is, so tell the person, and save what they typed. It is at
+   * least 1. Without a network it waits for one. Left out, there is no such limit.
+   */
+  within?: number;
 };
 
 type InstallPrompt = Event & { prompt: () => Promise<{ outcome: 'accepted' | 'dismissed' }> };
@@ -69,28 +78,10 @@ const SERVER_STATE: PwaState = {
   way: undefined,
   installed: false,
   ready: false,
+  until: undefined,
   online: true,
   copied: undefined,
 };
-
-/** Apps that open links inside themselves. Most of them say that they are Safari or Chrome too. */
-const INSIDE =
-  /\bLine\/|Instagram|\bFB(?:AN|AV|_IAB)\b|BytedanceWebview|musical_ly|MicroMessenger|; wv\)/u;
-
-/** Safari installs only by hand, and has no way to ask whether it can. */
-function byHand(): 'ios' | 'mac' | 'browser' | undefined {
-  const { userAgent, maxTouchPoints } = navigator;
-  if (INSIDE.test(userAgent)) return 'browser';
-  // An iPad says it is a Mac
-  if (
-    /iPhone|iPad|iPod/u.test(userAgent) ||
-    (userAgent.includes('Macintosh') && maxTouchPoints > 1)
-  ) {
-    return 'ios';
-  }
-  const version = /Macintosh.*Version\/(\d+).*Safari/u.exec(userAgent)?.[1];
-  return version !== undefined && Number(version) >= 17 ? 'mac' : undefined;
-}
 
 /** Asks the browser not to clear the app's data when the device is full. Firefox would put a question to the person. */
 function stay(): void {
@@ -108,6 +99,7 @@ function create(options: PwaOptions): Pwa {
     way: inWindow ? undefined : byHand(),
     installed: inWindow,
     ready: false,
+    until: undefined,
     online: navigator.onLine,
     copied: undefined,
   };
@@ -139,10 +131,12 @@ function create(options: PwaOptions): Pwa {
 
   if ('serviceWorker' in navigator) {
     void watch(options, () => {
-      // A page that stays open sees many builds come, and asks once
-      const first = !state.ready;
-      set({ ready: true });
-      if (first && options.reload !== undefined) void reloadWhen(options.reload);
+      // A page that stays open sees many builds come. It asks once, and the first one sets the limit
+      if (state.ready) return;
+      const until = momentIn(options.within);
+      set({ ready: true, until });
+      if (options.reload !== undefined) void reloadWhen(options.reload);
+      if (until !== undefined) reloadBy(until);
     });
     const askCopied = async (): Promise<void> => {
       const at = await ask(navigator.serviceWorker.controller, 'okeru:copied');

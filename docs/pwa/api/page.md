@@ -2,14 +2,14 @@
 
 All of these come from `@okeru/pwa`, and do nothing while a server draws the page.
 
-`startPwa({ every, reload, worker })` starts the service worker. Every call returns the same thing. `every` and `reload` are
+`startPwa({ every, within, reload, worker })` starts the service worker. Every call returns the same thing. `every`, `within` and `reload` are
 in [Updates](../updates.md). If you changed
 the name with the option `worker`, say its address here too, such as `startPwa({ worker: '/worker.js' })`. Never change
 that name after you published: people who have been there keep the old one.
 
 | Of `startPwa()`       | What it is                                                                         |
 | --------------------- | ---------------------------------------------------------------------------------- |
-| `get()`               | `{ way, installed, ready, online, copied }`                                        |
+| `get()`               | `{ way, installed, ready, until, online, copied }`                                 |
 | `subscribe(listener)` | calls the listener now and on every change, and returns the way to stop            |
 | `install()`           | asks the person to [install](../install-button.md) the app. Gives whether they did |
 | `update()`            | reloads into the [new version](../updates.md)                                      |
