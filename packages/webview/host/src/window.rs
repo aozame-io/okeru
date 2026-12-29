@@ -390,6 +390,13 @@ impl App {
         // Windows has another one for the taskbar
         #[cfg(windows)]
         let window = window.with_taskbar_icon(self.icon.clone());
+        // What lies behind is mixed with what the window has itself. That is white at first, and only black leaves it as it is
+        #[cfg(windows)]
+        let window = if self.allowed.has(allowed::What::Transparent) {
+            window.with_background_color((0, 0, 0, 255))
+        } else {
+            window
+        };
         window.build(events)
     }
     pub fn open(
