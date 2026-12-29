@@ -7,8 +7,6 @@ manifest and the icons from one picture, links them from every page, and writes 
 
 **[Guide](https://aozame-io.github.io/okeru/pwa/)** · **[ガイド（日本語）](https://aozame-io.github.io/okeru/ja/pwa/)**
 
-> This is an early version (alpha), and the names here may still change.
-
 ## Start
 
 ```sh

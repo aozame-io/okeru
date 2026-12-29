@@ -7,8 +7,6 @@ it, and the window itself is 1 to 3 MB. You need neither Rust nor a settings fil
 
 **[Guide](https://aozame-io.github.io/okeru/webview/)** · **[ガイド（日本語）](https://aozame-io.github.io/okeru/ja/webview/)**
 
-> This is an early version (alpha), and the names here may still change.
-
 ## Start
 
 ```sh
