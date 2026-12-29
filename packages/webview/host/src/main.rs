@@ -13,11 +13,13 @@ mod clipboard;
 mod command;
 mod dev;
 mod device;
+mod disk;
 #[cfg(target_os = "macos")]
 mod dock;
 #[cfg(target_os = "linux")]
 mod drag;
 mod dropped;
+mod fetch;
 mod files;
 mod helper;
 mod host;
@@ -46,6 +48,7 @@ mod programs;
 #[cfg(target_os = "macos")]
 mod quit;
 mod screens;
+mod sealed;
 mod secrets;
 #[cfg(target_os = "macos")]
 mod services;

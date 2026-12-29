@@ -62,6 +62,8 @@ export async function pack(options: PackOptions): Promise<string> {
     version,
     allow,
     mayRun,
+    files,
+    fetch,
     command,
     services,
     fileMenu,
@@ -70,6 +72,10 @@ export async function pack(options: PackOptions): Promise<string> {
   } = packSettings(options);
   if (isIn(outdir, page) || isIn(page, outdir))
     throw new Error('the web app and what is made of it cannot lie in one another');
+  if (files !== undefined && allow.files === undefined)
+    throw new Error(
+      '`files` says which folders, and the app does not say that it uses any: add `files` to `allow`',
+    );
   if (update !== undefined) orderedOf(version);
   if ((allow.network === undefined) !== (services.length === 0))
     throw new Error(
@@ -94,17 +100,22 @@ export async function pack(options: PackOptions): Promise<string> {
   const about = aboutOf({
     id,
     name,
-    program: command ?? programNameOf(short),
+    // On a Mac the command opens the app and not its program, whose name has to follow from that of the app (`programIn`)
+    program:
+      process.platform === 'darwin' ? programNameOf(short) : (command ?? programNameOf(short)),
     command,
     version,
     icon,
     background: colourOf(said.background),
     overlay: said.overlay || undefined,
+    backgroundDark: colourOf(said.backgroundDark),
     kinds,
     links,
     reuses,
     allow: Object.keys(allow),
     runs: mayRun,
+    files,
+    fetch: fetch.length > 0 ? fetch : undefined,
     shortcuts,
     fileMenu,
     services,
@@ -173,7 +184,7 @@ export async function pack(options: PackOptions): Promise<string> {
       plistFor(about, {
         short,
         allow,
-        types: await typesOf(fileMenu.flatMap(({ files }) => files)),
+        types: await typesOf(fileMenu.flatMap((entry) => entry.files)),
       }),
     ),
     writeFile(join(inside, 'icon.icns'), icnsOf(await iconsOf(MAC_ICONS))),

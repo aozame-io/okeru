@@ -27,7 +27,8 @@ pub struct Help {
     files: Vec<FileNumber>,
 }
 impl Help {
-    /// The page never writes a path itself, so the helper can trust that the person has chosen these.
+    /// The page never writes a path itself. The person has chosen these, or the maker of the app has said that the page may use them
+    /// (`files`). What the page may only read is not kept from the helper: that is a program of the maker, and can do what the app can.
     pub fn with_paths(self, files: &Files) -> io::Result<Question> {
         let path = |number: &FileNumber| files.usual_path(*number);
         Ok(Question {

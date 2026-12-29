@@ -3,7 +3,7 @@
  * can be used in both.
  */
 import { own } from './inPage/own';
-import type { KeyState, Verdict } from './page/given';
+import type { KeyState, Reloaded, Verdict } from './page/given';
 import type { MenuLine, Tray } from './page/menu';
 import type { WhenClosed } from './page/system';
 import { start, type UpdateOptions, type Updates } from './updates';
@@ -63,6 +63,7 @@ export {
 export type {
   DroppedAt,
   Verdict,
+  Reloaded,
   KeyState,
   PowerInfo,
   ScreenInfo,
@@ -123,6 +124,12 @@ export async function setShortcuts(
   return (await own()?.setShortcuts(shortcuts)) ?? Object.keys(shortcuts);
 }
 /**
+ * `fetch()`, but the window speaks to the server and not the page, so CORS does not matter. Only for the addresses in `fetch` of
+ * okeru.config.ts. In a browser it is `fetch()` itself.
+ */
+export const appFetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> =>
+  (own()?.appFetch ?? fetch)(input, init);
+/**
  * Whether `setShortcuts()` could have the key. It changes nothing. A key that this window has already is not `taken`.
  *
  * - `free`: no other app has it
@@ -145,6 +152,13 @@ export async function setOpensAtLogin(
   options: { hidden?: boolean } = {},
 ): Promise<void> {
   await own()?.setOpensAtLogin(isWanted, options);
+}
+/**
+ * Why the window has loaded the page anew: it had `'crashed'`, or it was `'frozen'` and the person chose to reload it. Otherwise it
+ * is `null`, also after the page has reloaded itself.
+ */
+export async function whyReloaded(): Promise<Reloaded | null> {
+  return (await own()?.whyReloaded()) ?? null;
 }
 /**
  * Whether `verifyPerson()` can ask: Touch ID or the password of the Mac, or Windows Hello. Not on Linux, and not in a browser. Needs

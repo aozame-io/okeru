@@ -6,7 +6,7 @@ import type { CommandName } from './model/names';
 
 const lines = (...all: string[]): string => `${all.join('\n')}\n`;
 
-/** By their names. The program has the name of the command too, for a script of Windows can write no other letters than these. */
+/** By their names. Except on a Mac, the program has the name of the command too: a script of Windows can write no other letters than these. */
 export function scriptsOf(
   name: CommandName,
   platform: NodeJS.Platform,

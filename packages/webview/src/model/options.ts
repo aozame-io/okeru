@@ -6,6 +6,7 @@ import {
   type GenericSchema,
   type InferOutput,
   lazy,
+  literal,
   maxLength,
   object,
   type ObjectEntries,
@@ -16,6 +17,7 @@ import {
   record,
   strictObject,
   transform,
+  union,
 } from 'valibot';
 
 import { DiskPath } from '../../../pwa/src/model/names';
@@ -31,7 +33,9 @@ import {
   Command,
   CommandName,
   CommandPart,
+  FetchRules,
   FileEnding,
+  FolderName,
   Mac,
   Maker,
   PageAddress,
@@ -45,6 +49,19 @@ import {
 } from './names';
 import { UpdateSettings } from './update';
 
+const Folders = pipe(
+  union([
+    pipe(
+      literal('all'),
+      transform((all) => [all]),
+    ),
+    array(FolderName),
+  ]),
+  // `all` in the one and the other is written in the same way
+  transform((all): string[] => [...all]),
+);
+/** Strict: with a wrong name, the app would not get what its maker thinks. */
+const FileRules = strictObject({ read: optional(Folders, []), write: optional(Folders, []) });
 /** Strict: `accept` and others look as if they did something. */
 const FileMenu = strictObject({
   name: AppName,
@@ -71,6 +88,8 @@ const Pack = object({
   version: optional(Version, '0.0.0'),
   allow: optional(record(What, Reason), {}),
   mayRun: optional(array(Command)),
+  files: optional(FileRules),
+  fetch: optional(FetchRules, []),
   services: optional(array(ServiceType), []),
   command: optional(CommandName),
   mac: optional(Mac),

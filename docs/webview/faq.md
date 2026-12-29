@@ -20,6 +20,8 @@ The build is made for a folder such as `/my-app/`. Build for `/` (`base: '/'` in
 
 The page comes from `app://localhost`, and on Windows from `http://app.localhost`. Your server has to allow both (CORS). Cookies of your server are those of another site to this page, so a token in a header is the safer way to sign in.
 
+For a server that you cannot change, there is [`appFetch()`](fetch.md).
+
 ## Something works in the browser and not here
 
 It may be that the app has to [say that it uses it](permissions.md), or that it is one of the things that [do not work](limits.md).

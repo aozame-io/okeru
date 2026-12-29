@@ -150,6 +150,7 @@ impl Start {
             allowed,
             commands,
             files,
+            disk: _,
         } = may;
         if !allowed.has(What::AnyCommand) {
             let program = self.program.as_ref().map(AsRef::as_ref);
@@ -514,6 +515,8 @@ pub struct May<'a> {
     pub allowed: &'a Allowed,
     pub commands: &'a [Vec<Argument>],
     pub files: &'a Files,
+    /// For an app that uses files by where they are.
+    pub disk: Option<&'a crate::disk::Shared>,
 }
 
 /// What the page knows a program by.
@@ -598,7 +601,10 @@ impl Programs {
     fn begin(&self, start: Start, may: &May) -> io::Result<u32> {
         let gone = || Error::other("the page has gone");
         let page = start.page.clone();
+        // Nobody puts something else in the place of what the page has been given, while it is looked up
+        let turn = may.disk.map(|disk| disk.together());
         let ready = start.ready(may)?;
+        drop(turn);
         if !locked(&self.0).turn_to(&page) {
             return Err(gone());
         }
@@ -700,6 +706,7 @@ mod tests {
             allowed: &Allowed::new(vec![What::AnyCommand]),
             commands: &[],
             files: &Files::default(),
+            disk: None,
         })
     }
     fn is_refused(what: Value) -> bool {
@@ -709,6 +716,7 @@ mod tests {
             allowed: &Allowed::new(vec![]),
             commands: &commands(),
             files: &files,
+            disk: None,
         };
         let ready = start(what).ready(&may);
         ready.is_err_and(|error| error.kind() == ErrorKind::PermissionDenied)

@@ -66,6 +66,8 @@ named! {
         let fits = is_name && !(cfg!(windows) && name.contains(':'));
         fits.then_some(()).ok_or("not a name")
     };
+    /// Where something is on the disk. `disk/reach.rs` looks whether the page may go there.
+    DiskPath: 1..=32_000, |path| (!path.contains('\0')).then_some(()).ok_or("a path cannot have a zero in it");
     /// What a new file is called, before the person has said it. The dialog of the system looks at it.
     Suggested: 0..=1000, |_| Ok(());
     /// What a kind of files is called.
@@ -80,6 +82,8 @@ named! {
     Label: 0..=10_000, |_| Ok(());
     /// Why the person is asked who they are. A Mac ends an app that says nothing.
     Reason: 1..=1000, |_| Ok(());
+    /// The same for a secret. It lies beside the secret, for which there is little room.
+    Prompt: 1..=100, |_| Ok(());
     /// Such as `CmdOrCtrl+N`.
     Keys: 0..=1000, |_| Ok(());
     /// What a page calls itself by, so that the window knows when another one has come.

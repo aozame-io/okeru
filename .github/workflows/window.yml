@@ -221,6 +221,14 @@ jobs:
         run: ${{ matrix.screen }} bun packages/webview/tests/system.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
+      - name: パスを指定して、ファイルとフォルダーを使う（速さも測る）
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/disk.ts
+        env:
+          PICTURES: ${{ runner.temp }}/pictures
+      - name: CORS を許さないサーバーと話す
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/fetch.ts
       - name: パスワードなどを OS の保管庫に入れて、取り出す
         if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/secrets.ts
@@ -238,6 +246,11 @@ jobs:
       - name: ほかのアプリに貼り付けて、OS の設定の画面を開く
         if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/paste.ts
+        env:
+          PICTURES: ${{ runner.temp }}/pictures
+      - name: 画面を落としたり固まらせたりして、元に戻す
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/recover.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
       - name: ウィンドウの見せ方とアイコンを変える

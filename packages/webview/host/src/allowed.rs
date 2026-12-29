@@ -15,6 +15,7 @@ pub enum What {
     Bluetooth,
     Camera,
     Clipboard,
+    Files,
     Identity,
     Idle,
     Device,

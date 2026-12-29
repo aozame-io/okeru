@@ -19,6 +19,8 @@ const KINDS: Partial<Record<number, string>> = {
   // Only who writes a file is told so, and asks the person
   412: 'AbortError',
   409: 'TypeMismatchError',
+  // What the page has read is not there any more
+  410: 'VersionError',
   422: 'InvalidModificationError',
   501: 'NotSupportedError',
 };

@@ -1,6 +1,7 @@
 /** Programs of the computer, and terminals. The window runs them (`host/src/programs/`), and looks whether the app may do so. */
+import { jsonIn } from '../../../pwa/src/shape';
 import { ask } from './ask';
-import { codeIn, numberIn, numberOf } from './given';
+import { numberOf, wrong } from './given';
 
 /** Whether the app has said that it runs any. */
 declare const RUNS: boolean;
@@ -66,6 +67,19 @@ if (RUNS) {
   addEventListener('pageshow', (event) => {
     if ('persisted' in event && event.persisted === true) arrive();
   });
+}
+
+/** By which the window knows a program. */
+async function numberIn(answer: Response): Promise<number> {
+  const number = await jsonIn(answer);
+  if (typeof number !== 'number') throw wrong();
+  return number;
+}
+/** What a program ended with, or null when it was stopped. */
+async function codeIn(answer: Response): Promise<number | null> {
+  const code = await jsonIn(answer);
+  if (code !== null && typeof code !== 'number') throw wrong();
+  return code;
 }
 
 const partOf = (part: Argument): unknown =>

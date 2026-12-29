@@ -9,10 +9,13 @@ import {
   type UsbDevice,
   usbIn,
 } from './devices';
+import { appFetch } from './fetch';
 import {
   isYes,
   type Newer,
   newerIn,
+  reasonIn,
+  type Reloaded,
   textsIn,
   helpIn,
   numberOf,
@@ -99,6 +102,7 @@ async function tellAwake(): Promise<void> {
 if (isAllowed('awake')) void tellAwake();
 
 export const okeru = {
+  appFetch,
   async preventSleep({ screen = false } = {}): Promise<() => Promise<void>> {
     const reason = { screen };
     reasons.add(reason);
@@ -165,6 +169,9 @@ export const okeru = {
   runInShell,
   startCommand,
   openTerminal,
+  async whyReloaded(): Promise<Reloaded | null> {
+    return reasonIn(await ask('reloaded'));
+  },
   async canVerifyPerson(): Promise<boolean> {
     return isYes(await ask('identity', 'null'));
   },
@@ -183,8 +190,12 @@ export const okeru = {
   async getSecret(name: string): Promise<string | null> {
     return secretIn(await ask('secret', JSON.stringify({ name })));
   },
-  async setSecret(name: string, text: string | null): Promise<void> {
-    await ask('setsecret', JSON.stringify({ name, text }));
+  async setSecret(
+    name: string,
+    text: string | null,
+    { verify }: { verify?: string } = {},
+  ): Promise<void> {
+    await ask('setsecret', JSON.stringify({ name, text, verify }));
   },
   async systemInfo(): Promise<SystemInfo> {
     return systemIn(await ask('system'));

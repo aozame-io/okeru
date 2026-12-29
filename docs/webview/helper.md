@@ -137,22 +137,22 @@ Or with `--helper build/helper` on the command line. Do not build it into the fo
 A mistake in the page, or in a package that you use, can call the helper too. So this is what okeru holds to:
 
 - The page can call only this one program. It cannot choose another, and gives no arguments for a command line
-- `files` takes only what the person has chosen in this window, what lies in a folder that they chose, and the files that they opened with the app. The page cannot name a path
+- `files` takes only what the person has chosen in this window, what lies in a folder that they chose, and the files that they opened with the app. The page cannot name a path. In an app with [files by path](disk.md), it can also be a handle that the page made for a path that the app can reach, and the helper gets files that the page may only read, too
 - Pages of other sites in a frame cannot call it
 
 The rest is up to the helper: **it can do whatever the person can do on the computer.** Give it a few names with one task each, and never one such as `run` that takes a command. Take paths from `files`, not from `value`. Look at `value` as at a request to a server.
 
 ## When a call fails
 
-| Error               | Why                                                                                         |
-| ------------------- | ------------------------------------------------------------------------------------------- |
-| `Error`             | the helper answered with `error`. The message is that text                                  |
-| `NotAllowedError`   | the app has no helper, or the file was not chosen in this window                            |
-| `InvalidStateError` | the helper does not start, or it has ended                                                  |
-| `TypeError`         | something in `files` is no handle from the window, such as a `File`, or a folder on Windows |
-| `NotSupportedError` | the page is in a browser. Ask [`isInWindow()`](api/page.md) before you call                 |
+| Error               | Why                                                                         |
+| ------------------- | --------------------------------------------------------------------------- |
+| `Error`             | the helper answered with `error`. The message is that text                  |
+| `NotAllowedError`   | the app has no helper, or the file was not chosen in this window            |
+| `InvalidStateError` | the helper does not start, or it has ended                                  |
+| `TypeError`         | something in `files` is no handle from the window, such as a `File`         |
+| `NotSupportedError` | the page is in a browser. Ask [`isInWindow()`](api/page.md) before you call |
 
-Folders cannot be given to the helper on Windows yet. In a [test](testing.md), open the app with `files` to give a file to the helper: those of `app.choose()` do not reach it.
+In a [test](testing.md), open the app with `files` to give a file to the helper: those of `app.choose()` do not reach it.
 
 ## Sign it too
 

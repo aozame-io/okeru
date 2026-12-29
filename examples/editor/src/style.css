@@ -1,0 +1,167 @@
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  font: var(--najimu-text-m) / 1.45 var(--najimu-font);
+  color: var(--najimu-text);
+  background: var(--najimu-bg);
+}
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.app > .najimu-splitter,
+.start {
+  flex: 1;
+  min-height: 0;
+}
+.start {
+  display: grid;
+  place-content: center;
+}
+footer {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--najimu-space-2xs) var(--najimu-space-m);
+  font-size: var(--najimu-text-s);
+  color: var(--najimu-text-muted);
+  border-top: 1px solid var(--najimu-border);
+}
+
+.side,
+.pane {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+.side {
+  background: var(--najimu-surface);
+}
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fill {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.pane .najimu-splitter {
+  height: 100%;
+}
+.tabs {
+  padding: 0;
+}
+.tab {
+  font-size: var(--najimu-text-s);
+  display: inline-flex;
+  align-items: center;
+  border-inline-end: 1px solid var(--najimu-border);
+}
+.editor {
+  flex: 1;
+  min-height: 0;
+}
+
+.search {
+  padding: var(--najimu-space-s);
+}
+.search p {
+  margin: var(--najimu-space-xs) 0;
+  font-size: var(--najimu-text-s);
+  color: var(--najimu-text-muted);
+}
+.search h2 {
+  margin: var(--najimu-space-s) 0 0;
+  overflow: hidden;
+  font-size: var(--najimu-text-s);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.search ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.search li button {
+  justify-content: start;
+  width: 100%;
+  overflow: hidden;
+}
+.search code {
+  font-weight: var(--najimu-weight-normal);
+  white-space: pre;
+}
+
+.cm-editor {
+  height: 100%;
+  font-size: 13px;
+}
+.cm-editor.cm-focused {
+  outline: none;
+}
+.cm-editor .cm-scroller {
+  font-family: var(--najimu-font-mono);
+}
+.cm-editor .cm-gutters {
+  color: var(--najimu-text-muted);
+  background: var(--najimu-bg);
+  border: none;
+}
+.cm-editor .cm-content {
+  caret-color: var(--najimu-text);
+}
+.cm-editor .cm-cursor {
+  border-color: var(--najimu-text);
+}
+.cm-editor .cm-activeLine,
+.cm-editor .cm-activeLineGutter {
+  background: color-mix(in srgb, var(--najimu-surface-hover) 60%, transparent);
+}
+.cm-editor .cm-panels,
+.cm-editor .cm-tooltip {
+  color: var(--najimu-text);
+  background: var(--najimu-surface-raised);
+  border-color: var(--najimu-border);
+}
+.cm-editor.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground,
+.cm-editor .cm-selectionBackground {
+  background: var(--najimu-accent-soft);
+}
+
+.tok-keyword {
+  color: light-dark(#8a2be2, #c792ea);
+}
+.tok-string,
+.tok-string2 {
+  color: light-dark(#0a7a3d, #a5d6a0);
+}
+.tok-number,
+.tok-bool,
+.tok-atom {
+  color: light-dark(#b0421a, #ffab8a);
+}
+.tok-comment {
+  color: var(--najimu-text-muted);
+}
+.tok-typeName,
+.tok-className,
+.tok-namespace {
+  color: light-dark(#0b6aa8, #7cc7ff);
+}
+.tok-definition,
+.tok-propertyName,
+.tok-heading {
+  color: light-dark(#1f4fbf, #9db8ff);
+}
+.tok-heading {
+  font-weight: var(--najimu-weight-bold);
+}
+.tok-link {
+  text-decoration: underline;
+}

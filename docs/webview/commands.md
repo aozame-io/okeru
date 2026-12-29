@@ -19,15 +19,15 @@ console.log(code === 0 ? output : errors);
 
 `runCommand()` waits until the program has ended. Another `code` than 0 throws no error, as each program means something else by it, so look at `code` yourself. Each argument reaches the program as it is, also with spaces and quotes in it: no shell reads it. Only a `.cmd` or `.bat` file of Windows, such as `npm`, is read by `cmd.exe`, and okeru escapes the arguments for that.
 
-| Option     | What it is                                                                                                                                           |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `cwd`      | the folder it runs in: a path, or on macOS and Linux also a folder that the person [has chosen](files.md). Without it, the home folder of the person |
-| `env`      | variables besides those that the app has                                                                                                             |
-| `input`    | what the program reads, a text or bytes                                                                                                              |
-| `signal`   | stops it, such as `AbortSignal.timeout(10_000)`                                                                                                      |
-| `encoding` | the letters it writes in, when they are not UTF-8. Some programs of a Japanese Windows need `shift_jis`                                              |
+| Option     | What it is                                                                                                                   |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `cwd`      | the folder it runs in: a path, or a folder that the person [has chosen](files.md). Without it, the home folder of the person |
+| `env`      | variables besides those that the app has                                                                                     |
+| `input`    | what the program reads, a text or bytes                                                                                      |
+| `signal`   | stops it, such as `AbortSignal.timeout(10_000)`                                                                              |
+| `encoding` | the letters it writes in, when they are not UTF-8. Some programs of a Japanese Windows need `shift_jis`                      |
 
-A file that the person has chosen can be an argument too: `runCommand('ffmpeg', ['-i', file, 'out.mp4'])`. The program gets its path. okeru does not tell the page that path, but the program may write it in its output. On Windows this works with files, but not with folders.
+A file that the person has chosen can be an argument too: `runCommand('ffmpeg', ['-i', file, 'out.mp4'])`. The program gets its path. okeru does not tell the page that path, but the program may write it in its output.
 
 For a pipe or `&&` there is `runInShell('git log | head -5')`, with the same options and the same result. `sh` reads the line, and on Windows `cmd.exe`. **Never put anything into that line that is not written in your code**, such as the name of a file or what the person has typed (command injection). With a file named `a & rm -rf ~`, all in the home folder would be deleted. For such texts there is `runCommand()`.
 
@@ -109,7 +109,7 @@ export default defineConfig({
 });
 ```
 
-`<file>` stands for one file or folder that the person has chosen. The page cannot put a path there itself. `*` stands for any one argument that the page chooses, only not one that begins with `-`, or on Windows with `/`, for that would be an option. For a file, take `<file>`. The commands run in the home folder of the person, and the page can give neither `cwd` nor `env`: many programs, such as `git`, read settings in the folder that they run in, and those can name other commands.
+`<file>` stands for one file or folder that the person has chosen. The page cannot put a path there itself. In an app with [`files`](disk.md), it can also be anything in the folders that you have named there. A command can change it even when the page may only read it. `*` stands for any one argument that the page chooses, only not one that begins with `-`, or on Windows with `/`, for that would be an option. For a file, take `<file>`. The commands run in the home folder of the person, and the page can give neither `cwd` nor `env`: many programs, such as `git`, read settings in the folder that they run in, and those can name other commands.
 
 On the command line it is `--may-run "ffprobe -hide_banner <file>"`, once for each command. It is taken apart at the spaces, so an argument with a space in it has to be in the file.
 
@@ -117,7 +117,7 @@ Look at what the program itself can do. **With a program that runs the code it i
 
 ## Safety
 
-If bad code gets into the page of an app with `any-command`, it can read, change, delete and send all files that the person can, and install other programs. What okeru allows or refuses for files does not matter any more then, for commands go around it.
+If bad code gets into the page of an app with `any-command`, it can read, change, delete and send all files that the person can, and install other programs. What okeru allows or refuses for files, also in [`files`](disk.md#what-the-app-can-reach), does not matter any more then, for commands go around it.
 
 What okeru does: only the page in your app can ask for a program. Frames, other sites and what a server on this computer shows are refused, and a link to another site opens in the browser. Without `any-command` and `mayRun`, no app runs anything.
 

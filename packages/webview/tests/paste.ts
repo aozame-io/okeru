@@ -133,7 +133,7 @@ const expect = (what: string, is: unknown, expected: unknown): void => {
     ],
     {},
     {},
-    ['--service', '_ipp._tcp'],
+    () => ['--service', '_ipp._tcp'],
   );
   const file = join(made.folder, 'paste.txt');
   await Promise.all([Bun.write(file, 'first'), put('前のもの')]);

@@ -13,6 +13,9 @@ export type Given = {
   readonly isFolder?: boolean;
 };
 
+/** By which the window knows what `appFetch()` has begun. */
+export type FetchNumber = number & Brand<'FetchNumber'>;
+
 const isNumber = (value: unknown): value is FileNumber => Number.isSafeInteger(value);
 export const wrong = (): TypeError =>
   new TypeError('the window has given an answer of another form');
@@ -43,6 +46,12 @@ export async function textsIn(answer: Response): Promise<string[]> {
   if (!isTexts(all)) throw wrong();
   return all;
 }
+/** Where something is. */
+export async function pathIn(answer: Response): Promise<string> {
+  const path = await jsonIn(answer);
+  if (!isText(path)) throw wrong();
+  return path;
+}
 /** The names on the way, or null where there is none. */
 export async function wayIn(answer: Response): Promise<string[] | null> {
   const way = await jsonIn(answer);
@@ -61,6 +70,36 @@ export async function textIn(answer: Response): Promise<string> {
   const text = await jsonIn(answer);
   if (!isText(text)) throw wrong();
   return text;
+}
+const REASONS = ['crashed', 'frozen'] as const;
+/** Why the page was loaded anew. */
+export type Reloaded = (typeof REASONS)[number];
+export async function reasonIn(answer: Response): Promise<Reloaded | null> {
+  const why = await jsonIn(answer);
+  return REASONS.find((reason) => reason === why) ?? null;
+}
+export async function fetchNumberIn(answer: Response): Promise<FetchNumber> {
+  const number = await jsonIn(answer);
+  if (!Number.isSafeInteger(number)) throw wrong();
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- it was looked at just now
+  return number as FetchNumber;
+}
+/** The beginning of the answer of a server. */
+export async function headIn(
+  answer: Response,
+): Promise<{ status: number; statusText: string; headers: Headers }> {
+  const { status, statusText, headers } = tableOf(await jsonIn(answer));
+  if (typeof status !== 'number' || !isText(statusText) || !Array.isArray(headers)) throw wrong();
+  const all = new Headers();
+  headers.forEach((line: unknown) => {
+    if (!isTexts(line)) throw wrong();
+    const [name = '', value = ''] = line;
+    // A server may send one that no browser takes
+    try {
+      all.append(name, value);
+    } catch {}
+  });
+  return { status, statusText, headers: all };
 }
 export type Arrived = { number: number; data: string; files: Given[] };
 export type DroppedAt = { left?: number; top?: number };
@@ -244,23 +283,11 @@ export async function keyStateIn(answer: Response): Promise<KeyState> {
 /** Anything else is as if the person had not been asked yet. */
 export const permissionIn = (answer: string): NotificationPermission =>
   PERMISSIONS.find((word) => answer === JSON.stringify(word)) ?? 'default';
-/** Only what the window has given has one. The folders of Windows come from its web view, which does not tell where they are. */
+/** Only what the window has given has one, and not what lies in the storage of the web view. */
 export function numberOf(file: object): FileNumber {
   const number: unknown = 'number' in file ? file.number : undefined;
   if (!isNumber(number)) throw new TypeError('the window does not know this file');
   return number;
-}
-/** By which the window knows a program. */
-export async function numberIn(answer: Response): Promise<number> {
-  const number = await jsonIn(answer);
-  if (!isNumber(number)) throw wrong();
-  return number;
-}
-/** What a program ended with, or null when it was stopped. */
-export async function codeIn(answer: Response): Promise<number | null> {
-  const code = await jsonIn(answer);
-  if (code !== null && !isNumber(code)) throw wrong();
-  return code;
 }
 /** What the helper of the app has answered: a value, or why it could not. */
 export async function helpIn(answer: Response): Promise<unknown> {

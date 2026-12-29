@@ -5,6 +5,7 @@
 | 関数                                   | 必要な `--allow`       | 説明                                                                                                                                                         |
 | -------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `isInWindow()`                         |                        | ページが okeru のウィンドウで開かれているかどうかを返す                                                                                                      |
+| `appFetch(input, init)`                |                        | [CORS の許可がなくても使える](../fetch.md) `fetch()`。`fetch` で指定した接続先と通信できる。ブラウザでは通常の `fetch()` として動作する                      |
 | `setMenu(menus)`                       |                        | [メニュー](../menus.md)を設定する                                                                                                                            |
 | `showContextMenu(event, items)`        |                        | クリックした位置に[右クリックメニュー](../menus.md#右クリックメニュー)を開く                                                                                 |
 | `setTray(tray)`                        | `tray`                 | [トレイ](../tray.md)にアイコンを表示する。`null` を渡すと削除する                                                                                            |
@@ -34,11 +35,12 @@
 | `idleTime()`                           | `idle`                 | [操作されていない時間](../power.md#離席)を秒数で返す                                                                                                         |
 | `screens()`                            |                        | [すべての画面](../display.md)のサイズと位置を返す                                                                                                            |
 | `getSecret(name)`                      | `secrets`              | [保存したパスワードやトークン](../secrets.md)を返す。なければ `null` を返す                                                                                  |
-| `setSecret(name, text)`                | `secrets`              | パスワードやトークンを OS の保管場所に保存する。`null` を渡すと削除する                                                                                      |
+| `setSecret(name, text, { verify }?)`   | `secrets`              | パスワードやトークンを OS の保管場所に保存する。`null` を渡すと削除する。`verify` で[本人だけが取り出せる](../secrets.md)                                    |
 | `canVerifyPerson()`                    | `identity`             | [本人確認](../verify.md)を使えるかどうかを返す                                                                                                               |
 | `verifyPerson(reason)`                 | `identity`             | 本人確認を行い、`'verified'`、`'refused'`、`'unavailable'` のいずれかを返す                                                                                  |
 | `showWindow()`                         |                        | ウィンドウを最前面に表示する                                                                                                                                 |
 | `hideWindow()`                         | `tray`                 | ウィンドウを隠す。アプリは動作を続ける                                                                                                                       |
+| `whyReloaded()`                        |                        | [クラッシュやフリーズ](../recovery.md)のあとに再読み込みされた理由（`'crashed'`、`'frozen'`）を返す。それ以外は `null`                                       |
 | `startUpdates(options)`                |                        | アプリの[新しいバージョン](../updates.md)を確認し、更新する                                                                                                  |
 | `callHelper(name, value, files)`       |                        | `--helper` でアプリに同梱した[独自のプログラム](../helper.md)を呼び出し、その結果を返す                                                                      |
 | `getWindowBounds()`                    |                        | ウィンドウの[状態、位置、大きさ](../window-and-icon.md#大きさと位置)を返す                                                                                   |

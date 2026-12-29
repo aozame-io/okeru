@@ -33,9 +33,10 @@ async function open(allow: readonly string[], mode: string): Promise<Said> {
     allow,
     process.platform === 'linux' ? { LANG: 'C.UTF-8' } : {},
     {},
-    mode === 'little'
-      ? ['--may-run', `${BUN} --print *`, '--may-run', `${BUN} -e ${IS_THERE} <file>`]
-      : [],
+    () =>
+      mode === 'little'
+        ? ['--may-run', `${BUN} --print *`, '--may-run', `${BUN} -e ${IS_THERE} <file>`]
+        : [],
   );
   const { folder } = made;
   const [file, heart, bad] = ['programs.txt', 'heart.txt', 'bad.txt'].map((name) =>
