@@ -81,6 +81,7 @@ public static class Menus {
     Tray(process, 0x205);
     ClickInPopup(process, label);
   }
+  public static void IsShown(int process) { Shown(process); Console.WriteLine("the window is there"); }
   public static void OnTray(int process) { Tray(process, 0x202); }
   public static void Close(int process) { PostMessage(Shown(process), CLOSE, IntPtr.Zero, IntPtr.Zero); }
   // Control, Shift and 9

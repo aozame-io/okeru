@@ -83,8 +83,8 @@ if (slowest.start > LIMITS.start || slowest.write > LIMITS.write || slowest.read
 const later = join(folder, 'later.txt');
 await Bun.write(later, FIRST);
 const second = open(later);
-// On Linux what the page stores cannot be shared by two of them, so the first one takes the file
-if (process.platform === 'linux' && !(await ends(second)))
+// The first one takes the file. A Mac sees to that itself, but not when the program is opened without it, as here
+if (process.platform !== 'darwin' && !(await ends(second)))
   problems.push('the second one did not hand its file over');
 await found(later, isFound);
 

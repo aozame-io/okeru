@@ -31,4 +31,4 @@ bunx @okeru/webview dist --id io.example.app --allow tray
 
 - **A way back.** A click brings the window back on Windows. On macOS and Linux it opens the menu, so always put an entry for the window there
 - **On Linux**, the tray needs `libayatana-appindicator3-1`, which the `.deb` recommends, and a desktop that shows it. GNOME needs an extension. Without it, `setTray()` fails
-- **On Windows**, opening the app again while its window is hidden starts it a second time. On macOS and Linux the window comes back
+- **Opening the app again** while its window is hidden brings the window back. The app is not started a second time
