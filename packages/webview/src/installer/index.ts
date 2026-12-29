@@ -5,12 +5,14 @@
 import { mkdir, readdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
+import { helperOf } from '../about';
 import { aboutIn, type Installer, installerOf } from '../model/about';
 import { installerSettings, type SignSettings } from '../model/options';
 import type { InstallerOptions } from '../options';
 import { signWith } from '../signing/command';
 import { withMacSigner } from '../signing/mac';
 import { withWindowsSigner } from '../signing/windows';
+import { updateKeyOf, writeUpdate } from '../update/sign';
 import { makeDeb } from './deb';
 import { makeDmg } from './dmg';
 import { makePkg } from './pkg';
@@ -32,6 +34,7 @@ export async function makeInstaller(options: InstallerOptions): Promise<string> 
     throw new Error(
       `the app in ${app} is one of \`okeru-webview dev\`. Hand out one that is built`,
     );
+  const key = await updateKeyOf(about);
   await mkdir(outdir, { recursive: true });
   const installer = installerOf({
     about,
@@ -44,8 +47,11 @@ export async function makeInstaller(options: InstallerOptions): Promise<string> 
     picture,
   });
   const how = sign === true ? {} : sign;
-  if (process.platform === 'darwin') return forMac(installer, bundle, how);
-  return process.platform === 'win32' ? forWindows(installer, how) : makeDeb(installer);
+  const isMac = process.platform === 'darwin';
+  const path = await (isMac ? forMac(installer, bundle, how) : forOthers(installer, how));
+  // As it is handed out, with what signed it
+  if (key !== undefined) await writeUpdate(about, key, path, isMac ? bundle : undefined);
+  return path;
 }
 
 type How = SignSettings | false;
@@ -67,9 +73,14 @@ function forMac(installer: Installer, app: string, how: How): Promise<string> {
 function forWindows(installer: Installer, how: How): Promise<string> {
   if (how === false) return makeSetup(installer);
   return withWindowsSigner(how.windows, async (command) => {
-    await signWith(command, join(installer.home, `${installer.about.program}.exe`));
+    const { home, about } = installer;
+    await signWith(command, join(home, `${about.program}.exe`));
+    if (about.helper === true)
+      await signWith(command, join(home, `${helperOf(about.program)}.exe`));
     const path = await makeSetup(installer, command);
     await signWith(command, path);
     return path;
   });
 }
+const forOthers = (installer: Installer, how: How): Promise<string> =>
+  process.platform === 'win32' ? forWindows(installer, how) : makeDeb(installer);

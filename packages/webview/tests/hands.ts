@@ -205,15 +205,19 @@ const isAt =
     'next' in what && what.next === name;
 
 export type Step = readonly [name: string, act: (isWaiting: IsWaiting) => Promise<unknown>];
-/** Does each thing once the page has written into the file `said` that it is the turn of that. */
-export async function goThrough(said: string, steps: readonly Step[]): Promise<void> {
+/** `settles`: how long the system may take until its own window is there. Does each thing once the page has written into the file `said` that it is the turn of that. */
+export async function goThrough(
+  said: string,
+  steps: readonly Step[],
+  settles = 3000,
+): Promise<void> {
   await steps.reduce(async (before, [name, act]) => {
     await before;
     console.error(`okeru-webview: ${name}`);
     try {
       await found(said, isAt(name));
       // Until the system shows its window, of which the page knows nothing
-      await Bun.sleep(3000);
+      await Bun.sleep(settles);
       await act(async () => {
         const now: unknown = await Bun.file(said).json();
         return typeof now === 'object' && now !== null && isAt(name)(now);

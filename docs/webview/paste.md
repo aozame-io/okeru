@@ -19,6 +19,9 @@ bunx @okeru/webview dist --id io.example.app --allow paste
 - The text stays in the clipboard, in place of what was there. So the person can still paste it when it gives `false`
 - `true` says that the keys for pasting were sent. No system tells whether the other app did something with them
 - Your page cannot press other keys, and does not learn which app it was
+- When the person goes to yet another app on the way, nothing is pasted there, and it gives `false`
+- One text after the other: while one is on its way, a second one gives `false` at once and is not copied. Nothing is pasted either when the text could not be put into the clipboard, so what was there before never ends up in another app
+- Control characters are taken out of the text, except line breaks and tabs, for a terminal takes some of them as orders. This is not done to what you put into the clipboard yourself. A line break in a terminal still runs the line, so look at a text that somebody else wrote before you paste it
 
 ## Phrases that come up with a key
 

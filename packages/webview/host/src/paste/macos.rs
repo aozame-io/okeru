@@ -1,6 +1,7 @@
 //! A Mac lets an app press keys for others only when the person has allowed it in the settings: under "Accessibility", which macOS 27.3
 //! has named "System & App Protection Override" and split up. There it can be allowed for some apps only, and then keys for the others
 //! are thrown away without a word, so each app is asked for something harmless first.
+use super::Front;
 use crate::settings;
 use block2::RcBlock;
 use objc2::rc::Retained;
@@ -67,6 +68,8 @@ const V: u16 = 9;
 const SETTINGS: &str = "com.apple.systempreferences";
 
 type App = Retained<AnyObject>;
+/// The number of its process.
+pub type Target = i32;
 
 fn workspace() -> Retained<AnyObject> {
     // SAFETY: it takes nothing, and always gives the one that there is.
@@ -161,26 +164,30 @@ impl Others {
         }
         false
     }
-    /// Whether there is one to go to, and keys are allowed there.
-    pub fn go(&self) -> bool {
+    /// The one that it goes to, if there is one and keys are allowed there.
+    pub fn go(&self) -> Option<Target> {
         let last = self.last.borrow();
-        let Some(app) = last.as_ref() else {
-            return false;
-        };
+        let app = last.as_ref()?;
+        let target = process(app);
         // SAFETY: it takes nothing.
         let has_ended: bool = unsafe { msg_send![app, isTerminated] };
-        if has_ended || (settings::is_split() && !takes_keys(process(app))) {
-            return false;
+        if has_ended || (settings::is_split() && !takes_keys(target)) {
+            return None;
         }
-        if in_front().is_some_and(|front| process(&front) == process(app)) {
-            return true;
+        if in_front().is_some_and(|front| process(&front) == target) {
+            return Some(target);
         }
         // SAFETY: it takes a set of options, here none, and says whether it was asked for.
-        unsafe { msg_send![app, activateWithOptions: 0_usize] }
+        let goes: bool = unsafe { msg_send![app, activateWithOptions: 0_usize] };
+        goes.then_some(target)
     }
-    pub fn is_there(&self) -> bool {
-        let last = self.last.borrow().as_ref().map(|app| process(app));
-        last.is_some() && in_front().map(|app| process(&app)) == last
+    #[expect(clippy::unused_self, reason = "the other systems have to look")]
+    pub fn front(&self, target: Target) -> Front {
+        match in_front() {
+            Some(app) if process(&app) == target => Front::Target,
+            Some(app) if is_other(&app) => Front::Other,
+            _ => Front::Neither,
+        }
     }
     #[expect(clippy::unused_self, reason = "Linux has to know where")]
     pub fn press(&self) -> bool {

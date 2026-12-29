@@ -10,10 +10,12 @@ import { write, type Handle } from './file';
 
 /** What the person allows in the settings of the system, as `--allow` has it. */
 const PAGES = [
+  'bluetooth',
   'camera',
   'location',
   'login',
   'microphone',
+  'network',
   'notifications',
   'paste',
   'screen',
@@ -45,13 +47,20 @@ export async function pastes(handle: Handle): Promise<void> {
   // This window is in front, and was not before
   await step('first', () => pasteIntoOtherApp('貼り付け'));
   // It stays behind another app
-  await step('behind', () => pasteIntoOtherApp('定型文 1'));
+  // While one is on its way there is no second one
+  await step('behind', async () => {
+    const both = ['定型文 1', '定型文 1'].map((text) => pasteIntoOtherApp(text));
+    const were = await Promise.all(both);
+    return were.filter(Boolean).length;
+  });
   // Without a text, what is in the clipboard already
   await step('again', async () => {
     await showWindow();
     return pasteIntoOtherApp();
   });
-  await step('nobody', () => pasteIntoOtherApp('だれもいない'));
+  // The other app is lost on the way, or the clipboard belongs to somebody else
+  await step('late', () => pasteIntoOtherApp('途中\u001B[201~'));
+  await step('nobody', () => pasteIntoOtherApp('だれも\u001Bいない'));
   // One after the other, so that each page can be seen
   await PAGES.reduce(async (before, what) => {
     await before;

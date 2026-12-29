@@ -1,4 +1,13 @@
+import {
+  canVerifyPerson,
+  verifyPerson,
+  deviceInfo,
+  openApps,
+  systemInfo,
+  systemLoad,
+} from '../../src/inPage';
 import { write, type Handle } from './file';
+import { outcome } from './outcome';
 
 /** As much of a folder as the page uses. `FileSystemDirectoryHandle` of the web has the same. */
 type Folder = {
@@ -10,19 +19,6 @@ type Folder = {
   keys: () => AsyncIterable<string>;
 };
 declare const showDirectoryPicker: (options: { mode: 'readwrite' }) => Promise<Folder>;
-
-const LONGEST = 20_000;
-/** What came of it, or the name of what went wrong. */
-async function outcome(task: () => Promise<unknown>): Promise<unknown> {
-  const late = new Promise((resolve) => {
-    setTimeout(() => resolve('nothing'), LONGEST);
-  });
-  try {
-    return await Promise.race([task(), late]);
-  } catch (error) {
-    return error instanceof Error ? error.name : error;
-  }
-}
 
 async function tryFolder(folder: Folder): Promise<unknown> {
   const sub = await folder.getDirectoryHandle('中', { create: true });
@@ -78,12 +74,19 @@ export async function trySystem(handle: Handle): Promise<void> {
     await write(handle, JSON.stringify({ ...done, next: name }));
     done[name] = await outcome(task);
   };
+  await step('system', systemInfo);
+  await step('device', deviceInfo);
+  await step('load', systemLoad);
   await step('camera', async () => {
     const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
     const tracks = stream.getTracks();
     tracks.forEach((track) => track.stop());
     return tracks.length;
   });
+  // Nobody is here to show a finger, so where the system could ask, it is not asked
+  await step('person', async () =>
+    (await canVerifyPerson()) ? 'could be asked' : verifyPerson('try it'),
+  );
   await step('location', async () => {
     const { promise, resolve } = Promise.withResolvers<string>();
     navigator.geolocation.getCurrentPosition(
@@ -100,6 +103,15 @@ export async function trySystem(handle: Handle): Promise<void> {
     return promise;
   });
   await step('copy', async () => navigator.clipboard.writeText('画面から'));
+  await step('apps', async () => {
+    // The test looks after the list first
+    if (handle.name === 'system.txt') {
+      const { promise, resolve } = Promise.withResolvers<unknown>();
+      addEventListener('keydown', resolve, { once: true });
+      await promise;
+    }
+    return openApps();
+  });
   // An app asks when the person has turned them on
   await step('permission', async () => {
     const { promise, resolve } = Promise.withResolvers<unknown>();

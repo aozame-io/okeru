@@ -61,12 +61,14 @@ pub fn is_split() -> bool {
 #[cfg(target_os = "macos")]
 fn address(what: What, id: &AppId) -> Option<String> {
     let address = match what {
+        What::Bluetooth => private!("Bluetooth"),
         What::Camera => private!("Camera"),
         What::Login if darwin().0 < 22 => {
             "x-apple.systempreferences:com.apple.preferences.users?startupItemsPref"
         }
         What::Login => "x-apple.systempreferences:com.apple.LoginItems-Settings.extension",
         What::Microphone => private!("Microphone"),
+        What::Network => private!("LocalNetwork"),
         // Those of this app
         What::Notifications => {
             return Some(format!(
@@ -76,8 +78,8 @@ fn address(what: What, id: &AppId) -> Option<String> {
         }
         What::Paste => PASTE,
         What::Screen => private!("ScreenCapture"),
-        // The web view of a Mac has no place to give
-        What::Clipboard | What::Location | What::Shortcuts | What::Tray => return None,
+        // The web view of a Mac has no place to give, and the person is asked for none of the others
+        _ => return None,
     };
     Some(address.to_owned())
 }
@@ -89,8 +91,8 @@ fn address(what: What, _: &AppId) -> Option<String> {
         What::Login => "startupapps",
         What::Microphone => "privacy-microphone",
         What::Notifications => "notifications",
-        // Windows asks nobody for these
-        What::Clipboard | What::Paste | What::Screen | What::Shortcuts | What::Tray => return None,
+        // Windows asks nobody for the others
+        _ => return None,
     };
     Some(format!("ms-settings:{page}"))
 }
