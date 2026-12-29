@@ -43,7 +43,7 @@ features:
 npm install -D @okeru/pwa
 ```
 
-Put a square `icon.png` of 1024x1024 beside `package.json`, and add the plugin:
+Put a square `icon.png` of 1024x1024 into `public`, and add the plugin:
 
 ```ts
 // vite.config.ts

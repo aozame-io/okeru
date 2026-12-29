@@ -39,12 +39,13 @@ type AppOptions = {
   manifest?: Manifest;
   /**
    * The picture every icon is made of: a square PNG of 512x512 or more, or another kind where sharp is installed. Left
-   * out, `icon.png` or `icon.svg` is taken when the manifest has no icons.
+   * out, `icon.png` or `icon.svg` in the folder of files that are served as they are (public, or static in SvelteKit) is
+   * taken when the manifest has no icons. The path is counted from `root`.
    */
   icon?: string;
   /** Makes the screens iPhones and iPads show while the app opens. Every page gets a link for each. */
   splash?: boolean | Splash;
-  /** The folder of the project, where `icon` and package.json are. */
+  /** The folder of the app, where its package.json is. In a monorepo, not that of the whole repository. */
   root?: string;
 };
 

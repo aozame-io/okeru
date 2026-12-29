@@ -1,6 +1,6 @@
 /** The manifest, the icons and the head of the pages, worked out from what there is. Writes nothing. */
 import { readdir, readFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 
 import { addressFrom, type Tag } from './head';
 import { FAVICON, MADE, makeIcons, TOUCH_ICON } from './icons';
@@ -19,6 +19,8 @@ export type App = {
   files: Map<FilePath, () => string | Uint8Array>;
   /** Of those, what only a phone asks for, and only while it installs the app. */
   atInstall: Set<FilePath>;
+  /** The picture the icons are made of, where they are made. */
+  picture?: string;
   /** Icons in the folder that a build before made of another picture. */
   old: FilePath[];
   /** What goes into the head of a page, by its path in the folder. */
@@ -78,21 +80,36 @@ async function nameFor(folder: string, root: string): Promise<string | undefined
   return read(PackageJson, parsed(text, 'package.json'))?.name ?? undefined;
 }
 
-/** The picture to make icons of, where nobody said which. */
-function pictureIn(
-  there: ReadonlySet<FilePath>,
-  folder: string,
-  root: string,
-): Promise<string | undefined> {
-  const names = ['icon.png', 'icon.svg'].map(filePath);
-  const places = [
-    ...names.map((name) => join(root, name)),
-    ...names.filter((name) => there.has(name)).map((name) => join(folder, name)),
-  ];
-  return places.reduce<Promise<string | undefined>>(async (before, path) => {
+/** Where files that are served as they are lie in a project. Not every build copies them. SvelteKit says static. */
+const ASSETS = ['public', 'static'];
+/** Said at each build that takes the picture from where it was before 0.1.0, which goes on working. */
+const moved = (name: FilePath): string =>
+  `the icons are made of ${name} beside package.json. Its place is now the folder of files that are served as they are (public, or static in SvelteKit). Move it there, or name it as \`icon\``;
+
+const firstOf = (places: readonly string[]): Promise<string | undefined> =>
+  places.reduce<Promise<string | undefined>>(async (before, path) => {
     const found = await before;
     return found ?? ((await textOf(path)) === undefined ? undefined : path);
   }, Promise.resolve(undefined));
+
+/**
+ * The picture to make icons of, where nobody said which. One beside package.json comes first, since it did before the
+ * others were looked at, and another picture would change the icon of an app that people have.
+ */
+async function pictureIn(
+  there: ReadonlySet<FilePath>,
+  folder: string,
+  root: string,
+): Promise<{ path: string; note?: string } | undefined> {
+  const names = ['icon.png', 'icon.svg'].map(filePath);
+  const beside = resolve(root) === resolve(folder) ? [] : names;
+  const old = await firstOf(beside.map((name) => join(root, name)));
+  if (old !== undefined) return { path: old, note: moved(filePath(basename(old))) };
+  const path = await firstOf([
+    ...names.filter((name) => there.has(name)).map((name) => join(folder, name)),
+    ...ASSETS.flatMap((assets) => names.map((name) => join(root, assets, name))),
+  ]);
+  return path === undefined ? undefined : { path };
 }
 
 const meta = (name: string, content: string | undefined): Tag[] =>
@@ -128,12 +145,13 @@ export async function makeApp(
   const theirs = (manifest.icons ?? []).filter(({ src }) => !MADE.test(src));
   const splash =
     options.splash === true ? {} : options.splash === false ? undefined : options.splash;
-  const picture =
+  const { path: picture, note } =
     options.icon === undefined
-      ? theirs.length === 0 || splash !== undefined
-        ? await pictureIn(there, folder, root)
-        : undefined
-      : resolve(root, options.icon);
+      ? ((theirs.length === 0 || splash !== undefined
+          ? await pictureIn(there, folder, root)
+          : undefined) ?? {})
+      : { path: resolve(root, options.icon) };
+  if (note !== undefined) notes.push(note);
   if (picture !== undefined) {
     const made = await makeIcons(picture, {
       root,
@@ -162,7 +180,7 @@ export async function makeApp(
     });
   } else if (splash !== undefined) {
     throw new Error(
-      'okeru: `splash` needs a picture. Name it as `icon`, or put an icon.png beside package.json',
+      'okeru: `splash` needs a picture. Name it as `icon`, or put an icon.png into public (static in SvelteKit)',
     );
   }
   const body = `${JSON.stringify(manifest, null, 2)}\n`;
@@ -197,5 +215,14 @@ export async function makeApp(
     ];
   };
   const old = [...there].filter((name) => MADE.test(name) && !files.has(name));
-  return { manifest, manifestPath, files, atInstall, old, tags, notes };
+  return {
+    manifest,
+    manifestPath,
+    files,
+    atInstall,
+    ...(picture === undefined ? {} : { picture }),
+    old,
+    tags,
+    notes,
+  };
 }

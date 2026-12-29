@@ -22,7 +22,7 @@ Run it as `npx okeru`, `bunx okeru`, or by its name in the scripts of `package.j
 | `--pages <address=page>`     | the page that is shown [at addresses that are not files](../offline.md#choose-the-page-by-address), such as `'/boards/*=index.html'` |
 | `--ignore <address>`         | what the service worker [leaves alone](../offline.md#leave-addresses-alone), such as `'/api/*'`                                      |
 | `--needs <files>`            | [big files](../big-files.md) that are kept from the first visit on, such as `'/*.wasm'`                                              |
-| `--icon <picture>`           | the picture [every icon](../name-and-icon.md#the-icon) is made of (`icon.png`)                                                       |
+| `--icon <picture>`           | the picture [every icon](../name-and-icon.md#the-icon) is made of (`public/icon.png`)                                                |
 | `--splash`                   | makes the screens that iPhones and iPads show while the app opens                                                                    |
 | `--base <address>`           | the address the folder is served at (`/`)                                                                                            |
 | `--worker <file>`            | the name of the service worker (`sw.js`)                                                                                             |

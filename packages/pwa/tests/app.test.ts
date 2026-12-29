@@ -61,7 +61,7 @@ const page = '<!doctype html><html><head><title>A &amp; B</title></head><body></
 
 describe('画像 1 枚から', () => {
   test('icon.png を置くだけで、名前・アイコン・リンクがそろう', async () => {
-    const root = await project({ 'icon.png': square(512, 1), 'dist/index.html': page });
+    const root = await project({ 'public/icon.png': square(512, 1), 'dist/index.html': page });
     const { warnings } = await run(root);
     expect(warnings).toEqual([expect.stringContaining('the app is called "A & B"') as string]);
     const { name, display, icons = [] } = await manifestIn(root);
@@ -87,7 +87,7 @@ describe('画像 1 枚から', () => {
   });
 
   test('透明なところがある絵は、切られない大きさにして背景の色を敷く', async () => {
-    const root = await project({ 'icon.png': square(512, 0.9) });
+    const root = await project({ 'public/icon.png': square(512, 0.9) });
     await run(root, { manifest: { name: 'x', background_color: '#00f' } });
     const { icons = [] } = await manifestIn(root);
     const file = icons.find(({ purpose }) => purpose === 'maskable')?.src ?? '';
@@ -102,7 +102,7 @@ describe('画像 1 枚から', () => {
   });
 
   test('全面の絵は、端の色を伸ばす', async () => {
-    const root = await project({ 'icon.png': png(512) });
+    const root = await project({ 'public/icon.png': png(512) });
     await run(root, { manifest: { name: 'x', background_color: '#00f' } });
     const { icons = [] } = await manifestIn(root);
     const file = icons.find(({ purpose }) => purpose === 'maskable')?.src ?? '';
@@ -112,12 +112,12 @@ describe('画像 1 枚から', () => {
   });
 
   test('絵が変わると名前も変わり、前の絵のアイコンは消える。同じ絵なら同じ版のまま', async () => {
-    const root = await project({ 'icon.png': square(512, 1), 'dist/index.html': page });
+    const root = await project({ 'public/icon.png': square(512, 1), 'dist/index.html': page });
     const first = await run(root);
     const before = await iconsIn(root);
     const again = await run(root);
     expect(again.id).toBe(first.id);
-    await writeFile(join(root, 'icon.png'), square(512, 0.5));
+    await writeFile(join(root, 'public/icon.png'), square(512, 0.5));
     await run(root);
     const after = await iconsIn(root);
     expect(after).toHaveLength(3);
@@ -161,7 +161,7 @@ describe('画像 1 枚から', () => {
   });
 
   test('iOS の起動画面を作り、どのページにもつなぐ', async () => {
-    const root = await project({ 'icon.png': square(512, 1), 'dist/index.html': page });
+    const root = await project({ 'public/icon.png': square(512, 1), 'dist/index.html': page });
     await run(root, { splash: { dark: '#000' }, manifest: { name: 'x' } });
     const html = await readFile(join(root, 'dist/index.html'), 'utf8');
     const links = [...html.matchAll(/apple-touch-startup-image" href="\/([^"]+)"/gu)];
@@ -210,7 +210,7 @@ describe('ページの head', () => {
   });
 
   test('相対の base では、ページの場所から数える', async () => {
-    const root = await project({ 'icon.png': png(512), 'dist/a/b/index.html': page });
+    const root = await project({ 'public/icon.png': png(512), 'dist/a/b/index.html': page });
     await run(root, { base: '', manifest: { name: 'x' } });
     expect(await readFile(join(root, 'dist/a/b/index.html'), 'utf8')).toContain(
       'href="../../manifest.webmanifest"',
@@ -258,7 +258,7 @@ describe('manifest の、止めずに教えること', () => {
 
   test('ページが別の manifest をつないでいたら教える', async () => {
     const root = await project({
-      'icon.png': png(512),
+      'public/icon.png': png(512),
       'dist/index.html': '<head><title>x</title><link rel="manifest" href="/old.json"></head>',
     });
     const { warnings } = await run(root);

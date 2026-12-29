@@ -26,7 +26,7 @@ const inline = async (file: string, type: string): Promise<string> => {
 
 async function shoot(locale: Locale, apps: Apps): Promise<void> {
   const mark = await inline(join(IMAGES, 'icon.svg'), 'image/svg+xml');
-  const icon = await inline(join(ROOT, 'examples/memo/icon.png'), 'image/png');
+  const icon = await inline(join(ROOT, 'examples/memo/public/icon.png'), 'image/png');
   const desktop = await inline(join(IMAGES, 'window.png'), 'image/png');
   const set = await openSet(locale, apps);
   const { page, inside, bareUrl, film, wait, tap, type, connect, say, publish } = set;

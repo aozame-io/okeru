@@ -2,7 +2,7 @@
 
 ## Set up
 
-[Install](../install.md) the package. Put a square `icon.png` of 1024x1024 beside `package.json`, and add the plugin. Leave `preact()` and what else you have in `plugins`.
+[Install](../install.md) the package. Put a square `icon.png` of 1024x1024 into `public`, and add the plugin. Leave `preact()` and what else you have in `plugins`.
 
 ```ts
 // vite.config.ts

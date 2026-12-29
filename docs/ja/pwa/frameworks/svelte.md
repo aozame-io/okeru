@@ -4,7 +4,7 @@ Vite を使う Svelte アプリ向けの説明です。SvelteKit については
 
 ## セットアップ
 
-先に[パッケージをインストール](../install.md)してください。`package.json` と同じ場所に 1024x1024 の正方形の `icon.png` を置き、プラグインを追加します。`svelte()` など、すでに `plugins` にあるものは残してください。
+先に[パッケージをインストール](../install.md)してください。`public` に 1024x1024 の正方形の `icon.png` を置き、プラグインを追加します。`svelte()` など、すでに `plugins` にあるものは残してください。
 
 ```ts
 // vite.config.ts
