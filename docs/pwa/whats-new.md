@@ -6,9 +6,13 @@ What changed for `@okeru/pwa`, newest first. Both packages get the same version 
 
 29 December 2026
 
-The first full release. It works the same as 0.1.0-alpha.9, so if you have that one, there is nothing to change. If you come from an older one, look at what changed since, above all in [0.1.0-alpha.8](#010-alpha8).
+The first full release. Coming from 0.1.0-alpha.9, there is nothing you have to change. If you come from an older one, look at what changed since, above all in [0.1.0-alpha.8](#010-alpha8).
 
 `npm install -D @okeru/pwa` gives you this version. Names may still change before 1.0.0, but only in a version such as 0.2.0, which npm does not take by itself when `package.json` says `^0.1.0`.
+
+**Changed:**
+
+- The picture for the icons now goes into `public`: `public/icon.png`, or `static/icon.png` in SvelteKit. Devices do not download it unless the app itself uses it. One beside `package.json` still works, with the same icons, and the build says where to move it ([the icon](name-and-icon.md#the-icon))
 
 **Not tried yet:**
 
