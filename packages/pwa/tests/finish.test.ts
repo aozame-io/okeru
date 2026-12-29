@@ -5,7 +5,6 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 import { manifest, png } from '../e2e/site';
-import type { Build } from '../src/build';
 import { detect } from '../src/detect';
 import { finish, type FinishOptions } from '../src/finish';
 import type { Manifest } from '../src/manifest';
@@ -31,9 +30,10 @@ const icons = { 'icon-192.png': png(192), 'icon-512.png': png(512) };
 const app = { 'app.js': 'okeru:build' };
 const page = '<html><head></head><body></body></html>';
 
-async function buildIn(folder: string): Promise<Build> {
+type Written = { files: { path: string; asked?: string[]; later?: true }[] };
+async function buildIn(folder: string): Promise<Written> {
   const text = await readFile(join(folder, 'sw.js'), 'utf8');
-  return JSON.parse(text.slice('const BUILD = '.length, text.indexOf(';\n'))) as Build;
+  return JSON.parse(text.slice('const BUILD = '.length, text.indexOf(';\n'))) as Written;
 }
 
 describe('finish', () => {

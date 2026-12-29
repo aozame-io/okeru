@@ -3,6 +3,8 @@ import { access, readFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 
 import type { FinishOptions } from './finish';
+import { NextBuild } from './model/others';
+import { readJson } from './model/read';
 
 export type Found = { folder: string } & Pick<FinishOptions, 'also' | 'base'>;
 
@@ -23,8 +25,13 @@ async function next(root: string): Promise<Found | undefined> {
   } catch {
     return undefined;
   }
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the file Next.js wrote, of which this knows a part
-  const { config } = JSON.parse(text) as { config: { output?: string; basePath?: string } };
+  const built = readJson(NextBuild, text);
+  if (built === undefined) {
+    throw new Error(
+      'okeru: .next/required-server-files.json is not as Next.js writes it. Build again, or say which folder to use',
+    );
+  }
+  const { config } = built;
   const base = `${config.basePath ?? ''}/`;
   if (config.output === 'export') return { folder: join(root, 'out'), base };
   return {

@@ -6,13 +6,14 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import type { Manifest } from './manifest';
+import { type FilePath, filePath } from './model/names';
 import { isPng, readPng, writeIco, writePng, type Picture } from './png';
 
 type Icon = NonNullable<Manifest['icons']>[number];
 
 /** iOS asks for this name also where a page does not link it, and browsers for the other. */
-export const TOUCH_ICON = 'apple-touch-icon.png';
-export const FAVICON = 'favicon.ico';
+export const TOUCH_ICON = filePath('apple-touch-icon.png');
+export const FAVICON = filePath('favicon.ico');
 /** Goes up when the same picture is drawn in another way, since a new name is what makes a phone take a new icon. */
 const DRAWING = 1;
 /** The names icons are written under, so that those of the build before are found again. */
@@ -207,21 +208,17 @@ const SCREENS: readonly (readonly [number, number, number])[] = [
   [2064, 2752, 2],
 ];
 
-export type Splash = {
-  /** The colour behind the icon where the phone is dark, as #rrggbb. */
-  dark?: string;
-};
 export type Icons = {
   icons: Icon[];
   /** What draws each file. A picture is only drawn when it is asked for. */
-  files: Map<string, () => Uint8Array>;
+  files: Map<FilePath, () => Uint8Array>;
   /** The screens iOS shows while the app opens, and when it picks each. */
-  screens: { path: string; media: string }[];
+  screens: { path: FilePath; media: string }[];
 };
 
 export async function makeIcons(
   path: string,
-  { root, background, splash }: { root: string; background?: string; splash?: Splash },
+  { root, background, splash }: { root: string; background?: string; splash?: { dark?: string } },
 ): Promise<Icons> {
   const { source, ...picture } = await read(path, root);
   const { round, square, clear } = reach(picture);
@@ -251,7 +248,7 @@ export async function makeIcons(
       .update(source)
       .digest('hex')
       .slice(0, 8);
-    const src = `${name}.${id}.png`;
+    const src = filePath(`${name}.${id}.png`);
     files.set(src, () => save(draw()));
     return { src, sizes: `${String(size)}x${String(size)}`, type: 'image/png' };
   };
@@ -288,7 +285,7 @@ export async function makeIcons(
         sides.forEach((side) => {
           const sheet =
             side === 'portrait' ? ([width, height] as const) : ([height, width] as const);
-          const file = `apple-splash-${name}${sheet.join('x')}.png`;
+          const file = filePath(`apple-splash-${name}${sheet.join('x')}.png`);
           files.set(file, () => save(plate(small(128 * ratio), sheet, colour)));
           screens.push({ path: file, media: `${points} and (orientation: ${side})${media}` });
         });

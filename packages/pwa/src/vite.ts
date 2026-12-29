@@ -5,6 +5,8 @@ import { makeApp, TYPES, type App } from './app';
 import { cleanupSource } from './cleanup';
 import { finish, type FinishOptions } from './finish';
 import { withTags } from './head';
+import { baseOf, filePath, INDEX, ROOT } from './model/names';
+import { settingsOf, workerOf } from './model/options';
 import { report } from './report';
 
 /** The part of Vite's plugin this uses, written here so that Vite is not a dependency. */
@@ -44,7 +46,8 @@ export function okeru(options: FinishOptions = {}): VitePlugin {
   const make = async (): Promise<App | undefined> => {
     try {
       // The screens are left out, since nobody installs from here and there are many
-      return await makeApp(assets, { root, ...options, splash: false });
+      const { settings } = settingsOf({ root, ...options, splash: false });
+      return await makeApp(assets, settings);
     } catch (error) {
       console.warn(error instanceof Error ? error.message : error);
       return undefined;
@@ -54,14 +57,15 @@ export function okeru(options: FinishOptions = {}): VitePlugin {
     shown ??= make();
     return shown;
   };
-  let base = '/';
+  let base = ROOT;
   let server = false;
   return {
     name: 'okeru',
     enforce: 'post',
     configResolved(config) {
       folder = resolve(config.root, config.build.outDir);
-      ({ base, root, publicDir: assets } = config);
+      ({ root, publicDir: assets } = config);
+      base = baseOf(config.base);
       server = Boolean(config.build.ssr);
     },
     configureServer({ middlewares }) {
@@ -73,7 +77,7 @@ export function okeru(options: FinishOptions = {}): VitePlugin {
           response.setHeader('cache-control', 'no-store');
           response.end(body);
         };
-        if (name === (options.worker ?? 'sw.js')) {
+        if (name === workerOf(options)) {
           send('text/javascript', cleanupSource);
           return;
         }
@@ -84,7 +88,7 @@ export function okeru(options: FinishOptions = {}): VitePlugin {
         }
         void (async () => {
           const app = await showing();
-          const draw = app?.files.get(name);
+          const draw = app?.files.get(filePath(name));
           if (draw === undefined) next();
           else send(type, draw());
         })();
@@ -93,7 +97,7 @@ export function okeru(options: FinishOptions = {}): VitePlugin {
     async transformIndexHtml(page, { server: developing }) {
       if (developing === undefined) return page;
       const app = await showing();
-      return app === undefined ? page : withTags(page, app.tags('index.html', base));
+      return app === undefined ? page : withTags(page, app.tags(INDEX, base));
     },
     closeBundle: {
       order: 'post',
