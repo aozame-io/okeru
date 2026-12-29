@@ -9,7 +9,5 @@
 <button
   onclick={async () => {
     t = (await import('../late.js')).text;
-  }}
->
-  late
-</button><i>{t}</i><a href="/about">about</a>
+  }}>late</button
+><i>{t}</i><a href="/about">about</a>

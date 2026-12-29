@@ -9,7 +9,5 @@
 <button
   onclick={async () => {
     t = (await import('./late')).text;
-  }}
->
-  late
-</button><i>{t}</i>
+  }}>late</button
+><i>{t}</i>

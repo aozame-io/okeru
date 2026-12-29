@@ -109,6 +109,7 @@ A click on a file with the other button of the mouse, in Explorer or in the Find
 
 ```ts
 // okeru.config.ts
+import { defineConfig } from '@okeru/webview/config';
 
 export default defineConfig({
   webview: {

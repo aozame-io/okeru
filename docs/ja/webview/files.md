@@ -109,6 +109,7 @@ export async function isChanged(handle: FileSystemFileHandle, opened: File): Pro
 
 ```ts
 // okeru.config.ts
+import { defineConfig } from '@okeru/webview/config';
 
 export default defineConfig({
   webview: {
