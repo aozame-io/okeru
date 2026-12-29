@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        which: [after]
+        which: [before, after]
     runs-on: macos-15
     timeout-minutes: 30
     steps:
@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - if: matrix.which == 'before'
-        run: git checkout 5b136c1~1 -- packages/webview/host
+        run: git checkout origin/claude/webview-next -- packages/webview/host
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           version: 2026.12.13
@@ -30,15 +30,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun packages/webview/host.ts
       - run: bun packages/webview/pack.ts
-      - run: bun packages/webview/tests/kept.ts 21 0 hide
-        timeout-minutes: 5
-      - if: ${{ !cancelled() }}
-        run: bun packages/webview/tests/kept.ts 21 0 set
-        timeout-minutes: 5
-      - if: ${{ !cancelled() && matrix.which == 'after' }}
-        run: bun packages/webview/tests/update.ts
-      - if: ${{ !cancelled() && matrix.which == 'after' }}
-        run: |
-          for t in window closing launch makers keys menus tabs recover look dev helper install; do
+      - run: |
+          for t in window keys menus tabs look; do
             if bun "packages/webview/tests/$t.ts" > "$t.log" 2>&1; then echo "$t ok"; else echo "$t FAILED"; tail -40 "$t.log"; fi
           done
