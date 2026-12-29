@@ -200,15 +200,17 @@ test('the pages for files and links are those of the manifest', async () => {
 test('an app says what it uses, and only that which there is', async () => {
   const options = await app('uses', { name: 'Uses' });
   const allow = { camera: 'to <see>', notifications: '' };
-  const made = await pack({ ...options, allow });
+  const made = await pack({ ...options, allow, mayRun: [['git', 'status']] });
   const home = isMac ? join(made, 'Contents/Resources') : join(made, '..');
   expect(await Bun.file(join(home, 'okeru.json')).json()).toMatchObject({
     allow: ['camera', 'notifications'],
+    runs: [['git', 'status']],
   });
   const wrong = Object.fromEntries([['commands', '']]);
   await expect(pack({ ...options, allow: wrong })).rejects.toThrow(
-    "it is 'commands', which is none of apps, awake, badge",
+    "it is 'commands', which is none of any-command, apps, awake",
   );
+  await expect(pack({ ...options, mayRun: [[]] })).rejects.toThrow('it is empty');
   const plist = plistFor(
     aboutOf({ id: 'a.b', name: 'Uses', program: 'uses', version: '1', kinds: [], allow: [] }),
     { short: 'Uses', allow },

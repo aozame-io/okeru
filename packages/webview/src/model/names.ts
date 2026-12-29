@@ -3,6 +3,7 @@ import {
   array,
   check,
   type InferOutput,
+  minLength,
   object,
   picklist,
   pipe,
@@ -223,3 +224,5 @@ export const TimestampAddress = pipe(
 );
 export type TimestampAddress = InferOutput<typeof TimestampAddress>;
 export const CommandPart = text('CommandPart', { min: 1, max: 8000 });
+/** A program and all that it is told, as the page may run it. */
+export const Command = pipe(array(CommandPart), minLength(1));

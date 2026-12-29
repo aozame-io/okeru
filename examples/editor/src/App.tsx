@@ -172,7 +172,7 @@ export function App() {
         onClose={() => setAsked(undefined)}
         title="ファイルを開く"
         searchLabel="ファイルの名前"
-        commands={files.map(({ path }) => ({
+        commands={files.map((path) => ({
           id: path,
           title: path,
           onRun: () => void desk.openFile(path),

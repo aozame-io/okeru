@@ -28,6 +28,7 @@ All of it can be in [okeru.config.ts](config.md) instead, also the folder and th
 | `--helper <file>`                     | a [program of your own](../helper.md) that goes into the app, already built                                                                                                                           |
 | `--command <name>`                    | [what opens the app in a terminal](../command.md), such as `notes`                                                                                                                                    |
 | `--service <type>`                    | with `--allow network`: the kind of [devices](../devices.md) that the app looks for, such as `_ipp._tcp`. Say it again for more                                                                       |
+| `--may-run <line>`                    | a command that the page may run, where `any-command` would be too much ([only some commands](../commands.md#only-some-commands)). Say it again for more                                               |
 
 ## See it while you make it
 

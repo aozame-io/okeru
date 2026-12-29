@@ -15,6 +15,7 @@ beforeAll(async () => {
     SYSTEM: 'linux',
     ALLOWED: [],
     OVERLAY: false,
+    location: { href: 'app://localhost/' },
   });
   globalThis.fetch = Object.assign(
     async (path: string, { body }: { body: BodyInit }) => {
@@ -28,6 +29,7 @@ beforeAll(async () => {
 // The files of all tests run in one place, and others need the real one
 afterAll(() => {
   globalThis.fetch = realFetch;
+  Reflect.deleteProperty(globalThis, 'location');
 });
 const file = (): GivenFile => new Given({ number: 1 as FileNumber, name: 'a.txt' });
 

@@ -6,6 +6,9 @@ use crate::badge::{Mark, Marks};
 use crate::bounds::{self, Change, Wanted};
 use crate::disk::{self, Disk};
 use crate::files::Files;
+use crate::guide::Look;
+#[cfg(target_os = "macos")]
+use crate::guide::{Begun, Guide};
 use crate::helper::Helper;
 use crate::host::{Host, Hosts, Stands};
 use crate::icon;
@@ -16,6 +19,7 @@ use crate::names::{AppName, Keys, Pasted, WindowName};
 use crate::page::Page;
 use crate::paste::Paster;
 use crate::placed::{Kind, Placed};
+use crate::programs::Programs;
 use crate::screens;
 use crate::system;
 use crate::title_bar::{self, Bar, Hold};
@@ -95,10 +99,15 @@ pub enum News {
     Paste(WindowId, Option<Pasted>, RequestAsyncResponder),
     /// Whether the other app is in front by now.
     Pasting,
-    /// Whether the app may do that. `true`: the person is to be asked.
-    MayPaste(bool, RequestAsyncResponder),
     /// Something for the page to hear.
     Run(WindowId, String),
+    /// Whether the app may do that.
+    MayPaste(RequestAsyncResponder),
+    /// The same, and the person is asked.
+    AskToPaste(Option<Look>, RequestAsyncResponder),
+    /// The settings may have moved, or the person has allowed it.
+    #[cfg(target_os = "macos")]
+    Guide,
     /// A page wants to know of `Slept`.
     WatchSleep(RequestAsyncResponder),
     /// The computer goes to sleep, or has woken up.
@@ -149,6 +158,9 @@ const SILENT: Duration = Duration::from_secs(3);
 /// one to hold it, the view would end in the middle of that, and macOS 15 then reads what is no longer there: the whole app crashes, with all
 /// its other windows (seen in about one of some hundred runs of `tests/makers.ts`). `WebKit` mended the same for iOS in 7069e61f5.
 /// The page goes on for as long, so it is not more than a moment. (To load `about:blank` instead does not end it: it then stayed for longer.)
+///
+/// The app does not end before that either. `WebKit` writes what the page put into `localStorage` to the disk half a second later
+/// (`transactionDuration` in its `SQLiteStorageArea.cpp`), from a process that a Mac ends together with the app: it would be lost.
 #[cfg(target_os = "macos")]
 const LINGERS: Duration = Duration::from_secs(1);
 
@@ -204,6 +216,9 @@ pub struct App {
     /// Where to paste. Nobody looks when the app does not paste.
     paster: Paster,
     marks: Marks,
+    /// Beside the settings, until the person has allowed it.
+    #[cfg(target_os = "macos")]
+    guide: Option<Guide>,
     /// The one that is there while no window has asked for another.
     #[cfg(target_os = "macos")]
     menu: muda::Menu,
@@ -320,23 +335,40 @@ impl App {
             shared: Shared::default(),
             marks: Marks::default(),
             #[cfg(target_os = "macos")]
+            guide: None,
+            #[cfg(target_os = "macos")]
             menu: menus::menu(&[], &WindowName::given(""))?,
         })
     }
     /// What runs in the page of a window before all else.
     fn added_for(&self, host: &Host) -> serde_json::Result<String> {
         Ok(of_page_itself(&format!(
-            "const PASS = \"{}\", WINDOW = {}, SYSTEM = \"{}\", ALLOWED = {}, OVERLAY = {};\n{}",
+            "const PASS = \"{}\", WINDOW = {}, SYSTEM = \"{}\", ALLOWED = {}, OVERLAY = {}, RUNS = {};\n{}",
             host.pass.word(),
             serde_json::to_string(&WindowName::from(host.id))?,
             std::env::consts::OS,
             self.allowed.names(),
             self.about.overlay,
+            self.allowed.has(allowed::What::AnyCommand) || !self.about.runs.is_empty(),
             self.added
         )))
     }
     pub fn is_done(&self) -> bool {
+        #[cfg(target_os = "macos")]
+        if !self.leaving.is_empty() {
+            return false;
+        }
         self.windows.is_empty()
+    }
+    /// The person clicks on the app in the Dock.
+    #[cfg(target_os = "macos")]
+    pub fn reopen(&mut self, events: &EventLoopWindowTarget<News>) -> Result<(), Box<dyn Error>> {
+        // It was closed a moment ago, and only waits for its end
+        if self.windows.is_empty() && !self.leaving.is_empty() {
+            return self.launch(events, Launch::default());
+        }
+        self.show_all();
+        Ok(())
     }
     /// The app ends now. No window is there any more, so nobody loses anything by a newer version.
     pub fn leave(&mut self) {
@@ -390,6 +422,7 @@ impl App {
             news: self.news.clone(),
             awake: Mutex::default(),
             helper: self.helper.clone(),
+            programs: Programs::default(),
             reloaded: Reloaded::default(),
             stands: Stands::default(),
         };
@@ -429,7 +462,22 @@ impl App {
         // Windows has another one for the taskbar
         #[cfg(windows)]
         let window = window.with_taskbar_icon(self.icon.clone());
-        window.build(events)
+        // What lies behind is mixed with what the window has itself. That is white at first, and only black leaves it as it is
+        #[cfg(windows)]
+        let window = if self.allowed.has(allowed::What::Transparent) {
+            window.with_background_color((0, 0, 0, 255))
+        } else {
+            window
+        };
+        let window = window.build(events)?;
+        // On a Mac that was the place of the page in it, and the window would go up by its title bar each time that it opens
+        #[cfg(target_os = "macos")]
+        if let Some(at) = placed.position(events.available_monitors())
+            && !placed.is_maximized()
+        {
+            window.set_outer_position(at);
+        }
+        Ok(window)
     }
     pub fn open(
         &mut self,
@@ -563,6 +611,11 @@ impl App {
         launch: Launch,
     ) -> Result<(), Box<dyn Error>> {
         let is_there = !self.windows.is_empty();
+        if !is_there {
+            // On a Mac it may have been about to end
+            self.is_leaving = false;
+            self.is_updating = false;
+        }
         // The person only logs in, and it is open already
         if launch.is_hidden && is_there {
             return Ok(());
@@ -877,6 +930,35 @@ impl App {
             shown.window.set_focus();
         }
     }
+    /// Whether the app may paste already.
+    #[cfg(not(target_os = "macos"))]
+    fn ask_to_paste(&self, _: Option<Look>) -> bool {
+        self.paster.ask()
+    }
+    #[cfg(target_os = "macos")]
+    fn follow(&mut self) {
+        let may = self.paster.may();
+        self.guide.take_if(|guide| may || !guide.follow());
+        if self.guide.is_some() {
+            crate::guide::later(&self.news);
+        }
+    }
+    #[cfg(target_os = "macos")]
+    fn ask_to_paste(&mut self, look: Option<Look>) -> bool {
+        let may = self.paster.ask();
+        let is_followed = self.guide.is_some();
+        self.guide = look.filter(|_| !may).and_then(|look| {
+            Guide::new(&Begun {
+                name: &self.name,
+                language: &self.language,
+                look,
+            })
+        });
+        if self.guide.is_some() && !is_followed {
+            crate::guide::later(&self.news);
+        }
+        may
+    }
     fn named(&self, name: &WindowName) -> Option<WindowId> {
         let mut all = self.windows.keys().copied();
         all.find(|id| WindowName::from(*id) == *name)
@@ -1180,7 +1262,12 @@ impl App {
                 }
             }
             News::Pasting => self.paster.go_on(&self.news),
-            News::MayPaste(asks, responder) => responder.respond(json(&self.paster.may(asks))),
+            News::MayPaste(responder) => responder.respond(json(&self.paster.may())),
+            News::AskToPaste(look, responder) => {
+                responder.respond(json(&self.ask_to_paste(look)));
+            }
+            #[cfg(target_os = "macos")]
+            News::Guide => self.follow(),
             News::Show(id) => self.show(id),
             News::Hide(id) => {
                 if let Some(shown) = self.windows.get(&id) {

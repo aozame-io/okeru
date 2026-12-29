@@ -9,7 +9,7 @@ import type { WhenClosed } from './page/system';
 import { start, type UpdateOptions, type Updates } from './updates';
 
 export type { MenuLine, Tray } from './page/menu';
-export type { WindowBounds, WindowState, WhenClosed } from './page/system';
+export type { Guide, WindowBounds, WindowState, WhenClosed } from './page/system';
 export type { BluetoothDevice, NetworkDevice, UsbDevice } from './page/devices';
 export type { SleepState } from './page/power';
 export type { SystemLoad } from './page/load';
@@ -33,6 +33,16 @@ export {
   usbDevices,
   bluetoothDevices,
 } from './inPage/computer';
+export type {
+  Argument,
+  CommandOptions,
+  Result,
+  RunningCommand,
+  RunOptions,
+  Terminal,
+  TerminalOptions,
+} from './page/programs';
+export { runCommand, runInShell, startCommand, openTerminal } from './inPage/programs';
 export { pasteIntoOtherApp, mayPaste, askToPaste, openSettings } from './inPage/paste';
 export {
   showWindow,
