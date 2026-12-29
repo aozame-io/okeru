@@ -6,10 +6,18 @@ What changed for `@okeru/pwa`, newest first. Both packages get the same version 
 
 29 December 2026
 
+**Added:**
+
+- [`pages`](offline.md#choose-the-page-by-address) opens a page of the build at addresses such as `/boards/7`, without asking the server
+- `offline` can be [written per address](offline.md#choose-the-page-by-address) too
+- [`ignore`](offline.md#leave-addresses-alone) names addresses that the service worker leaves alone
+- [`startPwa({ reload })`](updates.md#a-screen-nobody-reloads) reloads a screen that nobody touches, once your function says that it may
+
 **Fixed:**
 
 - `okeru doctor` failed for apps whose build runs outside the scripts of `package.json`, such as with mise, although nothing was wrong. It is a warning now
 - `okeru doctor` takes the full path of a folder too
+- `ready` becomes `true` for a new version also on pages that `addToWorker` answered
 
 ## 0.1.0-alpha.6
 
