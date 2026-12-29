@@ -1,0 +1,30 @@
+# What works in the window
+
+There are no functions of its own to learn. What an installed web app has in Chrome and Edge is there under the same
+name, also where the web view of the system does not have it:
+
+| The page uses                                                                  | The window                                                                                                |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `showOpenFilePicker()`, `showSaveFilePicker()`                                 | shows the file dialog of the system                                                                       |
+| `getFile()`, `createWritable()` of a file                                      | reads and writes the file that was chosen, also at a place in it (`seek`, `truncate`, `keepExistingData`) |
+| `showDirectoryPicker()`                                                        | gives the folder that the person chose, with all that lies in it, to read and to write                    |
+| `launchQueue`                                                                  | hands over the files that the app was opened with                                                         |
+| `beforeunload`                                                                 | asks before it closes, when something would be lost                                                       |
+| a link with `download` to a `blob:` or `data:` address                         | asks where to save it                                                                                     |
+| `document.title`                                                               | shows it as the title of the window                                                                       |
+| `window.open()` and `target="_blank"` to a page of the app, when it is clicked | opens it in another window                                                                                |
+| `window.close()`                                                               | closes it, and asks as above                                                                              |
+| `alert()`, `confirm()`, `print()`                                              | are there on macOS too, whose web view lacks them                                                         |
+| a link to another site                                                         | opens it in the browser                                                                                   |
+| a video or a sound of the app                                                  | reads only the part that is played                                                                        |
+
+The window opens where it was closed, in the same size.
+
+Files that are chosen with `<input type="file">` or dropped on the window (`drop`) arrive as they do in a browser. Put them into a
+`FormData` and send them to your server with `fetch()`, or with `XMLHttpRequest` to show how far it has come. Three things to know:
+
+- They come from `app://localhost` (`http://app.localhost` on Windows). Your server has to allow that origin (CORS)
+- Sending a `<form action="https://…">` would take the window to another site, so it does not work. Use `fetch()`
+- A dropped file can only be read. To write into the same file, let the person choose it with `showOpenFilePicker()`
+
+A page can only touch the files that the person chose or opened the app with. It never learns where they are.

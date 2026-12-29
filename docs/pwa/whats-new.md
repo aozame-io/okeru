@@ -1,0 +1,44 @@
+# What's new
+
+What changed for `@okeru/pwa`, newest first. Both packages get the same version at the same time. For the window, see [What's new in @okeru/webview](../webview/whats-new.md). `npx okeru --version` says which one you have.
+
+## 0.1.0-alpha.6
+
+27 December 2026
+
+**Added:**
+
+- [`okeru doctor`](doctor.md) looks for mistakes in the project and at the published address, and says what to do about them
+
+## 0.1.0-alpha.4 and 0.1.0-alpha.5
+
+27 December 2026
+
+Nothing changed in `@okeru/pwa`. These versions are about `@okeru/webview`.
+
+## 0.1.0-alpha.3
+
+27 December 2026
+
+**Changed:**
+
+- The package is called `@okeru/pwa`. It was `@okeru/okeru`. Change the name in `package.json` and in your imports. The command is still called `okeru`, and people who have your app notice nothing
+
+## 0.1.0-alpha.2
+
+26 December 2026
+
+**Changed:**
+
+- Apps that use none of `keep`, `visited`, `resend` and `onReceived()` get a smaller service worker (4.9 KB instead of 7.3 KB, compressed)
+- The screens for iPhones (`splash`) are made faster
+
+**Fixed:**
+
+- Files with names such as `logo@2x.png` are there without a network too
+
+## 0.1.0-alpha.1
+
+25 December 2026
+
+The first version on npm.

@@ -4,7 +4,7 @@ import { defineConfig, type DefaultTheme } from 'vitepress';
 import { firstLanguageScript } from '../firstLanguage';
 import { ENGLISH, JAPANESE } from '../locales';
 import { BASE, FONT_CSS, REPO, SITE } from '../meta';
-import { DOCS, LANGUAGES, PAGES, sidebar } from '../pages';
+import { DOCS, fileOf, LANGUAGES, PAGES, sidebar } from '../pages';
 import { slugify } from '../slugify';
 
 /** okeru（置ける）の印。台の上に置いたアプリ */
@@ -28,18 +28,14 @@ const SHARED: Tag[] = [
 ];
 
 /** 日本語の訳がある、英語のページ */
-const TRANSLATED = new Set(['index.md', ...PAGES.map((page) => `${page}.md`)]);
+const TRANSLATED = new Set(['index.md', ...PAGES.map(fileOf)]);
 
 const [english, japanese] = LANGUAGES;
 
 const nav = ({ nav: text }: typeof ENGLISH, base: string): DefaultTheme.NavItem[] => [
-  {
-    text: text.docs,
-    link: `${base}guide`,
-    activeMatch: `^${base}(?!reference|examples|$)`,
-  },
-  { text: text.reference, link: `${base}reference` },
-  { text: text.examples, link: `${base}examples` },
+  { text: '@okeru/pwa', link: `${base}pwa/`, activeMatch: `^${base}pwa/(?!examples)` },
+  { text: '@okeru/webview', link: `${base}webview/`, activeMatch: `^${base}webview/` },
+  { text: text.examples, link: `${base}pwa/examples` },
 ];
 
 /**
@@ -63,12 +59,6 @@ export default defineConfig({
   base: BASE,
   srcDir: DOCS,
   srcExclude: ['RELEASE.md'],
-  rewrites: {
-    'guide/README.md': 'guide.md',
-    'guide/:page.md': ':page.md',
-    'ja/guide/README.md': 'ja/guide.md',
-    'ja/guide/:page.md': 'ja/:page.md',
-  },
   cleanUrls: true,
   // `npm run preview` の http://localhost:4173 は、読む人の手元のもの
   ignoreDeadLinks: 'localhostLinks',

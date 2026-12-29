@@ -9,31 +9,31 @@ hero:
   actions:
     - theme: brand
       text: Get started
-      link: /guide
+      link: /pwa/
     - theme: alt
       text: Open the sample apps
       link: /demo/
       target: _self
     - theme: alt
-      text: Add it to your framework
-      link: /frameworks
+      text: Hand it out in its own window
+      link: /webview/
 features:
   - title: Opens without a network
     details: The files of your build stay on the device. Answers of an API and pages of a server stay only when you choose them.
-    link: /offline
+    link: /pwa/offline
   - title: Updates that lose no input
     details: An open page keeps the version it was opened with. It is never reloaded by itself, so nothing that is being typed is lost.
-    link: /updates
+    link: /pwa/updates
   - title: A button to install
     details: Know whether a browser can install with a press or needs steps to follow. The icons are made from one picture.
-    link: /installing
+    link: /pwa/install-button
   - title: Any framework
     details: React, Preact, Vue and Svelte with Vite, hono, Next.js, Astro, SvelteKit and Nuxt, each tried with a real app on every change.
-    link: /frameworks
+    link: /pwa/frameworks/
   - title: Add what you need
     details: Sending later, notifications, and what other apps share. Each is a few lines, and only for the apps that want it.
-    link: /sending
+    link: /pwa/sending
   - title: A window of its own
     details: Hand the same app out as a file for macOS, Windows and Linux. No browser is packed with it, and you need no Rust.
-    link: /window
+    link: /webview/
 ---

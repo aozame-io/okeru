@@ -6,7 +6,8 @@ type Locale = {
   label: string;
   lang: string;
   description: string;
-  nav: { docs: string; reference: string; examples: string };
+  /** 上のメニューの、サンプルアプリの名前。ガイドはパッケージの名前で出す */
+  nav: { examples: string };
   /** トップページの絵 */
   picture: { alt: string; open: string };
   theme: DefaultTheme.Config;
@@ -16,7 +17,7 @@ export const ENGLISH: Locale = {
   label: 'English',
   lang: 'en',
   description: 'Makes a web app installable and usable offline, whatever it is built with.',
-  nav: { docs: 'Docs', reference: 'API', examples: 'Sample apps' },
+  nav: { examples: 'Sample apps' },
   picture: {
     alt: 'Three apps made with okeru on phones: a list of things to do, a household budget and a calendar',
     open: 'Open the sample apps',
@@ -34,7 +35,7 @@ export const JAPANESE: Locale & {
   lang: 'ja',
   description:
     'Web アプリを、インストールできて、つながらなくても使えるようにするパッケージ。何で作っていても使えます。',
-  nav: { docs: 'ドキュメント', reference: 'API', examples: 'サンプルアプリ' },
+  nav: { examples: 'サンプルアプリ' },
   picture: {
     alt: 'okeru で作った 3 つのアプリをスマートフォンに並べた絵。やることの一覧、家計簿、予定表',
     open: 'サンプルアプリを開く',

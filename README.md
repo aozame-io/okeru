@@ -11,7 +11,9 @@ okeru (置ける, "can be placed") puts a web app on people's devices, whatever 
 npm install -D @okeru/pwa
 ```
 
-**[Guide](docs/guide/README.md)** · **[ガイド（日本語）](docs/ja/guide/README.md)** · **[Sample apps](examples/README.md)**
+Guides: **[@okeru/pwa](https://aozame-io.github.io/okeru/pwa/)** · **[@okeru/webview](https://aozame-io.github.io/okeru/webview/)**\
+ガイド（日本語）: **[@okeru/pwa](https://aozame-io.github.io/okeru/ja/pwa/)** · **[@okeru/webview](https://aozame-io.github.io/okeru/ja/webview/)**\
+**[Sample apps](https://aozame-io.github.io/okeru/demo/)** to open on a phone
 
 > This is an early version (alpha), and the names here may still change. `@okeru/pwa` was called
 > `@okeru/okeru` up to 0.1.0-alpha.2.

@@ -1,0 +1,80 @@
+# Install
+
+Add okeru to the project as a development dependency.
+
+```sh
+npm install -D @okeru/pwa
+```
+
+The package is called `@okeru/pwa`, and the command it brings is called `okeru`. If you have no project yet, begin with [Your first app](first-app.md).
+
+## Set it up
+
+1. **Add a picture.** Put a square `icon.png` of 1024x1024 beside `package.json`. [Every icon](name-and-icon.md#the-icon) is made of it
+2. **Finish the build.** With Vite it is a plugin, as below. For the others, see [Frameworks](frameworks/index.md)
+3. **Start it in the page**, once, in code that runs in the browser
+
+```ts
+// vite.config.ts
+import { okeru } from '@okeru/pwa/vite';
+
+export default { plugins: [okeru()] };
+```
+
+```ts
+import { startPwa } from '@okeru/pwa';
+
+startPwa();
+```
+
+If nothing in the app calls `startPwa()`, the build adds a small script that starts the service worker. The app then works offline all the same. You need the call to know [when a new version is here](updates.md), or to offer [a button to install](install-button.md).
+
+Then build, and see whether everything is right:
+
+```sh
+npx okeru doctor
+```
+
+## What it writes
+
+These files are added to the folder of your build. A file you made yourself stays as it is.
+
+| File                                  | What it is                                                                   |
+| ------------------------------------- | ---------------------------------------------------------------------------- |
+| `manifest.webmanifest`                | the name, the colours and the icons ([how to choose them](name-and-icon.md)) |
+| `icon-192.….png`, `icon-512.….png`    | the icons                                                                    |
+| `icon-maskable-512.….png`             | the one that Android cuts to a form                                          |
+| `apple-touch-icon.png`, `favicon.ico` | for iPhones, and for the tab                                                 |
+| `sw.js`                               | the service worker                                                           |
+| `okeru-start.js`                      | only when nothing calls `startPwa()`                                         |
+
+Do not commit them. They are made anew with every build.
+
+## Packages
+
+| Package on npm                                                   | What it is for                                                                    |
+| ---------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| [`@okeru/pwa`](https://www.npmjs.com/package/@okeru/pwa)         | an app that is installed from the browser, and works offline                      |
+| [`@okeru/webview`](https://www.npmjs.com/package/@okeru/webview) | an app that you hand out as a file, in [a window of its own](../webview/index.md) |
+
+You can use one without the other. Both are released at the same time under the same version. `@okeru/pwa` was called `@okeru/okeru` up to 0.1.0-alpha.2.
+
+### Pre-releases
+
+There is no full release yet: what you install is an alpha, and names may still change. [What's new](whats-new.md) lists what came with each version. Later, versions before a release get a tag of their own:
+
+```sh
+npm install -D @okeru/pwa@rc      # about to become a release
+npm install -D @okeru/pwa@beta    # complete, still being tested
+npm install -D @okeru/pwa@alpha   # the names may still change
+```
+
+A tag may not be there at the moment. This lists the ones there are:
+
+```sh
+npm view @okeru/pwa dist-tags
+```
+
+## In an app that is published already
+
+If the app has a service worker of vite-plugin-pwa, next-pwa or your own, people have it on their devices. Read [Move from another library](moving.md) before you publish.
