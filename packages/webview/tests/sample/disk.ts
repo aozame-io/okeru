@@ -38,7 +38,7 @@ const text = (bytes: Uint8Array | null | undefined): string | null =>
   bytes ? new TextDecoder().decode(bytes) : null;
 /** Where the file is that the app was opened with, and how a path goes on there. */
 async function placeOfTest(handle: Handle): Promise<(name: string) => string> {
-  const path = await pathOf(handle as unknown as FileSystemFileHandle);
+  const path = await pathOf(handle);
   const folder = path?.slice(0, -handle.name.length) ?? '';
   // Also with the other line on Windows
   return (name) => folder + name;

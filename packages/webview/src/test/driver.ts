@@ -53,6 +53,7 @@ Object.entries({
   Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
 });
 
+const CHOOSE = /^[a-z]+:\/\/[^/]+\/~okeru\/choose$/u;
 /** The window is told what the test has chosen, and gives it to the page as if the person had. All else goes there as before. */
 async function choose(to: string, how: RequestInit): Promise<Response> {
   const body = isText(how.body) ? how.body : '';
@@ -61,7 +62,7 @@ async function choose(to: string, how: RequestInit): Promise<Response> {
 }
 globalThis.fetch = Object.assign(
   (to: RequestInfo | URL, how: RequestInit = {}): Promise<Response> =>
-    to === '/~okeru/choose' ? choose(to, how) : ask.call(globalThis, to, how),
+    typeof to === 'string' && CHOOSE.test(to) ? choose(to, how) : ask.call(globalThis, to, how),
   ask,
 );
 

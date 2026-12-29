@@ -11,6 +11,7 @@ import { MARK } from '../about';
 import {
   AppId,
   AppName,
+  Command,
   FetchRule,
   CommandName,
   FileEnding,
@@ -63,6 +64,8 @@ const About = object({
   /** What is opened comes to the window that is there, and no other one opens. */
   reuses: optional(boolean(), false),
   allow: array(What),
+  /** What the page may run without `any-command`. */
+  runs: optional(array(Command)),
   /** What it may use of the disk besides what the person chooses. */
   files: optional(object({ read: array(FolderName), write: array(FolderName) })),
   /** Where the page may fetch from by way of the window. */

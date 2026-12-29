@@ -21,6 +21,7 @@ import { packSettings, tell } from './model/options';
 import { orderedOf, updateFileFor } from './model/update';
 import type { PackOptions } from './options';
 import { smallerOnes } from './pictures';
+import { hasPolicy } from './policy';
 import { run } from './run';
 
 export { makeInstaller } from './installer/index';
@@ -60,6 +61,7 @@ export async function pack(options: PackOptions): Promise<string> {
     id,
     version,
     allow,
+    mayRun,
     files,
     fetch,
     command,
@@ -87,6 +89,13 @@ export async function pack(options: PackOptions): Promise<string> {
     path === undefined ? undefined : helperFor(path),
   ]);
   said.notes.forEach((note) => tell(note));
+  if (allow['any-command'] !== undefined || mayRun !== undefined) {
+    const html = await readFile(join(page, 'index.html'), 'utf8');
+    if (html !== '' && !hasPolicy(html))
+      tell(
+        'the page may run commands, and index.html has no Content-Security-Policy. With one, code that gets into the page does not run: https://aozame-io.github.io/okeru/webview/commands#safety',
+      );
+  }
   const { name, short, icon, kinds, links, reuses, shortcuts } = said;
   const about = aboutOf({
     id,
@@ -104,6 +113,7 @@ export async function pack(options: PackOptions): Promise<string> {
     links,
     reuses,
     allow: Object.keys(allow),
+    runs: mayRun,
     files,
     fetch: fetch.length > 0 ? fetch : undefined,
     shortcuts,

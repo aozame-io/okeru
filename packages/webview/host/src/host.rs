@@ -22,6 +22,7 @@ use crate::network;
 #[cfg(target_os = "macos")]
 use crate::notified;
 use crate::page::Page;
+use crate::programs::{May, Programs};
 use crate::secrets;
 use crate::settings;
 use crate::update::Updates;
@@ -61,6 +62,7 @@ pub struct Host {
     pub pass: Pass,
     pub about: Arc<About>,
     pub allowed: Arc<Allowed>,
+    pub programs: Programs,
     /// Nothing where the app has none.
     pub helper: Option<Arc<Helper>>,
     pub updates: Option<Arc<Updates>>,
@@ -202,8 +204,11 @@ impl Host {
     /// Whether the maker of the app has said all that this needs.
     fn may(&self, asked: &Asked) -> bool {
         let verifies = matches!(asked, Asked::SetSecret(secret) if secret.verify.is_some());
+        // Which commands, `programs` looks at itself
+        let runs = matches!(asked, Asked::Program(_));
         needed(asked).is_none_or(|what| self.allowed.has(what))
             && (!verifies || self.allowed.has(What::Identity))
+            && (!runs || self.allowed.has(What::AnyCommand) || !self.about.runs.is_empty())
     }
     /// With what the page has as a handle, while nobody puts something else in its place.
     pub fn with_turn<T>(&self, task: impl FnOnce() -> T) -> T {
@@ -267,8 +272,8 @@ impl Host {
             Asked::Bounds => News::Bounds(self.id, responder),
             Asked::Screens => News::Screens(self.id, responder),
             Asked::Paste(text) => News::Paste(self.id, text, responder),
-            Asked::MayPaste => News::MayPaste(false, responder),
-            Asked::AskToPaste => News::MayPaste(true, responder),
+            Asked::MayPaste => News::MayPaste(responder),
+            Asked::AskToPaste(look) => News::AskToPaste(look, responder),
             Asked::WatchSleep => News::WatchSleep(responder),
             Asked::Windows => News::Between(self.id, Between::List(responder)),
             Asked::Dropped => News::Between(self.id, Between::Dropped(responder)),
@@ -314,6 +319,16 @@ impl Host {
                     return Some((empty(StatusCode::FORBIDDEN), responder));
                 };
                 std::thread::spawn(move || responder.respond(said(updates.look())));
+                return None;
+            }
+            Asked::Program(question) => {
+                let may = May {
+                    allowed: &self.allowed,
+                    commands: &self.about.runs,
+                    files: &self.files,
+                    disk: self.disk.as_ref(),
+                };
+                self.programs.answer(*question, &may, responder);
                 return None;
             }
             Asked::Help(help) => match (
@@ -470,7 +485,7 @@ fn needed(asked: &Asked) -> Option<What> {
         Asked::Awake(_) => What::Awake,
         Asked::Idle => What::Idle,
         Asked::Power | Asked::WatchSleep => What::Power,
-        Asked::Paste(_) | Asked::MayPaste | Asked::AskToPaste => What::Paste,
+        Asked::Paste(_) | Asked::MayPaste | Asked::AskToPaste(_) => What::Paste,
         Asked::Settings(what) => *what,
         Asked::Device => What::Device,
         Asked::Load(_) => What::Load,
@@ -506,7 +521,9 @@ impl Hosts {
     }
     pub fn remove(&self, name: &WindowName) {
         let host = self.all().remove(name);
+        // Nobody is there any more to see what they do
         if let Some(host) = host {
+            host.programs.close();
             host.fetches.stop_all();
         }
     }

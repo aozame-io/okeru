@@ -21,6 +21,7 @@ mod drag;
 mod dropped;
 mod fetch;
 mod files;
+mod guide;
 mod helper;
 mod host;
 mod icon;
@@ -44,6 +45,7 @@ mod page;
 mod paste;
 mod placed;
 mod power;
+mod programs;
 #[cfg(target_os = "macos")]
 mod quit;
 mod screens;
@@ -119,6 +121,13 @@ fn errand(about: &About, beside: &Path) -> Option<Result<(), Box<dyn Error>>> {
     update::Finishing::asked().map(|finishing| finishing.run(about, beside))
 }
 
+/// The app goes on after it.
+fn tell(done: Result<(), Box<dyn Error>>) {
+    if let Err(error) = done {
+        eprintln!("okeru-webview: {error}");
+    }
+}
+
 fn run() -> Result<(), Box<dyn Error>> {
     let beside = folder()?;
     let about: About = serde_json::from_slice(&std::fs::read(beside.join("okeru.json"))?)?;
@@ -175,15 +184,11 @@ fn run() -> Result<(), Box<dyn Error>> {
         *flow = ControlFlow::Wait;
         let launch = |app: &mut App, launch| {
             has_begun.set(true);
-            if let Err(error) = app.launch(target, launch) {
-                eprintln!("okeru-webview: {error}");
-            }
+            tell(app.launch(target, launch));
         };
         match event {
             Event::UserEvent(news) => {
-                if let Err(error) = app.hear(target, news) {
-                    eprintln!("okeru-webview: {error}");
-                }
+                tell(app.hear(target, news));
                 // A Mac may tell of a file only now
                 if !app.is_done() {
                     has_begun.set(true);
@@ -200,7 +205,10 @@ fn run() -> Result<(), Box<dyn Error>> {
                 ..
             } => app.is_back(window_id),
             // The Dock of a Mac
-            Event::Reopen { .. } => app.show_all(),
+            #[cfg(target_os = "macos")]
+            Event::Reopen { .. } => {
+                tell(app.reopen(target));
+            }
             // A Mac tells of the files and the links that are opened with the app this way
             Event::Opened { urls } => {
                 let (files, links): (Vec<_>, Vec<_>) =
@@ -222,6 +230,8 @@ fn run() -> Result<(), Box<dyn Error>> {
         if has_begun.get() && app.is_done() {
             #[cfg(not(target_os = "macos"))]
             IS_ENDING.store(true, Ordering::Relaxed);
+            // Before a newer version takes the place of this one: a program that still runs may hold files of it
+            programs::wait();
             app.leave();
             *flow = ControlFlow::Exit;
         }

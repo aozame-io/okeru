@@ -40,6 +40,7 @@ beforeAll(async () => {
     ALLOWED: ['load'],
     OVERLAY: false,
     document: page,
+    location: { href: 'app://localhost/' },
   });
   globalThis.fetch = Object.assign(
     () => {
@@ -54,6 +55,7 @@ afterAll(() => {
   globalThis.fetch = realFetch;
   Object.assign(globalThis, { ALLOWED: [] });
   Reflect.deleteProperty(globalThis, 'document');
+  Reflect.deleteProperty(globalThis, 'location');
 });
 
 test('a page that is hidden asks nothing, and one that has ended neither', async () => {

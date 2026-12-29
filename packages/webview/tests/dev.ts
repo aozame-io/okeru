@@ -35,8 +35,10 @@ await Promise.all([
           next();
         });
         middlewares.use('/~said', async (request, response) => {
+          // Before it is told: the test asks for the end once it has read this
+          const isEnd = existsSync(${JSON.stringify(join(folder, 'close'))});
           await appendFile(${JSON.stringify(join(folder, 'told.txt'))}, await text(request) + '\\n');
-          response.end(existsSync(${JSON.stringify(join(folder, 'close'))}) ? 'close' : 'go on');
+          response.end(isEnd ? 'close' : 'go on');
         });
       },
     };

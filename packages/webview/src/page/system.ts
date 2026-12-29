@@ -1,6 +1,7 @@
 /** What the web has no name for: the functions of `@okeru/webview/page` (`../inPage.ts`) come here through `okeruWindow`. */
 import type { Allowable } from '../about';
 import { ask, isAllowed, system } from './ask';
+import { preventSleep } from './awake';
 import {
   type BluetoothDevice,
   bluetoothIn,
@@ -39,6 +40,7 @@ import { isPressed } from './keys';
 import { loadNow, type SystemLoad, watchLoad } from './load';
 import type { MenuLine, Tray } from './menu';
 import { powerNow, watchPower, watchSleep } from './power';
+import { openTerminal, runCommand, runInShell, startCommand } from './programs';
 import { setTitleBarHeight } from './titleBar';
 
 /** How a window fills the screen. */
@@ -50,6 +52,13 @@ export type WindowBounds = {
   y: number;
   width: number;
   height: number;
+};
+/** What stands beside the settings of the system while the person is there to allow something. */
+export type Guide = {
+  /** Such as `#d92d20`, which it is without one. */
+  color?: string;
+  /** What the app needs it for, in the language of the person. The steps come after it. */
+  text?: string;
 };
 /** What happens when the person closes the last window. */
 export type WhenClosed = 'dock' | 'quit' | 'tray';
@@ -82,39 +91,9 @@ export function okeruChosen(id: string, isTray: boolean): void {
       ?.onClick?.();
 }
 
-/** Why the computer is to stay awake, one for each that asked. */
-const reasons = new Set<{ readonly screen: boolean }>();
-let turn: Promise<unknown> = Promise.resolve();
-/** One after the other: the window answers two questions at once in any order. */
-async function tellAwake(): Promise<void> {
-  const before = turn;
-  const telling = (async () => {
-    await before;
-    const all = [...reasons];
-    const kind = all.some(({ screen }) => screen) ? 'screen' : 'system';
-    await ask('awake', JSON.stringify(all.length === 0 ? null : kind));
-  })();
-  turn = Promise.allSettled([telling]);
-  await telling;
-}
-// The page before this one in the window may have asked for it
-if (isAllowed('awake')) void tellAwake();
-
 export const okeru = {
   appFetch,
-  async preventSleep({ screen = false } = {}): Promise<() => Promise<void>> {
-    const reason = { screen };
-    reasons.add(reason);
-    try {
-      await tellAwake();
-    } catch (error) {
-      reasons.delete(reason);
-      throw error;
-    }
-    return async () => {
-      if (reasons.delete(reason)) await tellAwake();
-    };
-  },
+  preventSleep,
   async setMenu(menus: readonly MenuLine[]): Promise<void> {
     wanted.menu.clear();
     await ask('menu', JSON.stringify(send(menus, 'menu')));
@@ -164,6 +143,10 @@ export const okeru = {
   async setOpensAtLogin(isWanted: boolean, { hidden = false } = {}): Promise<void> {
     await ask('login', JSON.stringify({ wanted: isWanted, hidden }));
   },
+  runCommand,
+  runInShell,
+  startCommand,
+  openTerminal,
   async whyReloaded(): Promise<Reloaded | null> {
     return reasonIn(await ask('reloaded'));
   },
@@ -236,8 +219,9 @@ export const okeru = {
   async mayPaste(): Promise<boolean> {
     return isYes(await ask('maypaste'));
   },
-  async askToPaste(): Promise<boolean> {
-    return isYes(await ask('asktopaste'));
+  async askToPaste(guide: Guide | false = {}): Promise<boolean> {
+    const { color, text } = guide === false ? {} : guide;
+    return isYes(await ask('asktopaste', JSON.stringify(guide === false ? null : { color, text })));
   },
   async openSettings(what: Allowable): Promise<boolean> {
     return isYes(await ask('settings', JSON.stringify(what)));
