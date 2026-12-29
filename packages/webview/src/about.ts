@@ -4,11 +4,13 @@
 export const ALLOWABLE = [
   'camera',
   'clipboard',
+  'identity',
   'location',
   'login',
   'microphone',
   'notifications',
   'screen',
+  'secrets',
   'shortcuts',
   'tray',
 ] as const;

@@ -11,8 +11,8 @@ export type PackOptions = {
   /** Such as `1.2.3`. The systems show it. */
   version?: string;
   /**
-   * What the app uses, such as `{ camera: 'To show you to the others' }`: `camera`, `clipboard`, `location`, `login`,
-   * `microphone`, `notifications`, `screen`, `shortcuts` and `tray`. Macs show the text when they ask for the camera or the microphone. The page gets nothing else.
+   * What the app uses, such as `{ camera: 'To show you to the others' }`: `camera`, `clipboard`, `identity`, `location`, `login`,
+   * `microphone`, `notifications`, `screen`, `secrets`, `shortcuts` and `tray`. Macs show the text when they ask for the camera or the microphone. The page gets nothing else.
    */
   allow?: Allow;
   /** `arm64` (Apple silicon) or `x64` (Intel): the app runs only on such Macs, and is smaller. Without it, it runs on both. */

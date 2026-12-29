@@ -4,22 +4,22 @@ on:
   push:
     branches: [claude/probe-identity]
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
-  mac:
-    name: Mac
-    runs-on: macos-15
-    timeout-minutes: 10
+  rust:
+    name: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    permissions:
+      contents: read # コードを取ってくる
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: swiftc -o /tmp/probe probe.swift && codesign -dv /tmp/probe || true
-      - run: /tmp/probe
-      - name: アプリの形で
-        run: |
-          mkdir -p /tmp/P.app/Contents/MacOS && cp /tmp/probe /tmp/P.app/Contents/MacOS/P
-          printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>io.example.probe</string><key>CFBundleExecutable</key><string>P</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>' > /tmp/P.app/Contents/Info.plist
-          codesign -s - -f /tmp/P.app && /tmp/P.app/Contents/MacOS/P
+      - run: cargo test --locked -- --nocapture sealed secrets identity
+        working-directory: packages/webview/host

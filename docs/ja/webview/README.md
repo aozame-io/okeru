@@ -7,6 +7,7 @@
 - [はじめに](./introduction.md)
 - [インストール](./install.md)
 - [最初のアプリ](./first-app.md)
+- [開発中にウィンドウで確認する](./developing.md)
 
 ## ウィンドウの機能
 
@@ -17,6 +18,8 @@
 - [トレイ](./tray.md)
 - [グローバルショートカット](./shortcuts.md)
 - [ログイン時の自動起動](./login.md)
+- [本人確認](./verify.md)
+- [パスワードやトークンの保存](./secrets.md)
 - [対応していない機能と制限](./limits.md)
 
 ## テストと配布

@@ -1,3 +1,4 @@
+import { canVerifyPerson, verifyPerson } from '../../src/inPage';
 import { write, type Handle } from './file';
 
 /** As much of a folder as the page uses. `FileSystemDirectoryHandle` of the web has the same. */
@@ -58,6 +59,10 @@ export async function trySystem(handle: Handle): Promise<void> {
     tracks.forEach((track) => track.stop());
     return tracks.length;
   });
+  // Nobody is here to show a finger, so where the system could ask, it is not asked
+  await step('person', async () =>
+    (await canVerifyPerson()) ? 'could be asked' : verifyPerson('try it'),
+  );
   await step('location', async () => {
     const { promise, resolve } = Promise.withResolvers<string>();
     navigator.geolocation.getCurrentPosition(

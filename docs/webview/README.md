@@ -7,6 +7,7 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 - [Introduction](./introduction.md)
 - [Install](./install.md)
 - [Your first app](./first-app.md)
+- [While you make the app](./developing.md)
 
 ## In the window
 
@@ -17,6 +18,8 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 - [The tray](./tray.md)
 - [Keys that work everywhere](./shortcuts.md)
 - [Open at login](./login.md)
+- [Ask who it is](./verify.md)
+- [Passwords and tokens](./secrets.md)
 - [What does not work](./limits.md)
 
 ## Test and hand out

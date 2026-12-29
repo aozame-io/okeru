@@ -67,8 +67,14 @@ named! {
     ItemId: 0..=1000, |id| (!id.starts_with(' ')).then_some(()).ok_or("an id cannot begin with a space");
     /// What a line of a menu says, or the picture beside the clock.
     Label: 0..=10_000, |_| Ok(());
+    /// Why the person is asked who they are. A Mac ends an app that says nothing.
+    Reason: 1..=1000, |_| Ok(());
+    /// The same for a secret. It lies beside the secret, for which there is little room.
+    Prompt: 1..=100, |_| Ok(());
     /// Such as `CmdOrCtrl+N`.
     Keys: 0..=1000, |_| Ok(());
+    /// What the app knows a secret by.
+    SecretName: 1..=255, |name| (!name.contains('\0')).then_some(()).ok_or("a name cannot have this letter");
     /// Of a file in the page.
     PageAddress: 0..=10_000, |_| Ok(());
 }

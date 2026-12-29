@@ -3,6 +3,7 @@ use crate::about::About;
 use crate::allowed::{Allowed, What};
 use crate::asked::{Answer, Asked, Given, Pass, answer, failed, json};
 use crate::files::Files;
+use crate::identity;
 use crate::login;
 #[cfg(target_os = "macos")]
 use crate::names::NoticeId;
@@ -10,6 +11,7 @@ use crate::names::WindowName;
 #[cfg(target_os = "macos")]
 use crate::notified;
 use crate::page::Page;
+use crate::secrets;
 use crate::window::News;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -156,6 +158,10 @@ impl Host {
                 empty(StatusCode::FORBIDDEN)
             }
             Asked::Login(_) if !self.allowed.has(What::Login) => empty(StatusCode::FORBIDDEN),
+            Asked::Identity(_) if !self.allowed.has(What::Identity) => empty(StatusCode::FORBIDDEN),
+            Asked::Secret(_) | Asked::SetSecret(_) if !self.allowed.has(What::Secrets) => {
+                empty(StatusCode::FORBIDDEN)
+            }
             Asked::Menu(items) => {
                 self.tell(News::SetMenu(self.id, items, responder));
                 return None;
@@ -175,6 +181,37 @@ impl Host {
                     Ok(()) => empty(StatusCode::OK),
                     Err(error) => failed(&std::io::Error::other(error.to_string())),
                 }
+            }
+            Asked::Identity(None) => json(&identity::can()),
+            Asked::Identity(Some(verify)) => {
+                self.tell(News::Verify(self.id, verify, responder));
+                return None;
+            }
+            Asked::SetSecret(secret)
+                if secret.verify.is_some() && !self.allowed.has(What::Identity) =>
+            {
+                empty(StatusCode::FORBIDDEN)
+            }
+            // The person may be asked, and take their time. The threads that give the page its files must not wait for that
+            Asked::Secret(secret) => {
+                let about = self.about.clone();
+                std::thread::spawn(move || {
+                    responder.respond(match secrets::get(&about.id, &secret.name) {
+                        Ok(text) => json(&text),
+                        Err(error) => failed(&error),
+                    });
+                });
+                return None;
+            }
+            Asked::SetSecret(secret) => {
+                let about = self.about.clone();
+                std::thread::spawn(move || {
+                    responder.respond(match secrets::set(&about.id, &about.name, &secret) {
+                        Ok(()) => empty(StatusCode::OK),
+                        Err(error) => failed(&error),
+                    });
+                });
+                return None;
             }
             Asked::Show => {
                 self.tell(News::Show(self.id));
@@ -217,6 +254,12 @@ impl Host {
     }
     /// A file of the page, or the part of it that was asked for: a video is not read from its beginning each time.
     fn file(&self, path: &str, request: &Request<Vec<u8>>) -> Answer {
+        if let Some(server) = self.about.dev {
+            return server.answer(request).unwrap_or_else(|error| {
+                let text = format!("the development server does not answer: {error}");
+                answer(StatusCode::BAD_GATEWAY, "text/plain", text.into_bytes())
+            });
+        }
         let range = request.headers().get("range");
         let range = range.and_then(|range| range.to_str().ok());
         let part = match self.page.read(path, range) {

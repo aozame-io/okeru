@@ -1,8 +1,9 @@
 import { expect, test } from 'bun:test';
 
-import { letIn, loosened } from '../src/test/policy';
+import { letIn, loosened } from '../src/policy';
 
 const ADDRESS = 'http://127.0.0.1:5';
+const WANTED = { 'connect-src': ADDRESS, 'script-src': "'unsafe-eval'" };
 
 test('a policy lets the test in, and nothing else', () => {
   const more = { 'connect-src': ADDRESS };
@@ -17,8 +18,8 @@ test('a policy lets the test in, and nothing else', () => {
 test('it is found in a page as it is written there', () => {
   const page = (policy: string): string =>
     `<head><meta content="${policy}" http-equiv=Content-Security-Policy><meta name="x" content="y"></head>`;
-  expect(letIn(page("script-src 'self'; connect-src https://a.example"), ADDRESS)).toBe(
+  expect(letIn(page("script-src 'self'; connect-src https://a.example"), WANTED)).toBe(
     page(`script-src 'self' 'unsafe-eval'; connect-src https://a.example ${ADDRESS}`),
   );
-  expect(letIn('<p>content</p>', ADDRESS)).toBe('<p>content</p>');
+  expect(letIn('<p>content</p>', WANTED)).toBe('<p>content</p>');
 });

@@ -8,11 +8,13 @@ use wry::{PermissionKind, PermissionResponse};
 pub enum What {
     Camera,
     Clipboard,
+    Identity,
     Location,
     Login,
     Microphone,
     Notifications,
     Screen,
+    Secrets,
     Shortcuts,
     Tray,
 }
