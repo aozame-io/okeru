@@ -22,7 +22,7 @@
     "update": {
       "from": "https://example.com/latest/download",
       "publicKey": "8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a",
-      "file": "update-macos-arm64.json"
+      "file": "update-macos.json"
     }
   },
   "asked": [

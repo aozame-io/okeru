@@ -76,6 +76,7 @@ export function updateFileFor(mac: Cpu | undefined): string {
   // There is one window for every Windows
   if (platform === 'win32') return 'update-windows.json';
   if (platform === 'darwin')
-    return mac === undefined ? 'update-macos.json' : `update-macos-${mac}.json`;
+    // An app for Intel alone is not to be given one that it cannot open
+    return mac === 'x64' ? 'update-macos-x64.json' : 'update-macos.json';
   return `update-${platform}-${arch}.json`;
 }

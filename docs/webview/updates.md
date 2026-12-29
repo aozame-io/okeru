@@ -155,6 +155,5 @@ What went wrong is in the console of the page, as a warning. Without a network, 
 | Nothing is found                                 | open `from` with `/update-windows.json` (or the file of your system) at its end in a browser. It has to be downloaded there, without signing in |
 | The installer is not made, as the key is missing | put it back to its place, or into `OKERU_UPDATE_KEY`                                                                                            |
 | You want another key                             | publish one more version that is signed with the old key and has the new `publicKey`. Those after it are signed with the new one                |
-| You changed `--mac`                              | the name of the `.json` changes with it, and the apps that people have go on looking for the old one. Stay with one kind                        |
 
 There is no option that leaves out the check, and `from` has to be `https://`.
