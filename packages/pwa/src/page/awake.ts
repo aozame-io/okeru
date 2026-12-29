@@ -6,6 +6,14 @@ export type AwakeOptions = {
   onChange?: (state: AwakeState) => void;
 };
 
+/** The ends of a press: the space bar presses a button only when it is let go. */
+const PRESSES = ['pointerup', 'keyup'];
+/**
+ * A button that turns this on and off has to see the state from before it was pressed, and its click comes up to 0.35 seconds
+ * after the finger is gone. Browsers count the press for a few seconds, so it is not too late then.
+ */
+const AFTER_PRESS = 500;
+
 /** Undefined when it was refused, such as with a low battery. It is asked again later. */
 async function ask(): Promise<WakeLockSentinel | undefined> {
   try {
@@ -18,7 +26,7 @@ async function ask(): Promise<WakeLockSentinel | undefined> {
 /**
  * Keeps the screen on until the function it returns is called: for a timer, a recipe, a score. The browser lets go of
  * the screen whenever the page is hidden, so it is asked again when the page is back, and while it is not held, also whenever
- * somebody touches the page or presses a key: Safari allows it only then for the first time. Where the browser cannot do it,
+ * somebody touched the page or pressed a key: Safari allows it only then for the first time. Where the browser cannot do it,
  * or the battery is low, the screen goes off as always, and `onChange` says so.
  */
 export function keepAwake({ onChange }: AwakeOptions = {}): () => void {
@@ -62,16 +70,23 @@ export function keepAwake({ onChange }: AwakeOptions = {}): () => void {
   const look = (): void => {
     void hold();
   };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const lookLater = (): void => {
+    clearTimeout(timer);
+    timer = setTimeout(look, AFTER_PRESS);
+  };
+  document.addEventListener('visibilitychange', look);
   // Not 'click', which an iPhone sends only for what can be pressed. Caught before the page can stop them
-  const events = ['visibilitychange', 'pointerup', 'keydown'];
-  events.forEach((name) => {
-    document.addEventListener(name, look, true);
+  PRESSES.forEach((name) => {
+    document.addEventListener(name, lookLater, true);
   });
   look();
   return () => {
     wanted = false;
-    events.forEach((name) => {
-      document.removeEventListener(name, look, true);
+    clearTimeout(timer);
+    document.removeEventListener('visibilitychange', look);
+    PRESSES.forEach((name) => {
+      document.removeEventListener(name, lookLater, true);
     });
     void held?.release();
   };

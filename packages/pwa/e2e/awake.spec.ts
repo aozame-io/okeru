@@ -1,6 +1,11 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { build, serve, type Site } from './site';
+
+declare global {
+  /** ボタンの試験で、起きた順に書くもの */
+  var said: string[];
+}
 
 let site: Site;
 test.beforeEach(async ({ page }) => {
@@ -97,9 +102,13 @@ test('できないブラウザと断られたときは、そう知らせる', as
   expect(said).toEqual(['refused', 'unsupported']);
 });
 
-test('断られても、触るかキーを押すと頼み直す。点いている間と、止めたあとは頼まない', async ({
-  page,
-}) => {
+/**
+ * 画面を保てていないときに押すボタン。アプリは押した時点の状態を見て、点いていれば止め、いなければ続ける。
+ * はじめの 1 回は断られる
+ */
+async function openWithButton(page: Page): Promise<void> {
+  await page.goto(site.url);
+  await page.waitForFunction(() => 'okeru' in globalThis);
   await page.evaluate(() => {
     const said: string[] = [];
     let asked = 0;
@@ -107,45 +116,76 @@ test('断られても、触るかキーを押すと頼み直す。点いてい�
       request: () => {
         asked += 1;
         said.push('頼む');
-        // Safari は、はじめは人が触ったときだけ許す
-        if (asked < 3) return Promise.reject(new Error('触っていない'));
-        const lock = Object.assign(new EventTarget(), {
-          released: false,
-          release: () => {
-            lock.released = true;
-            return Promise.resolve();
-          },
-        });
-        return Promise.resolve(lock);
+        // Safari は、人が触れるまで許さない
+        if (asked === 1) return Promise.reject(new Error('触れていない'));
+        return Promise.resolve(
+          Object.assign(new EventTarget(), { released: false, release: () => Promise.resolve() }),
+        );
       },
     };
     Object.defineProperty(navigator, 'wakeLock', { configurable: true, value });
+    let state = '';
+    const stop = okeru.keepAwake({
+      onChange: (now) => {
+        state = now;
+        said.push(now);
+      },
+    });
+    const button = document.createElement('button');
+    button.textContent = '切り替え';
+    button.addEventListener('click', (event) => {
+      event.stopPropagation();
+      said.push(`押したとき ${state}`);
+      if (state === 'on') stop();
+    });
+    document.body.append(button);
     // 画面が止めても届く
     document.body.addEventListener('pointerup', (event) => {
       event.stopPropagation();
     });
-    const stop = okeru.keepAwake({
-      onChange: (now) => {
-        said.push(now);
-      },
-    });
     Object.assign(globalThis, { said, stop });
   });
-  const said = (): Promise<unknown> =>
-    page.evaluate(() => (globalThis as unknown as { said: string[] }).said);
-  expect(await said()).toEqual(['頼む', 'refused']);
-  await page.click('h1');
-  expect(await said()).toEqual(['頼む', 'refused', '頼む']);
-  await page.keyboard.press('a');
-  const all = ['頼む', 'refused', '頼む', '頼む', 'on'];
-  expect(await said()).toEqual(all);
-  await page.click('h1');
-  expect(await said()).toEqual(all);
+  await page.waitForFunction(() => globalThis.said.includes('refused'));
   await page.evaluate(() => {
-    (globalThis as unknown as { stop: () => void }).stop();
+    globalThis.said.length = 0;
   });
+}
+const said = (page: Page): Promise<string[]> => page.evaluate(() => globalThis.said);
+const waitOn = (page: Page): Promise<unknown> =>
+  page.waitForFunction(() => globalThis.said.includes('on'));
+
+const presses: Record<string, (page: Page) => Promise<void>> = {
+  マウス: (page) => page.click('button'),
+  長く押すマウス: (page) => page.click('button', { delay: 700 }),
+  指: (page) => page.tap('button'),
+  Enter: (page) => page.press('button', 'Enter'),
+  Space: (page) => page.press('button', 'Space'),
+  長く押すSpace: (page) => page.press('button', 'Space', { delay: 700 }),
+};
+Object.entries(presses).forEach(([name, press]) => {
+  test(`保てていないときにボタンを押すと、アプリが見終わってから頼み直す（${name}）`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({ hasTouch: true });
+    const page = await context.newPage();
+    await openWithButton(page);
+    await press(page);
+    await waitOn(page);
+    expect(await said(page)).toEqual(['押したとき refused', '頼む', 'on']);
+    await press(page);
+    // 点いている間と、止めたあとは頼まない
+    await page.click('h1');
+    await page.waitForTimeout(800);
+    expect(await said(page)).toEqual(['押したとき refused', '頼む', 'on', '押したとき on']);
+    await context.close();
+  });
+});
+
+test('ボタンでない所に触れても頼み直す', async ({ page }) => {
+  await openWithButton(page);
   await page.click('h1');
-  expect(await said()).toEqual(all);
+  await waitOn(page);
+  expect(await said(page)).toEqual(['頼む', 'on']);
 });
 
 const agents = {
