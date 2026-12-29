@@ -109,7 +109,16 @@ fn set(window: &Window, wanted: State) {
     }
     // Each only when it is so: a system may move the window for the question alone
     if window.is_minimized() {
+        // While it comes up, a Mac takes no other wish for it, so this one has all: it comes up, and has the keys
+        #[cfg(target_os = "macos")]
+        {
+            window.set_visible(true);
+            crate::dock::come_forward();
+        }
         window.set_minimized(false);
+        // Windows may leave it behind the window that has come in its place
+        #[cfg(windows)]
+        window.set_focus();
     }
     let is_full = window.fullscreen().is_some();
     if is_full != (wanted == State::Fullscreen) {
