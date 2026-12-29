@@ -70,7 +70,7 @@ The app never reaches more than the system lets the person's account reach.
 
 ## Careful: a mistake in the page costs more
 
-When somebody gets their code into the page of such an app, that code can read and change every file that the app can reach. With `all`, that is nearly every file on the computer. Name only the folders that you need.
+When somebody gets their code into the page of such an app, that code can read and change every file that the app can reach. With `all`, that is nearly every file on the computer, and `write: 'all'` (or `home`) is as good as running programs: whoever can write there can also write what the system starts by itself. Name only the folders that you need.
 
 This is how okeru keeps the page inside:
 

@@ -14,17 +14,8 @@ import type {
 import { ask, system } from './ask';
 import { chosen, GivenFile, kindsOf } from './files';
 import { GivenFolder } from './folder';
-import {
-  aboutIn,
-  changesOf,
-  countIn,
-  givenIn,
-  pathIn,
-  piecesIn,
-  placeIn,
-  rowsIn,
-  textsIn,
-} from './given';
+import { givenIn, pathIn, textsIn } from './given';
+import { aboutIn, changesOf, piecesIn, placeIn, rowsIn, wholeNumberIn } from './givenDisk';
 
 const SEPARATOR = system === 'windows' ? '\\' : '/';
 /** What lies in a folder has its path with what the page has written before it. */
@@ -135,7 +126,7 @@ export const disk = {
     { append = false, unlessChangedSince: since }: WriteOptions = {},
   ): Promise<number> {
     const how = encodeURIComponent(JSON.stringify({ path, append, since: since ?? null }));
-    return countIn(await ask(`diskwrite/${how}`, await bytesOf(data)));
+    return wholeNumberIn(await ask(`diskwrite/${how}`, await bytesOf(data)));
   },
   async makeFolder(path: string): Promise<void> {
     await put('makeFolder', { path });
@@ -163,7 +154,7 @@ export const disk = {
     asking += 1;
     let number: number;
     try {
-      number = await countIn(await put('watch', { path, skip }));
+      number = await wholeNumberIn(await put('watch', { path, skip }));
     } finally {
       asking -= 1;
     }

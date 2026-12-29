@@ -502,7 +502,7 @@ fn a_file_that_another_app_has_written_stays() {
     assert_eq!(status, 200);
     std::thread::sleep(Duration::from_millis(30));
     fs::write(one.at("write/a.txt"), "theirs").unwrap();
-    assert_eq!(one.write("write/a.txt", Some(at)).0, 412);
+    assert_eq!(one.write("write/a.txt", Some(at)).0, 410);
     assert_eq!(fs::read(one.at("write/a.txt")).unwrap(), b"theirs");
     let how = json!({ "path": one.at("write/a.txt"), "append": true, "since": null });
     let how = serde_json::from_value(how).unwrap();
@@ -625,5 +625,85 @@ fn changes_in_a_folder_are_told() {
     fs::write(folder.join("late.txt"), "").unwrap();
     let late = take.recv_timeout(Duration::from_secs(1));
     assert!(late.is_err(), "{late:?}");
+    one.end();
+}
+
+/// A page that could change it between the look at who has signed it and its start would run what it wants.
+#[test]
+fn a_newer_version_that_waits_is_never_changed() {
+    let one = tried("update");
+    let all = tried_in(one.folder.clone(), &["all"], &["all"]);
+    fs::create_dir(one.folder.join("kept/okeru-update")).unwrap();
+    let waiting = "kept/okeru-update/newer.deb";
+    fs::write(one.folder.join(waiting), "newer").unwrap();
+    assert_eq!(all.write(waiting, None).0, 403);
+    assert_eq!(all.write("kept/okeru-update/told.json", None).0, 403);
+    for gone in [waiting, "kept/okeru-update"] {
+        assert_eq!(all.status("delete", gone), 403);
+        assert_eq!(all.go("move", gone, "other/gone"), 403);
+        assert_eq!(all.go("copy", "other/a.txt", gone), 403);
+    }
+    one.end();
+}
+
+/// What the person gave is that file for as long as the app is open, in this window and in those that it is sent to.
+#[test]
+fn a_handle_is_the_same_in_another_window() {
+    let one = tried("sent");
+    let path = one.folder.join("other/a.txt");
+    let disk = || Some(one.disk.clone());
+    let (here, there) = (Files::new(disk()), Files::new(disk()));
+    let only_read = here.give_for_reading(&path);
+    let handles = here.handles(&[only_read]).unwrap();
+    let sent = there.take_over(&handles[0]);
+    assert_eq!(there.read(sent).unwrap().0, b"other");
+    for refused in [there.write(sent, b"b"), there.overwrite(sent, b"b")] {
+        assert_eq!(refused.unwrap_err().kind(), ErrorKind::PermissionDenied);
+    }
+    // It gives no more to a window that has less, and takes nothing from one that has more
+    let own = here.give(&path);
+    here.take_over(&handles[0]);
+    here.write(own, b"c").unwrap();
+    let handles = here.handles(&[own]).unwrap();
+    there.overwrite(there.take_over(&handles[0]), b"d").unwrap();
+    assert_eq!(fs::read(&path).unwrap(), b"d");
+    one.end();
+}
+
+#[cfg(unix)]
+#[test]
+fn a_link_in_the_place_of_what_was_sent_or_opened_leads_nowhere() {
+    use crate::asked::{Arrived, Launched};
+    use crate::launch::{Begin, Launches};
+    use crate::mail::Mail;
+    let one = tried("later");
+    let secret = one.folder.join("kept/a.txt");
+    let path = one.folder.join("other/a.txt");
+    let disk = || Some(one.disk.clone());
+    let (here, there) = (Files::new(disk()), Files::new(disk()));
+    let launches = Launches::default();
+    let begin = Begin {
+        page: "/".into(),
+        paths: vec![path.clone()],
+    };
+    launches.add(Launched::new(&there, begin));
+    let mail = Mail::default();
+    let handles = here.handles(&[here.give(&path)]).unwrap();
+    mail.put("1".to_owned().try_into().unwrap(), handles, drop);
+    // The page there has not asked for them yet
+    fs::remove_file(&path).unwrap();
+    std::os::unix::fs::symlink(&secret, &path).unwrap();
+    let arrived = Arrived::new(&there, mail.hand().unwrap());
+    let arrived = serde_json::to_value(arrived).unwrap();
+    let launched = serde_json::to_value(launches.take(true)).unwrap();
+    for number in [&arrived["files"][0], &launched[0]["files"][0]] {
+        let number = serde_json::from_value(number["number"].clone()).unwrap();
+        assert_eq!(
+            there.read(number).unwrap_err().kind(),
+            ErrorKind::PermissionDenied
+        );
+        assert!(there.write(number, b"mine").is_err());
+    }
+    assert_eq!(fs::read(&secret).unwrap(), b"kept");
     one.end();
 }

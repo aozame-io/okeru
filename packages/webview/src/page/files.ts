@@ -145,6 +145,29 @@ class ReadFile extends File {
   }
 }
 
+/** In the language of the person, for the page may know nothing of it. */
+const changedIn = (name: string): string => {
+  const texts: Record<string, string> = {
+    ja: `「${name}」は、開いたあとにほかの場所で変更されました。上書きすると、その変更は失われます。上書きしますか？`,
+    zh: `“${name}”在打开后已在别处被更改。覆盖后，那些更改将会丢失。要覆盖吗？`,
+  };
+  return (
+    texts[navigator.language.slice(0, 2)] ??
+    `“${name}” was changed somewhere else after it was opened. If you replace it, those changes are lost. Replace it?`
+  );
+};
+/** Two windows can have the same file open, and other apps too. Nothing that one of them wrote is lost without a word. */
+async function saveGiven({ name, number }: GivenFile, all: Uint8Array<ArrayBuffer>): Promise<void> {
+  try {
+    await ask(`write/${String(number)}`, all);
+  } catch (error) {
+    const isChanged = error instanceof DOMException && error.name === 'AbortError';
+    // oxlint-disable-next-line no-alert -- どのアプリの画面でも、その見た目に頼らずに聞く
+    if (!isChanged || !confirm(changedIn(name))) throw error;
+    await ask(`overwrite/${String(number)}`, all);
+  }
+}
+
 export class GivenFile {
   readonly kind = 'file';
   readonly name: string;
@@ -161,7 +184,7 @@ export class GivenFile {
   async createWritable({ keepExistingData = false } = {}): Promise<Writable> {
     const before = keepExistingData ? await this.getFile() : undefined;
     // The web view of a Mac gives the window no body that is a Blob
-    return new Writable(new Draft(before), (all) => ask(`write/${String(this.number)}`, all));
+    return new Writable(new Draft(before), (all) => saveGiven(this, all));
   }
   isSameEntry(other: unknown): Promise<boolean> {
     return Promise.resolve(other instanceof GivenFile && other.number === this.number);

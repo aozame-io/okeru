@@ -9,7 +9,7 @@ let stored = 'before';
 const realFetch = globalThis.fetch;
 
 beforeAll(async () => {
-  Object.assign(globalThis, { PASS: 'word', SYSTEM: 'linux', ALLOWED: [] });
+  Object.assign(globalThis, { PASS: 'word', WINDOW: '1', SYSTEM: 'linux', ALLOWED: [] });
   globalThis.fetch = Object.assign(
     async (path: string, { body }: { body: BodyInit }) => {
       if (path.includes('/write/')) stored = await new Response(body).text();
