@@ -1668,6 +1668,7 @@ dependencies = [
  "webkit2gtk",
  "webview2-com",
  "windows",
+ "windows-core",
  "windows-future",
  "windows-registry",
  "windows-sys 0.61.2",

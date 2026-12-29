@@ -80,6 +80,23 @@ impl From<&wry::NewWindowFeatures> for Wanted {
         }
     }
 }
+/// How large the page is: the window without its frame.
+#[cfg(not(target_os = "macos"))]
+pub fn inside(window: &Window) -> LogicalSize<f64> {
+    window.inner_size().to_logical(window.scale_factor())
+}
+/// `inner_size()` stays at what it was at first, for it asks the view that the web view has taken the place of. The frame of a Mac is only
+/// the title bar, and where the inside begins is told rightly.
+#[cfg(target_os = "macos")]
+pub fn inside(window: &Window) -> LogicalSize<f64> {
+    let scale = window.scale_factor();
+    let whole: LogicalSize<f64> = window.outer_size().to_logical(scale);
+    let top = |at: Result<tao::dpi::PhysicalPosition<i32>, _>| -> f64 {
+        at.unwrap_or_default().to_logical::<f64>(scale).y
+    };
+    let bar = top(window.inner_position()) - top(window.outer_position());
+    LogicalSize::new(whole.width, whole.height - bar.max(0.0))
+}
 pub fn of(window: &Window) -> Bounds {
     let scale = window.scale_factor();
     let size: LogicalSize<f64> = window.outer_size().to_logical(scale);
@@ -150,7 +167,7 @@ fn resize(window: &Window, (width, height): (Side, Side)) {
     free(window);
     let scale = window.scale_factor();
     let whole: LogicalSize<f64> = window.outer_size().to_logical(scale);
-    let inside: LogicalSize<f64> = window.inner_size().to_logical(scale);
+    let inside: LogicalSize<f64> = inside(window);
     // The frame. The system is only told how large the inside is to be
     let within = |wanted: Side, whole: f64, inside: f64| wanted.0 - (whole - inside).max(0.0);
     window.set_inner_size(LogicalSize::new(

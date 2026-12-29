@@ -8,7 +8,7 @@ const DRAG = join(import.meta.dir, 'drag');
 /** What is pressed, in the words of all three systems. */
 type Key = 'Control+j' | 'Enter' | 'Escape' | 'a' | 'n';
 /** Whether the page still waits for what this step does. */
-type IsWaiting = () => Promise<boolean>;
+export type IsWaiting = () => Promise<boolean>;
 type Hands = {
   press: (key: Key) => Promise<unknown>;
   /** Control (on a Mac Command), Shift and 9, which an app can have for itself while another one is in front. */

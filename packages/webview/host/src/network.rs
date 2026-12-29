@@ -96,7 +96,6 @@ pub fn find(search: &Search) -> Result<Vec<Device>> {
 }
 
 /// `rp=ipp/print`, as each of them says it. One without a value is only there.
-#[cfg(not(windows))]
 fn details<'a>(parts: impl IntoIterator<Item = &'a [u8]>) -> BTreeMap<String, String> {
     let mut all = BTreeMap::new();
     for part in parts {
@@ -127,7 +126,6 @@ mod tests {
         assert_eq!(gather(many).len(), MOST);
     }
 
-    #[cfg(not(windows))]
     #[test]
     fn details_have_a_name_and_a_value() {
         let parts: [&[u8]; 5] = [b"rp=ipp/print", b"a=1=2", b"Color", b"=x", b"a=3"];

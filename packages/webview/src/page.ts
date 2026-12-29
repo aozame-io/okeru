@@ -13,6 +13,7 @@ import { choose, type Choice, type GivenFile } from './page/files';
 import { showDirectoryPicker } from './page/folder';
 import { textIn } from './page/given';
 import { launchQueue, okeruLaunched } from './page/launch';
+import { getUserMediaOfLinux } from './page/media';
 import { Notice, okeruNotified } from './page/notification';
 import { okeruSlept } from './page/power';
 import { okeru, okeruChosen } from './page/system';
@@ -129,6 +130,16 @@ if (system !== 'windows' && isAllowed('clipboard')) {
   };
   Object.entries(clipboard).forEach(([name, value]) => {
     Object.defineProperty(navigator.clipboard, name, { value, configurable: true });
+  });
+}
+// A page that came without encryption has none
+if (system === 'linux' && 'MediaDevices' in globalThis) {
+  // oxlint-disable-next-line typescript/unbound-method -- it is called with the `this` of the page
+  const { getUserMedia } = MediaDevices.prototype;
+  Object.defineProperty(MediaDevices.prototype, 'getUserMedia', {
+    value: getUserMediaOfLinux(getUserMedia),
+    configurable: true,
+    writable: true,
   });
 }
 if (isAllowed('badge'))
