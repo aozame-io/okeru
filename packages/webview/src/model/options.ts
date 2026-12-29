@@ -7,6 +7,7 @@ import {
   type InferOutput,
   lazy,
   literal,
+  maxLength,
   object,
   type ObjectEntries,
   omit,
@@ -21,22 +22,30 @@ import {
 
 import { DiskPath } from '../../../pwa/src/model/names';
 import { checked, type Checked } from '../../../pwa/src/model/read';
+import { text } from '../../../pwa/src/model/text';
 import { FILE } from '../about';
 import type { InstallerOptions, PackOptions, WebviewConfig } from '../options';
+import { pageOf } from './manifest';
 import {
   AppId,
+  AppName,
   CertificateName,
+  CommandName,
   CommandPart,
+  FileEnding,
   FolderName,
   Mac,
   Maker,
+  PageAddress,
   ProfileName,
   Reason,
+  ServiceType,
   TeamId,
   TimestampAddress,
   Version,
   What,
 } from './names';
+import { UpdateSettings } from './update';
 
 const Folders = pipe(
   union([
@@ -51,6 +60,25 @@ const Folders = pipe(
 );
 /** Strict: with a wrong name, the app would not get what its maker thinks. */
 const FileRules = strictObject({ read: optional(Folders, []), write: optional(Folders, []) });
+/** Strict: `accept` and others look as if they did something. */
+const FileMenu = strictObject({
+  name: AppName,
+  url: pipe(
+    text('WrittenAddress', { min: 1, max: 2000 }),
+    transform((url) => pageOf(url)),
+    PageAddress,
+  ),
+  files: pipe(
+    array(
+      pipe(
+        text('WrittenEnding', { min: 1, max: 100 }),
+        transform((ending) => ending.replace(/^\./u, '')),
+        FileEnding,
+      ),
+    ),
+    check((all) => all.length > 0, "it needs the files that it is for, such as ['.png']"),
+  ),
+});
 const Pack = object({
   page: DiskPath,
   outdir: DiskPath,
@@ -58,7 +86,13 @@ const Pack = object({
   version: optional(Version, '0.0.0'),
   allow: optional(record(What, Reason), {}),
   files: optional(FileRules),
+  services: optional(array(ServiceType), []),
+  command: optional(CommandName),
   mac: optional(Mac),
+  // As many as `setup.nsi` removes again
+  fileMenu: optional(pipe(array(FileMenu), maxLength(16, 'there can be 16 entries at most')), []),
+  helper: optional(DiskPath),
+  update: optional(UpdateSettings),
 });
 /** Strict: whoever writes a password into it is to hear that this does nothing. */
 const SignOptions = strictObject({

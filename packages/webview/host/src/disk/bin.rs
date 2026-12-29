@@ -23,12 +23,12 @@ pub fn throw_away(path: &Path) -> io::Result<()> {
 /// Where there is no bin, or the file is too large for it, Windows asks the person whether it is to be gone for good.
 #[cfg(windows)]
 pub fn throw_away(path: &Path) -> io::Result<()> {
-    // It would take a name that is not there for a pattern
-    std::fs::symlink_metadata(path)?;
     use windows_sys::Win32::UI::Shell::{
         FO_DELETE, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_NOERRORUI, FOF_SILENT,
         FOF_WANTNUKEWARNING, SHFILEOPSTRUCTW, SHFileOperationW,
     };
+    // It would take a name that is not there for a pattern
+    std::fs::symlink_metadata(path)?;
     // It takes several, and ends with one that is empty
     let from: Vec<u16> = super::reach::written(path)
         .encode_utf16()

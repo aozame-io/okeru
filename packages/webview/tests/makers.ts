@@ -20,9 +20,16 @@ await Promise.all([
   ),
   Bun.write(join(folder, 'notes-app/public/icon.png'), Bun.file(join(SAMPLE, 'icon.png'))),
   Bun.write(
+    join(folder, 'notes-app/public/adds.js'),
+    `onmessage = ({ data }) => {
+      Atomics.add(new Int32Array(data.buffer), 0, 7);
+      postMessage('done');
+    };`,
+  ),
+  Bun.write(
     join(folder, 'notes-app/okeru.config.ts'),
     `import { defineConfig } from '@okeru/webview/config';
-    export default defineConfig({ webview: { id: 'io.example.notes', outdir: '../native-notes' } });`,
+    export default defineConfig({ webview: { id: 'io.example.notes', allow: { threads: '' }, outdir: '../native-notes' } });`,
   ),
   Bun.write(
     join(folder, 'notes-app/vite.config.ts'),
@@ -92,6 +99,20 @@ const list = (): string[] => [...document.querySelectorAll('li')].map((one) => o
     3,
   );
 
+  const shared = await page.evaluate(async () => {
+    const worker = new Worker('/adds.js');
+    const memory = new WebAssembly.Memory({ initial: 1, maximum: 2, shared: true });
+    const { promise, resolve } = Promise.withResolvers<unknown>();
+    worker.addEventListener('message', resolve);
+    worker.addEventListener('error', resolve);
+    // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a worker takes no origin
+    worker.postMessage(memory);
+    await promise;
+    worker.terminate();
+    return [typeof SharedArrayBuffer, new Int32Array(memory.buffer)[0]];
+  });
+  same('threads share their memory', shared, ['function', 7]);
+
   const file = join(folder, 'mine.txt');
   await Bun.write(file, 'one\ntwo');
   opened.choose(file);
@@ -105,6 +126,46 @@ const list = (): string[] => [...document.querySelectorAll('li')].map((one) => o
   same('it saves a file', await Bun.file(to).text(), 'one\ntwo');
   await page.click('#open');
   same('it cancels', await page.text('#state', 'Error'), 'AbortError');
+
+  opened.choose(to);
+  await page.evaluate(async () => {
+    const { showSaveFilePicker: choose } = globalThis as unknown as {
+      showSaveFilePicker: () => Promise<{
+        createWritable: () => Promise<{
+          write: (text: string) => Promise<void>;
+          close: () => Promise<void>;
+        }>;
+      }>;
+    };
+    const target = await choose();
+    const save = async (text: string): Promise<string> => {
+      const into = await target.createWritable();
+      await into.write(text);
+      try {
+        await into.close();
+        return 'saved';
+      } catch (error) {
+        return (error as Error).name;
+      }
+    };
+    Object.assign(globalThis, { save });
+  });
+  const save = (text: string): Promise<string> =>
+    page.evaluate(
+      (one: string) =>
+        (globalThis as unknown as { save: (all: string) => Promise<string> }).save(one),
+      text,
+    );
+  same('it saves over what it chose', [await save('one'), await save('two')], ['saved', 'saved']);
+  same('and is asked nothing', await page.said(), []);
+  await Bun.write(to, 'of another app');
+  same('it asks when another app has written', await save('three'), 'AbortError');
+  same('what the other one wrote is there', await Bun.file(to).text(), 'of another app');
+  await page.answer(true);
+  same('it writes over it when told so', await save('three'), 'saved');
+  same('and has it', await Bun.file(to).text(), 'three');
+  const questions = await page.said();
+  same('the person was asked twice', questions.length, 2);
 
   await page.click('#clear');
   await page.answer(true);
@@ -165,6 +226,26 @@ const list = (): string[] => [...document.querySelectorAll('li')].map((one) => o
   });
   same('it chooses a folder, or none', read, ['メモ', 'read', ['new.txt'], 'AbortError']);
   same('it writes into the folder', await Bun.file(join(own, 'new.txt')).text(), 'written');
+}
+{
+  const own = join(folder, 'a folder');
+  await Bun.write(join(own, 'in it.txt'), 'read');
+  await using opened = await open({ app, files: [own] });
+  const page = await opened.window();
+  const read = await page.evaluate(async () => {
+    const { launchQueue } = globalThis as unknown as {
+      launchQueue: {
+        setConsumer: (hear: (one: { files: FileSystemDirectoryHandle[] }) => void) => void;
+      };
+    };
+    const { promise, resolve } = Promise.withResolvers<FileSystemDirectoryHandle | undefined>();
+    launchQueue.setConsumer(({ files: [first] }) => resolve(first));
+    const given = await promise;
+    const file = await given?.getFileHandle('in it.txt');
+    const inIt = await file?.getFile();
+    return [given?.kind, given?.name, await inIt?.text()];
+  });
+  same('it opens a folder that the app is opened with', read, ['directory', 'a folder', 'read']);
 }
 same('what is handed out is as it was', await print(), before);
 if (problems.length === 0) console.error('okeru-webview: an app can be tested by who makes it');

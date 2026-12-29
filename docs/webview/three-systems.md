@@ -42,4 +42,4 @@ okeru makes and tries its own small app with these steps before a version goes t
 
 ## Updates
 
-An app does not update itself ([why](limits.md)). Hand out the new installer: it is installed over the old one, and what the app stored stays. Your page can ask your server for the newest version, and link to it. Take `--app-version` from `package.json`, which is what happens without it.
+The new installer is installed over the old one, and what the app stored stays. With [`update`](updates.md), the app gets new versions by itself, and this workflow can put them into the releases of GitHub. The version comes from `package.json`, so there is no need for `--app-version`.

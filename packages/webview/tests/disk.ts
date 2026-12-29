@@ -46,7 +46,7 @@ try {
     Promise.resolve(),
   );
   {
-    await using made = await make(['files'], {}, () => [
+    await using made = await make(['files'], {}, {}, () => [
       '--read',
       at('look'),
       '--write',

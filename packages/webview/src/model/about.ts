@@ -2,7 +2,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { array, boolean, type InferOutput, object, optional, parse, tuple } from 'valibot';
+import { array, boolean, type InferOutput, literal, object, optional, parse, tuple } from 'valibot';
 
 import { DiskPath } from '../../../pwa/src/model/names';
 import { checked, jsonIn } from '../../../pwa/src/model/read';
@@ -11,20 +11,35 @@ import { MARK } from '../about';
 import {
   AppId,
   AppName,
+  CommandName,
   FileEnding,
   FolderName,
+  LinkScheme,
   Maker,
   MediaType,
+  PageAddress,
   PagePath,
+  Place,
   Port,
   ProgramName,
+  ServiceType,
   Shade,
   Version,
   What,
 } from './names';
+import { UpdateSource } from './update';
 
-const Kind = object({ type: MediaType, endings: array(FileEnding) });
+/** `page`: the one that gets such files, when it is not the first one. */
+const Kind = object({ type: MediaType, endings: array(FileEnding), page: optional(Place) });
 export type Kind = InferOutput<typeof Kind>;
+
+const Links = object({ scheme: LinkScheme, page: Place });
+export type Links = InferOutput<typeof Links>;
+
+const Shortcut = object({ name: AppName, url: PageAddress });
+export type Shortcut = InferOutput<typeof Shortcut>;
+
+const FileMenu = object({ name: AppName, url: PageAddress, files: array(FileEnding) });
 
 const About = object({
   id: AppId,
@@ -35,15 +50,33 @@ const About = object({
   icon: optional(PagePath),
   /** Red, green and blue. */
   background: optional(tuple([Shade, Shade, Shade])),
+  /** What opens the app in a terminal, once the person wants it. */
+  command: optional(CommandName),
+  /** The page paints the title bar itself. */
+  overlay: optional(boolean()),
   /** The files that the app opens. */
   kinds: array(Kind),
+  /** The links that open the app, such as `notes://item/3`. */
+  links: optional(array(Links), []),
+  /** What is opened comes to the window that is there, and no other one opens. */
+  reuses: optional(boolean(), false),
   allow: array(What),
   /** What it may use of the disk besides what the person chooses. */
   files: optional(object({ read: array(FolderName), write: array(FolderName) })),
+  /** What the menu of its icon has. */
+  shortcuts: optional(array(Shortcut), []),
+  /** What the app has in the menu of a file. */
+  fileMenu: optional(array(FileMenu), []),
+  /** What the app looks for on the network. The page can look for nothing else. */
+  services: optional(array(ServiceType), []),
+  /** Where newer versions are, for an app that looks for them. */
+  update: optional(UpdateSource),
   /** The server that the page comes from while the app is being made (`dev.ts`). pack() never writes it. */
   dev: optional(Port),
   /** A test chooses the files in place of a person. Only the copy of an app that `open()` makes for itself (`test/copy.ts`) has it. */
   test: optional(boolean()),
+  /** Whether a program of whoever makes the app lies beside the window (`helperOf`). */
+  helper: optional(literal(true)),
 });
 export type About = InferOutput<typeof About>;
 

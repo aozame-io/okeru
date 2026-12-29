@@ -5,7 +5,7 @@ mod reach;
 mod watch;
 
 use crate::asked::{Answer, Given, answer, failed, json};
-use crate::files::{FileNumber, Files, write_beside};
+use crate::files::{FileNumber, Files, Handle, write_beside};
 use crate::names::{DiskPath, EntryName};
 use doing::About;
 use reach::{Place, Reach, is_still, written};
@@ -20,10 +20,9 @@ use wry::http::StatusCode;
 
 pub use reach::{Rules, leads_to_another_computer, settled};
 
-/// What a page asks. `do` says which of them it is.
+/// What a page asks, as `{"list": {…}}`. With the name among the rest instead, the program would be larger.
 #[derive(Deserialize)]
 #[serde(
-    tag = "do",
     rename_all = "camelCase",
     rename_all_fields = "camelCase",
     deny_unknown_fields
@@ -80,7 +79,7 @@ pub enum Question {
         number: FileNumber,
         remember: bool,
     },
-    Remembered,
+    Remembered {},
     Forget {
         path: DiskPath,
     },
@@ -239,14 +238,17 @@ impl Disk {
                 return Ok(json(&Given::by_path(files, &there, is_for_reading)));
             }
             Question::Path { number, remember } => {
-                let (path, is_for_reading) = files.place(number)?;
+                let Handle {
+                    path,
+                    is_for_reading,
+                } = files.handle(number)?;
                 // Its path is no more than the handle was
                 if !is_for_reading {
                     reach.choose(&path, remember)?;
                 }
                 return Ok(json(&written(&path)));
             }
-            Question::Remembered => {
+            Question::Remembered {} => {
                 let all = reach.remembered();
                 let all: Vec<_> = all.iter().map(|path| written(path)).collect();
                 return Ok(json(&all));
@@ -300,7 +302,7 @@ impl Disk {
         match write() {
             Ok(Some(at)) => json(&at),
             Ok(None) => answer(
-                StatusCode::PRECONDITION_FAILED,
+                StatusCode::GONE,
                 "text/plain",
                 b"the file has been written by another app since".to_vec(),
             ),
