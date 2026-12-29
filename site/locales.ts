@@ -8,8 +8,8 @@ type Locale = {
   description: string;
   /** 上のメニュー。`packages` は、もう片方のパッケージへの切り替え */
   nav: { guide: string; api: string; examples: string; whatsNew: string; packages: string };
-  /** パッケージのトップページの絵。`open` は、押すと開くサンプルアプリ */
-  picture: { pwa: { alt: string; open: string }; webview: { alt: string } };
+  /** パッケージのトップページの絵。`watch` を押すと、紹介の動画になる */
+  picture: { pwa: { alt: string; watch: string }; webview: { alt: string } };
   /** パッケージごとの説明（検索エンジンや SNS に出る） */
   descriptions: { pwa: string; webview: string };
   theme: DefaultTheme.Config;
@@ -29,7 +29,7 @@ export const ENGLISH: Locale = {
   picture: {
     pwa: {
       alt: 'Three apps made with okeru on phones: a list of things to do, a household budget and a calendar',
-      open: 'Open the sample apps',
+      watch: 'Watch the overview (1 min)',
     },
     webview: { alt: 'A household budget made with okeru, in a window of its own on Linux' },
   },
@@ -59,7 +59,7 @@ export const JAPANESE: Locale & {
   picture: {
     pwa: {
       alt: 'okeru で作った 3 つのアプリをスマートフォンに表示した画像。ToDo リスト、家計簿、カレンダー',
-      open: 'サンプルアプリを開く',
+      watch: '動画で見る（1 分半）',
     },
     webview: { alt: 'okeru で作った家計簿アプリを、Linux の専用ウィンドウで開いた画像' },
   },
