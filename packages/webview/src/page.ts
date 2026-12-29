@@ -9,6 +9,7 @@ import { okeruDrag } from './page/drop';
 import { choose, GivenFile, type Choice } from './page/files';
 import { showDirectoryPicker } from './page/folder';
 import { allGivenIn, textIn } from './page/given';
+import { getUserMediaOfLinux } from './page/media';
 import { Notice, okeruNotified } from './page/notification';
 import { okeru, okeruChosen } from './page/system';
 
@@ -102,6 +103,16 @@ if (system !== 'windows' && isAllowed('clipboard')) {
   };
   Object.entries(clipboard).forEach(([name, value]) => {
     Object.defineProperty(navigator.clipboard, name, { value, configurable: true });
+  });
+}
+// A page that came without encryption has none
+if (system === 'linux' && 'MediaDevices' in globalThis) {
+  // oxlint-disable-next-line typescript/unbound-method -- it is called with the `this` of the page
+  const { getUserMedia } = MediaDevices.prototype;
+  Object.defineProperty(MediaDevices.prototype, 'getUserMedia', {
+    value: getUserMediaOfLinux(getUserMedia),
+    configurable: true,
+    writable: true,
   });
 }
 // There is nothing to keep for when there is no network: the page is on the computer

@@ -218,6 +218,11 @@ description = "本物の窓で、フォルダー・クリップボード・通�
 depends = ["build:webview"]
 run = "bun packages/webview/tests/system.ts"
 
+[tasks."test:media"]
+description = "本物の窓で、カメラ・マイク・画面を録画・録音して保存する。撮るものは仮。使うと言っていないアプリでは断られるか（Linux では pipewire・wireplumber・pipewire-pulse・gstreamer1.0-tools なども要る。一覧は window.yml）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/media.ts"
+
 [tasks."test:menus"]
 description = "本物の窓で、メニュー・トレイ・どこでも効くキー・ログインで開く設定を使う（Linux では xdotool・dbus-daemon・libayatana-appindicator3-1 も要る）"
 depends = ["build:webview"]

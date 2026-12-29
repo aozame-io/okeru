@@ -164,6 +164,34 @@ fn is_own(address: &str) -> bool {
     address.starts_with(WRITTEN) || address.starts_with(ADDRESS)
 }
 
+/// Puts the web view into the window, with what that of the system needs besides.
+#[cfg(target_os = "linux")]
+fn view_in(
+    window: &Window,
+    builder: WebViewBuilder,
+    name: &AppName,
+    allowed: &Allowed,
+) -> Result<WebView, Box<dyn Error>> {
+    use tao::platform::unix::WindowExtUnix;
+    use wry::WebViewBuilderExtUnix;
+    let view = builder.build_gtk(window.default_vbox().ok_or("the window has no room")?)?;
+    system::as_elsewhere(&view, window, name, allowed);
+    Ok(view)
+}
+#[cfg(not(target_os = "linux"))]
+fn view_in(
+    window: &Window,
+    builder: WebViewBuilder,
+    _: &AppName,
+    allowed: &Allowed,
+) -> Result<WebView, Box<dyn Error>> {
+    let view = builder.build(window)?;
+    if !allowed.has(crate::allowed::What::Screen) {
+        crate::screen::refuse(&view);
+    }
+    Ok(view)
+}
+
 /// Safari then has the page in its menu Develop. What would open it in the window itself is not public on a Mac.
 #[cfg(target_os = "macos")]
 fn inspectable(view: &WebView) {
@@ -315,16 +343,7 @@ impl App {
             Some([red, green, blue]) => builder.with_background_color((red, green, blue, 255)),
             None => builder,
         };
-        #[cfg(target_os = "linux")]
-        let view = {
-            use tao::platform::unix::WindowExtUnix;
-            use wry::WebViewBuilderExtUnix;
-            let view = builder.build_gtk(window.default_vbox().ok_or("the window has no room")?)?;
-            system::as_elsewhere(&view, &window, &self.name, &self.allowed);
-            view
-        };
-        #[cfg(not(target_os = "linux"))]
-        let view = builder.build(&window)?;
+        let view = view_in(&window, builder, &self.name, &self.allowed)?;
         #[cfg(target_os = "macos")]
         if self.about.dev.is_some() {
             inspectable(&view);

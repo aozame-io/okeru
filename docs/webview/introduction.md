@@ -44,5 +44,6 @@ Before a version goes to npm, a small app is made on Windows and Linux (x64 and 
 - An entry of a menu and of the tray is clicked, a key is pressed while the window is hidden, and the app puts itself into the login and out again
 - The [way to test an app](testing.md) is used on another small app
 - The start and a file of 64 MB are timed, and have a limit
+- On Linux, a camera and a microphone that are not real are [recorded and saved](recording.md#what-has-been-tried). An app that did not ask for them is refused
 
-**Not tried yet:** a real camera and microphone, also that they are refused to an app that does not name them, notifications on macOS (nobody is there to allow them), a real login, `getDisplayMedia()`, an app that is signed with a real certificate, and other Linux systems than Ubuntu.
+**Not tried yet:** a real camera and microphone, notifications on macOS (nobody is there to allow them), a real login, the picture of `getDisplayMedia()`, an app that is signed with a real certificate, and other Linux systems than Ubuntu.

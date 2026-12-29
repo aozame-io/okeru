@@ -18,6 +18,8 @@ bunx @okeru/webview dist --id io.example.app --allow notifications --allow "came
 | `shortcuts`     | `setShortcuts()`                                   | yes                 | yes                | on X11             |
 | `login`         | `setOpensAtLogin()`                                | yes                 | yes                | yes                |
 
+How to record and save with them is in [Record pictures and sound](recording.md).
+
 The text after `=` is what macOS shows when it asks for the camera or the microphone. In [okeru.config.ts](api/config.md) and from code, it is
 `allow: { camera: 'To show you to the others', notifications: '' }`.
 

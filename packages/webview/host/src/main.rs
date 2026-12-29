@@ -23,6 +23,8 @@ mod page;
 mod placed;
 #[cfg(target_os = "macos")]
 mod quit;
+#[cfg(not(target_os = "linux"))]
+mod screen;
 #[cfg(target_os = "linux")]
 mod single;
 mod system;

@@ -14,6 +14,7 @@
 - [ウィンドウで使える機能](./in-the-window.md)
 - [ファイルの読み書き](./files.md)
 - [権限の指定](./permissions.md)
+- [録画と録音](./recording.md)
 - [メニュー](./menus.md)
 - [トレイ](./tray.md)
 - [グローバルショートカット](./shortcuts.md)

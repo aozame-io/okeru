@@ -3,7 +3,9 @@
  * what it found into the file that it was opened with (../window.ts reads it).
  */
 import { write, type Handle } from './file';
+import { tryMedia } from './media';
 import { withMenus, withoutMenus } from './menus';
+import { pause } from './outcome';
 import { trySystem } from './system';
 import { upload } from './upload';
 
@@ -18,10 +20,6 @@ const BEGAN = Date.now();
 const TEXT = { description: 'Text', accept: { 'text/plain': ['.txt'] } };
 /** The address of another window for a page of the app. It says so where both can read it, and closes itself. */
 const CHILD = '#child';
-const pause = (long: number): Promise<void> =>
-  new Promise((resolve) => {
-    setTimeout(resolve, long);
-  });
 
 /** The answer to a question to the window that does not come through the functions the window gives. */
 async function status(path: string, word?: string): Promise<number> {
@@ -208,6 +206,7 @@ if (location.hash === CHILD) {
       try {
         const all: Record<string, (handle: Handle) => Promise<void>> = {
           'keys.txt': withKeys,
+          'media.txt': tryMedia,
           'menus.txt': withMenus,
           'no-menus.txt': withoutMenus,
           'system.txt': trySystem,

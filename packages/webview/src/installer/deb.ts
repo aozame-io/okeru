@@ -32,6 +32,13 @@ function arOf(
   return Buffer.concat([Buffer.from('!<arch>\n'), ...all]);
 }
 
+/** What only some apps need, by what they say that they use. Without the part of GStreamer, the web view cannot record (`MediaRecorder`). */
+const RECOMMENDED: Readonly<Record<string, About['allow']>> = {
+  'libayatana-appindicator3-1': ['tray'],
+  'gstreamer1.0-plugins-bad': ['camera', 'microphone', 'screen'],
+  'gstreamer1.0-pipewire': ['camera', 'screen'],
+};
+
 /** All folders above these files, each before what is in it. */
 function foldersOf(files: readonly Entry[]): Entry[] {
   const above = files.flatMap(({ name }) => {
@@ -124,6 +131,9 @@ export async function makeDeb({ about, home, maker, license, outdir }: Installer
       : [{ name: `usr/share/doc/${own}/copyright`, bytes: await readFile(license) }]),
   ];
   const size = files.reduce((sum, { bytes }) => sum + (bytes?.length ?? 0), 0);
+  const recommended = Object.entries(RECOMMENDED).flatMap(([other, uses]) =>
+    uses.some((what) => allow.includes(what)) ? [other] : [],
+  );
   const control = [
     `Package: ${own}`,
     `Version: ${debVersion(version)}`,
@@ -131,7 +141,7 @@ export async function makeDeb({ about, home, maker, license, outdir }: Installer
     `Maintainer: ${line(maker)}`,
     `Installed-Size: ${String(Math.ceil(size / 1024))}`,
     'Depends: libwebkit2gtk-4.1-0, libgtk-3-0',
-    ...(allow.includes('tray') ? ['Recommends: libayatana-appindicator3-1'] : []),
+    ...(recommended.length === 0 ? [] : [`Recommends: ${recommended.join(', ')}`]),
     'Section: utils',
     'Priority: optional',
     `Description: ${line(name)}`,

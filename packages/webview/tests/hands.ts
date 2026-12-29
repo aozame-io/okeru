@@ -8,7 +8,7 @@ const DRAG = join(import.meta.dir, 'drag');
 /** What is pressed, in the words of all three systems. */
 type Key = 'Control+j' | 'Enter' | 'Escape' | 'a';
 /** Whether the page still waits for what this step does. */
-type IsWaiting = () => Promise<boolean>;
+export type IsWaiting = () => Promise<boolean>;
 type Hands = {
   press: (key: Key) => Promise<unknown>;
   /** In a window of the system to open or to save a file. */
