@@ -32,8 +32,9 @@ async function open(allow: readonly string[], mode: string): Promise<Said> {
   await using made = await make(
     allow,
     process.platform === 'linux' ? { LANG: 'C.UTF-8' } : {},
+    {},
     mode === 'little'
-      ? ['--command', `${BUN} --print *`, '--command', `${BUN} -e ${IS_THERE} <file>`]
+      ? ['--may-run', `${BUN} --print *`, '--may-run', `${BUN} -e ${IS_THERE} <file>`]
       : [],
   );
   const { folder } = made;

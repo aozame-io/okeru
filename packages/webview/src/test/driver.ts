@@ -54,7 +54,7 @@ Object.entries({
 });
 
 /** The files are those that the test has chosen. All else goes to the window as before. */
-const FILES = /^[a-z]+:\/\/[^/]+\/~okeru(?=\/(?:choose|(?:read|write)\/-))/u;
+const FILES = /^[a-z]+:\/\/[^/]+\/~okeru(?=\/(?:choose|(?:read|write|overwrite)\/-))/u;
 globalThis.fetch = Object.assign(
   (to: RequestInfo | URL, how?: RequestInit): Promise<Response> =>
     typeof to === 'string' && FILES.test(to)

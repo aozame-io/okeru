@@ -5,14 +5,18 @@
  * The window puts the word that only this page knows before it, as `PASS` (`page/ask.ts`).
  */
 import { ask, askAndWait, isAllowed, system } from './page/ask';
+import { badge } from './page/badge';
+import { opening, sized } from './page/bounds';
 import { okeruDrag } from './page/drop';
-import { choose, GivenFile, type Choice } from './page/files';
+import { choose, type Choice, type GivenFile } from './page/files';
 import { showDirectoryPicker } from './page/folder';
-import { allGivenIn, textIn } from './page/given';
+import { textIn } from './page/given';
+import { launchQueue, okeruLaunched } from './page/launch';
 import { Notice, okeruNotified } from './page/notification';
+import { okeruSlept } from './page/power';
 import { okeru, okeruChosen } from './page/system';
-
-type Launch = { readonly files: readonly GivenFile[] };
+import { overlay } from './page/titleBar';
+import { okeruSent, okeruWindows, windows } from './page/windows';
 
 /** A download asks where to: a web view has no list of downloads, and the person would not find it. */
 async function download({ href, download: name }: HTMLAnchorElement): Promise<void> {
@@ -43,19 +47,14 @@ addEventListener('click', (event) => {
   void download(link);
 });
 
-const launchQueue = {
-  setConsumer(consumer: (launch: Launch) => void): void {
-    void (async () => {
-      const files = await allGivenIn(await ask('launched'));
-      consumer({ files: files.map((file) => new GivenFile(file)) });
-    })();
-  },
-};
-
 const added = {
-  okeruWindow: okeru,
+  okeruWindow: { ...okeru, ...windows },
+  okeruSent,
+  okeruWindows,
   okeruChosen,
+  okeruSlept,
   okeruDrag,
+  okeruLaunched,
   launchQueue,
   showOpenFilePicker: (choice?: Choice): Promise<GivenFile[]> => choose(false, choice),
   showSaveFilePicker: async (choice?: Choice) => {
@@ -84,9 +83,11 @@ const addedOnMac = {
 };
 Object.entries({
   ...added,
+  ...sized,
   // The web view of Windows is that of Edge, which has it
   ...(system === 'windows' ? {} : { showDirectoryPicker }),
   ...(system === 'macos' ? addedOnMac : {}),
+  ...(system === 'linux' ? { open: opening(open.bind(globalThis)) } : {}),
 }).forEach(([name, value]) => {
   Object.defineProperty(globalThis, name, { value, configurable: true });
 });
@@ -104,5 +105,11 @@ if (system !== 'windows' && isAllowed('clipboard')) {
     Object.defineProperty(navigator.clipboard, name, { value, configurable: true });
   });
 }
+if (isAllowed('badge'))
+  Object.entries(badge).forEach(([name, value]) => {
+    Object.defineProperty(navigator, name, { value, configurable: true });
+  });
+if (overlay !== undefined)
+  Object.defineProperty(navigator, 'windowControlsOverlay', { value: overlay, configurable: true });
 // There is nothing to keep for when there is no network: the page is on the computer
 Reflect.deleteProperty(Navigator.prototype, 'serviceWorker');

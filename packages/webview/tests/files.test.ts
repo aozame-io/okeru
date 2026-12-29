@@ -11,8 +11,10 @@ const realFetch = globalThis.fetch;
 beforeAll(async () => {
   Object.assign(globalThis, {
     PASS: 'word',
+    WINDOW: 'WindowId(1)',
     SYSTEM: 'linux',
     ALLOWED: [],
+    OVERLAY: false,
     location: { href: 'app://localhost/' },
   });
   globalThis.fetch = Object.assign(

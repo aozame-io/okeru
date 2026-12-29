@@ -2,6 +2,8 @@
 
 The page can run programs of the computer, and open a terminal in the app with the real shell of the person. It works only in an app that says so, for whoever can do this can do anything on the computer. Read [Safety](#safety) before you hand such an app out.
 
+For work that only your app does, [a program of your own](helper.md) is safer: it comes with the app, and the page can run nothing else.
+
 ```sh
 bunx @okeru/webview dist --id io.example.app --allow any-command
 ```
@@ -99,7 +101,7 @@ export default defineConfig({
   webview: {
     page: 'dist',
     id: 'io.example.app',
-    commands: [
+    mayRun: [
       ['ffprobe', '-hide_banner', '<file>'],
       ['sw_vers', '-productVersion'],
     ],
@@ -107,9 +109,9 @@ export default defineConfig({
 });
 ```
 
-`<file>` stands for one file or folder that the person has chosen. The page cannot put a path there itself. `*` stands for any one argument that the page chooses, only not one that begins with `-`. The commands run in the home folder of the person, and the page can give neither `cwd` nor `env`: many programs, such as `git`, read settings in the folder that they run in, and those can name other commands.
+`<file>` stands for one file or folder that the person has chosen. The page cannot put a path there itself. `*` stands for any one argument that the page chooses, only not one that begins with `-`, or on Windows with `/`, for that would be an option. For a file, take `<file>`. The commands run in the home folder of the person, and the page can give neither `cwd` nor `env`: many programs, such as `git`, read settings in the folder that they run in, and those can name other commands.
 
-On the command line it is `--command "ffprobe -hide_banner <file>"`, once for each command. It is taken apart at the spaces, so an argument with a space in it has to be in the file.
+On the command line it is `--may-run "ffprobe -hide_banner <file>"`, once for each command. It is taken apart at the spaces, so an argument with a space in it has to be in the file.
 
 Look at what the program itself can do. **With a program that runs the code it is given, such as `['sh', '-c', '*']` or `['bun', '*']`, anything runs again.** With `*`, the page can also name any path or address: `['ffmpeg', '-i', '*', '*']` could write over every file of the person, and send them away.
 
@@ -117,7 +119,7 @@ Look at what the program itself can do. **With a program that runs the code it i
 
 If bad code gets into the page of an app with `any-command`, it can read, change, delete and send all files that the person can, and install other programs. What okeru allows or refuses for files does not matter any more then, for commands go around it.
 
-What okeru does: only the page in your app can ask for a program. Frames, other sites and what a server on this computer shows are refused, and a link to another site opens in the browser. Without `any-command` and `commands`, no app runs anything.
+What okeru does: only the page in your app can ask for a program. Frames, other sites and what a server on this computer shows are refused, and a link to another site opens in the browser. Without `any-command` and `mayRun`, no app runs anything.
 
 What you have to do:
 

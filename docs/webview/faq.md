@@ -34,11 +34,11 @@ Yes. Give the same folder to both. The service worker of [`@okeru/pwa`](../pwa/i
 
 ## Can it have a server or run commands?
 
-It can [run commands and open a terminal](commands.md), when the app says so. A server is a program that you begin this way, and it has to be on the computer already. What is left out is in [What does not work](limits.md).
+Commands: yes, when the app says so. It can [run commands and open a terminal](commands.md). A server is a program that you begin this way, and it has to be on the computer already, or come with the app as [a program of your own](helper.md). What is left out is in [What does not work](limits.md).
 
 ## Why no Electron or Tauri?
 
-If you need more than a page, such as code of your own beside it, take one of these. `@okeru/webview` is for a web app that is finished already: one command, without a second project, and without a browser in the download. Build times and sizes are in [Compared with Tauri and Electron](compare.md).
+`@okeru/webview` is for a web app that is finished already: one command, without a second project, and without a browser in the download. A task that the web cannot do can go into [a program of your own](helper.md), like a sidecar in Tauri. If your code has to reach into the window itself, or if most of the app is native, take one of these. Build times and sizes are in [Compared with Tauri and Electron](compare.md).
 
 ## Does it work on phones?
 

@@ -119,6 +119,10 @@ struct Started {
 const ANY: &str = "*";
 /// Stands for one file or folder that the person has chosen.
 const FILE: &str = "<file>";
+/// Programs of Windows have options such as `/s` too.
+fn is_option(arg: &str) -> bool {
+    arg.starts_with('-') || (cfg!(windows) && arg.starts_with('/'))
+}
 /// Whether the maker of the app has written this command.
 fn is_written(commands: &[Vec<Argument>], program: &str, args: &[Part]) -> bool {
     commands.iter().any(|command| {
@@ -131,7 +135,7 @@ fn is_written(commands: &[Vec<Argument>], program: &str, args: &[Part]) -> bool 
                 Part::File { .. } => part == ANY || part == FILE,
                 Part::Text(arg) => {
                     let arg: &str = arg.as_ref();
-                    part != FILE && (part == arg || (part == ANY && !arg.starts_with('-')))
+                    part != FILE && (part == arg || (part == ANY && !is_option(arg)))
                 }
             })
     })
@@ -499,7 +503,7 @@ impl Question {
             "end" => Self::Take(number.parse()?, Which::End),
             "type" => Self::Type(number.parse()?, body.to_vec()),
             "finish" => Self::Finish(number.parse()?),
-            "resize" => Self::Resize(number.parse()?, said(body)?),
+            "terminal" => Self::Resize(number.parse()?, said(body)?),
             "stop" => Self::Stop(number.parse()?),
             _ => return Err("there is no such question".into()),
         })
@@ -738,6 +742,13 @@ mod tests {
         ] {
             assert!(is_refused(wrong.clone()), "{wrong}");
         }
+    }
+
+    #[test]
+    fn what_the_page_chooses_is_no_option() {
+        let given = |arg: &str| json!({ "program": "git", "args": ["log", "-n", arg] });
+        assert!(is_refused(given("-3")));
+        assert_eq!(is_refused(given("/s")), cfg!(windows));
     }
 
     #[test]

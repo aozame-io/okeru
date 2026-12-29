@@ -205,7 +205,7 @@ export async function openTerminal({
   return {
     ...running,
     async resize(wide, high) {
-      await ask(`resize/${String(number)}`, JSON.stringify({ columns: wide, rows: high }));
+      await ask(`terminal/${String(number)}`, JSON.stringify({ columns: wide, rows: high }));
     },
   };
 }

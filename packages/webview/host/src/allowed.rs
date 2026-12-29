@@ -8,15 +8,34 @@ use wry::{PermissionKind, PermissionResponse};
 pub enum What {
     /// Any program of the computer, and terminals (`programs/`).
     AnyCommand,
+    /// A number on the icon of the app, and how far something has come.
+    Badge,
+    Awake,
+    Apps,
+    Bluetooth,
     Camera,
     Clipboard,
+    Identity,
+    Idle,
+    Device,
+    Load,
     Location,
     Login,
     Microphone,
+    Network,
     Notifications,
+    Power,
     Screen,
+    Secrets,
     Shortcuts,
+    /// To stay in front of the windows of other apps.
+    Top,
+    /// `SharedArrayBuffer`, by which WebAssembly runs in several threads.
+    Threads,
+    /// What lies behind the window is seen where the page paints nothing.
+    Transparent,
     Tray,
+    Usb,
 }
 
 pub struct Allowed(Vec<What>);

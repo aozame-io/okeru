@@ -7,9 +7,10 @@ import { chmod, mkdir, readdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
+import { programIn } from '../src/index';
 import { ID, type Made } from './made';
+import { answers, beside, builtHelper, type Check, helperIsSigned } from './signedHelper';
 
-type Check = (what: string, isRight: boolean) => void;
 /** Runs the app that was signed, and gives whether it did what it should. */
 type Opens = (program: string) => Promise<void>;
 
@@ -163,7 +164,8 @@ export async function signedOnMac(made: Made, check: Check, opens: Opens): Promi
   const none = await failure(made, 'installer', 'app', '--sign');
   check(`it says that there is no certificate: ${none}`, none.includes('okeru-webview signing'));
 
-  const app = await made.cli('page', '--id', ID, '--out', 'camera', '--allow', 'camera');
+  const help = ['--helper', await builtHelper(folder)];
+  const app = await made.cli('page', '--id', ID, '--out', 'camera', '--allow', 'camera', ...help);
   const file = join(folder, 'okeru.config.ts');
   await having(secrets, async () => {
     const refused = await failure(made, 'installer', 'camera', '--sign');
@@ -204,7 +206,8 @@ export async function signedOnMac(made: Made, check: Check, opens: Opens): Promi
     );
     const may = await Bun.$`codesign --display --entitlements - --xml ${app}`.text();
     check('it may use the camera', may.includes('device.camera') && !may.includes('audio-input'));
-    await Bun.$`codesign --verify --strict ${app}`;
+    await helperIsSigned(app, check);
+    await Bun.$`codesign --verify --strict --deep ${app}`;
     await Bun.$`codesign --verify --strict ${disk}`;
     await opens(join(app, 'Contents/MacOS/sample'));
 
@@ -283,8 +286,13 @@ Remove-Item $c.PSPath -DeleteKey`,
   );
   const found = await say(made, 'signing');
   check(`it finds the one of the store: ${found}`, found.includes('CN=okeru test, until'));
-  const stored = await made.cli('installer', 'app', '--out', 'stored', '--sign');
+  const help = ['--helper', await builtHelper(made.folder)];
+  const helped = await made.cli('page', '--id', ID, '--out', 'helped', ...help);
+  const stored = await made.cli('installer', 'helped', '--out', 'stored', '--sign');
   check('it signs with it', (await signerOf(stored)) === right);
+  const helper = beside(programIn(helped));
+  check('the helper is signed too', (await signerOf(helper)) === right);
+  check('it runs so', await answers(helper));
   check('and leaves it there', (await shell(COUNT)) === '1');
   await shell(
     `Get-ChildItem Cert:\\CurrentUser\\My | Where-Object Subject -eq 'CN=okeru test' | ForEach-Object { Remove-Item $_.PSPath -DeleteKey }`,
