@@ -1,11 +1,10 @@
 //! Opens the app when the person logs in: an entry in the place that each system has for it. It is of this person only.
+use crate::launch::HIDDEN;
 use crate::names::{AppId, AppName};
 use std::error::Error;
 use std::path::PathBuf;
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
-/// The window is not shown until the page or the person asks for it.
-pub const HIDDEN: &str = "--hidden";
 
 #[cfg(not(windows))]
 fn place(id: &AppId) -> Outcome<PathBuf> {

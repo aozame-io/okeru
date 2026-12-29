@@ -3,7 +3,7 @@ import { ask } from './ask';
 import { chosen, GivenFile } from './files';
 import { allGivenIn, type FileNumber, type Given, givenIn, wayIn } from './given';
 
-type Entry = GivenFile | GivenFolder;
+export type Entry = GivenFile | GivenFolder;
 type Made = { create?: boolean };
 
 export class GivenFolder {
@@ -33,7 +33,7 @@ export class GivenFolder {
   }
   async *values(): AsyncGenerator<Entry> {
     const all = await allGivenIn(await ask(`list/${String(this.number)}`));
-    yield* all.map((one) => (one.isFolder === true ? new GivenFolder(one) : new GivenFile(one)));
+    yield* all.map(entryOf);
   }
   async *keys(): AsyncGenerator<string> {
     // oxlint-disable-next-line no-restricted-syntax -- 1 つずつ渡す決まりの物を、1 つずつ渡し直す
@@ -57,6 +57,9 @@ export class GivenFolder {
     return Promise.resolve('granted');
   }
 }
+
+export const entryOf = (given: Given): Entry =>
+  given.isFolder === true ? new GivenFolder(given) : new GivenFile(given);
 
 export async function showDirectoryPicker(): Promise<GivenFolder> {
   const [folder] = await chosen({

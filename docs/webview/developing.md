@@ -23,6 +23,7 @@ The finished app has none of this.
 
 - It is an app of its own: its id ends in `.dev`. What it stores is apart from the finished app, and both can be open at once
 - Name, icon, kinds of files and `allow` are read when it opens. After you change them, run the command again
+- It does not look for [newer versions](updates.md). Try these with two finished apps
 - What only the server of Vite answers, such as `server.proxy`, is not in the finished app. Call the full address of your server there
 - A Content Security Policy in the page is loosened for what Vite needs. Look at the finished app too, before you hand it out
 - `server.host`, `server.port` and `server.open` of Vite are not used, and `server.https` is an error

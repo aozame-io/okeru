@@ -33,7 +33,7 @@ fn now(ask: impl FnOnce(Reply)) -> (u16, Vec<u8>) {
     (answer.status().as_u16(), answer.into_body().into_owned())
 }
 fn ask(fetches: &Arc<Fetches>, asked: Asked, body: &[u8], reply: Reply) {
-    let about = r#"{"id":"io.example.app","name":"a","allow":[]}"#;
+    let about = r#"{"id":"io.example.app","name":"a","version":"1.0.0","allow":[],"kinds":[],"links":[],"reuses":false}"#;
     let about = Arc::new(serde_json::from_str(about).unwrap());
     let give = Box::new(move |answer| reply.give(answer));
     fetches.answer(asked, body, &about, give);
@@ -121,7 +121,7 @@ fn what_is_sent_and_what_comes_back() {
 fn pieces_go_and_come_one_by_one() {
     let (go, go_on) = channel::<()>();
     let (address, thread) = server(move |mut stream| {
-        let asked = heard(&mut stream, b"0\r\n\r\n");
+        let asked = heard(&mut stream, b"\r\n0\r\n\r\n");
         stream
             .write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nhe\r\n")
             .unwrap();
@@ -332,15 +332,23 @@ fn a_piece_that_nobody_takes_is_answered() {
 #[test]
 fn nobody_logs_in_by_itself() {
     for way in ["Negotiate", "NTLM", "Basic realm=a"] {
+        // A Mac asks once more, and is told the same
         let (address, thread) = server(move |mut stream| {
-            heard(&mut stream, b"\r\n\r\n");
-            let head =
-                format!("HTTP/1.1 401 No\r\nWWW-Authenticate: {way}\r\nContent-Length: 0\r\n\r\n");
-            stream.write_all(head.as_bytes()).unwrap();
             stream
                 .set_read_timeout(Some(Duration::from_secs(1)))
                 .unwrap();
-            stream.read(&mut [0; 10]).unwrap_or(0)
+            let mut all = String::new();
+            let mut some = [0; 4096];
+            while let Ok(length @ 1..) = stream.read(&mut some) {
+                all += &letters(&some[..length]);
+                if all.ends_with("\r\n\r\n") {
+                    let head = format!(
+                        "HTTP/1.1 401 No\r\nWWW-Authenticate: {way}\r\nContent-Length: 0\r\n\r\n"
+                    );
+                    stream.write_all(head.as_bytes()).unwrap();
+                }
+            }
+            all.to_lowercase()
         });
         let fetches = Arc::<Fetches>::default();
         let number = number(&begin_with(
@@ -351,7 +359,8 @@ fn nobody_logs_in_by_itself() {
         assert_eq!(status, 200, "{way}: {}", letters(&head));
         let head: serde_json::Value = serde_json::from_slice(&head).unwrap();
         assert_eq!(head["status"], 401, "{way}");
-        assert_eq!(thread.join().unwrap(), 0, "{way}");
+        let asked = thread.join().unwrap();
+        assert!(!asked.contains("authorization"), "{asked}");
     }
 }
 
