@@ -1,6 +1,7 @@
 //! What the app is opened with: files, or a link of its own such as `notes://item/3`. Any page in a browser can open such a link, so it is
 //! only text for the page of the app, and nothing here does anything because of it.
 use crate::names::{Ending, Place, Scheme};
+use crate::window::ADDRESS;
 use serde::{Deserialize, Serialize};
 use std::ffi::OsString;
 use std::fmt::Write;
@@ -108,10 +109,21 @@ impl Begin {
         let paths = vec![];
         Self { page, paths }
     }
+    pub fn address(&self) -> String {
+        let way = self.page.strip_prefix('/');
+        way.map_or_else(|| self.page.clone(), |way| format!("{ADDRESS}{way}"))
+    }
 }
 /// What the window was opened with, first and later, until the page takes it.
 #[derive(Default)]
 pub struct Launches(Mutex<(Option<Begin>, Vec<Begin>)>);
+impl From<Begin> for Launches {
+    fn from(begin: Begin) -> Self {
+        let launches = Self::default();
+        launches.add(begin);
+        launches
+    }
+}
 impl Launches {
     pub fn add(&self, begin: Begin) {
         let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
