@@ -5,29 +5,32 @@
  *
  * It runs on Node too, so there is no `Bun.*` here.
  */
-import { chmod, copyFile, cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { basename, dirname, join, relative, resolve } from 'node:path';
+import { chmod, copyFile, cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { basename, dirname, join } from 'node:path';
 
 import { colourOf } from '../../pwa/src/icons';
-import { ICON, MARK } from './about';
+import { ICON, MARK, helperOf } from './about';
+import { scriptsOf } from './command';
 import { dressed } from './exe';
-import { icnsOf, plistFor } from './macApp';
+import { clear, isIn } from './folder';
+import { helperFor } from './helper';
+import { icnsOf, plistFor, typesOf } from './macApp';
 import { aboutOf } from './model/about';
 import { exists, manifestIn } from './model/manifest';
 import { packSettings, tell } from './model/options';
+import { orderedOf, updateFileFor } from './model/update';
 import type { PackOptions } from './options';
 import { smallerOnes } from './pictures';
 import { run } from './run';
-import { thin } from './thin';
 
 export { makeInstaller } from './installer/index';
-export type { InstallerOptions, PackOptions } from './options';
+export type { InstallerOptions, PackOptions, UpdateSource } from './options';
 
 /** What this package has beside its code: `page.js`, `NOTICES.txt` and `bin/`. */
 const OWN = import.meta.dirname;
 const ENDING = process.platform === 'win32' ? '.exe' : '';
 
-/** The window for this computer. One for a Mac runs on both kinds, and a Windows on ARM runs the one for x64. */
+/** The window for this computer. The one for a Mac is for Apple silicon, and a Windows on ARM runs the one for x64. */
 async function windowProgram(): Promise<string> {
   const { platform, arch } = process;
   const name =
@@ -36,20 +39,6 @@ async function windowProgram(): Promise<string> {
   if (!(await exists(path))) throw new Error(`there is no window for ${name}`);
   return path;
 }
-
-/** Removes what was made here before, and nothing else. `marked`: the folder in it that has the mark. */
-async function clear(folder: string, marked: string): Promise<void> {
-  if (!(await exists(folder))) return;
-  const names = await readdir(folder);
-  if (names.length > 0 && !(await exists(join(marked, MARK))))
-    throw new Error(`${folder} has other things in it. Choose a new folder`);
-  await rm(folder, { recursive: true });
-}
-
-const isIn = (path: string, folder: string): boolean => {
-  const way = relative(resolve(folder), resolve(path));
-  return way === '' || !/^(?:\.\.(?:[/\\]|$)|[A-Za-z]:|[/\\])/u.test(way);
-};
 
 const programNameOf = (name: string): string =>
   name
@@ -65,22 +54,52 @@ const MAC_ICONS = [32, 64, 128, 256, 512, 1024];
 
 /** Gives the path of what is to be opened: the program, or on a Mac the app with it. */
 export async function pack(options: PackOptions): Promise<string> {
-  const { page, outdir, id, version, allow, mac } = packSettings(options);
+  const {
+    page,
+    outdir,
+    id,
+    version,
+    allow,
+    command,
+    services,
+    fileMenu,
+    helper: path,
+    update,
+  } = packSettings(options);
   if (isIn(outdir, page) || isIn(page, outdir))
     throw new Error('the web app and what is made of it cannot lie in one another');
-  const [host, said] = await Promise.all([windowProgram(), manifestIn(page)]);
+  if (update !== undefined) orderedOf(version);
+  if ((allow.network === undefined) !== (services.length === 0))
+    throw new Error(
+      'an app that looks for devices on the network says both why, as `network` in `allow`, and for which `services`, such as _ipp._tcp',
+    );
+  if (path !== undefined && isIn(path, outdir))
+    throw new Error(`the helper lies in ${outdir}, which is written anew. Build it elsewhere`);
+  const [host, said, helper] = await Promise.all([
+    windowProgram(),
+    manifestIn(page),
+    path === undefined ? undefined : helperFor(path),
+  ]);
   said.notes.forEach((note) => tell(note));
-  const { name, short, icon, kinds } = said;
+  const { name, short, icon, kinds, links, reuses, shortcuts } = said;
   const about = aboutOf({
     id,
     name,
-    program: programNameOf(short),
+    program: command ?? programNameOf(short),
+    command,
     version,
     icon,
     background: colourOf(said.background),
+    overlay: said.overlay || undefined,
     kinds,
+    links,
+    reuses,
     allow: Object.keys(allow),
-    mac: process.platform === 'darwin' ? mac : undefined,
+    shortcuts,
+    fileMenu,
+    services,
+    helper: helper === undefined ? undefined : true,
+    ...(update === undefined ? {} : { update: { ...update, file: updateFileFor() } }),
   });
   const { program } = about;
   const iconsOf = async (sizes: readonly number[]): Promise<ReadonlyMap<number, Uint8Array>> =>
@@ -96,6 +115,17 @@ export async function pack(options: PackOptions): Promise<string> {
       copyFile(host, executable),
     ]);
     await chmod(executable, 0o755);
+    if (helper !== undefined) {
+      const beside = join(dirname(executable), `${helperOf(program)}${ENDING}`);
+      await writeFile(beside, helper);
+      await chmod(beside, 0o755);
+    }
+    if (command === undefined) return;
+    const scripts = Object.entries(scriptsOf(command, process.platform));
+    await mkdir(join(inside, 'bin'), { recursive: true });
+    await Promise.all(
+      scripts.map(([file, text]) => writeFile(join(inside, 'bin', file), text, { mode: 0o755 })),
+    );
   };
   const layIcon = async (inside: string): Promise<void> => {
     if (icon === undefined) return;
@@ -125,15 +155,27 @@ export async function pack(options: PackOptions): Promise<string> {
   const inside = join(contents, 'Resources');
   await clear(app, inside);
   await lay(inside, join(contents, 'MacOS', program));
-  if (mac !== undefined)
-    await writeFile(join(contents, 'MacOS', program), thin(await readFile(host), mac));
   // Its windows have none, but the tray has
   if (allow.tray !== undefined) await layIcon(inside);
   await Promise.all([
-    writeFile(join(contents, 'Info.plist'), plistFor(about, { short, allow })),
+    writeFile(
+      join(contents, 'Info.plist'),
+      plistFor(about, {
+        short,
+        allow,
+        types: await typesOf(fileMenu.flatMap(({ files }) => files)),
+      }),
+    ),
     writeFile(join(inside, 'icon.icns'), icnsOf(await iconsOf(MAC_ICONS))),
   ]);
+  if (process.arch === 'x64')
+    tell('this app opens only on Macs with Apple silicon, and not on those with Intel');
   // Signed by nobody: enough for the Mac that made it, and what others need before they open it at all
+  if (helper !== undefined) {
+    // What lies in an app is signed before it. It may need what it was allowed, such as to write programs into its memory
+    const beside = join(contents, 'MacOS', helperOf(program));
+    await run('codesign', '--force', '--preserve-metadata=entitlements', '--sign', '-', beside);
+  }
   await run('codesign', '--force', '--sign', '-', app);
   return app;
 }

@@ -52,6 +52,11 @@ test.skipIf(isMac)('the app lies beside its window, with the largest icon', asyn
     name: 'A / B',
     background_color: '#f0a',
     file_handlers: [{ action: './', accept: { 'text/plain': ['.txt', 'text'] } }],
+    shortcuts: [
+      { name: '新しいメモ', url: './new?title=A B#"x"' },
+      { name: 'Elsewhere', url: 'https://example.com/' },
+      { url: './' },
+    ],
     icons: [
       { src: './icons/small.png', sizes: '192x192' },
       { src: '/icons/large.png', sizes: '512x512' },
@@ -59,7 +64,8 @@ test.skipIf(isMac)('the app lies beside its window, with the largest icon', asyn
       { src: 'missing.png', sizes: '2048x2048' },
     ],
   });
-  const program = await pack(options);
+  const fileMenu = [{ name: '縮める', url: './small?by=2', files: ['.png', 'jpg'] }];
+  const program = await pack({ ...options, fileMenu });
   expect(program).toStartWith(join(options.outdir, 'a-b'));
   expect(await Bun.file(program).text()).toBe('window');
   const names = await readdir(options.outdir);
@@ -81,7 +87,12 @@ test.skipIf(isMac)('the app lies beside its window, with the largest icon', asyn
     icon: 'icons/large.png',
     background: [255, 0, 170],
     allow: [],
+    services: [],
     kinds: [{ type: 'text/plain', endings: ['txt', 'text'] }],
+    links: [],
+    reuses: false,
+    shortcuts: [{ name: '新しいメモ', url: '/new?title=A%20B#%22x%22' }],
+    fileMenu: [{ name: '縮める', url: '/small?by=2', files: ['png', 'jpg'] }],
   });
 });
 
@@ -91,6 +102,9 @@ test.skipIf(isMac)('it takes the place of what it made, and of nothing else', as
   await Bun.write(join(options.outdir, 'page/old.js'), 'old');
   expect(await pack(options)).toBe(program);
   expect(await Bun.file(join(options.outdir, 'page/old.js')).exists()).toBe(false);
+  // Whoever chose Apple silicon, when there was a choice, has it
+  const apple = { ...options, mac: 'arm64' };
+  expect(await pack(apple)).toBe(program);
 
   const others = join(folder, 'others');
   await Bun.write(join(others, 'letter.txt'), 'mine');
@@ -103,10 +117,16 @@ test('what cannot be right is said', async () => {
   await mkdir(join(folder, 'empty'));
   await expect(pack(options)).rejects.toThrow('has no name');
   await expect(pack({ ...options, id: '../app' })).rejects.toThrow('io.example.app');
-  const [mac] = ['ppc'] as string[] as 'x64'[];
-  await expect(pack({ ...options, ...(mac && { mac }) })).rejects.toThrow(
-    "it is 'ppc', which is none of arm64, x64",
-  );
+  // Until 0.1.0 there was a choice
+  const intel = { ...options, mac: 'x64' };
+  await expect(pack(intel)).rejects.toThrow('only on Macs with Apple silicon now');
+  const entry = { name: 'Open', url: '/open', files: ['.txt'] };
+  const wrong = (part: object): Promise<string> =>
+    pack({ ...options, fileMenu: [{ ...entry, ...part }] });
+  await expect(wrong({ url: 'https://example.com/' })).rejects.toThrow('no page of the app');
+  await expect(wrong({ files: [] })).rejects.toThrow("['.png']");
+  await expect(wrong({ files: ['a/b'] })).rejects.toThrow('no file can end in');
+  await expect(wrong({ accept: {} })).rejects.toThrow('accept');
   await expect(pack({ ...options, page: join(folder, 'empty') })).rejects.toThrow('index.html');
   await expect(pack({ ...options, outdir: join(options.page, 'native') })).rejects.toThrow(
     'one another',
@@ -146,6 +166,35 @@ test('a part of the manifest that is wrong is left out, and the version is one',
   await expect(pack({ ...options, version: '1/2' })).rejects.toThrow('such as 1.2.3');
 });
 
+test('the pages for files and links are those of the manifest', async () => {
+  const links = [
+    { protocol: 'Notes', url: './open?link=%s' },
+    { protocol: 'web+notes', url: 'open.html#%s' },
+    { protocol: 'mailto', url: '/open?link=%s' },
+    { protocol: 'c', url: '/open?link=%s' },
+    { protocol: 'other', url: '/open' },
+    { protocol: 'other', url: 'https://example.com/%s' },
+  ];
+  const open = {
+    file_handlers: [
+      { action: './open?file', accept: { 'text/plain': '.txt' } },
+      { action: 'https://example.com/', accept: { 'text/css': '.css' } },
+    ],
+    protocol_handlers: links,
+    launch_handler: { client_mode: ['navigate-existing', 'focus-existing'] },
+  };
+  const made = await pack(await app('links', { name: 'Links', ...open }));
+  const home = isMac ? join(made, 'Contents/Resources') : join(made, '..');
+  expect(await Bun.file(join(home, 'okeru.json')).json()).toMatchObject({
+    kinds: [{ type: 'text/plain', endings: ['txt'], page: '/open?file' }],
+    links: [
+      { scheme: 'notes', page: '/open?link=%s' },
+      { scheme: 'web+notes', page: '/open.html#%s' },
+    ],
+    reuses: true,
+  });
+});
+
 test('an app says what it uses, and only that which there is', async () => {
   const options = await app('uses', { name: 'Uses' });
   const allow = { camera: 'to <see>', notifications: '' };
@@ -156,7 +205,7 @@ test('an app says what it uses, and only that which there is', async () => {
   });
   const wrong = Object.fromEntries([['commands', '']]);
   await expect(pack({ ...options, allow: wrong })).rejects.toThrow(
-    "it is 'commands', which is none of camera, clipboard",
+    "it is 'commands', which is none of apps, awake, badge",
   );
   const plist = plistFor(
     aboutOf({ id: 'a.b', name: 'Uses', program: 'uses', version: '1', kinds: [], allow: [] }),
@@ -164,6 +213,46 @@ test('an app says what it uses, and only that which there is', async () => {
   );
   expect(plist).toContain('<key>NSCameraUsageDescription</key><string>to &lt;see&gt;</string>');
   expect(plist).not.toContain('NSMicrophone');
+});
+
+test('an app says for what it looks on the network, and why', async () => {
+  const options = await app('finds', { name: 'Finds' });
+  const allow = { network: 'To find your printer' };
+  const services = ['_ipp._tcp'];
+  const made = await pack({ ...options, allow, services });
+  const home = isMac ? join(made, 'Contents/Resources') : join(made, '..');
+  const about = aboutOf(await Bun.file(join(home, 'okeru.json')).json());
+  expect(about).toMatchObject({ allow: ['network'], services });
+  const plist = plistFor(about, { short: 'Finds', allow });
+  expect(plist).toContain(
+    '<key>NSLocalNetworkUsageDescription</key><string>To find your printer</string>',
+  );
+  expect(plist).toContain('<key>NSBonjourServices</key><array><string>_ipp._tcp</string></array>');
+  expect(plist).toContain('<key>NSAllowsLocalNetworking</key><true/>');
+  // One without the other would do nothing on a Mac, and say nothing
+  await expect(pack({ ...options, allow })).rejects.toThrow('says both');
+  await expect(pack({ ...options, services })).rejects.toThrow('says both');
+  await expect(pack({ ...options, allow, services: ['ipp'] })).rejects.toThrow('like _ipp._tcp');
+});
+
+test.skipIf(isMac)('a helper lies beside the window, and is said to be there', async () => {
+  const options = await app('helped', { name: 'Helped' });
+  const ending = process.platform === 'win32' ? '.exe' : '';
+  const helper = join(folder, 'helped/target/works');
+  await expect(pack({ ...options, helper })).rejects.toThrow('Build it first');
+  await Bun.write(`${helper}${ending}`, 'helper');
+  await pack({ ...options, helper });
+  const beside = Bun.file(join(options.outdir, `helped-helper${ending}`));
+  expect(await beside.text()).toBe('helper');
+  const { mode } = await beside.stat();
+  if (process.platform !== 'win32') expect(mode % 0o1000).toBe(0o755);
+  expect(await Bun.file(join(options.outdir, 'okeru.json')).json()).toMatchObject({ helper: true });
+  // It would be gone before it is looked at
+  const inside = pack({ ...options, helper: join(options.outdir, 'works') });
+  await expect(inside).rejects.toThrow('written anew');
+  await pack(options);
+  expect(await beside.exists()).toBe(false);
+  expect(await Bun.file(join(options.outdir, 'okeru.json')).json()).not.toHaveProperty('helper');
 });
 
 test('only licenses that are known to be fine are let in', () => {

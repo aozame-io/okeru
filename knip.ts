@@ -22,10 +22,20 @@ export default {
     'packages/webview': {
       entry: [
         // page.ts と driver.ts は pack.ts がそれだけの JavaScript にする
-        'src/{index,cli,config,vite,page,test}.ts',
+        'src/{index,inPage,cli,config,vite,page,test}.ts',
         'src/test/driver.ts',
         '{host,pack}.ts',
-        'tests/sample/{,makers/,dev/}main.ts',
+        'tests/sample/{,makers/,dev/,updates/}main.ts',
+        'tests/sample/helper/helper.ts',
+      ],
+      project: ['src/**', '*.ts', 'tests/**'],
+    },
+    'packages/mobile': {
+      entry: [
+        // page.ts は pack.ts がそれだけの JavaScript にする
+        'src/{index,cli,config,page,inPage}.ts',
+        // device.ts が組み立てる
+        'tests/sample/main.ts',
       ],
       project: ['src/**', '*.ts', 'tests/**'],
     },

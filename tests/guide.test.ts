@@ -132,8 +132,8 @@ describe('書いてある設定が、本当にある', () => {
     );
     texts.forEach((text) => {
       const used = Array.from(
-        // `vite build --mode` は Vite の設定
-        text.matchAll(/`(?!vite )[^`\n]*?(--[a-z-]+)[^`\n]*`/gu),
+        // `vite build --mode` は Vite の設定で、`--titlebar-area-x` などは CSS の変数
+        text.matchAll(/`(?!vite )[^`\n]*?(--(?!app-region|titlebar-)[a-z-]+)[^`\n]*`/gu),
         ([, name = '']) => name,
       );
       used.forEach((name) => {
