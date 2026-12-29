@@ -3,6 +3,7 @@ import { cp, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { picture } from './hands';
 import { make } from './made';
 
 const SAMPLE = join(import.meta.dir, 'sample');
@@ -21,11 +22,17 @@ await Promise.all([
     join(app, 'vite.config.ts'),
     `import { appendFile } from 'node:fs/promises';
     import { text } from 'node:stream/consumers';
-    import { existsSync } from 'node:fs';
+    import { appendFileSync, existsSync } from 'node:fs';
     import { webview } from '@okeru/webview/vite';
     const told = {
       name: 'told',
       configureServer({ middlewares }) {
+        middlewares.use((request, response, next) => {
+          response.once('finish', () => {
+            appendFileSync(${JSON.stringify(join(folder, 'asked.txt'))}, \`\${response.statusCode} \${request.method} \${request.url}\\n\`);
+          });
+          next();
+        });
         middlewares.use('/~said', async (request, response) => {
           await appendFile(${JSON.stringify(join(folder, 'told.txt'))}, await text(request) + '\\n');
           response.end(existsSync(${JSON.stringify(join(folder, 'close'))}) ? 'close' : 'go on');
@@ -52,7 +59,13 @@ async function heard(isIt: (one: Told) => boolean, end = Date.now() + LONGEST): 
   const lines = text.split('\n').filter((line) => line !== '');
   const one = lines.map((line) => JSON.parse(line) as Told).find((line) => isIt(line));
   if (one !== undefined) return one;
-  if (Date.now() > end) throw new Error(`the page did not say it, but: ${lines.join('\n')}`);
+  if (Date.now() > end) {
+    await picture('dev');
+    const asked = await Bun.file(join(folder, 'asked.txt'))
+      .text()
+      .catch(() => 'nothing');
+    throw new Error(`the page did not say it, but: ${lines.join('\n')}\nIt asked for: ${asked}`);
+  }
   await Bun.sleep(100);
   return heard(isIt, end);
 }

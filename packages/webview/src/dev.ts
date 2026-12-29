@@ -4,7 +4,7 @@
  * is an app of its own, among what is temporary: nothing of it is in the one that is handed out.
  */
 import { spawn } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, realpath, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { createServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -118,7 +118,8 @@ async function pointTo(app: string, port: number): Promise<void> {
 
 /** Gives the exit code once the person has closed the app. */
 export async function develop(path: string, said: Partial<PackOptions> = {}): Promise<number> {
-  const folder = resolve(path);
+  // On Windows a folder can have a short name too (`RUNNER~1`), and Vite refuses what lies in it by its long one
+  const folder = await realpath(resolve(path)).catch(() => resolve(path));
   const { createServer: createVite } = await viteOf(folder);
   const port = await freePort();
   const server = await createVite({
