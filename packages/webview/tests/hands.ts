@@ -180,6 +180,18 @@ async function paste(path: string): Promise<void> {
 }
 export const hands: Hands = { darwin: mac, win32: windows }[process.platform as string] ?? linux;
 
+/** What the windows of the system are called on Linux: the word on the button in the language of the person, or for `confirm` the app. */
+const TITLES = (process.env['LANG'] ?? '').startsWith('ja')
+  ? { open: '開く', save: '保存', ask: 'Sample' }
+  : { open: 'Open', save: 'Save', ask: 'Sample' };
+/** Fails unless the window is there. The other systems name theirs without us. */
+export async function hasTitle(kind: keyof typeof TITLES): Promise<void> {
+  if (process.platform !== 'linux') return;
+  const title = TITLES[kind];
+  const shown = await Bun.$`xdotool search --onlyvisible --name ${`^${title}$`}`.nothrow().quiet();
+  if (shown.stdout.toString().trim() === '') throw new Error(`no window is called ${title}`);
+}
+
 type Said = { next: string };
 const isAt =
   (name: string) =>
