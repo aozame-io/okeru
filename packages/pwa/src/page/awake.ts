@@ -6,7 +6,7 @@ export type AwakeOptions = {
   onChange?: (state: AwakeState) => void;
 };
 
-/** Undefined when it was refused, such as with a low battery. It is asked again when the page comes back. */
+/** Undefined when it was refused, such as with a low battery. It is asked again later. */
 async function ask(): Promise<WakeLockSentinel | undefined> {
   try {
     return await navigator.wakeLock.request('screen');
@@ -17,8 +17,9 @@ async function ask(): Promise<WakeLockSentinel | undefined> {
 
 /**
  * Keeps the screen on until the function it returns is called: for a timer, a recipe, a score. The browser lets go of
- * the screen whenever the page is hidden, so it is asked again when the page is back. Where the browser cannot do it, or
- * the battery is low, the screen goes off as always, and `onChange` says so.
+ * the screen whenever the page is hidden, so it is asked again when the page is back, and while it is not held, also whenever
+ * somebody touches the page or presses a key: Safari allows it only then for the first time. Where the browser cannot do it,
+ * or the battery is low, the screen goes off as always, and `onChange` says so.
  */
 export function keepAwake({ onChange }: AwakeOptions = {}): () => void {
   if (typeof navigator === 'undefined') return () => undefined;
@@ -61,11 +62,17 @@ export function keepAwake({ onChange }: AwakeOptions = {}): () => void {
   const look = (): void => {
     void hold();
   };
-  document.addEventListener('visibilitychange', look);
+  // Not 'click', which an iPhone sends only for what can be pressed. Caught before the page can stop them
+  const events = ['visibilitychange', 'pointerup', 'keydown'];
+  events.forEach((name) => {
+    document.addEventListener(name, look, true);
+  });
   look();
   return () => {
     wanted = false;
-    document.removeEventListener('visibilitychange', look);
+    events.forEach((name) => {
+      document.removeEventListener(name, look, true);
+    });
     void held?.release();
   };
 }

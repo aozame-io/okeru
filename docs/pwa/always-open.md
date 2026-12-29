@@ -23,10 +23,11 @@ It is done at once, and then again after each pause, given in milliseconds.
 night still shows yesterday's weather. `every()` goes by the clock: when the time has passed, it does it as soon as the page
 is shown again, or within a minute of waking up.
 
-| Option    | Left out                                    | What it is                                            |
-| --------- | ------------------------------------------- | ----------------------------------------------------- |
-| `retry`   | a minute, or the pause when that is shorter | milliseconds until the next try after one that failed |
-| `timeout` | the pause                                   | milliseconds after which a try counts as failed       |
+| Option    | Left out                                    | What it is                                                                                                |
+| --------- | ------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `first`   | at once                                     | milliseconds until it is done for the first time, but never longer than the pause. Below 0 is at once too |
+| `retry`   | a minute, or the pause when that is shorter | milliseconds until the next try after one that failed, or a function that gives them                      |
+| `timeout` | the pause                                   | milliseconds after which a try counts as failed                                                           |
 
 - It failed when your function throws, so throw when the answer is not the one you wanted. The console says why
 - After the `timeout`, the `signal` ends the `fetch()` it was given to, and it is tried again after `retry`
@@ -34,6 +35,29 @@ is shown again, or within a minute of waking up.
 - `now()` does it at once, and gives whether it worked. `stop()` ends it for good
 
 While the page is closed, nothing is done.
+
+A page that shows what it kept from the last time needs nothing new yet. And a server that is down is better not asked every minute:
+
+```ts
+import { every } from '@okeru/pwa';
+
+const pause = 30 * 60_000;
+const savedAt = Number(localStorage.getItem('weather-at'));
+const load = async (signal: AbortSignal) => {
+  const answer = await fetch('/api/weather', { signal });
+  if (!answer.ok) throw new Error(`The server said ${answer.status}`);
+  localStorage.setItem('weather', await answer.text());
+  localStorage.setItem('weather-at', String(Date.now()));
+};
+every(pause, load, {
+  // What was kept is still new: wait until it is not
+  first: savedAt + pause - Date.now(),
+  // First after 20 seconds, then every 5 minutes
+  retry: (failed) => (failed === 1 ? 20_000 : 5 * 60_000),
+});
+```
+
+`retry` gets how many tries failed in a row, 1 for the first. After one that worked, it counts from the start again.
 
 ## Over the whole screen
 
