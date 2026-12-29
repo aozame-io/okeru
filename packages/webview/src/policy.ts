@@ -1,4 +1,4 @@
-/** A page may say itself what may run in it. In the copy for a test, that has to let the test in. */
+/** A page may say itself what may run in it. In the copy for a test, and while the app is being made, that has to let more in. */
 const POLICY = /<meta\b[^>]*http-equiv=(["']?)content-security-policy\1[^>]*>/giu;
 const CONTENT = /\bcontent=(?:"([^"]*)"|'([^']*)')/iu;
 
@@ -19,11 +19,10 @@ export function loosened(policy: string, more: Readonly<Record<string, string>>)
   });
   return [...rules].map(([name, values]) => [name, ...values].join(' ')).join('; ');
 }
-export const letIn = (html: string, address: string): string =>
+export const letIn = (html: string, wanted: Readonly<Record<string, string>>): string =>
   html.replaceAll(POLICY, (tag) =>
     tag.replace(CONTENT, (_, one?: string, other?: string) => {
       const text = (one ?? other ?? '').replaceAll('&#39;', "'").replaceAll('&quot;', '"');
-      const wanted = { 'connect-src': address, 'script-src': "'unsafe-eval'" };
       return `content="${loosened(text, wanted).replaceAll('"', '&quot;')}"`;
     }),
   );
