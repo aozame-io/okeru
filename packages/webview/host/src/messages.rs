@@ -90,7 +90,11 @@ fn what_is_wrong_is_refused_with_a_reason() {
 
 #[test]
 fn the_app_is_read_as_it_was_written() {
-    let written = &messages()["about"];
+    let mut written = messages()["about"].clone();
+    // Nothing else is a whole path there
+    if cfg!(windows) {
+        written["files"]["write"][1] = r"C:\srv\data".into();
+    }
     let about: About = serde_json::from_value(written.clone()).unwrap();
     assert_eq!(about.background(false), Some([255, 0, 170]));
     assert_eq!(about.background(true), Some([17, 17, 17]));
