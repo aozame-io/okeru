@@ -1,6 +1,7 @@
 // Electron で、Okeru の窓と同じことだけをする: 渡されたファイル 1 つを読み書きする
 import { open, readFile, rename } from 'node:fs/promises';
 import { basename, join } from 'node:path';
+import { setTimeout } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 
 import { app, BrowserWindow, ipcMain, net, protocol } from 'electron';
@@ -17,7 +18,11 @@ ipcMain.handle('write', async (_, /** @type {Uint8Array} */ bytes) => {
   await file.writeFile(bytes);
   await file.sync();
   await file.close();
-  await rename(beside, given);
+  // Windows では、run.ts がちょうど読んでいるあいだは置き換えられない
+  await rename(beside, given).catch(async () => {
+    await setTimeout(20);
+    await rename(beside, given);
+  });
 });
 app.on('window-all-closed', () => {
   app.quit();

@@ -160,3 +160,7 @@ const table = Object.entries(all).flatMap(([kind, found]) =>
   })),
 );
 console.warn(Bun.inspect.table(table));
+// 中央値だけでは分からない散らばりを見る
+names.forEach((name) => {
+  console.warn(`painted ${name}`, JSON.stringify(all.start[name].map((one) => one.painted)));
+});
