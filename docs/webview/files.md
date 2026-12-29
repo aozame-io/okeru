@@ -50,6 +50,8 @@ export async function filesInFolder(): Promise<string[]> {
 
 The page can read and write all that lies in the folder.
 
+The handle of a folder cannot be stored in IndexedDB on any system. To use the same folder the next time, see [`chooseFolder({ remember: true })`](disk.md#open-the-last-folder-again).
+
 ## Files that the app opens
 
 Say in the manifest which kinds of files the app opens. Once it is [installed](installer.md), the file manager offers it for them:
