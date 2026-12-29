@@ -1,18 +1,20 @@
 // サーバーで描く hono。画面は ssrclient.js（名前にハッシュが無い）で動く
+import { okeru } from '@okeru/pwa/hono';
 import { Hono } from 'hono';
 const app = new Hono();
+app.use(okeru());
 app.get('/', (c) =>
   c.html(
     <html>
       <head>
-        <link rel="manifest" href="/manifest.webmanifest" />
+        <title>hono</title>
       </head>
       <body>
         <h1>hono ssr</h1>
         <p id="s"></p>
         <button>late</button>
         <i></i>
-        <script type="module" src="/ssrclient.js"></script>
+        {process.env.NO_CLIENT ? null : <script type="module" src="/ssrclient.js"></script>}
       </body>
     </html>,
   ),

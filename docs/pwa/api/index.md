@@ -12,6 +12,7 @@
 | -------------------------- | -------------------------------------------------------------------------------------------------------- |
 | `@okeru/pwa`               | what runs [in the page](page.md)                                                                         |
 | `@okeru/pwa/vite`          | `okeru()`, the plugin of Vite                                                                            |
+| `@okeru/pwa/hono`          | `okeru()`, the middleware for a server ([hono](../frameworks/hono.md#on-a-server))                       |
 | `@okeru/pwa/sveltekit`     | `okeru()`, which goes around an adapter ([SvelteKit](../frameworks/sveltekit.md))                        |
 | `@okeru/pwa/nuxt`          | the module of [Nuxt](../frameworks/nuxt.md)                                                              |
 | `@okeru/pwa/finish`        | `finish()`, for a script of yours                                                                        |

@@ -1,10 +1,10 @@
 # hono
 
-hono は、ブラウザ（`hono/jsx/dom`）とサーバーのどちらでもレンダリングできます。okeru は両方に対応しています。
+hono は、ブラウザ（`hono/jsx/dom`）とサーバーのどちらでもレンダリングできます。okeru は両方に対応しています。先に[パッケージをインストール](../install.md)してください。
 
 ## ブラウザでレンダリングする場合
 
-先に[パッケージをインストール](../install.md)してください。`public` に 1024x1024 の正方形の `icon.png` を置き、ビルドのあとに `okeru` を実行します。次の例では Bun でビルドしています。
+`public` に 1024x1024 の正方形の `icon.png` を置き、ビルドのあとに `okeru` を実行します。次の例では Bun でビルドしています。
 
 ```json
 { "scripts": { "build": "bun build index.html --outdir dist --minify && okeru" } }
@@ -37,32 +37,24 @@ export function PwaNotice() {
 
 ## サーバーでレンダリングする場合
 
-ブラウザでレンダリングする場合と同じように、先に `icon.png` を置いてください。
+ルートの定義より前に、1 行追加します。
 
-サーバーが静的ファイルとして配信するフォルダーを指定します。この例では `public` で、ブラウザ用のコードもこのフォルダーにビルドしています。
+```tsx
+import { okeru } from '@okeru/pwa/hono';
+import { Hono } from 'hono';
+
+const app = new Hono();
+app.use(okeru());
+```
+
+サーバーが静的ファイルとして配信するフォルダーに、`icon.png` と、オフラインのときに表示する `offline.html` を置きます。ビルドでは、そのフォルダーを指定します。
 
 ```json
-{ "scripts": { "build": "bun build client.ts --outdir public && okeru public" } }
+{ "scripts": { "build": "okeru public" } }
 ```
 
-このフォルダーに `offline.html` を置いてください。キャッシュされていないページの代わりに表示されます。サーバーがレンダリングするページの `<head>` には、マニフェストへのリンクを追加します。
+設定はこれだけです。アプリをインストールできるようになり、`<head>` のあるページには必要なタグが自動で入ります。`<head>` にマニフェストへのリンクを自分で書いている場合は、削除してください。リンクのあるページには、タグを追加しません。`compress()` を使う場合は、`okeru()` より前に書いてください。
 
-```html
-<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
-```
+一度表示したページをオフラインでも開けるようにするには、`okeru public --visited '/articles/*'` のように指定します（[サーバーがレンダリングするページ](../server-pages.md)）。インストールボタンを付けるには、ブラウザ用のコードで [`startPwa()`](../install-button.md) を呼び出し、`okeru` を実行する前に、そのコードを同じフォルダーにビルドしてください。
 
-ブラウザ用のコードで okeru を起動し、新しいバージョンが届いたらボタンを表示します。
-
-```ts
-import { startPwa } from '@okeru/pwa';
-
-const pwa = startPwa();
-const button = document.querySelector<HTMLButtonElement>('#update')!;
-
-pwa.subscribe(({ ready }) => {
-  button.hidden = !ready;
-});
-button.addEventListener('click', () => pwa.update());
-```
-
-一度表示したページをオフラインでも開けるようにするには、`okeru public --visited '/articles/*'` のようにコマンドラインで指定します（[サーバーがレンダリングするページ](../server-pages.md)）。
+okeru を変更するたびに、Bun で動く hono のサーバーでテストしています。Node と Cloudflare Workers では、手動で動作を確認しました。
