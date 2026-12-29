@@ -1,8 +1,6 @@
 /** Tells the server what it is and what it sees, and again each time something has changed (../../dev.ts). */
 // @ts-expect-error -- Vite の型は依存に入れない
 import './main.css';
-import { isInWindow } from '@okeru/webview/page';
-
 import { text } from './text';
 
 /** Another one after each time that the page is loaded. */
@@ -17,7 +15,7 @@ async function tell(now: string): Promise<void> {
       text: now,
       page: at?.textContent,
       origin: location.origin,
-      isInWindow: isInWindow(),
+      isInWindow: 'okeruWindow' in globalThis,
       colours: [style?.color, style?.backgroundColor],
     }),
   });
