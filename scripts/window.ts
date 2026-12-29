@@ -80,8 +80,10 @@ async function isTested(tag: string): Promise<boolean> {
   const own = listed.split(/\s+/u).filter((path) => path !== '');
   const same = await Promise.all([
     isSame(tag, [PACKAGE, 'tsconfig.json', ...(await outside(own)), ...APART]),
-    // 根元には、組み立てに使う Bun の版がある
-    ...['package.json', `${PACKAGE}/package.json`].map((path) => isSameManifest(tag, path)),
+    // 根元には、組み立てに使う Bun の版が、packages/pwa には、取り込む部品（Valibot）の版がある
+    ...['package.json', 'packages/pwa/package.json', `${PACKAGE}/package.json`].map((path) =>
+      isSameManifest(tag, path),
+    ),
   ]);
   return same.every(Boolean);
 }
