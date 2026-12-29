@@ -1,6 +1,6 @@
 # Devices
 
-An app can see what is on the same network, and [what is plugged in by USB](#devices-on-usb).
+An app can see what is on the same network, [what is plugged in by USB](#devices-on-usb), and [what is paired over Bluetooth](#devices-on-bluetooth).
 
 ## Devices on the network
 
@@ -99,4 +99,33 @@ bunx @okeru/webview dist --id io.example.app --allow usb
 - The serial number of a device is left out, as a page could know the person again by it
 - Call it again to see what has been plugged in and pulled out
 - It is only a list. The app cannot send anything to a USB device
+- In a browser the list is always empty
+
+## Devices on Bluetooth
+
+This is a list of what the person has paired with the computer, and whether it is connected now. Say when you make the app that it uses `bluetooth`.
+
+```ts
+import { bluetoothDevices } from '@okeru/webview/page';
+
+const devices = await bluetoothDevices();
+// [{ name: 'Living room speaker', connected: true }]
+```
+
+```sh
+bunx @okeru/webview dist --id io.example.app --allow "bluetooth=To show whether your headphones are connected"
+```
+
+| Part        | What it is                              |
+| ----------- | --------------------------------------- |
+| `name`      | what the settings of the system call it |
+| `connected` | whether it is connected now             |
+
+- **macOS**: the Mac asks the person the first time, with the text after `=` in `--allow`. The app waits for the answer for up to a minute. After a no, or without an answer, you get a `NotAllowedError`. They can change it in System Settings, under Privacy & Security, Bluetooth
+- **Windows**: the person is not asked
+- **Linux**: it takes [BlueZ](https://www.bluez.org/), which most desktops have. Without it the list is empty. The person is not asked
+- Devices that are only near are not in it. The person pairs a new one in the settings of the system
+- The address of a device is left out, as a page could know the person again by it
+- Call it again to see what has come and gone
+- It is only a list. The app cannot send anything to a Bluetooth device
 - In a browser the list is always empty

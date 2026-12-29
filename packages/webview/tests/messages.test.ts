@@ -46,7 +46,7 @@ beforeAll(() => {
     (path: string, { body }: { body: BodyInit }) => {
       const name = path.replace('/~okeru/', '');
       asked.push({ name, body: said(body) });
-      const answer = ['find', 'list/2', 'shortcuts', 'usb', 'way/2'].includes(name)
+      const answer = ['bluetooth', 'find', 'list/2', 'shortcuts', 'usb', 'way/2'].includes(name)
         ? []
         : messages.given;
       return Promise.resolve(Response.json(name === 'choose' ? [messages.given] : answer));
@@ -118,10 +118,13 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.setOpensAtLogin(true);
       await okeru.networkDevices('_ipp._tcp', 3000);
       await okeru.usbDevices();
+      await okeru.bluetoothDevices();
       await okeru.showWindow();
       await okeru.hideWindow();
     }),
-  ).toEqual(wanted('menu', 'tray', 'shortcuts', 'login', 'find', 'usb', 'show', 'hide'));
+  ).toEqual(
+    wanted('menu', 'tray', 'shortcuts', 'login', 'find', 'usb', 'bluetooth', 'show', 'hide'),
+  );
 });
 
 test('a device is read as the window gives it', async () => {
@@ -136,6 +139,13 @@ test('a USB device is read as the window gives it', async () => {
   const { usb } = messages;
   expect(await usbIn(Response.json([usb]))).toEqual([usb]);
   await expect(usbIn(Response.json([{ ...usb, vendorId: null }]))).rejects.toThrow('form');
+});
+
+test('a Bluetooth device is read as the window gives it', async () => {
+  const { bluetoothIn } = await import('../src/page/given');
+  const { bluetooth } = messages;
+  expect(await bluetoothIn(Response.json([bluetooth]))).toEqual([bluetooth]);
+  await expect(bluetoothIn(Response.json([{ name: 'a' }]))).rejects.toThrow('form');
 });
 
 test('a notification says what it is', async () => {

@@ -1,6 +1,6 @@
 # つながっている機器
 
-同じネットワークにある機器と、[USB でつながっている機器](#usb-の機器)を調べられます。
+同じネットワークにある機器、[USB でつながっている機器](#usb-の機器)、[Bluetooth でペアリングした機器](#bluetooth-の機器)を調べられます。
 
 ## ネットワークの機器
 
@@ -99,4 +99,33 @@ bunx @okeru/webview dist --id io.example.app --allow usb
 - 機器ごとのシリアル番号は、ユーザーの特定に使えてしまうため返しません
 - 抜き差しを知るには、もう一度呼び出します
 - 取得できるのは一覧だけで、USB の機器とのデータの送受信には対応していません
+- ブラウザでは、常に空の一覧を返します
+
+## Bluetooth の機器
+
+ユーザーがパソコンとペアリングした機器の一覧と、今つながっているかどうかを取得できます。アプリの作成時に、`bluetooth` の権限を指定します。
+
+```ts
+import { bluetoothDevices } from '@okeru/webview/page';
+
+const devices = await bluetoothDevices();
+// [{ name: 'Living room speaker', connected: true }]
+```
+
+```sh
+bunx @okeru/webview dist --id io.example.app --allow "bluetooth=To show whether your headphones are connected"
+```
+
+| 項目        | 内容                      |
+| ----------- | ------------------------- |
+| `name`      | OS の設定に表示される名前 |
+| `connected` | 今つながっていれば `true` |
+
+- **macOS**: 最初に呼び出したときに、Bluetooth の使用を許可するかをユーザーに確認します。`--allow` の `=` のあとの文が表示されます。回答を最大 1 分間待ち、拒否された場合と回答がなかった場合は `NotAllowedError` になります。設定は「システム設定」の「プライバシーとセキュリティ」→「Bluetooth」で変更できます
+- **Windows**: ユーザーへの確認は表示されません
+- **Linux**: [BlueZ](https://www.bluez.org/) が必要です。多くのデスクトップ環境に入っています。ない場合は空の一覧を返します。ユーザーへの確認は表示されません
+- 近くにあるだけの機器は含まれません。新しい機器とのペアリングは、OS の設定で行います
+- 機器のアドレスは、ユーザーの特定に使えてしまうため返しません
+- 接続や切断を知るには、もう一度呼び出します
+- 取得できるのは一覧だけで、Bluetooth の機器とのデータの送受信には対応していません
 - ブラウザでは、常に空の一覧を返します

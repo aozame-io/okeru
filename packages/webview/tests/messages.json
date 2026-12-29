@@ -8,6 +8,7 @@
     "background": [255, 0, 170],
     "kinds": [{ "type": "text/plain", "endings": ["txt", "tar.gz"] }],
     "allow": [
+      "bluetooth",
       "camera",
       "clipboard",
       "location",
@@ -93,6 +94,7 @@
     { "name": "login", "body": { "wanted": true, "hidden": false } },
     { "name": "find", "body": { "service": "_ipp._tcp", "wait": 3000 } },
     { "name": "usb" },
+    { "name": "bluetooth" },
     { "name": "show" },
     { "name": "hide" },
     { "name": "close" },
@@ -118,5 +120,6 @@
     "details": { "rp": "ipp/print" }
   },
   "usb": { "name": "USB Keyboard", "maker": "Example", "vendorId": 4660, "productId": 1 },
+  "bluetooth": { "name": "居間のスピーカー", "connected": true },
   "given": { "number": 0, "name": "メモ.txt", "isFolder": false }
 }

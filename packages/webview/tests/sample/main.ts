@@ -214,6 +214,7 @@ if (location.hash === CHILD) {
           'system.txt': trySystem,
           'refused.txt': trySystem,
           'devices.txt': findDevices,
+          'bluetooth.txt': findDevices,
           'no-devices.txt': findDevices,
           'upload.txt': upload,
         };

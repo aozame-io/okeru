@@ -88,6 +88,22 @@ export async function usbIn(answer: Response): Promise<UsbDevice[]> {
     return { name, maker, vendorId: Number(vendorId), productId: Number(productId) };
   });
 }
+/** Something that is paired with the computer. */
+export type BluetoothDevice = {
+  /** What the settings of the system call it. */
+  readonly name: string;
+  /** Whether it is connected now. */
+  readonly connected: boolean;
+};
+export async function bluetoothIn(answer: Response): Promise<BluetoothDevice[]> {
+  const all = await jsonIn(answer);
+  if (!Array.isArray(all)) throw wrong();
+  return all.map((one: unknown) => {
+    const { name, connected } = tableOf(one);
+    if (!isText(name) || typeof connected !== 'boolean') throw wrong();
+    return { name, connected };
+  });
+}
 const PERMISSIONS = ['denied', 'granted'] as const;
 /** Anything else is as if the person had not been asked yet. */
 export const permissionIn = (answer: string): NotificationPermission =>

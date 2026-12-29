@@ -4,6 +4,7 @@
  */
 import { join } from 'node:path';
 
+import { desktop } from './desktop';
 import { found, make } from './made';
 import { appear, ownAddress } from './responder';
 
@@ -13,9 +14,10 @@ const isEnd = (what: object): what is Said => 'next' in what && what.next === 'e
 async function saidBy(
   name: string,
   allow: readonly string[],
-  more: readonly string[],
+  more: readonly string[] = [],
+  env: Readonly<Record<string, string>> = {},
 ): Promise<Said> {
-  await using made = await make(allow, {}, more);
+  await using made = await make(allow, env, more);
   const file = join(made.folder, name);
   await Bun.write(file, 'first');
   made.open(file);
@@ -65,10 +67,33 @@ expect(said, {
 });
 // What is plugged in differs, and a computer in a data center may have nothing
 if (!Array.isArray(said['usb'])) problems.push({ usb: said['usb'] });
-expect(await saidBy('no-devices.txt', [], []), {
+expect(await saidBy('no-devices.txt', []), {
+  bluetooth: 'NotAllowedError',
   network: 'NotAllowedError',
   usb: 'NotAllowedError',
 });
+
+// BlueZ is where the programs of the system are, and no other computer here has it. The one of the test says what it has
+const bluez = process.platform === 'linux' ? await desktop('bluez.py') : undefined;
+const { bluetooth } = await saidBy(
+  'bluetooth.txt',
+  ['bluetooth=To try it'],
+  [],
+  bluez && { DBUS_SYSTEM_BUS_ADDRESS: bluez.address },
+);
+await bluez?.end();
+if (bluez !== undefined)
+  expect(
+    { bluetooth, next: 'end' },
+    {
+      bluetooth: [
+        { name: 'マウス', connected: false },
+        { name: '居間のスピーカー', connected: true },
+      ],
+    },
+  );
+// A Mac asks the person, and there is nobody here
+else if (!Array.isArray(bluetooth) && process.platform !== 'darwin') problems.push({ bluetooth });
 
 device[Symbol.dispose]();
 if (problems.length === 0)

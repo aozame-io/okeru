@@ -2,6 +2,7 @@
 use crate::about::About;
 use crate::allowed::{Allowed, What};
 use crate::asked::{Answer, Asked, Given, Pass, answer, failed, json};
+use crate::bluetooth;
 use crate::files::Files;
 use crate::login;
 #[cfg(target_os = "macos")]
@@ -200,6 +201,17 @@ impl Host {
                 Ok(found) => json(&found),
                 Err(error) => failed(&error),
             },
+            Asked::Bluetooth if !self.allowed.has(What::Bluetooth) => empty(StatusCode::FORBIDDEN),
+            Asked::Bluetooth => {
+                // The person may have to answer first
+                std::thread::spawn(move || {
+                    responder.respond(match bluetooth::list() {
+                        Ok(found) => json(&found),
+                        Err(error) => failed(&error),
+                    });
+                });
+                return None;
+            }
             Asked::Show => {
                 self.tell(News::Show(self.id));
                 empty(StatusCode::OK)

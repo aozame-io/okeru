@@ -108,6 +108,7 @@ pub enum Asked {
     /// Devices on the network.
     Find(Search),
     Usb,
+    Bluetooth,
     Show,
     Hide,
     #[cfg(target_os = "macos")]
@@ -153,6 +154,7 @@ impl Asked {
             "login" => Self::Login(said(body)?),
             "find" => Self::Find(said(body)?),
             "usb" => Self::Usb,
+            "bluetooth" => Self::Bluetooth,
             "show" => Self::Show,
             "hide" => Self::Hide,
             "print" => Self::Print,

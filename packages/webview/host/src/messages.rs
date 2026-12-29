@@ -3,6 +3,7 @@
 use crate::about::About;
 use crate::allowed::Allowed;
 use crate::asked::{Asked, Given};
+use crate::bluetooth;
 use crate::files::Files;
 use crate::network::Device;
 use crate::usb;
@@ -86,6 +87,13 @@ fn a_device_is_given_as_it_is_written() {
 fn a_usb_device_is_given_as_it_is_written() {
     let written = &messages()["usb"];
     let device: usb::Device = serde_json::from_value(written.clone()).unwrap();
+    assert_eq!(&serde_json::to_value(device).unwrap(), written);
+}
+
+#[test]
+fn a_bluetooth_device_is_given_as_it_is_written() {
+    let written = &messages()["bluetooth"];
+    let device: bluetooth::Device = serde_json::from_value(written.clone()).unwrap();
     assert_eq!(&serde_json::to_value(device).unwrap(), written);
 }
 

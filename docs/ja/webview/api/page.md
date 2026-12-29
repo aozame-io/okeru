@@ -12,6 +12,7 @@
 | `setOpensAtLogin(wanted, { hidden })` | `login`          | ログイン時の自動起動を設定する。`hidden` を指定すると、ウィンドウを表示せずに起動する |
 | `networkDevices(service, { wait })`   | `network`        | 同じネットワークにある、指定した種類の[機器](../devices.md)を返す                     |
 | `usbDevices()`                        | `usb`            | [USB でつながっている機器](../devices.md#usb-の機器)を返す                            |
+| `bluetoothDevices()`                  | `bluetooth`      | [Bluetooth でペアリングした機器](../devices.md#bluetooth-の機器)と、接続の状態を返す  |
 | `showWindow()`                        |                  | ウィンドウを最前面に表示する                                                          |
 | `hideWindow()`                        | `tray`           | ウィンドウを隠す。アプリは動作を続ける                                                |
 

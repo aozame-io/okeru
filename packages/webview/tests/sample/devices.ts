@@ -1,4 +1,4 @@
-import { networkDevices, type NetworkDevice, usbDevices } from '../../src/inPage';
+import { bluetoothDevices, networkDevices, type NetworkDevice, usbDevices } from '../../src/inPage';
 import { write, type Handle } from './file';
 import { outcome } from './outcome';
 
@@ -22,6 +22,7 @@ export async function findDevices(handle: Handle): Promise<void> {
       return answer.text();
     }),
     usb: await outcome(usbDevices),
+    bluetooth: await outcome(bluetoothDevices),
     // What the web itself has for devices
     web: ['usb', 'bluetooth', 'serial', 'hid'].filter((name) => name in navigator),
   };

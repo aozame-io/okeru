@@ -33,6 +33,7 @@ export const entitlementsFor = ({ allow }: Pick<About, 'allow'>): string =>
   );
 
 const REASONS = {
+  bluetooth: 'NSBluetoothAlwaysUsageDescription',
   camera: 'NSCameraUsageDescription',
   microphone: 'NSMicrophoneUsageDescription',
   network: 'NSLocalNetworkUsageDescription',

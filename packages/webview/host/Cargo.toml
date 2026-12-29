@@ -54,7 +54,16 @@ features = [
 ]
 
 [target."cfg(windows)".dependencies]
-windows = { version = "0.62.2", features = ["Win32_Foundation", "Win32_NetworkManagement_Dns"] }
+windows = {
+  version = "0.62.2",
+  features = [
+    "Devices_Bluetooth",
+    "Devices_Enumeration",
+    "Foundation_Collections",
+    "Win32_Foundation",
+    "Win32_NetworkManagement_Dns",
+  ]
+}
 windows-registry = "0.6"
 
 [profile.release]

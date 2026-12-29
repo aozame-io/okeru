@@ -1,6 +1,15 @@
 /** What the web has no name for: the functions of `@okeru/webview/page` (`../inPage.ts`) come here through `okeruWindow`. */
 import { ask, isAllowed, system } from './ask';
-import { devicesIn, isYes, type NetworkDevice, textsIn, type UsbDevice, usbIn } from './given';
+import {
+  type BluetoothDevice,
+  bluetoothIn,
+  devicesIn,
+  isYes,
+  type NetworkDevice,
+  textsIn,
+  type UsbDevice,
+  usbIn,
+} from './given';
 import { isPressed } from './keys';
 
 export type MenuLine = {
@@ -107,6 +116,9 @@ export const okeru = {
   },
   async usbDevices(): Promise<UsbDevice[]> {
     return usbIn(await ask('usb'));
+  },
+  async bluetoothDevices(): Promise<BluetoothDevice[]> {
+    return bluetoothIn(await ask('bluetooth'));
   },
   async showWindow(): Promise<void> {
     await ask('show');
