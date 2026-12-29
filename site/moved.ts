@@ -7,7 +7,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { SITE } from './meta';
+import { REPO, SITE } from './meta';
 import { LANGUAGES } from './pages';
 
 /** 前のページの名前と、いまの場所 */
@@ -47,12 +47,16 @@ const forwardPage = (to: string): string => `<!doctype html>
 </html>
 `;
 
+/** 開発する人のための比較の表。前はサイトのページにもなっていた（英語だけ） */
+const FEATURES = `${REPO}/blob/main/docs/features.md`;
+
 /** GitHub Pages は /offline で offline.html を出す */
 export async function writeMoved(out: string): Promise<void> {
+  await writeFile(join(out, 'features.html'), forwardPage(FEATURES));
   await Promise.all(
     LANGUAGES.map(async ({ folder }) => {
       await mkdir(join(out, folder), { recursive: true });
-      const base = SITE + (folder === '' ? '' : `${folder}/`);
+      const base = SITE + folder;
       await Promise.all(
         Object.entries(MOVED).map(([page, to]) =>
           writeFile(join(out, folder, `${page}.html`), forwardPage(base + to)),

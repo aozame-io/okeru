@@ -4,7 +4,7 @@ title: Web アプリを端末に届ける
 titleTemplate: okeru
 hero:
   name: okeru
-  text: Web アプリを、<br>端末に届ける
+  text: Web アプリを、<wbr>端末に届ける
   tagline: 2 つのパッケージがあります。アプリの届け方に合わせて選んでください。
 features:
   - title: '@okeru/pwa'

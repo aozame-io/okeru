@@ -12,7 +12,7 @@ import { FONT_CSS } from './meta';
 
 const FAMILY = 'Noto Sans JP Variable';
 /** 字を集めるファイル */
-const TEXTS = ['docs/ja/**/*.md', 'site/*.ts'];
+const TEXTS = ['docs/ja/**/*.md', 'site/*.{ts,tsx}'];
 const JAPANESE = /[\u3000-\u30FF\u3400-\u9FFF\uF900-\uFAFF\uFF01-\uFF60]/gu;
 
 /** `U+3000-3002, U+4e00` → 含まれる符号位置 */
@@ -62,6 +62,6 @@ export async function writeJapaneseFont(root: string, dist: string): Promise<voi
   await Bun.write(join(folder, 'OFL.txt'), Bun.file(join(dirname(source), 'LICENSE')));
   await Bun.write(
     join(dist, FONT_CSS),
-    `${faces.join('')}:root:lang(ja){--okeru-font:"Najimu Sans","${FAMILY}",system-ui,sans-serif;--okeru-font-mono:"Najimu Mono","${FAMILY}",ui-monospace,monospace}\n`,
+    `${faces.join('')}:root:lang(ja){--najimu-font:"Najimu Sans","${FAMILY}",system-ui,sans-serif;--najimu-font-mono:"Najimu Mono","${FAMILY}",ui-monospace,monospace}\n`,
   );
 }

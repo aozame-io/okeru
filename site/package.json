@@ -2,14 +2,14 @@
   "name": "okeru-site",
   "version": "0.0.0",
   "private": true,
-  "description": "The guides (docs/pwa and docs/webview) as a site, rendered with VitePress",
+  "description": "The guides (docs/pwa and docs/webview) as a site, made with @najimu/docs",
   "type": "module",
   "devDependencies": {
     "@fontsource-variable/noto-sans-jp": "5.3.2",
-    "@najimu/theme": "0.1.4",
-    "@najimu/ui": "0.1.4",
-    "subset-font": "2.10.0",
-    "vitepress": "2.0.0-alpha.21",
-    "vue": "3.5.48"
+    "@najimu/docs": "0.2.0-alpha.6",
+    "@najimu/ui": "0.2.0-alpha.6",
+    "preact": "11.3.0",
+    "preact-render-to-string": "6.8.4",
+    "subset-font": "2.10.0"
   }
 }
