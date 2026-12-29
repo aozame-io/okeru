@@ -65,7 +65,7 @@ export function okeru(given: FinishOptions = {}): VitePlugin {
     return shown;
   };
   let base = ROOT;
-  let server = false;
+  let isApp = true;
   return {
     name: 'okeru',
     enforce: 'post',
@@ -73,7 +73,9 @@ export function okeru(given: FinishOptions = {}): VitePlugin {
       folder = resolve(config.root, config.build.outDir);
       ({ root, publicDir: assets } = config);
       base = baseOf(config.base);
-      server = Boolean(config.build.ssr);
+      // Vite closes the bundle of the development server too, such as when it starts again
+      const isServer = Boolean(config.build.ssr);
+      isApp = config.command === 'build' && !isServer;
       const { configFile = join(root, 'vite.config.ts'), configFileDependencies } = config;
       try {
         const file = await pwaConfigIn(given.root ?? dirname(configFile));
@@ -120,7 +122,7 @@ export function okeru(given: FinishOptions = {}): VitePlugin {
       order: 'post',
       sequential: true,
       async handler() {
-        if (server) return;
+        if (!isApp) return;
         report(await finish(folder, { base, root, ...options }));
       },
     },

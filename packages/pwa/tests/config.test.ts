@@ -193,7 +193,10 @@ describe('プラグイン', () => {
   test('Vite の開発中は、まちがいを言うだけで止めない', async () => {
     const root = await projectOf({ 'okeru.config.ts': 'export default 1;' });
     const warn = spyOn(console, 'warn').mockImplementation(() => undefined);
-    await okeru().configResolved(resolved(root, 'serve'));
+    const plugin = okeru();
+    await plugin.configResolved(resolved(root, 'serve'));
+    // 開発サーバーを閉じても、前のビルドに触らない。フォルダーが無いので、触れば落ちる
+    await plugin.closeBundle.handler();
     expect(warn.mock.calls.flat().join('\n')).toContain('okeru.config.ts');
     warn.mockRestore();
     await expect(okeru().configResolved(resolved(root))).rejects.toThrow('okeru.config.ts');
