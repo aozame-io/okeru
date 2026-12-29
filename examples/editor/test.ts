@@ -99,6 +99,47 @@ try {
   await pick('cow.bin');
   await page.text('[role=alert], [class*=notice]', 'cow.bin');
   same('文字でないファイルは開かない', (await tabs()).includes('cow.bin'), false);
+
+  // 開いているファイルを、ほかのアプリが書き換えたとき
+  await pick('milk.ts');
+  await page.text('.cm-content', 'Milk');
+  await write('src/milk.ts', 'export const milk = "Oat";\n');
+  await page.text('.cm-content', 'Oat');
+  same(
+    'ほかのアプリの変更が、開いているタブに出る',
+    await page.evaluate(() => document.title.startsWith('●')),
+    true,
+  );
+  await write('src/new/tea.ts', 'export const tea = "matcha";\n');
+  await page.text('footer', '5 ファイル');
+  await page.text('[role=tree]', 'new');
+  await page.click('[aria-label="フォルダーを検索"]');
+  await page.fill('#words', 'matcha');
+  same(
+    '増えたファイルが、一覧と検索に出る',
+    (await page.text('#count', '1 か所')).slice(0, 4),
+    '1 か所',
+  );
+  await rm(join(folder, 'src/new'), { recursive: true });
+  await page.text('footer', '4 ファイル');
+  await page.click('[aria-label="ファイル"]');
+  same(
+    '消えたファイルは、一覧からも消える',
+    (await page.text('[role=tree]')).includes('new'),
+    false,
+  );
+
+  // 開き直す。画面が落ちて読み直したときも同じ
+  await pick('README.md');
+  await page.text('.cm-content', 'はじめに');
+  await type('書きかけ\n');
+  await Bun.sleep(600);
+  const before = await tabs();
+  await page.evaluate(() => void setTimeout(() => location.reload(), 50));
+  await Bun.sleep(1500);
+  await page.text('.cm-content', '書きかけ');
+  same('開き直すと、タブと書きかけが戻る', await tabs(), before);
+  same('ファイルは、保存するまでそのまま', await read('README.md'), '# はじめに\n');
 } finally {
   await rm(folder, { recursive: true, force: true });
 }
