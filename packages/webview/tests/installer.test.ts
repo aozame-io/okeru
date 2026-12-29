@@ -20,6 +20,12 @@ const about = aboutOf({
   icon: 'icon.png',
   allow: [],
   kinds: [{ type: 'application/x-memo', endings: ['memo', 'mm'] }],
+  links: [{ scheme: 'web+memo', page: '/open?link=%s' }],
+  shortcuts: [
+    { name: '新しい\\メモ', url: '/new?a=%20&b=$1' },
+    { name: 'List', url: '/list' },
+  ],
+  fileMenu: [{ name: '縮める & $x', url: '/a%20b', files: ['png', 'a$b'] }],
 });
 const LONG = `${'長い名前'.repeat(12)}.txt`;
 async function modeOf(path: string): Promise<number> {
@@ -33,6 +39,7 @@ beforeAll(async () => {
   folder = await mkdtemp(join(tmpdir(), 'okeru-installer-'));
   await Promise.all([
     Bun.write(join(home(), 'memo'), 'window'),
+    Bun.write(join(home(), 'memo-helper'), 'helper'),
     Bun.write(join(home(), 'page', LONG), 'long'),
     Bun.write(join(home(), 'page/icon.png'), Bun.file(join(import.meta.dir, 'sample/icon.png'))),
   ]);
@@ -63,12 +70,28 @@ test.skipIf(process.platform !== 'linux')(
     const own = join(into, 'opt/io.example.memo');
     expect(await Bun.file(join(own, 'page', LONG)).text()).toBe('long');
     expect(await modeOf(join(own, 'memo'))).toBe(0o755);
+    expect(await modeOf(join(own, 'memo-helper'))).toBe(0o755);
     expect(await modeOf(join(own, 'page', LONG))).toBe(0o644);
     const entry = await Bun.file(
       join(into, 'usr/share/applications/io.example.Memo.desktop'),
     ).text();
     expect(entry).toContain('Exec="/opt/io.example.memo/memo" %F\n');
     expect(entry).toContain('MimeType=application/x-memo;\n');
+    const link = await Bun.file(
+      join(into, 'usr/share/applications/io.example.Memo-link.desktop'),
+    ).text();
+    expect(link).toContain('Exec="/opt/io.example.memo/memo" --link %u\n');
+    expect(link).toContain('NoDisplay=true\nMimeType=x-scheme-handler/web+memo;\n');
+    expect(entry).toContain('Actions=page-0;page-1;\n');
+    expect(entry).toContain(
+      String.raw`
+[Desktop Action page-0]
+Name=新しい\\メモ
+Exec="/opt/io.example.memo/memo" "--open=/new?a=%%20&b=\\$1"
+`,
+    );
+    if (Bun.which('desktop-file-validate') !== null)
+      await Bun.$`desktop-file-validate usr/share/applications/io.example.Memo.desktop`.cwd(into);
     const kinds = await Bun.file(join(into, 'usr/share/mime/packages/io.example.Memo.xml')).text();
     expect(kinds).toContain('<glob pattern="*.memo"/><glob pattern="*.mm"/>');
     expect(kinds).toContain('&amp; &quot;$HOME&quot;');
@@ -114,8 +137,8 @@ test('nothing in a name is read by NSIS', () => {
 
 test.skipIf(Bun.which('makensis') === null)('NSIS makes an installer of the script', async () => {
   await Promise.all(
-    ['memo.exe', 'page.js', 'NOTICES.txt', 'okeru.json', 'icon.png'].map((name) =>
-      Bun.write(join(home(), name), name),
+    ['memo.exe', 'memo-helper.exe', 'page.js', 'NOTICES.txt', 'okeru.json', 'icon.png'].map(
+      (name) => Bun.write(join(home(), name), name),
     ),
   );
   // Plain, and with all that can be added
@@ -135,7 +158,13 @@ test.skipIf(Bun.which('makensis') === null)('NSIS makes an installer of the scri
       const path = join(folder, `memo-${String(at)}.exe`);
       const script = join(folder, `memo-${String(at)}.nsi`);
       const text = scriptFor({
-        ...installerOf({ about, home: home(), maker: 'A', outdir: folder, ...options }),
+        ...installerOf({
+          about: { ...about, ...(options.choices ? { helper: true } : {}) },
+          home: home(),
+          maker: 'A',
+          outdir: folder,
+          ...options,
+        }),
         path,
         ...(options.choices ? files : {}),
       });
@@ -145,6 +174,21 @@ test.skipIf(Bun.which('makensis') === null)('NSIS makes an installer of the scri
       expect(await Bun.file(path).exists()).toBe(true);
     }),
   );
+});
+
+test('the helper is put there where the app has one, and always removed', () => {
+  const parts = { home: '/app', maker: 'A', choices: false, outdir: '/' };
+  const scripts = [about, { ...about, helper: true }].map((one) =>
+    scriptFor({ ...installerOf({ about: one, ...parts }), path: '/out.exe' }),
+  );
+  expect(scripts.map((script) => /^File .*memo-helper\.exe"$/mu.test(script))).toEqual([
+    false,
+    true,
+  ]);
+  scripts.forEach((script) => {
+    expect(script).toContain('!define HELPER "memo-helper.exe"');
+    expect(script.match(/!insertmacro FREE "\$INSTDIR\\\$\{HELPER\}"/gu)).toHaveLength(2);
+  });
 });
 
 test('a picture for Windows is the other way round, on white', () => {
@@ -160,9 +204,7 @@ test('an installer for a Mac asks for whom the app is, and shows only what there
   expect(plain).toContain('enable_currentUserHome="true"');
   expect(plain).toContain('<title>メモ &amp; "$HOME"</title>');
   expect(plain).not.toContain('license');
-  expect(plain).toContain('hostArchitectures="arm64,x86_64"');
-  const intel = distributionFor({ ...installer, about: { ...about, mac: 'x64' } });
-  expect(intel).toContain('hostArchitectures="x86_64"');
+  expect(plain).toContain('hostArchitectures="arm64"');
   expect(distributionFor(installerOf({ ...installer, license: 'a.txt' }))).toContain(
     '<license file=',
   );

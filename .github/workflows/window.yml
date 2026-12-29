@@ -114,7 +114,7 @@ jobs:
   # 始まらなかったジョブは、画面と API では cancelled なのに、needs の結果では abandoned になる（GitHub の説明には無い。2026-12-27 に記録で確かめた）。
   # always() にすると、新しい push で取り消した CI まで動き続けるので、!cancelled() にする
   # 1 台が落ちて 1 台が空かなかったときに落ちたほうを見逃さないよう、Mac は種類ごとにジョブを分ける
-  # 両方の Mac で動く窓は、どちらの Mac でも組み立てられるので、2 回目は別の種類で試す
+  # 窓は Apple シリコンの分だけだが、Intel の Mac でも組み立てられる。そちらのほうが早く空くので先に使い、2 回目は別の種類で試す
   build-mac:
     name: darwin を組み立てる
     if: inputs.every && inputs.base == ''
@@ -183,7 +183,7 @@ jobs:
           persist-credentials: false
       - name: 使う人の Linux にも要る WebView（開発用の物は入れない）と、キーを打つ道具
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-0 libayatana-appindicator3-1 xvfb xauth xdotool xclip imagemagick python3-gi gir1.2-gtk-3.0 dbus desktop-file-utils shared-mime-info xdg-utils libglib2.0-bin
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-0 libayatana-appindicator3-1 xvfb xauth xdotool xclip imagemagick python3-gi gir1.2-gtk-3.0 dbus openbox picom x11-utils gnome-keyring pkexec polkitd desktop-file-utils shared-mime-info xdg-utils libglib2.0-bin avahi-daemon
       - name: mise（bun だけ）
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
@@ -201,6 +201,11 @@ jobs:
       - name: 窓を開いて、読み書きする（速さも測る）
         run: ${{ matrix.screen }} bun packages/webview/tests/window.ts
       # 1 つ落ちても、ほかの結果は見たい
+      - name: 開いているアプリを、リンクやファイルでもう一度開く
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/launch.ts
+        env:
+          PICTURES: ${{ runner.temp }}/pictures
       - name: キーを打って、OS のファイルを選ぶ画面などを使う
         if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/keys.ts
@@ -216,6 +221,15 @@ jobs:
         run: ${{ matrix.screen }} bun packages/webview/tests/system.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
+      - name: パスワードなどを OS の保管庫に入れて、取り出す
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/secrets.ts
+      - name: スリープと画面が消えるのを止める
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/awake.ts
+      - name: 電池・離席の時間・画面の一覧を読み、スリープの知らせを受け取る
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/power.ts
       - name: メニュー・トレイ・どこでも効くキー・ログインで開く設定を使う
         if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/menus.ts
@@ -226,6 +240,24 @@ jobs:
         run: ${{ matrix.screen }} bun packages/webview/tests/recover.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
+      - name: ウィンドウの見せ方とアイコンを変える
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/look.ts
+        env:
+          PICTURES: ${{ runner.temp }}/pictures
+      - name: ウィンドウを閉じても残り、戻せて、終われるか
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/closing.ts
+        env:
+          PICTURES: ${{ runner.temp }}/pictures
+      - name: つながっている機器を探す
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/devices.ts
+      - name: タブを渡し、ウィンドウの外へ出す
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/tabs.ts
+        env:
+          PICTURES: ${{ runner.temp }}/pictures
       - name: アプリを作る人の試験の道具で、アプリを試す
         if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/makers.ts
@@ -234,6 +266,9 @@ jobs:
         run: ${{ matrix.screen }} bun packages/webview/tests/dev.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
+      - name: アプリに同梱したプログラムを、画面から呼ぶ
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/helper.ts
       - name: 落ちたときの画面
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -249,6 +284,9 @@ jobs:
       - name: インストーラーを作り、入れて、使って、消す
         if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/install.ts
+      - name: 古い版のアプリを入れて、新しい版に入れ替わるのを見る
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/update.ts
 
   test-others:
     name: ${{ matrix.window }} で動かす
@@ -264,7 +302,7 @@ jobs:
           - { window: linux-arm64, os: ubuntu-24.04-arm, screen: xvfb-run --auto-servernum }
     steps: *try
 
-  # 空かなかったときの試し方は build-mac と同じ。Intel の Mac では動かさない（あおきさんの決定、2026-12-29）
+  # 空かなかったときの試し方は build-mac と同じ。Intel の Mac には対応しない（あおきさんの決定、2026-12-30）
   mac:
     name: darwin で動かす
     needs: built

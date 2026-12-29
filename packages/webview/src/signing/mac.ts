@@ -7,6 +7,7 @@ import { array, object, optional, picklist } from 'valibot';
 
 import { readJson } from '../../../pwa/src/model/read';
 import { text } from '../../../pwa/src/model/text';
+import { helperOf } from '../about';
 import { entitlementsFor } from '../macApp';
 import type { About } from '../model/about';
 import { type SignSettings, tell } from '../model/options';
@@ -17,8 +18,9 @@ import { certificateFor, notaryKey } from './secrets';
 /** What `okeru-webview signing` keeps the key for notarizing under. */
 export const PROFILE = 'okeru';
 
+type Signed = Pick<About, 'allow' | 'helper' | 'program'>;
 export type MacSigner = {
-  readonly signApp: (app: string, about: Pick<About, 'allow'>) => Promise<void>;
+  readonly signApp: (app: string, about: Signed) => Promise<void>;
   /** For `productbuild`, which signs what it makes. */
   readonly forPkg: readonly string[];
   readonly signDisk: (path: string) => Promise<void>;
@@ -66,9 +68,14 @@ export async function withMacSigner<T>(
       async signApp(path, about) {
         const entitlements = join(folder, 'entitlements.plist');
         await writeFile(entitlements, entitlementsFor(about));
-        const strict = ['--options', 'runtime', '--entitlements', entitlements];
-        await run('codesign', ...sign, ...strict, path);
-        await run('codesign', '--verify', '--strict', path);
+        const strict = [...sign, '--options', 'runtime'];
+        // The signature of the app holds that of the helper. What the helper may do is up to whoever built it
+        if (about.helper === true) {
+          const helper = join(path, 'Contents/MacOS', helperOf(about.program));
+          await run('codesign', ...strict, '--preserve-metadata=entitlements', helper);
+        }
+        await run('codesign', ...strict, '--entitlements', entitlements, path);
+        await run('codesign', '--verify', '--strict', '--deep', path);
       },
       forPkg: pkg === undefined ? [] : ['--sign', pkg.name, ...from, '--timestamp'],
       async signDisk(path) {

@@ -1,5 +1,5 @@
 /** What is said to `pack` and to `makeInstaller`, for whoever writes it. It is checked in `model/options.ts`. */
-import type { Allow, Cpu } from './about';
+import type { Allow } from './about';
 
 export type PackOptions = {
   /** The folder with the built web app: `index.html` and `manifest.webmanifest` (or `manifest.json`) lie in it. */
@@ -11,12 +11,41 @@ export type PackOptions = {
   /** Such as `1.2.3`. The systems show it. */
   version?: string;
   /**
-   * What the app uses, such as `{ camera: 'To show you to the others' }`: `camera`, `clipboard`, `location`, `login`,
-   * `microphone`, `notifications`, `screen`, `shortcuts` and `tray`. Macs show the text when they ask for the camera or the microphone. The page gets nothing else.
+   * What the app uses, such as `{ camera: 'To show you to the others' }`: `apps`, `awake`, `badge`, `bluetooth`, `camera`, `clipboard`, `device`, `identity`, `idle`, `load`, `location`, `login`,
+   * `microphone`, `network`, `notifications`, `power`, `screen`, `secrets`, `shortcuts`, `threads`, `top`, `transparent`, `tray` and `usb`. Macs show the text when they ask for Bluetooth, the camera, the microphone or the network. The page gets nothing else.
    */
   allow?: Allow;
-  /** `arm64` (Apple silicon) or `x64` (Intel): the app runs only on such Macs, and is smaller. Without it, it runs on both. */
-  mac?: Cpu;
+  /**
+   * What opens the app in a terminal, such as `notes` for `notes ./folder`. The page puts it there with `setCommand()` when the person
+   * wants it. The file of the program is called the same.
+   */
+  command?: string;
+  /** What the app looks for on the network, such as `['_ipp._tcp']` for printers. It takes `network` in `allow`, too. */
+  services?: readonly string[];
+  /** Entries of the app in the menu that Explorer and the Finder show for a file. They are there once the app is installed. */
+  fileMenu?: readonly FileMenu[];
+  /**
+   * The path of a program of your own, already built, that comes with the app. The page talks to it with `callHelper()`, and can run
+   * no other one. On Windows `.exe` can be left out.
+   */
+  helper?: string;
+  /** Where the app finds newer versions of itself, once its page calls `startUpdates()`. Without it, it never looks for one. */
+  update?: UpdateSource;
+};
+
+type FileMenu = {
+  /** What the entry says, such as `Resize with Photos`. */
+  name: string;
+  /** The page of the app that gets the file, such as `/resize`. */
+  url: string;
+  /** How the names of these files end, such as `['.png', '.jpg']`. */
+  files: readonly string[];
+};
+export type UpdateSource = {
+  /** The folder on a server that you put newer versions into, such as `https://example.com/app`. It has to be https. */
+  from: string;
+  /** What `okeru-webview update-key` says. The app takes only what was signed with the secret key that belongs to it. */
+  publicKey: string;
 };
 
 export type InstallerOptions = {

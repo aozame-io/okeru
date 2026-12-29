@@ -1,9 +1,20 @@
 //! What a page asks of its window (`src/page.ts`). There are only these few things, and none of them takes a path.
+use crate::awake::Awake;
+use crate::badge::Mark;
+use crate::bounds::{Change, State, Wanted};
 use crate::files::{FileNumber, Files};
-use crate::menus::{Item, Shortcut, Tray};
+use crate::helper::Help;
+use crate::identity::Verify;
+use crate::mail::Handed;
+use crate::menus::{Item, Popup, Shortcut, Tray, WhenClosed};
 #[cfg(target_os = "macos")]
 use crate::names::NoticeId;
-use crate::names::{Ending, EntryName, KindName, Said, Suggested};
+use crate::names::{
+    Ending, EntryName, Failure, Keys, KindName, PageAddress, Said, Sent, Suggested, WindowName,
+};
+use crate::network::Search;
+use crate::secrets::{Named, Secret};
+use crate::title_bar::{Bar, Hold};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
@@ -28,6 +39,40 @@ impl Given {
             number: files.give(path),
             name: name.to_string_lossy().into_owned(),
             is_folder: path.is_dir(),
+        }
+    }
+}
+/// What the app was opened with, as the page knows it.
+#[derive(Serialize)]
+pub struct Launched {
+    /// The page that is to show it.
+    pub target: String,
+    pub files: Vec<Given>,
+}
+/// A window of the app, as a page has it.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Listed {
+    pub id: WindowName,
+    pub title: String,
+    pub is_own: bool,
+}
+
+/// What another window has sent.
+#[derive(Serialize)]
+pub struct Arrived {
+    number: u64,
+    data: String,
+    files: Vec<Given>,
+}
+impl Arrived {
+    /// Lets the page touch the files that came with it.
+    pub fn new(files: &Files, handed: Handed) -> Self {
+        let given = handed.files.iter().map(|path| Given::new(files, path));
+        Self {
+            number: handed.number,
+            files: given.collect(),
+            data: handed.text,
         }
     }
 }
@@ -75,14 +120,35 @@ pub struct Login {
     pub hidden: bool,
 }
 
+/// Another window for a page of the app, and what that page is to have.
+#[derive(Deserialize)]
+pub struct Opening {
+    pub address: PageAddress,
+    #[serde(default)]
+    pub place: Wanted,
+    pub data: Option<Sent>,
+    /// Those that are in what is sent. The other page may touch them from then on.
+    #[serde(default)]
+    pub files: Vec<FileNumber>,
+}
+#[derive(Deserialize)]
+pub struct Sending {
+    pub to: WindowName,
+    pub data: Sent,
+    #[serde(default)]
+    pub files: Vec<FileNumber>,
+}
+
 /// What a page may ask for.
 pub enum Asked {
-    /// The files that the window was opened with.
-    Launched,
+    /// What the window was opened with. `true` from a page that has just been loaded.
+    Launched(bool),
     /// Whether the page was loaded anew, as the one before crashed or hung.
     Reloaded,
     Read(FileNumber),
+    /// Not when somebody else has changed it since the page last had it.
     Write(FileNumber),
+    Overwrite(FileNumber),
     Choose(Choice),
     /// What is in a folder.
     List(FileNumber),
@@ -101,13 +167,69 @@ pub enum Asked {
     Print,
     /// All menus of the window.
     Menu(Vec<Item>),
+    /// One that opens where the person has clicked.
+    Popup(Popup),
     /// Nothing takes it away.
     Tray(Option<Tray>),
     Shortcuts(Vec<Shortcut>),
+    /// Whether a key could be one of them. It takes nothing.
+    Shortcut(Keys),
+    /// What the button of the last window does that closes it.
+    WhenClosed(WhenClosed),
     /// Whether the app opens when the person logs in, or that it is to.
     Login(Option<Login>),
+    /// Whether the system can say who the person is, or that it is to ask.
+    Identity(Option<Verify>),
+    /// Until it is asked for something else. Nothing lets the computer sleep again.
+    Awake(Option<Awake>),
+    /// For how long nobody has touched the computer.
+    Idle,
+    /// How the battery is.
+    Power,
+    /// The page wants to know when the computer sleeps and wakes up.
+    WatchSleep,
+    Screens,
+    /// What is kept in the place that the system has for it.
+    Secret(Named),
+    SetSecret(Secret),
+    /// Which system this is.
+    System,
+    /// What this computer is called, and its addresses.
+    Device,
+    /// How much it has to do. `true` when only a window that is seen wants to know.
+    Load(#[cfg_attr(not(windows), expect(dead_code, reason = "the others tell their page"))] bool),
+    /// The apps that are open.
+    Apps,
+    /// Devices on the network.
+    Find(Search),
+    Usb,
+    Bluetooth,
+    /// Whether a terminal finds the app, or that it is to.
+    Command(Option<bool>),
+    /// Something that the helper of the app does.
+    Help(Help),
     Show,
     Hide,
+    /// How the window is, and how large.
+    Bounds,
+    Change(Change),
+    Open(Opening),
+    /// The title bar that the page paints. The answer is how far from the left the buttons of a Mac reach.
+    Bar(Bar),
+    Hold(Hold),
+    /// As two clicks on a title bar do.
+    Zoom,
+    /// On the icon of the app.
+    Mark(Mark),
+    /// All windows of the app.
+    Windows,
+    Send(Sending),
+    /// What has been sent to this window.
+    Take,
+    /// It is there, or why it is not.
+    Took(u64, Option<Failure>),
+    /// Where the person has let go of what they dragged.
+    Dropped,
     #[cfg(target_os = "macos")]
     MayNotify,
     #[cfg(target_os = "macos")]
@@ -118,16 +240,21 @@ pub enum Asked {
     #[cfg(target_os = "macos")]
     Unnotify(NoticeId),
     Close,
+    /// Whether there is a newer version. It is on this computer by the time that the page is told.
+    Newer,
+    /// The app is to end, and to open again as that version.
+    Update,
 }
 impl Asked {
     /// `name`: what comes after the place for questions in the address. What is wrong is for whoever wrote the page.
     pub fn read(name: &str, body: &[u8]) -> Result<Self, String> {
         let (name, number) = name.split_once('/').unwrap_or((name, ""));
         Ok(match name {
-            "launched" => Self::Launched,
+            "launched" => Self::Launched(said(body)?),
             "reloaded" => Self::Reloaded,
             "read" => Self::Read(number.parse()?),
             "write" => Self::Write(number.parse()?),
+            "overwrite" => Self::Overwrite(number.parse()?),
             "choose" => Self::Choose(said(body)?),
             "list" => Self::List(number.parse()?),
             "within" => Self::Within(number.parse()?, said(body)?),
@@ -147,13 +274,56 @@ impl Asked {
             #[cfg(target_os = "macos")]
             "unnotify" => Self::Unnotify(text(body)?.try_into()?),
             "menu" => Self::Menu(said(body)?),
+            "popup" => Self::Popup(said(body)?),
             "tray" => Self::Tray(said(body)?),
             "shortcuts" => Self::Shortcuts(said(body)?),
+            "shortcut" => Self::Shortcut(said(body)?),
+            "whenclosed" => Self::WhenClosed(said(body)?),
             "login" => Self::Login(said(body)?),
+            "identity" => Self::Identity(said(body)?),
+            "awake" => Self::Awake(said(body)?),
+            "idle" => Self::Idle,
+            "power" => Self::Power,
+            "watchsleep" => Self::WatchSleep,
+            "screens" => Self::Screens,
+            "secret" => Self::Secret(said(body)?),
+            "setsecret" => Self::SetSecret(Secret::read(body)?),
+            "system" => Self::System,
+            "device" => Self::Device,
+            "load" => Self::Load(said(body)?),
+            "apps" => Self::Apps,
+            "find" => Self::Find(said(body)?),
+            "usb" => Self::Usb,
+            "bluetooth" => Self::Bluetooth,
+            "command" => Self::Command(said(body)?),
+            "help" => Self::Help(said(body)?),
             "show" => Self::Show,
             "hide" => Self::Hide,
+            "state" => said::<Option<State>>(body)?
+                .map_or(Self::Bounds, |state| Self::Change(Change::State(state))),
+            "resize" => Self::Change(Change::Size(said(body)?)),
+            "move" => Self::Change(Change::Place(said(body)?)),
+            "top" => Self::Change(Change::Top(said(body)?)),
+            "titlebar" => Self::Bar(said(body)?),
+            "hold" => Self::Hold(said(body)?),
+            "zoom" => Self::Zoom,
+            "badge" => Self::Mark(Mark::Badge(said(body)?)),
+            "progress" => Self::Mark(Mark::Progress(said(body)?)),
+            "open" => Self::Open(said(body)?),
+            "windows" => Self::Windows,
+            "send" => Self::Send(said(body)?),
+            "take" => Self::Take,
+            "took" => Self::Took(
+                number
+                    .parse()
+                    .map_err(|_| "there is no number".to_owned())?,
+                said(body)?,
+            ),
+            "dropped" => Self::Dropped,
             "print" => Self::Print,
             "close" => Self::Close,
+            "newer" => Self::Newer,
+            "update" => Self::Update,
             "closing" => Self::Closing(said(body)?),
             _ => return Err("there is no such question".into()),
         })
@@ -189,7 +359,15 @@ pub fn failed(error: &std::io::Error) -> Answer {
         std::io::ErrorKind::NotADirectory | std::io::ErrorKind::IsADirectory => {
             StatusCode::CONFLICT
         }
-        std::io::ErrorKind::DirectoryNotEmpty => StatusCode::UNPROCESSABLE_ENTITY,
+        // The file is not as the page knows it, or the person has pressed Cancel
+        std::io::ErrorKind::ResourceBusy | std::io::ErrorKind::Interrupted => {
+            StatusCode::PRECONDITION_FAILED
+        }
+        std::io::ErrorKind::DirectoryNotEmpty | std::io::ErrorKind::AlreadyExists => {
+            StatusCode::UNPROCESSABLE_ENTITY
+        }
+        // This computer has nothing that could do it
+        std::io::ErrorKind::Unsupported => StatusCode::NOT_IMPLEMENTED,
         std::io::ErrorKind::InvalidInput => StatusCode::BAD_REQUEST,
         _ => StatusCode::INTERNAL_SERVER_ERROR,
     };

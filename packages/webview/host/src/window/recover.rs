@@ -254,8 +254,24 @@ fn look_later(id: WindowId, turn: u32, news: &EventLoopProxy<News>) {
 }
 
 impl App {
+    pub(super) fn hear_of_health(&mut self, news: News) -> Result<(), Box<dyn Error>> {
+        match news {
+            News::Crashed(id, whole) => self.crashed(id, whole)?,
+            News::OpenAgain(id) => self.open_again(id)?,
+            #[cfg(target_os = "macos")]
+            News::Beat => self.beat(),
+            #[cfg(not(target_os = "macos"))]
+            News::Suspect(id) => self.suspect(id),
+            News::Alive(id) => self.alive(id),
+            News::Look(id, turn) => self.look(id, turn),
+            News::Unfreeze(id, reloads) => self.unfreeze(id, reloads)?,
+            // `App::hear` has done it
+            _ => {}
+        }
+        Ok(())
+    }
     /// `whole`: not only the page, but all that the web view is made of.
-    pub(super) fn crashed(&mut self, id: WindowId, whole: bool) -> Result<(), Box<dyn Error>> {
+    fn crashed(&mut self, id: WindowId, whole: bool) -> Result<(), Box<dyn Error>> {
         let Some(shown) = self.windows.get_mut(&id) else {
             return Ok(());
         };
@@ -285,11 +301,17 @@ impl App {
             return Ok(());
         };
         let Shown {
+            kind,
+            number,
             window,
             view,
             host,
             closing,
+            is_away,
             menu,
+            popup,
+            #[cfg(windows)]
+            unseen,
             mut health,
         } = shown;
         let address = view.url().ok().filter(|address| is_own(address));
@@ -307,6 +329,10 @@ impl App {
         drop(view);
         health.begin();
         host.reloaded.next(why);
+        #[cfg_attr(
+            not(windows),
+            expect(unused_mut, reason = "only Windows tries it again")
+        )]
         let mut view = self.view(&window, &host, &address);
         // What Edge keeps may still be held by the process that ends
         #[cfg(windows)]
@@ -317,27 +343,33 @@ impl App {
             thread::sleep(Duration::from_millis(500));
             view = self.view(&window, &host, &address);
         }
-        let shown = match view.as_mut() {
-            Ok(_) => Shown {
-                window,
-                view: view?,
-                host,
-                closing,
-                menu,
-                health,
-            },
-            Err(_) => {
-                self.shared.forget(&id.into(), &self.news);
-                self.hosts.remove(&id.into());
-                return view.map(drop);
+        let view = match view {
+            Ok(view) => view,
+            Err(error) => {
+                self.forget(id, &host);
+                return Err(error);
             }
+        };
+        let shown = Shown {
+            kind,
+            number,
+            window,
+            view,
+            host,
+            closing,
+            is_away,
+            menu,
+            popup,
+            #[cfg(windows)]
+            unseen,
+            health,
         };
         self.windows.insert(id, shown);
         Ok(())
     }
 
     /// The page may hang, or only be busy for a moment.
-    pub(super) fn suspect(&mut self, id: WindowId) {
+    fn suspect(&mut self, id: WindowId) {
         // Whoever makes the app may have stopped it in the inspector
         if self.about.dev.is_some() {
             return;
@@ -351,19 +383,19 @@ impl App {
         }
     }
     #[cfg(target_os = "macos")]
-    pub(super) fn beat(&mut self) {
+    fn beat(&mut self) {
         let mut all = self.windows.iter();
         let front = all.find(|(_, shown)| shown.window.is_focused());
         if let Some(id) = front.map(|(id, _)| *id) {
             self.suspect(id);
         }
     }
-    pub(super) fn alive(&mut self, id: WindowId) {
+    fn alive(&mut self, id: WindowId) {
         if let Some(shown) = self.windows.get_mut(&id) {
             shown.health.silent = None;
         }
     }
-    pub(super) fn look(&mut self, id: WindowId, turn: u32) {
+    fn look(&mut self, id: WindowId, turn: u32) {
         let Some(shown) = self.windows.get_mut(&id) else {
             return;
         };
@@ -384,7 +416,7 @@ impl App {
             }
         }
     }
-    pub(super) fn unfreeze(&mut self, id: WindowId, reloads: bool) -> Result<(), Box<dyn Error>> {
+    fn unfreeze(&mut self, id: WindowId, reloads: bool) -> Result<(), Box<dyn Error>> {
         let Some(shown) = self.windows.get_mut(&id) else {
             return Ok(());
         };
@@ -418,7 +450,7 @@ impl App {
             });
         });
     }
-    pub(super) fn open_again(&mut self, id: WindowId) -> Result<(), Box<dyn Error>> {
+    fn open_again(&mut self, id: WindowId) -> Result<(), Box<dyn Error>> {
         if let Some(shown) = self.windows.get_mut(&id) {
             shown.health = Health::default();
         }

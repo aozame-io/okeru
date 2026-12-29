@@ -22,7 +22,7 @@ import { PagePath } from './model/names';
 import { tell } from './model/options';
 import type { PackOptions } from './options';
 import { letIn } from './policy';
-import { run } from './run';
+import { notOpened, run } from './run';
 import { removed } from './test/copy';
 import { NAME } from './vite';
 
@@ -109,10 +109,12 @@ async function pointTo(app: string, port: number): Promise<void> {
   const text = await readFile(plist, 'utf8');
   const own =
     '<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>';
-  await writeFile(
-    plist,
-    text.replace('<plist version="1.0"><dict>', (head) => head + own),
-  );
+  // One that looks for devices has it already
+  if (!text.includes(own))
+    await writeFile(
+      plist,
+      text.replace('<plist version="1.0"><dict>', (head) => head + own),
+    );
   await run('codesign', '--force', '--sign', '-', app);
 }
 
@@ -153,10 +155,14 @@ export async function develop(path: string, said: Partial<PackOptions> = {}): Pr
       );
     if (base !== '/') throw new Error(`\`base\` is ${base}, but in the window the app is at /`);
     const own = plugins.find(({ name }) => name === NAME)?.api ?? {};
-    const told = await toldIn(configFile === undefined ? root : dirname(configFile), {
-      ...own,
-      ...said,
-    });
+    // What is being made has no newer version
+    const { update: _, ...told } = await toldIn(
+      configFile === undefined ? root : dirname(configFile),
+      {
+        ...own,
+        ...said,
+      },
+    );
     await server.listen();
     const page = join(temporary, 'page');
     await layAt(page, `http://127.0.0.1:${String(port)}/`);
@@ -167,7 +173,11 @@ export async function develop(path: string, said: Partial<PackOptions> = {}): Pr
     tell('the page is in the window of the app. Close it to end');
     const child = spawn(programIn(app), { stdio: ['ignore', 'inherit', 'inherit'] });
     const { promise, resolve: ended, reject } = Promise.withResolvers<number>();
-    child.once('error', reject).once('close', (code) => ended(code ?? 0));
+    child
+      .once('error', (error) => {
+        reject(notOpened(error));
+      })
+      .once('close', (code) => ended(code ?? 0));
     const end = (): void => void child.kill();
     process.once('SIGINT', end).once('SIGTERM', end);
     return await promise;
