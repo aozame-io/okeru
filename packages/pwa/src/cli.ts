@@ -5,11 +5,12 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { version } from '../package.json';
-import type { How } from './build';
 import { cleanupSource } from './cleanup';
 import { detect, exists } from './detect';
 import { diagnose, textOf } from './doctor';
 import { finish } from './finish';
+import { How } from './model/options';
+import { read as readAs } from './model/read';
 import { report } from './report';
 
 const HELP = `okeru ${version}: makes a built web app installable and usable offline
@@ -71,6 +72,16 @@ const pair = (text: string): [string, string] => {
   const [address = '', other] = text.split('=');
   if (other === undefined) throw new Error(`okeru: ${text} needs an = between its two parts`);
   return [address, other];
+};
+const keepOf = (text: string): [string, How] => {
+  const [address, word] = pair(text);
+  const how = readAs(How, word);
+  if (how === undefined) {
+    throw new Error(
+      `okeru: ${address} is kept '${word}', which is none of ${How.options.join(', ')}`,
+    );
+  }
+  return [address, how];
 };
 /** `page.html` is for every address, and `/settings/*=settings.html` for some. */
 function offlineOf(all: readonly string[]): Record<string, string> {
@@ -154,21 +165,18 @@ async function run(): Promise<void> {
     await cleanIn(folder, rest.worker);
     return;
   }
-  const found = folder === undefined ? await detect() : { folder };
-  await refuseBuiltServer(found.folder);
-  if (folder === undefined) console.warn(`okeru: finishing ${found.folder}`);
+  const { folder: built, ...found } = folder === undefined ? await detect() : { folder };
+  await refuseBuiltServer(built);
+  if (folder === undefined) console.warn(`okeru: finishing ${built}`);
   report(
-    await finish(found.folder, {
+    await finish(built, {
       ...found,
       ...rest,
       visited: [...visited, ...signedIn.map((path) => ({ path, signedIn: true }))],
       ...(also === undefined ? {} : { also: Object.fromEntries(also.map(pair)) }),
       ...(offline === undefined ? {} : { offline: offlineOf(offline) }),
       ...(pages === undefined ? {} : { pages: Object.fromEntries(pages.map(pair)) }),
-      ...(keep === undefined
-        ? {}
-        : // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- finish() says so when it is another word
-          { keep: Object.fromEntries(keep.map(pair)) as Record<string, How> }),
+      ...(keep === undefined ? {} : { keep: Object.fromEntries(keep.map(keepOf)) }),
       ...(addToWorker === undefined ? {} : { addToWorker }),
     }),
   );

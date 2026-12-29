@@ -8,6 +8,8 @@ import { makeApp, TYPES } from './app';
 import { cleanupSource } from './cleanup';
 import { finish, type FinishOptions } from './finish';
 import { kindOf } from './head';
+import { baseOf, INDEX } from './model/names';
+import { settingsOf, workerOf } from './model/options';
 import { report } from './report';
 
 type DevEvent = { node: { res: { setHeader: (name: string, value: string) => unknown } } };
@@ -41,11 +43,12 @@ export default async function okeru(options: FinishOptions, nuxt: Nuxt): Promise
     });
   };
   // Nuxt makes its pages on the server too, where no file could be changed, so it gets the tags for the head
-  const app = await makeApp(resolve(rootDir, nuxt.options.dir.public), {
+  const { settings: checked } = settingsOf({
     ...settings,
     splash: dev ? false : (options.splash ?? false),
   });
-  app.tags('index.html', site.baseURL).forEach(({ tag, attributes }) => {
+  const app = await makeApp(resolve(rootDir, nuxt.options.dir.public), checked);
+  app.tags(INDEX, baseOf(site.baseURL)).forEach(({ tag, attributes }) => {
     site.head[tag] ??= [];
     const there = site.head[tag];
     const same = there.some(
@@ -54,7 +57,7 @@ export default async function okeru(options: FinishOptions, nuxt: Nuxt): Promise
     if (!same) there.push({ ...attributes });
   });
   if (dev) {
-    serve(options.worker ?? 'sw.js', 'text/javascript', () => cleanupSource);
+    serve(workerOf(options), 'text/javascript', () => cleanupSource);
     app.files.forEach((draw, name) => {
       serve(name, TYPES[extname(name)] ?? 'application/json', draw);
     });

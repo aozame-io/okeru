@@ -60,6 +60,7 @@
     "node": ">=22.12"
   },
   "devDependencies": {
-    "@playwright/test": "1.66.1"
+    "@playwright/test": "1.66.1",
+    "valibot": "1.6.0"
   }
 }

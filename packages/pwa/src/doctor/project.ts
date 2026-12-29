@@ -3,6 +3,8 @@ import { spawn } from 'node:child_process';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { PackageJson } from '../model/others';
+import { jsonIn, read } from '../model/read';
 import { type Finding, warning } from './finding';
 
 export type Project = {
@@ -29,9 +31,6 @@ async function textOf(path: string): Promise<string> {
   }
 }
 
-const recordOf = (value: unknown): Record<string, unknown> =>
-  typeof value === 'object' && value !== null ? { ...value } : {};
-
 async function wiredIn(root: string, scripts: readonly string[]): Promise<Project['wired']> {
   const names = await readdir(root);
   const settings = await Promise.all(
@@ -49,19 +48,17 @@ async function wiredIn(root: string, scripts: readonly string[]): Promise<Projec
 export async function projectIn(root: string): Promise<Project | undefined> {
   const text = await textOf(join(root, 'package.json'));
   if (text === '') return undefined;
-  let all: Record<string, unknown>;
+  let value: unknown;
   try {
-    all = recordOf(JSON.parse(text));
+    value = jsonIn(text);
   } catch (error) {
     throw new Error('okeru: package.json is not valid JSON', { cause: error });
   }
-  const scripts = Object.fromEntries(
-    Object.entries(recordOf(all['scripts'])).map(([name, script]) => [name, String(script)]),
-  );
+  const all = read(PackageJson, value);
+  if (all === undefined) throw new Error('okeru: package.json has to hold an object');
+  const { scripts, dependencies, devDependencies } = all;
   return {
-    uses: new Set(
-      ['dependencies', 'devDependencies'].flatMap((kind) => Object.keys(recordOf(all[kind]))),
-    ),
+    uses: new Set([...dependencies, ...devDependencies]),
     scripts,
     wired: await wiredIn(root, Object.values(scripts)),
   };
