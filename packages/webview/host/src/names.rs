@@ -73,6 +73,12 @@ named! {
     Place: 1..=10_000, |place| place.starts_with('/').then_some(()).ok_or("it has to begin with /");
     /// What the links of the app begin with, such as `notes`.
     Scheme: 2..=100, |_| Ok(());
+    /// What opens the app in a terminal.
+    CommandName: 1..=50, |name| {
+        let is_plain = |letter: u8| letter.is_ascii_lowercase() || letter.is_ascii_digit() || letter == b'-';
+        let fits = !name.starts_with('-') && name.bytes().all(is_plain);
+        fits.then_some(()).ok_or("a command is to be like notes")
+    };
     /// Of a file in the page.
     PageAddress: 0..=10_000, |_| Ok(());
 }

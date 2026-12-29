@@ -2,6 +2,7 @@
  * A small app that does what an installed web app does with a file, and then tries what a page must not be able to do. It writes
  * what it found into the file that it was opened with (../window.ts reads it).
  */
+import { throughCommand, withCommand } from './command';
 import { write, type Handle } from './file';
 import { afterReload, came, type Launch, showLink, withLaunches, withLink } from './launch';
 import { withMenus, withoutMenus } from './menus';
@@ -213,6 +214,7 @@ else
       try {
         const all: Record<string, (handle: Handle) => Promise<void>> = {
           'again.okerusample': afterReload,
+          'command.txt': withCommand,
           'keys.txt': withKeys,
           'launches.txt': withLaunches,
           'link.txt': withLink,
@@ -220,6 +222,7 @@ else
           'no-menus.txt': withoutMenus,
           'system.txt': trySystem,
           'refused.txt': trySystem,
+          'through.txt': throughCommand,
           'upload.txt': upload,
         };
         await (all[handle.name] ?? run)(handle);

@@ -102,6 +102,12 @@ export const okeru = {
   async setOpensAtLogin(isWanted: boolean, { hidden = false } = {}): Promise<void> {
     await ask('login', JSON.stringify({ wanted: isWanted, hidden }));
   },
+  async hasCommand(): Promise<boolean> {
+    return isYes(await ask('command', 'null'));
+  },
+  async setCommand(isWanted: boolean): Promise<void> {
+    await ask('command', JSON.stringify(isWanted));
+  },
   async showWindow(): Promise<void> {
     await ask('show');
   },

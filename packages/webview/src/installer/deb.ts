@@ -84,6 +84,22 @@ const linkDesktopOf = (about: About, folder: string): string =>
     ],
   });
 
+/**
+ * After the app is removed: takes away the links to it that people have put into their own folders (`host/src/command/unix.rs`). As that
+ * person each time, so that nobody can lead an administrator elsewhere.
+ */
+const afterOf = (command: string, folder: string): string => `#!/bin/sh
+set -e
+if [ "$1" = remove ] || [ "$1" = purge ]; then
+  getent passwd | while IFS=: read -r user _ number _ _ home _; do
+    [ "$number" -eq 0 ] || [ "$number" -ge 1000 ] || continue
+    link="$home/.local/bin/${command}"
+    [ -L "$link" ] || continue
+    runuser -u "$user" -- sh -c '[ "$(readlink "$1")" = "$2" ] && rm -f "$1"' sh "$link" "/${folder}/bin/${command}" || true
+  done
+fi
+`;
+
 const kindsOf = ({ name, kinds }: About): string =>
   `<?xml version="1.0" encoding="UTF-8"?>
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
@@ -101,7 +117,7 @@ const inFront = (entries: readonly Entry[]): Entry[] =>
   [{ name: '' }, ...entries].map(({ name, ...rest }) => Object.assign(rest, { name: `./${name}` }));
 
 export async function makeDeb({ about, home, maker, license, outdir }: Installer): Promise<string> {
-  const { id, name, program, version, icon, kinds, links, allow } = about;
+  const { id, name, program, version, icon, kinds, links, allow, command } = about;
   const own = id.toLowerCase();
   const folder = `opt/${own}`;
   const arch = { x64: 'amd64', arm64: 'arm64' }[process.arch as string] ?? process.arch;
@@ -114,7 +130,11 @@ export async function makeDeb({ about, home, maker, license, outdir }: Installer
   const laid = await Promise.all(
     paths.map(async (path): Promise<Entry> => {
       const inside = relative(home, path).split(sep).join('/');
-      return { name: `${folder}/${inside}`, bytes: await readFile(path), runs: inside === program };
+      return {
+        name: `${folder}/${inside}`,
+        bytes: await readFile(path),
+        runs: inside === program || inside.startsWith('bin/'),
+      };
     }),
   );
   const pictures =
@@ -171,6 +191,9 @@ export async function makeDeb({ about, home, maker, license, outdir }: Installer
         inFront([
           { name: 'control', bytes: Buffer.from(control) },
           { name: 'md5sums', bytes: Buffer.from(sums.join('')) },
+          ...(command === undefined
+            ? []
+            : [{ name: 'postrm', bytes: Buffer.from(afterOf(command, folder)), runs: true }]),
         ]),
         seconds,
       ),

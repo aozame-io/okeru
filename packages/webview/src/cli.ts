@@ -33,6 +33,8 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
                    login, microphone, notifications, screen, shortcuts and tray, and it can be said
                    again for more. Macs ask with your words:
                    --allow "camera=To show you to the others"
+  --command <name> what opens the app in a terminal, such as notes for: notes ./folder
+                   The page puts it there with setCommand() when the person wants it
   --mac <kind>     arm64 (Apple silicon) or x64 (Intel): on macOS, an app for only that kind of
                    Mac, which is smaller. Without it, the app runs on both
   --help, --version
@@ -76,6 +78,7 @@ async function run(): Promise<void> {
       welcome: { type: 'string' },
       picture: { type: 'string' },
       allow: { type: 'string', multiple: true },
+      command: { type: 'string' },
       mac: { type: 'string' },
       choices: { type: 'boolean' },
       sign: { type: 'boolean' },
@@ -107,7 +110,10 @@ async function run(): Promise<void> {
         };
   if (positionals[0] === 'dev' && positionals.length <= 2) {
     const { id } = values;
-    process.exitCode = await develop(positionals[1] ?? '.', { ...said({ id }), ...allow });
+    process.exitCode = await develop(positionals[1] ?? '.', {
+      ...said({ id, command: values.command }),
+      ...allow,
+    });
     return;
   }
   if (positionals[0] === 'signing') {
@@ -154,6 +160,7 @@ async function run(): Promise<void> {
     outdir: values.out ?? file.outdir ?? 'native',
     id,
     ...allow,
+    ...said({ command: values.command }),
     ...(version === undefined ? {} : { version }),
     ...(mac === undefined ? {} : { mac }),
   });

@@ -6,6 +6,7 @@ mod allowed;
 mod asked;
 #[cfg(not(windows))]
 mod clipboard;
+mod command;
 mod dev;
 #[cfg(target_os = "linux")]
 mod drag;
@@ -63,6 +64,10 @@ fn folder() -> Result<PathBuf, Box<dyn Error>> {
 fn run() -> Result<(), Box<dyn Error>> {
     let beside = folder()?;
     let about: About = serde_json::from_slice(&std::fs::read(beside.join("okeru.json"))?)?;
+    #[cfg(windows)]
+    if command::forget(about.command.as_ref()) {
+        return Ok(());
+    }
     let page = Page::new(beside.join("page"));
     let added = std::fs::read_to_string(beside.join("page.js"))?;
     let mut first = Launch::read(std::env::args_os().skip(1));

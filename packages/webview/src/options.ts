@@ -15,6 +15,11 @@ export type PackOptions = {
    * `microphone`, `notifications`, `screen`, `shortcuts` and `tray`. Macs show the text when they ask for the camera or the microphone. The page gets nothing else.
    */
   allow?: Allow;
+  /**
+   * What opens the app in a terminal, such as `notes` for `notes ./folder`. The page puts it there with `setCommand()` when the person
+   * wants it. The file of the program is called the same.
+   */
+  command?: string;
   /** `arm64` (Apple silicon) or `x64` (Intel): the app runs only on such Macs, and is smaller. Without it, it runs on both. */
   mac?: Cpu;
 };

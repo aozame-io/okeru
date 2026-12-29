@@ -1,7 +1,7 @@
 ; The installer for Windows. setup.ts writes in front of it what differs from app to app:
 ;   NAME, ID, VERSION, NUMBERS, MAKER, PROGRAM (its file), LINK (a file name), OUT
 ;   ICON, LICENSE, PICTURE, WELCOME, CHOICES: only where the app has them
-;   PUT_FILES, REMOVE_FILES, ADD_KINDS, REMOVE_KINDS and ADD_LINKS, which are macros
+;   PUT_FILES, REMOVE_FILES, ADD_KINDS, REMOVE_KINDS, ADD_LINKS and FORGET, which are macros
 Unicode true
 ManifestDPIAware true
 !include MUI2.nsh
@@ -451,6 +451,7 @@ FunctionEnd
 
 Section Uninstall
   !insertmacro USE_SCOPE
+  !insertmacro FORGET
   !insertmacro FREE "$INSTDIR\${PROGRAM}"
   ; What the app stored is elsewhere, and stays
   !insertmacro REMOVE

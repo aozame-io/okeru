@@ -113,6 +113,8 @@ pub enum Asked {
     Shortcuts(Vec<Shortcut>),
     /// Whether the app opens when the person logs in, or that it is to.
     Login(Option<Login>),
+    /// Whether a terminal finds the app, or that it is to.
+    Command(Option<bool>),
     Show,
     Hide,
     #[cfg(target_os = "macos")]
@@ -157,6 +159,7 @@ impl Asked {
             "tray" => Self::Tray(said(body)?),
             "shortcuts" => Self::Shortcuts(said(body)?),
             "login" => Self::Login(said(body)?),
+            "command" => Self::Command(said(body)?),
             "show" => Self::Show,
             "hide" => Self::Hide,
             "print" => Self::Print,
@@ -196,9 +199,13 @@ pub fn failed(error: &std::io::Error) -> Answer {
         std::io::ErrorKind::NotADirectory | std::io::ErrorKind::IsADirectory => {
             StatusCode::CONFLICT
         }
-        // The file is not as the page knows it
-        std::io::ErrorKind::ResourceBusy => StatusCode::PRECONDITION_FAILED,
-        std::io::ErrorKind::DirectoryNotEmpty => StatusCode::UNPROCESSABLE_ENTITY,
+        // The file is not as the page knows it, or the person has pressed Cancel
+        std::io::ErrorKind::ResourceBusy | std::io::ErrorKind::Interrupted => {
+            StatusCode::PRECONDITION_FAILED
+        }
+        std::io::ErrorKind::DirectoryNotEmpty | std::io::ErrorKind::AlreadyExists => {
+            StatusCode::UNPROCESSABLE_ENTITY
+        }
         std::io::ErrorKind::InvalidInput => StatusCode::BAD_REQUEST,
         _ => StatusCode::INTERNAL_SERVER_ERROR,
     };

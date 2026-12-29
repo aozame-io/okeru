@@ -2,6 +2,7 @@
 use crate::about::About;
 use crate::allowed::{Allowed, What};
 use crate::asked::{Answer, Asked, Given, Launched, Pass, answer, failed, json};
+use crate::command;
 use crate::files::Files;
 use crate::launch::Launches;
 use crate::login;
@@ -182,6 +183,7 @@ impl Host {
                     Err(error) => failed(&std::io::Error::other(error.to_string())),
                 }
             }
+            Asked::Command(wanted) => self.command(wanted),
             Asked::Show => {
                 self.tell(News::Show(self.id));
                 empty(StatusCode::OK)
@@ -205,6 +207,22 @@ impl Host {
             _ => empty(StatusCode::BAD_REQUEST),
         };
         Some((answer, responder))
+    }
+    fn command(&self, wanted: Option<bool>) -> Answer {
+        let Some(name) = &self.about.command else {
+            return answer(StatusCode::FORBIDDEN, "text/plain", vec![]);
+        };
+        let Some(wanted) = wanted else {
+            return json(&command::is_set(name));
+        };
+        // What `okeru-webview dev` opens is soon gone
+        if wanted && self.about.dev.is_some() {
+            return failed(&std::io::Error::other("only the app that is made has it"));
+        }
+        match command::set(name, wanted) {
+            Ok(()) => answer(StatusCode::OK, "text/plain", vec![]),
+            Err(error) => failed(&error),
+        }
     }
     /// What the system calls a notification of this window.
     #[cfg(target_os = "macos")]
