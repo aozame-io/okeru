@@ -11,6 +11,14 @@ import { appear, ownAddress } from './responder';
 type Said = Record<string, unknown> & { next: 'end' };
 const isEnd = (what: object): what is Said => 'next' in what && what.next === 'end';
 
+using server = Bun.serve({
+  port: 0,
+  hostname: '0.0.0.0',
+  // A device lets the pages of others read what it says only when it says so
+  fetch: () => new Response('ここだよ', { headers: { 'access-control-allow-origin': '*' } }),
+});
+const { port = 0 } = server;
+
 async function saidBy(
   name: string,
   allow: readonly string[],
@@ -19,7 +27,7 @@ async function saidBy(
 ): Promise<Said> {
   await using made = await make(allow, env, {}, () => more);
   const file = join(made.folder, name);
-  await Bun.write(file, 'first');
+  await Bun.write(file, `http://${ownAddress()}:${String(port)}/`);
   made.open(file);
   const said = await found(file, isEnd);
   console.error(Bun.inspect(said, { depth: 9 }));
@@ -33,13 +41,6 @@ const expect = (said: Said, expected: Record<string, unknown>): void => {
   });
 };
 
-using server = Bun.serve({
-  port: 0,
-  hostname: '0.0.0.0',
-  // A device lets the pages of others read what it says only when it says so
-  fetch: () => new Response('ここだよ', { headers: { 'access-control-allow-origin': '*' } }),
-});
-const { port = 0 } = server;
 const device = await appear({
   name: '居間.1',
   service: '_okeru-test._tcp',
@@ -53,14 +54,21 @@ const said = await saidBy(
   ['network=To try it', 'usb'],
   ['--service', '_okeru-test._tcp'],
 );
+// A Mac shows an app nothing until the person has allowed it, and there is nobody here. What finds it is tried in macos.rs
+const isNotAllowed =
+  process.platform === 'darwin' && [0, 'NotAllowedError'].some((one) => one === said['network']);
+if (isNotAllowed) console.error('okeru-webview: nobody has allowed the app to look on the network');
+else
+  expect(said, {
+    device: {
+      name: '居間.1',
+      host: 'okeru-test-device.local',
+      address: ownAddress(),
+      port,
+      details: { model: 'テスト', path: '/a=b', Color: '' },
+    },
+  });
 expect(said, {
-  device: {
-    name: '居間.1',
-    host: 'okeru-test-device.local',
-    address: ownAddress(),
-    port,
-    details: { model: 'テスト', path: '/a=b', Color: '' },
-  },
   other: 'NotAllowedError',
   wrong: 'TypeError',
   answer: 'ここだよ',
