@@ -53,20 +53,36 @@ const line = (text: string): string => text.replaceAll(/\s+/gu, ' ').trim();
 /** A version with a tilde comes before the same one without. */
 export const debVersion = (version: Version): string => version.replace('-', '~');
 
-const desktopOf = ({ id, name, program, kinds }: About, folder: string): string =>
+type Entries = Readonly<Record<'exec' | 'more', readonly string[]>>;
+const entryOf = ({ id, name, program }: About, folder: string, { exec, more }: Entries): string =>
   [
     '[Desktop Entry]',
     'Type=Application',
     `Name=${line(name).replaceAll('\\', String.raw`\\`)}`,
-    `Exec="/${folder}/${program}" %F`,
+    `Exec="/${folder}/${program}" ${exec.join(' ')}`,
     `Icon=${id}`,
     'Terminal=false',
-    'Categories=Utility;',
     // By this the bar of the system knows whose window it is
     `StartupWMClass=${program}`,
-    ...(kinds.length === 0 ? [] : [`MimeType=${kinds.map(({ type }) => `${type};`).join('')}`]),
+    ...more,
     '',
   ].join('\n');
+const typesOf = (types: readonly string[]): string[] =>
+  types.length === 0 ? [] : [`MimeType=${types.map((type) => `${type};`).join('')}`];
+const desktopOf = (about: About, folder: string): string =>
+  entryOf(about, folder, {
+    exec: ['%F'],
+    more: ['Categories=Utility;', ...typesOf(about.kinds.map(({ type }) => type))],
+  });
+/** One of its own, which no menu shows, so that the app is told that what comes is a link and no file. */
+const linkDesktopOf = (about: About, folder: string): string =>
+  entryOf(about, folder, {
+    exec: ['--link', '%u'],
+    more: [
+      'NoDisplay=true',
+      ...typesOf(about.links.map(({ scheme }) => `x-scheme-handler/${scheme}`)),
+    ],
+  });
 
 const kindsOf = ({ name, kinds }: About): string =>
   `<?xml version="1.0" encoding="UTF-8"?>
@@ -85,7 +101,7 @@ const inFront = (entries: readonly Entry[]): Entry[] =>
   [{ name: '' }, ...entries].map(({ name, ...rest }) => Object.assign(rest, { name: `./${name}` }));
 
 export async function makeDeb({ about, home, maker, license, outdir }: Installer): Promise<string> {
-  const { id, name, program, version, icon, kinds, allow } = about;
+  const { id, name, program, version, icon, kinds, links, allow } = about;
   const own = id.toLowerCase();
   const folder = `opt/${own}`;
   const arch = { x64: 'amd64', arm64: 'arm64' }[process.arch as string] ?? process.arch;
@@ -111,6 +127,14 @@ export async function makeDeb({ about, home, maker, license, outdir }: Installer
       name: `usr/share/applications/${id}.desktop`,
       bytes: Buffer.from(desktopOf(about, folder)),
     },
+    ...(links.length === 0
+      ? []
+      : [
+          {
+            name: `usr/share/applications/${id}-link.desktop`,
+            bytes: Buffer.from(linkDesktopOf(about, folder)),
+          },
+        ]),
     ...[...pictures].map(([size, bytes]) => ({
       name: `usr/share/icons/hicolor/${String(size)}x${String(size)}/apps/${id}.png`,
       bytes,

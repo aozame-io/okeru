@@ -81,6 +81,13 @@ test('the page asks for files and folders as it is written', async () => {
   ).toEqual(wanted('within', 'remove', 'way', 'list'));
 });
 
+test('the page is given what the app was opened with', async () => {
+  const { launchedIn } = await import('../src/page/given');
+  const launched: unknown = await launchedIn(Response.json(messages.launched));
+  expect(launched).toEqual(messages.launched);
+  await expect(launchedIn(Response.json([{ files: [] }]))).rejects.toThrow('another form');
+});
+
 test('the page asks for menus, the tray and keys as it is written', async () => {
   const { okeru } = await import('../src/page/system');
   // A role that is not here is an error of the types

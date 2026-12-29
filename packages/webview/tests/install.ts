@@ -8,6 +8,7 @@ import { join } from 'node:path';
 
 import { writePng } from '../../pwa/src/png';
 import { ends, found, ID, make, type Made } from './made';
+import { LINK, opensLink } from './openLink';
 import { signedOnMac, signedOnWindows } from './signing';
 
 const ENDING = '.okerusample';
@@ -52,6 +53,8 @@ async function onLinux(made: Made, installer: string): Promise<void> {
   await Bun.$`desktop-file-validate /usr/share/applications/${entry}`;
   const close = await opensFile(made, `/opt/${ID}/sample`);
   await close();
+  await Bun.$`desktop-file-validate /usr/share/applications/${ID}-link.desktop`;
+  await opensLink(made, check, `/opt/${ID}/sample`, ['gio', 'open', LINK]);
   await Bun.$`${[...root, 'apt-get']} remove -y ${ID}`.quiet();
   check('nothing is left of it', !(await exists(`/opt/${ID}`)));
 }
@@ -132,6 +135,10 @@ async function onMac(made: Made, installer: string): Promise<void> {
   await Bun.$`codesign --verify --deep --strict ${into}`;
   const close = await opensFile(made, join(into, 'Contents/MacOS/sample'));
   await close();
+  const services =
+    '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister';
+  await Bun.$`${services} -f ${into}`;
+  await opensLink(made, check, join(into, 'Contents/MacOS/sample'), ['open', LINK]);
   await madeForMac(made);
   await madeForApple(made);
   await signedOnMac(made, check, async (program) => {
@@ -181,12 +188,26 @@ async function onWindows(made: Made, installer: string): Promise<void> {
   check('nothing is replaced while it is open', (await install()) === 2);
   await close();
   check('it installs again over itself', (await install()) === 0);
+  await opensLink(made, check, program, [
+    'powershell',
+    '-NoProfile',
+    '-Command',
+    `Start-Process '${LINK}'`,
+  ]);
+  // One that another app has taken since is not of this one any more
+  const taken = `${classes}\\okerusample2`;
+  await shell(
+    `New-Item '${taken}\\shell\\open\\command' -Force -Value 'other.exe'; New-ItemProperty '${classes}\\${ID}\\Links' okerusample2 -Value ''`,
+  );
   // `_?` lets it wait until it is done, and then it cannot remove itself
   await Bun.$`${join(place, 'uninstall.exe')} /S _?=${place}`.quiet();
   check('the program is gone', !(await exists(program)) && !(await exists(join(place, 'page'))));
   check('it is gone from the list of apps', (await shell(listed)) === 'False');
   check('it is gone from the start menu', (await shell(link)) === 'False');
   check('it is gone from its files', (await shell(offered)) === '');
+  const has = `(Test-Path '${classes}\\okerusample').ToString() + (Test-Path '${taken}')`;
+  check('its links are gone, and only its own', (await shell(has)) === 'FalseTrue');
+  await shell(`Remove-Item '${taken}' -Recurse`);
   await withChoices(made, place);
   await signedOnWindows(made, check);
 }

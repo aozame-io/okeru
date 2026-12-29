@@ -1,8 +1,9 @@
 //! What the windows answer to their pages.
 use crate::about::About;
 use crate::allowed::{Allowed, What};
-use crate::asked::{Answer, Asked, Given, Pass, answer, failed, json};
+use crate::asked::{Answer, Asked, Given, Launched, Pass, answer, failed, json};
 use crate::files::Files;
+use crate::launch::Launches;
 use crate::login;
 #[cfg(target_os = "macos")]
 use crate::names::NoticeId;
@@ -26,7 +27,7 @@ pub struct Host {
     pub id: WindowId,
     pub page: Arc<Page>,
     pub files: Arc<Files>,
-    pub launched: Option<PathBuf>,
+    pub launches: Launches,
     pub pass: Pass,
     pub about: Arc<About>,
     pub allowed: Arc<Allowed>,
@@ -59,7 +60,7 @@ impl Host {
         let answer =
             match Asked::read(name, request.body()) {
                 Err(why) => answer(StatusCode::BAD_REQUEST, "text/plain", why.into_bytes()),
-                Ok(Asked::Launched) => self.give(Ok(self.launched.iter().cloned().collect())),
+                Ok(Asked::Launched(is_new)) => self.launched(is_new),
                 Ok(Asked::Read(number)) => match self.files.read(number) {
                     Ok((body, at)) => {
                         let mut answer = answer(StatusCode::OK, "application/octet-stream", body);
@@ -204,6 +205,18 @@ impl Host {
     #[cfg(target_os = "macos")]
     fn notice(&self, id: NoticeId) -> notified::Name {
         notified::Name::new(self.id.into(), id)
+    }
+    fn launched(&self, is_new: bool) -> Answer {
+        let give = |path: &PathBuf| Given::new(&self.files, path);
+        let all = self
+            .launches
+            .take(is_new)
+            .into_iter()
+            .map(|begin| Launched {
+                files: begin.paths.iter().map(give).collect(),
+                target: begin.page,
+            });
+        json(&all.collect::<Vec<_>>())
     }
     /// Lets the page touch these.
     fn give(&self, paths: std::io::Result<Vec<PathBuf>>) -> Answer {

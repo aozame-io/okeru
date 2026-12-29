@@ -68,6 +68,26 @@ export const PagePath = pipe(
 );
 export type PagePath = InferOutput<typeof PagePath>;
 
+/** Where a page of the app is, from the first one on: `/open`. It has `%s` where a link goes. */
+export const Place = pipe(text('Place', { min: 1, max: 10_000 }), regex(/^\//u));
+export type Place = InferOutput<typeof Place>;
+
+/** Of the system, of browsers, and of kinds of apps of which there are many. An app is not to take them away from the others. */
+const COMMON =
+  /^(?:about|app|blob|data|file|ftps?|geo|https?|im|ircs?|javascript|magnet|mailto|matrix|mms|news|nntp|sftp|sips?|sms(?:to)?|ssh|tel|urn|webcal|xmpp|(?:view-source|chrome|edge|ms|microsoft|x-apple)(?:-.*)?)$/u;
+/** What the links of the app begin with. With one letter, it would be a drive of Windows. */
+export const LinkScheme = pipe(
+  text('LinkScheme', { min: 2, max: 100 }),
+  regex(
+    /^[a-z][\d+.a-z-]+$/u,
+    ({ input }) => `no link can begin with ${input}. Write one such as notes or web+notes`,
+  ),
+  check(
+    (scheme) => !COMMON.test(scheme),
+    ({ input }) => `${input} is not only of this app. Take one such as notes or web+notes`,
+  ),
+);
+
 /** How much of a colour there is. */
 export const Shade = amount('Shade', { min: 0, max: 255, whole: true });
 

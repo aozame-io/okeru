@@ -6,13 +6,12 @@
  */
 import { ask, askAndWait, isAllowed, system } from './page/ask';
 import { okeruDrag } from './page/drop';
-import { choose, GivenFile, type Choice } from './page/files';
+import { choose, type Choice, type GivenFile } from './page/files';
 import { showDirectoryPicker } from './page/folder';
-import { allGivenIn, textIn } from './page/given';
+import { textIn } from './page/given';
+import { launchQueue, okeruLaunched } from './page/launch';
 import { Notice, okeruNotified } from './page/notification';
 import { okeru, okeruChosen } from './page/system';
-
-type Launch = { readonly files: readonly GivenFile[] };
 
 /** A download asks where to: a web view has no list of downloads, and the person would not find it. */
 async function download({ href, download: name }: HTMLAnchorElement): Promise<void> {
@@ -43,19 +42,11 @@ addEventListener('click', (event) => {
   void download(link);
 });
 
-const launchQueue = {
-  setConsumer(consumer: (launch: Launch) => void): void {
-    void (async () => {
-      const files = await allGivenIn(await ask('launched'));
-      consumer({ files: files.map((file) => new GivenFile(file)) });
-    })();
-  },
-};
-
 const added = {
   okeruWindow: okeru,
   okeruChosen,
   okeruDrag,
+  okeruLaunched,
   launchQueue,
   showOpenFilePicker: (choice?: Choice): Promise<GivenFile[]> => choose(false, choice),
   showSaveFilePicker: async (choice?: Choice) => {

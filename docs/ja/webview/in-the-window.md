@@ -7,7 +7,7 @@
 | `showOpenFilePicker()`、`showSaveFilePicker()`                                  | OS のファイル選択ダイアログを表示する                                                                              |
 | ファイルの `getFile()`、`createWritable()`                                      | 選択されたファイルを読み書きする。ファイルの途中への書き込みにも対応する（`seek`、`truncate`、`keepExistingData`） |
 | `showDirectoryPicker()`                                                         | ユーザーが選択したフォルダーを返す。フォルダー内のすべてのファイルを読み書きできる                                 |
-| `launchQueue`                                                                   | ユーザーがこのアプリで開いたファイルを渡す                                                                         |
+| `launchQueue`                                                                   | ユーザーがこのアプリで開いたファイルや[リンク](links.md)を渡す                                                     |
 | `beforeunload`                                                                  | 失われる内容がある場合に、閉じる前に確認する                                                                       |
 | `download` 属性の付いた、`blob:` または `data:` の URL へのリンク               | 保存先を選ぶダイアログを表示する                                                                                   |
 | `document.title`                                                                | ウィンドウのタイトルとして表示する                                                                                 |

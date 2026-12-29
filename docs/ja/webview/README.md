@@ -13,6 +13,7 @@
 
 - [ウィンドウで使える機能](./in-the-window.md)
 - [ファイルの読み書き](./files.md)
+- [リンクからアプリを開く](./links.md)
 - [権限の指定](./permissions.md)
 - [メニュー](./menus.md)
 - [トレイ](./tray.md)

@@ -12,6 +12,7 @@ mod drag;
 mod files;
 mod host;
 mod icon;
+mod launch;
 mod login;
 mod menus;
 #[cfg(test)]
@@ -32,9 +33,10 @@ mod window;
 mod workers;
 
 use about::About;
+use launch::Launch;
 use page::Page;
 #[cfg(not(target_os = "macos"))]
-use single::{Begun, Launch};
+use single::Begun;
 use std::cell::Cell;
 use std::error::Error;
 use std::path::PathBuf;
@@ -42,7 +44,7 @@ use std::process::ExitCode;
 use std::sync::Arc;
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
-use window::{App, Begin, News};
+use window::{App, News};
 
 /// Beside the program, or where an app of a Mac has what belongs to it.
 fn folder() -> Result<PathBuf, Box<dyn Error>> {
@@ -63,20 +65,11 @@ fn run() -> Result<(), Box<dyn Error>> {
     let about: About = serde_json::from_slice(&std::fs::read(beside.join("okeru.json"))?)?;
     let page = Page::new(beside.join("page"));
     let added = std::fs::read_to_string(beside.join("page.js"))?;
-    let is_hidden = std::env::args_os().any(|one| one == login::HIDDEN);
-    let paths: Vec<PathBuf> = std::env::args_os()
-        .skip(1)
-        .filter(|one| one != login::HIDDEN)
-        .map(|path| std::path::absolute(&path).unwrap_or_else(|_| path.into()))
-        .collect();
+    let mut first = Launch::read(std::env::args_os().skip(1));
 
     #[cfg(not(target_os = "macos"))]
     let door = {
-        let launch = Launch {
-            paths: paths.clone(),
-            is_hidden,
-        };
-        match single::begin(&about.id, &system::kept_in(&about.id)?, &launch) {
+        match single::begin(&about.id, &system::kept_in(&about.id)?, &first) {
             Begun::First(door) => Some(door),
             Begun::Alone => None,
             Begun::HandedOver => return Ok(()),
@@ -95,21 +88,20 @@ fn run() -> Result<(), Box<dyn Error>> {
         });
     }
     let mut app = App::new(&beside, about, Arc::new(page), added, events.create_proxy())?;
-    app.is_hidden = is_hidden;
     menus::listen(events.create_proxy());
     #[cfg(target_os = "macos")]
     app.show_menu(None);
     #[cfg(target_os = "macos")]
     quit::ask_first(events.create_proxy())?;
-    let has_begun = Cell::new(!paths.is_empty());
-    for path in paths {
-        app.open(&events, Begin::File(path))?;
+    let has_begun = Cell::new(!first.is_plain());
+    if has_begun.get() {
+        app.launch(&events, std::mem::take(&mut first))?;
     }
     events.run(move |event, target, flow| {
         *flow = ControlFlow::Wait;
-        let open = |app: &mut App, path| {
+        let launch = |app: &mut App, launch| {
             has_begun.set(true);
-            if let Err(error) = app.open(target, Begin::from(path)) {
+            if let Err(error) = app.launch(target, launch) {
                 eprintln!("okeru-webview: {error}");
             }
         };
@@ -124,24 +116,35 @@ fn run() -> Result<(), Box<dyn Error>> {
                 event: WindowEvent::CloseRequested,
                 ..
             } => app.close_by_hand(window_id),
-            #[cfg(target_os = "macos")]
             Event::WindowEvent {
                 window_id,
                 event: WindowEvent::Focused(true),
                 ..
             } => {
+                app.front = Some(window_id);
+                #[cfg(target_os = "macos")]
                 app.show_menu(Some(window_id));
             }
             // The Dock of a Mac
             Event::Reopen { .. } => app.show_all(),
-            // A Mac tells of the files that are opened with the app this way
+            // A Mac tells of the files and the links that are opened with the app this way
             Event::Opened { urls } => {
-                for path in urls.iter().filter_map(|url| url.to_file_path().ok()) {
-                    open(&mut app, Some(path));
-                }
+                let (files, links): (Vec<_>, Vec<_>) =
+                    urls.iter().partition(|url| url.scheme() == "file");
+                let opened = Launch {
+                    paths: files
+                        .iter()
+                        .filter_map(|url| url.to_file_path().ok())
+                        .collect(),
+                    links: links.iter().map(ToString::to_string).collect(),
+                    is_hidden: false,
+                };
+                launch(&mut app, opened);
             }
             // Only now is it known that a Mac opened the app without a file
-            Event::MainEventsCleared if !has_begun.get() => open(&mut app, None),
+            Event::MainEventsCleared if !has_begun.get() => {
+                launch(&mut app, std::mem::take(&mut first));
+            }
             _ => {}
         }
         if has_begun.get() && app.is_done() {

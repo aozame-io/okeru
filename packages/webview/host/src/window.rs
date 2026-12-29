@@ -5,6 +5,7 @@ use crate::asked::{Answer, Choice, Given, Pass, Saying, failed, json};
 use crate::files::Files;
 use crate::host::{Host, Hosts};
 use crate::icon;
+use crate::launch::{self, Begin, Launch};
 use crate::menus::{self, Chosen, Item, Role, Shared, Shortcut, Tray, What};
 use crate::names::{AppName, WindowName};
 use crate::page::Page;
@@ -52,7 +53,7 @@ pub enum News {
     Open(String),
     /// The app was opened again.
     #[cfg(not(target_os = "macos"))]
-    Launch(crate::single::Launch),
+    Launch(Launch),
     /// From the menu or the Dock of a Mac.
     #[cfg(target_os = "macos")]
     Quit,
@@ -69,28 +70,6 @@ pub enum News {
     Chosen(Chosen),
     Show(WindowId),
     Hide(WindowId),
-}
-
-/// What a new window begins with.
-pub enum Begin {
-    Page,
-    File(PathBuf),
-    Address(String),
-}
-impl Begin {
-    /// The file that the page is given, and where it is.
-    fn parts(self) -> (Option<PathBuf>, String) {
-        match self {
-            Self::Page => (None, ADDRESS.to_owned()),
-            Self::File(path) => (Some(path), ADDRESS.to_owned()),
-            Self::Address(address) => (None, address),
-        }
-    }
-}
-impl From<Option<PathBuf>> for Begin {
-    fn from(path: Option<PathBuf>) -> Self {
-        path.map_or(Self::Page, Self::File)
-    }
 }
 
 /// How far the closing of a window has come. It is asked for again and again when a key is held, or when the page is slow.
@@ -112,7 +91,7 @@ const LINGERS: Duration = Duration::from_secs(1);
 struct Shown {
     window: Window,
     view: WebView,
-    files: Arc<Files>,
+    host: Arc<Host>,
     closing: Closing,
     menu: Option<muda::Menu>,
 }
@@ -129,6 +108,8 @@ pub struct App {
     language: String,
     hosts: Hosts,
     windows: HashMap<WindowId, Shown>,
+    /// The one that the person used last.
+    pub front: Option<WindowId>,
     /// The web views of windows that have just closed.
     #[cfg(target_os = "macos")]
     leaving: VecDeque<Retained<AnyObject>>,
@@ -136,8 +117,6 @@ pub struct App {
     folder: PathBuf,
     placed: Placed,
     about: Arc<About>,
-    /// The first window is not shown: the person has only logged in.
-    pub is_hidden: bool,
     shared: Shared,
     /// The one that is there while no window has asked for another.
     #[cfg(target_os = "macos")]
@@ -146,7 +125,7 @@ pub struct App {
 }
 
 /// The page has this address in every web view; `app.localhost` is how Windows writes it.
-const ADDRESS: &str = "app://localhost/";
+pub const ADDRESS: &str = "app://localhost/";
 const ON_WINDOWS: &str = "http://app.localhost/";
 
 /// Windows runs what is added in every frame of the page, also in those of other sites. They must not come to know the word in it.
@@ -211,12 +190,12 @@ impl App {
             news,
             hosts: Hosts::default(),
             windows: HashMap::new(),
+            front: None,
             #[cfg(target_os = "macos")]
             leaving: VecDeque::new(),
             placed: Placed::read(&folder),
             folder,
             about: Arc::new(about),
-            is_hidden: false,
             shared: Shared::default(),
             #[cfg(target_os = "macos")]
             menu: menus::menu(&[], &WindowName::given(""))?,
@@ -229,6 +208,7 @@ impl App {
         &mut self,
         events: &EventLoopWindowTarget<News>,
         begin: Begin,
+        is_hidden: bool,
     ) -> Result<(), Box<dyn Error>> {
         let other = self.windows.values().next();
         let placed = other.map_or_else(
@@ -240,7 +220,7 @@ impl App {
             .with_window_icon(self.icon.clone())
             .with_inner_size(placed.size())
             .with_maximized(placed.is_maximized())
-            .with_visible(!std::mem::take(&mut self.is_hidden));
+            .with_visible(!is_hidden);
         if let Some(at) = placed.position(events.available_monitors()) {
             window = window.with_position(at);
         }
@@ -252,13 +232,12 @@ impl App {
         let window = window.with_taskbar_icon(self.icon.clone());
         let window = window.build(events)?;
         let id = window.id();
-        let (file, address) = begin.parts();
-        let files = Arc::new(Files::default());
+        let address = begin.address();
         let host = Arc::new(Host {
             id,
             page: self.page.clone(),
-            files: files.clone(),
-            launched: file,
+            files: Arc::new(Files::default()),
+            launches: begin.into(),
             pass: Pass::new(),
             about: self.about.clone(),
             allowed: self.allowed.clone(),
@@ -275,7 +254,7 @@ impl App {
         let allowed = self.allowed.clone();
         let opening = host.clone();
         let name = WindowName::from(id);
-        self.hosts.add(name.clone(), host);
+        self.hosts.add(name.clone(), host.clone());
         // On Linux the first window takes the requests of all, for they share the context
         let is_taken = self.context.is_custom_protocol_registered("app");
         let mut builder =
@@ -327,35 +306,71 @@ impl App {
         let shown = Shown {
             window,
             view,
-            files,
+            host,
             closing: Closing::No,
             menu: None,
         };
         self.windows.insert(id, shown);
         Ok(())
     }
-    /// The app was opened again while it runs.
-    #[cfg(not(target_os = "macos"))]
-    fn launch(
+    /// The app is opened, for the first time or again.
+    pub fn launch(
         &mut self,
         events: &EventLoopWindowTarget<News>,
-        launch: crate::single::Launch,
+        launch: Launch,
     ) -> Result<(), Box<dyn Error>> {
+        let is_there = !self.windows.is_empty();
         // The person only logs in, and it is open already
-        if launch.is_hidden && !self.windows.is_empty() {
+        if launch.is_hidden && is_there {
             return Ok(());
         }
         let is_away = |one: &Shown| !one.window.is_visible();
-        if launch.paths.is_empty() {
-            // The person looks for the window that was closed, and wants no other
-            if self.windows.len() == 1 && self.windows.values().all(is_away) {
-                self.show_all();
-                return Ok(());
-            }
-            return self.open(events, Begin::Page);
+        // The person looks for the window that was closed, and wants no other
+        if launch.is_plain() && self.windows.len() == 1 && self.windows.values().all(is_away) {
+            self.show_all();
+            return Ok(());
         }
-        for path in launch.paths {
-            self.open(events, Begin::File(path))?;
+        for begin in self.begins(launch.paths, &launch.links) {
+            if self.about.reuses && is_there {
+                self.hand_in(begin)?;
+            } else {
+                self.open(events, begin, launch.is_hidden)?;
+            }
+        }
+        Ok(())
+    }
+    /// Each file and each link on its own, unless one window is to have all.
+    fn begins(&self, paths: Vec<PathBuf>, links: &[String]) -> Vec<Begin> {
+        let page_for = |path: &Path| launch::page_for_file(&self.about.kinds, path);
+        let mut all: Vec<Begin> = if self.about.reuses {
+            let page = paths.first().map(|path| page_for(path));
+            page.map(|page| Begin { page, paths }).into_iter().collect()
+        } else {
+            let one = |path: PathBuf| Begin {
+                page: page_for(&path),
+                paths: vec![path],
+            };
+            paths.into_iter().map(one).collect()
+        };
+        let pages = links.iter();
+        let pages = pages.filter_map(|link| launch::page_for_link(&self.about.links, link));
+        all.extend(pages.map(Begin::at));
+        if all.is_empty() {
+            all.push(Begin::at("/".into()));
+        }
+        all
+    }
+    /// The window that was used last gets it, and comes to the front.
+    fn hand_in(&self, begin: Begin) -> Result<(), Box<dyn Error>> {
+        let front = self.front.filter(|id| self.windows.contains_key(id));
+        let Some(id) = front.or_else(|| self.windows.keys().next().copied()) else {
+            return Ok(());
+        };
+        self.show(id);
+        if let Some(shown) = self.windows.get(&id) {
+            shown.host.launches.add(begin);
+            // One that is still being loaded does not hear it, and asks by itself
+            shown.view.evaluate_script("okeruLaunched()")?;
         }
         Ok(())
     }
@@ -580,7 +595,7 @@ impl App {
         news: News,
     ) -> Result<(), Box<dyn Error>> {
         match news {
-            News::Open(address) => self.open(events, Begin::Address(address))?,
+            News::Open(address) => self.open(events, Begin::at(address), false)?,
             #[cfg(not(target_os = "macos"))]
             News::Launch(launch) => self.launch(events, launch)?,
             #[cfg(target_os = "macos")]
@@ -641,7 +656,7 @@ impl App {
                     return Ok(());
                 };
                 let paths = system::choose(&shown.window, &choice);
-                let files = shown.files.clone();
+                let files = shown.host.files.clone();
                 system::wait(paths, move |paths| {
                     let given = paths.iter().map(|path| Given::new(&files, path));
                     responder.respond(json(&given.collect::<Vec<_>>()));

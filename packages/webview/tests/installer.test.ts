@@ -20,6 +20,7 @@ const about = aboutOf({
   icon: 'icon.png',
   allow: [],
   kinds: [{ type: 'application/x-memo', endings: ['memo', 'mm'] }],
+  links: [{ scheme: 'web+memo', page: '/open?link=%s' }],
 });
 const LONG = `${'長い名前'.repeat(12)}.txt`;
 async function modeOf(path: string): Promise<number> {
@@ -69,6 +70,11 @@ test.skipIf(process.platform !== 'linux')(
     ).text();
     expect(entry).toContain('Exec="/opt/io.example.memo/memo" %F\n');
     expect(entry).toContain('MimeType=application/x-memo;\n');
+    const link = await Bun.file(
+      join(into, 'usr/share/applications/io.example.Memo-link.desktop'),
+    ).text();
+    expect(link).toContain('Exec="/opt/io.example.memo/memo" --link %u\n');
+    expect(link).toContain('NoDisplay=true\nMimeType=x-scheme-handler/web+memo;\n');
     const kinds = await Bun.file(join(into, 'usr/share/mime/packages/io.example.Memo.xml')).text();
     expect(kinds).toContain('<glob pattern="*.memo"/><glob pattern="*.mm"/>');
     expect(kinds).toContain('&amp; &quot;$HOME&quot;');

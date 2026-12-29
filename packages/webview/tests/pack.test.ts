@@ -82,6 +82,8 @@ test.skipIf(isMac)('the app lies beside its window, with the largest icon', asyn
     background: [255, 0, 170],
     allow: [],
     kinds: [{ type: 'text/plain', endings: ['txt', 'text'] }],
+    links: [],
+    reuses: false,
   });
 });
 
@@ -146,6 +148,35 @@ test('a part of the manifest that is wrong is left out, and the version is one',
   });
   await expect(pack({ ...options, version: 'v1.2.3' })).rejects.toThrow('such as 1.2.3');
   await expect(pack({ ...options, version: '1/2' })).rejects.toThrow('such as 1.2.3');
+});
+
+test('the pages for files and links are those of the manifest', async () => {
+  const links = [
+    { protocol: 'Notes', url: './open?link=%s' },
+    { protocol: 'web+notes', url: 'open.html#%s' },
+    { protocol: 'mailto', url: '/open?link=%s' },
+    { protocol: 'c', url: '/open?link=%s' },
+    { protocol: 'other', url: '/open' },
+    { protocol: 'other', url: 'https://example.com/%s' },
+  ];
+  const open = {
+    file_handlers: [
+      { action: './open?file', accept: { 'text/plain': '.txt' } },
+      { action: 'https://example.com/', accept: { 'text/css': '.css' } },
+    ],
+    protocol_handlers: links,
+    launch_handler: { client_mode: ['navigate-existing', 'focus-existing'] },
+  };
+  const made = await pack(await app('links', { name: 'Links', ...open }));
+  const home = isMac ? join(made, 'Contents/Resources') : join(made, '..');
+  expect(await Bun.file(join(home, 'okeru.json')).json()).toMatchObject({
+    kinds: [{ type: 'text/plain', endings: ['txt'], page: '/open?file' }],
+    links: [
+      { scheme: 'notes', page: '/open?link=%s' },
+      { scheme: 'web+notes', page: '/open.html#%s' },
+    ],
+    reuses: true,
+  });
 });
 
 test('an app says what it uses, and only that which there is', async () => {

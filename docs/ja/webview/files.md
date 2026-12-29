@@ -59,7 +59,7 @@ export async function filesInFolder(): Promise<string[]> {
 }
 ```
 
-ページは `launchQueue` を通じてファイルを受け取ります。`@okeru/pwa` の `onReceived()` を使うと、ウィンドウでもブラウザでも同じコードで受け取れます。
+ファイルは 1 つずつ新しいウィンドウで開き、`action` に指定したページを表示します。[同じウィンドウで開く](links.md#同じウィンドウで開く)こともできます。ページは `launchQueue` を通じてファイルを受け取ります。`@okeru/pwa` の `onReceived()` を使うと、ウィンドウでもブラウザでも同じコードで受け取れます。
 
 ```ts
 import { onReceived } from '@okeru/pwa';

@@ -2,8 +2,9 @@
 //! it. This looks at the side of the window, and `tests/messages.test.ts` at the side of the page.
 use crate::about::About;
 use crate::allowed::Allowed;
-use crate::asked::{Asked, Given};
+use crate::asked::{Asked, Given, Launched};
 use crate::files::Files;
+use crate::launch::{page_for_file, page_for_link};
 use serde_json::{Value, json};
 use std::env::consts::OS;
 use std::path::Path;
@@ -41,6 +42,7 @@ fn what_is_wrong_is_refused_with_a_reason() {
         ("say", json!({ "text": 1, "asks": true }), "invalid type"),
         ("way/2", json!(-1), "invalid value"),
         ("list/x", json!(null), "no number"),
+        ("launched", json!(null), "invalid type"),
         ("run", json!(null), "no such question"),
     ] {
         let error = Asked::read(name, body.to_string().as_bytes()).err();
@@ -54,6 +56,10 @@ fn the_app_is_read_as_it_was_written() {
     let written = &messages()["about"];
     let about: About = serde_json::from_value(written.clone()).unwrap();
     assert_eq!(about.background, Some([255, 0, 170]));
+    assert!(about.reuses);
+    let link = page_for_link(&about.links, "web+memo:1");
+    assert_eq!(link.unwrap(), "/open?link=web%2Bmemo%3A1");
+    assert_eq!(page_for_file(&about.kinds, Path::new("a.txt")), "/open");
     assert_eq!(
         serde_json::from_str::<Value>(&Allowed::new(about.allow).names()).unwrap(),
         written["allow"]
@@ -66,5 +72,16 @@ fn the_app_is_read_as_it_was_written() {
 #[test]
 fn a_file_is_given_as_it_is_written() {
     let given = Given::new(&Files::default(), Path::new("/none/メモ.txt"));
-    assert_eq!(serde_json::to_value(given).unwrap(), messages()["given"]);
+    let given = serde_json::to_value(given).unwrap();
+    assert_eq!(given, messages()["given"]);
+}
+
+#[test]
+fn a_launch_is_given_as_it_is_written() {
+    let launched = Launched {
+        target: "/open?link=web%2Bmemo%3A1".into(),
+        files: vec![Given::new(&Files::default(), Path::new("/none/メモ.txt"))],
+    };
+    let launched = serde_json::to_value([launched]).unwrap();
+    assert_eq!(launched, messages()["launched"]);
 }

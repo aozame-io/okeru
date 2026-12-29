@@ -201,6 +201,11 @@ jobs:
       - name: 窓を開いて、読み書きする（速さも測る）
         run: ${{ matrix.screen }} bun packages/webview/tests/window.ts
       # 1 つ落ちても、ほかの結果は見たい
+      - name: 開いているアプリを、リンクやファイルでもう一度開く
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/launch.ts
+        env:
+          PICTURES: ${{ runner.temp }}/pictures
       - name: キーを打って、OS のファイルを選ぶ画面などを使う
         if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/keys.ts

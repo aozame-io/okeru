@@ -203,6 +203,11 @@ description = "固めた @okeru/webview を入れて小さなアプリを作り�
 depends = ["build:webview"]
 run = "bun packages/webview/tests/window.ts"
 
+[tasks."test:launch"]
+description = "開いているアプリを、リンクやファイルでもう一度開く。二重に起動せず、決めたウィンドウに届くか"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/launch.ts"
+
 [tasks."test:keys"]
 description = "本物の窓でキーを打ち、OS のファイルを選ぶ画面・保存・確認の窓を使う（Linux では xdotool・xclip・ImageMagick が要る）"
 depends = ["build:webview"]

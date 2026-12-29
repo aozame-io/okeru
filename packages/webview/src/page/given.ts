@@ -25,6 +25,16 @@ export async function allGivenIn(answer: Response): Promise<Given[]> {
   if (!Array.isArray(all)) throw wrong();
   return all.map(givenOf);
 }
+type Launched = { readonly target: string; readonly files: readonly Given[] };
+export async function launchedIn(answer: Response): Promise<Launched[]> {
+  const all = await jsonIn(answer);
+  if (!Array.isArray(all)) throw wrong();
+  return all.map((one: unknown) => {
+    const { target, files } = tableOf(one);
+    if (!isText(target) || !Array.isArray(files)) throw wrong();
+    return { target, files: files.map(givenOf) };
+  });
+}
 export async function textsIn(answer: Response): Promise<string[]> {
   const all = await jsonIn(answer);
   if (!isTexts(all)) throw wrong();

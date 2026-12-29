@@ -3,6 +3,7 @@
  * what it found into the file that it was opened with (../window.ts reads it).
  */
 import { write, type Handle } from './file';
+import { afterReload, came, type Launch, showLink, withLaunches, withLink } from './launch';
 import { withMenus, withoutMenus } from './menus';
 import { trySystem } from './system';
 import { upload } from './upload';
@@ -11,7 +12,7 @@ type Choice = { suggestedName?: string; types?: readonly object[] };
 declare const showOpenFilePicker: (choice: Choice) => Promise<Handle[]>;
 declare const showSaveFilePicker: (choice: Choice) => Promise<Handle>;
 declare const launchQueue: {
-  setConsumer: (consumer: (launch: { files: readonly Handle[] }) => void) => void;
+  setConsumer: (consumer: (launch: Launch) => void) => void;
 };
 
 const BEGAN = Date.now();
@@ -201,13 +202,20 @@ async function withKeys(handle: Handle): Promise<void> {
 if (location.hash === CHILD) {
   localStorage.setItem('child', 'open');
   window.close();
-} else
-  launchQueue.setConsumer(({ files: [handle] }) => {
-    if (handle === undefined) return;
+} else if (location.search.startsWith('?link=')) showLink();
+else
+  launchQueue.setConsumer((launch) => {
+    const {
+      files: [handle],
+    } = launch;
+    if (came(launch) || handle === undefined) return;
     void (async () => {
       try {
         const all: Record<string, (handle: Handle) => Promise<void>> = {
+          'again.okerusample': afterReload,
           'keys.txt': withKeys,
+          'launches.txt': withLaunches,
+          'link.txt': withLink,
           'menus.txt': withMenus,
           'no-menus.txt': withoutMenus,
           'system.txt': trySystem,
