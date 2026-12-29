@@ -14,11 +14,8 @@
   body {
     color: #261d1a;
     background: #fef5f1;
-    font:
-      400 26px/1.5 'Hiragino Sans',
-      'Noto Sans CJK JP',
-      system-ui,
-      sans-serif;
+    /* 書体は fonts.ts が付ける */
+    font: 400 26px/1.5 sans-serif;
   }
   [hidden] {
     display: none !important;
@@ -180,7 +177,9 @@
     place-items: center;
     width: 34px;
     height: 34px;
-    font-size: 24px;
+  }
+  #reload svg {
+    width: 24px;
   }
   #glass {
     position: relative;
@@ -202,10 +201,8 @@
     font-size: 19px;
     word-break: auto-phrase;
   }
-  #failed b {
-    font-size: 70px;
-    line-height: 1;
-    font-weight: 400;
+  #failed svg {
+    width: 70px;
   }
   #glass iframe {
     position: absolute;
@@ -267,6 +264,112 @@
     }
   }
 
+  /* パソコン。中は、本物のデスクトップを撮った絵（desk.ts） */
+  #laptop {
+    position: absolute;
+    top: 48px;
+    left: 306px;
+    width: 988px;
+    height: 628px;
+    overflow: hidden;
+    background: #261d1a;
+    border: 14px solid #261d1a;
+    border-radius: 24px;
+    box-shadow: 0 18px 44px #511f0933;
+    transition: left 0.7s cubic-bezier(0.3, 0, 0.1, 1);
+  }
+  #foot {
+    position: absolute;
+    top: 676px;
+    left: 276px;
+    width: 1048px;
+    height: 20px;
+    background: #645853;
+    border-radius: 4px 4px 20px 20px;
+    transition: left 0.7s cubic-bezier(0.3, 0, 0.1, 1);
+  }
+  #laptop.left {
+    left: 44px;
+  }
+  .left + #foot {
+    left: 14px;
+  }
+  #live {
+    display: block;
+    width: 960px;
+    height: 600px;
+  }
+  #browser {
+    position: absolute;
+    top: 40px;
+    left: 130px;
+    display: flex;
+    flex-direction: column;
+    width: 700px;
+    height: 520px;
+    overflow: hidden;
+    background: #faf9f7;
+    border-radius: 12px;
+    box-shadow: 0 14px 34px #0005;
+  }
+  #browser header {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    height: 52px;
+    padding: 0 18px;
+    color: #645853;
+    background: #efe9e6;
+    font-size: 24px;
+  }
+  #browser span {
+    flex: 1;
+    padding: 4px 18px;
+    background: #fff;
+    border-radius: 20px;
+    font-size: 17px;
+  }
+  #browser iframe {
+    flex: 1;
+    border: 0;
+  }
+  #side.narrow {
+    inset: 0 36px 0 1090px;
+  }
+  .narrow .big {
+    font-size: 38px;
+  }
+  .narrow pre {
+    padding: 14px 18px;
+    font-size: 17px;
+  }
+  .narrow .chip {
+    font-size: 22px;
+  }
+  kbd {
+    display: inline-block;
+    padding: 4px 16px;
+    background: #fff;
+    border: 2px solid #b2a8a5;
+    border-bottom-width: 5px;
+    border-radius: 10px;
+    font: inherit;
+    font-weight: 700;
+  }
+  #wide .card {
+    width: 1120px;
+  }
+  #wide pre {
+    min-height: 190px;
+    font-size: 27px;
+  }
+  .grid small {
+    display: block;
+    color: #645853;
+    font-size: 24px;
+    font-weight: 400;
+  }
+
   /* 右の札 */
   #side {
     position: absolute;
@@ -311,11 +414,7 @@
   pre {
     margin: 0;
     padding: 16px 22px;
-    font:
-      22px/1.65 'DejaVu Sans Mono',
-      Menlo,
-      'Noto Sans Mono CJK JP',
-      monospace;
+    font: 22px/1.65 monospace;
     white-space: pre-wrap;
   }
   mark {
@@ -431,10 +530,33 @@
     </div>
     <div id="bar">
       <span>memo.example.com</span>
-      <div id="reload">↻</div>
+      <div id="reload">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+        >
+          <path d="M19 12a7 7 0 1 1-2.1-5M19 3.5V8h-4.5" />
+        </svg>
+      </div>
     </div>
     <div id="glass">
-      <div id="failed" hidden></div>
+      <div id="failed" hidden>
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="1.4"
+        >
+          <path d="M12 4 2.8 20h18.4zM12 10v5M12 17.5v.1" />
+        </svg>
+        <span id="failure"></span>
+      </div>
       <div id="home" hidden>
         <div class="apps">
           <i></i><i></i><i></i><i></i><i></i><i></i>
@@ -443,6 +565,13 @@
       </div>
     </div>
   </div>
+  <div id="laptop" hidden>
+    <img id="live" alt="" />
+    <div id="browser" hidden>
+      <header>‹ ›<span>memo.example.com</span></header>
+    </div>
+  </div>
+  <div id="foot" hidden></div>
   <div id="side"></div>
   <div id="wide" hidden></div>
 </div>
@@ -475,6 +604,9 @@
     lang(lang) {
       document.documentElement.lang = lang;
     },
+    src(id, address) {
+      at(id).src = address;
+    },
     /** 端末の中でアプリを開く */
     open(src, grow) {
       document.querySelector('#glass iframe')?.remove();
@@ -501,10 +633,13 @@
       at('finger').classList.remove('on');
     },
     tap() {
+      window.film.ring(finger.x, finger.y);
+    },
+    ring(x, y) {
       const ring = document.createElement('div');
       ring.className = 'ring';
-      ring.style.left = `${finger.x}px`;
-      ring.style.top = `${finger.y}px`;
+      ring.style.left = `${x}px`;
+      ring.style.top = `${y}px`;
       document.body.append(ring);
       ring
         .animate(

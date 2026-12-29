@@ -28,7 +28,7 @@ test('前のアドレスが、どちらの言語にもある', () => {
   expect([...moved, 'features.html'].filter((file) => !names.has(file))).toEqual([]);
 });
 
-test('どのページにも Markdown があり、頭にパッケージと版を書き、コードは原文のまま', async () => {
+test('どのページにも Markdown があり、頭にパッケージの名前と版があり、コードは原文のまま', async () => {
   const pages = await listed();
   await Promise.all(
     LANGUAGES.flatMap(({ folder }) =>
@@ -39,7 +39,7 @@ test('どのページにも Markdown があり、頭にパッケージと版を�
         ]);
         expect(text).toMatch(
           new RegExp(
-            `^---\ntitle: ".+"\nurl: .+\npackage: "@okeru/${file.split('/')[0] ?? ''}"\nversion: "\\d`,
+            `^---\ntitle: ".+"\nurl: .+\nguide: "@okeru/${file.split('/')[0] ?? ''}"\nokeru: \\d`,
             'u',
           ),
         );
@@ -101,8 +101,12 @@ test('トップページに絵がある。動画は、押すまで読まない',
         expect(images.filter((file) => !names.has(file))).toEqual([]);
         expect(html).not.toContain('<video');
         expect(html).toContain('content="summary_large_image"');
+        expect(html).toContain(`property="og:image" content="${SITE}`);
       }),
     ),
   );
-  expect(names.has('images/demo/about.mp4') && names.has('images/ja/demo/about.mp4')).toBeTrue();
+  const films = ['', 'ja/'].flatMap((folder) =>
+    ['about', 'webview'].map((film) => `images/${folder}demo/${film}.mp4`),
+  );
+  expect(films.filter((film) => !names.has(film))).toEqual([]);
 });

@@ -4,10 +4,10 @@ import { join } from 'node:path';
 
 export type Locale = 'en' | 'ja';
 
-const EXAMPLES = join(import.meta.dir, '../../../../examples');
+export const EXAMPLES = join(import.meta.dir, '../../../../examples');
 
 /** 英語の動画で置き換える、アプリの言葉 */
-const ENGLISH = {
+export const ENGLISH = {
   'src/App.svelte': [
     ['<h1>メモ</h1>', '<h1>Notes</h1>'],
     ['オフライン（書いても大丈夫）', 'Offline (you can still write)'],
@@ -39,9 +39,9 @@ const BARE = {
   'src/App.svelte': [['{#if !$pwa.online}', '{#if false}']],
 } as const;
 
-type Changes = Record<string, readonly (readonly [string, string])[]>;
+export type Changes = Record<string, readonly (readonly [string, string])[]>;
 
-async function change(folder: string, changes: Changes): Promise<void> {
+export async function change(folder: string, changes: Changes): Promise<void> {
   await Promise.all(
     Object.entries(changes).map(async ([name, pairs]) => {
       const file = Bun.file(join(folder, name));

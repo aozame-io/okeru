@@ -5,7 +5,7 @@
  */
 import { join } from 'node:path';
 
-import { events, goThrough, hands, picture, type Step } from './hands';
+import { events, goThrough, hands, hasTitle, picture, type Step } from './hands';
 import { ends, make } from './made';
 
 await using made = await make();
@@ -32,10 +32,28 @@ async function quits(quit: () => Promise<unknown>): Promise<void> {
 
 const steps: readonly Step[] = [
   ['another', () => hands.press('a')],
-  ['open', (isWaiting) => hands.choose(chosen, isWaiting)],
-  ['save', (isWaiting) => hands.choose(saved, isWaiting)],
+  [
+    'open',
+    async (isWaiting) => {
+      await hasTitle('open');
+      await hands.choose(chosen, isWaiting);
+    },
+  ],
+  [
+    'save',
+    async (isWaiting) => {
+      await hasTitle('save');
+      await hands.choose(saved, isWaiting);
+    },
+  ],
   ['cancel', () => hands.press('Escape')],
-  ['agree', () => hands.press('Enter')],
+  [
+    'agree',
+    async () => {
+      await hasTitle('ask');
+      await hands.press('Enter');
+    },
+  ],
   ['disagree', () => hands.press('Escape')],
   ['stay', () => hands.press('Escape')],
   ...(process.platform === 'darwin'

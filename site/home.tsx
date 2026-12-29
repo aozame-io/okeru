@@ -5,8 +5,6 @@ import { ButtonLink } from '@najimu/ui/preact';
 import { Fragment } from 'preact';
 import { renderToString } from 'preact-render-to-string';
 
-import { ENGLISH, JAPANESE } from './locales';
-
 /** docs/ の index.md に自分たちで書いたもの。tests/guide.test.ts が見る */
 type Home = {
   hero: {
@@ -33,13 +31,12 @@ const written = (html: string, className: string) => (
 );
 
 export function drawPackageHome(
-  { base, path, language, data, body }: StaticPageProps,
+  { base, data, body }: StaticPageProps,
   { render }: SiteTools,
 ): string {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 上の Home に書いたとおり
   const { hero, features } = data as Home;
   const hrefOf = (link: string): string => base + link.slice(1);
-  const { webview } = (language === 'ja' ? JAPANESE : ENGLISH).picture;
   return renderToString(
     <>
       <div class="g-hero">
@@ -66,13 +63,7 @@ export function drawPackageHome(
           </div>
         </header>
       </div>
-      {path.endsWith('webview/') ? (
-        <div class="g-wide okeru-shot">
-          <img src={`${base}images/window.png`} alt={webview.alt} />
-        </div>
-      ) : (
-        written(render('<Film />'), 'g-wide okeru-shot')
-      )}
+      {written(render('<Film />'), 'g-wide okeru-shot')}
       <ul class="g-wide g-features">
         {features.map(({ title, details, link }) => (
           <li key={title}>

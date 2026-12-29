@@ -1,0 +1,19 @@
+border.width: 1
+border.color: #cfc5c0
+padding.width: 10
+padding.height: 7
+window.handle.width: 0
+window.client.padding.width: 0
+window.label.text.justify: center
+window.active.title.bg: flat solid
+window.active.title.bg.color: #efe9e6
+window.inactive.title.bg: flat solid
+window.inactive.title.bg.color: #f9f6f5
+window.active.label.bg: parentrelative
+window.inactive.label.bg: parentrelative
+window.active.label.text.color: #261d1a
+window.inactive.label.text.color: #8d817c
+window.active.button.*.bg: parentrelative
+window.inactive.button.*.bg: parentrelative
+window.active.button.*.image.color: #645853
+window.inactive.button.*.image.color: #b2a8a5
