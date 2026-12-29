@@ -682,6 +682,14 @@ impl App {
             self.close(id);
         }
     }
+    /// The window does not close after all, and so neither does the app.
+    fn stay(&mut self, id: WindowId) {
+        self.is_leaving = false;
+        self.is_updating = false;
+        if let Some(shown) = self.windows.get_mut(&id) {
+            shown.closing = Closing::No;
+        }
+    }
     /// Asks the page of each window.
     fn quit(&mut self) {
         // They close in any order
@@ -1186,13 +1194,7 @@ impl App {
                 self.is_updating = true;
                 self.quit();
             }
-            News::Stay(id) => {
-                self.is_leaving = false;
-                self.is_updating = false;
-                if let Some(shown) = self.windows.get_mut(&id) {
-                    shown.closing = Closing::No;
-                }
-            }
+            News::Stay(id) => self.stay(id),
             News::Closing(id, false) | News::Close(id) => self.close(id),
             News::Closing(id, true) => self.ask_to_leave(id),
             news => self.hear_of_health(&news)?,
