@@ -56,4 +56,4 @@ jobs:
       - run: bun bench/tauri/build.ts
         env:
           AFTER: ${{ github.workspace }}/bench/tauri/npm/node_modules/@okeru/webview/dist/index.js
-      - run: ${{ matrix.screen }} bun bench/tauri/run.ts 30
+      - run: bun bench/tauri/run.ts 30
