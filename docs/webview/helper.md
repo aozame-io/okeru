@@ -1,6 +1,6 @@
 # Native code of your own
 
-When the web and the window are not enough, you can add a program of your own: a **helper**. It goes into the app, and the page calls it like a function. Write it in any language that makes a program: Rust, Go, Swift, C#, or TypeScript with Bun.
+When the web and the window are not enough, you can add a program of your own: a **helper**. It goes into the app, and the page calls it like a function. Tauri, another tool that makes apps with a web view, has the same idea under the name sidecar. Write it in any language that makes a program: Rust, Go, Swift, C#, or TypeScript with Bun.
 
 okeru does not build the helper, and it does not build the window again for it. An app without one stays as it is.
 
