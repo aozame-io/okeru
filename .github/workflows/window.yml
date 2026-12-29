@@ -153,21 +153,24 @@ jobs:
   built:
     name: 試す OS の窓が全部組み立てられた
     needs: [before, build, build-others, build-mac, build-mac-second, build-mac-third]
-    # 前に公開した窓には、全部の OS の分がある。組み立てるときの Mac は、どれか 1 回が通ればよい
+    # 前に公開した窓には、全部の OS の分がある。組み立てるときの Mac は、どれか 1 回が通ればよい。
+    # ふだんの CI（every: false）では、機械を待つ回数を減らすため、このジョブと最後の passed を動かさない
     if: >-
-      !cancelled() && (needs.before.result == 'success' || (needs.build.result == 'success'
-      && (!inputs.every || (needs.build-others.result == 'success'
-        && (needs.build-mac.result == 'success' || needs.build-mac-second.result == 'success' || needs.build-mac-third.result == 'success')))))
+      !cancelled() && inputs.every && (needs.before.result == 'success' || (needs.build.result == 'success' && needs.build-others.result == 'success'
+        && (needs.build-mac.result == 'success' || needs.build-mac-second.result == 'success' || needs.build-mac-third.result == 'success')))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
     steps:
       - run: echo "試す OS の窓が全部組み立てられた"
 
+  # ci.yml は、このジョブが通ったかを API に聞く（名前を変えたら、ci.yml も変える）
   test:
     name: ${{ matrix.window }} で動かす
-    needs: built
-    if: ${{ !cancelled() && !inputs.tested && needs.built.result == 'success' }}
+    needs: [before, build, built]
+    if: >-
+      !cancelled() && !inputs.tested
+      && (needs.built.result == 'success' || (!inputs.every && (needs.before.result == 'success' || needs.build.result == 'success')))
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     strategy:
@@ -288,16 +291,16 @@ jobs:
           - { window: darwin, os: macos-15, screen: '' }
     steps: *try
 
-  # 呼んだ側は、このジョブが通ったかを API に聞く（名前を変えたら、ci.yml と release.yml も変える）。
+  # release.yml は、このジョブが通ったかを API に聞く（名前を変えたら、release.yml も変える）。
   # Mac が 1 回でも空かないと、全部通っても、呼んだ側の needs には結果も outputs も届かない（2026-12-27）
   passed:
     name: 試す OS の全部で動いた
     needs: [built, test, test-others, mac, mac-second, mac-third]
     # 前の版で試してあれば（tested）、窓を取ってこられればよい。Mac はどれか 1 回が通ればよい
     if: >-
-      !cancelled() && needs.built.result == 'success' && (inputs.tested || (needs.test.result == 'success'
-      && (!inputs.every || (needs.test-others.result == 'success'
-        && (!inputs.mac || needs.mac.result == 'success' || needs.mac-second.result == 'success' || needs.mac-third.result == 'success')))))
+      !cancelled() && inputs.every && needs.built.result == 'success'
+      && (inputs.tested || (needs.test.result == 'success' && needs.test-others.result == 'success'
+        && (!inputs.mac || needs.mac.result == 'success' || needs.mac-second.result == 'success' || needs.mac-third.result == 'success')))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
