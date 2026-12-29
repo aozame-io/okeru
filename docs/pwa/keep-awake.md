@@ -34,3 +34,5 @@ keepAwake({
 | `'unsupported'` | this browser cannot do it                                                                                           |
 
 Safari allows it for the first time only when somebody touches the page. When `keepAwake()` is called as the page opens, the state is `'refused'` there until the first touch. You need no button for that.
+
+It asks half a second after the press. So a button of yours that turns this on and off sees the state from before it was pressed.
