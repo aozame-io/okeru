@@ -7,9 +7,9 @@ okeru はアプリに署名しません。署名されていないアプリを�
 アプリの作成とインストーラーの作成は、その間に署名できるよう、別々のコマンドになっています。
 
 ```sh
-npx @okeru/webview dist --id io.example.app        # 1. make the app
+bunx @okeru/webview dist --id io.example.app        # 1. make the app
 # 2. sign what is in native
-npx @okeru/webview installer native                # 3. make the installer
+bunx @okeru/webview installer native                # 3. make the installer
 # 4. sign what is in release. On macOS, notarize it
 ```
 

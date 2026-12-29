@@ -1,14 +1,14 @@
 # Your first app
 
-You make a small app for notes, open it in its window, and make an installer for it. This takes a few minutes.
+You make a small app for notes, open it in its window, and make an installer for it. This takes a few minutes. You need [Bun](https://bun.sh), or [npm](install.md#with-npm).
 
 ## 1. Make a web app
 
 ```sh
-npm create vite@latest notes -- --template vanilla-ts
+bun create vite notes --template vanilla-ts
 cd notes
-npm install
-npm install -D @okeru/webview
+bun install
+bun add -d @okeru/webview
 ```
 
 ## 2. Give it a name and an icon
@@ -55,13 +55,13 @@ app.querySelector('form')!.addEventListener('submit', (event) => {
 });
 ```
 
-This is an ordinary web page. While you write it, `npm run dev` shows it in the browser. `document.title` becomes the title of the window.
+This is an ordinary web page. While you write it, `bun run dev` shows it in the browser. `document.title` becomes the title of the window.
 
 ## 4. Open it in its window
 
 ```sh
-npm run build
-npx @okeru/webview dist --id io.example.notes
+bun run build
+bunx @okeru/webview dist --id io.example.notes
 ```
 
 Now open what is in `native`: `Notes.app` on macOS, `notes.exe` on Windows, and the program `notes` on Linux. Write a note, press Enter, and close the window. When you open the app again, the note is there, and the window is where it was.
@@ -71,7 +71,7 @@ After you changed the page, run both commands again. `native` is written anew ea
 ## 5. Make an installer
 
 ```sh
-npx @okeru/webview installer native
+bunx @okeru/webview installer native
 ```
 
 On Windows, this needs [NSIS](https://nsis.sourceforge.io) 3. The installer is in `release`: a `.dmg`, a `-setup.exe` or a `.deb`.

@@ -16,7 +16,7 @@ developer tools of Chrome at **Application → Service workers** and the console
 ## Nothing is there without a network
 
 1. **Is it HTTPS or `localhost`?** Service workers run nowhere else, so not at `http://192.168…`
-2. **Is it a build?** `npm run dev` never works offline
+2. **Is it a build?** `bun run dev` never works offline
 3. **Did the first visit finish?** Every file has to arrive before the app works offline
 4. **Does the console say `a version was not kept`?** A file did not come. The console of the service worker
    (the link beside `sw.js` in the developer tools) names it. Often the host does not serve one of the files,

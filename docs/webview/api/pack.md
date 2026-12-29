@@ -14,7 +14,7 @@ const installer = await makeInstaller({ app, outdir: 'release', choices: true })
 console.log(installer);
 ```
 
-It runs on Node and on Bun, and makes the app for the system it runs on.
+It runs on Bun and on Node, and makes the app for the system it runs on.
 
 ## `pack(options)`
 

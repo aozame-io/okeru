@@ -15,7 +15,7 @@ box.addEventListener('change', () => {
 With `hidden`, the window is not shown then. The person needs [the tray](tray.md) to get to the app, so allow both:
 
 ```sh
-npx @okeru/webview dist --id io.example.app --allow login --allow tray
+bunx @okeru/webview dist --id io.example.app --allow login --allow tray
 ```
 
 - `opensAtLogin()` says how it is now. In a browser it is always `false`

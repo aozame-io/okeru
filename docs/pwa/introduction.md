@@ -30,7 +30,7 @@ To hand out your app as a file with a window of its own, see [@okeru/webview](..
 
 ## What you need
 
-- Node 22.12 or later, or Bun
+- Bun, or Node 22.12 or later
 - A build that writes a folder of files, or one of the servers in [Frameworks](frameworks/index.md)
 - A place to publish that serves HTTPS. Browsers allow none of this without it, except on `localhost`
 

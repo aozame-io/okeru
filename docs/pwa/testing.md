@@ -4,7 +4,7 @@ Whether your own code works without a network, only trying it shows. Do it by ha
 
 ## By hand
 
-1. Build the app and serve the build, such as with `npx vite preview`. `npm run dev` never works offline
+1. Build the app and serve the build, such as with `bunx vite preview`. `bun run dev` never works offline
 2. Open it once, and wait a moment until every file has arrived
 3. **Stop the server** and reload the page
 
@@ -17,8 +17,8 @@ To see an update: change a word, build again, and reload twice. The first time s
 This was tried with Vite and Chromium.
 
 ```sh
-npm install -D @playwright/test
-npx playwright install chromium
+bun add -d @playwright/test
+bunx playwright install chromium
 ```
 
 ```ts
@@ -28,7 +28,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: 'tests',
   use: { baseURL: 'http://localhost:4173' },
-  webServer: { command: 'npm run build && npx vite preview', url: 'http://localhost:4173' },
+  webServer: { command: 'bun run build && bunx vite preview', url: 'http://localhost:4173' },
 });
 ```
 
@@ -49,7 +49,7 @@ test('opens without a network', async ({ page, context }) => {
 ```
 
 ```sh
-npx playwright test
+bunx playwright test
 ```
 
 `navigator.serviceWorker.ready` waits for the first visit to finish. If okeru is not in the build, it never comes, and the test fails after its time.
@@ -61,6 +61,6 @@ Playwright starts each test with an empty browser, so a test does not see what a
 Run [okeru doctor](doctor.md) after the build, and your test too. The doctor ends with an error when it finds a mistake:
 
 ```yaml
-- run: npm run build
-- run: npx okeru doctor
+- run: bun run build
+- run: bunx okeru doctor
 ```

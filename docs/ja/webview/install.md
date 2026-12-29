@@ -3,10 +3,10 @@
 パッケージを開発用の依存関係としてプロジェクトに追加します。
 
 ```sh
-npm install -D @okeru/webview
+bun add -d @okeru/webview
 ```
 
-パッケージにはウィンドウを表示するプログラムが全 OS 分含まれており、合計で約 8 MB です。アプリに同梱されるのは、ビルドした OS 用のものだけです。
+パッケージにはウィンドウを表示するプログラムが全 OS 分含まれており、合計で約 8 MB です。アプリに同梱されるのは、ビルドした OS 用のものだけです。npm のコマンドは [npm を使う場合](#npm-を使う場合)にあります。
 
 ## ビルドの条件
 
@@ -22,8 +22,8 @@ npm install -D @okeru/webview
 ## アプリを作成する
 
 ```sh
-npm run build
-npx @okeru/webview dist --id io.example.app
+bun run build
+bunx @okeru/webview dist --id io.example.app
 ```
 
 `dist` はビルドの出力フォルダーです。コマンドを実行した OS 用のアプリが `native` に出力されます。
@@ -44,3 +44,15 @@ npx @okeru/webview dist --id io.example.app
 ## バージョン
 
 `@okeru/webview` と [`@okeru/pwa`](../pwa/install.md#パッケージ) は、同じバージョン番号で同時にリリースします。片方だけでも使えます。1.0.0 までは、0.2.0 のようなバージョンで API の名前などが変わる可能性があります。各バージョンの変更点は[新着情報](whats-new.md)を参照してください。
+
+## npm を使う場合
+
+このガイドのコマンドは [Bun](https://bun.sh) 用です。npm（Node 22.12 以降）では、次のように読み替えてください。
+
+| Bun                   | npm                                                          |
+| --------------------- | ------------------------------------------------------------ |
+| `bun add -d <name>`   | `npm install -D <name>`                                      |
+| `bun install`         | `npm install`                                                |
+| `bun run build`       | `npm run build`                                              |
+| `bunx @okeru/webview` | `npx @okeru/webview`                                         |
+| `bun create vite app` | `npm create vite@latest app`（オプションの前に `--` が必要） |

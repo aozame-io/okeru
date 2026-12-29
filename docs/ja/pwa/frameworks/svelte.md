@@ -37,6 +37,6 @@ export default { plugins: [okeru()] };
 
 ## 動作を確認する
 
-`npm run build` と `npx vite preview` を実行してページを開き、サーバーを止めてから再読み込みします。`npm run dev` はオフラインでは動きません。
+`bun run build` と `bunx vite preview` を実行してページを開き、サーバーを止めてから再読み込みします。`bun run dev` はオフラインでは動きません。
 
 サンプルアプリの[メモ](https://github.com/aozame-io/okeru/tree/main/examples/memo)は Svelte で作っています。
