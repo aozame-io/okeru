@@ -40,6 +40,12 @@ type Told = { name: string; service: string; host: string; port: number; details
 /** Says it again and again, and to whoever asks. */
 export async function appear({ name, service, host, port, details }: Told): Promise<Disposable> {
   const address = ownAddress();
+  // On the Macs of GitHub, what this says does not reach the part of the system that listens. The system itself says it there
+  if (process.platform === 'darwin') {
+    const args = [name, service, 'local', String(port), `${host}.local`, address, ...details];
+    const says = Bun.spawn(['dns-sd', '-P', ...args], { stdio: ['ignore', 'ignore', 'inherit'] });
+    return { [Symbol.dispose]: () => says.kill() };
+  }
   const kind = [...service.split('.'), 'local'];
   const own = [name, ...kind];
   const at = [host, 'local'];
