@@ -1,0 +1,39 @@
+name: 調べもの（本人確認と鍵。すぐ消す）
+
+on:
+  push:
+    branches: [claude/probe-identity]
+
+permissions:
+  contents: read
+
+jobs:
+  mac:
+    name: Mac
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: swiftc -o /tmp/probe probe.swift && codesign -dv /tmp/probe || true
+      - run: /tmp/probe
+      - name: アプリの形で
+        run: |
+          mkdir -p /tmp/P.app/Contents/MacOS && cp /tmp/probe /tmp/P.app/Contents/MacOS/P
+          printf '<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>io.example.probe</string><key>CFBundleExecutable</key><string>P</string><key>CFBundlePackageType</key><string>APPL</string></dict></plist>' > /tmp/P.app/Contents/Info.plist
+          codesign -s - -f /tmp/P.app && /tmp/P.app/Contents/MacOS/P
+  windows:
+    name: Windows
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - shell: powershell
+        run: |
+          Add-Type -AssemblyName System.Runtime.WindowsRuntime
+          $as = ([System.WindowsRuntimeSystemExtensions].GetMethods() | ? { $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' })[0]
+          function Await($op, $type) { $t = $as.MakeGenericMethod($type).Invoke($null, @($op)); $t.Wait(20000) | Out-Null; $t.Result }
+          [Windows.Security.Credentials.UI.UserConsentVerifier,Windows.Security.Credentials.UI,ContentType=WindowsRuntime] | Out-Null
+          [Windows.Security.Credentials.KeyCredentialManager,Windows.Security.Credentials,ContentType=WindowsRuntime] | Out-Null
+          "availability: " + (Await ([Windows.Security.Credentials.UI.UserConsentVerifier]::CheckAvailabilityAsync()) ([Windows.Security.Credentials.UI.UserConsentVerifierAvailability]))
+          "keys: " + (Await ([Windows.Security.Credentials.KeyCredentialManager]::IsSupportedAsync()) ([bool]))
