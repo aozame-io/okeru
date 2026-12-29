@@ -2,6 +2,15 @@
 
 What changed for `@okeru/pwa`, newest first. Both packages get the same version at the same time. For the window, see [What's new in @okeru/webview](../webview/whats-new.md). `npx okeru --version` says which one you have.
 
+## 0.1.0-alpha.7
+
+29 December 2026
+
+**Fixed:**
+
+- `okeru doctor` failed for apps whose build runs outside the scripts of `package.json`, such as with mise, although nothing was wrong. It is a warning now
+- `okeru doctor` takes the full path of a folder too
+
 ## 0.1.0-alpha.6
 
 27 December 2026

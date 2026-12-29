@@ -2,6 +2,12 @@
 
 `@okeru/webview` の変更を、新しい順に並べています。2 つのパッケージは、いつも同じ版で同時に出ます。もう 1 つのほうは [@okeru/pwa の新着情報](../pwa/whats-new.md)にあります。入っている版は `npx @okeru/webview --version` で分かります。
 
+## 0.1.0-alpha.7
+
+2026 年 12 月 29 日
+
+`@okeru/webview` に変更はありません。`@okeru/pwa` のための版です。
+
 ## 0.1.0-alpha.6
 
 2026 年 12 月 27 日
