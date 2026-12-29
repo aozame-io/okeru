@@ -242,6 +242,16 @@ impl App {
             eprintln!("okeru-webview: {error}");
         }
     }
+    /// What the window puts into its page.
+    fn script(&self, pass: &Pass) -> String {
+        of_page_itself(&format!(
+            "const PASS = \"{}\", SYSTEM = \"{}\", ALLOWED = {};\n{}",
+            pass.word(),
+            std::env::consts::OS,
+            self.allowed.names(),
+            self.added
+        ))
+    }
     pub fn open(
         &mut self,
         events: &EventLoopWindowTarget<News>,
@@ -282,13 +292,7 @@ impl App {
             updates: self.updates.clone(),
             news: self.news.clone(),
         });
-        let added = of_page_itself(&format!(
-            "const PASS = \"{}\", SYSTEM = \"{}\", ALLOWED = {};\n{}",
-            host.pass.word(),
-            std::env::consts::OS,
-            self.allowed.names(),
-            self.added
-        ));
+        let added = self.script(&host.pass);
         let titled = host.clone();
         let allowed = self.allowed.clone();
         let opening = host.clone();
