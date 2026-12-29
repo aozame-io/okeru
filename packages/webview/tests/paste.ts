@@ -84,7 +84,15 @@ async function disturb(): Promise<void> {
     await Bun.$`xdotool keyup shift keyup ctrl`.quiet();
   } else if (platform === 'win32') {
     const holder = Bun.spawn(
-      ['powershell', '-NoProfile', '-STA', '-File', join(PAPER, 'holder.ps1')],
+      [
+        'powershell',
+        '-NoProfile',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-STA',
+        '-File',
+        join(PAPER, 'holder.ps1'),
+      ],
       { stdio: ['ignore', 'pipe', 'inherit'] },
     );
     const said = await holder.stdout.getReader().read();
