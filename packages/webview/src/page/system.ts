@@ -111,6 +111,9 @@ export const okeru = {
       throw new DOMException('the app does not use the tray', 'NotAllowedError');
     await ask('hide');
   },
+  async setAlwaysOnTop(isWanted: boolean): Promise<void> {
+    await ask('top', JSON.stringify(isWanted));
+  },
 };
 
 // The web view of Windows has the keys, and the menu does not come to know of them

@@ -16,6 +16,7 @@
 - [メニュー](./menus.md)
 - [トレイ](./tray.md)
 - [グローバルショートカット](./shortcuts.md)
+- [ウィンドウとアイコンの表示](./window-and-icon.md)
 - [ログイン時の自動起動](./login.md)
 - [対応していない機能と制限](./limits.md)
 

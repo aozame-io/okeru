@@ -223,6 +223,11 @@ description = "本物の窓で、メニュー・トレイ・どこでも効く�
 depends = ["build:webview"]
 run = "bun packages/webview/tests/menus.ts"
 
+[tasks."test:look"]
+description = "本物のウィンドウを一番前に出し、ほかのウィンドウの前に残るかを OS に聞く（Linux では openbox と x11-utils も要る）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/look.ts"
+
 [tasks."test:makers"]
 description = "アプリを作る人が使う試験の道具（@okeru/webview/test）で、小さなアプリを本物の窓で試す"
 depends = ["build:webview"]

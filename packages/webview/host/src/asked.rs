@@ -106,6 +106,8 @@ pub enum Asked {
     Login(Option<Login>),
     Show,
     Hide,
+    /// Whether the window stays in front of all others.
+    Top(bool),
     #[cfg(target_os = "macos")]
     MayNotify,
     #[cfg(target_os = "macos")]
@@ -149,6 +151,7 @@ impl Asked {
             "login" => Self::Login(said(body)?),
             "show" => Self::Show,
             "hide" => Self::Hide,
+            "top" => Self::Top(said(body)?),
             "print" => Self::Print,
             "close" => Self::Close,
             "closing" => Self::Closing(said(body)?),

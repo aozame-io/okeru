@@ -14,6 +14,8 @@ pub enum What {
     Notifications,
     Screen,
     Shortcuts,
+    /// To stay in front of the windows of other apps.
+    Top,
     Tray,
 }
 

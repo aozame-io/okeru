@@ -16,6 +16,7 @@
       "notifications",
       "screen",
       "shortcuts",
+      "top",
       "tray"
     ],
     "mac": "arm64"
@@ -90,6 +91,7 @@
     { "name": "login", "body": { "wanted": true, "hidden": false } },
     { "name": "show" },
     { "name": "hide" },
+    { "name": "top", "body": true },
     { "name": "close" },
     { "name": "closing", "body": true },
     { "name": "say", "body": { "text": "Really?", "asks": true } },

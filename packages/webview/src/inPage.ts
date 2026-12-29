@@ -49,3 +49,7 @@ export async function showWindow(): Promise<void> {
 export async function hideWindow(): Promise<void> {
   await own()?.hideWindow();
 }
+/** The window stays in front of those of other apps, until it is called with `false`. Needs `--allow top`. */
+export async function setAlwaysOnTop(isWanted: boolean): Promise<void> {
+  await own()?.setAlwaysOnTop(isWanted);
+}

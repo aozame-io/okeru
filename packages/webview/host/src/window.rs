@@ -69,6 +69,7 @@ pub enum News {
     Chosen(Chosen),
     Show(WindowId),
     Hide(WindowId),
+    SetTop(WindowId, bool),
 }
 
 /// What a new window begins with.
@@ -570,6 +571,11 @@ impl App {
             News::Hide(id) => {
                 if let Some(shown) = self.windows.get(&id) {
                     shown.window.set_visible(false);
+                }
+            }
+            News::SetTop(id, is_wanted) => {
+                if let Some(shown) = self.windows.get(&id) {
+                    shown.window.set_always_on_top(is_wanted);
                 }
             }
             News::AskToClose(id) => self.ask_to_close(id),

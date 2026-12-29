@@ -116,8 +116,9 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.setOpensAtLogin(true);
       await okeru.showWindow();
       await okeru.hideWindow();
+      await okeru.setAlwaysOnTop(true);
     }),
-  ).toEqual(wanted('menu', 'tray', 'shortcuts', 'login', 'show', 'hide'));
+  ).toEqual(wanted('menu', 'tray', 'shortcuts', 'login', 'show', 'hide', 'top'));
 });
 
 test('a notification says what it is', async () => {

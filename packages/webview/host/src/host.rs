@@ -156,6 +156,7 @@ impl Host {
                 empty(StatusCode::FORBIDDEN)
             }
             Asked::Login(_) if !self.allowed.has(What::Login) => empty(StatusCode::FORBIDDEN),
+            Asked::Top(_) if !self.allowed.has(What::Top) => empty(StatusCode::FORBIDDEN),
             Asked::Menu(items) => {
                 self.tell(News::SetMenu(self.id, items, responder));
                 return None;
@@ -182,6 +183,10 @@ impl Host {
             }
             Asked::Hide => {
                 self.tell(News::Hide(self.id));
+                empty(StatusCode::OK)
+            }
+            Asked::Top(is_wanted) => {
+                self.tell(News::SetTop(self.id, is_wanted));
                 empty(StatusCode::OK)
             }
             Asked::Print => {
