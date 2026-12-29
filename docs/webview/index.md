@@ -35,7 +35,7 @@ The people who use the app need this:
 
 ## What has been tried
 
-On every change, a small app is made on macOS (Apple silicon and Intel), Windows and Linux (x64 and arm64), and these things are done with it:
+Before every version goes to npm, a small app is made on macOS (Apple silicon and Intel), Windows and Linux (x64 and arm64), and these things are done with it. On Linux, this happens on every change to the window too.
 
 - It reads and writes files, and is used with the keys: the file dialogs, `confirm()`, closing with something unsaved
 - Files are chosen, or dropped with the mouse, and sent to a server

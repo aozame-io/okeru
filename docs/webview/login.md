@@ -20,4 +20,4 @@ npx @okeru/webview dist --id io.example.app --allow login --allow tray
 
 - `opensAtLogin()` says how it is now. In a browser it is always `false`
 - `setOpensAtLogin(false)` takes it out again
-- The app is put into the login and out again on every change to okeru, but a real login has not been tried
+- The app is put into the login and out again before every version goes to npm, but a real login has not been tried

@@ -20,4 +20,4 @@ npx @okeru/webview dist --id io.example.app --allow login --allow tray
 
 - `opensAtLogin()` で、今どうなっているかが分かります。ブラウザでは、いつも `false` です
 - `setOpensAtLogin(false)` で外します
-- okeru を変更するたびに、この設定を入れて外すところまで確かめていますが、本当のログインはまだ試していません
+- npm に版を出す前に毎回、この設定を入れて外すところまで確かめていますが、本当のログインはまだ試していません
