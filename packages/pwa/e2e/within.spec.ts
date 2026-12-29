@@ -126,7 +126,10 @@ test('ガイドの書き方どおり、自分の API が答えたら読み直し
   await expect(page.locator('h1')).toHaveText('v1');
   answer = '{ "force": true }';
   await page.clock.runFor(61_000);
-  await page.clock.runFor(6000);
-  await expect(page.locator('h1')).toHaveText('v2');
+  // 進めるのは時計だけで、API の答えはそのあとに届くこともある。届くまで、次に聞く時間へ進める
+  await expect(async () => {
+    await page.clock.runFor(6000);
+    await expect(page.locator('h1')).toHaveText('v2', { timeout: 500 });
+  }).toPass({ timeout: 15_000 });
   expect(await page.evaluate(() => localStorage.getItem('memo'))).toBe('書きかけ');
 });
