@@ -5,6 +5,7 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
+import { programIn } from '../src/index';
 import { desktop } from './desktop';
 import { events, goThrough, hands, picture, type Step } from './hands';
 import { ends, found, ID, make } from './made';
@@ -27,6 +28,21 @@ await using made = await make(
   ['login', 'shortcuts', 'tray'],
   linux === undefined ? {} : { DBUS_SESSION_BUS_ADDRESS: linux.address },
 );
+// Another app, that has a key before this one asks for it
+const holding = await made.cli(
+  'page',
+  '--id',
+  `${ID}.other`,
+  '--out',
+  'other',
+  '--allow',
+  'shortcuts',
+);
+const key = join(made.folder, 'key.txt');
+await Bun.write(key, 'first');
+const holder = made.openAt(programIn(holding), key);
+console.error(await found(key, isEnd));
+
 const file = join(made.folder, 'menus.txt');
 await Bun.write(file, 'first');
 const app = made.open(file);
@@ -123,15 +139,22 @@ const steps: readonly Step[] = [
 ];
 await goThrough(file, steps);
 const hasEnded = await ends(app);
+holder.kill();
 const said = await found(file, isEnd);
 console.error(said, entry);
 const tray = await linux?.end();
 if (tray !== undefined) console.error(tray);
 const problems: unknown[] = [];
+// A Mac does not tell of all
+const nobody = platform === 'darwin' ? 'unknown' : 'free';
 const expected = {
   inWindow: true,
   bySystem: 'all of it',
-  refused: ['CmdOrCtrl+Nothing'],
+  before: [nobody, 'taken', nobody, 'unusable'],
+  refused: ['CmdOrCtrl+Shift+8', 'CmdOrCtrl+Nothing'],
+  after: [nobody, 'taken', nobody, 'unusable'],
+  // Only a Mac has it, and there it is of the system
+  ...(platform === 'darwin' ? { spotlight: 'taken' } : {}),
   atFirst: false,
   wanted: true,
   atLast: false,
@@ -151,7 +174,7 @@ if (problems.length > 0) await picture('menus');
   const all = await found(refused, isEnd);
   console.error(all);
   const no = 'NotAllowedError';
-  const right = { tray: no, keys: no, login: no, hide: no, shown: 'visible' };
+  const right = { tray: no, key: no, keys: no, login: no, hide: no, shown: 'visible' };
   if (!Bun.deepEquals({ ...all, ...right }, all)) problems.push({ all, right });
 }
 if (problems.length === 0) console.error('okeru-webview: the menus do what they should');

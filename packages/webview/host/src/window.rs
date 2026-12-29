@@ -6,7 +6,7 @@ use crate::files::Files;
 use crate::host::{Host, Hosts};
 use crate::icon;
 use crate::menus::{self, Chosen, Item, Role, Shared, Shortcut, Tray, What};
-use crate::names::{AppName, WindowName};
+use crate::names::{AppName, Keys, WindowName};
 use crate::page::Page;
 use crate::placed::Placed;
 use crate::system;
@@ -65,6 +65,7 @@ pub enum News {
     #[cfg(target_os = "linux")]
     LookAtTray(u32),
     SetShortcuts(WindowId, Vec<Shortcut>, RequestAsyncResponder),
+    LookAtKey(WindowId, Keys, RequestAsyncResponder),
     /// In a menu, by the picture beside the clock or by a key.
     Chosen(Chosen),
     Show(WindowId),
@@ -564,6 +565,9 @@ impl App {
                 let refused = self.shared.set_keys(&shortcuts, &id.into(), &self.news);
                 let refused: Vec<&str> = refused.iter().map(AsRef::as_ref).collect();
                 responder.respond(json(&refused));
+            }
+            News::LookAtKey(id, key, responder) => {
+                responder.respond(json(&self.shared.look_at_key(&key, &id.into())));
             }
             News::Chosen(chosen) => self.choose(chosen)?,
             News::Show(id) => self.show(id),

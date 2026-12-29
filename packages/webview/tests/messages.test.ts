@@ -24,6 +24,8 @@ const said = (body: unknown): unknown => {
     return body;
   }
 };
+/** What the window says of a key. */
+let keyState = 'free';
 const wanted = (...names: string[]): Asked[] =>
   messages.asked
     .filter(({ name }) => names.includes(name.replace(/\/\d+$/u, '')))
@@ -47,6 +49,7 @@ beforeAll(() => {
       const name = path.replace('/~okeru/', '');
       asked.push({ name, body: said(body) });
       const answer = ['list/2', 'shortcuts', 'way/2'].includes(name) ? [] : messages.given;
+      if (name === 'shortcut') return Promise.resolve(Response.json(keyState));
       return Promise.resolve(Response.json(name === 'choose' ? [messages.given] : answer));
     },
     { preconnect: () => undefined },
@@ -112,12 +115,23 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.setTray({ tooltip: '' });
       await okeru.setTray(null);
       await okeru.setShortcuts({ 'Ctrl+K': () => undefined });
+      expect(await okeru.checkShortcut('Ctrl+K')).toBe('free');
       await okeru.opensAtLogin();
       await okeru.setOpensAtLogin(true);
       await okeru.showWindow();
       await okeru.hideWindow();
     }),
-  ).toEqual(wanted('menu', 'tray', 'shortcuts', 'login', 'show', 'hide'));
+  ).toEqual(wanted('menu', 'tray', 'shortcuts', 'shortcut', 'login', 'show', 'hide'));
+});
+
+test('an answer about a key that the page does not know is refused', async () => {
+  const { okeru } = await import('../src/page/system');
+  keyState = 'perhaps';
+  await okeru.checkShortcut('Ctrl+K').then(
+    () => expect.unreachable(),
+    (error: unknown) => expect(error).toBeInstanceOf(TypeError),
+  );
+  keyState = 'free';
 });
 
 test('a notification says what it is', async () => {

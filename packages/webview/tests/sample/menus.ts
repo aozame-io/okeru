@@ -1,4 +1,5 @@
 import {
+  checkShortcut,
   hideWindow,
   isInWindow,
   opensAtLogin,
@@ -61,10 +62,18 @@ export async function withMenus(handle: Handle): Promise<void> {
   await setTray({ tooltip: 'Without a menu' });
   await setTray({ tooltip: 'Short', items: [{ label: 'Leave', role: 'quit' }] });
   await setTray(tray);
+  // The other app (`withKey`) has the 8
+  const keys = ['Shift+9', 'Shift+8', 'Shift+7', 'Nothing'].map((key) => `CmdOrCtrl+${key}`);
+  const lookAtAll = async (): Promise<unknown> => Promise.all(keys.map(checkShortcut));
+  done['before'] = await lookAtAll();
   done['refused'] = await setShortcuts({
     'CmdOrCtrl+Shift+9': choose('everywhere'),
+    'CmdOrCtrl+Shift+8': choose('nothing'),
     'CmdOrCtrl+Nothing': choose('nothing'),
   });
+  // The 9 still works after that, as `everywhere` shows
+  done['after'] = await lookAtAll();
+  done['spotlight'] = await checkShortcut('Cmd+Space');
   await step('byHand');
   const { promise: selected, resolve } = Promise.withResolvers<string>();
   document.addEventListener('selectionchange', () => {
@@ -98,10 +107,17 @@ export async function withoutMenus(handle: Handle): Promise<void> {
   const done = {
     menu: await refusal(() => setMenu([{ label: 'Things', items: [{ role: 'copy' }] }])),
     tray: await refusal(() => setTray({ tooltip: 'The sample' })),
+    key: await refusal(() => checkShortcut('CmdOrCtrl+Shift+9')),
     keys: await refusal(() => setShortcuts({ 'CmdOrCtrl+Shift+9': () => undefined })),
     login: await refusal(() => setOpensAtLogin(true)),
     hide: await refusal(hideWindow),
     shown: document.visibilityState,
   };
   await write(handle, JSON.stringify({ ...done, next: 'end' }));
+}
+
+/** Another app that has a key. */
+export async function withKey(handle: Handle): Promise<void> {
+  const refused = await setShortcuts({ 'CmdOrCtrl+Shift+8': () => undefined });
+  await write(handle, JSON.stringify({ refused, next: 'end' }));
 }

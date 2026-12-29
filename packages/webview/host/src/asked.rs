@@ -3,7 +3,7 @@ use crate::files::{FileNumber, Files};
 use crate::menus::{Item, Shortcut, Tray};
 #[cfg(target_os = "macos")]
 use crate::names::NoticeId;
-use crate::names::{Ending, EntryName, KindName, Said, Suggested};
+use crate::names::{Ending, EntryName, Keys, KindName, Said, Suggested};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
@@ -102,6 +102,8 @@ pub enum Asked {
     /// Nothing takes it away.
     Tray(Option<Tray>),
     Shortcuts(Vec<Shortcut>),
+    /// Whether a key could be one of them. It takes nothing.
+    Shortcut(Keys),
     /// Whether the app opens when the person logs in, or that it is to.
     Login(Option<Login>),
     Show,
@@ -146,6 +148,7 @@ impl Asked {
             "menu" => Self::Menu(said(body)?),
             "tray" => Self::Tray(said(body)?),
             "shortcuts" => Self::Shortcuts(said(body)?),
+            "shortcut" => Self::Shortcut(said(body)?),
             "login" => Self::Login(said(body)?),
             "show" => Self::Show,
             "hide" => Self::Hide,
