@@ -92,7 +92,7 @@ async function inAnother(): Promise<void> {
 async function withoutCommand(): Promise<void> {
   const others = await mkdtemp(join(tmpdir(), 'okeru-others-'));
   await Promise.all(
-    ['sample', 'sample.cmd'].map((file) => Bun.write(join(others, file), 'echo other')),
+    ['notes', 'notes.cmd'].map((file) => Bun.write(join(others, file), 'echo other')),
   );
   // Windows calls it `Path`
   const name = Object.keys(process.env).find((one) => one.toUpperCase() === 'PATH') ?? 'PATH';

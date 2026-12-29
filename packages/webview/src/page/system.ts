@@ -1,4 +1,5 @@
 /** What the web has no name for: the functions of `@okeru/webview/page` (`../inPage.ts`) come here through `okeruWindow`. */
+import type { Allowable } from '../about';
 import { ask, isAllowed, system } from './ask';
 import {
   type BluetoothDevice,
@@ -217,6 +218,18 @@ export const okeru = {
   ): Promise<unknown> {
     const sent = { name, value, files: files.map((file) => numberOf(file)) };
     return helpIn(await ask('help', JSON.stringify(sent)));
+  },
+  async pasteIntoOtherApp(text?: string): Promise<boolean> {
+    return isYes(await ask('paste', JSON.stringify(text ?? null)));
+  },
+  async mayPaste(): Promise<boolean> {
+    return isYes(await ask('maypaste'));
+  },
+  async askToPaste(): Promise<boolean> {
+    return isYes(await ask('asktopaste'));
+  },
+  async openSettings(what: Allowable): Promise<boolean> {
+    return isYes(await ask('settings', JSON.stringify(what)));
   },
   async showWindow(): Promise<void> {
     await ask('show');
