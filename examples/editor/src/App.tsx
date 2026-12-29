@@ -18,24 +18,23 @@ import {
   TextField,
   ToolButton,
 } from '@najimu/ui/react';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 
 import { addKeys, commandsOf, type Doing } from './commands';
 import * as desk from './desk';
 import { Files } from './Files';
-import { canOpenFolder } from './folder';
+import { canOpenFolder, isInApp } from './folder';
 import { Pane } from './Pane';
 import { SearchPanel } from './SearchPanel';
+import { TerminalPanel } from './TerminalPanel';
 
 export function App() {
-  const { folder, files, read, groups, unsaved, problem, focused } = useSyncExternalStore(
-    desk.subscribe,
-    desk.get,
-  );
+  const { folder, files, read, groups, unsaved, problem, focused, shell, showsShell } =
+    useSyncExternalStore(desk.subscribe, desk.get);
   const [side, setSide] = useState<'files' | 'search'>('files');
   const [asked, setAsked] = useState<'file' | 'command' | 'name'>();
-  const [widths, setWidths] = useState({ side: 24, first: 50 });
+  const [widths, setWidths] = useState({ side: 28, first: 50, above: 65 });
   const [first, second] = groups;
   const at = groups.find(({ id }) => id === focused)?.shown;
 
@@ -58,6 +57,7 @@ export function App() {
       },
       showFiles: () => setSide('files'),
       split: desk.split,
+      terminal: desk.toggleTerminal,
       commands: () => setAsked('command'),
     };
     return addKeys(doing);
@@ -66,6 +66,36 @@ export function App() {
     const mark = unsaved.size > 0 ? '● ' : '';
     document.title = `${mark}${[at, folder?.name ?? 'エディター'].filter(Boolean).join(' — ')}`;
   }, [at, folder, unsaved]);
+
+  const editors =
+    second === undefined ? (
+      <Pane group={first!} />
+    ) : (
+      <Splitter
+        label="左のファイル"
+        value={widths.first}
+        min={20}
+        max={80}
+        onChange={(value) => setWidths({ ...widths, first: value })}
+        first={<Pane group={first!} />}
+        second={<Pane group={second} />}
+      />
+    );
+  const withBelow = (above: ReactNode, below: ReactNode): ReactNode =>
+    below === false ? (
+      above
+    ) : (
+      <Splitter
+        label="エディター"
+        vertical
+        value={widths.above}
+        min={20}
+        max={85}
+        onChange={(value) => setWidths({ ...widths, above: value })}
+        first={above}
+        second={below}
+      />
+    );
 
   return (
     <div className="app">
@@ -140,26 +170,25 @@ export function App() {
               </div>
             </aside>
           }
-          second={
-            second === undefined ? (
-              <Pane group={first!} />
-            ) : (
-              <Splitter
-                label="左のファイル"
-                value={widths.first}
-                min={20}
-                max={80}
-                onChange={(value) => setWidths({ ...widths, first: value })}
-                first={<Pane group={first!} />}
-                second={<Pane group={second} />}
-              />
-            )
-          }
+          second={withBelow(
+            editors,
+            showsShell && shell !== undefined && <TerminalPanel shell={shell} />,
+          )}
         />
       )}
       {folder !== undefined && (
         <footer>
           <span>{at ?? folder.name}</span>
+          {isInApp && (
+            <Button
+              size="s"
+              emphasis="quiet"
+              aria-pressed={showsShell}
+              onClick={desk.toggleTerminal}
+            >
+              ターミナル
+            </Button>
+          )}
           <span role="status">
             {read < files.length
               ? `検索の準備 ${read} / ${files.length}`

@@ -25,6 +25,7 @@ body {
 }
 footer {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   padding: var(--najimu-space-2xs) var(--najimu-space-m);
   font-size: var(--najimu-text-s);
@@ -51,7 +52,8 @@ footer {
   min-height: 0;
   overflow: auto;
 }
-.pane .najimu-splitter {
+.pane .najimu-splitter,
+.najimu-splitter .najimu-splitter {
   height: 100%;
 }
 .tabs {
@@ -66,6 +68,19 @@ footer {
 .editor {
   flex: 1;
   min-height: 0;
+}
+
+.terminal {
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--najimu-space-xs) var(--najimu-space-s);
+  color: var(--najimu-text);
+  background: var(--najimu-bg);
+}
+
+/* 何もしないと黒くて、余白の所に見える */
+.terminal .xterm-viewport {
+  background: transparent !important;
 }
 
 .search {

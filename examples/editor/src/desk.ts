@@ -10,6 +10,7 @@ import {
 } from './folder';
 import { dropDraft, keepDraft, keepLayout, keptDrafts, keptLayout } from './kept';
 import { Search } from './search/search';
+import { Shell } from './terminal';
 
 /** エディターの 1 つの欄。分けると 2 つになる */
 export type Group = { id: number; tabs: readonly string[]; shown: string | undefined };
@@ -29,6 +30,9 @@ export type Desk = {
   /** 開いたら、ここへ行く */
   goTo: Place | undefined;
   problem: string | undefined;
+  shell: Shell | undefined;
+  /** 隠しても、シェルは動いている */
+  showsShell: boolean;
 };
 
 const EMPTY: Desk = {
@@ -43,6 +47,8 @@ const EMPTY: Desk = {
   focused: 0,
   goTo: undefined,
   problem: undefined,
+  shell: undefined,
+  showsShell: false,
 };
 
 let desk = EMPTY;
@@ -107,7 +113,8 @@ const show = (from: () => Promise<Folder | undefined>): Promise<void> =>
     const own = new Search();
     search = own;
     isOpening = true;
-    change({ ...EMPTY, folder, listed: new Map([['', top]]) });
+    const { shell, showsShell } = desk;
+    change({ ...EMPTY, folder, listed: new Map([['', top]]), shell, showsShell });
     try {
       await restore(folder);
     } finally {
@@ -382,6 +389,21 @@ export const createFile = (path: string): Promise<void> =>
     });
     await openFile(path);
   });
+export function toggleTerminal(): void {
+  if (desk.shell !== undefined) return change({ showsShell: !desk.showsShell });
+  const shell = new Shell();
+  change({ shell, showsShell: true });
+  void trying('ターミナルを開けませんでした', async () => {
+    try {
+      // 画面に出て、大きさが決まってから
+      await new Promise(requestAnimationFrame);
+      await shell.run(desk.folder?.place);
+    } finally {
+      shell.end();
+      change({ shell: undefined, showsShell: false });
+    }
+  });
+}
 export const find = async (
   words: string,
   ignoresCase: boolean,
