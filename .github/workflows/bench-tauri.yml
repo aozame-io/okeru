@@ -16,8 +16,9 @@ env:
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
 jobs:
-  bench:
-    name: ${{ matrix.os }}
+  # 起動・メモリー・ファイルの読み書き。okeru は、このブランチの中身を組み立てたもの
+  speed:
+    name: 速さ ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
@@ -26,12 +27,11 @@ jobs:
         include:
           - { os: macos-15 }
           - { os: windows-2025 }
-          - { os: ubuntu-24.04 }
+          - { os: ubuntu-24.04, screen: xvfb-run --auto-servernum }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0
       - name: 窓が Linux で使う WebView
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev librsvg2-dev xvfb xauth
@@ -42,16 +42,50 @@ jobs:
           install_args: bun
           cache: false
       - run: bun install --frozen-lockfile
-      # 今の中身を、この機械で組み立てる
-      - run: bun packages/webview/host.ts
-      - run: bun packages/webview/pack.ts
       - name: NSIS
         if: runner.os == 'Windows'
         shell: pwsh
         run: if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis --yes --no-progress }
+      - run: bun packages/webview/host.ts
+      - run: bun packages/webview/pack.ts
       - run: bun bench/tauri/build.ts
         env:
           AFTER: ${{ github.workspace }}/packages/webview/dist/index.js
-      # Mac は、両対応と 1 種類を同じ条件で
-      - if: runner.os == 'macOS'
-        run: bun bench/tauri/mac.ts
+      - run: ${{ matrix.screen }} bun bench/tauri/run.ts 15
+  # アプリを作る時間。okeru も Tauri の CLI も npm の版
+  time:
+    name: 時間 ${{ matrix.os }} ${{ matrix.kind }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, ubuntu-24.04]
+        kind: [small, default]
+        # Mac の機械は少ないので、1 台で続けて測る
+        include:
+          - { os: macos-15, kind: small と default }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 窓が Linux で使う WebView
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev librsvg2-dev xvfb xauth
+      - name: mise（bun だけ）
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.13
+          install_args: bun
+          cache: false
+      - run: bun install --frozen-lockfile
+      - name: NSIS
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis --yes --no-progress }
+      - run: bun ci
+        working-directory: bench/tauri/npm
+      - if: contains(matrix.kind, 'small')
+        run: bun bench/tauri/time.ts small 3 5
+      - if: contains(matrix.kind, 'default')
+        run: bun bench/tauri/time.ts default 3 5

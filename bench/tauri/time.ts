@@ -1,0 +1,204 @@
+/**
+ * アプリを作るのにかかる時間を比べる: `bun bench/tauri/time.ts <default|small> [最初から作る回数] [作り直す回数]`。
+ * どちらも npm の版を CLI で動かし、画面のフォルダーからインストーラーができるまでを測る。先に bench/tauri/npm で `bun ci`。
+ * default は Cargo の決まりのまま、small は Tauri の公式の小さくする設定。
+ */
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { basename, join } from 'node:path';
+
+import { bare, makePages, OUT, page, sizeOf } from './pages';
+
+const OWN = import.meta.dir;
+const MODULES = join(OWN, 'npm/node_modules');
+const RUST = '1.100.1';
+const [kind = 'small', cold = '3', again = '5'] = process.argv.slice(2);
+/** src-tauri/Cargo.toml は小さくする設定なので、default では Cargo の決まりに戻す */
+const profile: Record<string, string> =
+  kind === 'default'
+    ? {
+        CARGO_PROFILE_RELEASE_OPT_LEVEL: '3',
+        CARGO_PROFILE_RELEASE_STRIP: 'none',
+        CARGO_PROFILE_RELEASE_LTO: 'false',
+        CARGO_PROFILE_RELEASE_PANIC: 'unwind',
+        CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16',
+      }
+    : {};
+type Env = Record<string, string>;
+async function timed(cwd: string, env: Env, ...commands: string[][]): Promise<number> {
+  const start = performance.now();
+  // oxlint-disable-next-line no-restricted-syntax -- 1 つずつ順に測る
+  for (const command of commands) {
+    const did = await Bun.$`${command}`
+      .cwd(cwd)
+      .env({ ...process.env, ...env })
+      .nothrow()
+      .quiet();
+    if (did.exitCode !== 0) throw new Error(`${command.join(' ')}\n${did.stderr.toString()}`);
+  }
+  return performance.now() - start;
+}
+/** 決めた回数だけ、順に測る */
+async function several(times: number, task: (at: number) => Promise<number>): Promise<number[]> {
+  const found: number[] = [];
+  // oxlint-disable-next-line no-restricted-syntax -- 1 つずつ順に測る
+  for (let at = 0; at < times; at += 1) found.push(await task(at));
+  return found;
+}
+
+const target = join(OUT, 'time-target');
+const bundles =
+  { darwin: 'app,dmg', win32: 'nsis', linux: 'deb' }[process.platform as string] ?? '';
+const tauri = (from: string): Promise<number> =>
+  timed(OWN, { CARGO_TARGET_DIR: target, RUSTUP_TOOLCHAIN: RUST, ...profile }, [
+    process.execPath,
+    join(MODULES, '@tauri-apps/cli/tauri.js'),
+    'build',
+    '--bundles',
+    bundles,
+    '--config',
+    JSON.stringify({ build: { frontendDist: `../out/${basename(from)}` } }),
+  ]);
+const app = join(OUT, 'time-okeru');
+const okeru = (from: string): Promise<number> => {
+  const cli = [process.execPath, join(MODULES, '@okeru/webview/dist/cli.js')];
+  return timed(
+    OWN,
+    {},
+    [...cli, from, '--id', 'io.example.time', '--app-version', '1.0.0', '--out', app],
+    [...cli, 'installer', app, '--out', `${app}-installer`],
+  );
+};
+const forget = async (): Promise<void> => {
+  await Promise.all(
+    [target, app, `${app}-installer`].map((path) => rm(path, { recursive: true, force: true })),
+  );
+};
+/** 画面を 1 行だけ変える。何も変えないと、Cargo は何もしない */
+const change = async (from: string, at: number): Promise<void> => {
+  const path = join(from, 'index.html');
+  const text = await Bun.file(path).text();
+  await Bun.write(path, `${text.replace(/<!--.*-->$/u, '')}<!--${String(at)}-->`);
+};
+
+/** 何も入っていないパソコンで、要るものを取ってくる。Rust のほかに要るもの（MSVC・Xcode・WebKitGTK）は入れていない */
+async function fetched(name: 'okeru' | 'tauri'): Promise<{ ms: number; bytes: number }> {
+  const root = await mkdtemp(join(tmpdir(), 'bench-'));
+  const work = join(root, 'work');
+  await mkdir(work);
+  await Bun.write(join(work, 'package.json'), '{}');
+  const env = {
+    BUN_INSTALL_CACHE_DIR: join(root, 'bun'),
+    RUSTUP_HOME: join(root, 'rustup'),
+    CARGO_HOME: join(root, 'cargo'),
+    RUSTUP_TOOLCHAIN: RUST,
+  };
+  const { dependencies } = (await Bun.file(join(OWN, 'npm/package.json')).json()) as {
+    dependencies: Record<string, string>;
+  };
+  const own = name === 'okeru' ? '@okeru/webview' : '@tauri-apps/cli';
+  const manifest = join(OWN, 'src-tauri/Cargo.toml');
+  const host = /^host: (.*)$/mu.exec(await Bun.$`rustc -vV`.text())?.[1] ?? '';
+  const rust = [
+    ['rustup', 'toolchain', 'install', RUST, '--profile', 'minimal', '--no-self-update'],
+    ['cargo', 'fetch', '--locked', '--target', host, '--manifest-path', manifest],
+  ];
+  const ms = await timed(
+    work,
+    env,
+    [process.execPath, 'add', `${own}@${dependencies[own] ?? ''}`],
+    ...(name === 'tauri' ? rust : []),
+  );
+  // bun のキャッシュと node_modules は同じものなので、片方だけ数える
+  const parts = [join(work, 'node_modules'), env.RUSTUP_HOME, env.CARGO_HOME];
+  const sizes = await Promise.all(parts.map((path) => sizeOf(path).catch(() => 0)));
+  await rm(root, { recursive: true, force: true });
+  return { ms, bytes: sizes.reduce((all, one) => all + one, 0) };
+}
+
+const installerIn = async (folder: string): Promise<string> => {
+  const [found = ''] = await Array.fromAsync(
+    new Bun.Glob('**/*.{deb,dmg,exe}').scan({ cwd: folder, absolute: true }),
+  );
+  return found;
+};
+/** できたインストーラーで本当に入れて（Linux は開いて）、増えた分を数える */
+async function installed(): Promise<Record<string, number>> {
+  const files = {
+    okeru: await installerIn(`${app}-installer`),
+    tauri: await installerIn(join(target, 'release/bundle')),
+  };
+  const place = async (name: 'okeru' | 'tauri'): Promise<string> => {
+    if (process.platform === 'darwin')
+      return name === 'okeru' ? app : join(target, 'release/bundle/macos/bench-tauri.app');
+    if (process.platform === 'linux') {
+      const to = join(OUT, `time-${name}-placed`);
+      await rm(to, { recursive: true, force: true });
+      await Bun.$`dpkg-deb -x ${files[name]} ${to}`;
+      return to;
+    }
+    const local = process.env['LOCALAPPDATA'] ?? '';
+    const to =
+      name === 'okeru' ? join(local, 'Programs/io.example.time') : join(local, 'bench-tauri');
+    // 前の画面のファイルを残さない
+    await rm(to, { recursive: true, force: true });
+    await Bun.$`${files[name]} /S`.quiet();
+    return to;
+  };
+  return {
+    okeruInstaller: await sizeOf(files.okeru),
+    tauriInstaller: await sizeOf(files.tauri),
+    okeruInstalled: await sizeOf(await place('okeru')),
+    tauriInstalled: await sizeOf(await place('tauri')),
+  };
+}
+
+await makePages();
+await Bun.$`${process.execPath} ${join(MODULES, '@tauri-apps/cli/tauri.js')} icon ${join(OWN, 'page/icon.png')}`
+  .cwd(OWN)
+  .quiet();
+const COLD = Number(cold);
+const AGAIN = Number(again);
+const result: Record<string, unknown> = { kind, platform: process.platform };
+const say = (name: string, found: unknown): void => {
+  result[name] = found;
+  console.warn(name, JSON.stringify(found));
+};
+if (kind === 'small') {
+  const each: Record<string, unknown[]> = { okeru: [], tauri: [] };
+  // oxlint-disable-next-line no-restricted-syntax -- 1 つずつ順に測る
+  for (let at = 0; at < COLD; at += 1) {
+    each['okeru']?.push(await fetched('okeru'));
+    each['tauri']?.push(await fetched('tauri'));
+  }
+  say('fetch', each);
+}
+await Bun.$`cargo fetch --locked --manifest-path ${join(OWN, 'src-tauri/Cargo.toml')}`
+  .env({ ...process.env, RUSTUP_TOOLCHAIN: RUST })
+  .quiet();
+const first = async (task: () => Promise<number>): Promise<number> => {
+  await forget();
+  return task();
+};
+say('first okeru', await several(COLD, () => first(() => okeru(page))));
+say('first tauri', await several(COLD, () => first(() => tauri(page))));
+say('target bytes', await sizeOf(target));
+// oxlint-disable-next-line no-restricted-syntax -- 1 つずつ順に測る
+for (const [name, from] of [
+  ['page', page],
+  ['bare', bare],
+] as const) {
+  // 画面を替えた 1 回めは捨てる
+  await okeru(from);
+  await tauri(from);
+  const both: Record<string, number[]> = { okeru: [], tauri: [] };
+  // oxlint-disable-next-line no-restricted-syntax -- 1 つずつ順に測る
+  for (let at = 0; at < AGAIN; at += 1) {
+    await change(from, at);
+    both['okeru']?.push(await okeru(from));
+    both['tauri']?.push(await tauri(from));
+  }
+  say(`again ${name}`, both);
+  say(`sizes ${name}`, await installed());
+}
+await Bun.write(join(OUT, `time-${kind}.json`), JSON.stringify(result, null, 2));

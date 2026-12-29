@@ -2,6 +2,7 @@
   "private": true,
   "license": "MIT",
   "dependencies": {
-    "@okeru/webview": "0.1.0-alpha.4"
+    "@okeru/webview": "0.1.0-alpha.9",
+    "@tauri-apps/cli": "2.13.1"
   }
 }

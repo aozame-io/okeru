@@ -2,6 +2,21 @@
   "$schema": "https://json.schemastore.org/tsconfig",
   // 決まりは @aozame/dev-tools。型チェックは `bun check`（`mise run typecheck`）。公開物の型の宣言も Bun が作る（packages/pwa/pack.ts）。typescript は入れない。
   "extends": "@aozame/dev-tools/tsconfig.json",
-  "include": ["packages", "scripts", "tests", "site/*.ts", "site/*.tsx", "*.ts", ".syncpackrc.ts"],
-  "exclude": ["**/node_modules", "**/dist", "packages/pwa/e2e/apps", "packages/pwa/e2e/.out"]
+  "include": [
+    "bench/**/*.ts",
+    "packages",
+    "scripts",
+    "tests",
+    "site/*.ts",
+    "site/*.tsx",
+    "*.ts",
+    ".syncpackrc.ts"
+  ],
+  "exclude": [
+    "bench/tauri/out",
+    "**/node_modules",
+    "**/dist",
+    "packages/pwa/e2e/apps",
+    "packages/pwa/e2e/.out"
+  ]
 }

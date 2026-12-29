@@ -1,63 +1,20 @@
 /** 同じ画面を 2 つの窓のアプリにして、大きさと、作るのにかかる時間を出す: `bun bench/tauri/build.ts`。AFTER に、測る @okeru/webview の dist/index.js を渡す。 */
-import { chmod, cp, mkdir, readdir, rm, stat } from 'node:fs/promises';
+import { chmod, cp, rm } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
 import type { makeInstaller, pack, programIn } from '../../packages/webview/src/index';
+import { bare, makePages, OUT, page, sizeOf } from './pages';
 
 const OWN = import.meta.dir;
 /** `bunx` と書くと、Windows では Tauri の CLI が自分の名前を引数と間違える */
 const CLI = [process.execPath, 'x', '--bun', '@tauri-apps/cli@2'];
-const OUT = join(OWN, 'out');
-const page = join(OUT, 'page');
 const timed = async <T>(task: () => Promise<T>): Promise<[T, number]> => {
   const start = performance.now();
   const made = await task();
   return [made, Math.round(performance.now() - start)];
 };
-async function sizeOf(path: string): Promise<number> {
-  const found = await stat(path);
-  if (!found.isDirectory()) return found.size;
-  const inside = await Promise.all((await readdir(path)).map((name) => sizeOf(join(path, name))));
-  return inside.reduce((all, one) => all + one, 0);
-}
 
-await rm(OUT, { recursive: true, force: true });
-await mkdir(join(page, 'part'), { recursive: true });
-await Bun.build({ entrypoints: [join(OWN, 'page/index.html')], outdir: page, minify: true });
-await Promise.all(
-  ['manifest.webmanifest', 'icon.png'].map((name) =>
-    Bun.write(join(page, name), Bun.file(join(OWN, 'page', name))),
-  ),
-);
-// よくあるアプリの部品: 4 KB ほどのコードを 200 個と、半分だけ縮む 8 MB（wasm や画像の代わり）
-await Promise.all(
-  Array.from({ length: 200 }, (_, at) =>
-    Bun.write(
-      join(page, 'part', `${String(at)}.js`),
-      Array.from(
-        { length: 60 },
-        (__, line) =>
-          `export const value${String(at)}_${String(line)} = ${String((at * 7919 + line * 104_729) % 1_000_003)};`,
-      ).join('\n'),
-    ),
-  ),
-);
-let seed = 1;
-const large = new Uint8Array(8 * 1024 * 1024).map((_, at) => {
-  seed = (seed * 48_271) % 2_147_483_647;
-  return at % 128 < 64 ? seed & 255 : 0;
-});
-await Bun.write(join(page, 'large.bin'), large);
-
-/** 画面がほとんど無いアプリ。窓そのものの大きさが分かる */
-const bare = join(OUT, 'bare');
-await mkdir(bare);
-await Promise.all(
-  ['manifest.webmanifest', 'icon.png'].map((name) =>
-    Bun.write(join(bare, name), Bun.file(join(OWN, 'page', name))),
-  ),
-);
-await Bun.write(join(bare, 'index.html'), '<!doctype html><title>Bench</title>');
+await makePages();
 
 type Sizes = { program: string; window: number; whole: number; installer: number; ms: number };
 type Webview = {
