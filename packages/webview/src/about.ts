@@ -26,3 +26,6 @@ export const ICON = 'icon.png';
 export const MARK = 'okeru.json';
 /** The program that comes with the app, beside its window. `host/src/helper.rs` looks for this name. */
 export const helperOf = (program: string): string => `${program}-helper`;
+
+/** Where the file goes in a command that signs it. */
+export const FILE = '{file}';

@@ -22,7 +22,7 @@ The app opens from the device, and looks for a new version afterwards. That is w
 
 ## Can the page reload by itself when a new version is here?
 
-You can call `update()` from your code, but what was typed and not saved is lost. okeru never does it by itself.
+You can call `update()` from your code, but what was typed and not saved is lost. For a time after which it always reloads, there is [`within`](updates.md#set-a-limit), and for deciding with code of your own, [`reload`](updates.md#decide-with-code-of-your-own). Without them, okeru never does it by itself.
 
 ## How much space does it take?
 

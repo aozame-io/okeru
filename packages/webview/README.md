@@ -10,8 +10,8 @@ it, and the window itself is 1 to 3 MB. You need no Rust, and a settings file on
 ## Start
 
 ```sh
-npm install -D @okeru/webview
-npx @okeru/webview dist --id io.example.app
+bun add -d @okeru/webview
+bunx @okeru/webview dist --id io.example.app
 ```
 
 `dist` is the folder your build wrote, with `index.html` and `manifest.webmanifest` in it. The app comes into `native`,
@@ -20,7 +20,7 @@ for the system you run this on. The name, the icon and the kinds of files it ope
 For an installer (`.dmg`, `-setup.exe` or `.deb`, for the system you run this on):
 
 ```sh
-npx @okeru/webview installer native
+bunx @okeru/webview installer native
 ```
 
 The options can be in [`okeru.config.ts`](https://aozame-io.github.io/okeru/webview/api/config) instead. With Vite, a plugin makes the app at
@@ -44,8 +44,8 @@ await makeInstaller({ app, outdir: 'release' });
 
 ## Before you give it to others
 
-- **It is not signed.** macOS and Windows warn about, or refuse, an app that was downloaded and is not signed. Signing it,
-  and having Apple notarize it, takes a certificate of yours
+- **Sign it.** macOS and Windows warn about, or refuse, an app that was downloaded and is not signed. With a certificate of yours,
+  `npx @okeru/webview installer --sign` does it, and has Apple notarize it. `npx @okeru/webview signing` helps you to get ready
 - **Keep `NOTICES.txt`** with the app. It has the licenses of what the window is made of
 - There are no updates by themselves
 

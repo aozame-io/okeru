@@ -12,6 +12,7 @@ import { numbersOf } from '../exe';
 import type { Installer } from '../model/about';
 import { smallerOnes } from '../pictures';
 import { run } from '../run';
+import { signerOf } from '../signing/command';
 import script from './setup.nsi' with { type: 'text' };
 
 /** NSIS knows by it that a file is UTF-8. */
@@ -40,9 +41,11 @@ export type Script = Pick<Installer, 'about' | 'maker' | 'choices' | 'welcome'> 
   readonly picture?: string | undefined;
   /** Where the installer is written. */
   readonly path: string;
+  /** Programs and files that sign the program that removes the app: NSIS makes it, and only then can it be signed. */
+  readonly signer?: readonly string[] | undefined;
 };
 export function scriptFor(options: Script): string {
-  const { about, home, maker, choices, welcome, icon, license, picture, path } = options;
+  const { about, home, maker, choices, welcome, icon, license, picture, path, signer } = options;
   const { id, name, program, version, kinds } = about;
   const pictures = about.icon === undefined ? [] : [ICON];
   const helper = `${helperOf(program)}.exe`;
@@ -74,6 +77,12 @@ export function scriptFor(options: Script): string {
     ),
     ...(welcome === undefined ? [] : [`!define WELCOME ${paragraphs(welcome)}`]),
     ...(choices ? ['!define CHOICES'] : []),
+    ...(signer === undefined
+      ? []
+      : [
+          // A dollar is only a dollar here
+          `!uninstfinalize "${[...signer, '%1'].map((part) => String.raw`$\"${part}$\"`).join(' ')}" = 0`,
+        ]),
     macro('PUT_FILES', [
       ...files.map((file) => `File ${quoted(join(home, file))}`),
       `File /r ${quoted(join(home, 'page'))}`,
@@ -164,13 +173,17 @@ async function partsIn(
   };
 }
 
-export async function makeSetup(installer: Installer): Promise<string> {
+/** `sign`: the command that signs `{file}`. */
+export async function makeSetup(installer: Installer, sign?: readonly string[]): Promise<string> {
   const { about, home, outdir } = installer;
   const folder = await mkdtemp(join(tmpdir(), 'okeru-setup-'));
   try {
     const path = join(outdir, `${about.program}-${about.version}-setup.exe`);
+    const helper = join(folder, 'sign.mjs');
+    if (sign !== undefined) await writeFile(helper, signerOf(sign));
     const text = scriptFor({
       ...installer,
+      signer: sign === undefined ? undefined : [process.execPath, helper],
       home: resolve(home),
       path: resolve(path),
       ...(await partsIn(folder, installer)),

@@ -42,6 +42,32 @@ export type InstallerOptions = {
   welcome?: string;
   /** The path of a PNG picture: on Windows at the side (164 by 314), in a `.dmg` (640 by 400) and in a `.pkg` behind it. */
   picture?: string;
+  /**
+   * Signs the app and the installer, and on a Mac has Apple check them (notarize), so that they open on other computers. It takes a
+   * certificate: of the keychain or the store of this computer, or of the environment (`OKERU_APPLE_CERTIFICATE` and others). No secret
+   * goes in here. On Linux there is nothing to sign.
+   */
+  sign?: boolean | SignOptions;
+};
+
+/** Nothing of it is needed where there is only one certificate. */
+export type SignOptions = {
+  mac?: {
+    /** The team that the certificate belongs to, such as `ABCDE12345`, where there are those of several. */
+    team?: string;
+    /** What the key for notarizing is called in the keychain. Without it, it is `okeru`. */
+    profile?: string;
+    /** `false`: it is signed, but Apple is not asked. Other Macs do not open it when it was downloaded. */
+    notarize?: boolean;
+  };
+  windows?: {
+    /** A part of the name of the certificate, or its thumbprint, where there are several. */
+    certificate?: string;
+    /** The address of a server that says when it was signed. */
+    timestamp?: string;
+    /** Another program that signs, and what it is told: `['sign-it', '{file}']`. For certificates that are not on this computer. */
+    command?: readonly string[];
+  };
 };
 
 /** The part `webview` of `okeru.config.ts`. What the command is told goes before it. */

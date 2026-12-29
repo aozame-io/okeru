@@ -154,4 +154,23 @@ Folders cannot be given to the helper on Windows yet. In a [test](testing.md), o
 
 ## Sign it too
 
-On macOS and Windows, the helper is a program that has to be [signed](signing.md) like the window. It lies beside it, and is called like it with `-helper` at the end.
+[`--sign`](signing.md) signs the helper together with the app. There is nothing to add, except for a helper made by Bun on macOS. An app that is signed for others may not make code while it runs, and Bun does that. So say, after each build, that the helper may:
+
+```xml
+<!-- helper/entitlements.plist -->
+<plist version="1.0">
+  <dict>
+    <key>com.apple.security.cs.allow-jit</key>
+    <true/>
+    <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+    <true/>
+  </dict>
+</plist>
+```
+
+```sh
+bun build --compile helper/main.ts --outfile build/helper
+codesign --force --sign - --entitlements helper/entitlements.plist build/helper
+```
+
+`--sign` puts your certificate in place of this signature, and keeps what the helper may do. To sign without `--sign`, sign the helper before the app. It lies beside the program of the window, and is called like it with `-helper` at the end.

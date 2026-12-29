@@ -154,4 +154,23 @@ Windows では、まだフォルダーをヘルパーに渡せません。[テ�
 
 ## ヘルパーにも署名する
 
-macOS と Windows では、ウィンドウのプログラムと同じように、ヘルパーにも[署名](signing.md)が必要です。ヘルパーはウィンドウのプログラムと同じ場所にあり、ファイル名は、そのプログラムの名前の末尾に `-helper` を付けたものです。
+[`--sign`](signing.md) を付けると、アプリと一緒にヘルパーにも署名します。追加の準備が必要なのは、macOS で Bun のヘルパーを使う場合だけです。配布用に署名したアプリでは、実行中に機械語を生成することが禁止されますが、Bun はこれを行います。そのため、ビルドするたびに、次のように許可（エンタイトルメント）を付けてください。
+
+```xml
+<!-- helper/entitlements.plist -->
+<plist version="1.0">
+  <dict>
+    <key>com.apple.security.cs.allow-jit</key>
+    <true/>
+    <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+    <true/>
+  </dict>
+</plist>
+```
+
+```sh
+bun build --compile helper/main.ts --outfile build/helper
+codesign --force --sign - --entitlements helper/entitlements.plist build/helper
+```
+
+`--sign` は、この仮の署名を実際の証明書の署名に置き換え、付けた許可はそのまま残します。`--sign` を使わずに署名する場合は、アプリより先にヘルパーに署名してください。ヘルパーはウィンドウのプログラムと同じ場所にあり、ファイル名は、そのプログラムの名前の末尾に `-helper` を付けたものです。
