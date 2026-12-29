@@ -8,7 +8,7 @@ import { programIn } from '../src/index';
 const PACKAGE = join(import.meta.dir, '..');
 const SAMPLE = join(import.meta.dir, 'sample');
 const BUN = process.execPath;
-const LONGEST = 150_000;
+const LONGEST = 40_000;
 export const ID = 'io.example.sample';
 /** What the app has in the menu of a file. */
 export const ENTRY = 'Try it & more';

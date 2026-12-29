@@ -86,11 +86,18 @@ export async function withBounds(handle: Handle): Promise<void> {
   const minimized = await once(({ state }) => state === 'minimized');
   await setWindowState('normal');
   const shown = await once(({ state }) => state === 'normal');
-  // The page itself, as a video does it. Only a person may begin it
   const { promise: isFilled, resolve: fill } = Promise.withResolvers<boolean>();
+  const trail: string[] = [];
+  const note = async (what: string): Promise<void> => {
+    trail.push(`${what} focus=${String(document.hasFocus())} ${document.visibilityState}`);
+    await write(handle, JSON.stringify({ next: 'filled', trail, small, other, back, again }));
+  };
   const begin = async (): Promise<void> => {
+    await note('key');
     await document.documentElement.requestFullscreen();
+    await note('entered');
     await once(({ state }) => state === 'fullscreen');
+    await note('full');
     await new Promise((resolve) => {
       setTimeout(resolve, 2000);
     });
@@ -100,13 +107,17 @@ export async function withBounds(handle: Handle): Promise<void> {
     try {
       await begin();
     } catch (error) {
-      await write(handle, JSON.stringify({ error: String(error) }));
+      await write(handle, JSON.stringify({ error: String(error), trail }));
     }
   };
   addEventListener('keydown', () => void tried(), { once: true });
-  await write(handle, JSON.stringify({ next: 'filled' }));
+  addEventListener('focus', () => void trail.push('gained'));
+  addEventListener('blur', () => void trail.push('lost'));
+  await note('ready');
   const filled = await isFilled;
+  await note('leaving');
   await document.exitFullscreen();
+  await note('left');
   const left = await once(({ state, width }) => state === 'normal' && isNear(width, 650));
   const after = await askOther();
   // oxlint-disable-next-line unicorn/require-post-message-target-origin -- 同上

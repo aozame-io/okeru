@@ -69,7 +69,31 @@ async function isOnTop(pid: string): Promise<boolean> {
   const app = made.open(file);
   await goThrough(file, [
     ['another', () => hands.press('a')],
-    ['filled', () => hands.press('a')],
+    [
+      'filled',
+      async () => {
+        const front = `tell application "System Events" to get {name, visible} of every process whose frontmost is true`;
+        const windows = `tell application "System Events" to get {name, position, size, value of attribute "AXMain", value of attribute "AXFocused", value of attribute "AXMinimized"} of every window of (first process whose frontmost is true)`;
+        const asked = async (what: string): Promise<string> => {
+          const answer = await Bun.$`osascript -e ${what}`.nothrow().quiet();
+          return answer.stdout.toString() + answer.stderr.toString();
+        };
+        const isPressed = async (): Promise<boolean> => {
+          const text = await Bun.file(file).text();
+          console.error('PROBE', text, await asked(front), await asked(windows));
+          return text.includes('key ');
+        };
+        await isPressed();
+        await hands.press('a');
+        await Bun.sleep(4000);
+        await isPressed();
+        if (!(await isPressed())) {
+          await hands.press('a');
+          await Bun.sleep(6000);
+          await isPressed();
+        }
+      },
+    ],
   ]);
   const said = await found(file, isEnd);
   console.error(Bun.inspect(said, { depth: 9 }));
