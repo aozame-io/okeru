@@ -212,6 +212,27 @@ test('ガイドと README に載せたコードが、固めた物の型に通る
       export const expect: (value: object) => { toBeVisible: () => Promise<void> };
     }`,
   );
+  // ターミナルのページ。xterm.js も、使う所だけを書く
+  await Bun.write(
+    join(app, 'guide-xterm.d.ts'),
+    `declare module '@xterm/xterm' {
+      export class Terminal {
+        cols: number;
+        rows: number;
+        loadAddon(addon: object): void;
+        open(parent: HTMLElement): void;
+        write(data: string | Uint8Array, done?: () => void): void;
+        onData(listener: (text: string) => void): object;
+        onResize(listener: (size: { cols: number; rows: number }) => void): object;
+      }
+    }
+    declare module '@xterm/addon-fit' {
+      export class FitAddon {
+        fit(): void;
+      }
+    }
+    declare module '@xterm/xterm/css/xterm.css';`,
+  );
   const result = await run([
     BUN,
     'check',
@@ -234,6 +255,7 @@ test('ガイドと README に載せたコードが、固めた物の型に通る
     'guide-nuxt.d.ts',
     'guide-bun.d.ts',
     'guide-playwright.d.ts',
+    'guide-xterm.d.ts',
     ...files,
   ]);
   expect(result).toMatchObject({ code: 0, out: '' });

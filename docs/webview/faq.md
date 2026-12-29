@@ -34,7 +34,7 @@ Yes. Give the same folder to both. The service worker of [`@okeru/pwa`](../pwa/i
 
 ## Can it have a server or run commands?
 
-No. It shows files, and the page has only what the person chose. Why, and what else is left out, is in [What does not work](limits.md).
+It can [run commands and open a terminal](commands.md), when the app says so. A server is a program that you begin this way, and it has to be on the computer already. What is left out is in [What does not work](limits.md).
 
 ## Why no Electron or Tauri?
 

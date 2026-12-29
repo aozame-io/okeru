@@ -20,14 +20,15 @@ It runs on Bun and on Node, and makes the app for the system it runs on.
 
 It gives the path of what is to be opened: the program, or on macOS the `.app`.
 
-| Option    | Left out | What it is                                                                                                     |
-| --------- | -------- | -------------------------------------------------------------------------------------------------------------- |
-| `page`    |          | the folder with the built web app                                                                              |
-| `outdir`  |          | the folder to write into. It is written anew each time. One with other things in it is an error                |
-| `id`      |          | what the app is called among all apps, such as `io.example.app`. Do not change it later                        |
-| `version` | `0.0.0`  | the version that the systems show. Only the command line and the plugin of Vite take it from `package.json`    |
-| `allow`   | `{}`     | [what the app uses](../permissions.md). The text is what macOS shows when it asks for the camera or microphone |
-| `mac`     | both     | `'arm64'` or `'x64'`                                                                                           |
+| Option     | Left out | What it is                                                                                                                                             |
+| ---------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `page`     |          | the folder with the built web app                                                                                                                      |
+| `outdir`   |          | the folder to write into. It is written anew each time. One with other things in it is an error                                                        |
+| `id`       |          | what the app is called among all apps, such as `io.example.app`. Do not change it later                                                                |
+| `version`  | `0.0.0`  | the version that the systems show. Only the command line and the plugin of Vite take it from `package.json`                                            |
+| `allow`    | `{}`     | [what the app uses](../permissions.md). The text is what macOS shows when it asks for the camera or microphone                                         |
+| `commands` | none     | the only commands that the page may run without `any-command`, such as `[['git', 'status']]` ([only some commands](../commands.md#only-some-commands)) |
+| `mac`      | both     | `'arm64'` or `'x64'`                                                                                                                                   |
 
 A `version` begins with a digit, such as `1.2.3` or `1.2.3-beta.4`, without a `v` in front.
 
