@@ -292,7 +292,7 @@ fn address_of(host: &CStr, network: Way) -> Option<IpAddr> {
         found.into_inner()
     })
 }
-pub fn resolve(service: &ServiceType, name: &str, &network: &Way) -> Option<Device> {
+pub fn resolve(service: &ServiceType, name: &str, network: Way) -> Option<Device> {
     let kind = CString::new(service.as_ref()).ok()?;
     let own = CString::new(name).ok()?;
     let resolved = RefCell::new(Resolved::default());
@@ -335,6 +335,6 @@ mod tests {
     fn parts_that_are_cut_off_are_left_out() {
         assert_eq!(parts(b"\x03a=1\x01b"), [&b"a=1"[..], b"b"]);
         assert_eq!(parts(b"\x03a=1\x09b"), [&b"a=1"[..]]);
-        assert!(parts(&[]).is_empty());
+        assert_eq!(parts(b"\x05"), [] as [&[u8]; 0]);
     }
 }

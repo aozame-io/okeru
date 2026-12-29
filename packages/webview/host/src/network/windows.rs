@@ -197,9 +197,9 @@ unsafe fn read(one: &DNS_SERVICE_INSTANCE) -> Option<Device> {
         details,
     })
 }
-pub fn resolve(_: &ServiceType, name: &str, way: &Way) -> Option<Device> {
+pub fn resolve(_: &ServiceType, name: &str, way: Way) -> Option<Device> {
     let waiter = Waiter::new();
-    let query = HSTRING::from(way.as_str());
+    let query = HSTRING::from(way);
     let request = DNS_SERVICE_RESOLVE_REQUEST {
         Version: DNS_QUERY_REQUEST_VERSION1.0,
         InterfaceIndex: 0,
@@ -212,17 +212,15 @@ pub fn resolve(_: &ServiceType, name: &str, way: &Way) -> Option<Device> {
     if unsafe { DnsServiceResolve(&raw const request, &raw mut cancel) } != DNS_REQUEST_PENDING {
         return None;
     }
-    match waiter.said.recv_timeout(ANSWER) {
-        Ok(Said::Is(device)) => device.map(|device| Device {
-            name: name.to_owned(),
-            ..device
-        }),
-        _ => {
-            // SAFETY: it was begun above, and has not answered
-            unsafe { DnsServiceResolveCancel(&raw const cancel) };
-            None
-        }
-    }
+    let Ok(Said::Is(device)) = waiter.said.recv_timeout(ANSWER) else {
+        // SAFETY: it was begun above, and has not answered
+        unsafe { DnsServiceResolveCancel(&raw const cancel) };
+        return None;
+    };
+    device.map(|device| Device {
+        name: name.to_owned(),
+        ..device
+    })
 }
 
 #[cfg(test)]

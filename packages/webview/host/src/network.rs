@@ -77,10 +77,10 @@ pub fn find(search: &Search) -> Result<Vec<Device>> {
     let heard = gather(system::browse(service, search.wait.0)?);
     let mut found: Vec<Device> = std::thread::scope(|scope| {
         let asked: Vec<_> = heard
-            .iter()
+            .into_iter()
             .map(|one| {
                 scope.spawn(move || {
-                    let mut ways = one.ways.iter();
+                    let mut ways = one.ways.into_iter();
                     ways.find_map(|way| system::resolve(service, &one.name, way))
                 })
             })
