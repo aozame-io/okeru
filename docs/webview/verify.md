@@ -6,9 +6,10 @@ Before the app shows or does something that others at the computer should not ge
 import { canVerifyPerson, verifyPerson } from '@okeru/webview/page';
 
 const button = document.querySelector<HTMLButtonElement>('#show-diary')!;
+const diary = document.querySelector<HTMLElement>('#diary')!;
 button.hidden = !(await canVerifyPerson());
 button.addEventListener('click', async () => {
-  if ((await verifyPerson('show the diary')) === 'verified') showDiary();
+  if ((await verifyPerson('show the diary')) === 'verified') diary.hidden = false;
 });
 ```
 
