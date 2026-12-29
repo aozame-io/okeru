@@ -1,9 +1,10 @@
-/* oxlint-disable no-non-null-assertion, no-await-expression-member, no-restricted-syntax, no-plusplus, no-await-in-loop, no-console -- 原因を調べる枝だけの使い捨てで、main には入れない */
+/* oxlint-disable no-namespace, no-non-null-assertion, no-await-expression-member, no-restricted-syntax, no-plusplus, no-await-in-loop, no-console -- 原因を調べる枝だけの使い捨てで、main には入れない */
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { pack } from '../src/index';
+import type * as Made from '../src/index';
+const { pack } = (await import(join(import.meta.dir, '../dist/index.js'))) as typeof Made;
 const ROUNDS = Number(process.argv[2] ?? 30),
   LOAD = Number(process.argv[3] ?? 0),
   MODE = process.argv[4] ?? 'hide';
