@@ -14,16 +14,20 @@ const own = { 'cache-control': 'private' };
 
 let site: Site;
 let got: string[];
+/** サーバーに届いた GET */
+let came: string[];
 let slow: number;
 let signedIn: boolean;
 test.beforeEach(async ({ page }) => {
   site = await serve(await build('v1', options));
   got = [];
+  came = [];
   slow = 0;
   signedIn = true;
   site.api = async ({ method, path, body }) => {
     if (!path.startsWith('/api/')) return undefined;
-    if (method !== 'GET') got.push(body);
+    if (method === 'GET') came.push(path);
+    else got.push(body);
     const answer = signedIn ? { body: '本人の返事', headers: own } : { status: 401, body: '' };
     await new Promise((resolve) => {
       setTimeout(resolve, slow);
@@ -107,7 +111,8 @@ test('ログアウトすると、来る途中の返事も、もう 1 つのタ�
   await lookAndChange(page);
   slow = 600;
   const coming = [ask(page, '/api/late'), ask(other, '/api/late2')];
-  await page.waitForTimeout(200);
+  // 本人として届いてから、ログアウトする。CI の機械が遅いと、届くまでに時間がかかる
+  await expect.poll(() => came).toEqual(expect.arrayContaining(['/api/late', '/api/late2']));
   // サーバーでのログアウトが先。まだ開いている画面が、また残されないように
   signedIn = false;
   await page.evaluate(() => pwa.forget());
