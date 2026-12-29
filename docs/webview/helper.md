@@ -118,7 +118,7 @@ export default defineConfig({
 Or with `--helper build/helper` on the command line. Do not build it into the folder that the app is written into (`native`), for that is written anew.
 
 - The helper is for the system that it was built on, as the app is. On Windows you can leave out `.exe`
-- On macOS, the app runs on both kinds of Macs, and the helper has to as well: put both into one file with `lipo`, or make an app for one kind with `mac`. A helper that does not run on that kind is an error. Without `mac`, one for only one kind goes into the app, and the command warns you
+- On macOS, the app is for Macs with Apple silicon, and the helper has to be as well. One that is not is an error. On a Mac with Intel, build it for them. For Bun that target is `bun-darwin-arm64`
 - [`okeru-webview dev`](developing.md) takes the helper too. After you build it again, run the command again
 
 ## How it runs

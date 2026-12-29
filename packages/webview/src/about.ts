@@ -16,10 +16,6 @@ type Allowable = (typeof ALLOWABLE)[number];
 /** Why the app uses what it uses, in the words of its maker. */
 export type Allow = Readonly<Partial<Record<Allowable, string>>>;
 
-/** The processors that a Mac can have. */
-export const CPUS = ['arm64', 'x64'] as const;
-export type Cpu = (typeof CPUS)[number];
-
 /** The picture of a window, which lies beside it when the app has an icon. A Mac takes it from the app instead. */
 export const ICON = 'icon.png';
 /** Only this tells what was made here from what somebody else has put there. */

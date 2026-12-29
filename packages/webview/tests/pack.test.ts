@@ -91,6 +91,9 @@ test.skipIf(isMac)('it takes the place of what it made, and of nothing else', as
   await Bun.write(join(options.outdir, 'page/old.js'), 'old');
   expect(await pack(options)).toBe(program);
   expect(await Bun.file(join(options.outdir, 'page/old.js')).exists()).toBe(false);
+  // Whoever chose Apple silicon, when there was a choice, has it
+  const apple = { ...options, mac: 'arm64' };
+  expect(await pack(apple)).toBe(program);
 
   const others = join(folder, 'others');
   await Bun.write(join(others, 'letter.txt'), 'mine');
@@ -103,10 +106,9 @@ test('what cannot be right is said', async () => {
   await mkdir(join(folder, 'empty'));
   await expect(pack(options)).rejects.toThrow('has no name');
   await expect(pack({ ...options, id: '../app' })).rejects.toThrow('io.example.app');
-  const [mac] = ['ppc'] as string[] as 'x64'[];
-  await expect(pack({ ...options, ...(mac && { mac }) })).rejects.toThrow(
-    "it is 'ppc', which is none of arm64, x64",
-  );
+  // Until 0.1.0 there was a choice
+  const intel = { ...options, mac: 'x64' };
+  await expect(pack(intel)).rejects.toThrow('only on Macs with Apple silicon now');
   await expect(pack({ ...options, page: join(folder, 'empty') })).rejects.toThrow('index.html');
   await expect(pack({ ...options, outdir: join(options.page, 'native') })).rejects.toThrow(
     'one another',
