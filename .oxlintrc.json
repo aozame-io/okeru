@@ -11,8 +11,6 @@
     "**/dist",
     "packages/pwa/e2e/.out",
     "packages/pwa/e2e/apps",
-    "site/.vitepress/cache",
-    "site/.vitepress/dist",
     "examples",
     "**/test-results",
     "packages/pwa/src/workerSource.ts"

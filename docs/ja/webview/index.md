@@ -3,7 +3,7 @@ layout: home
 title: Web アプリをデスクトップアプリにする
 hero:
   name: '@okeru/webview'
-  text: Web アプリを、<br>専用のウィンドウで開く
+  text: Web アプリを、<wbr>専用のウィンドウで開く
   tagline: ビルドした Web アプリから、macOS、Windows、Linux 用のアプリを作ります。ブラウザを同梱する必要も、Rust を書く必要もありません。
   actions:
     - theme: brand

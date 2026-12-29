@@ -3,7 +3,7 @@ layout: home
 title: Web アプリをインストール可能にし、オフラインでも使えるようにする
 hero:
   name: '@okeru/pwa'
-  text: インストールできて、<br>オフラインでも開く
+  text: インストールできて、<wbr>オフラインでも開く
   tagline: どのフレームワークで作った Web アプリにも、ビルドに追加するだけで使えます。サービスワーカーを書く必要はなく、設定なしで動きます。
   actions:
     - theme: brand

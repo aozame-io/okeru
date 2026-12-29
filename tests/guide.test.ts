@@ -8,25 +8,38 @@ import { codeIn } from '../packages/pwa/e2e/guide';
 import { png } from '../packages/pwa/e2e/site';
 import { finish } from '../packages/pwa/src/finish';
 import type { Manifest } from '../packages/pwa/src/manifest';
+import { NAMES } from '../site/locales';
 import { DEMO_DIR } from '../site/meta';
 import { MOVED } from '../site/moved';
-import { addressOf, DOCS, fileOf, GUIDES, HOMES, LANGUAGES, PAGES } from '../site/pages';
-import { slugify } from '../site/slugify';
+import { addressOf, DOCS, HOMES, LANGUAGES, listed, slugify } from '../site/pages';
 
 const read = (folder: string, page: string): Promise<string> =>
   readFile(join(DOCS, folder, page), 'utf8');
-const files = PAGES.map(fileOf);
-const addresses = new Set(PAGES.map(addressOf));
+const contents = await listed();
+const files = [...HOMES, ...contents.map(({ file }) => file)];
+const addresses = new Set(files.map(addressOf));
 
-LANGUAGES.forEach(({ folder }) => {
-  test(`${folder || 'en'}: 目次に無いページも、ページの無い目次も無い`, async () => {
+LANGUAGES.forEach(({ code, folder }) => {
+  test(`${code ?? 'en'}: 目次（README.md）に全部のページが、題名のとおりにある`, async () => {
     const there = await Promise.all(
-      Object.keys(GUIDES).map(async (guide) => {
+      NAMES.map(async (guide) => {
         const names = await readdir(join(DOCS, folder, guide), { recursive: true });
-        return names.filter((name) => name.endsWith('.md')).map((name) => `${guide}/${name}`);
+        return names
+          .filter((name) => name.endsWith('.md') && name !== 'README.md')
+          .map((name) => `${guide}/${name}`);
       }),
     );
     expect(there.flat().toSorted()).toEqual(files.toSorted());
+    const own = await listed(code);
+    // 前と次のページは目次の順なので、言語で順番が違わないことも見る
+    expect(own.map(({ file }) => file)).toEqual(contents.map(({ file }) => file));
+    const titles = await Promise.all(
+      own.map(async ({ file }) => /^# (.+)$/mu.exec(await read(folder, file))?.[1]),
+    );
+    // @najimu/docs は、目次の最初の字を大文字にする（hono → Hono）
+    expect(own.map(({ text }) => text)).toEqual(
+      titles.map((title = '') => title.replace(/^\w/u, (first) => first.toUpperCase())),
+    );
   });
 });
 
@@ -45,7 +58,7 @@ files.forEach((file) => {
   });
 });
 
-test.each(['index', ...HOMES].map(fileOf))(
+test.each(['index.md', ...HOMES])(
   '%s: 行き先が、どちらの言語も同じで、ページがある',
   async (home) => {
     const [english = [], japanese = []] = await Promise.all(

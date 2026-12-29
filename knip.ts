@@ -29,6 +29,7 @@ export default {
       ],
       project: ['src/**', '*.ts', 'tests/**'],
     },
-    site: { project: ['*.ts', '.vitepress/*.ts', '.vitepress/theme/*.{ts,vue}'] },
+    // Film.tsx は、設定（docs.config.ts）が場所で指す
+    site: { entry: ['Film.tsx'], project: ['*.{ts,tsx}'] },
   },
 } satisfies KnipConfig;

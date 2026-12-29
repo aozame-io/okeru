@@ -6,8 +6,6 @@ export default {
   ignorePatterns: [
     '**/node_modules',
     'packages/pwa/e2e/.out',
-    'site/.vitepress/cache',
-    'site/.vitepress/dist',
     '**/dist',
     'packages/webview/host/target',
     'examples/.site',
