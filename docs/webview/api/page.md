@@ -10,6 +10,8 @@ All of these come from `@okeru/webview/page`. In a browser they do nothing, so t
 | `setShortcuts(keys)`                  | `shortcuts`     | sets [keys that work everywhere](../shortcuts.md). Gives those that could not be had |
 | `opensAtLogin()`                      | `login`         | whether the app [opens at login](../login.md)                                        |
 | `setOpensAtLogin(wanted, { hidden })` | `login`         | changes that. With `hidden`, the window is not shown                                 |
+| `canVerifyPerson()`                   | `identity`      | whether the system can [ask who the person is](../verify.md)                         |
+| `verifyPerson(reason)`                | `identity`      | asks, and gives `'verified'`, `'refused'` or `'unavailable'`                         |
 | `showWindow()`                        |                 | brings the window to the front                                                       |
 | `hideWindow()`                        | `tray`          | hides it, and the app goes on                                                        |
 
