@@ -47,8 +47,8 @@ async function paper(folder: string, name: string): Promise<Paper> {
     },
   };
 }
-/** What the window of the settings is called, for whoever reads what this says. */
-async function settings(left = 4): Promise<string> {
+/** What the window of the settings is called, or on Windows whether there is one. */
+async function settings(left = 2): Promise<string> {
   await Bun.sleep(4000);
   const ask = {
     darwin: [
@@ -66,9 +66,17 @@ async function settings(left = 4): Promise<string> {
   if (ask === undefined) return '';
   const said = await Bun.$`${ask}`.nothrow().quiet();
   const name = said.stdout.toString().trim();
-  // Those of Windows sometimes begin anew for another page, and are not there for a moment
+  // A slow machine may need longer
   return (name === '' || name === '0') && left > 0 ? settings(left - 1) : name;
 }
+
+/** Those of Windows sometimes crash when they go from one page to another, whoever opens them. So each page is opened anew. */
+const closeSettings = async (): Promise<unknown> =>
+  platform === 'win32'
+    ? Bun.$`powershell -NoProfile -Command ${'Stop-Process -Name SystemSettings -Force -ErrorAction SilentlyContinue'}`
+        .nothrow()
+        .quiet()
+    : undefined;
 
 /** Something goes wrong while the page pastes. A Mac does not let itself be disturbed from here. */
 async function disturb(): Promise<void> {
@@ -140,11 +148,15 @@ const expect = (what: string, is: unknown, expected: unknown): void => {
   const one = await paper(made.folder, 'one');
   made.open(file);
   let two: Paper | undefined;
-  const pages: string[] = [];
+  /** The step before each one has opened it. */
+  const pages = new Map<string, string>();
+  let before = 'bluetooth';
   const page = (name: string): Step => [
     name,
     async () => {
-      pages.push(await settings());
+      pages.set(before, await settings());
+      before = name;
+      await closeSettings();
       await hands.everywhere();
     },
   ];
@@ -220,7 +232,11 @@ const expect = (what: string, is: unknown, expected: unknown): void => {
       screen: platform === 'darwin',
       shortcuts: false,
     }).forEach(([name, expected]) => expect(name, said[name], expected));
-    if (hasPages && pages.some((name) => name === '' || name === '0')) problems.push({ pages });
+    // A Mac leaves the last page open when there is none to open
+    const isWrong = ([name, seen]: [string, string]): boolean =>
+      said[name] === true ? seen === '' || seen === '0' : platform === 'win32' && seen !== '0';
+    const wrong = [...pages].filter(isWrong);
+    if (wrong.length > 0) problems.push({ wrong });
   } catch (error) {
     await picture('paste');
     throw error;
