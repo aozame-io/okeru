@@ -164,6 +164,23 @@ impl Host {
                 empty(StatusCode::FORBIDDEN)
             }
             Asked::Awake(_) if !self.allowed.has(What::Awake) => empty(StatusCode::FORBIDDEN),
+            Asked::Idle if !self.allowed.has(What::Idle) => empty(StatusCode::FORBIDDEN),
+            Asked::Power | Asked::WatchSleep if !self.allowed.has(What::Power) => {
+                empty(StatusCode::FORBIDDEN)
+            }
+            Asked::Idle => match crate::idle::seconds() {
+                Ok(seconds) => json(&seconds),
+                Err(error) => failed(&error),
+            },
+            Asked::Power => json(&crate::power::read()),
+            Asked::WatchSleep => {
+                self.tell(News::WatchSleep(responder));
+                return None;
+            }
+            Asked::Screens => {
+                self.tell(News::Screens(self.id, responder));
+                return None;
+            }
             Asked::Menu(items) => {
                 self.tell(News::SetMenu(self.id, items, responder));
                 return None;

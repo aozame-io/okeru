@@ -222,6 +222,9 @@ jobs:
       - name: スリープと画面が消えるのを止める
         if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/awake.ts
+      - name: 電池・離席の時間・画面の一覧を読み、スリープの知らせを受け取る
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/power.ts
       - name: メニュー・トレイ・どこでも効くキー・ログインで開く設定を使う
         if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/menus.ts

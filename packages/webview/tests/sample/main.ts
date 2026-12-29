@@ -5,6 +5,7 @@
 import { tryAwake } from './awake';
 import { write, type Handle } from './file';
 import { withMenus, withoutMenus } from './menus';
+import { tryPower } from './power';
 import { trySecrets } from './secrets';
 import { trySystem } from './system';
 import { upload } from './upload';
@@ -213,6 +214,7 @@ if (location.hash === CHILD) {
           'menus.txt': withMenus,
           'no-menus.txt': withoutMenus,
           'awake.txt': tryAwake,
+          'power.txt': tryPower,
           'secrets.txt': trySecrets,
           'secrets-again.txt': trySecrets,
           'no-secrets.txt': trySecrets,

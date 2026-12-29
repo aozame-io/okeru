@@ -9,6 +9,7 @@ use crate::menus::{self, Chosen, Item, Role, Shared, Shortcut, Tray, What};
 use crate::names::{AppName, WindowName};
 use crate::page::Page;
 use crate::placed::Placed;
+use crate::screens;
 use crate::system;
 #[cfg(target_os = "macos")]
 use objc2::{rc::Retained, runtime::AnyObject};
@@ -67,6 +68,11 @@ pub enum News {
     SetShortcuts(WindowId, Vec<Shortcut>, RequestAsyncResponder),
     /// In a menu, by the picture beside the clock or by a key.
     Chosen(Chosen),
+    /// A page wants to know of `Slept`.
+    WatchSleep(RequestAsyncResponder),
+    /// The computer goes to sleep, or has woken up.
+    Slept(bool),
+    Screens(WindowId, RequestAsyncResponder),
     Show(WindowId),
     Hide(WindowId),
 }
@@ -138,6 +144,8 @@ pub struct App {
     about: Arc<About>,
     /// The first window is not shown: the person has only logged in.
     pub is_hidden: bool,
+    /// `Slept` comes.
+    hears_sleep: bool,
     shared: Shared,
     /// The one that is there while no window has asked for another.
     #[cfg(target_os = "macos")]
@@ -217,6 +225,7 @@ impl App {
             folder,
             about: Arc::new(about),
             is_hidden: false,
+            hears_sleep: false,
             shared: Shared::default(),
             #[cfg(target_os = "macos")]
             menu: menus::menu(&[], &WindowName::given(""))?,
@@ -549,6 +558,24 @@ impl App {
         }
         Ok(())
     }
+    /// Only once, and only for an app that wants it.
+    fn watch_sleep(&mut self) -> std::io::Result<()> {
+        if !self.hears_sleep {
+            crate::power::watch(&self.news)?;
+            self.hears_sleep = true;
+        }
+        Ok(())
+    }
+    fn slept(&self, is_asleep: bool) -> wry::Result<()> {
+        let script = format!("okeruSlept({is_asleep})");
+        self.windows
+            .values()
+            .try_for_each(|shown| shown.view.evaluate_script(&script))
+    }
+    fn screens(&self, id: WindowId) -> Vec<screens::Screen> {
+        let shown = self.windows.get(&id);
+        shown.map_or_else(Vec::new, |shown| screens::all(&shown.window))
+    }
     pub fn hear(
         &mut self,
         events: &EventLoopWindowTarget<News>,
@@ -593,6 +620,12 @@ impl App {
                 responder.respond(json(&refused));
             }
             News::Chosen(chosen) => self.choose(chosen)?,
+            News::WatchSleep(responder) => {
+                let said = self.watch_sleep().map_err(|error| error.to_string());
+                responder.respond(answered(said));
+            }
+            News::Slept(is_asleep) => self.slept(is_asleep)?,
+            News::Screens(id, responder) => responder.respond(json(&self.screens(id))),
             News::Show(id) => self.show(id),
             News::Hide(id) => {
                 if let Some(shown) = self.windows.get(&id) {

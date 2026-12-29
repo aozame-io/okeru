@@ -11,11 +11,16 @@
 | `opensAtLogin()`                      | `login`          | [ログイン時の自動起動](../login.md)が有効かどうかを返す                                                        |
 | `setOpensAtLogin(wanted, { hidden })` | `login`          | ログイン時の自動起動を設定する。`hidden` を指定すると、ウィンドウを表示せずに起動する                          |
 | `preventSleep({ screen })`            | `awake`          | 戻り値の関数を呼び出すまで、[自動スリープを防ぐ](../awake.md)。`screen` を指定すると、画面も消えないようにする |
+| `powerInfo()`                         | `power`          | [バッテリー](../power.md)の残量と、電源に接続されているかどうかを返す                                          |
+| `watchPower(tell, { every })`         | `power`          | 上の情報を、最初と変わるたびに `tell` に渡す。戻り値の関数を呼び出すと終了する                                 |
+| `watchSleep(tell)`                    | `power`          | [スリープ](../power.md#スリープ)の直前に `sleep`、復帰後に `wake` を `tell` に渡す                             |
+| `idleTime()`                          | `idle`           | [操作されていない時間](../power.md#離席)を秒数で返す                                                           |
+| `screens()`                           |                  | [すべての画面](../display.md)のサイズと位置を返す                                                              |
 | `getSecret(name)`                     | `secrets`        | [保存したパスワードやトークン](../secrets.md)を返す。なければ `null` を返す                                    |
 | `setSecret(name, text)`               | `secrets`        | パスワードやトークンを OS の保管場所に保存する。`null` を渡すと削除する                                        |
 | `showWindow()`                        |                  | ウィンドウを最前面に表示する                                                                                   |
 | `hideWindow()`                        | `tray`           | ウィンドウを隠す。アプリは動作を続ける                                                                         |
 
-`isInWindow()` 以外の関数は Promise を返します。必要な権限を指定していない場合は、`NotAllowedError` で失敗します。
+`isInWindow()` と、`watch` で始まる関数以外は、Promise を返します。必要な権限を指定していない場合は、`NotAllowedError` で失敗します。`watch` で始まる関数は、終了するための関数を返し、権限がない場合はその場で例外を投げます。
 
 ファイル、通知、クリップボード、カメラなどは、Web 標準と同じ名前の API で使えます。詳しくは[ウィンドウで使える機能](../in-the-window.md)と[権限の指定](../permissions.md)を参照してください。

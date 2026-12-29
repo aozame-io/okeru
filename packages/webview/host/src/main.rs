@@ -13,6 +13,7 @@ mod drag;
 mod files;
 mod host;
 mod icon;
+mod idle;
 mod login;
 mod menus;
 #[cfg(test)]
@@ -22,8 +23,10 @@ mod names;
 mod notified;
 mod page;
 mod placed;
+mod power;
 #[cfg(target_os = "macos")]
 mod quit;
+mod screens;
 mod secrets;
 #[cfg(target_os = "linux")]
 mod single;

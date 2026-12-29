@@ -25,6 +25,7 @@ libloading = "0.9"
 muda = { version = "0.22.3", default-features = false, features = ["gtk3"] }
 tray-icon = { version = "0.29", default-features = false, features = ["libappindicator"] }
 webkit2gtk = "3"
+x11rb = { version = "0.13", features = ["screensaver"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.6"
@@ -33,7 +34,7 @@ objc2 = "0.6"
 [target.'cfg(target_os = "macos")'.dependencies.objc2-core-foundation]
 version = "0.3"
 default-features = false
-features = ["CFData", "CFDictionary", "CFNumber", "CFString", "std"]
+features = ["CFArray", "CFData", "CFDictionary", "CFNumber", "CFString", "std"]
 
 [target.'cfg(target_os = "macos")'.dependencies.objc2-foundation]
 version = "0.3"
@@ -70,8 +71,11 @@ version = "0.62"
 features = [
   "Win32_Security_Credentials",
   "Win32_System_Power",
+  "Win32_System_SystemInformation",
   "Win32_System_SystemServices",
   "Win32_System_Threading",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_WindowsAndMessaging",
 ]
 
 [profile.release]

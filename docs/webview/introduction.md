@@ -43,8 +43,9 @@ Before a version goes to npm, a small app is made on Windows and Linux (x64 and 
 - It opens a folder and uses the clipboard, and on Windows and Linux the notifications. An app that did not ask for these is refused
 - An entry of a menu and of the tray is clicked, a key is pressed while the window is hidden, and the app puts itself into the login and out again
 - It keeps the computer awake, and the system is asked whether it does so, also after the app was killed. On Linux, small programs stand in for GNOME and KDE
+- It reads the battery, the screens and for how long nobody has touched the computer. An app that did not ask for these is refused. On Linux it is also told of sleep, by a small program in the place of systemd
 - It puts a secret into the place of the system, and has it again after it was opened anew. An app that did not ask for this is refused, and so is every app on a Linux without a keyring
 - The [way to test an app](testing.md) is used on another small app
 - The start and a file of 64 MB are timed, and have a limit
 
-**Not tried yet:** a real camera and microphone, also that they are refused to an app that does not name them, notifications on macOS (nobody is there to allow them), a real login, `getDisplayMedia()`, an app that is signed with a real certificate, and other Linux systems than Ubuntu.
+**Not tried yet:** a real camera and microphone, also that they are refused to an app that does not name them, notifications on macOS (nobody is there to allow them), a real login, a computer that really goes to sleep, a real battery, more than one screen, `getDisplayMedia()`, an app that is signed with a real certificate, and other Linux systems than Ubuntu.

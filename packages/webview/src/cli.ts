@@ -30,8 +30,8 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
   --app-version <version>
                    such as 1.2.3 (the version in package.json)
   --allow <what>   what the app uses; the page gets nothing else. One of awake, camera, clipboard,
-                   location, login, microphone, notifications, screen, secrets, shortcuts and tray, and
-                   it can be said again for more. Macs ask with your words:
+                   idle, location, login, microphone, notifications, power, screen, secrets, shortcuts
+                   and tray, and it can be said again for more. Macs ask with your words:
                    --allow "camera=To show you to the others"
   --mac <kind>     arm64 (Apple silicon) or x64 (Intel): on macOS, an app for only that kind of
                    Mac, which is smaller. Without it, the app runs on both

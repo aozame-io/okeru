@@ -108,6 +108,13 @@ pub enum Asked {
     Login(Option<Login>),
     /// Until it is asked for something else. Nothing lets the computer sleep again.
     Awake(Option<Awake>),
+    /// For how long nobody has touched the computer.
+    Idle,
+    /// How the battery is.
+    Power,
+    /// The page wants to know when the computer sleeps and wakes up.
+    WatchSleep,
+    Screens,
     /// What is kept in the place that the system has for it.
     Secret(Named),
     SetSecret(Secret),
@@ -155,6 +162,10 @@ impl Asked {
             "shortcuts" => Self::Shortcuts(said(body)?),
             "login" => Self::Login(said(body)?),
             "awake" => Self::Awake(said(body)?),
+            "idle" => Self::Idle,
+            "power" => Self::Power,
+            "watchsleep" => Self::WatchSleep,
+            "screens" => Self::Screens,
             "secret" => Self::Secret(said(body)?),
             "setsecret" => Self::SetSecret(Secret::read(body)?),
             "show" => Self::Show,

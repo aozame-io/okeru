@@ -39,7 +39,7 @@ beforeAll(() => {
   Object.assign(globalThis, {
     PASS: 'word',
     SYSTEM: 'linux',
-    ALLOWED: ['tray'],
+    ALLOWED: ['power', 'tray'],
     document: { title: '' },
   });
   globalThis.fetch = Object.assign(
@@ -47,7 +47,14 @@ beforeAll(() => {
       const name = path.replace('/~okeru/', '');
       asked.push({ name, body: said(body) });
       const answer = ['list/2', 'shortcuts', 'way/2'].includes(name) ? [] : messages.given;
-      return Promise.resolve(Response.json(name === 'choose' ? [messages.given] : answer));
+      const { power, screens } = messages;
+      const known: Record<string, unknown> = {
+        choose: [messages.given],
+        idle: 1.5,
+        power,
+        screens,
+      };
+      return Promise.resolve(Response.json(known[name] ?? answer));
     },
     { preconnect: () => undefined },
   ) as typeof fetch;
@@ -128,6 +135,18 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
   ).toEqual(
     wanted('menu', 'tray', 'shortcuts', 'login', 'awake', 'secret', 'setsecret', 'show', 'hide'),
   );
+});
+
+test('the page reads what the window says of the computer', async () => {
+  const { okeru } = await import('../src/page/system');
+  const found: unknown[] = [];
+  const questions = await asks(async () => {
+    found.push(await okeru.powerInfo());
+    okeru.watchSleep(() => undefined)();
+    found.push(await okeru.idleTime(), await okeru.screens());
+  });
+  expect(questions).toEqual(wanted('power', 'watchsleep', 'idle', 'screens'));
+  expect(found).toEqual([messages.power, 1.5, messages.screens]);
 });
 
 test('a notification says what it is', async () => {
