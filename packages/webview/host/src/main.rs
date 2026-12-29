@@ -48,6 +48,8 @@ mod power;
 mod programs;
 #[cfg(target_os = "macos")]
 mod quit;
+#[cfg(not(windows))]
+mod recent;
 #[cfg(not(target_os = "linux"))]
 mod screen;
 mod screens;
@@ -114,7 +116,7 @@ fn errand(about: &About, _: &Path) -> Option<Result<(), Box<dyn Error>>> {
     let is_one = std::env::args_os().nth(1).is_some_and(|one| one == FORGET);
     is_one.then(|| {
         command::forget(about.command.as_ref());
-        jump_list::forget();
+        jump_list::forget(system::kept_in(&about.id).ok());
         Ok(())
     })
 }
@@ -163,7 +165,7 @@ fn run() -> Result<(), Box<dyn Error>> {
     // Windows keeps it, and the app that `okeru-webview dev` opens is soon gone
     #[cfg(windows)]
     if about.dev.is_none() {
-        jump_list::set(about.shortcuts.clone());
+        jump_list::set(about.shortcuts.clone(), system::kept_in(&about.id)?, vec![]);
     }
     #[cfg(target_os = "macos")]
     let (entries, has_file_menu) = (about.shortcuts.clone(), !about.file_menu.is_empty());

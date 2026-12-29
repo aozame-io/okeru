@@ -90,6 +90,12 @@ launchQueue.setConsumer(({ files: [first] }) => {
 
 `handles` has what you need to [save into the opened file](../pwa/sharing.md#save-into-an-opened-file).
 
+### Files that were opened last
+
+An app with `file_handlers` needs nothing more for this: the files and folders that the person opened or saved with it are in the menu of its icon, in the taskbar of Windows and the Dock of macOS. On Linux they are among the recent files of the desktop. The app opens what the person chooses there as above.
+
+Your app has nothing to do with this list. People take a file out of it in the menu on Windows, and turn off the whole list in the settings of their system. Files that your page finds in a folder on its own are not in it.
+
 ## The same file in two windows
 
 People can open one file in several windows, and change it in another app at the same time. When `close()` finds that the file has changed since your page last read or wrote it, the window asks whether to replace it. If the person says no, `close()` fails with an `AbortError`, and the file stays as the other one left it.

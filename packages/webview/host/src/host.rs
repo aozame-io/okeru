@@ -8,7 +8,7 @@ use crate::bounds::Change;
 use crate::command;
 use crate::disk::{self, Disk, Watching};
 use crate::fetch::Fetches;
-use crate::files::Files;
+use crate::files::{FileNumber, Files};
 use crate::helper::Helper;
 use crate::identity;
 use crate::launch::{Begin, Launches};
@@ -224,8 +224,10 @@ impl Host {
                 answer.headers_mut().insert("x-written", at.into());
                 answer
             }
-            Asked::Write(number) => done(self.files.write(number, body)),
-            Asked::Overwrite(number) => done(self.files.overwrite(number, body)),
+            Asked::Write(number) => self.write(number, |files| files.write(number, body))?,
+            Asked::Overwrite(number) => {
+                self.write(number, |files| files.overwrite(number, body))?
+            }
             Asked::List(number) => {
                 let paths = self.files.inside(number)?;
                 let given = paths
@@ -241,6 +243,19 @@ impl Host {
             Asked::Way(folder, to) => said(self.files.way(folder, to)),
             _ => empty(StatusCode::BAD_REQUEST),
         })
+    }
+    fn write(
+        &self,
+        number: FileNumber,
+        write: impl FnOnce(&Files) -> std::io::Result<()>,
+    ) -> std::io::Result<Answer> {
+        let new = self.files.not_there(number);
+        write(&self.files)?;
+        // It was chosen when nothing could be opened there yet
+        if let Some(path) = new {
+            self.tell(News::Used(vec![path]));
+        }
+        Ok(done(Ok(())))
     }
     fn of_the_disk(&self, asked: Asked, body: &[u8]) -> Answer {
         match (&self.disk, asked) {
