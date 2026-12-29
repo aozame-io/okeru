@@ -54,6 +54,7 @@ mod single;
 mod symbolic;
 mod system;
 mod threads;
+mod title_bar;
 #[cfg(target_os = "linux")]
 mod tray;
 mod update;

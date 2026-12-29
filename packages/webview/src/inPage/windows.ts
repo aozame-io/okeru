@@ -17,6 +17,13 @@ export async function setAlwaysOnTop(isWanted: boolean): Promise<void> {
   await own()?.setAlwaysOnTop(isWanted);
 }
 /**
+ * How high the title bar is that the page paints itself, in pixels (32 at first). The buttons to close the window and the others lie in its
+ * middle. 0 takes them away. Needs `window-controls-overlay` in the `display_override` of the manifest.
+ */
+export async function setTitleBarHeight(height: number): Promise<void> {
+  await own()?.setTitleBarHeight(height);
+}
+/**
  * How far something has come, from 0 to 1, on the icon of the app. Nothing (`null`) takes the bar away. Needs `--allow badge`.
  * The number on the icon has a name on the web: `navigator.setAppBadge()`.
  */

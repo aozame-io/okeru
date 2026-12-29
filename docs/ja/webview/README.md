@@ -24,6 +24,7 @@
 - [ウィンドウとアイコンの表示](./window-and-icon.md)
 - [WebAssembly と Worker](./wasm.md)
 - [タブを別のウィンドウに切り離す](./tabs.md)
+- [タイトルバーを自分で描画する](./title-bar.md)
 - [ログイン時の自動起動](./login.md)
 - [本人確認](./verify.md)
 - [スリープの防止](./awake.md)

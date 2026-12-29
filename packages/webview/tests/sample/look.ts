@@ -1,4 +1,4 @@
-import { setAlwaysOnTop, setProgress } from '../../src/inPage';
+import { getWindowBounds, setAlwaysOnTop, setProgress } from '../../src/inPage';
 import { write, type Handle } from './file';
 import { refusal } from './menus';
 
@@ -10,6 +10,13 @@ export async function seen(handle: Handle): Promise<void> {
     setTimeout(resolve, 100);
   });
   await seen(handle);
+}
+
+/** Where a dot of the page is on the screen. The frame is as wide on the left as on the right and below, and what is left is above. */
+export async function onScreen(x: number, y: number): Promise<[number, number]> {
+  const { x: left, y: top, width, height } = await getWindowBounds();
+  const side = (width - innerWidth) / 2;
+  return [left + side + x, top + height - innerHeight - side + y];
 }
 
 /** Changes how the window looks to the system, one thing after the other. */

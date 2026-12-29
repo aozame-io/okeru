@@ -23,6 +23,7 @@ export const ALLOWABLE = [
   'shortcuts',
   'threads',
   'top',
+  'transparent',
   'tray',
   'usb',
 ] as const;

@@ -33,6 +33,7 @@ export function beginAsking(): void {
     WINDOW: 'WindowId(1)',
     SYSTEM: 'linux',
     ALLOWED: ['power', 'tray'],
+    OVERLAY: false,
     document: { title: '', fullscreenElement: null, baseURI: 'app://localhost/index.html' },
     location: { protocol: 'app:', host: 'localhost' },
   });

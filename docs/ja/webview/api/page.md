@@ -39,6 +39,7 @@
 | `callHelper(name, value, files)`      |                        | `--helper` でアプリに同梱した[独自のプログラム](../helper.md)を呼び出し、その結果を返す                                                                      |
 | `getWindowBounds()`                   |                        | ウィンドウの[状態、位置、大きさ](../window-and-icon.md#大きさと位置)を返す                                                                                   |
 | `setWindowState(state)`               |                        | ウィンドウを `maximized`、`minimized`、`fullscreen`、`normal` のいずれかにする                                                                               |
+| `setTitleBarHeight(height)`           |                        | [自分で描画するタイトルバー](../title-bar.md)の高さを設定する。`0` を渡すとボタンも消す                                                                      |
 | `setAlwaysOnTop(wanted)`              | `top`                  | ウィンドウを[常に手前に表示する](../window-and-icon.md#常に手前に表示する)かどうかを設定する                                                                 |
 | `openWindow(address, options)`        |                        | アプリのページを[別のウィンドウ](../tabs.md)で開き、ウィンドウの id を返す。`left`、`top`、`width`、`height` で位置と大きさを、`data` で渡すデータを指定する |
 | `onSent(receiver)`                    |                        | ほかのウィンドウから送られたデータを受け取る                                                                                                                 |

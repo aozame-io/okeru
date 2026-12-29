@@ -2,8 +2,10 @@
 import { join } from 'node:path';
 
 import { badgeProblems } from './badge';
+import { glassProblems } from './glass';
 import { goThrough, hands, picture, type Step } from './hands';
 import { ends, found, make } from './made';
+import { barProblems } from './titleBar';
 
 const { platform } = process;
 const isEnd = (what: object): what is Record<string, unknown> =>
@@ -109,7 +111,7 @@ async function isOnTop(pid: string): Promise<boolean> {
   if (said['filled'] !== true) problems.push('a part of the page does not fill the screen');
   if (problems.length > 0) await picture('bounds');
 }
-problems.push(...(await badgeProblems()));
+problems.push(...(await badgeProblems()), ...(await glassProblems()), ...(await barProblems()));
 if (problems.length === 0) console.error('okeru-webview: the window looks as it should');
 else {
   console.error(Bun.inspect(problems, { depth: 9 }));

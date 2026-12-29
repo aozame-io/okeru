@@ -15,6 +15,7 @@ import { launchQueue, okeruLaunched } from './page/launch';
 import { Notice, okeruNotified } from './page/notification';
 import { okeruSlept } from './page/power';
 import { okeru, okeruChosen } from './page/system';
+import { overlay } from './page/titleBar';
 import { okeruSent, okeruWindows, windows } from './page/windows';
 
 /** A download asks where to: a web view has no list of downloads, and the person would not find it. */
@@ -108,5 +109,7 @@ if (isAllowed('badge'))
   Object.entries(badge).forEach(([name, value]) => {
     Object.defineProperty(navigator, name, { value, configurable: true });
   });
+if (overlay !== undefined)
+  Object.defineProperty(navigator, 'windowControlsOverlay', { value: overlay, configurable: true });
 // There is nothing to keep for when there is no network: the page is on the computer
 Reflect.deleteProperty(Navigator.prototype, 'serviceWorker');

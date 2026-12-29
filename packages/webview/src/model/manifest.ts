@@ -28,6 +28,8 @@ type Said = {
   readonly links: readonly Links[];
   readonly reuses: boolean;
   readonly shortcuts: readonly Shortcut[];
+  /** Whether the page wants to paint the title bar itself. */
+  readonly overlay: boolean;
   /** The path of the largest PNG picture. */
   readonly icon: PagePath | undefined;
   /** What was left out. */
@@ -153,6 +155,8 @@ export async function manifestIn(page: string): Promise<Said> {
     links: linksOf(manifest, rightIn(notes)),
     reuses: reusesIn(manifest, notes),
     shortcuts: shortcutsOf(manifest, notes),
+    overlay:
+      manifest.display_override?.find((one) => one !== 'tabbed') === 'window-controls-overlay',
     icon: await iconOf(page, manifest),
     notes,
   };

@@ -34,7 +34,8 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
   --allow <what>   what the app uses; the page gets nothing else. One of apps, awake, badge,
                    bluetooth, camera, clipboard, device, identity, idle, load, location, login,
                    microphone, network, notifications, power, screen, secrets, shortcuts, threads,
-                   top, tray and usb, and it can be said again for more. Macs ask with your words:
+                   top, transparent, tray and usb, and it can be said again for more. Macs ask with
+                   your words:
                    --allow "camera=To show you to the others"
   --service <type> with --allow network: what the app looks for on the network, such as _ipp._tcp
                    for printers. It can be said again for more

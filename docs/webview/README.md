@@ -24,6 +24,7 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 - [The window and its icon](./window-and-icon.md)
 - [WebAssembly and workers](./wasm.md)
 - [Tabs that become windows](./tabs.md)
+- [A title bar of your own](./title-bar.md)
 - [Open at login](./login.md)
 - [Ask who it is](./verify.md)
 - [Keep the computer awake](./awake.md)

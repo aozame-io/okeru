@@ -1,6 +1,6 @@
 //! The windows of the app, each with a web view that fills it.
 use crate::about::About;
-use crate::allowed::Allowed;
+use crate::allowed::{self, Allowed};
 use crate::asked::{Answer, Choice, Given, Pass, Saying, failed, json};
 use crate::badge::{Mark, Marks};
 use crate::bounds::{self, Change, Wanted};
@@ -16,6 +16,7 @@ use crate::page::Page;
 use crate::placed::{Kind, Placed};
 use crate::screens;
 use crate::system;
+use crate::title_bar::{self, Bar, Hold};
 use crate::update::Updates;
 #[cfg(target_os = "macos")]
 use objc2::{rc::Retained, runtime::AnyObject};
@@ -96,6 +97,12 @@ pub enum News {
     Between(WindowId, Between),
     /// The page wants the app to go on as the newer version.
     Update,
+    Bar(WindowId, Bar, RequestAsyncResponder),
+    Hold(WindowId, Hold),
+    Zoom(WindowId),
+    /// The mouse is on the button that the page has painted, or has left it.
+    #[cfg(windows)]
+    Over(WindowId, bool),
 }
 
 /// How far the closing of a window has come. It is asked for again and again when a key is held, or when the page is slow.
@@ -127,6 +134,8 @@ struct Shown {
     menu: Option<muda::Menu>,
     /// The one that was opened last in the page. What is chosen is told only after it has closed.
     popup: Option<muda::Menu>,
+    #[cfg(windows)]
+    unseen: Option<title_bar::windows::Both>,
 }
 pub struct App {
     name: AppName,
@@ -262,11 +271,12 @@ impl App {
     /// What runs in the page of a window before all else.
     fn added_for(&self, host: &Host) -> serde_json::Result<String> {
         Ok(of_page_itself(&format!(
-            "const PASS = \"{}\", WINDOW = {}, SYSTEM = \"{}\", ALLOWED = {};\n{}",
+            "const PASS = \"{}\", WINDOW = {}, SYSTEM = \"{}\", ALLOWED = {}, OVERLAY = {};\n{}",
             host.pass.word(),
             serde_json::to_string(&WindowName::from(host.id))?,
             std::env::consts::OS,
             self.allowed.names(),
+            self.about.overlay,
             self.added
         )))
     }
@@ -324,6 +334,11 @@ impl App {
             helper: self.helper.clone(),
         }
     }
+    /// The colour behind the page. It would lie before what is behind a window that is transparent.
+    fn painted(&self) -> Option<[u8; 3]> {
+        let is_clear = self.allowed.has(allowed::What::Transparent);
+        self.background.filter(|_| !is_clear)
+    }
     /// Without a page.
     fn frame(
         &self,
@@ -336,12 +351,16 @@ impl App {
             .with_window_icon(self.icon.clone())
             .with_inner_size(placed.size())
             .with_maximized(placed.is_maximized())
+            .with_transparent(self.allowed.has(allowed::What::Transparent))
             .with_visible(!is_hidden);
         if let Some(at) = placed.position(events.available_monitors()) {
             window = window.with_position(at);
         }
-        if let Some([red, green, blue]) = self.background {
+        if let Some([red, green, blue]) = self.painted() {
             window = window.with_background_color((red, green, blue, 255));
+        }
+        if self.about.overlay {
+            window = title_bar::without(window);
         }
         // Windows has another one for the taskbar
         #[cfg(windows)]
@@ -364,6 +383,8 @@ impl App {
             None => placed,
         };
         let window = self.frame(events, &placed, is_hidden)?;
+        #[cfg(not(target_os = "macos"))]
+        let painted = self.painted();
         let id = window.id();
         let host = Arc::new(self.host(&window, begin));
         let added = self.added_for(&host)?;
@@ -398,10 +419,11 @@ impl App {
                 NewWindowResponse::Deny
             })
             .with_hotkeys_zoom(true)
+            .with_transparent(self.allowed.has(allowed::What::Transparent))
             .with_url(address);
         // On a Mac it would need what is not public there, and the window has it already
         #[cfg(not(target_os = "macos"))]
-        let builder = match self.background {
+        let builder = match painted {
             Some([red, green, blue]) => builder.with_background_color((red, green, blue, 255)),
             None => builder,
         };
@@ -420,6 +442,12 @@ impl App {
         if self.about.dev.is_some() {
             inspectable(&view);
         }
+        #[cfg(windows)]
+        let unseen = if self.about.overlay {
+            Some(self.unseen(&window)?)
+        } else {
+            None
+        };
         let shown = Shown {
             kind,
             number: self.count,
@@ -430,6 +458,8 @@ impl App {
             is_away: false,
             menu: None,
             popup: None,
+            #[cfg(windows)]
+            unseen,
         };
         self.windows.insert(id, shown);
         self.tell_of_windows();
@@ -606,6 +636,10 @@ impl App {
                 if let Some(bar) = made.clone().gtk_menubar_for_gtk_window(window) {
                     menus::color(&bar);
                 }
+                // Its place is that of the title bar, which the page paints. The keys go on
+                if self.about.overlay {
+                    made.hide_for_gtk_window(window)?;
+                }
             }
         }
         #[cfg(windows)]
@@ -619,6 +653,9 @@ impl App {
                 }
                 if !items.is_empty() {
                     made.init_for_hwnd(window)?;
+                    if self.about.overlay {
+                        made.hide_for_hwnd(window)?;
+                    }
                 }
             }
         }
@@ -771,6 +808,35 @@ impl App {
         }
         Ok(())
     }
+    /// Gives the page how far from the left the buttons of the system reach.
+    fn lay_bar(&self, id: WindowId, bar: Bar, responder: RequestAsyncResponder) {
+        let Some(shown) = self.windows.get(&id) else {
+            return;
+        };
+        #[cfg(target_os = "macos")]
+        let reach = title_bar::mac::place(&shown.window, &shown.view, bar.height);
+        #[cfg(windows)]
+        if let Some(unseen) = &shown.unseen {
+            unseen.place(&shown.window, bar.button);
+        }
+        #[cfg(target_os = "linux")]
+        let _ = (shown, bar);
+        #[cfg(not(target_os = "macos"))]
+        let reach = 0.0;
+        responder.respond(json(&reach));
+    }
+    #[cfg(windows)]
+    fn unseen(&self, window: &Window) -> Result<title_bar::windows::Both, Box<dyn Error>> {
+        use title_bar::windows::{Both, Over};
+        let (id, news) = (window.id(), self.news.clone());
+        Both::new(window, move |over| {
+            let _ = news.send_event(match over {
+                Over::Comes => News::Over(id, true),
+                Over::Goes => News::Over(id, false),
+                Over::Clicks => News::Zoom(id),
+            });
+        })
+    }
     /// On the icon of the app, as the windows want it.
     pub fn show_marks(&self) {
         #[cfg(target_os = "linux")]
@@ -878,6 +944,21 @@ impl App {
         let shown = self.windows.get(&id);
         shown.map_or_else(Vec::new, |shown| screens::all(&shown.window))
     }
+    fn say(&self, id: WindowId, saying: &Saying, responder: RequestAsyncResponder) {
+        if let Some(shown) = self.windows.get(&id) {
+            let said = system::say(&shown.window, &self.name, &saying.text, saying.asks);
+            system::wait(said, move |agreed| responder.respond(json(&agreed)));
+        }
+    }
+    fn retitle(&self, id: WindowId, title: &str) {
+        if let Some(shown) = self.windows.get(&id) {
+            let own = self.name.as_ref();
+            shown
+                .window
+                .set_title(if title.is_empty() { own } else { title });
+        }
+        self.tell_of_windows();
+    }
     pub fn hear(
         &mut self,
         events: &EventLoopWindowTarget<News>,
@@ -968,6 +1049,25 @@ impl App {
                     change.apply(&shown.window);
                 }
             }
+            News::Bar(id, bar, responder) => self.lay_bar(id, bar, responder),
+            News::Hold(id, hold) => {
+                if let Some(shown) = self.windows.get(&id) {
+                    hold.drag(&shown.window);
+                }
+            }
+            News::Zoom(id) => {
+                if let Some(shown) = self.windows.get(&id) {
+                    title_bar::zoom(&shown.window);
+                }
+            }
+            #[cfg(windows)]
+            News::Over(id, is_over) => {
+                if let Some(shown) = self.windows.get(&id) {
+                    shown
+                        .view
+                        .evaluate_script(&format!("okeruOver({is_over})"))?;
+                }
+            }
             News::Mark(id, mark) => self.mark(id, mark),
             News::AskToClose(id) => self.ask_to_close(id),
             #[cfg(target_os = "macos")]
@@ -983,20 +1083,8 @@ impl App {
             }
             #[cfg(not(windows))]
             News::Copy(text) => crate::clipboard::write(&text),
-            News::Say(id, saying, responder) => {
-                if let Some(shown) = self.windows.get(&id) {
-                    let said = system::say(&shown.window, &self.name, &saying.text, saying.asks);
-                    system::wait(said, move |agreed| responder.respond(json(&agreed)));
-                }
-            }
-            News::Title(id, title) => {
-                if let Some(shown) = self.windows.get(&id) {
-                    let own = self.name.as_ref();
-                    let title = if title.is_empty() { own } else { &title };
-                    shown.window.set_title(title);
-                }
-                self.tell_of_windows();
-            }
+            News::Say(id, saying, responder) => self.say(id, &saying, responder),
+            News::Title(id, title) => self.retitle(id, &title),
             News::Choose(id, choice, responder) => self.choose_files(id, &choice, responder),
             News::Update => {
                 self.is_updating = true;

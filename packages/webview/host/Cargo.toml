@@ -53,9 +53,12 @@ features = [
   "NSBundle",
   "NSDictionary",
   "NSError",
+  "NSGeometry",
   "NSObject",
   "NSString",
+  "NSUserDefaults",
   "NSValue",
+  "objc2-core-foundation",
   "std",
 ]
 
@@ -102,6 +105,7 @@ features = [
   "Foundation_Collections",
   "Security_Credentials_UI",
   "Win32_Foundation",
+  "Win32_Graphics_Gdi",
   "Win32_NetworkManagement_Dns",
   "Win32_Security",
   "Win32_Security_Credentials",

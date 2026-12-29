@@ -9,6 +9,7 @@ import { findDevices } from './devices';
  * what it found into the file that it was opened with (../window.ts reads it).
  */
 import { write, type Handle, pause, until } from './file';
+import { BEHIND, lies, showsGlass } from './glass';
 import { afterReload, came, type Launch, showLink, withLaunches, withLink } from './launch';
 import { showsLook, lookRefused } from './look';
 import { withMenus, withoutMenus, withKey } from './menus';
@@ -16,6 +17,7 @@ import { tryPower } from './power';
 import { trySecrets } from './secrets';
 import { trySystem } from './system';
 import { TAB, takeTabs, withTabs } from './tabs';
+import { showsBar } from './titleBar';
 import { upload } from './upload';
 
 type Choice = { suggestedName?: string; types?: readonly object[] };
@@ -204,6 +206,7 @@ if (location.hash === CHILD || location.search === '?from=icon') {
   window.close();
 } else if (location.search.startsWith('?link=')) showLink();
 else if (location.hash === OTHER) tellBounds();
+else if (location.hash === BEHIND) lies();
 else if (location.hash === RUNS) void runs();
 else if (location.hash === TAB) takeTabs();
 else
@@ -224,6 +227,8 @@ else
           'again.okerusample': afterReload,
           'badge.txt': showsBadge,
           'command.txt': withCommand,
+          'bar.txt': showsBar,
+          'glass.txt': showsGlass,
           'keys.txt': withKeys,
           'launches.txt': withLaunches,
           'link.txt': withLink,

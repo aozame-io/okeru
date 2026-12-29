@@ -173,6 +173,7 @@ impl Host {
             Asked::Shortcuts(shortcuts) => News::SetShortcuts(self.id, shortcuts, responder),
             Asked::Shortcut(key) => News::LookAtKey(self.id, key, responder),
             Asked::Identity(Some(verify)) => News::Verify(self.id, verify, responder),
+            Asked::Bar(bar) if self.about.overlay => News::Bar(self.id, bar, responder),
             Asked::Bounds => News::Bounds(self.id, responder),
             Asked::Screens => News::Screens(self.id, responder),
             Asked::WatchSleep => News::WatchSleep(responder),
@@ -236,6 +237,11 @@ impl Host {
                 let handed = self.mail.hand();
                 json(&handed.map(|handed| Arrived::new(&self.files, handed)))
             }
+            Asked::Bar(_) | Asked::Hold(_) | Asked::Zoom if !self.about.overlay => {
+                empty(StatusCode::FORBIDDEN)
+            }
+            Asked::Hold(hold) => told(News::Hold(self.id, hold)),
+            Asked::Zoom => told(News::Zoom(self.id)),
             Asked::Took(number, failure) => {
                 self.mail.done(number, failure);
                 empty(StatusCode::OK)

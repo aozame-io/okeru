@@ -51,6 +51,8 @@ const About = object({
   background: optional(tuple([Shade, Shade, Shade])),
   /** What opens the app in a terminal, once the person wants it. */
   command: optional(CommandName),
+  /** The page paints the title bar itself. */
+  overlay: optional(boolean()),
   /** The files that the app opens. */
   kinds: array(Kind),
   /** The links that open the app, such as `notes://item/3`. */

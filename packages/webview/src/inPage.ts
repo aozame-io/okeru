@@ -37,6 +37,7 @@ export {
   showWindow,
   hideWindow,
   setAlwaysOnTop,
+  setTitleBarHeight,
   setProgress,
   setWindowState,
   getWindowBounds,
@@ -58,6 +59,21 @@ export type {
   OpenApp,
   SystemInfo,
 } from './page/given';
+
+declare global {
+  /** What TypeScript does not have yet of the web: https://developer.mozilla.org/docs/Web/API/WindowControlsOverlay */
+  // oxlint-disable-next-line typescript/consistent-type-definitions -- ほかの型の宣言（@types/*）と重なっても合わさるように
+  interface WindowControlsOverlay extends EventTarget {
+    readonly visible: boolean;
+    ongeometrychange: ((event: Event) => void) | null;
+    getTitlebarAreaRect: () => DOMRect;
+  }
+  // oxlint-disable-next-line typescript/consistent-type-definitions -- 元からある Navigator に足す
+  interface Navigator {
+    /** There when the manifest has `window-controls-overlay`, and in Chrome and Edge. Other browsers have none. */
+    readonly windowControlsOverlay: WindowControlsOverlay;
+  }
+}
 
 /** Whether the page is in a window of `@okeru/webview`. */
 export const isInWindow = (): boolean => own() !== undefined;

@@ -35,6 +35,7 @@ import { isPressed } from './keys';
 import { loadNow, type SystemLoad, watchLoad } from './load';
 import type { MenuLine, Tray } from './menu';
 import { powerNow, watchPower, watchSleep } from './power';
+import { setTitleBarHeight } from './titleBar';
 
 /** How a window fills the screen. */
 export type WindowState = 'fullscreen' | 'maximized' | 'minimized' | 'normal';
@@ -247,6 +248,7 @@ export const okeru = {
     if (part !== null && !Number.isFinite(part)) throw new TypeError('a part is from 0 to 1');
     await ask('progress', JSON.stringify(part));
   },
+  setTitleBarHeight,
   async setAlwaysOnTop(isWanted: boolean): Promise<void> {
     await ask('top', JSON.stringify(isWanted));
   },

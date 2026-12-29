@@ -7,7 +7,7 @@ const CHANNEL = 'windows';
 const LONGEST = 10_000;
 
 /** What the bounds are once they are so, or after a while. */
-async function once(
+export async function once(
   isIt: (bounds: WindowBounds) => boolean,
   end = Date.now() + LONGEST,
 ): Promise<WindowBounds> {

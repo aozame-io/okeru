@@ -30,6 +30,8 @@ pub enum What {
     Top,
     /// `SharedArrayBuffer`, by which WebAssembly runs in several threads.
     Threads,
+    /// What lies behind the window is seen where the page paints nothing.
+    Transparent,
     Tray,
     Usb,
 }

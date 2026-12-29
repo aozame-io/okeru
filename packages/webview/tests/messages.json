@@ -7,6 +7,7 @@
     "version": "1.2.3-beta.4",
     "icon": "icons/large.png",
     "background": [255, 0, 170],
+    "overlay": true,
     "kinds": [
       { "type": "text/plain", "endings": ["txt", "tar.gz"], "page": "/open" },
       { "type": "text/markdown", "endings": ["md"] }
@@ -35,6 +36,7 @@
       "shortcuts",
       "threads",
       "top",
+      "transparent",
       "tray",
       "usb"
     ],
@@ -174,6 +176,9 @@
     { "name": "top", "body": true },
     { "name": "badge", "body": { "count": 5 } },
     { "name": "badge", "body": null },
+    { "name": "titlebar", "body": { "height": 32, "button": null } },
+    { "name": "hold", "body": "bar" },
+    { "name": "zoom" },
     { "name": "progress", "body": 0.4 },
     {
       "name": "open",

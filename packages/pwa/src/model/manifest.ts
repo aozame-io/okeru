@@ -51,6 +51,7 @@ const manifest = withParts({
   start_url: one(Address),
   scope: one(Address),
   display: one(picklist(['standalone', 'fullscreen', 'minimal-ui', 'browser'])),
+  display_override: one(array(Word)),
   background_color: one(Word),
   theme_color: one(Word),
   prefer_related_applications: one(boolean()),

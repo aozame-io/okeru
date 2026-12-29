@@ -12,6 +12,9 @@ pub struct About {
     pub name: AppName,
     /// Shown until the page is there: red, green and blue.
     pub background: Option<[u8; 3]>,
+    /// The page paints the title bar itself.
+    #[serde(default)]
+    pub overlay: bool,
     /// What the page may use, such as `camera`. All else is refused.
     pub allow: Vec<What>,
     /// What opens the app in a terminal, once the person wants it.
