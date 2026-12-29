@@ -32,8 +32,8 @@ export type App = {
   from: string;
   /** アイコンと manifest を置くフォルダ */
   assets: string;
-  /** 画像 1 枚だけを置くフォルダ。manifest とアイコンは okeru が作る */
-  icon?: string;
+  /** 画像 1 枚だけを assets に置く。manifest とアイコンは okeru が作る */
+  icon?: true;
   /** 名前だけの manifest は自分で置く。SvelteKit は、つながっているファイルがビルドの途中で無いと止まる */
   named?: true;
   /** ビルドの命令。順に走る */
@@ -86,8 +86,9 @@ export async function buildApp(app: App): Promise<string> {
   const assets = join(cwd, app.assets);
   await mkdir(assets, { recursive: true });
   await Promise.all([
-    ...(app.icon === undefined
-      ? [
+    ...(app.icon === true
+      ? [Bun.write(join(assets, 'icon.png'), png(1024))]
+      : [
           ...[192, 512].map((size) =>
             Bun.write(join(assets, `icon-${String(size)}.png`), png(size)),
           ),
@@ -95,8 +96,7 @@ export async function buildApp(app: App): Promise<string> {
             join(assets, 'manifest.webmanifest'),
             JSON.stringify(app.share === true ? { ...manifest, share_target } : manifest),
           ),
-        ]
-      : [Bun.write(join(cwd, app.icon, 'icon.png'), png(1024))]),
+        ]),
     ...(app.named === true
       ? [Bun.write(join(assets, 'manifest.webmanifest'), JSON.stringify({ name: 'Test' }))]
       : []),

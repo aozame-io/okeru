@@ -2,7 +2,7 @@
 /* oxlint-disable no-await-in-loop -- the order of the files decides the result, and reading them one by one is quick */
 import { createHash } from 'node:crypto';
 import { readdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { extname, join, relative } from 'node:path';
+import { basename, extname, join, relative } from 'node:path';
 
 import { makeApp } from './app';
 import { BIG, type Build } from './build';
@@ -93,15 +93,45 @@ function offlineIn(there: ReadonlySet<FilePath>): FilePath | undefined {
   return pages.length === 1 && pages[0] === INDEX ? pages[0] : undefined;
 }
 
+/** RegExp.escape() is not in every Node this runs on. */
+const escaped = (text: string): string => text.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`);
+
 /** Finds the files a pattern such as '/*.wasm' is for. The slash at its start is the folder of the app. */
 function patternOf(pattern: Needed): { pattern: Needed; fits: (path: FilePath) => boolean } {
-  const parts = pattern
-    .slice(1)
-    .split('*')
-    .map((part) => part.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`));
+  const parts = pattern.slice(1).split('*').map(escaped);
   const whole = new RegExp(`^${parts.join('.*')}$`, 'u');
   return { pattern, fits: (path) => whole.test(path) };
 }
+
+/**
+ * The picture the icons were made of, where the build copied it into the folder. Often it is large, and nobody but okeru
+ * looks at it, so it is not brought to everyone. Where a file of the app names it, it is like any other.
+ */
+async function onlyForIcons(
+  picture: string | undefined,
+  files: readonly { name: FilePath; at: string }[],
+): Promise<ReadonlySet<FilePath>> {
+  if (picture === undefined) return new Set();
+  const file = basename(picture);
+  const same = files.filter(({ name }) => basename(name) === file);
+  if (same.length === 0) return new Set();
+  const source = await readFile(picture);
+  const equal = await Promise.all(same.map(async ({ at }) => source.equals(await readFile(at))));
+  const copies = same.filter((_, at) => equal[at] === true).map(({ name }) => name);
+  if (copies.length === 0) return new Set();
+  // Not the end of another name, such as apple-touch-icon.png
+  const named = new RegExp(
+    `(?<![\\w.-])(?:${[file, encodeURIComponent(file)].map(escaped).join('|')})`,
+    'u',
+  );
+  // oxlint-disable-next-line no-restricted-syntax -- reads one file at a time, and stops at the first that names it
+  for (const { at } of files.filter(({ name }) => TEXTS.test(name))) {
+    if (named.test(await readFile(at, 'utf8'))) return new Set();
+  }
+  return new Set(copies);
+}
+/** The files in which an app names its pictures. */
+const TEXTS = /\.(?:html|m?js|css|json|webmanifest|svg)$/u;
 
 const COMPRESSED = ['.br', '.gz', '.zst'];
 
@@ -199,9 +229,14 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
     throw new Error(`okeru: no file that is kept fits ${lacking.pattern}, which the app needs`);
   }
   check(kept);
+  const atOf = (path: FilePath): string => elsewhere.get(path) ?? join(folder, path);
+  const spare = await onlyForIcons(
+    app.picture,
+    kept.map((name) => ({ name, at: atOf(name) })),
+  );
   // oxlint-disable-next-line no-restricted-syntax -- the order of the files decides the hash, and only one is in memory at a time
   for (const path of kept) {
-    let bytes: Uint8Array = await readFile(elsewhere.get(path) ?? join(folder, path));
+    let bytes: Uint8Array = await readFile(atOf(path));
     if (path.endsWith('.html') && !elsewhere.has(path)) {
       const page = new TextDecoder().decode(bytes);
       const other = otherManifest(page, path, base, app.manifestPath);
@@ -217,8 +252,9 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
       }
     }
     const big = bytes.length > BIG;
-    const later = big && !path.endsWith('.html') && !needs.some(({ fits }) => fits(path));
-    if (later) {
+    const later =
+      (big || spare.has(path)) && !path.endsWith('.html') && !needs.some(({ fits }) => fits(path));
+    if (later && !spare.has(path)) {
       warnings.push(
         `${path} is ${(bytes.length / MEGABYTE).toFixed(1)} MB. It is not brought to everyone, and is there without a network only once it was used. If the app does not work without it, add it to \`needs\`: '/*${extname(path)}'`,
       );

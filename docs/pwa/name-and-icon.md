@@ -24,11 +24,16 @@ With Vite, Nuxt and SvelteKit on a server, the options can say the same: `okeru(
 
 ## The icon
 
-From one square picture (`icon.png` beside `package.json`, 1024x1024) come the icons for Android and
+From one square picture of 1024x1024, `icon.png` in `public` (`static` in SvelteKit), come the icons for Android and
 desktops, a maskable one with the drawing inside the part that is never cut away, `apple-touch-icon.png` and
 `favicon.ico`.
 
-- Name another picture with `okeru({ icon: 'art/logo.png' })` or `--icon art/logo.png`
+- Name another picture with `okeru({ icon: 'art/logo.png' })` or `--icon art/logo.png`. The plugins count the
+  path from the folder of the app, and the command from the folder you run it in
+- In a monorepo, it is the `public` of the app, such as `apps/web/public`, not one of the whole repository
+- The picture is uploaded with the other files in `public`, but devices do not download it unless the app
+  itself uses it
+- Up to 0.1.0-alpha.9 its place was beside `package.json`. That still works, and the build tells you to move it
 - `background_color` is put behind a picture with clear parts, where a phone wants a full square
 - `icon.svg`, JPEG and WebP work where [sharp](https://sharp.pixelplumbing.com) is installed
 - Icons and files you made yourself stay as they are, and only what is missing is added

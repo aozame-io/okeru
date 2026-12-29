@@ -18,9 +18,9 @@ npm install -D @okeru/pwa
 
 パッケージ名は `@okeru/pwa` ですが、一緒にインストールされるコマンドの名前は `okeru` です。
 
-`package.json` と同じ場所に、1024x1024 の正方形の画像を `icon.png` という名前で置きます。すべてのアイコンをこの画像から生成します。
+`public` フォルダーに、1024x1024 の正方形の画像を `icon.png` という名前で置きます。すべてのアイコンをこの画像から生成します。
 
-同じ場所に `vite.config.ts` を作ります。
+`package.json` と同じ場所に `vite.config.ts` を作ります。
 
 ```ts
 // vite.config.ts

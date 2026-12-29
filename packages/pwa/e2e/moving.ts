@@ -22,7 +22,7 @@ const vite = (name: string, env: Record<string, string>, files: App['files'] = {
   name: `moving vite ${name}`,
   from: 'moving-vite',
   assets: 'public',
-  icon: '.',
+  icon: true,
   build: [[...bin('vite'), 'build']],
   env,
   files: { ...files, 'guide.js': guide },

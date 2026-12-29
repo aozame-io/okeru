@@ -20,9 +20,12 @@ Vite、Nuxt、サーバーを使う SvelteKit では、オプションでも同�
 
 ## アイコン
 
-1 枚の正方形の画像（`package.json` と同じ場所に置いた 1024x1024 の `icon.png`）から、Android とデスクトップ用のアイコン、maskable アイコン、`apple-touch-icon.png`、`favicon.ico` を生成します。maskable アイコンの絵柄は、切り抜かれない範囲に収めます。
+`public`（SvelteKit では `static`）に置いた 1 枚の正方形の画像（1024x1024 の `icon.png`）から、Android とデスクトップ用のアイコン、maskable アイコン、`apple-touch-icon.png`、`favicon.ico` を生成します。maskable アイコンの絵柄は、切り抜かれない範囲に収めます。
 
-- 別の画像を使うには、`okeru({ icon: 'art/logo.png' })` または `--icon art/logo.png` と指定します
+- 別の画像を使うには、`okeru({ icon: 'art/logo.png' })` または `--icon art/logo.png` と指定します。パスの基準は、プラグインではアプリのフォルダー、コマンドでは実行したフォルダーです
+- モノレポでは、リポジトリのルートではなく、`apps/web/public` のようなアプリごとの `public` に置きます
+- 元の画像は `public` のほかのファイルと一緒に公開されますが、アプリの中で使っていなければ、ユーザーの端末にはダウンロードされません
+- 0.1.0-alpha.9 までの置き場所は `package.json` と同じフォルダーでした。そのままでも動作し、ビルド時に移動の案内を表示します
 - 画像に透明な部分がある場合、スマートフォン用のアイコンだけは背景を `background_color` で塗りつぶします。スマートフォンでは、透明な部分のない正方形が必要なためです
 - [sharp](https://sharp.pixelplumbing.com) をインストールすると、`icon.svg`、JPEG、WebP も使えます
 - 自分で用意したアイコンやファイルは変更せず、足りないものだけを追加します

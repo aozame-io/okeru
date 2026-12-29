@@ -43,7 +43,7 @@ features:
 npm install -D @okeru/pwa
 ```
 
-`package.json` と同じ場所に 1024x1024 の正方形の `icon.png` を置き、プラグインを追加します。
+`public` に 1024x1024 の正方形の `icon.png` を置き、プラグインを追加します。
 
 ```ts
 // vite.config.ts

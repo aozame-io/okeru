@@ -27,7 +27,7 @@ export default { plugins: [sveltekit({ adapter: okeru(node()) })] };
 
 ## アイコンとマニフェスト
 
-先に[パッケージをインストール](../install.md)してください。`package.json` と同じ場所に 1024x1024 の正方形の `icon.png` を置き、`src/app.html` の `<head>` に次のタグを追加します。
+先に[パッケージをインストール](../install.md)してください。`static` に 1024x1024 の正方形の `icon.png` を置き、`src/app.html` の `<head>` に次のタグを追加します。
 
 ```html
 <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
