@@ -124,7 +124,7 @@ run = "bun check --no-script -p ."
 [tasks.test]
 description = "bun test（ビルド後の仕上げと、manifest の検査）"
 depends = ["build"]
-run = "bun test tests packages/pwa/tests packages/webview/tests"
+run = "bun test tests packages/pwa/tests packages/webview/tests packages/mobile/tests"
 
 [tasks."test:e2e"]
 description = "Chromium で、オフライン・更新・片づけを動かす"
@@ -242,6 +242,18 @@ run = "bun packages/webview/tests/helper.ts"
 description = "インストーラーを作り、このパソコンに入れ、使って、消す（管理者の権限を使うことがあるので、ふだんは CI だけで）"
 depends = ["build:webview"]
 run = "bun packages/webview/tests/install.ts"
+
+# --- スマホとタブレットのアプリ（packages/mobile）。CI では mobile.yml が動かす ---
+
+[tasks."build:mobile"]
+description = "npm に出す形を packages/mobile/dist に書き出す"
+depends = ["setup"]
+run = "bun packages/mobile/pack.ts"
+
+[tasks."test:mobile"]
+description = "固めた @okeru/mobile で小さなアプリを作って開く。`-- iphone` と `-- ipad` は Xcode のある Mac で、`-- android` はエミュレーターを起動してから"
+depends = ["build:mobile"]
+run = "bun packages/mobile/tests/device.ts"
 
 [tasks."site:dev"]
 description = "ガイドのサイト（site/。docs/pwa・docs/webview と docs/ja）を開く"

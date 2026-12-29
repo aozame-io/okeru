@@ -30,6 +30,15 @@ export default {
       ],
       project: ['src/**', '*.ts', 'tests/**'],
     },
+    'packages/mobile': {
+      entry: [
+        // page.ts は pack.ts がそれだけの JavaScript にする
+        'src/{index,cli,config,page,inPage}.ts',
+        // device.ts が組み立てる
+        'tests/sample/main.ts',
+      ],
+      project: ['src/**', '*.ts', 'tests/**'],
+    },
     // Film.tsx は、設定（docs.config.ts）が場所で指す
     site: { entry: ['Film.tsx'], project: ['*.{ts,tsx}'] },
   },
