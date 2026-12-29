@@ -44,6 +44,9 @@ jobs:
     outputs:
       publish: ${{ steps.plan.outputs.publish }}
       url: ${{ steps.plan.outputs.url }}
+      tag: ${{ steps.plan.outputs.tag }}
+      base: ${{ steps.window.outputs.base }}
+      tested: ${{ steps.window.outputs.tested }}
     steps:
       # CI 全体の結果では見ない。Mac の機械が 1 回でも空かないと、試し直して全部通っても success にならない。
       # all-green は、ほかのジョブが全部通ったときだけ通る
@@ -67,6 +70,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # 窓を、前に公開した版のタグと比べる
+          fetch-depth: 0
       - &bun
         name: bun（scripts/release.ts を動かすだけ。依存は入れない）
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
@@ -81,6 +86,9 @@ jobs:
       - id: plan
         if: steps.ci.outputs.passed == 'true'
         run: bun scripts/release.ts plan
+      - id: window
+        if: steps.ci.outputs.passed == 'true'
+        run: bun scripts/window.ts compare
 
   window:
     name: 自分の窓（@okeru/webview）
@@ -92,9 +100,14 @@ jobs:
     with:
       # CI は Linux しか見ていないので、全部の OS で試すのはここだけ。false にしない
       every: true
+      # alpha だけは、Mac で動かさない。機械の空きを長く待つため（あおきさんの決定、2026-12-29）。版が分からなければ試す
+      mac: ${{ needs.version.outputs.tag != 'alpha' }}
+      # 前に公開した版と窓が同じなら、その窓をそのまま出す。試験も、その版で済んでいれば省く
+      base: ${{ needs.version.outputs.base }}
+      tested: ${{ needs.version.outputs.tested == 'true' }}
 
   windows:
-    name: 窓がどの OS でも動いたか
+    name: 試す OS の全部で窓が動いたか
     needs: [version, window]
     # Mac の機械が空かずに試し直すと、全部通っても window の結果は success にならず、outputs も届かないので、API に聞く
     if: >-
@@ -109,7 +122,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq 'any(.jobs[]; .name == "自分の窓（@okeru/webview） / 試す OS の全部で動いた" and .conclusion == "success")')
-          echo "窓がどの OS でも動いた: $passed"
+          echo "試す OS の全部で窓が動いた: $passed"
           [[ $passed == true ]]
 
   publish:

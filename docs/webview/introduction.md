@@ -35,7 +35,7 @@ The people who use the app need this:
 
 ## What has been tried
 
-Before every version goes to npm, a small app is made on macOS (Apple silicon and Intel), Windows and Linux (x64 and arm64), and these things are done with it. On Linux, this happens on every change to the window too.
+Before a version goes to npm, a small app is made on Windows and Linux (x64 and arm64), and these things are done with it. On macOS (Apple silicon), this is done from the first beta on: for an alpha, the window is only built there. It is not tried on Macs with Intel. When the window is the same as in the version before, this is not repeated. On Linux, this happens on every change to the window too.
 
 - It reads and writes files, and is used with the keys: the file dialogs, `confirm()`, closing with something unsaved
 - Files are chosen, or dropped with the mouse, and sent to a server

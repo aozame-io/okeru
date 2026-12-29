@@ -131,15 +131,25 @@ description = "Chromium で、オフライン・更新・片づけを動かす"
 depends = ["build"]
 run = "bunx --bun playwright test -c packages/pwa/e2e/playwright.config.ts --project worker"
 
-[tasks."test:browsers"]
-description = "test:e2e と乗り換え（moving.spec.ts）の試験を、WebKit と Firefox で動かす"
+[tasks."test:webkit"]
+description = "test:e2e と乗り換え（moving.spec.ts）の試験を、WebKit で動かす"
 depends = ["build"]
-run = "bunx --bun playwright test -c packages/pwa/e2e/playwright.config.ts --project webkit --project firefox --project moving-webkit --project moving-firefox"
+run = "bunx --bun playwright test -c packages/pwa/e2e/playwright.config.ts --project webkit --project moving-webkit"
 
-[tasks."test:browsers:install"]
-description = "test:browsers の WebKit と Firefox を入れる"
+[tasks."test:webkit:install"]
+description = "test:webkit の WebKit を入れる"
 depends = ["setup"]
-run = "bunx --bun playwright install --with-deps webkit firefox"
+run = "bunx --bun playwright install --with-deps webkit"
+
+[tasks."test:firefox"]
+description = "test:e2e と乗り換え（moving.spec.ts）の試験を、Firefox で動かす"
+depends = ["build"]
+run = "bunx --bun playwright test -c packages/pwa/e2e/playwright.config.ts --project firefox --project moving-firefox"
+
+[tasks."test:firefox:install"]
+description = "test:firefox の Firefox を入れる"
+depends = ["setup"]
+run = "bunx --bun playwright install --with-deps firefox"
 
 [tasks."test:apps"]
 description = "本物のアプリ（packages/pwa/e2e/apps。Vite・hono・Next.js・Astro・SvelteKit・Nuxt）を npm から入れてビルドし、Chromium で動かす"
