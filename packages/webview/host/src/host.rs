@@ -231,6 +231,12 @@ impl Host {
     }
     /// A file of the page, or the part of it that was asked for: a video is not read from its beginning each time.
     fn file(&self, path: &str, request: &Request<Vec<u8>>) -> Answer {
+        if let Some(server) = self.about.dev {
+            return server.answer(request).unwrap_or_else(|error| {
+                let text = format!("the development server does not answer: {error}");
+                answer(StatusCode::BAD_GATEWAY, "text/plain", text.into_bytes())
+            });
+        }
         let range = request.headers().get("range");
         let range = range.and_then(|range| range.to_str().ok());
         let part = match self.page.read(path, range) {

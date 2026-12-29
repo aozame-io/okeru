@@ -5,21 +5,23 @@
 ```ts
 import { getSecret, setSecret } from '@okeru/webview/page';
 
-await setSecret('token', token);
-
-const token = await getSecret('token'); // 保存されていなければ null
-
-await setSecret('token', null); // 削除する
+const signIn = (token: string) => setSecret('token', token);
+const signedInWith = () => getSecret('token');
+const signOut = () => setSecret('token', null);
 ```
+
+`getSecret()` は、保存した値がなければ `null` を返します。削除するには、`setSecret()` に `null` を渡します。
+
+アプリの作成時に `secrets` の権限を指定します。
 
 ```sh
 bunx @okeru/webview dist --id io.example.app --allow secrets
 ```
 
-| OS      | 保存先                                                               | ほかのプログラムからの読み取り                                     |
-| ------- | -------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| macOS   | ユーザーのキーチェーン                                               | ユーザーが許可した場合だけ可能                                     |
-| Windows | 資格情報マネージャー                                                 | 同じユーザーが実行するプログラムなら可能                           |
+| OS      | 保存先                                                               | ほかのプログラムからの読み取り                                       |
+| ------- | -------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| macOS   | ユーザーのキーチェーン                                               | ユーザーが許可した場合だけ可能                                       |
+| Windows | 資格情報マネージャー                                                 | 同じユーザーが実行するプログラムなら可能                             |
 | Linux   | GNOME Keyring など、デスクトップ環境のキーリング（`libsecret` 経由） | キーリングのロック解除後は、同じユーザーが実行するプログラムなら可能 |
 
 - 読み書きできるのは、そのアプリが保存した値だけです。値は、アプリの `--id` で区別されます

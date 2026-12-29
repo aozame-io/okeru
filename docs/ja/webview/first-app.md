@@ -55,7 +55,15 @@ app.querySelector('form')!.addEventListener('submit', (event) => {
 });
 ```
 
-コードは通常の Web ページと同じです。開発中は、`bun run dev` を使ってブラウザで表示できます。`document.title` の値がウィンドウのタイトルになります。
+コードは通常の Web ページと同じです。`document.title` の値がウィンドウのタイトルになります。
+
+次のコマンドを実行すると、作成中のページを確認できます。
+
+```sh
+bunx @okeru/webview dev --id io.example.notes
+```
+
+ページが専用のウィンドウで開き、ファイルを保存するたびに[変更が反映されます](developing.md)。
 
 ## 4. 専用のウィンドウで開く
 

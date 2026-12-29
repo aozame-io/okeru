@@ -112,9 +112,12 @@ mod system {
         // SAFETY: the constant is always there
         let yes: &CFBoolean = unsafe { kCFBooleanTrue }.ok_or_else(|| Error::other("no true"))?;
         // SAFETY: `found` lives until the call is over
-        let status = with(id, name, &[(unsafe { kSecReturnData }, yes)], |what| unsafe {
-            SecItemCopyMatching(what, &raw mut found)
-        });
+        let status = with(
+            id,
+            name,
+            &[(unsafe { kSecReturnData }, yes)],
+            |what| unsafe { SecItemCopyMatching(what, &raw mut found) },
+        );
         if status == errSecItemNotFound {
             return Ok(None);
         }
@@ -179,8 +182,7 @@ mod system {
     pub fn get(id: &str, name: &str) -> Result<Option<Vec<u8>>> {
         let mut entry = std::ptr::null_mut();
         // SAFETY: Windows writes there where the entry is
-        let said =
-            unsafe { CredReadW(&target(id, name), CRED_TYPE_GENERIC, None, &raw mut entry) };
+        let said = unsafe { CredReadW(&target(id, name), CRED_TYPE_GENERIC, None, &raw mut entry) };
         if found(said)?.is_none() {
             return Ok(None);
         }
