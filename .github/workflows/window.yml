@@ -221,6 +221,14 @@ jobs:
         run: ${{ matrix.screen }} bun packages/webview/tests/system.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
+      - name: カメラとマイクの代わりになる物と、録画に要る GStreamer のプラグイン
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: sudo apt-get install -y --no-install-recommends gcc libc6-dev pipewire pipewire-pulse wireplumber pulseaudio-utils gstreamer1.0-tools gstreamer1.0-pipewire gstreamer1.0-plugins-good gstreamer1.0-plugins-bad
+      - name: カメラ・マイク・画面を写し、録って保存する
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/media.ts
+        env:
+          PICTURES: ${{ runner.temp }}/pictures
       - name: パスを指定して、ファイルとフォルダーを使う（速さも測る）
         if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/disk.ts

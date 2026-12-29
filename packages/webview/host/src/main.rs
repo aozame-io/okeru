@@ -48,6 +48,8 @@ mod power;
 mod programs;
 #[cfg(target_os = "macos")]
 mod quit;
+#[cfg(not(target_os = "linux"))]
+mod screen;
 mod screens;
 mod sealed;
 mod secrets;
