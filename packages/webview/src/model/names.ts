@@ -1,9 +1,19 @@
 /** What an app and its parts are called. The window reads the same names again, as `host/src/about.rs` has them. */
-import { check, type InferOutput, object, picklist, pipe, regex, unknown } from 'valibot';
+import {
+  array,
+  check,
+  type InferOutput,
+  object,
+  picklist,
+  pipe,
+  regex,
+  transform,
+  unknown,
+} from 'valibot';
 
 import { FilePath } from '../../../pwa/src/model/names';
 import { amount, text } from '../../../pwa/src/model/text';
-import { ALLOWABLE } from '../about';
+import { ALLOWABLE, PLACES } from '../about';
 
 /** What the app is called among all apps. What it stores is found by it. */
 export const AppId = pipe(
@@ -30,6 +40,16 @@ export const ProgramName = pipe(
   ),
 );
 export type ProgramName = InferOutput<typeof ProgramName>;
+
+/** What opens the app in a terminal: `notes .`. The window reads the same (`host/src/names.rs`). */
+export const CommandName = pipe(
+  text('CommandName', { min: 1, max: 50 }),
+  regex(
+    /^[\da-z][\da-z-]*$/u,
+    ({ input }) => `${input} is no name for a command. Take one such as notes`,
+  ),
+);
+export type CommandName = InferOutput<typeof CommandName>;
 
 /** A package for Debian takes no other, and every file that is handed out has it in its name. */
 export const Version = pipe(
@@ -68,12 +88,90 @@ export const PagePath = pipe(
 );
 export type PagePath = InferOutput<typeof PagePath>;
 
+export const Place = pipe(text('Place', { min: 1, max: 10_000 }), regex(/^\//u));
+/** Where a page of the app is, from the first one on: `/open`. It has `%s` where a link goes. */
+export type Place = InferOutput<typeof Place>;
+
+/** Of the system, of browsers, and of kinds of apps of which there are many. An app is not to take them away from the others. */
+const COMMON =
+  /^(?:about|app|blob|data|file|ftps?|geo|https?|im|ircs?|javascript|magnet|mailto|matrix|mms|news|nntp|sftp|sips?|sms(?:to)?|ssh|tel|urn|webcal|xmpp|(?:view-source|chrome|edge|ms|microsoft|x-apple)(?:-.*)?)$/u;
+/** What the links of the app begin with. With one letter, it would be a drive of Windows. */
+export const LinkScheme = pipe(
+  text('LinkScheme', { min: 2, max: 100 }),
+  regex(
+    /^[a-z][\d+.a-z-]+$/u,
+    ({ input }) => `no link can begin with ${input}. Write one such as notes or web+notes`,
+  ),
+  check(
+    (scheme) => !COMMON.test(scheme),
+    ({ input }) => `${input} is not only of this app. Take one such as notes or web+notes`,
+  ),
+);
+
+/** A page of the app, from its root. It is written into a command, so there are no spaces and no quotes in it: an address has `%20`. */
+export const PageAddress = pipe(
+  text('PageAddress', { min: 1, max: 2000 }),
+  regex(/^\/[^\s"'`\\]*$/u, ({ input }) => `${input} is no page of the app, such as /new`),
+);
+
 /** How much of a colour there is. */
 export const Shade = amount('Shade', { min: 0, max: 255, whole: true });
+
+/** A kind of things that say on the network that they are there, such as `_ipp._tcp` for printers (RFC 6763). */
+export const ServiceType = pipe(
+  text('ServiceType', { min: 1, max: 21 }),
+  regex(
+    /^_(?=[\da-z-]*[a-z])[\da-z](?:-?[\da-z]){0,14}\._(?:tcp|udp)$/u,
+    ({ input }) => `a service is called like _ipp._tcp, and not ${input}`,
+  ),
+);
 
 /** Where a server on this computer listens. */
 export const Port = amount('Port', { min: 1, max: 65_535, whole: true });
 export type Port = InferOutput<typeof Port>;
+
+const isWebRule = (rule: string): boolean => {
+  const { host, star = '' } =
+    /^https?:\/\/(?<star>\*\.|\*(?=:|$))?(?<host>[^\s/?#@\\*:]*|\[[\d:.A-Fa-f]+\])(?::(?:\*|\d{1,5}))?$/u.exec(
+      rule,
+    )?.groups ?? {};
+  if (host === undefined || (host === '') !== (star === '*')) return false;
+  // The window reads it by the same rules
+  const url = rule
+    .replace('*', star === '*' ? 'a' : '')
+    .replace('//.', '//')
+    .replace(/:\*$/u, '');
+  if (!URL.canParse(url)) return false;
+  // One word would be all that ends in .com
+  return star !== '*.' || (host.includes('.') && !/^[\d.]+$|^\[/u.test(new URL(url).hostname));
+};
+/** `例え.jp` is `xn--r8jz45g.jp` to servers and to the page. The window is without the big table for that. */
+const inLetters = (rule: string): string =>
+  rule.replace(
+    /(?<=\/\/(?:\*\.)?)[^:*]*[^\s!-~][^:*]*/u,
+    (host) => new URL(`http://${host}`).hostname,
+  );
+/** Where the page may fetch from by way of the window. `host/src/fetch/addresses.rs` has the same rule. */
+export const FetchRule = pipe(
+  text('WrittenRule', { min: 1, max: 1000 }),
+  check(
+    (rule) => rule === 'local' || isWebRule(rule),
+    ({ input }) =>
+      `it is ${input}. Write an address without a path, such as https://api.example.com, https://*.example.com or https://*, or local`,
+  ),
+  transform((rule) => inLetters(rule)),
+  text('FetchRule', { min: 1, max: 1000 }),
+);
+export type FetchRule = InferOutput<typeof FetchRule>;
+export const FetchRules = pipe(
+  array(FetchRule),
+  check(
+    (rules) =>
+      rules.some((rule) => rule === 'local') ||
+      !rules.some((rule) => /^http:\/\/\*(?::|$)/u.test(rule)),
+    'http://* can lead to what is on this computer and on the network at home, so it takes local as well. Or write https://*',
+  ),
+);
 
 export const What = picklist(ALLOWABLE);
 /** Which Macs an app is for. It was an option until 0.1.0, so some still say it. */
@@ -83,6 +181,20 @@ export const Mac = pipe(
     (kind) => kind === 'arm64',
     'an app runs only on Macs with Apple silicon now. Leave out `mac`, or stay with version 0.1.0 of okeru for Macs with Intel',
   ),
+);
+
+/** A folder that the app may use: `all`, one of `PLACES` or a folder in it, or a whole path. */
+export const FolderName = pipe(
+  text('FolderName', { min: 1, max: 4000 }),
+  check(
+    (name) =>
+      name === 'all' ||
+      PLACES.some((place) => name === place || name.startsWith(`${place}/`)) ||
+      /^(?:\/|[A-Za-z]:[/\\]|\\\\)/u.test(name),
+    ({ input }) =>
+      `${input} is no folder that an app can have. Write all, ${PLACES.join(', ')}, a folder in one of them such as documents/Notes, or a whole path`,
+  ),
+  check((name) => !name.split(/[/\\]/u).includes('..'), 'it cannot have .. in it'),
 );
 
 /** Why the app uses something. Without one, the Mac says only what it is. */

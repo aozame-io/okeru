@@ -10,12 +10,21 @@ It has the windows for all systems in it, about 8 MB together. Your app gets onl
 
 ## What the build has to have
 
-| In the folder                             | What it is for                                                                                                                                                                                                                     |
-| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `index.html`                              | the page the window opens                                                                                                                                                                                                          |
-| `manifest.webmanifest` or `manifest.json` | `name` for the name, which has to be there, `short_name` for the names of files, if there is one, `icons` for the icon, `background_color` for the window until the page is there, `file_handlers` for the kinds of files it opens |
+| In the folder                             | What it is for                                                                                                                                                                                                                                                                             |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `index.html`                              | the page the window opens                                                                                                                                                                                                                                                                  |
+| `manifest.webmanifest` or `manifest.json` | `name` for the name, which has to be there, `short_name` for the names of files, if there is one, `icons` for the icon, `background_color` for the window until the page is there, `file_handlers` for the kinds of files it opens, `protocol_handlers` for the [links](links.md) it opens |
 
 An icon has to be a PNG. If the project uses [`@okeru/pwa`](../pwa/index.md), all of this is there already, made from one picture.
+
+For a page that is dark where the system is, say the other colour in `color_scheme_dark`, as the [web app manifest](https://www.w3.org/TR/appmanifest/) has it. The window looks at the system each time it opens:
+
+```json
+{
+  "background_color": "#ffffff",
+  "color_scheme_dark": { "background_color": "#1b1b1f" }
+}
+```
 
 Build for `/`, not for a folder such as `/my-app/`.
 

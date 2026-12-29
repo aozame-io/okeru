@@ -13,11 +13,31 @@
 
 - [ウィンドウで使える機能](./in-the-window.md)
 - [ファイルの読み書き](./files.md)
+- [パスを指定したファイル操作](./disk.md)
+- [ほかのサーバーとの通信](./fetch.md)
+- [リンクからアプリを開く](./links.md)
+- [ターミナルからアプリを開く](./command.md)
 - [権限の指定](./permissions.md)
 - [メニュー](./menus.md)
 - [トレイ](./tray.md)
+- [ウィンドウを閉じたときの動作](./closing.md)
+- [アイコンの右クリックメニュー](./icon-menu.md)
 - [グローバルショートカット](./shortcuts.md)
+- [ほかのアプリへの貼り付け](./paste.md)
+- [ウィンドウとアイコンの表示](./window-and-icon.md)
+- [WebAssembly と Worker](./wasm.md)
+- [タブを別のウィンドウに切り離す](./tabs.md)
+- [タイトルバーを自分で描画する](./title-bar.md)
 - [ログイン時の自動起動](./login.md)
+- [クラッシュやフリーズからの復帰](./recovery.md)
+- [本人確認](./verify.md)
+- [スリープの防止](./awake.md)
+- [バッテリー、スリープ、離席の検知](./power.md)
+- [画面、文字サイズ、フォント](./display.md)
+- [パスワードやトークンの保存](./secrets.md)
+- [パソコンの情報](./computer.md)
+- [つながっている機器](./devices.md)
+- [独自のネイティブ処理を追加する](./helper.md)
 - [対応していない機能と制限](./limits.md)
 
 ## テストと配布
@@ -26,6 +46,7 @@
 - [インストーラーの作成](./installer.md)
 - [署名](./signing.md)
 - [3 つの OS 向けに作成する](./three-systems.md)
+- [自動更新](./updates.md)
 
 ## API
 
@@ -34,9 +55,11 @@
 - [okeru.config.ts](./api/config.md)
 - [コードからアプリを作成する](./api/pack.md)
 - [ページで使う関数](./api/page.md)
+- [ファイル操作の関数](./api/files.md)
 - [テストで使う関数](./api/test.md)
 
 ## その他
 
+- [Tauri・Electron との比較](./compare.md)
 - [よくある質問](./faq.md)
 - [新着情報](./whats-new.md)

@@ -30,6 +30,10 @@
       "types": "./dist/inPage.d.ts",
       "default": "./dist/inPage.js"
     },
+    "./files": {
+      "types": "./dist/files.d.ts",
+      "default": "./dist/files.js"
+    },
     "./config": {
       "types": "./dist/config.d.ts",
       "default": "./dist/config.js"

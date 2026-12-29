@@ -5,18 +5,18 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
+import { programIn } from '../src/index';
 import { desktop } from './desktop';
+import { appOnMac, closeWindow, windowOnLinux, windows } from './frame';
 import { events, goThrough, hands, picture, type Step } from './hands';
 import { ends, found, ID, make } from './made';
 
 type Menus = {
   /** An entry of a menu of the window. */
   inWindow: (menu: string, label: string) => Promise<unknown>;
-  /** The key that works in every app. */
-  everywhere: () => Promise<unknown>;
+  /** An entry of the menu that the page opens where the mouse is, or where the key for it says. */
+  inPage: (label: string, by: 'key' | 'mouse') => Promise<unknown>;
   inTray: (label: string) => Promise<unknown>;
-  /** Closes the window with its button. */
-  close: () => Promise<unknown>;
   /** What the system has for the login. */
   entry: () => Promise<string>;
 };
@@ -24,45 +24,80 @@ const { platform } = process;
 const isEnd = (what: object): what is Record<string, unknown> => 'next' in what;
 const linux = platform === 'linux' ? await desktop('tray.py') : undefined;
 await using made = await make(
-  ['login', 'shortcuts', 'tray'],
+  ['load', 'login', 'shortcuts', 'tray'],
   linux === undefined ? {} : { DBUS_SESSION_BUS_ADDRESS: linux.address },
 );
+// Another app, that has a key before this one asks for it
+const holding = await made.cli(
+  'page',
+  '--id',
+  `${ID}.other`,
+  '--out',
+  'other',
+  '--allow',
+  'shortcuts',
+);
+const key = join(made.folder, 'key.txt');
+await Bun.write(key, 'first');
+const holder = made.openAt(programIn(holding), key);
+console.error(await found(key, isEnd));
+
 const file = join(made.folder, 'menus.txt');
 await Bun.write(file, 'first');
 const app = made.open(file);
 const pid = String(app.pid);
 
-const python = process.env['PYTHON'] ?? '/usr/bin/python3';
-/** The window, once it is there to be seen. */
-const windowOnLinux = async (): Promise<string> => {
-  const said = await Bun.$`xdotool search --sync --onlyvisible --pid ${pid}`.text();
-  return said.trim().split('\n').at(-1) ?? '';
-};
 const IN_MENU = ['By hand', 'All'];
+/** The keys to get to an entry of a menu in which nothing is chosen yet. */
+const downTo = <Down>(label: string, down: Down): Down[] =>
+  Array.from({ length: IN_MENU.indexOf(label) + 1 }, () => down);
+/** The middle of the window. */
+async function middleOnLinux(): Promise<string[]> {
+  const window = await windowOnLinux(pid);
+  const place = await Bun.$`xdotool getwindowgeometry --shell ${window}`.text();
+  const at = (name: string): number =>
+    Number(new RegExp(`^${name}=(\\d+)$`, 'mu').exec(place)?.[1]);
+  const middle = [at('X') + at('WIDTH') / 2, at('Y') + at('HEIGHT') / 2];
+  return middle.map((dots) => String(Math.round(dots)));
+}
 const onLinux: Menus = {
   async inWindow(_, label) {
-    const place = await Bun.$`xdotool getwindowgeometry --shell ${await windowOnLinux()}`.text();
+    const place = await Bun.$`xdotool getwindowgeometry --shell ${await windowOnLinux(pid)}`.text();
     const at = (name: string): number =>
       Number(new RegExp(`^${name}=(\\d+)$`, 'mu').exec(place)?.[1]);
     await Bun.$`xdotool mousemove ${at('X') + 25} ${at('Y') + 12} click 1`.quiet();
     await Bun.sleep(1000);
     // The first menu, and nothing is chosen in it yet
-    const down = Array.from({ length: IN_MENU.indexOf(label) + 1 }, () => 'Down');
-    await Bun.$`xdotool key ${down} Return`.quiet();
+    await Bun.$`xdotool key ${downTo(label, 'Down')} Return`.quiet();
   },
-  everywhere: () => Bun.$`xdotool key ctrl+shift+9`.quiet(),
+  async inPage(label, by) {
+    await Bun.$`xdotool mousemove ${await middleOnLinux()}`.quiet();
+    await (by === 'key' ? Bun.$`xdotool key Menu` : Bun.$`xdotool click 3`).quiet();
+    await Bun.sleep(1000);
+    await Bun.$`xdotool key ${downTo(label, 'Down')} Return`.quiet();
+  },
   inTray: (label) => Promise.resolve(linux?.tell(label)),
-  close: async () =>
-    Bun.$`${python} ${join(import.meta.dir, 'close.py')} ${await windowOnLinux()}`.quiet(),
   entry: () => Bun.file(join(made.folder, 'config/autostart', `${ID}.desktop`)).text(),
 };
-const inApp = `(first process whose unix id is ${pid})`;
+const inApp = appOnMac(pid);
 const onMac: Menus = {
   inWindow: (menu, label) =>
     events(
       `click menu item "${label}" of menu "${menu}" of menu bar item "${menu}" of menu bar 1 of ${inApp}`,
     ),
-  everywhere: () => events('key code 25 using {command down, shift down}'),
+  async inPage(label) {
+    const script = `tell application "System Events" to get (position of window 1 of ${inApp}) & (size of window 1 of ${inApp})`;
+    const place = await Bun.$`osascript -e ${script}`.text();
+    const [x = 0, y = 0, width = 0, height = 0] = place.split(',').map(Number);
+    const at = [x + width / 2, y + height / 2].map(String);
+    await Bun.$`swift ${join(import.meta.dir, 'click.swift')} ${at}`.quiet();
+    await Bun.sleep(1000);
+    await downTo(label, 125).reduce(async (before, down) => {
+      await before;
+      await events(`key code ${String(down)}`);
+    }, Promise.resolve());
+    await events('key code 36');
+  },
   async inTray(label) {
     const tray = `menu bar item 1 of menu bar 2 of ${inApp}`;
     // It says that it is done only when the menu is closed
@@ -71,28 +106,28 @@ const onMac: Menus = {
     await events(`click menu item "${label}" of menu 1 of ${tray}`);
     await opens;
   },
-  close: () =>
-    events(`click (first button of window 1 of ${inApp} whose subrole is "AXCloseButton")`),
   entry: () => Bun.file(join(homedir(), 'Library/LaunchAgents', `${ID}.plist`)).text(),
 };
-const windows = (what: string): Promise<string> =>
-  Bun.$`powershell -NoProfile -Command ${`Add-Type -Path '${join(import.meta.dir, 'menus.cs')}'; [Menus]::${what}`}`.text();
 const onWindows: Menus = {
   inWindow: (menu, label) => windows(`InWindow(${pid}, '${menu}', '${label}')`),
-  everywhere: () => windows('Everywhere()'),
+  inPage: (label, by) => windows(`InPage(${pid}, '${label}', $${String(by === 'key')})`),
   inTray: (label) => windows(`InTray(${pid}, '${label}')`),
-  close: () => windows(`Close(${pid})`),
   entry: () =>
     Bun.$`powershell -NoProfile -Command ${`(Get-Item HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run).GetValue('${ID}')`}`.text(),
 };
 const person = { darwin: onMac, win32: onWindows }[platform as string] ?? onLinux;
 
+const problems: unknown[] = [];
 let entry = '';
 const steps: readonly Step[] = [
   ['byHand', () => person.inWindow('Things', 'By hand')],
   ['bySystem', () => person.inWindow('Things', 'All')],
+  ['inPage', () => person.inPage('By hand', 'mouse')],
+  // A Mac has no key for it
+  ['inPageByKey', () => person.inPage('By hand', platform === 'darwin' ? 'mouse' : 'key')],
+  ['inPageBySystem', () => person.inPage('All', 'mouse')],
   ['byKey', () => hands.press('Control+j')],
-  ['everywhere', person.everywhere],
+  ['everywhere', hands.everywhere],
   ['inTray', () => person.inTray('Show')],
   [
     'login',
@@ -104,7 +139,7 @@ const steps: readonly Step[] = [
   [
     'onTray',
     async () => {
-      await person.close();
+      await closeWindow(pid);
       await Bun.sleep(1500);
       await (platform === 'win32' ? windows(`OnTray(${pid})`) : person.inTray('Show'));
     },
@@ -112,29 +147,39 @@ const steps: readonly Step[] = [
   [
     'leave',
     async () => {
-      if (platform === 'linux') {
-        // The window is still hidden, and comes back when the app is opened again
-        made.open();
-        await windowOnLinux();
-      }
+      // The window is still hidden, and comes back when the app is opened again
+      if (platform !== 'darwin' && !(await ends(made.open())))
+        problems.push('the second one goes on');
+      if (platform === 'linux') await windowOnLinux(pid);
+      if (platform === 'win32') console.error(await windows(`IsShown(${pid})`));
       await person.inTray('Leave');
     },
   ],
 ];
 await goThrough(file, steps);
 const hasEnded = await ends(app);
+holder.kill();
 const said = await found(file, isEnd);
 console.error(said, entry);
 const tray = await linux?.end();
 if (tray !== undefined) console.error(tray);
-const problems: unknown[] = [];
+// A Mac does not tell of all
+const nobody = platform === 'darwin' ? 'unknown' : 'free';
 const expected = {
   inWindow: true,
   bySystem: 'all of it',
-  refused: ['CmdOrCtrl+Nothing'],
+  inPageBySystem: 'all of the page',
+  // The page hears of it once the menu is closed
+  isClosed: true,
+  before: [nobody, 'taken', nobody, 'unusable'],
+  refused: ['CmdOrCtrl+Shift+8', 'CmdOrCtrl+Nothing'],
+  after: [nobody, 'taken', nobody, 'unusable'],
+  ...(platform === 'darwin' ? { ofMac: ['taken', 'taken', 'unknown'] } : {}),
   atFirst: false,
   wanted: true,
   atLast: false,
+  isWatched: true,
+  restsWhileHidden: true,
   // The page of a window that is not to be seen knows it. The web view of Windows does not tell it
   ...(platform === 'win32' ? {} : { everywhere: 'hidden', onTray: 'hidden' }),
 };
@@ -151,7 +196,7 @@ if (problems.length > 0) await picture('menus');
   const all = await found(refused, isEnd);
   console.error(all);
   const no = 'NotAllowedError';
-  const right = { tray: no, keys: no, login: no, hide: no, shown: 'visible' };
+  const right = { watch: no, tray: no, key: no, keys: no, login: no, hide: no, shown: 'visible' };
   if (!Bun.deepEquals({ ...all, ...right }, all)) problems.push({ all, right });
 }
 if (problems.length === 0) console.error('okeru-webview: the menus do what they should');
