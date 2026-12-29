@@ -1,41 +1,55 @@
-# はじめに
+---
+layout: home
+title: Web アプリをインストール可能にし、オフラインでも使えるようにする
+hero:
+  name: '@okeru/pwa'
+  text: インストールできて、<br>オフラインでも開く
+  tagline: どのフレームワークで作った Web アプリにも、ビルドに追加するだけで使えます。サービスワーカーを書く必要はなく、設定なしで動きます。
+  actions:
+    - theme: brand
+      text: はじめる
+      link: /ja/pwa/introduction
+    - theme: alt
+      text: 最初のアプリを作る
+      link: /ja/pwa/first-app
+    - theme: alt
+      text: サンプルアプリを開く
+      link: /demo/
+      target: _self
+features:
+  - title: オフラインでも開く
+    details: ビルドしたファイルを端末にキャッシュします。API のレスポンスやサーバーがレンダリングしたページは、指定したものだけをキャッシュします。
+    link: /ja/pwa/offline
+  - title: 更新しても入力が消えない
+    details: 開いているページは、開いた時点のバージョンのまま動き続けます。入力中に勝手に再読み込みされることはありません。
+    link: /ja/pwa/updates
+  - title: インストールボタン
+    details: ボタンでインストールできるブラウザか、手順の案内が必要なブラウザかを判別できます。アイコンは 1 枚の画像から生成します。
+    link: /ja/pwa/install-button
+  - title: フレームワークを選ばない
+    details: Vite（React、Preact、Vue、Svelte）、hono、Next.js、Astro、SvelteKit、Nuxt に対応。変更のたびに実際のアプリでテストしています。
+    link: /ja/pwa/frameworks/
+  - title: 必要な機能だけを追加
+    details: オフライン中の送信、プッシュ通知、ほかのアプリからの共有。どれも数行のコードで、必要なアプリにだけ追加できます。
+    link: /ja/pwa/sending
+  - title: 設定ミスを見つける
+    details: okeru doctor コマンドが、ビルドしたファイルと公開したサイトを診断し、見つかった問題の直し方を表示します。
+    link: /ja/pwa/doctor
+---
 
-`@okeru/pwa` は、Web アプリを、インストールできて、つながらなくても使えるようにします。何で作ったアプリでも使えます。ビルドのあとに動き、できたフォルダを仕上げます。1 枚の画像からアイコンと manifest を作り、すべてのページからリンクし、サービスワーカーを書き出します。サービスワーカーを自分で書く必要はなく、ほかのパッケージも連れてきません。
+## Vite のアプリに追加する
 
-![okeru で作った 3 つのアプリをスマートフォンに並べた絵。やることの一覧、家計簿、予定表](../../images/samples-light.png)
+```sh
+npm install -D @okeru/pwa
+```
 
-写っているアプリは、スマートフォンでも試せます: [サンプルアプリ](examples.md)
+`package.json` と同じ場所に 1024x1024 の正方形の `icon.png` を置き、プラグインを追加します。
 
-開いている画面が、入力の途中で勝手に読み直されることはありません。開いたときの版のまま動き、新しい版が来たことを知らせます（[更新](updates.md)）。
+```ts
+// vite.config.ts
+import { okeru } from '@okeru/pwa/vite';
 
-## 次に読むページ
+export default { plugins: [okeru()] };
+```
 
-| ページ                                      | 分かること                                                        |
-| ------------------------------------------- | ----------------------------------------------------------------- |
-| [インストール](install.md)                  | プロジェクトに okeru を足す                                       |
-| [最初のアプリ](first-app.md)                | 小さなアプリを作り、サーバーを止めても開くところまで進む          |
-| [フレームワーク](frameworks/index.md)       | React、Preact、Vue、Svelte、hono、Next.js、Astro、SvelteKit、Nuxt |
-| [オフライン](offline.md)                    | つながらないときに何が出るか、もっと残すにはどうするか            |
-| [ほかのライブラリから乗り換える](moving.md) | vite-plugin-pwa と next-pwa からの替え方                          |
-| [うまく動かないとき](troubleshooting.md)    | 動かない理由                                                      |
-
-アプリをファイルとして配り、自分の窓で開くようにするなら、[@okeru/webview](../webview/index.md) を見てください。
-
-> [!CAUTION]
-> 使う人に迷惑がかかるのに、エラーが出ない間違いが 3 つあります。公開する前に読んでください。
->
-> - ログアウトしても、本人だけの情報が端末に残る: [ログイン](signing-in.md)
-> - 同じものがサーバーに 2 回届く: [あとで送る](sending.md#同じものが-2-回届くことがある)
-> - ログアウトそのものが「あとで送る」に回る: [あとで送る](sending.md#送り先は-1-つずつ書く)
-
-## 必要なもの
-
-- Node 22.12 以上か、Bun
-- フォルダにファイルを書き出すビルド。または、[フレームワーク](frameworks/index.md)にあるサーバー
-- HTTPS で配れる公開先。`localhost` のほかでは、HTTPS でないとブラウザが許しません
-
-## 確かめてあること
-
-変更のたびに、サービスワーカーは Chromium・WebKit・Firefox で、このガイドにあるフレームワークは Chromium で動かしています。ガイドのコードも okeru の型と照らし合わせています。ただし、フレームワークの言葉で書いたもの（`.vue`・`.svelte`・`.astro`・`.jsx`）は除きます。
-
-**まだ確かめていないこと:** iPhone の実機、Android の実機の共有メニュー、Google・Apple・Mozilla のサーバーを通って届く通知、Vercel での公開。関係するページにも書いてあります。
+ビルドすると、アプリをインストールできるようになり、オフラインでも開けるようになります。続きは[インストール](install.md)、Vite 以外での使い方は[フレームワーク](frameworks/index.md)で説明しています。

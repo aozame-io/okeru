@@ -5,6 +5,7 @@ import { defineComponent, h, watch } from 'vue';
 
 import dark from '../../../docs/images/samples-dark.png';
 import light from '../../../docs/images/samples-light.png';
+import window from '../../../docs/images/window.png';
 import { LANGUAGE_KEY } from '../../firstLanguage';
 import { ENGLISH, JAPANESE } from '../../locales';
 import { DEMO_DIR } from '../../meta';
@@ -14,7 +15,7 @@ import '@najimu/theme/fonts.css';
 import './style.css';
 
 const Layout = defineComponent(() => {
-  const { localeIndex } = useData<Default.Config>();
+  const { localeIndex, page } = useData<Default.Config>();
   // 言語を切り替えたら覚えて、次に来たときもその言語で開く（site/firstLanguage.ts）
   watch(localeIndex, (code) => {
     try {
@@ -24,9 +25,13 @@ const Layout = defineComponent(() => {
     }
   });
 
-  /** 押すと、写っているアプリの実物が開く */
+  /** パッケージのトップページの絵。@okeru/pwa の絵は、押すと写っているアプリの実物が開く */
   const picture = () => {
-    const { alt, open } = (localeIndex.value === 'ja' ? JAPANESE : ENGLISH).picture;
+    const words = (localeIndex.value === 'ja' ? JAPANESE : ENGLISH).picture;
+    if (page.value.relativePath.endsWith('webview/index.md'))
+      return h('div', { class: 'okeru-shot' }, [h('img', { src: window, alt: words.webview.alt })]);
+    if (!page.value.relativePath.endsWith('pwa/index.md')) return undefined;
+    const { alt, open } = words.pwa;
     return h('a', { class: 'okeru-shot', href: withBase(`/${DEMO_DIR}/`), target: '_self' }, [
       h('img', { class: 'okeru-shot-light', src: light, alt, width: 1280, height: 800 }),
       h('img', { class: 'okeru-shot-dark', src: dark, alt, width: 1280, height: 800 }),
