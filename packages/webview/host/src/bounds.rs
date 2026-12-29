@@ -218,6 +218,8 @@ mod mac {
             // SAFETY: the first gives a yes or no, and the second takes the one who asks, or nothing. This is the first thread.
             unsafe {
                 let is_so: bool = msg_send![&*self.0, isZoomed];
+                let frame: objc2_foundation::NSRect = msg_send![&*self.0, frame];
+                eprintln!("PROBE make zoomed={is_so} wanted={is_large} {frame:?}");
                 if is_so != is_large {
                     let () = msg_send![&*self.0, zoom: null::<AnyObject>()];
                 }
@@ -233,6 +235,11 @@ mod mac {
             // SAFETY: the notification is there while this runs, and its object is the window that it is about.
             let native: Option<Retained<AnyObject>> = unsafe { msg_send![news.as_ref(), object] };
             if let Some(native) = native.map(Native) {
+                unsafe {
+                    let is_so: bool = msg_send![&*native.0, isZoomed];
+                    let frame: objc2_foundation::NSRect = msg_send![&*native.0, frame];
+                    eprintln!("PROBE left zoomed={is_so} wanted={is_large} {frame:?}");
+                }
                 // tao hears of it too, and puts into the queue to go back to how large the window was. `zoom:` only changes from one to the
                 // other, so this has to come after that, whoever hears of it first
                 let first = DispatchQueue::main();
