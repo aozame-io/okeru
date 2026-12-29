@@ -88,7 +88,7 @@ export function checkProject({ uses, scripts, wired }: Project): Finding[] {
       : [
           warning(
             `package.json also has ${others.join(', ')}. Two tools that each write a service worker overwrite or replace each other's`,
-            'Take the other one out of the build and of package.json: https://aozame-io.github.io/okeru/moving',
+            'Take the other one out of the build and of package.json: https://aozame-io.github.io/okeru/pwa/moving',
           ),
         ]),
     ...(uses.has('@okeru/okeru')

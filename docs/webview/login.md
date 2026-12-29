@@ -1,0 +1,23 @@
+# Open at login
+
+The app can open when the person logs in to the computer. Ask them first, such as with a switch in your settings:
+
+```ts
+import { opensAtLogin, setOpensAtLogin } from '@okeru/webview/page';
+
+const box = document.querySelector<HTMLInputElement>('#at-login')!;
+box.checked = await opensAtLogin();
+box.addEventListener('change', () => {
+  void setOpensAtLogin(box.checked, { hidden: true });
+});
+```
+
+With `hidden`, the window is not shown then. The person needs [the tray](tray.md) to get to the app, so allow both:
+
+```sh
+npx @okeru/webview dist --id io.example.app --allow login --allow tray
+```
+
+- `opensAtLogin()` says how it is now. In a browser it is always `false`
+- `setOpensAtLogin(false)` takes it out again
+- The app is put into the login and out again before every version goes to npm, but a real login has not been tried

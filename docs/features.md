@@ -3,7 +3,7 @@
 Compared in December 2026 with vite-plugin-pwa 2.0.0, Workbox 7.4.1, Serwist 9.6.0,
 @ducanh2912/next-pwa and @angular/service-worker 22.3.4.
 
-[How to move](https://github.com/aozame-io/okeru/blob/main/docs/guide/moving.md) from vite-plugin-pwa and next-pwa is in the guide.
+[How to move](https://aozame-io.github.io/okeru/pwa/moving) from vite-plugin-pwa and next-pwa is in the guide.
 
 ## Here under another name
 

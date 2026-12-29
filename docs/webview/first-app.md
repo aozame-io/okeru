@@ -1,0 +1,81 @@
+# Your first app
+
+You make a small app for notes, open it in its window, and make an installer for it. This takes a few minutes.
+
+## 1. Make a web app
+
+```sh
+npm create vite@latest notes -- --template vanilla-ts
+cd notes
+npm install
+npm install -D @okeru/webview
+```
+
+## 2. Give it a name and an icon
+
+Put a square PNG of 512x512 into `public` as `icon.png`, and this beside it as `manifest.webmanifest`:
+
+```json
+{
+  "name": "Notes",
+  "background_color": "#ffffff",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
+}
+```
+
+## 3. Write the page
+
+Replace `src/main.ts`:
+
+```ts
+// src/main.ts
+const app = document.querySelector<HTMLDivElement>('#app')!;
+app.innerHTML = '<form><input name="note" placeholder="A note" /></form><ul></ul>';
+const input = app.querySelector('input')!;
+const list = app.querySelector('ul')!;
+
+const notes: string[] = JSON.parse(localStorage.getItem('notes') ?? '[]');
+function show(): void {
+  const lines = notes.map((note) => {
+    const line = document.createElement('li');
+    line.textContent = note;
+    return line;
+  });
+  list.replaceChildren(...lines);
+  document.title = `${notes.length} notes`;
+}
+show();
+
+app.querySelector('form')!.addEventListener('submit', (event) => {
+  event.preventDefault();
+  notes.push(input.value);
+  localStorage.setItem('notes', JSON.stringify(notes));
+  input.value = '';
+  show();
+});
+```
+
+This is an ordinary web page. While you write it, `npm run dev` shows it in the browser. `document.title` becomes the title of the window.
+
+## 4. Open it in its window
+
+```sh
+npm run build
+npx @okeru/webview dist --id io.example.notes
+```
+
+Now open what is in `native`: `Notes.app` on macOS, `notes.exe` on Windows, and the program `notes` on Linux. Write a note, press Enter, and close the window. When you open the app again, the note is there, and the window is where it was.
+
+After you changed the page, run both commands again. `native` is written anew each time.
+
+## 5. Make an installer
+
+```sh
+npx @okeru/webview installer native
+```
+
+On Windows, this needs [NSIS](https://nsis.sourceforge.io) 3. The installer is in `release`: a `.dmg`, a `-setup.exe` or a `.deb`.
+
+Others get a warning, or cannot open the app, as long as it is not [signed](signing.md).
+
+Next: [open and save files](files.md), [add menus](menus.md), or [test the app](testing.md).
