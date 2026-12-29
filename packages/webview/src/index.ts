@@ -60,6 +60,7 @@ export async function pack(options: PackOptions): Promise<string> {
     id,
     version,
     allow,
+    files,
     command,
     services,
     fileMenu,
@@ -68,6 +69,10 @@ export async function pack(options: PackOptions): Promise<string> {
   } = packSettings(options);
   if (isIn(outdir, page) || isIn(page, outdir))
     throw new Error('the web app and what is made of it cannot lie in one another');
+  if (files !== undefined && allow.files === undefined)
+    throw new Error(
+      '`files` says which folders, and the app does not say that it uses any: add `files` to `allow`',
+    );
   if (update !== undefined) orderedOf(version);
   if ((allow.network === undefined) !== (services.length === 0))
     throw new Error(
@@ -95,6 +100,7 @@ export async function pack(options: PackOptions): Promise<string> {
     links,
     reuses,
     allow: Object.keys(allow),
+    files,
     shortcuts,
     fileMenu,
     services,
@@ -163,7 +169,7 @@ export async function pack(options: PackOptions): Promise<string> {
       plistFor(about, {
         short,
         allow,
-        types: await typesOf(fileMenu.flatMap(({ files }) => files)),
+        types: await typesOf(fileMenu.flatMap((entry) => entry.files)),
       }),
     ),
     writeFile(join(inside, 'icon.icns'), icnsOf(await iconsOf(MAC_ICONS))),

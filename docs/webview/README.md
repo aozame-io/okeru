@@ -13,6 +13,7 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 
 - [What works in the window](./in-the-window.md)
 - [Open and save files](./files.md)
+- [Files and folders by path](./disk.md)
 - [Links that open the app](./links.md)
 - [Open it from a terminal](./command.md)
 - [What the app has to ask for](./permissions.md)
@@ -52,6 +53,7 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 - [okeru.config.ts](./api/config.md)
 - [From code](./api/pack.md)
 - [In the page](./api/page.md)
+- [Functions for files](./api/files.md)
 - [In a test](./api/test.md)
 
 ## More

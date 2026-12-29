@@ -3,7 +3,7 @@ import { check, type InferOutput, object, picklist, pipe, regex, unknown } from 
 
 import { FilePath } from '../../../pwa/src/model/names';
 import { amount, text } from '../../../pwa/src/model/text';
-import { ALLOWABLE } from '../about';
+import { ALLOWABLE, PLACES } from '../about';
 
 /** What the app is called among all apps. What it stores is found by it. */
 export const AppId = pipe(
@@ -128,6 +128,20 @@ export const Mac = pipe(
     (kind) => kind === 'arm64',
     'an app runs only on Macs with Apple silicon now. Leave out `mac`, or stay with version 0.1.0 of okeru for Macs with Intel',
   ),
+);
+
+/** A folder that the app may use: `all`, one of `PLACES` or a folder in it, or a whole path. */
+export const FolderName = pipe(
+  text('FolderName', { min: 1, max: 4000 }),
+  check(
+    (name) =>
+      name === 'all' ||
+      PLACES.some((place) => name === place || name.startsWith(`${place}/`)) ||
+      /^(?:\/|[A-Za-z]:[/\\]|\\\\)/u.test(name),
+    ({ input }) =>
+      `${input} is no folder that an app can have. Write all, ${PLACES.join(', ')}, a folder in one of them such as documents/Notes, or a whole path`,
+  ),
+  check((name) => !name.split(/[/\\]/u).includes('..'), 'it cannot have .. in it'),
 );
 
 /** Why the app uses something. Without one, the Mac says only what it is. */

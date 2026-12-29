@@ -223,6 +223,11 @@ description = "本物の窓で、フォルダー・クリップボード・通�
 depends = ["build:webview"]
 run = "bun packages/webview/tests/system.ts"
 
+[tasks."test:disk"]
+description = "本物の窓で、パスを指定してファイルとフォルダーを使い、変化に気づき、次に開いたときも選んだフォルダーを使う（Linux では xdotool・xclip も要る）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/disk.ts"
+
 [tasks."test:secrets"]
 description = "本物の窓で、パスワードなどを OS の保管庫（キーチェーン・資格情報・キーリング）に入れて、開き直して取り出す（Linux では dbus-daemon と gnome-keyring も要る）"
 depends = ["build:webview"]

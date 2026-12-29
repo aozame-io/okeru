@@ -11,10 +11,15 @@ export type PackOptions = {
   /** Such as `1.2.3`. The systems show it. */
   version?: string;
   /**
-   * What the app uses, such as `{ camera: 'To show you to the others' }`: `apps`, `awake`, `badge`, `bluetooth`, `camera`, `clipboard`, `device`, `identity`, `idle`, `load`, `location`, `login`,
+   * What the app uses, such as `{ camera: 'To show you to the others' }`: `apps`, `awake`, `badge`, `bluetooth`, `camera`, `clipboard`, `device`, `files`, `identity`, `idle`, `load`, `location`, `login`,
    * `microphone`, `network`, `notifications`, `paste`, `power`, `screen`, `secrets`, `shortcuts`, `threads`, `top`, `transparent`, `tray` and `usb`. Macs show the text when they ask for Bluetooth, the camera, the microphone or the network. The page gets nothing else.
    */
   allow?: Allow;
+  /**
+   * Which files the app may use besides those that the person chooses, for `allow: { files: '' }`. Each is a folder: `documents`,
+   * `documents/Notes` (also `desktop`, `downloads`, `home`, `music`, `pictures`, `temp` and `videos`), a whole path, or `all`.
+   */
+  files?: FileRules;
   /**
    * What opens the app in a terminal, such as `notes` for `notes ./folder`. The page puts it there with `setCommand()` when the person
    * wants it. The file of the program is called the same.
@@ -33,6 +38,11 @@ export type PackOptions = {
   update?: UpdateSource;
 };
 
+type FileRules = {
+  read?: 'all' | readonly string[];
+  /** The app may read these, too. */
+  write?: 'all' | readonly string[];
+};
 type FileMenu = {
   /** What the entry says, such as `Resize with Photos`. */
   name: string;

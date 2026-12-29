@@ -221,6 +221,11 @@ jobs:
         run: ${{ matrix.screen }} bun packages/webview/tests/system.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
+      - name: パスを指定して、ファイルとフォルダーを使う（速さも測る）
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/disk.ts
+        env:
+          PICTURES: ${{ runner.temp }}/pictures
       - name: パスワードなどを OS の保管庫に入れて、取り出す
         if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/secrets.ts

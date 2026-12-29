@@ -38,7 +38,7 @@ await bundle({
   outdir: DIST,
 });
 await bundle({
-  entrypoints: [join(OWN, 'src/page.ts'), join(OWN, 'src/inPage.ts')],
+  entrypoints: [join(OWN, 'src/page.ts'), join(OWN, 'src/inPage.ts'), join(OWN, 'src/files.ts')],
   target: 'browser',
   minify: { whitespace: true, syntax: true },
   outdir: DIST,

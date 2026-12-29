@@ -6,7 +6,8 @@ const asked: Asked[] = [];
 export const { fetch: realFetch } = globalThis;
 
 /** What the body says. That of a file or a text for the clipboard is no JSON. */
-const said = (body: unknown): unknown => {
+const said = (sent: unknown): unknown => {
+  const body = sent instanceof Uint8Array ? new TextDecoder().decode(sent) : sent;
   if (typeof body !== 'string' || body === '') return undefined;
   try {
     return JSON.parse(body);
@@ -18,7 +19,7 @@ const said = (body: unknown): unknown => {
 export const has = { key: 'free' };
 export const wanted = (...names: string[]): Asked[] =>
   messages.asked
-    .filter(({ name }) => names.includes(name.replace(/\/\d+$/u, '')))
+    .filter(({ name }) => names.includes(name.replace(/\/.+$/u, '')))
     .map(({ name, body }) => ({ name, body }));
 /** What the page asks while it does this. */
 export async function asks(task: () => Promise<unknown>): Promise<Asked[]> {

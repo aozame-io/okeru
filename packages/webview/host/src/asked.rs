@@ -1,11 +1,13 @@
-//! What a page asks of its window (`src/page.ts`). There are only these few things, and none of them takes a path.
+//! What a page asks of its window (`src/page.ts`). There are only these few things, and only those of `disk.rs` take a path.
 use crate::allowed::What;
 use crate::awake::Awake;
 use crate::badge::Mark;
 use crate::bounds::{Change, State, Wanted};
+use crate::disk;
 use crate::files::{FileNumber, Files};
 use crate::helper::Help;
 use crate::identity::Verify;
+use crate::launch::Begin;
 use crate::mail::Handed;
 use crate::menus::{Item, Popup, Shortcut, Tray, WhenClosed};
 #[cfg(target_os = "macos")]
@@ -15,6 +17,7 @@ use crate::names::{
     WindowName,
 };
 use crate::network::Search;
+use crate::page::plain;
 use crate::secrets::{Named, Secret};
 use crate::title_bar::{Bar, Hold};
 use serde::de::DeserializeOwned;
@@ -27,7 +30,7 @@ use wry::http::{Request, Response, StatusCode};
 pub type Answer = Response<Cow<'static, [u8]>>;
 
 /// A file as the page knows it.
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Given {
     number: FileNumber,
@@ -36,20 +39,45 @@ pub struct Given {
 }
 impl Given {
     pub fn new(files: &Files, path: &Path) -> Self {
+        Self::by_path(files, path, false)
+    }
+    /// What lies in a folder is given as the folder was.
+    pub fn inside(files: &Files, folder: FileNumber, path: &Path) -> Self {
+        Self::by_path(files, path, files.is_for_reading(folder))
+    }
+    pub fn by_path(files: &Files, path: &Path, is_for_reading: bool) -> Self {
+        let number = if is_for_reading {
+            files.give_for_reading(path)
+        } else {
+            files.give(path)
+        };
+        Self::numbered(number, path)
+    }
+    fn numbered(number: FileNumber, path: &Path) -> Self {
         let name = path.file_name().unwrap_or_default();
         Self {
-            number: files.give(path),
+            number,
             name: name.to_string_lossy().into_owned(),
             is_folder: path.is_dir(),
         }
     }
 }
 /// What the app was opened with, as the page knows it.
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 pub struct Launched {
     /// The page that is to show it.
     pub target: String,
     pub files: Vec<Given>,
+}
+impl Launched {
+    /// Lets the page touch the files.
+    pub fn new(files: &Files, begin: Begin) -> Self {
+        let given = begin.paths.iter().map(|path| Given::new(files, path));
+        Self {
+            files: given.collect(),
+            target: begin.page,
+        }
+    }
 }
 /// A window of the app, as a page has it.
 #[derive(Serialize)]
@@ -70,7 +98,10 @@ pub struct Arrived {
 impl Arrived {
     /// Lets the page touch the files that came with it.
     pub fn new(files: &Files, handed: Handed) -> Self {
-        let given = handed.files.iter().map(|path| Given::new(files, path));
+        let given = handed.files.iter().map(|handle| {
+            let number = files.take_over(handle);
+            Given::numbered(number, &handle.path)
+        });
         Self {
             number: handed.number,
             files: given.collect(),
@@ -156,6 +187,9 @@ pub enum Asked {
     Remove(FileNumber, Inside),
     /// The way from a folder to what is in it.
     Way(FileNumber, FileNumber),
+    /// Files and folders by where they are.
+    Disk(disk::Question),
+    DiskWrite(disk::Writing),
     #[cfg(not(windows))]
     Copied,
     #[cfg(not(windows))]
@@ -254,6 +288,11 @@ pub enum Asked {
 impl Asked {
     /// `name`: what comes after the place for questions in the address. What is wrong is for whoever wrote the page.
     pub fn read(name: &str, body: &[u8]) -> Result<Self, String> {
+        if let Some(how) = name.strip_prefix("diskwrite/") {
+            // The file itself is the body
+            let how = plain(how).ok_or("it is not written as an address")?;
+            return Ok(Self::DiskWrite(said(how.as_bytes())?));
+        }
         let (name, number) = name.split_once('/').unwrap_or((name, ""));
         Ok(match name {
             "launched" => Self::Launched(said(body)?),
@@ -265,6 +304,7 @@ impl Asked {
             "within" => Self::Within(number.parse()?, said(body)?),
             "remove" => Self::Remove(number.parse()?, said(body)?),
             "way" => Self::Way(number.parse()?, said(body)?),
+            "disk" => Self::Disk(said(body)?),
             #[cfg(not(windows))]
             "copied" => Self::Copied,
             #[cfg(not(windows))]

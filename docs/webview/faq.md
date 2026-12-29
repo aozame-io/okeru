@@ -34,7 +34,7 @@ Yes. Give the same folder to both. The service worker of [`@okeru/pwa`](../pwa/i
 
 ## Can it have a server or run commands?
 
-Not any command. The page has only what the person chose, and [What does not work](limits.md) says why. But you can put [one program of your own](helper.md) into the app, and the page can call that.
+Not any command, and [What does not work](limits.md) says why. But you can put [one program of your own](helper.md) into the app, and the page can call that.
 
 ## Why no Electron or Tauri?
 

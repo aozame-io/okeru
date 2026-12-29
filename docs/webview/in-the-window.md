@@ -28,4 +28,4 @@ Files that are chosen with `<input type="file">` or dropped on the window (`drop
 - Sending a `<form action="https://…">` would take the window to another site, so it does not work. Use `fetch()`
 - A dropped file can only be read. To write into the same file, let the person choose it with `showOpenFilePicker()`
 
-A page can only touch the files that the person chose or opened the app with. It never learns where they are.
+A page can only touch the files that the person chose or opened the app with. It never learns where they are. Only an app made with [`files`](disk.md) gets their paths, and the folders that you name.

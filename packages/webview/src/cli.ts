@@ -32,11 +32,15 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
   --app-version <version>
                    such as 1.2.3 (the version in package.json)
   --allow <what>   what the app uses; the page gets nothing else. One of apps, awake, badge,
-                   bluetooth, camera, clipboard, device, identity, idle, load, location, login,
-                   microphone, network, notifications, paste, power, screen, secrets, shortcuts,
-                   threads, top, transparent, tray and usb, and it can be said again for more. Macs
-                   ask with your words:
+                   bluetooth, camera, clipboard, device, files, identity, idle, load, location,
+                   login, microphone, network, notifications, paste, power, screen, secrets,
+                   shortcuts, threads, top, transparent, tray and usb, and it can be said again for
+                   more. Macs ask with your words:
                    --allow "camera=To show you to the others"
+  --read <folder>  for --allow files: a folder that the page may read without the person choosing it,
+                   such as documents or documents/Notes, or all. It can be said again for more
+  --write <folder>
+                   the same, to read and to write
   --service <type> with --allow network: what the app looks for on the network, such as _ipp._tcp
                    for printers. It can be said again for more
   --command <name> what opens the app in a terminal, such as notes for: notes ./folder
@@ -93,6 +97,8 @@ async function run(): Promise<void> {
       welcome: { type: 'string' },
       picture: { type: 'string' },
       allow: { type: 'string', multiple: true },
+      read: { type: 'string', multiple: true },
+      write: { type: 'string', multiple: true },
       // Until 0.1.0. pack() says what to do instead
       service: { type: 'string', multiple: true },
       command: { type: 'string' },
@@ -117,6 +123,7 @@ async function run(): Promise<void> {
     console.log(HELP);
     return;
   }
+  const { read: reads, write: writes } = values;
   const uses = {
     ...said({ services: values.service }),
     ...(values.allow === undefined
@@ -129,6 +136,10 @@ async function run(): Promise<void> {
             }),
           ),
         }),
+    // Either of them says all of it, so that nothing of okeru.config.ts is left open unseen
+    ...(reads === undefined && writes === undefined
+      ? {}
+      : { files: { read: reads ?? [], write: writes ?? [] } }),
   };
   if (positionals[0] === 'dev' && positionals.length <= 2) {
     const { id } = values;

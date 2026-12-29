@@ -43,6 +43,12 @@ export async function textsIn(answer: Response): Promise<string[]> {
   if (!isTexts(all)) throw wrong();
   return all;
 }
+/** Where something is. */
+export async function pathIn(answer: Response): Promise<string> {
+  const path = await jsonIn(answer);
+  if (!isText(path)) throw wrong();
+  return path;
+}
 /** The names on the way, or null where there is none. */
 export async function wayIn(answer: Response): Promise<string[] | null> {
   const way = await jsonIn(answer);
@@ -244,7 +250,7 @@ export async function keyStateIn(answer: Response): Promise<KeyState> {
 /** Anything else is as if the person had not been asked yet. */
 export const permissionIn = (answer: string): NotificationPermission =>
   PERMISSIONS.find((word) => answer === JSON.stringify(word)) ?? 'default';
-/** Only what the window has given has one. The folders of Windows come from its web view, which does not tell where they are. */
+/** Only what the window has given has one, and not what lies in the storage of the web view. */
 export function numberOf(file: object): FileNumber {
   const number: unknown = 'number' in file ? file.number : undefined;
   if (!isNumber(number)) throw new TypeError('the window does not know this file');

@@ -13,6 +13,7 @@ import {
   AppName,
   CommandName,
   FileEnding,
+  FolderName,
   LinkScheme,
   Maker,
   MediaType,
@@ -60,6 +61,8 @@ const About = object({
   /** What is opened comes to the window that is there, and no other one opens. */
   reuses: optional(boolean(), false),
   allow: array(What),
+  /** What it may use of the disk besides what the person chooses. */
+  files: optional(object({ read: array(FolderName), write: array(FolderName) })),
   /** What the menu of its icon has. */
   shortcuts: optional(array(Shortcut), []),
   /** What the app has in the menu of a file. */

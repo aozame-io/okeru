@@ -13,6 +13,7 @@ mod clipboard;
 mod command;
 mod dev;
 mod device;
+mod disk;
 #[cfg(target_os = "macos")]
 mod dock;
 #[cfg(target_os = "linux")]

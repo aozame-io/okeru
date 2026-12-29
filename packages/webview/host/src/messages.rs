@@ -4,7 +4,7 @@ use crate::about::About;
 use crate::allowed::Allowed;
 use crate::asked::{Arrived, Asked, Given, Launched, Listed};
 use crate::bluetooth;
-use crate::files::Files;
+use crate::files::{Files, Handle};
 use crate::launch::{page_for_file, page_for_link};
 use crate::mail::Handed;
 use crate::names::WindowName;
@@ -177,7 +177,10 @@ fn what_another_window_has_sent_is_given_as_it_is_written() {
     let handed = Handed {
         number: 3,
         text: written["data"].as_str().unwrap().to_owned(),
-        files: vec!["/none/メモ.txt".into()],
+        files: vec![Handle {
+            path: "/none/メモ.txt".into(),
+            is_for_reading: false,
+        }],
     };
     let arrived = Arrived::new(&Files::default(), handed);
     assert_eq!(serde_json::to_value(arrived).unwrap(), *written);

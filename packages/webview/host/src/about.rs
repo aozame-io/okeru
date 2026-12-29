@@ -1,6 +1,7 @@
 //! `okeru.json`, which `src/index.ts` wrote from the manifest of the web app.
 use crate::allowed::What;
 use crate::dev::DevServer;
+use crate::disk::Rules;
 use crate::launch::{Kind, Links};
 use crate::names::{AppId, AppName, AppVersion, CommandName, PageAddress, ServiceType};
 use crate::update::Source;
@@ -17,6 +18,9 @@ pub struct About {
     pub overlay: bool,
     /// What the page may use, such as `camera`. All else is refused.
     pub allow: Vec<What>,
+    /// Which folders `files` is for, besides those that the person chooses.
+    #[serde(default)]
+    pub files: Rules,
     /// What opens the app in a terminal, once the person wants it.
     pub command: Option<CommandName>,
     pub kinds: Vec<Kind>,

@@ -4,12 +4,13 @@ use crate::allowed::{self, Allowed};
 use crate::asked::{Answer, Choice, Given, Pass, Saying, failed, json};
 use crate::badge::{Mark, Marks};
 use crate::bounds::{self, Change, Wanted};
+use crate::disk::{self, Disk};
 use crate::files::Files;
 use crate::helper::Helper;
 use crate::host::{Host, Hosts};
 use crate::icon;
 use crate::identity::{self, Verify};
-use crate::launch::{self, Begin, Launch};
+use crate::launch::{self, Begin, Launch, Launches};
 use crate::menus::{self, Chosen, Item, Popup, Role, Shared, Shortcut, Tray, What, WhenClosed};
 use crate::names::{AppName, Keys, Pasted, WindowName};
 use crate::page::Page;
@@ -90,6 +91,8 @@ pub enum News {
     Pasting,
     /// Whether the app may do that. `true`: the person is to be asked.
     MayPaste(bool, RequestAsyncResponder),
+    /// Something for the page to hear.
+    Run(WindowId, String),
     /// A page wants to know of `Slept`.
     WatchSleep(RequestAsyncResponder),
     /// The computer goes to sleep, or has woken up.
@@ -151,6 +154,7 @@ pub struct App {
     page: Arc<Page>,
     added: String,
     allowed: Arc<Allowed>,
+    disk: Option<disk::Shared>,
     helper: Option<Arc<Helper>>,
     news: EventLoopProxy<News>,
     /// Where the web view keeps what the page stores.
@@ -274,6 +278,10 @@ impl App {
             paster: Paster::new(about.allow.contains(&allowed::What::Paste)),
             page,
             added,
+            disk: about
+                .allow
+                .contains(&allowed::What::Files)
+                .then(|| Arc::new(Disk::new(about.files.clone(), beside, &folder))),
             allowed: Arc::new(Allowed::new(about.allow.clone())),
             helper: Helper::of(&about)?.map(Arc::new),
             news,
@@ -342,13 +350,15 @@ impl App {
     }
     /// What answers to the page of a window.
     fn host(&self, window: &Window, begin: Begin) -> Host {
-        Host {
+        let host = Host {
             id: window.id(),
             #[cfg(windows)]
             handle: tao::platform::windows::WindowExtWindows::hwnd(window),
             page: self.page.clone(),
-            files: Arc::new(Files::default()),
-            launches: begin.into(),
+            files: Arc::new(Files::new(self.disk.clone())),
+            disk: self.disk.clone(),
+            watching: disk::Watching::default(),
+            launches: Launches::default(),
             mail: Arc::default(),
             pass: Pass::new(),
             about: self.about.clone(),
@@ -357,7 +367,9 @@ impl App {
             news: self.news.clone(),
             awake: Mutex::default(),
             helper: self.helper.clone(),
-        }
+        };
+        host.launch(begin);
+        host
     }
     /// The colour behind the page. It would lie before what is behind a window that is transparent.
     fn painted(&self) -> Option<[u8; 3]> {
@@ -569,7 +581,7 @@ impl App {
         };
         self.show(id);
         if let Some(shown) = self.windows.get(&id) {
-            shown.host.launches.add(begin);
+            shown.host.launch(begin);
             // One that is still being loaded does not hear it, and asks by itself
             shown.view.evaluate_script("okeruLaunched()")?;
         }
@@ -945,10 +957,14 @@ impl App {
             return;
         };
         let paths = system::choose(&shown.window, choice);
-        let files = shown.host.files.clone();
+        let host = shown.host.clone();
         system::wait(paths, move |paths| {
-            let given = paths.iter().map(|path| Given::new(&files, path));
-            responder.respond(json(&given.collect::<Vec<_>>()));
+            // Nobody puts something else there before the page has it
+            let given = host.with_turn(|| {
+                let given = paths.iter().map(|path| Given::new(&host.files, path));
+                given.collect::<Vec<_>>()
+            });
+            responder.respond(json(&given));
         });
     }
     /// Only once, and only for an app that wants it.
@@ -1044,6 +1060,12 @@ impl App {
                 )?;
             }
             News::Chosen(chosen) => self.choose(chosen)?,
+            News::Run(id, script) => {
+                if let Some(shown) = self.windows.get(&id) {
+                    // The page may be on its way to another one
+                    let _ = shown.view.evaluate_script(&script);
+                }
+            }
             News::WatchSleep(responder) => {
                 let said = self.watch_sleep().map_err(|error| error.to_string());
                 responder.respond(answered(said));
