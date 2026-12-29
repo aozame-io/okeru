@@ -96,7 +96,7 @@ fn listen(
     Ok(found)
 }
 
-pub fn resolve(service: &ServiceType, name: &str, &(network, kind): &Way) -> Option<Device> {
+pub fn resolve(service: &ServiceType, name: &str, (network, kind): Way) -> Option<Device> {
     let bus = bus_get_sync(BusType::System, Cancellable::NONE).ok()?;
     let wanted = (network, kind, name, service.as_ref(), "local", kind, 0_u32).into();
     let server = ("/", "org.freedesktop.Avahi.Server", "ResolveService");
