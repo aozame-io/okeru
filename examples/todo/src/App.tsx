@@ -59,7 +59,7 @@ export function App() {
               value={title}
               onChange={({ currentTarget }) => setTitle(currentTarget.value)}
             />
-            <Button type="submit" tone="primary" size="l">
+            <Button type="submit" emphasis="strong" size="l">
               足す
             </Button>
           </Stack>

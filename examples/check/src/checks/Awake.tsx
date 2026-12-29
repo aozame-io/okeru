@@ -36,7 +36,7 @@ export function Awake() {
       ]}
       success={`${GOAL}秒たっても画面が消えない`}
     >
-      <Button tone={on ? 'neutral' : 'primary'} onClick={() => setOn(!on)}>
+      <Button emphasis={on ? 'normal' : 'strong'} onClick={() => setOn(!on)}>
         {on ? `やめる（${seconds}秒）` : 'つけたままにする'}
       </Button>
     </CheckCard>

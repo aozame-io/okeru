@@ -35,7 +35,7 @@ export function Install() {
       success="アドレスの欄が無い、アプリの画面で開く"
     >
       {way === 'prompt' && (
-        <Button tone="primary" onClick={() => void pwa.install()}>
+        <Button emphasis="strong" onClick={() => void pwa.install()}>
           インストール
         </Button>
       )}

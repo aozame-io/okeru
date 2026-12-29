@@ -7,8 +7,8 @@
     "build": "bun check && vite build"
   },
   "dependencies": {
-    "@najimu/icons": "0.2.0-alpha.2",
-    "@najimu/ui": "0.2.0-alpha.2",
+    "@najimu/icons": "0.2.0-alpha.6",
+    "@najimu/ui": "0.2.0-alpha.6",
     "@okeru/pwa": "file:../../packages/pwa",
     "react": "19.3.1",
     "react-dom": "19.3.1"

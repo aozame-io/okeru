@@ -22,7 +22,7 @@ export function Update() {
     >
       <p>今の版: {new Date(__BUILT__).toLocaleString('ja-JP')}</p>
       {ready && (
-        <Button tone="primary" onClick={pwa.update}>
+        <Button emphasis="strong" onClick={pwa.update}>
           新しい版にする
         </Button>
       )}
