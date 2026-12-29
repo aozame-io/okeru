@@ -8,6 +8,7 @@ import { join } from 'node:path';
 
 import { writePng } from '../../pwa/src/png';
 import { ends, found, ID, make, type Made } from './made';
+import { signedOnMac, signedOnWindows } from './signing';
 
 const ENDING = '.okerusample';
 const problems: string[] = [];
@@ -148,6 +149,11 @@ async function onMac(made: Made, installer: string): Promise<void> {
   await close();
   await madeForMac(made);
   await madeForOneKind(made);
+  await signedOnMac(made, check, async (program) => {
+    await (
+      await opensFile(made, program)
+    )();
+  });
 }
 
 const shell = async (script: string, program = 'pwsh'): Promise<string> => {
@@ -197,6 +203,7 @@ async function onWindows(made: Made, installer: string): Promise<void> {
   check('it is gone from the start menu', (await shell(link)) === 'False');
   check('it is gone from its files', (await shell(offered)) === '');
   await withChoices(made, place);
+  await signedOnWindows(made, check);
 }
 
 async function withChoices(made: Made, usual: string): Promise<void> {

@@ -27,15 +27,15 @@ export default defineConfig({
 
 ## `webview`
 
-| Option      | Left out                                                       | What it is                                                                                                                                                           |
-| ----------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `page`      | what the command names. With the plugin of Vite, what it built | the folder with the built web app                                                                                                                                    |
-| `outdir`    | `native`                                                       | the folder to write the app into                                                                                                                                     |
-| `id`        | what `--id` says                                               | what the app is called among all apps. Do not change it later                                                                                                        |
-| `version`   | the version in `package.json`                                  | the version that the systems show                                                                                                                                    |
-| `allow`     | `{}`                                                           | [what the app uses](../permissions.md), with the text that macOS shows                                                                                               |
-| `mac`       | both                                                           | `'arm64'` or `'x64'`                                                                                                                                                 |
-| `installer` |                                                                | for `okeru-webview installer`: `outdir` (`release`), `maker`, `choices`, `license`, `welcome` and `picture`, as in [`makeInstaller()`](pack.md#makeinstalleroptions) |
+| Option      | Left out                                                       | What it is                                                                                                                                                                                                                         |
+| ----------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `page`      | what the command names. With the plugin of Vite, what it built | the folder with the built web app                                                                                                                                                                                                  |
+| `outdir`    | `native`                                                       | the folder to write the app into                                                                                                                                                                                                   |
+| `id`        | what `--id` says                                               | what the app is called among all apps. Do not change it later                                                                                                                                                                      |
+| `version`   | the version in `package.json`                                  | the version that the systems show                                                                                                                                                                                                  |
+| `allow`     | `{}`                                                           | [what the app uses](../permissions.md), with the text that macOS shows                                                                                                                                                             |
+| `mac`       | both                                                           | `'arm64'` or `'x64'`                                                                                                                                                                                                               |
+| `installer` |                                                                | for `okeru-webview installer`: `outdir` (`release`), `maker`, `choices`, `license`, `welcome`, `picture` and [`sign`](../signing.md#where-there-are-several-certificates), as in [`makeInstaller()`](pack.md#makeinstalleroptions) |
 
 In the same file, `pwa` is for [`@okeru/pwa`](../../pwa/api/config.md). The editor knows both parts, whichever of the two packages you installed.
 
@@ -51,7 +51,7 @@ import { webview } from '@okeru/webview/vite';
 export default { plugins: [okeru(), webview({ id: 'io.example.app' })] };
 ```
 
-`webview()` takes the options in the table, all but `installer`, and reads the file too. Put it after `okeru()`, if you use that. The installer is a command of its own, since the app may have to be [signed](../signing.md) before.
+`webview()` takes the options in the table, all but `installer`, and reads the file too. Put it after `okeru()`, if you use that. The installer is a command of its own.
 
 To make the app only when you ask for it, with `vite build --mode app`:
 

@@ -10,11 +10,13 @@ import { versionIn, webviewConfigIn } from './configFile';
 import { makeInstaller, pack } from './index';
 import { Mac } from './model/names';
 import { tell } from './model/options';
+import { prepare } from './signing/prepare';
 
 const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a window of its own
 
   npx @okeru/webview [folder] [--id <id>] [options]
-  npx @okeru/webview installer [app] [--out <folder>] [--maker <name>]
+  npx @okeru/webview installer [app] [--out <folder>] [--maker <name>] [--sign]
+  npx @okeru/webview signing [file ...] [--github <owner/name>]
 
   All of it can be in okeru.config.ts instead, in the folder this runs in. What is said here goes
   before it. https://aozame-io.github.io/okeru/webview/api/config
@@ -43,11 +45,24 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
   --picture <file> a PNG to show: 164x314 at the side on Windows, 640x400 behind a .dmg
   --maker <name>   who makes the app, such as "Example <hello@example.com>" (the name of the app)
 
+  --sign           signs the app and the installer, and on macOS has Apple notarize them, so that they
+                   open on other computers
+  --no-sign        leaves out what okeru.config.ts says of it
+
+  signing          says what is still missing for --sign, and does what can be done for you. Run it
+                   again after each step. On macOS it takes the files that Apple gives you:
+                     signing developerID_application.cer
+                     signing AuthKey_ABCDE12345.p8 --issuer <id>
+  --issuer <id>    the Issuer ID of App Store Connect, for the .p8
+  --github <owner/name>
+                   puts all that --sign takes into the secrets of that repository, with gh
+
 The app is for the system that this runs on: macOS, Windows or Linux.`;
 
 async function run(): Promise<void> {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
+    allowNegative: true,
     options: {
       id: { type: 'string' },
       out: { type: 'string' },
@@ -58,6 +73,9 @@ async function run(): Promise<void> {
       allow: { type: 'string', multiple: true },
       mac: { type: 'string' },
       choices: { type: 'boolean' },
+      sign: { type: 'boolean' },
+      github: { type: 'string' },
+      issuer: { type: 'string' },
       'app-version': { type: 'string' },
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
@@ -71,12 +89,20 @@ async function run(): Promise<void> {
     console.log(HELP);
     return;
   }
+  if (positionals[0] === 'signing') {
+    console.log(await prepare(positionals.slice(1), said(values)));
+    return;
+  }
   if (positionals[0] === 'installer' && positionals.length <= 2) {
     const { outdir = 'native', installer: told = {} } = await webviewConfigIn('.');
-    const { maker, license, welcome, picture, choices } = values;
+    const { maker, license, welcome, picture, choices, sign } = values;
     const installer = await makeInstaller({
       ...told,
       ...said({ maker, license, welcome, picture, choices }),
+      // Which certificate it is stays as the file says
+      ...(sign === undefined
+        ? {}
+        : { sign: sign && (told.sign === undefined || told.sign === false ? true : told.sign) }),
       app: positionals[1] ?? outdir,
       outdir: values.out ?? told.outdir ?? 'release',
     });

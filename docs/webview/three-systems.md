@@ -36,7 +36,7 @@ Start it under **Actions → Apps → Run workflow**. The installers are at the 
 - The app for macOS runs on Apple silicon and Intel. With `--mac arm64` or `--mac x64` it is smaller, and runs only on that kind
 - The app for Windows is for x64, and runs on Windows for ARM too
 - The one for Linux is for the kind of the machine. For ARM, add `ubuntu-24.04-arm`
-- To sign, sign the app before the step that makes the installer, and the installer before it is uploaded ([Sign the app](signing.md)). Put the certificates into the secrets of the repository
+- To sign, add `--sign` to the step that makes the installer, and give it the secrets ([Sign the app](signing.md#on-github-actions))
 
 okeru makes and tries its own small app with these steps before a version goes to npm ([what is tried where](introduction.md#what-has-been-tried)). This file made an installer on each of the three on 2026-12-30, with 0.1.0.
 
