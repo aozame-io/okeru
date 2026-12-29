@@ -70,6 +70,20 @@ onReceived(async ({ files }) => {
 });
 ```
 
+A folder comes in the same way, as when somebody runs `notes ./my-folder`. It is a `FileSystemDirectoryHandle` among the `files` of `launchQueue`:
+
+```ts
+declare const launchQueue: {
+  setConsumer(consumer: (launch: { files: FileSystemHandle[] }) => void): void;
+};
+
+launchQueue.setConsumer(({ files: [first] }) => {
+  if (first?.kind === 'directory') console.log(`the folder ${first.name}`);
+});
+```
+
+`onReceived()` is for files. Do not use both, for the page has only one place that is told.
+
 `handles` has what you need to [save into the opened file](../pwa/sharing.md#save-into-an-opened-file).
 
 ## Ask before something is lost

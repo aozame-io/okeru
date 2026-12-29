@@ -141,6 +141,26 @@ const list = (): string[] => [...document.querySelectorAll('li')].map((one) => o
   const page = await opened.window();
   same('each time it begins with nothing', await page.evaluate(list), []);
 }
+{
+  const own = join(folder, 'a folder');
+  await Bun.write(join(own, 'in it.txt'), 'read');
+  await using opened = await open({ app, files: [own] });
+  const page = await opened.window();
+  const read = await page.evaluate(async () => {
+    const { launchQueue } = globalThis as unknown as {
+      launchQueue: {
+        setConsumer: (hear: (one: { files: FileSystemDirectoryHandle[] }) => void) => void;
+      };
+    };
+    const { promise, resolve } = Promise.withResolvers<FileSystemDirectoryHandle | undefined>();
+    launchQueue.setConsumer(({ files: [first] }) => resolve(first));
+    const given = await promise;
+    const file = await given?.getFileHandle('in it.txt');
+    const inIt = await file?.getFile();
+    return [given?.kind, given?.name, await inIt?.text()];
+  });
+  same('it opens a folder that the app is opened with', read, ['directory', 'a folder', 'read']);
+}
 same('what is handed out is as it was', await print(), before);
 if (problems.length === 0) console.error('okeru-webview: an app can be tested by who makes it');
 else {
