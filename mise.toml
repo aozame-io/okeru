@@ -233,6 +233,15 @@ description = "okeru-webview dev で、Vite の画面を本物の窓に出し、
 depends = ["build:webview"]
 run = "bun packages/webview/tests/dev.ts"
 
+[tasks."test:editor"]
+description = "サンプルのエディター（examples/editor）を作り、本物の窓で使う（画面と Rust が要る。CI では動かさない）"
+depends = ["build:webview"]
+run = [
+  "bun install --cwd examples --frozen-lockfile",
+  "bun run --cwd examples/editor app",
+  "bun run --cwd examples/editor test",
+]
+
 [tasks."test:installer"]
 description = "インストーラーを作り、このパソコンに入れ、使って、消す（管理者の権限を使うことがあるので、ふだんは CI だけで）"
 depends = ["build:webview"]

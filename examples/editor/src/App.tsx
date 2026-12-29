@@ -19,6 +19,7 @@ import {
   ToolButton,
 } from '@najimu/ui/react';
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { flushSync } from 'react-dom';
 
 import { addKeys, commandsOf, type Doing } from './commands';
 import * as desk from './desk';
@@ -51,7 +52,8 @@ export function App() {
       },
       goToFile: () => setAsked('file'),
       findInFolder: () => {
-        setSide('search');
+        // 欄が見えてからでないと、カーソルを置けない
+        flushSync(() => setSide('search'));
         document.querySelector<HTMLElement>('#words')?.focus();
       },
       showFiles: () => setSide('files'),
@@ -99,6 +101,7 @@ export function App() {
           first={
             <aside className="side">
               <PanelHeader>
+                <strong className="name">{folder.name}</strong>
                 <ToolButton
                   icon={<FolderOpenIcon />}
                   label="ファイル"
@@ -158,7 +161,9 @@ export function App() {
         <footer>
           <span>{at ?? folder.name}</span>
           <span role="status">
-            {read < files.length ? `検索の準備 ${read} / ${files.length}` : `${files.length} ファイル`}
+            {read < files.length
+              ? `検索の準備 ${read} / ${files.length}`
+              : `${files.length} ファイル`}
           </span>
         </footer>
       )}

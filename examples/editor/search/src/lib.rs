@@ -170,9 +170,19 @@ mod tests {
 
     fn all(text: &str, words: &str, ignores_case: bool) -> Vec<(u32, u32, String)> {
         let mut found = vec![];
-        look(0, text.as_bytes(), words.as_bytes(), ignores_case, 100, &mut found);
+        look(
+            0,
+            text.as_bytes(),
+            words.as_bytes(),
+            ignores_case,
+            100,
+            &mut found,
+        );
         let line = |one: &Found| text[one.from as usize..one.to as usize].to_owned();
-        found.iter().map(|one| (one.line, one.column, line(one))).collect()
+        found
+            .iter()
+            .map(|one| (one.line, one.column, line(one)))
+            .collect()
     }
 
     #[test]

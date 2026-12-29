@@ -1,6 +1,6 @@
 /** 何を開いていて、どう並べているか。画面は、ここを見て描く */
 import { Document } from './documents';
-import { chooseFolder, type Entry, type Folder } from './folder';
+import { chooseFolder, type Entry, type Folder, onLaunched } from './folder';
 import { Search } from './search/search';
 
 /** エディターの 1 つの欄。分けると 2 つになる */
@@ -66,9 +66,9 @@ const isFine = (): boolean =>
   desk.unsaved.size === 0 ||
   confirm(`${desk.unsaved.size} つのファイルが未保存です。保存しないで閉じますか？`);
 
-export const openFolder = (): Promise<void> =>
+const show = (from: () => Promise<Folder | undefined>): Promise<void> =>
   trying('フォルダーを開けませんでした', async () => {
-    const folder = await chooseFolder();
+    const folder = await from();
     if (folder === undefined || !isFine()) return;
     search?.end();
     const own = new Search();
@@ -81,6 +81,9 @@ export const openFolder = (): Promise<void> =>
       if (search === own) change({ read });
     });
   });
+
+export const openFolder = (): Promise<void> => show(chooseFolder);
+onLaunched((folder) => void show(() => Promise.resolve(folder)));
 
 export const expand = (expanded: string[], path: string): Promise<void> =>
   trying('フォルダーの中を見られませんでした', async () => {
@@ -111,7 +114,11 @@ async function document(path: string, handle?: FileSystemFileHandle): Promise<vo
   };
   change({ open: new Map([...desk.open, [path, opened]]) });
 }
-export const openFile = (path: string, at?: Omit<Place, 'path'>, group = desk.focused): Promise<void> =>
+export const openFile = (
+  path: string,
+  at?: Omit<Place, 'path'>,
+  group = desk.focused,
+): Promise<void> =>
   trying(`${path} を開けませんでした`, async () => {
     await document(path);
     changeGroup(group, (one) => ({
@@ -173,7 +180,10 @@ export const save = (): Promise<void> =>
     const document = shown();
     if (document === undefined) return;
     const isTheirs = await document.hasChangedOutside();
-    if (isTheirs && !confirm(`「${document.name}」は、ほかのアプリでも変わりました。上書きしますか？`))
+    if (
+      isTheirs &&
+      !confirm(`「${document.name}」は、ほかのアプリでも変わりました。上書きしますか？`)
+    )
       return;
     await document.save();
   });
@@ -184,7 +194,9 @@ export const saveAll = (): Promise<void> =>
     await Promise.all(all.filter((_, at) => !theirs[at]).map((one) => one.save()));
     const left = all.filter((_, at) => theirs[at]).map(({ name }) => name);
     if (left.length > 0)
-      throw new Error(`${left.join('、')} は、ほかのアプリでも変わったので、1 つずつ保存してください`);
+      throw new Error(
+        `${left.join('、')} は、ほかのアプリでも変わったので、1 つずつ保存してください`,
+      );
   });
 export const createFile = (path: string): Promise<void> =>
   trying(`${path} を作れませんでした`, async () => {
@@ -194,7 +206,9 @@ export const createFile = (path: string): Promise<void> =>
     await folder.create(path);
     const parents = path.split('/').slice(0, -1);
     const ways = ['', ...parents.map((_, at) => parents.slice(0, at + 1).join('/'))];
-    const listed = await Promise.all(ways.map(async (way) => [way, await folder.list(way)] as const));
+    const listed = await Promise.all(
+      ways.map(async (way) => [way, await folder.list(way)] as const),
+    );
     change({
       listed: new Map([...desk.listed, ...listed]),
       expanded: [...new Set([...desk.expanded, ...ways.slice(1)])],

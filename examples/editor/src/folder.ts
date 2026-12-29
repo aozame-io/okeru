@@ -12,6 +12,9 @@ const SKIPPED = new Set(['.git', 'node_modules', 'target', 'dist', '.next', '.ve
 
 declare global {
   interface Window {
+    launchQueue?: {
+      setConsumer: (hear: (launch: { files: readonly FileSystemHandle[] }) => void) => void;
+    };
     showDirectoryPicker?: (options?: {
       mode?: 'read' | 'readwrite';
     }) => Promise<FileSystemDirectoryHandle>;
@@ -93,4 +96,12 @@ export async function chooseFolder(): Promise<Folder | undefined> {
     if (error instanceof DOMException && error.name === 'AbortError') return undefined;
     throw error;
   }
+}
+
+/** `editor ./my-folder` のように、フォルダーを渡して開いたとき */
+export function onLaunched(open: (folder: Folder) => void): void {
+  window.launchQueue?.setConsumer(({ files }) => {
+    const folder = files.find((one) => one.kind === 'directory');
+    if (folder !== undefined) open(new Folder(folder as FileSystemDirectoryHandle));
+  });
 }

@@ -1,5 +1,5 @@
-import { CloseIcon } from '@najimu/icons/react';
 import { EditorView } from '@codemirror/view';
+import { CloseIcon } from '@najimu/icons/react';
 import { Empty, IconButton, Tab, TabList } from '@najimu/ui/react';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 

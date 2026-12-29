@@ -70,7 +70,9 @@ export class Search {
       ),
     );
     if (question !== this.#question) return undefined;
-    return all.flat().sort((one, other) => one.path.localeCompare(other.path) || one.line - other.line);
+    return all
+      .flat()
+      .sort((one, other) => one.path.localeCompare(other.path) || one.line - other.line);
   }
   end(): void {
     this.#workers.forEach((worker) => worker.terminate());

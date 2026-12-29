@@ -41,6 +41,11 @@ footer {
 .side {
   background: var(--najimu-surface);
 }
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .fill {
   flex: 1;
   min-height: 0;
@@ -53,6 +58,7 @@ footer {
   padding: 0;
 }
 .tab {
+  font-size: var(--najimu-text-s);
   display: inline-flex;
   align-items: center;
   border-inline-end: 1px solid var(--najimu-border);
@@ -88,6 +94,7 @@ footer {
   overflow: hidden;
 }
 .search code {
+  font-weight: var(--najimu-weight-normal);
   white-space: pre;
 }
 

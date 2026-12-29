@@ -3,10 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "app": "bun search/build.ts && bun check && vite build --mode app",
-    "build": "bun search/build.ts && bun check && vite build",
+    "app": "bun search/build.ts && bun check && vite build",
     "dev": "bun search/build.ts && okeru-webview dev",
-    "installer": "okeru-webview installer"
+    "installer": "okeru-webview installer",
+    "test": "bun test.ts"
   },
   "dependencies": {
     "@codemirror/autocomplete": "6.20.4",
