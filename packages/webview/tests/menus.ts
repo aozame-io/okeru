@@ -49,8 +49,8 @@ const pid = String(app.pid);
 
 const IN_MENU = ['By hand', 'All'];
 /** The keys to get to an entry of a menu in which nothing is chosen yet. */
-const downTo = <Down>(label: string, down: Down): Down[] =>
-  Array.from({ length: IN_MENU.indexOf(label) + 1 }, () => down);
+const downTo = (label: string): string[] =>
+  Array.from({ length: IN_MENU.indexOf(label) + 1 }, () => 'Down');
 /** The middle of the window. */
 async function middleOnLinux(): Promise<string[]> {
   const window = await windowOnLinux(pid);
@@ -68,13 +68,13 @@ const onLinux: Menus = {
     await Bun.$`xdotool mousemove ${at('X') + 25} ${at('Y') + 12} click 1`.quiet();
     await Bun.sleep(1000);
     // The first menu, and nothing is chosen in it yet
-    await Bun.$`xdotool key ${downTo(label, 'Down')} Return`.quiet();
+    await Bun.$`xdotool key ${downTo(label)} Return`.quiet();
   },
   async inPage(label, by) {
     await Bun.$`xdotool mousemove ${await middleOnLinux()}`.quiet();
     await (by === 'key' ? Bun.$`xdotool key Menu` : Bun.$`xdotool click 3`).quiet();
     await Bun.sleep(1000);
-    await Bun.$`xdotool key ${downTo(label, 'Down')} Return`.quiet();
+    await Bun.$`xdotool key ${downTo(label)} Return`.quiet();
   },
   inTray: (label) => Promise.resolve(linux?.tell(label)),
   entry: () => Bun.file(join(made.folder, 'config/autostart', `${ID}.desktop`)).text(),
@@ -92,10 +92,8 @@ const onMac: Menus = {
     const at = [x + width / 2, y + height / 2].map(String);
     await Bun.$`swift ${join(import.meta.dir, 'click.swift')} ${at}`.quiet();
     await Bun.sleep(1000);
-    await downTo(label, 125).reduce(async (before, down) => {
-      await before;
-      await events(`key code ${String(down)}`);
-    }, Promise.resolve());
+    // The mouse may have chosen one already. A letter goes to the entry that begins with it
+    await events(`keystroke "${label.slice(0, 1).toLowerCase()}"`);
     await events('key code 36');
   },
   async inTray(label) {
