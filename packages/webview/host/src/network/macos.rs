@@ -158,6 +158,7 @@ unsafe extern "C" fn on_browse(
     // SAFETY: `browse` gave it, and waits
     let browsed = unsafe { &*context.cast::<RefCell<Browsed>>() };
     let mut browsed = browsed.borrow_mut();
+    println!("browse: code {code} flags {flags} network {network}");
     if code != 0 {
         browsed.error = Some(code);
     } else if flags & ADD != 0 {
@@ -213,6 +214,7 @@ unsafe extern "C" fn on_resolve(
 ) {
     // SAFETY: `resolve` gave it, and waits
     let resolved = unsafe { &*context.cast::<RefCell<Resolved>>() };
+    println!("resolve: code {code}");
     if code != 0 {
         return;
     }
@@ -252,6 +254,7 @@ unsafe extern "C" fn on_address(
     _: u32,
     context: Context,
 ) {
+    println!("address: code {code}");
     if code != 0 || address.is_null() {
         return;
     }

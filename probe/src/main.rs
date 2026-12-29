@@ -16,5 +16,10 @@ fn main() {
         service: names::ServiceType("_okeru-test._tcp".to_owned()),
         wait: network::Wait::try_from(5000).unwrap(),
     };
-    println!("found: {:#?}", network::find(&search));
+    let found = network::find(&search);
+    println!("found: {found:#?}");
+    // One that `open` opens has no place to print to
+    if let Some(file) = std::env::args().nth(1) {
+        std::fs::write(file, format!("{found:#?}\n")).unwrap();
+    }
 }

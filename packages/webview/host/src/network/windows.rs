@@ -295,41 +295,28 @@ unsafe fn read(one: &DNS_SERVICE_INSTANCE) -> Option<Device> {
     })
 }
 pub fn resolve(_: &ServiceType, name: &str, way: Way) -> Option<Device> {
-    let slow = std::env::var("ASK").is_ok();
-    if way.known.is_some() && !slow {
+    if way.known.is_some() {
         return way.known;
     }
     let waiter = Waiter::new();
     let query = HSTRING::from(way.all);
     let request = DNS_SERVICE_RESOLVE_REQUEST {
         Version: DNS_QUERY_REQUEST_VERSION1.0,
-        InterfaceIndex: std::env::var("ASK")
-            .ok()
-            .and_then(|at| at.parse().ok())
-            .unwrap_or(0),
+        InterfaceIndex: 0,
         QueryName: PWSTR(query.as_ptr().cast_mut()),
         pResolveCompletionCallback: Some(on_resolve),
         pQueryContext: waiter.context(),
     };
-    let began = Instant::now();
     let mut cancel = DNS_SERVICE_CANCEL::default();
     // SAFETY: all of it lives until it has answered or is cancelled
     if unsafe { DnsServiceResolve(&raw const request, &raw mut cancel) } != DNS_REQUEST_PENDING {
         return None;
     }
-    let Ok(Said::Is(device)) = waiter
-        .said
-        .recv_timeout(if slow { ANSWER * 10 } else { ANSWER })
-    else {
+    let Ok(Said::Is(device)) = waiter.said.recv_timeout(ANSWER) else {
         // SAFETY: it was begun above, and has not answered
         unsafe { DnsServiceResolveCancel(&raw const cancel) };
         return None;
     };
-    eprintln!(
-        "{name} answered after {:?}: {}",
-        began.elapsed(),
-        device.is_some()
-    );
     device.map(|device| Device {
         name: name.to_owned(),
         ..device

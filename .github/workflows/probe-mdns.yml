@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, windows-11-arm]
+        os: [macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -23,17 +23,28 @@ jobs:
         with:
           version: 2026.12.13
           install_args: bun
-      - shell: pwsh
-        run: cargo build --manifest-path probe/Cargo.toml --target-dir probe/target
-      - shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Continue'
-          Get-NetIPAddress -AddressFamily IPv4 | Format-Table IPAddress, InterfaceAlias, InterfaceIndex
-          cargo test --manifest-path probe/Cargo.toml --target-dir probe/target
-          Start-Process bun -ArgumentList 'packages/webview/tests/say.ts' -NoNewWindow -RedirectStandardError say.txt
-          Start-Sleep 3
-          Write-Output '=== as it is'; ./probe/target/debug/probe.exe
-          Write-Output '=== asked again, any'; $env:ASK = 'any'; ./probe/target/debug/probe.exe
-          $env:ASK = (Get-NetIPAddress -AddressFamily IPv4 | Where-Object IPAddress -like '10.*').InterfaceIndex
-          Write-Output "=== asked again, $env:ASK"; ./probe/target/debug/probe.exe
+      - run: cargo build --manifest-path probe/Cargo.toml --target-dir probe/target
+      - run: |
+          set +e
+          sw_vers; ifconfig | grep -E '^[a-z]|inet '
+          bun packages/webview/tests/say.ts 2> say.txt &
+          sleep 3
+          probe=probe/target/debug/probe
+          echo '=== bare'; $probe
+          echo '=== dns-sd'
+          dns-sd -B _okeru-test._tcp local. & sleep 4; kill $!
+          app=$RUNNER_TEMP/Probe.app; mkdir -p "$app/Contents/MacOS"; cp $probe "$app/Contents/MacOS/probe"
+          cat > "$app/Contents/Info.plist" <<'P'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <plist version="1.0"><dict><key>CFBundleIdentifier</key><string>io.example.probe</string><key>CFBundleExecutable</key><string>probe</string><key>CFBundlePackageType</key><string>APPL</string><key>NSLocalNetworkUsageDescription</key><string>To try it</string><key>NSBonjourServices</key><array><string>_okeru-test._tcp</string></array></dict></plist>
+          P
+          codesign --force --sign - "$app"
+          echo '=== in an app, by itself'; "$app/Contents/MacOS/probe"
+          echo '=== in an app, opened'; open -W -n "$app" --args "$RUNNER_TEMP/opened.txt"; cat "$RUNNER_TEMP/opened.txt"
+          echo '=== the system has it'
+          dns-sd -P system _okeru-test._tcp local 4321 okeru-test-system.local 192.168.64.1 a=b & sleep 2
+          $probe; "$app/Contents/MacOS/probe"
+          echo '=== log'
+          log show --last 3m --style compact --predicate 'eventMessage CONTAINS "okeru" OR eventMessage CONTAINS "io.example.probe" OR eventMessage CONTAINS[c] "local network"' | cut -c1-260 | head -120
+          echo '=== heard by the device'; head -60 say.txt
           exit 0
