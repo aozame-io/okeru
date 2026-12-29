@@ -6,10 +6,11 @@ type Writable = {
   close: () => Promise<void>;
 };
 export type Handle = {
+  readonly kind: FileSystemHandleKind;
   readonly name: string;
   getFile: () => Promise<File>;
   createWritable: (options?: { keepExistingData: boolean }) => Promise<Writable>;
-  isSameEntry: (other: Handle) => Promise<boolean>;
+  isSameEntry: (other: FileSystemHandle) => Promise<boolean>;
 };
 
 export async function write(handle: Handle, text: string): Promise<void> {

@@ -1,4 +1,5 @@
-//! Programs on macOS and Linux. Each has a group of its own, so that what it has begun itself is stopped with it.
+//! Programs on macOS and Linux. Each has a session of its own, by which what it has begun itself is found when it is stopped.
+use super::family::{Family, One};
 use super::{GRACE, Ready, Size, Started};
 use std::fs::File;
 use std::io::{self, Error, Read};
@@ -6,7 +7,7 @@ use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::os::unix::process::CommandExt;
 use std::process::{Child, Command, Stdio};
 use std::ptr::null_mut;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 /// `ioctl` takes it with more bits than a Mac writes it with.
@@ -20,12 +21,15 @@ struct State {
     /// Its number may stand for another program from now on.
     is_gone: bool,
     is_stopping: bool,
+    /// Nothing is left of what it has begun.
+    is_clear: bool,
 }
 pub struct Running {
-    /// Of the program, and of its group.
-    number: libc::pid_t,
+    /// It leads its session.
+    own: One,
     child: Mutex<Child>,
     state: Mutex<State>,
+    changed: Condvar,
     terminal: Mutex<Option<File>>,
 }
 
@@ -114,10 +118,11 @@ pub fn start(ready: &Ready) -> io::Result<Started> {
         });
     }
     command
-        .process_group(0)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    // SAFETY: it may be called between fork and exec, and nothing else is done there.
+    unsafe { command.pre_exec(|| done(libc::setsid()).map(drop)) };
     let mut child = command.spawn()?;
     let (Some(input), Some(output), Some(errors)) =
         (child.stdin.take(), child.stdout.take(), child.stderr.take())
@@ -154,47 +159,50 @@ impl Read for Patient {
 impl Running {
     fn of(child: Child, terminal: Option<File>) -> Self {
         Self {
-            number: child.id().cast_signed(),
+            own: One::now(child.id().cast_signed()),
             child: Mutex::new(child),
             state: Mutex::default(),
+            changed: Condvar::new(),
             terminal: Mutex::new(terminal),
         }
     }
-    /// To the program and all that it has begun. In a terminal, what is in front there has a group of its own.
-    fn signal(&self, signal: libc::c_int) {
-        let front = locked(&self.terminal).as_ref().map(|terminal| {
-            // SAFETY: it is open.
-            unsafe { libc::tcgetpgrp(terminal.as_raw_fd()) }
-        });
-        let own = Some(self.number);
-        for group in [own, front.filter(|front| Some(*front) != own)] {
-            // 0 and 1 would be this app and everything
-            if let Some(group) = group.filter(|group| *group > 1) {
-                // SAFETY: it takes two numbers. The group is there, as its program has not been waited for.
-                unsafe { libc::killpg(group, signal) };
-            }
-        }
-    }
-    /// Asks it to end, and makes it end when it does not.
+    /// Asks it and all that it has begun to end, and makes them end when they do not. What passes over the first is ended too: whether that is
+    /// meant to stay (`nohup`) or a server that reads its settings again, nobody can tell.
     pub fn stop(self: &Arc<Self>) {
+        // A shell passes over SIGTERM. SIGHUP is what it gets when its window closes
+        let first = if locked(&self.terminal).is_some() {
+            libc::SIGHUP
+        } else {
+            libc::SIGTERM
+        };
         let mut state = locked(&self.state);
         if state.is_gone || state.is_stopping {
             return;
         }
         state.is_stopping = true;
-        // A shell passes over SIGTERM. SIGHUP is what it gets when its window closes, and it tells what runs in it
-        self.signal(if locked(&self.terminal).is_some() {
-            libc::SIGHUP
-        } else {
-            libc::SIGTERM
-        });
+        // The program itself is not gone yet, so its number is still its own
+        let mut family = Family::of(self.own);
+        family.signal(first);
         drop(state);
         let own = self.clone();
         std::thread::spawn(move || {
-            std::thread::sleep(GRACE);
-            if !locked(&own.state).is_gone {
-                own.signal(libc::SIGKILL);
+            const PAUSE: Duration = Duration::from_millis(30);
+            /// For those that were begun in the very last moment. What not even this ends belongs to somebody else, such as with `sudo`.
+            const LAST: Duration = Duration::from_millis(500);
+            let patience = Instant::now() + GRACE;
+            loop {
+                family.look_again();
+                let now = Instant::now();
+                if family.is_gone() || now > patience + LAST {
+                    break;
+                }
+                if now > patience {
+                    family.signal(libc::SIGKILL);
+                }
+                std::thread::sleep(PAUSE);
             }
+            locked(&own.state).is_clear = true;
+            own.changed.notify_all();
         });
     }
     /// Until it has ended. Gives its code, or nothing when it was stopped.
@@ -205,7 +213,7 @@ impl Running {
                 let mut about: libc::siginfo_t = std::mem::zeroed();
                 libc::waitid(
                     libc::P_PID,
-                    self.number.cast_unsigned(),
+                    self.own.number.cast_unsigned(),
                     &raw mut about,
                     libc::WEXITED | libc::WNOWAIT,
                 )
@@ -217,25 +225,11 @@ impl Running {
         let mut state = locked(&self.state);
         let status = locked(&self.child).wait();
         state.is_gone = true;
-        let is_stopping = state.is_stopping;
-        drop(state);
-        if is_stopping {
-            self.clear();
+        if state.is_stopping {
+            let clear = |state: &mut State| !state.is_clear;
+            drop(self.changed.wait_while(state, clear));
         }
         status.ok()?.code().map(Into::into)
-    }
-    /// What it has begun may need a little longer. The number stays that of the group for as long as anyone is in it.
-    fn clear(&self) {
-        let end = Instant::now() + GRACE;
-        // SAFETY: it takes two numbers, and 0 only asks whether the group is there.
-        while unsafe { libc::killpg(self.number, 0) } == 0 {
-            if Instant::now() > end {
-                // SAFETY: as above.
-                unsafe { libc::killpg(self.number, libc::SIGKILL) };
-                return;
-            }
-            std::thread::sleep(Duration::from_millis(20));
-        }
     }
     /// The terminal closes, and what the shell has left in it is told so.
     pub fn let_go(&self) {

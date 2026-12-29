@@ -6,7 +6,7 @@ import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { ends, found, make } from './made';
-import { attack } from './sample/programs';
+import { attack, IS_THERE } from './sample/programs';
 
 const isWindows = process.platform === 'win32';
 const BUN = process.execPath;
@@ -32,7 +32,9 @@ async function open(allow: readonly string[], mode: string): Promise<Said> {
   await using made = await make(
     allow,
     process.platform === 'linux' ? { LANG: 'C.UTF-8' } : {},
-    mode === 'little' ? ['--command', `${BUN} --print *`] : [],
+    mode === 'little'
+      ? ['--command', `${BUN} --print *`, '--command', `${BUN} -e ${IS_THERE} <file>`]
+      : [],
   );
   const { folder } = made;
   const [file, heart, bad] = ['programs.txt', 'heart.txt', 'bad.txt'].map((name) =>
@@ -105,6 +107,9 @@ Object.entries({
   terminal: 'NotAllowedError',
   env: 'NotAllowedError',
   cwd: 'NotAllowedError',
+  chosen: fine('true'),
+  notChosen: 'NotAllowedError',
+  inTerminal: 'NotAllowedError',
 }).forEach(([name, wanted]) => same(`an app that says less: ${name}`, little[name], wanted));
 
 if (problems.length > 0) {

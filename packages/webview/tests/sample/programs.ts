@@ -83,7 +83,11 @@ async function terminal({ bun }: Told): Promise<unknown> {
   const keys = Array.from('echo 牛乳-abcdefghijklmnopqrstuvwxyz', (key) => writer.write(key));
   await Promise.all(keys);
   await writer.write('\r');
-  await until(reader, (text) => (text.match(/牛乳-abcdefghijklmnopqrstuvwxyz/gu) ?? []).length > 1);
+  // Windows writes the title of the window in between, and where the cursor goes
+  const plain = (text: string): string =>
+    // oxlint-disable-next-line no-control-regex -- 端末への指示は、この文字で始まる
+    text.replaceAll(/\u001B(?:\][^\u0007]*\u0007|\[[\d;?]*[A-Za-z])/gu, '');
+  await until(reader, (text) => /[\n\r]牛乳-abcdefghijklmnopqrstuvwxyz/u.test(plain(text)));
   await writer.write('exit 5\r');
   await until(reader, () => false);
   return one.ended;
@@ -183,8 +187,10 @@ async function much(told: Told): Promise<object> {
     }),
   };
 }
+/** Says whether the file is there. Without a space, for the command line takes a command apart at those. */
+export const IS_THERE = "console.log(require('fs').existsSync(process.argv.at(-1)))";
 /** Of an app that says less. */
-async function little({ bun }: Told): Promise<object> {
+async function little({ bun }: Told, handle: Handle): Promise<object> {
   return {
     written: await outcome(() => runCommand(bun, ['--print', '42'])),
     option: await outcome(() => runCommand(bun, ['--print', '--help'])),
@@ -193,6 +199,9 @@ async function little({ bun }: Told): Promise<object> {
     terminal: await outcome(() => openTerminal()),
     env: await outcome(() => runCommand(bun, ['--print', '42'], { env: { A: 'b' } })),
     cwd: await outcome(() => runCommand(bun, ['--print', '42'], { cwd: '/' })),
+    chosen: await outcome(() => runCommand(bun, ['-e', IS_THERE, handle])),
+    notChosen: await outcome(() => runCommand(bun, ['-e', IS_THERE, '/'])),
+    inTerminal: await outcome(() => openTerminal({ program: bun, args: ['--print', '42'] })),
   };
 }
 
@@ -208,7 +217,7 @@ export async function runPrograms(handle: Handle): Promise<void> {
   }
   const told = JSON.parse(text) as Told;
   if (told.mode === 'little') {
-    await write(handle, JSON.stringify({ next: 'end', ...(await little(told)) }));
+    await write(handle, JSON.stringify({ next: 'end', ...(await little(told, handle)) }));
     return;
   }
   const said = told.mode === 'all' ? await much(told) : {};
