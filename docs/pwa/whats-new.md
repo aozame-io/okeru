@@ -22,6 +22,7 @@ What changed for `@okeru/pwa`, newest first. Both packages get the same version 
 - `okeru doctor` takes the full path of a folder too
 - `ready` becomes `true` for a new version also on pages that `addToWorker` answered
 - `installed` stays `true` when an app that fills the screen is reloaded
+- In Firefox, an app drawn by a server, such as Next.js, showed the browser's error without a network. It shows the `offline` page now
 
 ## 0.1.0-alpha.6
 
