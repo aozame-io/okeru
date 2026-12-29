@@ -40,7 +40,8 @@ async function works(page: Page, app: string, title: string): Promise<void> {
   expect(scope).toBe(url);
   site.folder = undefined;
   await page.goto(url);
-  await expect(page.getByText(title).first()).toBeVisible();
+  // 画面の幅で題名の場所が変わるアプリは、見えないほうも HTML に持っている
+  await expect(page.getByText(title).filter({ visible: true }).first()).toBeVisible();
   expect(errors).toEqual([]);
 }
 (
