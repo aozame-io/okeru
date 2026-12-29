@@ -112,15 +112,10 @@ impl Placed {
     /// Nothing when that screen is not there any more.
     pub fn position(
         &self,
-        mut screens: impl Iterator<Item = MonitorHandle>,
+        screens: impl Iterator<Item = MonitorHandle>,
     ) -> Option<PhysicalPosition<i32>> {
         let at = self.at.map(|(x, y)| (x.0, y.0))?;
-        screens
-            .any(|screen| {
-                let (from, size) = (screen.position(), screen.size());
-                is_within(at, (from.x, from.y), (size.width, size.height))
-            })
-            .then(|| at.into())
+        is_reachable(at, screens).then(|| at.into())
     }
     /// Another window is not to hide the one that is there.
     pub fn beside(&self) -> Self {
@@ -130,6 +125,13 @@ impl Placed {
             ..self.clone()
         }
     }
+}
+/// Whether a window at `at` is on any of the screens.
+pub fn is_reachable(at: (i32, i32), mut screens: impl Iterator<Item = MonitorHandle>) -> bool {
+    screens.any(|screen| {
+        let (from, size) = (screen.position(), screen.size());
+        is_within(at, (from.x, from.y), (size.width, size.height))
+    })
 }
 /// Whether the bar at the top of a window at `at` can be reached. A window may lie a little out of the screen.
 fn is_within(at: (i32, i32), from: (i32, i32), size: (u32, u32)) -> bool {

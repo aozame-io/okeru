@@ -5,6 +5,7 @@
  * The window puts the word that only this page knows before it, as `PASS` (`page/ask.ts`).
  */
 import { ask, askAndWait, isAllowed, system } from './page/ask';
+import { sized } from './page/bounds';
 import { okeruDrag } from './page/drop';
 import { choose, GivenFile, type Choice } from './page/files';
 import { showDirectoryPicker } from './page/folder';
@@ -84,6 +85,7 @@ const addedOnMac = {
 };
 Object.entries({
   ...added,
+  ...sized,
   // The web view of Windows is that of Edge, which has it
   ...(system === 'windows' ? {} : { showDirectoryPicker }),
   ...(system === 'macos' ? addedOnMac : {}),

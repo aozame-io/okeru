@@ -2,6 +2,7 @@
 use crate::about::About;
 use crate::allowed::{Allowed, What};
 use crate::asked::{Answer, Asked, Given, Pass, answer, failed, json};
+use crate::bounds::Change;
 use crate::files::Files;
 use crate::login;
 #[cfg(target_os = "macos")]
@@ -156,7 +157,9 @@ impl Host {
                 empty(StatusCode::FORBIDDEN)
             }
             Asked::Login(_) if !self.allowed.has(What::Login) => empty(StatusCode::FORBIDDEN),
-            Asked::Top(_) if !self.allowed.has(What::Top) => empty(StatusCode::FORBIDDEN),
+            Asked::Change(Change::Top(_)) if !self.allowed.has(What::Top) => {
+                empty(StatusCode::FORBIDDEN)
+            }
             Asked::Menu(items) => {
                 self.tell(News::SetMenu(self.id, items, responder));
                 return None;
@@ -185,8 +188,12 @@ impl Host {
                 self.tell(News::Hide(self.id));
                 empty(StatusCode::OK)
             }
-            Asked::Top(is_wanted) => {
-                self.tell(News::SetTop(self.id, is_wanted));
+            Asked::Bounds => {
+                self.tell(News::Bounds(self.id, responder));
+                return None;
+            }
+            Asked::Change(change) => {
+                self.tell(News::Change(self.id, change));
                 empty(StatusCode::OK)
             }
             Asked::Print => {

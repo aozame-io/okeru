@@ -4,6 +4,7 @@
 mod about;
 mod allowed;
 mod asked;
+mod bounds;
 #[cfg(not(windows))]
 mod clipboard;
 #[cfg(target_os = "linux")]

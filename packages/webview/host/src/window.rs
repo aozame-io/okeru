@@ -2,6 +2,7 @@
 use crate::about::About;
 use crate::allowed::Allowed;
 use crate::asked::{Answer, Choice, Given, Pass, Saying, failed, json};
+use crate::bounds::{self, Change};
 use crate::files::Files;
 use crate::host::{Host, Hosts};
 use crate::icon;
@@ -69,7 +70,8 @@ pub enum News {
     Chosen(Chosen),
     Show(WindowId),
     Hide(WindowId),
-    SetTop(WindowId, bool),
+    Bounds(WindowId, RequestAsyncResponder),
+    Change(WindowId, Change),
 }
 
 /// What a new window begins with.
@@ -523,6 +525,17 @@ impl App {
         }
         Ok(())
     }
+    fn choose_files(&self, id: WindowId, choice: &Choice, responder: RequestAsyncResponder) {
+        let Some(shown) = self.windows.get(&id) else {
+            return;
+        };
+        let paths = system::choose(&shown.window, choice);
+        let files = shown.files.clone();
+        system::wait(paths, move |paths| {
+            let given = paths.iter().map(|path| Given::new(&files, path));
+            responder.respond(json(&given.collect::<Vec<_>>()));
+        });
+    }
     pub fn hear(
         &mut self,
         events: &EventLoopWindowTarget<News>,
@@ -573,9 +586,14 @@ impl App {
                     shown.window.set_visible(false);
                 }
             }
-            News::SetTop(id, is_wanted) => {
+            News::Bounds(id, responder) => {
                 if let Some(shown) = self.windows.get(&id) {
-                    shown.window.set_always_on_top(is_wanted);
+                    responder.respond(json(&bounds::of(&shown.window)));
+                }
+            }
+            News::Change(id, change) => {
+                if let Some(shown) = self.windows.get(&id) {
+                    change.apply(&shown.window);
                 }
             }
             News::AskToClose(id) => self.ask_to_close(id),
@@ -605,17 +623,7 @@ impl App {
                     shown.window.set_title(title);
                 }
             }
-            News::Choose(id, choice, responder) => {
-                let Some(shown) = self.windows.get(&id) else {
-                    return Ok(());
-                };
-                let paths = system::choose(&shown.window, &choice);
-                let files = shown.files.clone();
-                system::wait(paths, move |paths| {
-                    let given = paths.iter().map(|path| Given::new(&files, path));
-                    responder.respond(json(&given.collect::<Vec<_>>()));
-                });
-            }
+            News::Choose(id, choice, responder) => self.choose_files(id, &choice, responder),
             News::Stay(id) => {
                 if let Some(shown) = self.windows.get_mut(&id) {
                     shown.closing = Closing::No;

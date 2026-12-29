@@ -40,7 +40,7 @@ beforeAll(() => {
     PASS: 'word',
     SYSTEM: 'linux',
     ALLOWED: ['tray'],
-    document: { title: '' },
+    document: { title: '', fullscreenElement: null },
   });
   globalThis.fetch = Object.assign(
     (path: string, { body }: { body: BodyInit }) => {
@@ -119,6 +119,23 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.setAlwaysOnTop(true);
     }),
   ).toEqual(wanted('menu', 'tray', 'shortcuts', 'login', 'show', 'hide', 'top'));
+});
+
+test('the page asks for the size and the place of its window as it is written', async () => {
+  const { okeru } = await import('../src/page/system');
+  const { sized } = await import('../src/page/bounds');
+  expect(
+    await asks(async () => {
+      // The answer here is one of a file
+      await okeru.getWindowBounds().catch(() => undefined);
+      await okeru.setWindowState('maximized');
+      await okeru.setWindowState('minimized');
+      await okeru.setWindowState('fullscreen');
+      await okeru.setWindowState('normal');
+      sized.resizeTo(640, 480.5);
+      sized.moveTo(-20, 40);
+    }),
+  ).toEqual(wanted('state', 'resize', 'move'));
 });
 
 test('a notification says what it is', async () => {

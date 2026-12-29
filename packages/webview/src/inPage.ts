@@ -2,9 +2,9 @@
  * `@okeru/webview/page`: for the page of an app, what the web has no functions for. In a browser each does nothing, so that one app
  * can be used in both.
  */
-import type { MenuLine, okeru, Tray } from './page/system';
+import type { MenuLine, okeru, Tray, WindowBounds, WindowState } from './page/system';
 
-export type { MenuLine, Tray } from './page/system';
+export type { MenuLine, Tray, WindowBounds, WindowState } from './page/system';
 
 /** The window puts it there (`page.ts`). A browser has none. */
 const own = (): typeof okeru | undefined =>
@@ -52,4 +52,23 @@ export async function hideWindow(): Promise<void> {
 /** The window stays in front of those of other apps, until it is called with `false`. Needs `--allow top`. */
 export async function setAlwaysOnTop(isWanted: boolean): Promise<void> {
   await own()?.setAlwaysOnTop(isWanted);
+}
+/**
+ * Fills the screen with the window (`maximized`, or `fullscreen` without its frame), takes it down into the bar of the system
+ * (`minimized`), or brings it back to its own size (`normal`).
+ */
+export async function setWindowState(state: WindowState): Promise<void> {
+  await own()?.setWindowState(state);
+}
+/** How large the window is, where it is, and whether it fills the screen. In a browser, what the browser says of itself. */
+export async function getWindowBounds(): Promise<WindowBounds> {
+  return (
+    (await own()?.getWindowBounds()) ?? {
+      state: document.fullscreenElement === null ? 'normal' : 'fullscreen',
+      x: screenX,
+      y: screenY,
+      width: outerWidth,
+      height: outerHeight,
+    }
+  );
 }

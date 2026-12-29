@@ -1,7 +1,7 @@
 /** Asks the system how it shows the window, after the page has changed it: `mise run test:look`. */
 import { join } from 'node:path';
 
-import { goThrough, type Step } from './hands';
+import { goThrough, hands, picture, type Step } from './hands';
 import { found, make } from './made';
 
 const { platform } = process;
@@ -58,6 +58,43 @@ async function isOnTop(pid: string): Promise<boolean> {
   made.open(file);
   const { top } = await found(file, isEnd);
   if (top !== 'NotAllowedError') problems.push({ refused: top });
+}
+{
+  await using made = await make();
+  const file = join(made.folder, 'bounds.txt');
+  await Bun.write(file, 'first');
+  made.open(file);
+  await goThrough(file, [
+    ['another', () => hands.press('a')],
+    ['filled', () => hands.press('a')],
+  ]);
+  const said = await found(file, isEnd);
+  console.error(Bun.inspect(said, { depth: 9 }));
+  const [before, after] = said['others'] as unknown[];
+  if (before === undefined || !Bun.deepEquals(before, after)) problems.push({ before, after });
+  // The system may put a window a dot beside it
+  const expected: Record<string, Record<string, number | string>> = {
+    small: { state: 'normal', width: 700, height: 500 },
+    moved: { x: 120, y: 90, width: 700, height: 500 },
+    further: { x: 150, y: 110 },
+    other: { width: 650, height: 540 },
+    maximized: { state: 'maximized' },
+    back: { state: 'normal', x: 150, y: 110, width: 650, height: 540 },
+    full: { state: 'fullscreen' },
+    again: { state: 'normal', width: 650, height: 540 },
+    minimized: { state: 'minimized' },
+    shown: { state: 'normal' },
+    left: { state: 'normal', width: 650, height: 540 },
+  };
+  Object.entries(expected).forEach(([name, wanted]) => {
+    const got = said[name] as Record<string, unknown>;
+    const isSo = Object.entries(wanted).every(([part, value]) =>
+      typeof value === 'number' ? Math.abs(Number(got[part]) - value) <= 2 : got[part] === value,
+    );
+    if (!isSo) problems.push({ [name]: got, wanted });
+  });
+  if (said['filled'] !== true) problems.push('a part of the page does not fill the screen');
+  if (problems.length > 0) await picture('bounds');
 }
 if (problems.length === 0) console.error('okeru-webview: the window looks as it should');
 else {

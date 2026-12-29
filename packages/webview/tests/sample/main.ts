@@ -1,3 +1,4 @@
+import { OTHER, tellBounds, withBounds } from './bounds';
 /**
  * A small app that does what an installed web app does with a file, and then tries what a page must not be able to do. It writes
  * what it found into the file that it was opened with (../window.ts reads it).
@@ -202,13 +203,15 @@ async function withKeys(handle: Handle): Promise<void> {
 if (location.hash === CHILD) {
   localStorage.setItem('child', 'open');
   window.close();
-} else
+} else if (location.hash === OTHER) tellBounds();
+else
   launchQueue.setConsumer(({ files: [handle] }) => {
     if (handle === undefined) return;
     void (async () => {
       try {
         const all: Record<string, (handle: Handle) => Promise<void>> = {
           'keys.txt': withKeys,
+          'bounds.txt': withBounds,
           'look.txt': showsLook,
           'no-look.txt': lookRefused,
           'menus.txt': withMenus,

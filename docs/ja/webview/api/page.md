@@ -12,6 +12,8 @@
 | `setOpensAtLogin(wanted, { hidden })` | `login`          | ログイン時の自動起動を設定する。`hidden` を指定すると、ウィンドウを表示せずに起動する        |
 | `showWindow()`                        |                  | ウィンドウを最前面に表示する                                                                 |
 | `hideWindow()`                        | `tray`           | ウィンドウを隠す。アプリは動作を続ける                                                       |
+| `getWindowBounds()`                   |                  | ウィンドウの[状態、位置、大きさ](../window-and-icon.md#大きさと位置)を返す                   |
+| `setWindowState(state)`               |                  | ウィンドウを `maximized`、`minimized`、`fullscreen`、`normal` のいずれかにする               |
 | `setAlwaysOnTop(wanted)`              | `top`            | ウィンドウを[常に手前に表示する](../window-and-icon.md#常に手前に表示する)かどうかを設定する |
 
 `isInWindow()` 以外の関数は Promise を返します。必要な権限を指定していない場合は、`NotAllowedError` で失敗します。

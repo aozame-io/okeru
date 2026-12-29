@@ -15,6 +15,7 @@ name, also where the web view of the system does not have it:
 | `window.open()` and `target="_blank"` to a page of the app, when it is clicked | opens it in another window                                                                                |
 | `window.close()`                                                               | closes it, and asks as above                                                                              |
 | `alert()`, `confirm()`, `print()`                                              | are there on macOS too, whose web view lacks them                                                         |
+| `resizeTo()`, `moveTo()`, `requestFullscreen()`                                | [change the window](window-and-icon.md)                                                                   |
 | a link to another site                                                         | opens it in the browser                                                                                   |
 | a video or a sound of the app                                                  | reads only the part that is played                                                                        |
 
