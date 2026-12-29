@@ -1,0 +1,33 @@
+# .github/workflows/apps.yml
+name: Apps
+on:
+  push:
+    branches: [try/guide-apps]
+
+jobs:
+  app:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run build
+      - run: npx @okeru/webview dist --id io.example.app
+      - name: NSIS, which makes the installer for Windows
+        if: runner.os == 'Windows'
+        run: choco install nsis --yes --no-progress
+      - run: npx @okeru/webview installer native --maker "Example <hello@example.com>"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.os }}
+          path: release
+      - run: ls -lR release native
+        shell: bash
