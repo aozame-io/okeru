@@ -9,6 +9,7 @@ import { join } from 'node:path';
 
 import type { Locale } from './apps';
 import { card, inline } from './draw';
+import { versus } from './versus';
 import { buildWindowApps, type WindowApps } from './windowApps';
 import { CLOSE, FIELD, KEEP, MENU, openWindowSet, SAVE } from './windowSet';
 
@@ -61,13 +62,6 @@ async function shoot(locale: Locale, apps: WindowApps): Promise<void> {
     () => terminal(install, pack),
     () => terminal(install, pack, apps.said.pack),
   );
-  await say(
-    {
-      ja: 'Rust も、設定ファイルも、|必要ありません。',
-      en: 'You need no Rust| and no settings file.',
-    },
-    () => more('wide', big({ ja: 'Rust も設定ファイルも不要', en: 'No Rust, no settings file' })),
-  );
   await wait(600);
 
   // 開く
@@ -105,6 +99,19 @@ async function shoot(locale: Locale, apps: WindowApps): Promise<void> {
       ),
   );
   await wait(400);
+
+  // 軽さ。勝っていない所も書く
+  await film('html', 'wide', '');
+  await film('show', 'wide', true);
+  await say(
+    {
+      ja: 'ほぼ空のアプリで|比べると、インストーラーは、どの OS でも Tauri より小さくなりました。',
+      en: 'For a nearly empty app,| the installer is smaller than that of Tauri on every system.',
+    },
+    () => film('html', 'wide', versus(locale)),
+  );
+  await wait(1800);
+  await film('show', 'wide', false);
 
   // 残る
   await side(big({ ja: '閉じても残る', en: 'It remembers' }));

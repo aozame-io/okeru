@@ -49,7 +49,7 @@ export const JAPANESE: Words = {
     },
     webview: {
       alt: 'okeru で作った家計簿アプリを、Linux の専用ウィンドウで開いた画像',
-      watch: '動画で見る（1 分半）',
+      watch: '動画で見る（2 分弱）',
     },
   },
   descriptions: {
