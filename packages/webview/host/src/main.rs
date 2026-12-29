@@ -8,6 +8,7 @@ mod badge;
 mod bounds;
 #[cfg(not(windows))]
 mod clipboard;
+mod dev;
 #[cfg(target_os = "linux")]
 mod drag;
 mod files;
@@ -59,8 +60,8 @@ fn folder() -> Result<PathBuf, Box<dyn Error>> {
 
 fn run() -> Result<(), Box<dyn Error>> {
     let beside = folder()?;
-    let page = Page::new(beside.join("page"));
     let about: About = serde_json::from_slice(&std::fs::read(beside.join("okeru.json"))?)?;
+    let page = Page::new(beside.join("page"));
     let added = std::fs::read_to_string(beside.join("page.js"))?;
     let is_hidden = std::env::args_os().any(|one| one == login::HIDDEN);
     let paths: Vec<PathBuf> = std::env::args_os()
