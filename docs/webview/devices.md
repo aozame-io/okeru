@@ -1,6 +1,10 @@
 # Devices
 
-An app can find what is on the same network, such as printers and TVs.
+An app can see what is on the same network, and [what is plugged in by USB](#devices-on-usb).
+
+## Devices on the network
+
+These are printers, TVs and others on the same network.
 
 ```ts
 import { networkDevices } from '@okeru/webview/page';
@@ -30,7 +34,7 @@ export default defineConfig({
 });
 ```
 
-## Kinds of devices
+### Kinds of devices
 
 Only devices that say themselves that they are there are found, over mDNS and DNS-SD, which is also called Bonjour. The app does not try one address after the other. What a kind is called is in the manual of the device, or in [the list of IANA](https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml).
 
@@ -42,7 +46,7 @@ Only devices that say themselves that they are there are found, over mDNS and DN
 | `_http._tcp`       | devices that have a page of their own |
 | `_ssh._tcp`        | computers and servers to log in to    |
 
-## What you get
+### What you get
 
 | Part      | What it is                                                                            |
 | --------- | ------------------------------------------------------------------------------------- |
@@ -54,17 +58,45 @@ Only devices that say themselves that they are there are found, over mDNS and DN
 
 This is what the device says of itself. Anybody on the network can say that they are a printer, so do not take it as proof.
 
-## How long it looks
+### How long it looks
 
 It looks for 3 seconds, and then gives all that it has found. `networkDevices('_ipp._tcp', { wait: 5000 })` changes that, from 100 to 30000 milliseconds. Call it again to see what has come and gone.
 
-## Permission, and what it takes
+### Permission, and what it takes
 
 - **macOS**: from macOS 15 on, the Mac asks the person the first time, with the text after `=` in `--allow`. After a no, or when there was no answer while it looked, you get a `NotAllowedError`. Let the person look again. They can change it in System Settings, under Privacy & Security, Local Network
 - **Windows**: Windows 10 or later
 - **Linux**: it takes [Avahi](https://avahi.org/). When that is not running, you get an `InvalidStateError`. The `.deb` recommends it
 - **In a browser**: the list is always empty
 
-## Speaking to a device
+### Speaking to a device
 
 `fetch()` and `WebSocket` in the page reach a device only when it lets other sites in. For `fetch()`, its answers need the header `Access-Control-Allow-Origin`. Many devices that you can buy do not send it, and then the page cannot speak to them itself.
+
+## Devices on USB
+
+This is a list of what is plugged into the computer by USB. Say when you make the app that it uses `usb`. The person is asked on none of the three systems.
+
+```ts
+import { usbDevices } from '@okeru/webview/page';
+
+const devices = await usbDevices();
+// [{ name: 'USB Keyboard', maker: 'Logitech', vendorId: 0x046d, productId: 0xc31c }]
+```
+
+```sh
+bunx @okeru/webview dist --id io.example.app --allow usb
+```
+
+| Part        | What it is                                                               |
+| ----------- | ------------------------------------------------------------------------ |
+| `name`      | what the product is called. Empty when the device does not say           |
+| `maker`     | who has made it. Empty when the device does not say, and on Windows      |
+| `vendorId`  | the number of the maker, which is mostly written as `0x046d`             |
+| `productId` | the number of the product. With `vendorId`, it tells which product it is |
+
+- Devices inside of the computer are in it when they are on USB, such as many cameras. Hubs are not
+- The serial number of a device is left out, as a page could know the person again by it
+- Call it again to see what has been plugged in and pulled out
+- It is only a list. The app cannot send anything to a USB device
+- In a browser the list is always empty

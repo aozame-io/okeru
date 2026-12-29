@@ -2,10 +2,10 @@
  * `@okeru/webview/page`: for the page of an app, what the web has no functions for. In a browser each does nothing, so that one app
  * can be used in both.
  */
-import type { NetworkDevice } from './page/given';
+import type { NetworkDevice, UsbDevice } from './page/given';
 import type { MenuLine, okeru, Tray } from './page/system';
 
-export type { NetworkDevice } from './page/given';
+export type { NetworkDevice, UsbDevice } from './page/given';
 export type { MenuLine, Tray } from './page/system';
 
 /** The window puts it there (`page.ts`). A browser has none. */
@@ -52,6 +52,10 @@ export async function networkDevices(
   { wait = 3000 }: { wait?: number } = {},
 ): Promise<NetworkDevice[]> {
   return (await own()?.networkDevices(service, wait)) ?? [];
+}
+/** What is plugged into the computer by USB, without the hubs. Needs `--allow usb`. */
+export async function usbDevices(): Promise<UsbDevice[]> {
+  return (await own()?.usbDevices()) ?? [];
 }
 /** Brings the window to the front. */
 export async function showWindow(): Promise<void> {

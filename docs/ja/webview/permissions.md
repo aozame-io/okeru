@@ -16,6 +16,7 @@ bunx @okeru/webview dist --id io.example.app --allow notifications --allow "came
 | `location`      | `navigator.geolocation`                                | 非対応                 | 対応               | GeoClue が必要      |
 | `network`       | `networkDevices()`（[つながっている機器](devices.md)） | ユーザーに許可を求める | 対応               | Avahi が必要        |
 | `tray`          | `setTray()`（[トレイ](tray.md)）                       | 対応                   | 対応               | AppIndicator が必要 |
+| `usb`           | `usbDevices()`（[USB の機器](devices.md#usb-の機器)）  | 対応                   | 対応               | 対応                |
 | `shortcuts`     | `setShortcuts()`                                       | 対応                   | 対応               | X11 のみ対応        |
 | `login`         | `setOpensAtLogin()`                                    | 対応                   | 対応               | 対応                |
 

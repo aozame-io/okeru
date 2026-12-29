@@ -17,7 +17,8 @@
       "notifications",
       "screen",
       "shortcuts",
-      "tray"
+      "tray",
+      "usb"
     ],
     "services": ["_ipp._tcp"],
     "mac": "arm64"
@@ -91,6 +92,7 @@
     { "name": "login", "body": null },
     { "name": "login", "body": { "wanted": true, "hidden": false } },
     { "name": "find", "body": { "service": "_ipp._tcp", "wait": 3000 } },
+    { "name": "usb" },
     { "name": "show" },
     { "name": "hide" },
     { "name": "close" },
@@ -115,5 +117,6 @@
     "port": 631,
     "details": { "rp": "ipp/print" }
   },
+  "usb": { "name": "USB Keyboard", "maker": "Example", "vendorId": 4660, "productId": 1 },
   "given": { "number": 0, "name": "メモ.txt", "isFolder": false }
 }

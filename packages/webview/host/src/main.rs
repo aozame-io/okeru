@@ -28,6 +28,7 @@ mod single;
 mod system;
 #[cfg(target_os = "linux")]
 mod tray;
+mod usb;
 mod window;
 mod workers;
 

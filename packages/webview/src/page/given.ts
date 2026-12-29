@@ -68,6 +68,26 @@ export async function devicesIn(answer: Response): Promise<NetworkDevice[]> {
   if (!Array.isArray(all)) throw wrong();
   return all.map(deviceOf);
 }
+/** Something that is plugged into the computer. */
+export type UsbDevice = {
+  /** What the device calls itself. Empty when it does not say. */
+  readonly name: string;
+  /** Who has made it. Empty when it does not say, and always on Windows. */
+  readonly maker: string;
+  /** The number of the maker, and that of the product. Together they say which device it is. */
+  readonly vendorId: number;
+  readonly productId: number;
+};
+export async function usbIn(answer: Response): Promise<UsbDevice[]> {
+  const all = await jsonIn(answer);
+  if (!Array.isArray(all)) throw wrong();
+  return all.map((one: unknown) => {
+    const { name, maker, vendorId, productId } = tableOf(one);
+    if (!isText(name) || !isText(maker)) throw wrong();
+    if (!Number.isSafeInteger(vendorId) || !Number.isSafeInteger(productId)) throw wrong();
+    return { name, maker, vendorId: Number(vendorId), productId: Number(productId) };
+  });
+}
 const PERMISSIONS = ['denied', 'granted'] as const;
 /** Anything else is as if the person had not been asked yet. */
 export const permissionIn = (answer: string): NotificationPermission =>

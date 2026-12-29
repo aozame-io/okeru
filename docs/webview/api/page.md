@@ -11,6 +11,7 @@ All of these come from `@okeru/webview/page`. In a browser they do nothing, so t
 | `opensAtLogin()`                      | `login`         | whether the app [opens at login](../login.md)                                        |
 | `setOpensAtLogin(wanted, { hidden })` | `login`         | changes that. With `hidden`, the window is not shown                                 |
 | `networkDevices(service, { wait })`   | `network`       | the [devices on the network](../devices.md) of this kind                             |
+| `usbDevices()`                        | `usb`           | the [devices on USB](../devices.md#devices-on-usb)                                   |
 | `showWindow()`                        |                 | brings the window to the front                                                       |
 | `hideWindow()`                        | `tray`          | hides it, and the app goes on                                                        |
 

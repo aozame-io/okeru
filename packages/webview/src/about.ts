@@ -12,6 +12,7 @@ export const ALLOWABLE = [
   'screen',
   'shortcuts',
   'tray',
+  'usb',
 ] as const;
 type Allowable = (typeof ALLOWABLE)[number];
 /** Why the app uses what it uses, in the words of its maker. */

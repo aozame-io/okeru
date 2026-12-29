@@ -46,7 +46,12 @@ const device = await appear({
   details: ['model=テスト', 'path=/a=b', 'Color'],
 });
 
-expect(await saidBy('devices.txt', ['network=To try it'], ['--service', '_okeru-test._tcp']), {
+const said = await saidBy(
+  'devices.txt',
+  ['network=To try it', 'usb'],
+  ['--service', '_okeru-test._tcp'],
+);
+expect(said, {
   device: {
     name: '居間.1',
     host: 'okeru-test-device.local',
@@ -58,7 +63,12 @@ expect(await saidBy('devices.txt', ['network=To try it'], ['--service', '_okeru-
   wrong: 'TypeError',
   answer: 'ここだよ',
 });
-expect(await saidBy('no-devices.txt', [], []), { network: 'NotAllowedError' });
+// What is plugged in differs, and a computer in a data center may have nothing
+if (!Array.isArray(said['usb'])) problems.push({ usb: said['usb'] });
+expect(await saidBy('no-devices.txt', [], []), {
+  network: 'NotAllowedError',
+  usb: 'NotAllowedError',
+});
 
 device[Symbol.dispose]();
 if (problems.length === 0)

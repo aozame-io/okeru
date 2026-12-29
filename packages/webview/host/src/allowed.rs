@@ -16,6 +16,7 @@ pub enum What {
     Screen,
     Shortcuts,
     Tray,
+    Usb,
 }
 
 pub struct Allowed(Vec<What>);

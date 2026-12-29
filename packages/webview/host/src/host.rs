@@ -11,6 +11,7 @@ use crate::network;
 #[cfg(target_os = "macos")]
 use crate::notified;
 use crate::page::Page;
+use crate::usb;
 use crate::window::News;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -194,6 +195,11 @@ impl Host {
                 });
                 return None;
             }
+            Asked::Usb if !self.allowed.has(What::Usb) => empty(StatusCode::FORBIDDEN),
+            Asked::Usb => match usb::list() {
+                Ok(found) => json(&found),
+                Err(error) => failed(&error),
+            },
             Asked::Show => {
                 self.tell(News::Show(self.id));
                 empty(StatusCode::OK)

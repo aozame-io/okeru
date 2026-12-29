@@ -107,6 +107,7 @@ pub enum Asked {
     Login(Option<Login>),
     /// Devices on the network.
     Find(Search),
+    Usb,
     Show,
     Hide,
     #[cfg(target_os = "macos")]
@@ -151,6 +152,7 @@ impl Asked {
             "shortcuts" => Self::Shortcuts(said(body)?),
             "login" => Self::Login(said(body)?),
             "find" => Self::Find(said(body)?),
+            "usb" => Self::Usb,
             "show" => Self::Show,
             "hide" => Self::Hide,
             "print" => Self::Print,

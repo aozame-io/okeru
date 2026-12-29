@@ -1,8 +1,8 @@
-import { networkDevices, type NetworkDevice } from '../../src/inPage';
+import { networkDevices, type NetworkDevice, usbDevices } from '../../src/inPage';
 import { write, type Handle } from './file';
 import { outcome } from './outcome';
 
-/** Looks for the device that ../devices.ts has put on the network, and speaks to it. */
+/** Looks for the device that ../devices.ts has put on the network, speaks to it, and asks what is plugged in. */
 export async function findDevices(handle: Handle): Promise<void> {
   let all: NetworkDevice[] = [];
   const network = await outcome(async () => {
@@ -21,6 +21,7 @@ export async function findDevices(handle: Handle): Promise<void> {
       const answer = await fetch(`http://${device.address}:${String(device.port)}/`);
       return answer.text();
     }),
+    usb: await outcome(usbDevices),
     // What the web itself has for devices
     web: ['usb', 'bluetooth', 'serial', 'hid'].filter((name) => name in navigator),
   };

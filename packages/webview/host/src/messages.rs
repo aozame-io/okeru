@@ -5,6 +5,7 @@ use crate::allowed::Allowed;
 use crate::asked::{Asked, Given};
 use crate::files::Files;
 use crate::network::Device;
+use crate::usb;
 use serde_json::{Value, json};
 use std::env::consts::OS;
 use std::path::Path;
@@ -78,6 +79,13 @@ fn the_app_is_read_as_it_was_written() {
 fn a_device_is_given_as_it_is_written() {
     let written = &messages()["device"];
     let device: Device = serde_json::from_value(written.clone()).unwrap();
+    assert_eq!(&serde_json::to_value(device).unwrap(), written);
+}
+
+#[test]
+fn a_usb_device_is_given_as_it_is_written() {
+    let written = &messages()["usb"];
+    let device: usb::Device = serde_json::from_value(written.clone()).unwrap();
     assert_eq!(&serde_json::to_value(device).unwrap(), written);
 }
 
