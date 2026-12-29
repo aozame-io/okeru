@@ -16,6 +16,7 @@ import {
   Maker,
   MediaType,
   PagePath,
+  Port,
   ProgramName,
   Shade,
   Version,
@@ -39,6 +40,8 @@ const About = object({
   allow: array(What),
   /** The only kind of Mac that the app runs on, when it does not run on both. */
   mac: optional(Mac),
+  /** The server that the page comes from while the app is being made (`dev.ts`). pack() never writes it. */
+  dev: optional(Port),
 });
 export type About = InferOutput<typeof About>;
 
