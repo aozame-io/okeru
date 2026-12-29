@@ -116,5 +116,18 @@ export async function trySystem(handle: Handle): Promise<void> {
     await write(handle, JSON.stringify({ ...done, next: 'folder' }));
     done['folder'] = await promise;
   }
+  if (handle.name !== 'system.txt')
+    await step('passkey', async () => {
+      if (!('PublicKeyCredential' in globalThis)) return `none at ${location.origin}, secure ${String(isSecureContext)}`;
+      const can = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+      const publicKey: PublicKeyCredentialCreationOptions = {
+        challenge: new Uint8Array(32), rp: { name: 'a' }, user: { id: new Uint8Array(8), name: 'a', displayName: 'a' },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
+      };
+      const made = await navigator.credentials.create({ publicKey, signal: AbortSignal.timeout(6000) })
+        .then(() => 'made', (error: unknown) => String(error));
+      return { can, made, origin: location.origin };
+    });
   await write(handle, JSON.stringify({ ...done, next: 'end' }));
 }
