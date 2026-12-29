@@ -89,6 +89,9 @@ jobs:
     permissions:
       contents: read
     uses: $/.github/workflows/window.yml
+    with:
+      # CI は Linux しか見ていないので、全部の OS で試すのはここだけ。false にしない
+      every: true
 
   windows:
     name: 窓がどの OS でも動いたか
@@ -105,7 +108,7 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq 'any(.jobs[]; .name == "自分の窓（@okeru/webview） / どの OS でも動いた" and .conclusion == "success")')
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq 'any(.jobs[]; .name == "自分の窓（@okeru/webview） / 試す OS の全部で動いた" and .conclusion == "success")')
           echo "窓がどの OS でも動いた: $passed"
           [[ $passed == true ]]
 
