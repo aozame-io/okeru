@@ -703,7 +703,7 @@ impl App {
             return;
         };
         shown.closing = Closing::PageIsAsked(Instant::now());
-        if shown.view.evaluate_script("okeruLeave()").is_err() {
+        if shown.health.is_gone || shown.view.evaluate_script("okeruLeave()").is_err() {
             return self.close(id);
         }
         let news = self.news.clone();
@@ -716,6 +716,14 @@ impl App {
         let closing = self.windows.get(&id).map(|shown| &shown.closing);
         if matches!(closing, Some(Closing::PageIsAsked(since)) if since.elapsed() >= SILENT) {
             self.close(id);
+        }
+    }
+    /// The window does not close after all, and so neither does the app.
+    fn stay(&mut self, id: WindowId) {
+        self.is_leaving = false;
+        self.is_updating = false;
+        if let Some(shown) = self.windows.get_mut(&id) {
+            shown.closing = Closing::No;
         }
     }
     /// Asks the page of each window.
@@ -1232,13 +1240,7 @@ impl App {
                 self.is_updating = true;
                 self.quit();
             }
-            News::Stay(id) => {
-                self.is_leaving = false;
-                self.is_updating = false;
-                if let Some(shown) = self.windows.get_mut(&id) {
-                    shown.closing = Closing::No;
-                }
-            }
+            News::Stay(id) => self.stay(id),
             News::Closing(id, false) => self.close(id),
             News::Close(id) => self.let_go(id),
             News::Silent(id) => self.close_silent(id),

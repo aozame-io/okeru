@@ -24,6 +24,11 @@ export async function recover(handle: Handle): Promise<void> {
       // oxlint-disable-next-line no-restricted-syntax -- わざと画面を止める
       while (performance.now() < end) {}
       await tell('went on');
+    } else if (what === 'keep') {
+      addEventListener('beforeunload', (event) => {
+        event.preventDefault();
+      });
+      await tell('keeps');
     } else if (what === 'reload') {
       location.reload();
       return;
