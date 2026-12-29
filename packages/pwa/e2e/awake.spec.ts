@@ -16,7 +16,7 @@ test('隠れて切れても、戻ったら画面を点けたままにし直す�
   const log = await page.evaluate(async () => {
     const said: string[] = [];
     let state = 'visible';
-    let last: { released: boolean } | undefined;
+    let last: (EventTarget & { released: boolean }) | undefined;
     // oxlint-disable-next-line unicorn/consistent-function-scoping -- 画面の中で動くので、外の関数は使えない
     const tick = (): Promise<unknown> =>
       new Promise((resolve) => {
@@ -29,14 +29,14 @@ test('隠れて切れても、戻ったら画面を点けたままにし直す�
         request: async () => {
           await tick();
           said.push('頼む');
-          const lock = {
+          const lock = Object.assign(new EventTarget(), {
             released: false,
             release: () => {
               if (!lock.released) said.push('放す');
               lock.released = true;
               return Promise.resolve();
             },
-          };
+          });
           last = lock;
           return lock;
         },
@@ -45,12 +45,19 @@ test('隠れて切れても、戻ったら画面を点けたままにし直す�
     const show = async (now: string): Promise<void> => {
       state = now;
       // 隠れると、ブラウザが自分で放す
-      if (now === 'hidden' && last !== undefined) last.released = true;
+      if (now === 'hidden' && last?.released === false) {
+        last.released = true;
+        last.dispatchEvent(new Event('release'));
+      }
       document.dispatchEvent(new Event('visibilitychange'));
       await tick();
       await tick();
     };
-    const stop = okeru.keepAwake();
+    const stop = okeru.keepAwake({
+      onChange: (now) => {
+        said.push(now);
+      },
+    });
     await tick();
     await tick();
     await show('hidden');
@@ -64,18 +71,30 @@ test('隠れて切れても、戻ったら画面を点けたままにし直す�
     await tick();
     return said;
   });
-  expect(log).toEqual(['頼む', '頼む', '放す', 'すぐ止める', '頼む', '放す']);
+  expect(log).toEqual(['頼む', 'on', 'off', '頼む', 'on', '放す', 'すぐ止める', '頼む', '放す']);
 });
 
-test('できないブラウザや断られたときも、壊れない', async ({ page }) => {
-  await page.evaluate(async () => {
+test('できないブラウザと断られたときは、そう知らせる', async ({ page }) => {
+  const said = await page.evaluate(async () => {
+    const all: string[] = [];
+    const onChange = (now: string): void => {
+      all.push(now);
+    };
     const value = { request: () => Promise.reject(new Error('電池が少ない')) };
     Object.defineProperty(navigator, 'wakeLock', { configurable: true, value });
+    const stop = okeru.keepAwake({ onChange });
     okeru.keepAwake()();
     await new Promise((resolve) => {
       setTimeout(resolve, 20);
     });
+    stop();
+    // 本物は prototype にあるので、両方から消す
+    Reflect.deleteProperty(navigator, 'wakeLock');
+    Reflect.deleteProperty(Navigator.prototype, 'wakeLock');
+    okeru.keepAwake({ onChange })();
+    return all;
   });
+  expect(said).toEqual(['refused', 'unsupported']);
 });
 
 const agents = {
