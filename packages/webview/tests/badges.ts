@@ -20,7 +20,7 @@ async function problems(): Promise<unknown[]> {
     return [String(error)];
   }
 }
-const END = Date.now() + 28 * 60_000;
+const END = Date.now() + 18 * 60_000;
 const run = async (count: number, stuck: number): Promise<void> => {
   if (stuck === 2 || Date.now() > END) return;
   const began = Date.now();

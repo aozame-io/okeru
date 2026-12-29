@@ -272,6 +272,8 @@ else
         const isRecovered = handle.name.startsWith('recover');
         await (isRecovered ? recover : (all[handle.name] ?? run))(handle);
       } catch (error) {
+        const stack = error instanceof Error ? (error.stack ?? '') : '';
+        void fetch(`/caught-${encodeURIComponent(`${String(error)} ${stack}`)}`);
         await write(handle, JSON.stringify({ error: String(error) }));
       }
     })();
