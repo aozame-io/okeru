@@ -46,12 +46,13 @@ type Sent = Omit<MenuLine, 'items' | 'onClick'> & { id: string; items?: Sent[] }
 /** By who asked for them, so that new ones take the place of the old ones. */
 const wanted = {
   menu: new Map<string, MenuLine>(),
+  popup: new Map<string, MenuLine>(),
   tray: new Map<string, MenuLine>(),
   keys: new Map<string, MenuLine>(),
 };
 let onTray: (() => void) | undefined;
 
-function send(lines: readonly MenuLine[], of: 'menu' | 'tray'): Sent[] {
+function send(lines: readonly MenuLine[], of: 'menu' | 'popup' | 'tray'): Sent[] {
   return lines.map(({ items, onClick, ...line }) => {
     const id = `${of}-${String(wanted[of].size)}`;
     wanted[of].set(id, onClick === undefined ? line : { ...line, onClick });
@@ -73,6 +74,17 @@ export const okeru = {
   async setMenu(menus: readonly MenuLine[]): Promise<void> {
     wanted.menu.clear();
     await ask('menu', JSON.stringify(send(menus, 'menu')));
+  },
+  async showContextMenu(event: MouseEvent, lines: readonly MenuLine[]): Promise<void> {
+    // That of the web view would come as well
+    event.preventDefault();
+    wanted.popup.clear();
+    const { button, clientX, clientY } = event;
+    // Windows counts the dots of the screen, and the others those of the page
+    const dots = system === 'windows' ? devicePixelRatio : 1;
+    // The system knows best where the mouse is, also in a page that is made larger. A key has no mouse
+    const at = button === 2 || system === 'macos' ? null : [clientX * dots, clientY * dots];
+    await ask('popup', JSON.stringify({ items: send(lines, 'popup'), at }));
   },
   async setTray(tray: Tray | null): Promise<void> {
     wanted.tray.clear();

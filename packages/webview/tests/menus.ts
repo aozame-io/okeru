@@ -12,6 +12,8 @@ import { ends, found, ID, make } from './made';
 type Menus = {
   /** An entry of a menu of the window. */
   inWindow: (menu: string, label: string) => Promise<unknown>;
+  /** An entry of the menu that the page opens where the mouse is, or where the key for it says. */
+  inPage: (label: string, by: 'key' | 'mouse') => Promise<unknown>;
   /** The key that works in every app. */
   everywhere: () => Promise<unknown>;
   inTray: (label: string) => Promise<unknown>;
@@ -39,6 +41,18 @@ const windowOnLinux = async (): Promise<string> => {
   return said.trim().split('\n').at(-1) ?? '';
 };
 const IN_MENU = ['By hand', 'All'];
+/** The keys to get to an entry of a menu in which nothing is chosen yet. */
+const downTo = <Down>(label: string, down: Down): Down[] =>
+  Array.from({ length: IN_MENU.indexOf(label) + 1 }, () => down);
+/** The middle of the window. */
+async function middleOnLinux(): Promise<string[]> {
+  const window = await windowOnLinux();
+  const place = await Bun.$`xdotool getwindowgeometry --shell ${window}`.text();
+  const at = (name: string): number =>
+    Number(new RegExp(`^${name}=(\\d+)$`, 'mu').exec(place)?.[1]);
+  const middle = [at('X') + at('WIDTH') / 2, at('Y') + at('HEIGHT') / 2];
+  return middle.map((dots) => String(Math.round(dots)));
+}
 const onLinux: Menus = {
   async inWindow(_, label) {
     const place = await Bun.$`xdotool getwindowgeometry --shell ${await windowOnLinux()}`.text();
@@ -47,8 +61,13 @@ const onLinux: Menus = {
     await Bun.$`xdotool mousemove ${at('X') + 25} ${at('Y') + 12} click 1`.quiet();
     await Bun.sleep(1000);
     // The first menu, and nothing is chosen in it yet
-    const down = Array.from({ length: IN_MENU.indexOf(label) + 1 }, () => 'Down');
-    await Bun.$`xdotool key ${down} Return`.quiet();
+    await Bun.$`xdotool key ${downTo(label, 'Down')} Return`.quiet();
+  },
+  async inPage(label, by) {
+    await Bun.$`xdotool mousemove ${await middleOnLinux()}`.quiet();
+    await (by === 'key' ? Bun.$`xdotool key Menu` : Bun.$`xdotool click 3`).quiet();
+    await Bun.sleep(1000);
+    await Bun.$`xdotool key ${downTo(label, 'Down')} Return`.quiet();
   },
   everywhere: () => Bun.$`xdotool key ctrl+shift+9`.quiet(),
   inTray: (label) => Promise.resolve(linux?.tell(label)),
@@ -62,6 +81,19 @@ const onMac: Menus = {
     events(
       `click menu item "${label}" of menu "${menu}" of menu bar item "${menu}" of menu bar 1 of ${inApp}`,
     ),
+  async inPage(label) {
+    const script = `tell application "System Events" to get (position of window 1 of ${inApp}) & (size of window 1 of ${inApp})`;
+    const place = await Bun.$`osascript -e ${script}`.text();
+    const [x = 0, y = 0, width = 0, height = 0] = place.split(',').map(Number);
+    const at = [x + width / 2, y + height / 2].map(String);
+    await Bun.$`swift ${join(import.meta.dir, 'click.swift')} ${at}`.quiet();
+    await Bun.sleep(1000);
+    await downTo(label, 125).reduce(async (before, down) => {
+      await before;
+      await events(`key code ${String(down)}`);
+    }, Promise.resolve());
+    await events('key code 36');
+  },
   everywhere: () => events('key code 25 using {command down, shift down}'),
   async inTray(label) {
     const tray = `menu bar item 1 of menu bar 2 of ${inApp}`;
@@ -79,6 +111,7 @@ const windows = (what: string): Promise<string> =>
   Bun.$`powershell -NoProfile -Command ${`Add-Type -Path '${join(import.meta.dir, 'menus.cs')}'; [Menus]::${what}`}`.text();
 const onWindows: Menus = {
   inWindow: (menu, label) => windows(`InWindow(${pid}, '${menu}', '${label}')`),
+  inPage: (label, by) => windows(`InPage(${pid}, '${label}', $${String(by === 'key')})`),
   everywhere: () => windows('Everywhere()'),
   inTray: (label) => windows(`InTray(${pid}, '${label}')`),
   close: () => windows(`Close(${pid})`),
@@ -91,6 +124,10 @@ let entry = '';
 const steps: readonly Step[] = [
   ['byHand', () => person.inWindow('Things', 'By hand')],
   ['bySystem', () => person.inWindow('Things', 'All')],
+  ['inPage', () => person.inPage('By hand', 'mouse')],
+  // A Mac has no key for it
+  ['inPageByKey', () => person.inPage('By hand', platform === 'darwin' ? 'mouse' : 'key')],
+  ['inPageBySystem', () => person.inPage('All', 'mouse')],
   ['byKey', () => hands.press('Control+j')],
   ['everywhere', person.everywhere],
   ['inTray', () => person.inTray('Show')],
@@ -131,6 +168,9 @@ const problems: unknown[] = [];
 const expected = {
   inWindow: true,
   bySystem: 'all of it',
+  inPageBySystem: 'all of the page',
+  // The page hears of it once the menu is closed
+  isClosed: true,
   refused: ['CmdOrCtrl+Nothing'],
   atFirst: false,
   wanted: true,

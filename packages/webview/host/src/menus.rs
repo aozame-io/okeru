@@ -171,6 +171,14 @@ fn made(item: &Item, of: &WindowName) -> Outcome<Box<dyn IsMenuItem>> {
     })
 }
 
+/// A menu of its own, with nothing but these.
+pub fn plain(items: &[Item], of: &WindowName) -> Outcome<Menu> {
+    let menu = Menu::new();
+    for item in items {
+        menu.append(&*made(item, of)?)?;
+    }
+    Ok(menu)
+}
 /// The menus of a window. A Mac has one place for them, and always the ones that every app has there.
 pub fn menu(items: &[Item], of: &WindowName) -> Outcome<Menu> {
     let menu = Menu::new();
@@ -218,6 +226,13 @@ fn edit_of_mac() -> Outcome<Submenu> {
     Ok(Submenu::with_items("Edit", true, &items)?)
 }
 
+/// Opens in the window, as the menu of the other mouse button.
+#[derive(Deserialize)]
+pub struct Popup {
+    pub items: Vec<Item>,
+    /// Where in the page, in the dots of the page. Without it, it is where the mouse is.
+    pub at: Option<(f64, f64)>,
+}
 #[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Tray {
@@ -343,10 +358,7 @@ impl Shared {
         picture: Option<Picture>,
         news: &EventLoopProxy<News>,
     ) -> Outcome<()> {
-        let menu = Menu::new();
-        for item in &tray.items {
-            menu.append(&*made(item, of)?)?;
-        }
+        let menu = plain(&tray.items, of)?;
         let menu = (!tray.items.is_empty()).then(|| Box::new(menu) as Box<dyn ContextMenu>);
         let icon = picture
             .map(|(width, height, dots)| Icon::from_rgba(dots, width, height))

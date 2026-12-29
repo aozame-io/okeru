@@ -5,7 +5,7 @@ use crate::asked::{Answer, Choice, Given, Pass, Saying, failed, json};
 use crate::files::Files;
 use crate::host::{Host, Hosts};
 use crate::icon;
-use crate::menus::{self, Chosen, Item, Role, Shared, Shortcut, Tray, What};
+use crate::menus::{self, Chosen, Item, Popup, Role, Shared, Shortcut, Tray, What};
 use crate::names::{AppName, WindowName};
 use crate::page::Page;
 use crate::placed::Placed;
@@ -60,6 +60,7 @@ pub enum News {
     #[cfg(target_os = "macos")]
     LetGo,
     SetMenu(WindowId, Vec<Item>, RequestAsyncResponder),
+    ShowPopup(WindowId, Popup, RequestAsyncResponder),
     SetTray(WindowId, Option<Tray>, RequestAsyncResponder),
     /// Whether the desktop has taken it: the one that was made as this one.
     #[cfg(target_os = "linux")]
@@ -105,6 +106,8 @@ struct Shown {
     files: Arc<Files>,
     closing: Closing,
     menu: Option<muda::Menu>,
+    /// The one that was opened last in the page. What is chosen is told only after it has closed.
+    popup: Option<muda::Menu>,
 }
 pub struct App {
     name: AppName,
@@ -306,6 +309,7 @@ impl App {
             files,
             closing: Closing::No,
             menu: None,
+            popup: None,
         };
         self.windows.insert(id, shown);
         Ok(())
@@ -386,6 +390,48 @@ impl App {
             drop(before);
         }
         shown.menu = Some(made);
+        Ok(())
+    }
+    /// The systems come back from it only once it is closed.
+    fn show_popup(&mut self, id: WindowId, popup: &Popup) -> Result<(), Box<dyn Error>> {
+        use muda::ContextMenu;
+        let menu = menus::plain(&popup.items, &id.into())?;
+        let Some(shown) = self.windows.get_mut(&id) else {
+            return Ok(());
+        };
+        let menu = &*shown.popup.insert(menu);
+        #[cfg(target_os = "linux")]
+        {
+            use tao::platform::unix::WindowExtUnix;
+            use wry::WebViewExtUnix;
+            // The place is one of the window, which has its own menus above the page
+            let page = gtk::prelude::WidgetExt::allocation(&shown.view.webview());
+            let at = popup.at.map(|(x, y)| {
+                muda::dpi::LogicalPosition::new(x + f64::from(page.x()), y + f64::from(page.y()))
+            });
+            menu.show_context_menu_for_gtk_window(
+                shown.window.gtk_window().as_ref(),
+                at.map(Into::into),
+            );
+        }
+        #[cfg(windows)]
+        {
+            use tao::platform::windows::WindowExtWindows;
+            let at = popup
+                .at
+                .map(|(x, y)| muda::dpi::PhysicalPosition::new(x, y));
+            // SAFETY: it is the handle of a window that is there, as it is one of ours.
+            unsafe { menu.show_context_menu_for_hwnd(shown.window.hwnd(), at.map(Into::into)) };
+        }
+        #[cfg(target_os = "macos")]
+        {
+            use tao::platform::macos::WindowExtMacOS;
+            let at = popup.at.map(|(x, y)| muda::dpi::LogicalPosition::new(x, y));
+            // SAFETY: it is the view of a window that is there, as it is one of ours.
+            unsafe {
+                menu.show_context_menu_for_nsview(shown.window.ns_view(), at.map(Into::into))
+            };
+        }
         Ok(())
     }
     /// A Mac has the menus of the window in front.
@@ -552,6 +598,12 @@ impl App {
             News::LetGo => drop(self.leaving.pop_front()),
             News::SetMenu(id, items, responder) => {
                 let said = self.set_menu(id, &items).map_err(|error| error.to_string());
+                responder.respond(answered(said));
+            }
+            News::ShowPopup(id, popup, responder) => {
+                let said = self
+                    .show_popup(id, &popup)
+                    .map_err(|error| error.to_string());
                 responder.respond(answered(said));
             }
             News::SetTray(id, tray, responder) => {

@@ -102,6 +102,10 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
   expect(
     await asks(async () => {
       await okeru.setMenu([{ label: 'All', items: [...items, line] }]);
+      const click = { preventDefault: () => undefined, clientX: 12.5, clientY: 34 };
+      const copy: MenuLine = { label: 'Copy', role: 'copy' };
+      await okeru.showContextMenu({ ...click, button: 2 } as MouseEvent, [copy]);
+      await okeru.showContextMenu({ ...click, button: 0 } as MouseEvent, [{ label: 'Rename' }]);
       await okeru.setTray({
         tooltip: 'Memo',
         icon: '/tray.png',
@@ -117,7 +121,7 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.showWindow();
       await okeru.hideWindow();
     }),
-  ).toEqual(wanted('menu', 'tray', 'shortcuts', 'login', 'show', 'hide'));
+  ).toEqual(wanted('menu', 'popup', 'tray', 'shortcuts', 'login', 'show', 'hide'));
 });
 
 test('a notification says what it is', async () => {

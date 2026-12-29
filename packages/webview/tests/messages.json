@@ -71,6 +71,14 @@
       ]
     },
     {
+      "name": "popup",
+      "body": { "items": [{ "label": "Copy", "role": "copy", "id": "popup-0" }], "at": null }
+    },
+    {
+      "name": "popup",
+      "body": { "items": [{ "label": "Rename", "id": "popup-0" }], "at": [12.5, 34] }
+    },
+    {
       "name": "tray",
       "body": {
         "tooltip": "Memo",

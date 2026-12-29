@@ -18,6 +18,7 @@ public static class Menus {
   [DllImport("user32.dll")] static extern bool GetMenuItemRect(IntPtr window, IntPtr menu, uint at, out Rect rect);
   [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr window, uint what, IntPtr one, IntPtr two);
   [DllImport("user32.dll")] static extern bool PostMessage(IntPtr window, uint what, IntPtr one, IntPtr two);
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out Rect rect);
   [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] static extern void mouse_event(uint what, int x, int y, uint data, UIntPtr extra);
   [DllImport("user32.dll")] static extern void keybd_event(byte key, byte scan, uint how, UIntPtr extra);
@@ -71,6 +72,21 @@ public static class Menus {
   public static void InWindow(int process, string menu, string label) {
     var window = Shown(process);
     Click(window, GetMenu(window), menu);
+    ClickInPopup(process, label);
+  }
+  // In the middle of the page, with the other button or with the key that is there for it
+  public static void InPage(int process, string label, bool byKey) {
+    Rect rect;
+    GetWindowRect(Shown(process), out rect);
+    SetCursorPos((rect.Left + rect.Right) / 2, (rect.Top + rect.Bottom) / 2);
+    Thread.Sleep(300);
+    if (byKey) {
+      keybd_event(0x5D, 0, 0, UIntPtr.Zero);
+      keybd_event(0x5D, 0, 2, UIntPtr.Zero);
+    } else {
+      mouse_event(8, 0, 0, 0, UIntPtr.Zero);
+      mouse_event(16, 0, 0, 0, UIntPtr.Zero);
+    }
     ClickInPopup(process, label);
   }
   // Windows may keep the picture where only the person finds it. This is what it tells the app when it is clicked

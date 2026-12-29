@@ -160,6 +160,10 @@ impl Host {
                 self.tell(News::SetMenu(self.id, items, responder));
                 return None;
             }
+            Asked::Popup(popup) => {
+                self.tell(News::ShowPopup(self.id, popup, responder));
+                return None;
+            }
             Asked::Tray(tray) => {
                 self.tell(News::SetTray(self.id, tray, responder));
                 return None;

@@ -1,6 +1,6 @@
 //! What a page asks of its window (`src/page.ts`). There are only these few things, and none of them takes a path.
 use crate::files::{FileNumber, Files};
-use crate::menus::{Item, Shortcut, Tray};
+use crate::menus::{Item, Popup, Shortcut, Tray};
 #[cfg(target_os = "macos")]
 use crate::names::NoticeId;
 use crate::names::{Ending, EntryName, KindName, Said, Suggested};
@@ -99,6 +99,8 @@ pub enum Asked {
     Print,
     /// All menus of the window.
     Menu(Vec<Item>),
+    /// One that opens where the person has clicked.
+    Popup(Popup),
     /// Nothing takes it away.
     Tray(Option<Tray>),
     Shortcuts(Vec<Shortcut>),
@@ -144,6 +146,7 @@ impl Asked {
             #[cfg(target_os = "macos")]
             "unnotify" => Self::Unnotify(text(body)?.try_into()?),
             "menu" => Self::Menu(said(body)?),
+            "popup" => Self::Popup(said(body)?),
             "tray" => Self::Tray(said(body)?),
             "shortcuts" => Self::Shortcuts(said(body)?),
             "login" => Self::Login(said(body)?),

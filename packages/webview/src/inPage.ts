@@ -17,6 +17,16 @@ export const isInWindow = (): boolean => own() !== undefined;
 export async function setMenu(menus: readonly MenuLine[]): Promise<void> {
   await own()?.setMenu(menus);
 }
+/**
+ * A menu that looks as those of the system, where the person has clicked. Call it for the event `contextmenu`; in a browser, that has its
+ * own menu then. It is done once the menu is closed.
+ */
+export async function showContextMenu(
+  event: MouseEvent,
+  items: readonly MenuLine[],
+): Promise<void> {
+  await own()?.showContextMenu(event, items);
+}
 /** A picture beside the clock. Nothing (`null`) takes it away. Needs `--allow tray`. */
 export async function setTray(tray: Tray | null): Promise<void> {
   await own()?.setTray(tray);
