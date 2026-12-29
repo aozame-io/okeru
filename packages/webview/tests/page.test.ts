@@ -43,7 +43,7 @@ test('in a browser the functions of the window do nothing', async () => {
   await showWindow();
   await hideWindow();
   expect(await opensAtLogin()).toBe(false);
-  expect([await mayPaste(), await askToPaste(), await pasteIntoOtherApp('a')]).toEqual([
+  expect([await mayPaste(), await askToPaste(), await pasteIntoOtherApp()]).toEqual([
     false,
     false,
     false,

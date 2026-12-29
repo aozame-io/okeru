@@ -16,6 +16,7 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 - [Menus](./menus.md)
 - [The tray](./tray.md)
 - [Keys that work everywhere](./shortcuts.md)
+- [Paste into other apps](./paste.md)
 - [Open at login](./login.md)
 - [What does not work](./limits.md)
 

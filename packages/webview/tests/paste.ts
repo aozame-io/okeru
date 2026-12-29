@@ -156,7 +156,7 @@ const expect = (what: string, is: unknown, expected: unknown): void => {
       again: true,
       ...(platform === 'linux' ? { nobody: false } : {}),
       camera: hasPages,
-      location: hasPages,
+      location: platform === 'win32',
       login: hasPages,
       microphone: hasPages,
       notifications: hasPages,

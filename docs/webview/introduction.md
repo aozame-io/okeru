@@ -45,4 +45,4 @@ Before a version goes to npm, a small app is made on Windows and Linux (x64 and 
 - The [way to test an app](testing.md) is used on another small app
 - The start and a file of 64 MB are timed, and have a limit
 
-**Not tried yet:** a real camera and microphone, also that they are refused to an app that does not name them, notifications on macOS (nobody is there to allow them), a real login, `getDisplayMedia()`, an app that is signed with a real certificate, and other Linux systems than Ubuntu.
+**Not tried yet:** a real camera and microphone, also that they are refused to an app that does not name them, notifications on macOS (nobody is there to allow them), a real login, `getDisplayMedia()`, asking for [pasting into other apps](paste.md) on macOS and all of it on macOS 27.3 and newer, an app that is signed with a real certificate, and other Linux systems than Ubuntu.

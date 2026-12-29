@@ -44,10 +44,14 @@ export async function setOpensAtLogin(
 }
 /**
  * Goes to the app that was in front before this one and pastes there: the text, or without one what is in the clipboard already. The text
- * stays in the clipboard. Gives `false` when nothing was pasted, and then the person can still do it. Needs `--allow paste`.
+ * stays in the clipboard. Gives `false` when nothing was pasted, and then the person can still do it. In a browser it is only copied.
+ * Needs `--allow paste`.
  */
 export async function pasteIntoOtherApp(text?: string): Promise<boolean> {
-  return (await own()?.pasteIntoOtherApp(text)) ?? false;
+  const window = own();
+  if (window !== undefined) return window.pasteIntoOtherApp(text);
+  if (text !== undefined) await navigator.clipboard.writeText(text);
+  return false;
 }
 /** Whether the system lets the app do that. On a Mac the person has to allow it first (`askToPaste`). Needs `--allow paste`. */
 export async function mayPaste(): Promise<boolean> {

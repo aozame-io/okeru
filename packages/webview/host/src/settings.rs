@@ -62,7 +62,6 @@ pub fn is_split() -> bool {
 fn address(what: What, id: &AppId) -> Option<String> {
     let address = match what {
         What::Camera => private!("Camera"),
-        What::Location => private!("LocationServices"),
         What::Login if darwin().0 < 22 => {
             "x-apple.systempreferences:com.apple.preferences.users?startupItemsPref"
         }
@@ -77,7 +76,8 @@ fn address(what: What, id: &AppId) -> Option<String> {
         }
         What::Paste => PASTE,
         What::Screen => private!("ScreenCapture"),
-        What::Clipboard | What::Shortcuts | What::Tray => return None,
+        // The web view of a Mac has no place to give
+        What::Clipboard | What::Location | What::Shortcuts | What::Tray => return None,
     };
     Some(address.to_owned())
 }
