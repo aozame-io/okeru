@@ -1195,7 +1195,7 @@ impl App {
             }
             News::Closing(id, false) | News::Close(id) => self.close(id),
             News::Closing(id, true) => self.ask_to_leave(id),
-            news => self.hear_of_health(news)?,
+            news => self.hear_of_health(&news)?,
         }
         Ok(())
     }

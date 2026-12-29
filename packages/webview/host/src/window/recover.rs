@@ -254,8 +254,8 @@ fn look_later(id: WindowId, turn: u32, news: &EventLoopProxy<News>) {
 }
 
 impl App {
-    pub(super) fn hear_of_health(&mut self, news: News) -> Result<(), Box<dyn Error>> {
-        match news {
+    pub(super) fn hear_of_health(&mut self, news: &News) -> Result<(), Box<dyn Error>> {
+        match *news {
             News::Crashed(id, whole) => self.crashed(id, whole)?,
             News::OpenAgain(id) => self.open_again(id)?,
             #[cfg(target_os = "macos")]
