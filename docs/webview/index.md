@@ -26,7 +26,7 @@ features:
     details: The app names what it wants to use, such as the camera or a folder. Everything else is refused.
     link: /webview/permissions
   - title: An installer
-    details: One command makes a .dmg, a -setup.exe or a .deb. There are steps to sign them, and to make all three in GitHub Actions.
+    details: One command makes a .dmg, a -setup.exe or a .deb. --sign signs it and has Apple notarize it, and there are steps to make all three in GitHub Actions.
     link: /webview/installer
   - title: Tests in the real window
     details: Click, type and read in the window from a test, on all three systems.
