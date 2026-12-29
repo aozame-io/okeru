@@ -95,7 +95,7 @@ export async function read(show: (text: string) => void, signal: AbortSignal) {
 - OS が信頼していない証明書を使うサーバーとは通信できません。この確認を無効にする設定はありません。ユーザーや会社が OS に追加した証明書は使えます
 - OS のプロキシ設定に従います
 - macOS では、`statusText` が空になり、複数の `set-cookie` ヘッダーが 1 つにまとまります。また、レスポンスの `content-type` がない場合や `text/plain` の場合は、最初の少量のデータを、続きが届くまで読み取れないことがあります
-- 1 つのウィンドウで同時に実行できるリクエストは、1000 件までです。超えた分は `TypeError` で失敗します。macOS と Linux では、1 つのサーバーへの同時接続は 32 本までです
+- 1 つのウィンドウで同時に実行できるリクエストは、1000 件までです。超えた分は `TypeError` で失敗します。Linux では、1 つのサーバーへの同時接続は 32 本までです
 
 ## WebSocket
 

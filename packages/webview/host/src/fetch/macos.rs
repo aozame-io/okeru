@@ -1,43 +1,79 @@
-//! `NSURLSession`. It tells of what comes on threads of the system. For one task that is one thing after the other: the next one waits
-//! until the one before has returned, and so does the server.
+//! `NSURLSession`. It tells of what comes on a queue. Only one that does one thing after the other keeps the order (says Apple), and a
+//! page that does not read has to hold it up. So each request that runs has a session and a queue to itself, and nobody else waits.
 use super::{Body, Exchange, Head, Outgoing, latin, taken};
 use block2::DynBlock;
 use objc2::rc::Retained;
 use objc2::runtime::{NSObject, NSObjectProtocol, ProtocolObject};
-use objc2::{AnyThread, define_class, msg_send};
+use objc2::{AnyThread, DefinedClass, Message, define_class, msg_send};
 use objc2_foundation::{
-    NSData, NSError, NSHTTPURLResponse, NSInputStream, NSMutableURLRequest, NSOperationQueue,
-    NSOutputStream, NSStream, NSString, NSURL, NSURLAuthenticationChallenge,
-    NSURLAuthenticationMethodServerTrust, NSURLCredential, NSURLRequest, NSURLRequestCachePolicy,
-    NSURLResponse, NSURLSession, NSURLSessionAuthChallengeDisposition, NSURLSessionConfiguration,
-    NSURLSessionDataDelegate, NSURLSessionDataTask, NSURLSessionDelegate,
-    NSURLSessionResponseDisposition, NSURLSessionTask, NSURLSessionTaskDelegate,
+    NSData, NSError, NSHTTPURLResponse, NSInputStream, NSMutableURLRequest, NSOutputStream,
+    NSStream, NSString, NSURL, NSURLAuthenticationChallenge, NSURLAuthenticationMethodServerTrust,
+    NSURLCredential, NSURLRequest, NSURLRequestCachePolicy, NSURLResponse, NSURLSession,
+    NSURLSessionAuthChallengeDisposition, NSURLSessionConfiguration, NSURLSessionDataDelegate,
+    NSURLSessionDataTask, NSURLSessionDelegate, NSURLSessionResponseDisposition, NSURLSessionTask,
+    NSURLSessionTaskDelegate,
 };
-use std::collections::HashMap;
+use std::collections::VecDeque;
 use std::ptr::{NonNull, null_mut};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::task::{Wake, Waker};
 use std::time::Duration;
 
-/// A page that listens to some streams of one server has to be able to ask it for more. By itself it would be 6.
-const CONNECTIONS: isize = 32;
-/// So many threads tell of what comes. The system has 64 for all of the window.
-const THREADS: isize = 48;
-/// So many of them may wait for a page that reads slowly. The others have to go on, for the page may want something else first.
+/// So many sessions that nobody uses are kept, with their connections, for the next request to the same server.
+const IDLE: usize = 16;
+/// So many threads may wait for pages that read slowly. The system has 64 for all of the window, and the others have to go on.
 const HELD: usize = 32;
 /// Only the page knows how long an answer may take. By itself it would be a minute, and here it is what a session has at most.
 const WEEK: f64 = 7.0 * 24.0 * 60.0 * 60.0;
 
-/// Who wants to hear of which task.
-type Tasks = HashMap<usize, Arc<Exchange>>;
-fn tasks() -> MutexGuard<'static, Tasks> {
-    static TASKS: OnceLock<Mutex<Tasks>> = OnceLock::new();
-    let tasks = TASKS.get_or_init(Mutex::default);
-    tasks.lock().unwrap_or_else(PoisonError::into_inner)
+/// Who wants to hear of what a session does now.
+type Now = Arc<Mutex<Option<Arc<Exchange>>>>;
+fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
-fn exchange_of(task: &NSURLSessionTask) -> Option<Arc<Exchange>> {
-    tasks().get(&task.taskIdentifier()).cloned()
+
+/// A session for one request at a time.
+struct Line {
+    /// Where it has been. The connection to there may be open still.
+    origin: String,
+    session: Retained<NSURLSession>,
+    now: Now,
+}
+fn idle() -> MutexGuard<'static, VecDeque<Line>> {
+    static LINES: Mutex<VecDeque<Line>> = Mutex::new(VecDeque::new());
+    locked(&LINES)
+}
+impl Line {
+    fn to(origin: String) -> Self {
+        let mut idle = idle();
+        let known = idle.iter().rposition(|line| line.origin == origin);
+        if let Some(line) = known.and_then(|at| idle.remove(at)) {
+            return line;
+        }
+        drop(idle);
+        let now = Now::default();
+        let session = session(Told {
+            origin: origin.clone(),
+            now: now.clone(),
+        });
+        Self {
+            origin,
+            session,
+            now,
+        }
+    }
+    /// The next request may have it.
+    fn rest(self) {
+        let mut idle = idle();
+        idle.push_back(self);
+        let oldest = (idle.len() > IDLE).then(|| idle.pop_front()).flatten();
+        drop(idle);
+        if let Some(line) = oldest {
+            // Without this it would stay for as long as the app runs
+            line.session.finishTasksAndInvalidate();
+        }
+    }
 }
 
 /// Waits until the page has read enough. To suspend a task (`Watch`) is not enough: about every second time the Mac goes on all the
@@ -50,15 +86,17 @@ fn hold(exchange: &Exchange) {
     HOLDING.fetch_sub(1, Ordering::SeqCst);
 }
 
-/// Whether the Mac still does something about it.
-fn is_there(exchange: &Arc<Exchange>) -> bool {
-    tasks().values().any(|one| Arc::ptr_eq(one, exchange))
+/// What the delegate of a session knows.
+struct Told {
+    origin: String,
+    now: Now,
 }
 
 define_class!(
     // SAFETY: an NSObject asks nothing of what is made of it, and there is no Drop.
     #[unsafe(super(NSObject))]
     #[name = "OkeruFetches"]
+    #[ivars = Told]
     struct Delegate;
 
     // SAFETY: it asks for nothing.
@@ -112,11 +150,19 @@ define_class!(
         #[unsafe(method(URLSession:task:didCompleteWithError:))]
         fn has_ended(
             &self,
-            _session: &NSURLSession,
-            task: &NSURLSessionTask,
+            session: &NSURLSession,
+            _task: &NSURLSessionTask,
             error: Option<&NSError>,
         ) {
-            let exchange = tasks().remove(&task.taskIdentifier());
+            let Told { origin, now } = self.ivars();
+            let exchange = locked(now).take();
+            // It is the last that is told of a task. The page may ask for the next thing as soon as it hears of the end
+            Line {
+                origin: origin.clone(),
+                session: session.retain(),
+                now: now.clone(),
+            }
+            .rest();
             if let Some(exchange) = exchange {
                 exchange.end(match error {
                     None => Ok(()),
@@ -131,11 +177,11 @@ define_class!(
         fn has_head(
             &self,
             _session: &NSURLSession,
-            task: &NSURLSessionDataTask,
+            _task: &NSURLSessionDataTask,
             response: &NSURLResponse,
             go_on: &DynBlock<dyn Fn(NSURLSessionResponseDisposition)>,
         ) {
-            if let Some(exchange) = exchange_of(task)
+            if let Some(exchange) = self.exchange()
                 && let Some(response) = response.downcast_ref::<NSHTTPURLResponse>()
             {
                 exchange.has_head(head_of(response));
@@ -143,14 +189,20 @@ define_class!(
             go_on.call((NSURLSessionResponseDisposition::Allow,));
         }
         #[unsafe(method(URLSession:dataTask:didReceiveData:))]
-        fn has(&self, _session: &NSURLSession, task: &NSURLSessionDataTask, data: &NSData) {
-            if let Some(exchange) = exchange_of(task) {
+        fn has(&self, _session: &NSURLSession, _task: &NSURLSessionDataTask, data: &NSData) {
+            if let Some(exchange) = self.exchange() {
                 exchange.has(&data.to_vec());
                 hold(&exchange);
             }
         }
     }
 );
+
+impl Delegate {
+    fn exchange(&self) -> Option<Arc<Exchange>> {
+        locked(&self.ivars().now).clone()
+    }
+}
 
 fn head_of(response: &NSHTTPURLResponse) -> Head {
     let fields = response.allHeaderFields();
@@ -170,31 +222,25 @@ fn head_of(response: &NSHTTPURLResponse) -> Head {
     }
 }
 
-fn session() -> &'static NSURLSession {
-    static SESSION: OnceLock<Retained<NSURLSession>> = OnceLock::new();
-    SESSION.get_or_init(|| {
-        let settings = NSURLSessionConfiguration::ephemeralSessionConfiguration();
-        settings.setHTTPCookieStorage(None);
-        settings.setHTTPShouldSetCookies(false);
-        settings.setURLCredentialStorage(None);
-        settings.setURLCache(None);
-        settings.setRequestCachePolicy(NSURLRequestCachePolicy::ReloadIgnoringLocalCacheData);
-        settings.setTimeoutIntervalForRequest(WEEK);
-        settings.setHTTPMaximumConnectionsPerHost(CONNECTIONS);
-        // SAFETY: `init` of an NSObject takes nothing and gives the object.
-        let delegate: Retained<Delegate> = unsafe { msg_send![Delegate::alloc(), init] };
-        // By itself it would be one thread for all tasks, and one page that does not read would hold them all up
-        let queue = NSOperationQueue::new();
-        queue.setMaxConcurrentOperationCount(THREADS);
-        // SAFETY: the delegate can be told of several tasks at once: what it has is behind locks.
-        unsafe {
-            NSURLSession::sessionWithConfiguration_delegate_delegateQueue(
-                &settings,
-                Some(ProtocolObject::from_ref(&*delegate)),
-                Some(&queue),
-            )
-        }
-    })
+fn session(told: Told) -> Retained<NSURLSession> {
+    let settings = NSURLSessionConfiguration::ephemeralSessionConfiguration();
+    settings.setHTTPCookieStorage(None);
+    settings.setHTTPShouldSetCookies(false);
+    settings.setURLCredentialStorage(None);
+    settings.setURLCache(None);
+    settings.setRequestCachePolicy(NSURLRequestCachePolicy::ReloadIgnoringLocalCacheData);
+    settings.setTimeoutIntervalForRequest(WEEK);
+    let delegate = Delegate::alloc().set_ivars(told);
+    // SAFETY: `init` of an NSObject takes nothing and gives the object.
+    let delegate: Retained<Delegate> = unsafe { msg_send![super(delegate), init] };
+    // SAFETY: without a queue the session makes one, which does one thing after the other.
+    unsafe {
+        NSURLSession::sessionWithConfiguration_delegate_delegateQueue(
+            &settings,
+            Some(ProtocolObject::from_ref(&*delegate)),
+            None,
+        )
+    }
 }
 
 /// Holds the server up while the page has enough, and ends the task when it wants no more.
@@ -205,7 +251,7 @@ struct Watch {
 }
 impl Wake for Watch {
     fn wake(self: Arc<Self>) {
-        let mut is_held = self.is_held.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut is_held = locked(&self.is_held);
         let (is_stopped, is_over, has_room) = self.exchange.watch(&Waker::from(self.clone()));
         if is_stopped {
             self.task.cancel();
@@ -221,11 +267,15 @@ impl Wake for Watch {
 }
 
 pub fn begin(outgoing: Outgoing, exchange: Arc<Exchange>) {
-    let task = match task_of(outgoing, &exchange) {
+    let line = Line::to(outgoing.url.origin());
+    let task = match task_of(outgoing, &exchange, &line) {
         Ok(task) => task,
-        Err(why) => return exchange.end(Err(why)),
+        Err(why) => {
+            line.rest();
+            return exchange.end(Err(why));
+        }
     };
-    tasks().insert(task.taskIdentifier(), exchange.clone());
+    *locked(&line.now) = Some(exchange.clone());
     task.resume();
     Arc::new(Watch {
         exchange,
@@ -238,6 +288,7 @@ pub fn begin(outgoing: Outgoing, exchange: Arc<Exchange>) {
 fn task_of(
     outgoing: Outgoing,
     exchange: &Arc<Exchange>,
+    line: &Line,
 ) -> Result<Retained<NSURLSessionDataTask>, String> {
     let Outgoing {
         url,
@@ -274,14 +325,14 @@ fn task_of(
             if let Some(length) = length {
                 add("content-length", &length.to_string());
             }
-            request.setHTTPBodyStream(Some(&*stream_from(exchange.clone())?));
+            request.setHTTPBodyStream(Some(&*stream_from(exchange.clone(), line.now.clone())?));
         }
     }
-    Ok(session().dataTaskWithRequest(&request))
+    Ok(line.session.dataTaskWithRequest(&request))
 }
 
 /// It takes what is to be sent from a stream. This one ends where another one is written to.
-fn stream_from(exchange: Arc<Exchange>) -> Result<Retained<NSInputStream>, String> {
+fn stream_from(exchange: Arc<Exchange>, now: Now) -> Result<Retained<NSInputStream>, String> {
     const ROOM: usize = 1024 * 1024;
     let (mut from, mut into) = (None, None);
     NSStream::getBoundStreamsWithBufferSize_inputStream_outputStream(
@@ -303,7 +354,11 @@ fn stream_from(exchange: Arc<Exchange>) -> Result<Retained<NSInputStream>, Strin
             taken(reply);
         }
         // Closed now, it would be a proper end, and the server would take what it has for all of it
-        while exchange.is_over() && is_there(&exchange) {
+        let is_there = || {
+            let now = locked(&now);
+            now.as_ref().is_some_and(|one| Arc::ptr_eq(one, &exchange))
+        };
+        while exchange.is_over() && is_there() {
             std::thread::sleep(Duration::from_millis(10));
         }
         into.0.close();

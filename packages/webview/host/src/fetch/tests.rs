@@ -50,6 +50,18 @@ fn send(fetches: &Arc<Fetches>, number: FetchNumber, piece: &[u8], reply: Reply)
 fn sent(fetches: &Arc<Fetches>, number: FetchNumber, reply: Reply) {
     ask(fetches, Asked::Sent(number), b"", reply);
 }
+/// All of an answer, as a page reads it: one piece after the other until there is nothing in one.
+fn all_of(fetches: &Arc<Fetches>, number: FetchNumber) -> Vec<u8> {
+    let mut came = vec![];
+    loop {
+        let (status, piece) = now(|reply| more(fetches, number, reply));
+        assert_eq!(status, 200, "{}", letters(&piece));
+        if piece.is_empty() {
+            return came;
+        }
+        came.extend(piece);
+    }
+}
 /// A server for one request, on a thread of its own.
 fn server<T: Send + 'static>(
     serve: impl FnOnce(TcpStream) -> T + Send + 'static,
@@ -197,24 +209,46 @@ fn a_page_that_reads_late_gets_all_of_it_and_holds_up_nobody() {
         assert_eq!(now(|reply| head(&fetches, number, reply)).0, 200);
         (number, thread)
     };
-    let all = |number: FetchNumber| {
-        let mut came = vec![];
-        loop {
-            let (status, piece) = now(|reply| more(&fetches, number, reply));
-            assert_eq!(status, 200, "{}", letters(&piece));
-            if piece.is_empty() {
-                return came;
-            }
-            came.extend(piece);
-        }
-    };
     let late: Vec<_> = (0..MANY).map(|_| begin(whole.clone())).collect();
     std::thread::sleep(Duration::from_millis(500));
     let (other, thread) = begin(b"at once".to_vec());
-    assert_eq!(all(other), b"at once");
+    assert_eq!(all_of(&fetches, other), b"at once");
     thread.join().unwrap();
     for (number, thread) in late {
-        assert!(all(number) == whole);
+        assert!(all_of(&fetches, number) == whole);
+        thread.join().unwrap();
+    }
+}
+
+/// What is told on several threads at once could come in another order, and the end before the last piece.
+#[test]
+fn many_small_pieces_and_the_end_right_after_them_come_in_order() {
+    const PIECES: u32 = 5000;
+    let fetches = Arc::<Fetches>::default();
+    let whole: Vec<u8> = (0..PIECES).flat_map(u32::to_le_bytes).collect();
+    let begun: Vec<_> = (0..20)
+        .map(|_| {
+            let (address, thread) = server(|mut stream| {
+                heard(&mut stream, b"\r\n\r\n");
+                stream.set_nodelay(true).unwrap();
+                let head = b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n";
+                stream.write_all(head).unwrap();
+                for piece in 0..PIECES {
+                    let mut chunk = b"4\r\n".to_vec();
+                    chunk.extend(piece.to_le_bytes());
+                    chunk.extend(b"\r\n");
+                    if piece == PIECES - 1 {
+                        chunk.extend(b"0\r\n\r\n");
+                    }
+                    stream.write_all(&chunk).unwrap();
+                }
+            });
+            let wanted = wanted(&address, r#""body":"nothing""#);
+            (number(&begin_with(&fetches, wanted)), thread)
+        })
+        .collect();
+    for (number, thread) in begun {
+        assert!(all_of(&fetches, number) == whole);
         thread.join().unwrap();
     }
 }
