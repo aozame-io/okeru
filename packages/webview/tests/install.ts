@@ -198,10 +198,12 @@ async function onWindows(made: Made, installer: string): Promise<void> {
   const link = `Test-Path ([Environment]::GetFolderPath('Programs') + '\\Sample.lnk')`;
   check('it is in the start menu', (await shell(link)) === 'True');
 
-  const isGone = await chosenOnWindows(made, shell, check);
+  // The app writes its own when it is opened
   const lists = await jumpLists();
+  const isGone = await chosenOnWindows(made, shell, check);
   const close = await opensFile(made, program);
-  check('its icon has a menu', (await jumpLists()) === lists + 1);
+  const withOwn = await jumpLists();
+  check(`its icon has a menu: ${String(lists)}, ${String(withOwn)}`, withOwn === lists + 1);
   check('nothing is replaced while it is open', (await install()) === 2);
   await close();
   check('it installs again over itself', (await install()) === 0);
