@@ -131,6 +131,10 @@ export const okeru = {
       await document.exitFullscreen();
     await ask('state', JSON.stringify(state));
   },
+  async setProgress(part: number | null): Promise<void> {
+    if (part !== null && !Number.isFinite(part)) throw new TypeError('a part is from 0 to 1');
+    await ask('progress', JSON.stringify(part));
+  },
   async setAlwaysOnTop(isWanted: boolean): Promise<void> {
     await ask('top', JSON.stringify(isWanted));
   },

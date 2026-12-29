@@ -144,6 +144,20 @@ test('the page asks for the size and the place of its window as it is written', 
   ).toEqual(wanted('state', 'open', 'resize', 'move'));
 });
 
+test('the page asks for a mark on the icon as it is written', async () => {
+  const { okeru } = await import('../src/page/system');
+  const { badge } = await import('../src/page/badge');
+  expect(
+    await asks(async () => {
+      await badge.setAppBadge(5);
+      await badge.clearAppBadge();
+      await okeru.setProgress(0.4);
+    }),
+  ).toEqual(wanted('badge', 'progress'));
+  await expect(badge.setAppBadge(-1)).rejects.toThrow(TypeError);
+  await expect(okeru.setProgress(Number.NaN)).rejects.toThrow(TypeError);
+});
+
 test('a notification says what it is', async () => {
   const { Notice } = await import('../src/page/notification');
   const questions = await asks(async () => {

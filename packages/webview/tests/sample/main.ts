@@ -1,3 +1,4 @@
+import { RUNS, runs, showsBadge } from './badge';
 import { OTHER, tellBounds, withBounds } from './bounds';
 /**
  * A small app that does what an installed web app does with a file, and then tries what a page must not be able to do. It writes
@@ -204,12 +205,14 @@ if (location.hash === CHILD) {
   localStorage.setItem('child', 'open');
   window.close();
 } else if (location.hash === OTHER) tellBounds();
+else if (location.hash === RUNS) void runs();
 else
   launchQueue.setConsumer(({ files: [handle] }) => {
     if (handle === undefined) return;
     void (async () => {
       try {
         const all: Record<string, (handle: Handle) => Promise<void>> = {
+          'badge.txt': showsBadge,
           'keys.txt': withKeys,
           'bounds.txt': withBounds,
           'look.txt': showsLook,

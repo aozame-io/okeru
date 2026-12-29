@@ -5,6 +5,7 @@
  * The window puts the word that only this page knows before it, as `PASS` (`page/ask.ts`).
  */
 import { ask, askAndWait, isAllowed, system } from './page/ask';
+import { badge } from './page/badge';
 import { opening, sized } from './page/bounds';
 import { okeruDrag } from './page/drop';
 import { choose, GivenFile, type Choice } from './page/files';
@@ -107,5 +108,9 @@ if (system !== 'windows' && isAllowed('clipboard')) {
     Object.defineProperty(navigator.clipboard, name, { value, configurable: true });
   });
 }
+if (isAllowed('badge'))
+  Object.entries(badge).forEach(([name, value]) => {
+    Object.defineProperty(navigator, name, { value, configurable: true });
+  });
 // There is nothing to keep for when there is no network: the page is on the computer
 Reflect.deleteProperty(Navigator.prototype, 'serviceWorker');

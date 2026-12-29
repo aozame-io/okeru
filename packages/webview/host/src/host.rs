@@ -160,6 +160,7 @@ impl Host {
             Asked::Change(Change::Top(_)) if !self.allowed.has(What::Top) => {
                 empty(StatusCode::FORBIDDEN)
             }
+            Asked::Mark(_) if !self.allowed.has(What::Badge) => empty(StatusCode::FORBIDDEN),
             Asked::Menu(items) => {
                 self.tell(News::SetMenu(self.id, items, responder));
                 return None;
@@ -202,6 +203,10 @@ impl Host {
             }
             Asked::Change(change) => {
                 self.tell(News::Change(self.id, change));
+                empty(StatusCode::OK)
+            }
+            Asked::Mark(mark) => {
+                self.tell(News::Mark(self.id, mark));
                 empty(StatusCode::OK)
             }
             Asked::Print => {

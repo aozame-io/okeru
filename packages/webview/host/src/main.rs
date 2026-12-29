@@ -4,6 +4,7 @@
 mod about;
 mod allowed;
 mod asked;
+mod badge;
 mod bounds;
 #[cfg(not(windows))]
 mod clipboard;
@@ -124,6 +125,12 @@ fn run() -> Result<(), Box<dyn Error>> {
             } => {
                 app.show_menu(Some(window_id));
             }
+            // The taskbar has a new button by then, if the window was hidden or is new
+            #[cfg(windows)]
+            Event::WindowEvent {
+                event: WindowEvent::Focused(true),
+                ..
+            } => app.show_marks(),
             // The Dock of a Mac
             Event::Reopen { .. } => app.show_all(),
             // A Mac tells of the files that are opened with the app this way

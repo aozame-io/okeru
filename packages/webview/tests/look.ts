@@ -1,6 +1,7 @@
 /** Asks the system how it shows the window, after the page has changed it: `mise run test:look`. */
 import { join } from 'node:path';
 
+import { badgeProblems } from './badge';
 import { goThrough, hands, picture, type Step } from './hands';
 import { ends, found, make } from './made';
 
@@ -56,8 +57,8 @@ async function isOnTop(pid: string): Promise<boolean> {
   const file = join(made.folder, 'no-look.txt');
   await Bun.write(file, 'first');
   made.open(file);
-  const { top } = await found(file, isEnd);
-  if (top !== 'NotAllowedError') problems.push({ refused: top });
+  const { top, progress } = await found(file, isEnd);
+  if (top !== 'NotAllowedError' || progress !== top) problems.push({ top, progress });
 }
 {
   await using made = await make();
@@ -108,6 +109,7 @@ async function isOnTop(pid: string): Promise<boolean> {
   if (said['filled'] !== true) problems.push('a part of the page does not fill the screen');
   if (problems.length > 0) await picture('bounds');
 }
+problems.push(...(await badgeProblems()));
 if (problems.length === 0) console.error('okeru-webview: the window looks as it should');
 else {
   console.error(Bun.inspect(problems, { depth: 9 }));

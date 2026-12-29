@@ -1,4 +1,5 @@
 //! What a page asks of its window (`src/page.ts`). There are only these few things, and none of them takes a path.
+use crate::badge::Mark;
 use crate::bounds::{Change, Opening, State};
 use crate::files::{FileNumber, Files};
 use crate::menus::{Item, Shortcut, Tray};
@@ -111,6 +112,8 @@ pub enum Asked {
     Bounds,
     Change(Change),
     Open(Opening),
+    /// On the icon of the app.
+    Mark(Mark),
     #[cfg(target_os = "macos")]
     MayNotify,
     #[cfg(target_os = "macos")]
@@ -160,6 +163,8 @@ impl Asked {
             "resize" => Self::Change(Change::Size(said(body)?)),
             "move" => Self::Change(Change::Place(said(body)?)),
             "top" => Self::Change(Change::Top(said(body)?)),
+            "badge" => Self::Mark(Mark::Badge(said(body)?)),
+            "progress" => Self::Mark(Mark::Progress(said(body)?)),
             "print" => Self::Print,
             "close" => Self::Close,
             "closing" => Self::Closing(said(body)?),

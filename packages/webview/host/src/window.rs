@@ -2,6 +2,7 @@
 use crate::about::About;
 use crate::allowed::Allowed;
 use crate::asked::{Answer, Choice, Given, Pass, Saying, failed, json};
+use crate::badge::{Mark, Marks};
 use crate::bounds::{self, Change, Wanted};
 use crate::files::Files;
 use crate::host::{Host, Hosts};
@@ -72,6 +73,7 @@ pub enum News {
     Hide(WindowId),
     Bounds(WindowId, RequestAsyncResponder),
     Change(WindowId, Change),
+    Mark(WindowId, Mark),
 }
 
 /// What a new window begins with.
@@ -138,6 +140,7 @@ pub struct App {
     /// The first window is not shown: the person has only logged in.
     pub is_hidden: bool,
     shared: Shared,
+    marks: Marks,
     /// The one that is there while no window has asked for another.
     #[cfg(target_os = "macos")]
     menu: muda::Menu,
@@ -213,6 +216,7 @@ impl App {
             about: Arc::new(about),
             is_hidden: false,
             shared: Shared::default(),
+            marks: Marks::default(),
             #[cfg(target_os = "macos")]
             menu: menus::menu(&[], &WindowName::given(""))?,
         })
@@ -522,6 +526,25 @@ impl App {
         }
         Ok(())
     }
+    /// On the icon of the app, as the windows want it.
+    pub fn show_marks(&self) {
+        #[cfg(target_os = "linux")]
+        self.marks.show(&self.about.id);
+        #[cfg(target_os = "macos")]
+        if let Some(shown) = self.windows.values().next() {
+            self.marks.show(&shown.window);
+        }
+        #[cfg(windows)]
+        for shown in self.windows.values() {
+            self.marks.show(&shown.window);
+        }
+    }
+    fn mark(&mut self, id: WindowId, mark: Mark) {
+        if self.windows.contains_key(&id) {
+            self.marks.hear(id, mark);
+            self.show_marks();
+        }
+    }
     fn close(&mut self, id: WindowId) {
         self.shared.forget(&id.into(), &self.news);
         if let Some(shown) = self.windows.remove(&id) {
@@ -532,6 +555,9 @@ impl App {
             self.linger(&shown.view);
         }
         self.hosts.remove(&id.into());
+        if self.marks.forget(id) {
+            self.show_marks();
+        }
     }
     #[cfg(target_os = "macos")]
     fn linger(&mut self, view: &WebView) {
@@ -646,6 +672,7 @@ impl App {
                     change.apply(&shown.window);
                 }
             }
+            News::Mark(id, mark) => self.mark(id, mark),
             News::AskToClose(id) => self.ask_to_close(id),
             #[cfg(target_os = "macos")]
             News::Notified(name) => self.notified(&name)?,

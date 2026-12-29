@@ -1,9 +1,9 @@
-import { setAlwaysOnTop } from '../../src/inPage';
+import { setAlwaysOnTop, setProgress } from '../../src/inPage';
 import { write, type Handle } from './file';
 import { refusal } from './menus';
 
 /** Goes on once whoever looks from outside (../look.ts) has written `go` into the file. */
-async function seen(handle: Handle): Promise<void> {
+export async function seen(handle: Handle): Promise<void> {
   const file = await handle.getFile();
   if ((await file.text()) === 'go') return;
   await new Promise((resolve) => {
@@ -28,5 +28,6 @@ export async function showsLook(handle: Handle): Promise<void> {
 /** Of an app that did not say that it does so. */
 export async function lookRefused(handle: Handle): Promise<void> {
   const top = await refusal(() => setAlwaysOnTop(true));
-  await write(handle, JSON.stringify({ top, next: 'end' }));
+  const progress = await refusal(() => setProgress(0.5));
+  await write(handle, JSON.stringify({ top, progress, next: 'end' }));
 }

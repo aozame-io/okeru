@@ -78,3 +78,32 @@ bunx @okeru/webview dist --id io.example.app --allow top
 - 設定はウィンドウごとに分かれていて、開いた直後は無効です。ユーザーの選択を次回も使うには、`localStorage` などに保存し、ページの読み込み時に `setAlwaysOnTop()` を呼び出してください
 - Linux では、X11 でのみ使えます。Wayland ではアプリから指定できないため、呼び出しても何も起こりません
 - ブラウザでは何もしません
+
+## アイコンの数字と進み具合
+
+Dock やタスクバーにあるアプリのアイコンに、未読の件数などの数字（バッジ）と、処理の進み具合を表示できます。バッジには、Web 標準の [Badging API](https://developer.mozilla.org/ja/docs/Web/API/Badging_API) と同じ名前を使います。
+
+```ts
+import { setProgress } from '@okeru/webview/page';
+
+await navigator.setAppBadge(5); // a number
+await navigator.setAppBadge(); // a mark without one
+await navigator.clearAppBadge();
+
+await setProgress(0.4); // from 0 to 1
+await setProgress(null); // takes it away
+```
+
+使うには、アプリの作成時に `--allow badge` を指定します。指定していない場合、`navigator.setAppBadge()` は用意されません。
+
+|                | macOS         | Windows        | Linux                                                 |
+| -------------- | ------------- | -------------- | ----------------------------------------------------- |
+| 表示する場所   | Dock          | タスクバー     | Ubuntu の Dock、Dash to Dock、KDE Plasma のタスクバー |
+| 100 以上の数字 | そのまま      | `99+`          | そのまま                                              |
+| 数字のない印   | `•`           | 赤い丸         | `1`                                                   |
+| 進み具合       | アプリで 1 つ | ウィンドウごと | アプリで 1 つ                                         |
+
+- バッジはアプリ全体で 1 つです。どのウィンドウから呼び出しても、最後に設定した値になります。複数のウィンドウを開くアプリでは、件数の合計を 1 か所で計算して設定してください
+- 進み具合はウィンドウごとに設定します。macOS と Linux では、最後に呼び出したウィンドウの値を表示し、そのウィンドウが閉じるか `null` を設定すると、ほかのウィンドウの値に戻ります
+- Linux では、[インストーラー](installer.md)で入れたアプリにだけ表示されます。デスクトップ環境が、インストールされた `.desktop` ファイルからアイコンを探すためです。GNOME の標準の画面のように、対応していない環境では何も起こりません
+- バッジはアプリを終了すると消えます。ブラウザでは、`setProgress()` は何もしません

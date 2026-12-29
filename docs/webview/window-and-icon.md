@@ -78,3 +78,32 @@ bunx @okeru/webview dist --id io.example.app --allow top
 - Each window of the app has its own setting, and starts without it. To keep the choice of the person, store it, for example in `localStorage`, and call `setAlwaysOnTop()` when the page starts
 - On Linux it works on X11. Wayland leaves it to the person, and the call does nothing
 - In a browser it does nothing
+
+## A number and a bar on the icon
+
+The icon of the app in the Dock or the taskbar can have a number on it (a badge), such as that of unread messages, and a bar that shows how far something has come. The badge has the names that it has on the web, those of the [Badging API](https://developer.mozilla.org/docs/Web/API/Badging_API).
+
+```ts
+import { setProgress } from '@okeru/webview/page';
+
+await navigator.setAppBadge(5); // a number
+await navigator.setAppBadge(); // a mark without one
+await navigator.clearAppBadge();
+
+await setProgress(0.4); // from 0 to 1
+await setProgress(null); // takes it away
+```
+
+The app has to say that it does so, with `--allow badge`. Without it, there is no `navigator.setAppBadge()`.
+
+|                       | macOS           | Windows             | Linux                                                       |
+| --------------------- | --------------- | ------------------- | ----------------------------------------------------------- |
+| Where                 | the Dock        | the taskbar         | the dock of Ubuntu, Dash to Dock, the taskbar of KDE Plasma |
+| 100 and more          | as it is        | `99+`               | as it is                                                    |
+| A mark without number | `•`             | a red dot           | `1`                                                         |
+| The bar               | one for the app | one for each window | one for the app                                             |
+
+- There is one badge for the whole app. Whichever window sets it, the last one counts. With more than one window, add up the number in one place
+- Each window has a bar of its own. macOS and Linux show that of the window that has called last. When it closes or sets `null`, they go back to that of another window
+- On Linux, only an app that was installed with the [installer](installer.md) has them: the desktop finds the icon by the `.desktop` file that is installed. On a desktop that does not know them, such as plain GNOME, nothing happens
+- The badge is gone when the app ends. In a browser, `setProgress()` does nothing

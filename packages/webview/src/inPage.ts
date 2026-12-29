@@ -54,6 +54,13 @@ export async function setAlwaysOnTop(isWanted: boolean): Promise<void> {
   await own()?.setAlwaysOnTop(isWanted);
 }
 /**
+ * How far something has come, from 0 to 1, on the icon of the app. Nothing (`null`) takes the bar away. Needs `--allow badge`.
+ * The number on the icon has a name on the web: `navigator.setAppBadge()`.
+ */
+export async function setProgress(part: number | null): Promise<void> {
+  await own()?.setProgress(part);
+}
+/**
  * Fills the screen with the window (`maximized`, or `fullscreen` without its frame), takes it down into the bar of the system
  * (`minimized`), or brings it back to its own size (`normal`).
  */

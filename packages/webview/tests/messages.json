@@ -8,6 +8,7 @@
     "background": [255, 0, 170],
     "kinds": [{ "type": "text/plain", "endings": ["txt", "tar.gz"] }],
     "allow": [
+      "badge",
       "camera",
       "clipboard",
       "location",
@@ -106,6 +107,9 @@
     { "name": "resize", "body": [640, 480.5] },
     { "name": "move", "body": [-20, 40] },
     { "name": "top", "body": true },
+    { "name": "badge", "body": { "count": 5 } },
+    { "name": "badge", "body": null },
+    { "name": "progress", "body": 0.4 },
     { "name": "close" },
     { "name": "closing", "body": true },
     { "name": "say", "body": { "text": "Really?", "asks": true } },
