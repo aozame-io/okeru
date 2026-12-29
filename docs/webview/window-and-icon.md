@@ -31,6 +31,32 @@ await setWindowState(state === 'maximized' ? 'normal' : 'maximized');
 
 None of this needs `--allow`.
 
+## More than one window
+
+`window.open()` opens another window for a page of the app. The size and the place are said as on any page:
+
+```ts
+window.open('/settings.html', '', 'width=480,height=600,left=100,top=80');
+```
+
+- The size is that of the page in the window, and the place is one on the whole of the screens. Both are CSS pixels
+- Without them, the window opens where one with the same page was closed last, and in the same size. The windows of each page (`/settings.html`, whatever follows after `?` or `#`) have a place of their own
+- While a window with the same page is open, the next one lies a little beside it, in the same size. When the whole app is closed, the one that was opened first says where the page opens the next time
+- `window.open()` gives `null`, and the new window has no `opener`
+
+Windows tell each other things with a [`BroadcastChannel`](https://developer.mozilla.org/docs/Web/API/BroadcastChannel). A message goes to all other windows of the app that listen, and not to the one that sent it:
+
+```ts
+const channel = new BroadcastChannel('notes');
+
+export const tellOthers = (id: string): void => channel.postMessage({ changed: id });
+channel.addEventListener('message', ({ data }) => {
+  console.log('changed in another window:', data.changed);
+});
+```
+
+On Windows, an app that is opened a second time runs a second time, and the two do not hear each other. Windows that `window.open()` opened belong to one app.
+
 ## In front of all others
 
 `setAlwaysOnTop(true)` keeps the window in front of those of other apps, also while the person works in them. That suits a timer, a small player or notes. `setAlwaysOnTop(false)` ends it.

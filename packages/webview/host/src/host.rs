@@ -2,7 +2,7 @@
 use crate::about::About;
 use crate::allowed::{Allowed, What};
 use crate::asked::{Answer, Asked, Given, Pass, answer, failed, json};
-use crate::bounds::Change;
+use crate::bounds::{Change, Opening};
 use crate::files::Files;
 use crate::login;
 #[cfg(target_os = "macos")]
@@ -11,7 +11,7 @@ use crate::names::WindowName;
 #[cfg(target_os = "macos")]
 use crate::notified;
 use crate::page::Page;
-use crate::window::News;
+use crate::window::{News, is_own};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -191,6 +191,14 @@ impl Host {
             Asked::Bounds => {
                 self.tell(News::Bounds(self.id, responder));
                 return None;
+            }
+            Asked::Open(Opening { address, place }) => {
+                if is_own(address.as_ref()) {
+                    self.tell(News::Open(self.id, address.as_ref().to_owned(), place));
+                    empty(StatusCode::OK)
+                } else {
+                    empty(StatusCode::BAD_REQUEST)
+                }
             }
             Asked::Change(change) => {
                 self.tell(News::Change(self.id, change));

@@ -24,10 +24,15 @@ export function tellBounds(): void {
   const channel = new BroadcastChannel(CHANNEL);
   const tell = async (): Promise<void> => {
     // oxlint-disable-next-line unicorn/require-post-message-target-origin -- BroadcastChannel は同じ所のページにしか届かない
-    channel.postMessage({ bounds: await getWindowBounds() });
+    channel.postMessage({ bounds: await getWindowBounds(), size: [innerWidth, innerHeight] });
   };
   channel.addEventListener('message', ({ data }) => {
     if (data === 'ask') void tell();
+    if (data === 'close') {
+      resizeTo(500, 360);
+      // A moment later the system has done it
+      setTimeout(close, 1500);
+    }
   });
   void tell();
 }
@@ -40,7 +45,9 @@ export async function withBounds(handle: Handle): Promise<void> {
       channel.addEventListener('message', ({ data }) => resolve(data), { once: true });
     });
   const isOpen = heard();
-  addEventListener('keydown', () => void window.open(`./index.html${OTHER}`), { once: true });
+  const open = (): void =>
+    void window.open(`./other.html${OTHER}`, '', 'width=420,height=310,left=60,top=70');
+  addEventListener('keydown', open, { once: true });
   await write(handle, JSON.stringify({ next: 'another' }));
   await isOpen;
   // The system may still be putting it to its place
@@ -95,6 +102,8 @@ export async function withBounds(handle: Handle): Promise<void> {
   await document.exitFullscreen();
   const left = await once(({ state, width }) => state === 'normal' && isNear(width, 650));
   const after = await askOther();
+  // oxlint-disable-next-line unicorn/require-post-message-target-origin -- 同上
+  channel.postMessage('close');
   const all = {
     first,
     small,
@@ -113,4 +122,6 @@ export async function withBounds(handle: Handle): Promise<void> {
     handle,
     JSON.stringify({ ...all, shown, inside, others: [before, after], next: 'end' }),
   );
+  // The other one goes first
+  setTimeout(close, 4000);
 }

@@ -1,5 +1,6 @@
 //! What a page does with its own window: how large it is, where it is, and whether it fills the screen.
 //! All numbers are those of the page: the dots of CSS, and the frame of the window belongs to it.
+use crate::names::PageAddress;
 use crate::placed::is_reachable;
 use serde::{Deserialize, Serialize};
 use tao::dpi::{LogicalPosition, LogicalSize};
@@ -26,7 +27,7 @@ pub struct Bounds {
 /// How wide or high a page may make its window. What is beyond it is brought back, as browsers do.
 #[derive(Clone, Copy, Deserialize)]
 #[serde(from = "f64")]
-pub struct Side(f64);
+pub struct Side(pub f64);
 impl From<f64> for Side {
     fn from(length: f64) -> Self {
         // Smaller, nobody could take hold of it. Larger than any screen, and still no trouble to count with
@@ -36,7 +37,7 @@ impl From<f64> for Side {
 /// A place on the screens. It may lie before the first of them.
 #[derive(Clone, Copy, Deserialize)]
 #[serde(from = "f64")]
-pub struct Along(f64);
+pub struct Along(pub f64);
 impl From<f64> for Along {
     fn from(at: f64) -> Self {
         Self(at.clamp(-1_000_000.0, 1_000_000.0))
@@ -60,6 +61,32 @@ impl Change {
             Self::Top(is_wanted) => window.set_always_on_top(*is_wanted),
         }
     }
+}
+
+/// Where a window that the page opens is to be: what `window.open()` says of it. All else is as it was when such a window closed last.
+#[derive(Clone, Copy, Default, Deserialize)]
+pub struct Wanted {
+    pub width: Option<Side>,
+    pub height: Option<Side>,
+    pub left: Option<Along>,
+    pub top: Option<Along>,
+}
+impl From<&wry::NewWindowFeatures> for Wanted {
+    fn from(said: &wry::NewWindowFeatures) -> Self {
+        Self {
+            width: said.size.map(|size| size.width.into()),
+            height: said.size.map(|size| size.height.into()),
+            left: said.position.map(|at| at.x.into()),
+            top: said.position.map(|at| at.y.into()),
+        }
+    }
+}
+/// Another window for a page of the app.
+#[derive(Deserialize)]
+pub struct Opening {
+    pub address: PageAddress,
+    #[serde(default)]
+    pub place: Wanted,
 }
 
 pub fn of(window: &Window) -> Bounds {

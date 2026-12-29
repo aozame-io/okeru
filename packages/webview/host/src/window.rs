@@ -2,14 +2,14 @@
 use crate::about::About;
 use crate::allowed::Allowed;
 use crate::asked::{Answer, Choice, Given, Pass, Saying, failed, json};
-use crate::bounds::{self, Change};
+use crate::bounds::{self, Change, Wanted};
 use crate::files::Files;
 use crate::host::{Host, Hosts};
 use crate::icon;
 use crate::menus::{self, Chosen, Item, Role, Shared, Shortcut, Tray, What};
 use crate::names::{AppName, WindowName};
 use crate::page::Page;
-use crate::placed::Placed;
+use crate::placed::{Kind, Placed};
 use crate::system;
 #[cfg(target_os = "macos")]
 use objc2::{rc::Retained, runtime::AnyObject};
@@ -49,8 +49,8 @@ pub enum News {
     Copied(RequestAsyncResponder),
     #[cfg(not(windows))]
     Copy(String),
-    /// Another window for a page of the app.
-    Open(String),
+    /// The page of this window opens another one for a page of the app.
+    Open(WindowId, String, Wanted),
     /// The app was opened again, with these files.
     #[cfg(target_os = "linux")]
     Launch(Vec<PathBuf>),
@@ -78,7 +78,8 @@ pub enum News {
 pub enum Begin {
     Page,
     File(PathBuf),
-    Address(String),
+    /// And how many dots of the screen one of the page has that opened it.
+    Address(String, Wanted, f64),
 }
 impl From<Option<PathBuf>> for Begin {
     fn from(path: Option<PathBuf>) -> Self {
@@ -103,6 +104,9 @@ const SILENT: Duration = Duration::from_secs(3);
 const LINGERS: Duration = Duration::from_secs(1);
 
 struct Shown {
+    kind: Kind,
+    /// The windows are counted: one with a lower number was there before.
+    number: u64,
     window: Window,
     view: WebView,
     files: Arc<Files>,
@@ -122,12 +126,14 @@ pub struct App {
     language: String,
     hosts: Hosts,
     windows: HashMap<WindowId, Shown>,
+    count: u64,
+    /// All windows are to close, and where they are is kept already.
+    is_leaving: bool,
     /// The web views of windows that have just closed.
     #[cfg(target_os = "macos")]
     leaving: VecDeque<Retained<AnyObject>>,
     /// Where the app stores things.
     folder: PathBuf,
-    placed: Placed,
     about: Arc<About>,
     /// The first window is not shown: the person has only logged in.
     pub is_hidden: bool,
@@ -146,10 +152,19 @@ const ON_WINDOWS: &str = "http://app.localhost/";
 fn of_page_itself(script: &str) -> String {
     format!("if (window === window.top) {{ (() => {{ {script}\n}})(); }}")
 }
-fn is_own(address: &str) -> bool {
+/// Whether it is a page of the app.
+pub fn is_own(address: &str) -> bool {
     [ADDRESS, ON_WINDOWS]
         .iter()
         .any(|own| address.starts_with(own))
+}
+
+fn kind_of(address: &str) -> Kind {
+    let mut own = [ADDRESS, ON_WINDOWS].into_iter();
+    Kind::of(
+        own.find_map(|own| address.strip_prefix(own))
+            .unwrap_or_default(),
+    )
 }
 
 /// The window shows its own page, and the browser all others.
@@ -190,9 +205,10 @@ impl App {
             news,
             hosts: Hosts::default(),
             windows: HashMap::new(),
+            count: 0,
+            is_leaving: false,
             #[cfg(target_os = "macos")]
             leaving: VecDeque::new(),
-            placed: Placed::read(&folder),
             folder,
             about: Arc::new(about),
             is_hidden: false,
@@ -204,16 +220,42 @@ impl App {
     pub fn is_done(&self) -> bool {
         self.windows.is_empty()
     }
+    /// Beside the last window of this kind, or where one was closed.
+    fn place_for(&self, kind: &Kind) -> Placed {
+        let last_of = |is_it: &dyn Fn(&Shown) -> bool| {
+            let all = self.windows.values().filter(|shown| is_it(shown));
+            all.max_by_key(|shown| shown.number)
+        };
+        let beside = |shown: &Shown| self.place_of(shown).beside();
+        last_of(&|shown| shown.kind == *kind)
+            .map(beside)
+            .or_else(|| Placed::read(&self.folder, kind))
+            .or_else(|| last_of(&|_| true).map(beside))
+            .unwrap_or_default()
+    }
+    fn place_of(&self, shown: &Shown) -> Placed {
+        let before = Placed::read(&self.folder, &shown.kind).unwrap_or_default();
+        Placed::of(&shown.window, &before)
+    }
+    /// The oldest window of each kind says where the next one opens. The others were only put beside it.
+    fn keep_place(&self, shown: &Shown) {
+        let is_before = |other: &Shown| other.kind == shown.kind && other.number < shown.number;
+        if !self.windows.values().any(is_before) {
+            self.place_of(shown).keep(&self.folder, &shown.kind);
+        }
+    }
     pub fn open(
         &mut self,
         events: &EventLoopWindowTarget<News>,
         begin: Begin,
     ) -> Result<(), Box<dyn Error>> {
-        let other = self.windows.values().next();
-        let placed = other.map_or_else(
-            || self.placed.clone(),
-            |other| Placed::of(&other.window, &self.placed).beside(),
-        );
+        let (file, address, wanted, scale) = match begin {
+            Begin::Page => (None, ADDRESS.to_owned(), Wanted::default(), 1.0),
+            Begin::File(path) => (Some(path), ADDRESS.to_owned(), Wanted::default(), 1.0),
+            Begin::Address(address, wanted, scale) => (None, address, wanted, scale),
+        };
+        let kind = kind_of(&address);
+        let placed = self.place_for(&kind).with(wanted, scale);
         let mut window = WindowBuilder::new()
             .with_title(self.name.as_ref())
             .with_window_icon(self.icon.clone())
@@ -231,11 +273,6 @@ impl App {
         let window = window.with_taskbar_icon(self.icon.clone());
         let window = window.build(events)?;
         let id = window.id();
-        let (file, address) = match begin {
-            Begin::Page => (None, ADDRESS.to_owned()),
-            Begin::File(path) => (Some(path), ADDRESS.to_owned()),
-            Begin::Address(address) => (None, address),
-        };
         let files = Arc::new(Files::default());
         let host = Arc::new(Host {
             id,
@@ -277,9 +314,9 @@ impl App {
             .with_devtools(cfg!(debug_assertions))
             .with_document_title_changed_handler(move |title| titled.tell(News::Title(id, title)))
             .with_navigation_handler(|address| stays(&address))
-            .with_new_window_req_handler(move |address, _| {
+            .with_new_window_req_handler(move |address, said| {
                 if is_own(&address) {
-                    opening.tell(News::Open(address));
+                    opening.tell(News::Open(id, address, Wanted::from(&said)));
                 } else {
                     system::visit(&address);
                 }
@@ -303,7 +340,10 @@ impl App {
         };
         #[cfg(not(target_os = "linux"))]
         let view = builder.build(&window)?;
+        self.count += 1;
         let shown = Shown {
+            kind,
+            number: self.count,
             window,
             view,
             files,
@@ -344,6 +384,11 @@ impl App {
     }
     /// Asks the page of each window.
     fn quit(&mut self) {
+        // They close in any order
+        for shown in self.windows.values() {
+            self.keep_place(shown);
+        }
+        self.is_leaving = true;
         let all: Vec<_> = self.windows.keys().copied().collect();
         for id in all {
             self.ask_to_close(id);
@@ -480,8 +525,9 @@ impl App {
     fn close(&mut self, id: WindowId) {
         self.shared.forget(&id.into(), &self.news);
         if let Some(shown) = self.windows.remove(&id) {
-            self.placed = Placed::of(&shown.window, &self.placed);
-            self.placed.keep(&self.folder);
+            if !self.is_leaving {
+                self.keep_place(&shown);
+            }
             #[cfg(target_os = "macos")]
             self.linger(&shown.view);
         }
@@ -542,7 +588,11 @@ impl App {
         news: News,
     ) -> Result<(), Box<dyn Error>> {
         match news {
-            News::Open(address) => self.open(events, Begin::Address(address))?,
+            News::Open(from, address, wanted) => {
+                let from = self.windows.get(&from);
+                let scale = from.map_or(1.0, |shown| shown.window.scale_factor());
+                self.open(events, Begin::Address(address, wanted, scale))?;
+            }
             // The person looks for the window that was closed, and wants no other
             #[cfg(target_os = "linux")]
             News::Launch(paths)
@@ -625,6 +675,7 @@ impl App {
             }
             News::Choose(id, choice, responder) => self.choose_files(id, &choice, responder),
             News::Stay(id) => {
+                self.is_leaving = false;
                 if let Some(shown) = self.windows.get_mut(&id) {
                     shown.closing = Closing::No;
                 }

@@ -2,7 +2,7 @@
 import { join } from 'node:path';
 
 import { goThrough, hands, picture, type Step } from './hands';
-import { found, make } from './made';
+import { ends, found, make } from './made';
 
 const { platform } = process;
 const isEnd = (what: object): what is Record<string, unknown> =>
@@ -63,7 +63,7 @@ async function isOnTop(pid: string): Promise<boolean> {
   await using made = await make();
   const file = join(made.folder, 'bounds.txt');
   await Bun.write(file, 'first');
-  made.open(file);
+  const app = made.open(file);
   await goThrough(file, [
     ['another', () => hands.press('a')],
     ['filled', () => hands.press('a')],
@@ -93,6 +93,18 @@ async function isOnTop(pid: string): Promise<boolean> {
     );
     if (!isSo) problems.push({ [name]: got, wanted });
   });
+  const { size, bounds } = before as { size: number[]; bounds: { x: number; y: number } };
+  const isThere = Math.abs(bounds.x - 60) <= 2 && Math.abs(bounds.y - 70) <= 2;
+  if (!Bun.deepEquals(size, [420, 310]) || !isThere) problems.push({ opened: before });
+  if (!(await ends(app))) problems.push('the app did not end after its windows had closed');
+  // Each kind of window has its own place. The inside of it is kept, and the frame may be a little larger
+  const [own, others] = (await Promise.all(
+    ['window.json', 'windows.json'].map((name) => Bun.file(join(made.kept, name)).json()),
+  )) as [{ width: number }, Record<string, { width: number }>];
+  console.error(own, others);
+  const isKept = (whole: number, inside = 0): boolean => inside <= whole && inside > whole - 30;
+  if (!isKept(650, own.width) || !isKept(500, others['other.html']?.width))
+    problems.push({ own, others });
   if (said['filled'] !== true) problems.push('a part of the page does not fill the screen');
   if (problems.length > 0) await picture('bounds');
 }

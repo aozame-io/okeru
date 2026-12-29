@@ -31,6 +31,32 @@ await setWindowState(state === 'maximized' ? 'normal' : 'maximized');
 
 これらの API に `--allow` の指定は必要ありません。
 
+## 複数のウィンドウ
+
+`window.open()` で、アプリのページを別のウィンドウで開けます。大きさと位置は、通常の Web ページと同じ書き方で指定します。
+
+```ts
+window.open('/settings.html', '', 'width=480,height=600,left=100,top=80');
+```
+
+- 大きさはウィンドウの中のページの大きさ、位置は画面全体の座標です。単位はどちらも CSS ピクセルです
+- 指定しない場合は、同じページのウィンドウを前回閉じたときの大きさと位置で開きます。大きさと位置は、`/settings.html` のようなページごとに記憶します。`?` と `#` 以降は区別しません
+- 同じページのウィンドウがすでに開いている場合は、同じ大きさで、少しずらして開きます。アプリ全体を終了したときは、最初に開いたウィンドウの大きさと位置を次回に使います
+- `window.open()` は `null` を返します。開いたウィンドウの `opener` も `null` です
+
+ウィンドウ同士の連絡には [`BroadcastChannel`](https://developer.mozilla.org/ja/docs/Web/API/BroadcastChannel) を使います。メッセージは、送信したウィンドウを除く、アプリのほかのウィンドウに届きます。
+
+```ts
+const channel = new BroadcastChannel('notes');
+
+export const tellOthers = (id: string): void => channel.postMessage({ changed: id });
+channel.addEventListener('message', ({ data }) => {
+  console.log('changed in another window:', data.changed);
+});
+```
+
+Windows では、アプリをもう一度起動すると、別のプロセスとして動作します。その場合、互いのウィンドウにメッセージは届きません。`window.open()` で開いたウィンドウには届きます。
+
 ## 常に手前に表示する
 
 `setAlwaysOnTop(true)` を呼び出すと、ユーザーがほかのアプリを操作している間も、ウィンドウが手前に表示されます。タイマー、小さなプレーヤー、メモなどに向いています。元に戻すには `setAlwaysOnTop(false)` を呼び出します。

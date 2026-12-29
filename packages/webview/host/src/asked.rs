@@ -1,5 +1,5 @@
 //! What a page asks of its window (`src/page.ts`). There are only these few things, and none of them takes a path.
-use crate::bounds::{Change, State};
+use crate::bounds::{Change, Opening, State};
 use crate::files::{FileNumber, Files};
 use crate::menus::{Item, Shortcut, Tray};
 #[cfg(target_os = "macos")]
@@ -110,6 +110,7 @@ pub enum Asked {
     /// How the window is, and how large.
     Bounds,
     Change(Change),
+    Open(Opening),
     #[cfg(target_os = "macos")]
     MayNotify,
     #[cfg(target_os = "macos")]
@@ -153,6 +154,7 @@ impl Asked {
             "login" => Self::Login(said(body)?),
             "show" => Self::Show,
             "hide" => Self::Hide,
+            "open" => Self::Open(said(body)?),
             "state" => said::<Option<State>>(body)?
                 .map_or(Self::Bounds, |state| Self::Change(Change::State(state))),
             "resize" => Self::Change(Change::Size(said(body)?)),

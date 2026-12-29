@@ -40,7 +40,8 @@ beforeAll(() => {
     PASS: 'word',
     SYSTEM: 'linux',
     ALLOWED: ['tray'],
-    document: { title: '', fullscreenElement: null },
+    document: { title: '', fullscreenElement: null, baseURI: 'app://localhost/index.html' },
+    location: { protocol: 'app:', host: 'localhost' },
   });
   globalThis.fetch = Object.assign(
     (path: string, { body }: { body: BodyInit }) => {
@@ -57,6 +58,7 @@ afterAll(() => {
   globalThis.fetch = realFetch;
   Object.assign(globalThis, { ALLOWED: [] });
   Reflect.deleteProperty(globalThis, 'document');
+  Reflect.deleteProperty(globalThis, 'location');
 });
 
 test('the page asks for files and folders as it is written', async () => {
@@ -123,7 +125,7 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
 
 test('the page asks for the size and the place of its window as it is written', async () => {
   const { okeru } = await import('../src/page/system');
-  const { sized } = await import('../src/page/bounds');
+  const { opening, sized } = await import('../src/page/bounds');
   expect(
     await asks(async () => {
       // The answer here is one of a file
@@ -132,10 +134,14 @@ test('the page asks for the size and the place of its window as it is written', 
       await okeru.setWindowState('minimized');
       await okeru.setWindowState('fullscreen');
       await okeru.setWindowState('normal');
+      const open = opening(() => null);
+      open('notes.html', '', 'popup,Width=400,height=300, screenY=20,left=x');
+      open('notes.html', '_self', 'width=400');
+      open('https://example.com', '', 'width=400');
       sized.resizeTo(640, 480.5);
       sized.moveTo(-20, 40);
     }),
-  ).toEqual(wanted('state', 'resize', 'move'));
+  ).toEqual(wanted('state', 'open', 'resize', 'move'));
 });
 
 test('a notification says what it is', async () => {

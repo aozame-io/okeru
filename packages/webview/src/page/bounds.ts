@@ -32,3 +32,38 @@ if (system === 'windows') {
     })();
   });
 }
+
+/** What `window.open()` calls the size and the place, and the names that they had before. */
+const FEATURES = {
+  width: ['width', 'innerwidth'],
+  height: ['height', 'innerheight'],
+  left: ['left', 'screenx'],
+  top: ['top', 'screeny'],
+};
+/** `width=400,height=300`: only what is a number. */
+function placeIn(features: string): Record<string, number> {
+  const said = new Map(
+    features
+      .toLowerCase()
+      .split(/[\s,]+/u)
+      .map((feature) => feature.split('='))
+      .map(([name = '', value = '']) => [name, Number.parseFloat(value)]),
+  );
+  const found = Object.entries(FEATURES).flatMap(([name, names]): [string, number][] => {
+    const value = names.map((one) => said.get(one)).find((one) => Number.isFinite(one));
+    return value === undefined ? [] : [[name, value]];
+  });
+  return Object.fromEntries(found);
+}
+/** `open()` for Linux, whose web view does not tell the window where the page wanted the other one. */
+export const opening =
+  (open: typeof globalThis.open) =>
+  (url: string | URL = '', target = '', features = ''): Window | null => {
+    const { href, protocol, host } = new URL(url, document.baseURI);
+    const place = placeIn(features);
+    const isOwn = protocol === location.protocol && host === location.host;
+    const isHere = ['_self', '_parent', '_top'].includes(target);
+    if (!isOwn || isHere || Object.keys(place).length === 0) return open(url, target, features);
+    void ask('open', JSON.stringify({ address: href, place }));
+    return null;
+  };
