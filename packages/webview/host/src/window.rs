@@ -11,8 +11,9 @@ use crate::icon;
 use crate::identity::{self, Verify};
 use crate::launch::{self, Begin, Launch};
 use crate::menus::{self, Chosen, Item, Popup, Role, Shared, Shortcut, Tray, What, WhenClosed};
-use crate::names::{AppName, Keys, WindowName};
+use crate::names::{AppName, Keys, Pasted, WindowName};
 use crate::page::Page;
+use crate::paste::Paster;
 use crate::placed::{Kind, Placed};
 use crate::screens;
 use crate::system;
@@ -83,6 +84,12 @@ pub enum News {
     WhenClosed(WhenClosed),
     /// In a menu, by the picture beside the clock or by a key.
     Chosen(Chosen),
+    /// Into the app that was in front before.
+    Paste(WindowId, Option<Pasted>, RequestAsyncResponder),
+    /// Whether the other app is in front by now.
+    Pasting,
+    /// Whether the app may do that. `true`: the person is to be asked.
+    MayPaste(bool, RequestAsyncResponder),
     /// A page wants to know of `Slept`.
     WatchSleep(RequestAsyncResponder),
     /// The computer goes to sleep, or has woken up.
@@ -168,6 +175,8 @@ pub struct App {
     /// `Slept` comes.
     hears_sleep: bool,
     shared: Shared,
+    /// Where to paste. Nobody looks when the app does not paste.
+    paster: Paster,
     marks: Marks,
     /// The one that is there while no window has asked for another.
     #[cfg(target_os = "macos")]
@@ -175,23 +184,28 @@ pub struct App {
     background: Option<[u8; 3]>,
 }
 
-/// The page has this address in every web view; `app.localhost` is how Windows writes it.
+/// Where every web view finds the page.
 pub const ADDRESS: &str = "app://localhost/";
-const ON_WINDOWS: &str = "http://app.localhost/";
+/// How the web view of Windows writes that. Elsewhere this would be the address of a server on this computer, whoever that belongs to.
+pub const WRITTEN: &str = if cfg!(windows) {
+    "http://app.localhost/"
+} else {
+    ADDRESS
+};
 
 /// Windows runs what is added in every frame of the page, also in those of other sites. They must not come to know the word in it.
 fn of_page_itself(script: &str) -> String {
-    format!("if (window === window.top) {{ (() => {{ {script}\n}})(); }}")
+    format!(
+        "if (window === window.top && location.href.startsWith('{WRITTEN}')) {{ (() => {{ {script}\n}})(); }}"
+    )
 }
 /// Whether it is a page of the app.
 pub fn is_own(address: &str) -> bool {
-    [ADDRESS, ON_WINDOWS]
-        .iter()
-        .any(|own| address.starts_with(own))
+    address.starts_with(WRITTEN) || address.starts_with(ADDRESS)
 }
 
 fn kind_of(address: &str) -> Kind {
-    let mut own = [ADDRESS, ON_WINDOWS].into_iter();
+    let mut own = [ADDRESS, WRITTEN].into_iter();
     Kind::of(
         own.find_map(|own| address.strip_prefix(own))
             .unwrap_or_default(),
@@ -212,6 +226,16 @@ fn inspectable(view: &WebView) {
     }
 }
 
+/// Whether the text is in the clipboard now.
+#[cfg(windows)]
+fn copy(window: &Window, text: &str) -> bool {
+    use tao::platform::windows::WindowExtWindows;
+    crate::clipboard::write(text, window.hwnd() as _)
+}
+#[cfg(not(windows))]
+fn copy(_: &Window, text: &str) -> bool {
+    crate::clipboard::write(text)
+}
 /// The window shows its own page, and the browser all others.
 fn stays(address: &str) -> bool {
     let stays = is_own(address) || address == "about:blank" || address == "about:srcdoc";
@@ -247,6 +271,7 @@ impl App {
             beside: beside.to_owned(),
             name: about.name.clone(),
             background: about.background,
+            paster: Paster::new(about.allow.contains(&allowed::What::Paste)),
             page,
             added,
             allowed: Arc::new(Allowed::new(about.allow.clone())),
@@ -1034,6 +1059,15 @@ impl App {
     /// What only the window itself is to do, or what the person is asked in it.
     fn hear_of_one(&mut self, news: News) -> Result<(), Box<dyn Error>> {
         match news {
+            News::Paste(id, text, responder) => {
+                if let Some(shown) = self.windows.get(&id) {
+                    let copy = |text: &str| copy(&shown.window, text);
+                    self.paster
+                        .begin(text.as_ref(), copy, responder, &self.news);
+                }
+            }
+            News::Pasting => self.paster.go_on(&self.news),
+            News::MayPaste(asks, responder) => responder.respond(json(&self.paster.may(asks))),
             News::Show(id) => self.show(id),
             News::Hide(id) => {
                 if let Some(shown) = self.windows.get(&id) {
@@ -1083,7 +1117,9 @@ impl App {
                 crate::clipboard::read(move |text| responder.respond(json(&text)));
             }
             #[cfg(not(windows))]
-            News::Copy(text) => crate::clipboard::write(&text),
+            News::Copy(text) => {
+                crate::clipboard::write(&text);
+            }
             News::Say(id, saying, responder) => self.say(id, &saying, responder),
             News::Title(id, title) => self.retitle(id, &title),
             News::Choose(id, choice, responder) => self.choose_files(id, &choice, responder),
@@ -1104,5 +1140,26 @@ impl App {
             _ => {}
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_server_of_this_computer_is_not_the_page() {
+        assert!(is_own("app://localhost/a") && is_own(WRITTEN));
+        assert_eq!(is_own("http://app.localhost/a"), cfg!(windows));
+        for other in [
+            "http://app.localhost:8080/",
+            "http://app.localhost.example.com/",
+            "https://app.localhost/",
+            "http://localhost/",
+            "app://other/",
+            "about:blank",
+        ] {
+            assert!(!is_own(other), "{other}");
+        }
     }
 }

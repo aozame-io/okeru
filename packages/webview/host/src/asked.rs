@@ -1,4 +1,5 @@
 //! What a page asks of its window (`src/page.ts`). There are only these few things, and none of them takes a path.
+use crate::allowed::What;
 use crate::awake::Awake;
 use crate::badge::Mark;
 use crate::bounds::{Change, State, Wanted};
@@ -10,7 +11,8 @@ use crate::menus::{Item, Popup, Shortcut, Tray, WhenClosed};
 #[cfg(target_os = "macos")]
 use crate::names::NoticeId;
 use crate::names::{
-    Ending, EntryName, Failure, Keys, KindName, PageAddress, Said, Sent, Suggested, WindowName,
+    Ending, EntryName, Failure, Keys, KindName, PageAddress, Pasted, Said, Sent, Suggested,
+    WindowName,
 };
 use crate::network::Search;
 use crate::secrets::{Named, Secret};
@@ -178,6 +180,12 @@ pub enum Asked {
     Login(Option<Login>),
     /// Something of the web, or a part of it.
     Fetch(crate::fetch::Asked),
+    /// Into the app that was in front before: this, or what is in the clipboard already.
+    Paste(Option<Pasted>),
+    MayPaste,
+    AskToPaste,
+    /// Where the person allows this in the settings of the system.
+    Settings(What),
     /// Whether the system can say who the person is, or that it is to ask.
     Identity(Option<Verify>),
     /// Until it is asked for something else. Nothing lets the computer sleep again.
@@ -279,6 +287,10 @@ impl Asked {
             "shortcut" => Self::Shortcut(said(body)?),
             "whenclosed" => Self::WhenClosed(said(body)?),
             "login" => Self::Login(said(body)?),
+            "paste" => Self::Paste(said(body)?),
+            "maypaste" => Self::MayPaste,
+            "asktopaste" => Self::AskToPaste,
+            "settings" => Self::Settings(said(body)?),
             "identity" => Self::Identity(said(body)?),
             "awake" => Self::Awake(said(body)?),
             "idle" => Self::Idle,

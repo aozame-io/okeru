@@ -22,6 +22,7 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 - [When the window is closed](./closing.md)
 - [The menu of the icon](./icon-menu.md)
 - [Keys that work everywhere](./shortcuts.md)
+- [Paste into other apps](./paste.md)
 - [The window and its icon](./window-and-icon.md)
 - [WebAssembly and workers](./wasm.md)
 - [Tabs that become windows](./tabs.md)

@@ -4,7 +4,7 @@
  */
 import { mkdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { writePng } from '../../pwa/src/png';
 import { chosenOnMac, chosenOnWindows, ENDING } from './fileMenu';
@@ -132,10 +132,11 @@ async function madeForApple(made: Made): Promise<void> {
 async function onMac(made: Made, installer: string): Promise<void> {
   const disk = join(made.folder, 'disk');
   await Bun.$`hdiutil attach -nobrowse -readonly -mountpoint ${disk} ${installer}`.quiet();
-  const into = join(made.folder, 'Installed.app');
+  // As the person drags it. A Mac opens no link with an app that lies among what is temporary, as all else of this test does
+  const into = join(homedir(), 'Applications/Installed.app');
   try {
     check('the folder to drag it to is there', await exists(join(disk, 'Applications')));
-    await Bun.$`cp -R ${join(disk, 'Sample.app')} ${into}`;
+    await Bun.$`mkdir -p ${dirname(into)} && cp -R ${join(disk, 'Sample.app')} ${into}`;
   } finally {
     await Bun.$`hdiutil detach -force ${disk}`.quiet();
   }
@@ -145,6 +146,7 @@ async function onMac(made: Made, installer: string): Promise<void> {
   await Bun.$`${SERVICES} -f ${into}`;
   await opensFromOutside(made, check, join(into, 'Contents/MacOS/sample'), ['open', LINK]);
   await chosenOnMac(made, into, check);
+  await Bun.$`${SERVICES} -u ${into} && rm -r ${into}`;
   await madeForMac(made);
   await madeForApple(made);
   await signedOnMac(made, check, async (program) => {

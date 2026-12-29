@@ -1,6 +1,6 @@
 # In the page
 
-All of these come from `@okeru/webview/page`. In a browser they do nothing, so that one build is enough for both. Only two fail there: `sendToWindow()`, so that nobody takes away what was not sent, and `callHelper()`, for its answer would be missed.
+All of these come from `@okeru/webview/page`. In a browser they do nothing, except that `pasteIntoOtherApp()` copies the text, so that one build is enough for both. Only two fail there: `sendToWindow()`, so that nobody takes away what was not sent, and `callHelper()`, for its answer would be missed.
 
 | Function                              | Needs `--allow`     | What it does                                                                                                                                           |
 | ------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -14,6 +14,10 @@ All of these come from `@okeru/webview/page`. In a browser they do nothing, so t
 | `checkShortcut(key)`                  | `shortcuts`         | whether [the key is free](../shortcuts.md#is-a-key-free): `free`, `taken`, `unknown` or `unusable`                                                     |
 | `opensAtLogin()`                      | `login`             | whether the app [opens at login](../login.md)                                                                                                          |
 | `setOpensAtLogin(wanted, { hidden })` | `login`             | changes that. With `hidden`, the window is not shown                                                                                                   |
+| `pasteIntoOtherApp(text)`             | `paste`             | [pastes](../paste.md) into the app that was in front before. Gives whether it did                                                                      |
+| `mayPaste()`                          | `paste`             | whether the system lets the app do that                                                                                                                |
+| `askToPaste()`                        | `paste`             | shows the person where to allow it. Gives what `mayPaste()` gives, at once                                                                             |
+| `openSettings(what)`                  | `what` itself       | opens [the page of the system's settings](../permissions.md#open-the-settings-of-the-system) for it. Gives whether there is one                        |
 | `hasCommand()`                        |                     | whether a [terminal finds the app](../command.md)                                                                                                      |
 | `setCommand(wanted)`                  |                     | changes that. Needs the option `command`                                                                                                               |
 | `networkDevices(service, { wait })`   | `network`           | the [devices on the network](../devices.md) of this kind                                                                                               |

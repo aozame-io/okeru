@@ -34,9 +34,9 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
                    such as 1.2.3 (the version in package.json)
   --allow <what>   what the app uses; the page gets nothing else. One of apps, awake, badge,
                    bluetooth, camera, clipboard, device, identity, idle, load, location, login,
-                   microphone, network, notifications, power, screen, secrets, shortcuts, threads,
-                   top, transparent, tray and usb, and it can be said again for more. Macs ask with
-                   your words:
+                   microphone, network, notifications, paste, power, screen, secrets, shortcuts,
+                   threads, top, transparent, tray and usb, and it can be said again for more. Macs
+                   ask with your words:
                    --allow "camera=To show you to the others"
   --fetch <address>
                    where appFetch() of the page may fetch from, such as https://api.example.com,

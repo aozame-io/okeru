@@ -28,6 +28,7 @@ bunx @okeru/webview dist --id io.example.app --allow notifications --allow "came
 | `load`          | `systemLoad()`、`watchSystemLoad()`                                                                                     | 対応                   | 対応                 | 対応                            |
 | `apps`          | `openApps()`                                                                                                            | 対応                   | 対応                 | X11 に対応。Wayland は一部のみ  |
 | `awake`         | `preventSleep()`（[スリープの防止](awake.md)）                                                                          | 対応                   | 対応                 | GNOME や KDE などで対応         |
+| `paste`         | `pasteIntoOtherApp()`（[ほかのアプリへの貼り付け](paste.md)）                                                           | ユーザーの許可が必要   | 対応                 | X11 のみ対応                    |
 | `power`         | `powerInfo()`、`watchPower()`、`watchSleep()`（[バッテリーとスリープの検知](power.md)）                                 | 対応                   | 対応                 | スリープの検知は systemd が必要 |
 | `idle`          | `idleTime()`（[離席の検知](power.md#離席)）                                                                             | 対応                   | 対応                 | GNOME と X11 に対応             |
 | `secrets`       | `getSecret()`、`setSecret()`（[パスワードやトークンの保存](secrets.md)）                                                | 対応                   | 対応                 | キーリングが必要                |
@@ -38,3 +39,24 @@ bunx @okeru/webview dist --id io.example.app --allow notifications --allow "came
 `--sign` を付けて[署名](signing.md)すると、カメラとマイクに必要な macOS のエンタイトルメントも追加されます。
 
 CORS の許可なしで通信できるサーバーは、`--allow` ではなく `--fetch` で指定します。詳しくは[ほかのサーバーとの通信](fetch.md#接続先を指定する)を参照してください。
+
+## OS の設定画面を開く
+
+ユーザーが一度許可しないと、ほとんどの場合、OS の確認画面はもう表示されません。あとから許可できるように、設定画面を開くボタンを用意してください。
+
+```ts
+import { openSettings } from '@okeru/webview/page';
+
+const button = document.querySelector('button');
+button?.addEventListener('click', () => openSettings('camera'));
+```
+
+引数には、次の表の値のうち、アプリの作成時に `--allow` で指定したものを渡します。指定していない値を渡すと、`NotAllowedError` で失敗します。「非対応」の OS では何も開かず、`false` を返します。
+
+| 値                                               | macOS  | Windows | Linux  |
+| ------------------------------------------------ | ------ | ------- | ------ |
+| `camera`、`microphone`、`notifications`、`login` | 対応   | 対応    | 非対応 |
+| `location`                                       | 非対応 | 対応    | 非対応 |
+| `screen`、`paste`                                | 対応   | 非対応  | 非対応 |
+
+アプリから設定をオンにすることはできません。ユーザーがアプリに戻ったときに、ページの `focus` イベントで許可の状態を確認し直してください。ほかのアプリへの貼り付けの許可を初めて求めるときは、[`askToPaste()`](paste.md#macos-で許可を求める) を使います。画面共有を許可したあとは、macOS がアプリの再起動を求めることがあります。

@@ -6,6 +6,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { homedir, hostname, networkInterfaces, release, totalmem } from 'node:os';
 import { basename, join } from 'node:path';
 
+import { copied, put } from './board';
 import { desktop } from './desktop';
 import { goThrough, hands, hasTitle, picture, type Step } from './hands';
 import { found, ID, make } from './made';
@@ -22,37 +23,6 @@ const ALLOWED = [
   'microphone',
   'notifications',
 ];
-/** The clipboard, as another app has it. */
-const board = {
-  darwin: { read: ['pbpaste'], write: ['pbcopy'] },
-  win32: {
-    read: [
-      'powershell',
-      '-NoProfile',
-      '-Command',
-      '[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-Clipboard -Raw',
-    ],
-    write: [
-      'powershell',
-      '-NoProfile',
-      '-Command',
-      '[Console]::InputEncoding=[Text.Encoding]::UTF8; Set-Clipboard ([Console]::In.ReadToEnd())',
-    ],
-  },
-}[platform as string] ?? {
-  read: ['xclip', '-selection', 'clipboard', '-o'],
-  write: ['xclip', '-selection', 'clipboard'],
-};
-const env = { ...process.env, LC_ALL: 'en_US.UTF-8' };
-async function put(text: string): Promise<void> {
-  // What is written has to be let go of: xclip stays for as long as it is asked for it
-  await Bun.spawn(board.write, { env, stdio: [new Blob([text]), 'ignore', 'ignore'] }).exited;
-}
-const copied = async (): Promise<string> => {
-  const said = await Bun.$`${board.read}`.env(env).text();
-  return said.trim();
-};
-
 const linux = platform === 'linux' ? await desktop('notices.py') : undefined;
 /** Where the app finds the desktop. */
 const way = linux === undefined ? {} : { DBUS_SESSION_BUS_ADDRESS: linux.address };
@@ -136,6 +106,7 @@ const expect = (said: Said, expected: Record<string, unknown>): void => {
   ]);
   const app = made.open(file);
   const steps: Step[] = [
+    ['rich', () => hands.press('a')],
     [
       'apps',
       async () => {
@@ -209,7 +180,10 @@ const expect = (said: Said, expected: Record<string, unknown>): void => {
   const file = join(made.folder, 'refused.txt');
   await Promise.all([Bun.write(file, 'first'), put('秘密')]);
   made.open(file);
-  await goThrough(file, [['permission', () => hands.press('a')]]);
+  await goThrough(file, [
+    ['rich', () => hands.press('a')],
+    ['permission', () => hands.press('a')],
+  ]);
   const said = await found(file, isEnd);
   console.error(Bun.inspect(said, { depth: 9 }));
   // This needs no word of the maker

@@ -16,8 +16,6 @@ type Menus = {
   inWindow: (menu: string, label: string) => Promise<unknown>;
   /** An entry of the menu that the page opens where the mouse is, or where the key for it says. */
   inPage: (label: string, by: 'key' | 'mouse') => Promise<unknown>;
-  /** The key that works in every app. */
-  everywhere: () => Promise<unknown>;
   inTray: (label: string) => Promise<unknown>;
   /** What the system has for the login. */
   entry: () => Promise<string>;
@@ -78,7 +76,6 @@ const onLinux: Menus = {
     await Bun.sleep(1000);
     await Bun.$`xdotool key ${downTo(label, 'Down')} Return`.quiet();
   },
-  everywhere: () => Bun.$`xdotool key ctrl+shift+9`.quiet(),
   inTray: (label) => Promise.resolve(linux?.tell(label)),
   entry: () => Bun.file(join(made.folder, 'config/autostart', `${ID}.desktop`)).text(),
 };
@@ -101,7 +98,6 @@ const onMac: Menus = {
     }, Promise.resolve());
     await events('key code 36');
   },
-  everywhere: () => events('key code 25 using {command down, shift down}'),
   async inTray(label) {
     const tray = `menu bar item 1 of menu bar 2 of ${inApp}`;
     // It says that it is done only when the menu is closed
@@ -115,7 +111,6 @@ const onMac: Menus = {
 const onWindows: Menus = {
   inWindow: (menu, label) => windows(`InWindow(${pid}, '${menu}', '${label}')`),
   inPage: (label, by) => windows(`InPage(${pid}, '${label}', $${String(by === 'key')})`),
-  everywhere: () => windows('Everywhere()'),
   inTray: (label) => windows(`InTray(${pid}, '${label}')`),
   entry: () =>
     Bun.$`powershell -NoProfile -Command ${`(Get-Item HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run).GetValue('${ID}')`}`.text(),
@@ -132,7 +127,7 @@ const steps: readonly Step[] = [
   ['inPageByKey', () => person.inPage('By hand', platform === 'darwin' ? 'mouse' : 'key')],
   ['inPageBySystem', () => person.inPage('All', 'mouse')],
   ['byKey', () => hands.press('Control+j')],
-  ['everywhere', person.everywhere],
+  ['everywhere', hands.everywhere],
   ['inTray', () => person.inTray('Show')],
   [
     'login',
