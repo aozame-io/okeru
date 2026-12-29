@@ -124,7 +124,7 @@ run = "bun check --no-script -p ."
 [tasks.test]
 description = "bun test（ビルド後の仕上げと、manifest の検査）"
 depends = ["build"]
-run = "bun test tests packages/pwa/tests packages/webview/tests"
+run = "bun test tests packages/pwa/tests packages/webview/tests packages/mobile/tests"
 
 [tasks."test:e2e"]
 description = "Chromium で、オフライン・更新・片づけを動かす"
@@ -203,6 +203,11 @@ description = "固めた @okeru/webview を入れて小さなアプリを作り�
 depends = ["build:webview"]
 run = "bun packages/webview/tests/window.ts"
 
+[tasks."test:launch"]
+description = "開いているアプリを、リンクやファイルでもう一度開く。二重に起動せず、決めたウィンドウに届くか"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/launch.ts"
+
 [tasks."test:keys"]
 description = "本物の窓でキーを打ち、OS のファイルを選ぶ画面・保存・確認の窓を使う（Linux では xdotool・xclip・ImageMagick が要る）"
 depends = ["build:webview"]
@@ -218,20 +223,121 @@ description = "本物の窓で、フォルダー・クリップボード・通�
 depends = ["build:webview"]
 run = "bun packages/webview/tests/system.ts"
 
+[tasks."test:disk"]
+description = "本物の窓で、パスを指定してファイルとフォルダーを使い、変化に気づき、次に開いたときも選んだフォルダーを使う（Linux では xdotool・xclip も要る）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/disk.ts"
+
+[tasks."test:fetch"]
+description = "本物の窓のページから、CORS を許さないサーバーと appFetch() で話す。書いていないアドレスは断られるか"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/fetch.ts"
+
+[tasks."test:secrets"]
+description = "本物の窓で、パスワードなどを OS の保管庫（キーチェーン・資格情報・キーリング）に入れて、開き直して取り出す（Linux では dbus-daemon と gnome-keyring も要る）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/secrets.ts"
+
+[tasks."test:awake"]
+description = "本物の窓から、スリープと画面が消えるのを止め、OS の側で確かめる。アプリが落ちたら元に戻るかも見る（Linux では dbus-daemon と python3-gi も要る）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/awake.ts"
+
+[tasks."test:power"]
+description = "本物の窓から、電池・離席の時間・画面の一覧を読み、スリープの知らせを受け取る（Linux では xdotool・dbus-daemon・python3-gi も要る）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/power.ts"
+
+[tasks."test:devices"]
+description = "本物の窓で、ネットワークの機器を探す（試験が自分で機器のふりをする。Linux では avahi-daemon が動いていること）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/devices.ts"
+
 [tasks."test:menus"]
 description = "本物の窓で、メニュー・トレイ・どこでも効くキー・ログインで開く設定を使う（Linux では xdotool・dbus-daemon・libayatana-appindicator3-1 も要る）"
 depends = ["build:webview"]
 run = "bun packages/webview/tests/menus.ts"
+
+[tasks."test:paste"]
+description = "本物の窓から、ほかのアプリに貼り付け、OS の設定の画面を開く（Linux では xdotool・xclip・python3-gi と、openbox などのウィンドウマネージャーが要る）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/paste.ts"
+
+[tasks."test:recover"]
+description = "本物の窓で、画面のプロセスを終わらせたり固まらせたりして、元に戻るか試す（Linux では xdotool・ImageMagick が要る）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/recover.ts"
+
+[tasks."test:guide"]
+description = "Mac で、設定の横に出る案内を見る（自分の Mac では、許可を手で入れて、あとで外す）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/guide.ts"
+
+[tasks."test:look"]
+description = "本物のウィンドウの大きさ・位置・見せ方を変え、アイコンの数字と、自分で描いたタイトルバーも試す。もう 1 つのウィンドウは変わらないか（Linux では openbox・picom・x11-utils も要る）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/look.ts"
+
+[tasks."test:closing"]
+description = "本物の窓を閉じ、アプリが Dock・タスクバー・トレイに残って、戻せて、終われるか（要る物は test:menus と同じ）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/closing.ts"
+
+[tasks."test:tabs"]
+description = "本物のウィンドウを 2 つ開いて、タブを渡し、マウスで外へ出して別のウィンドウにする（Linux では xdotool と openbox も要る）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/tabs.ts"
 
 [tasks."test:makers"]
 description = "アプリを作る人が使う試験の道具（@okeru/webview/test）で、小さなアプリを本物の窓で試す"
 depends = ["build:webview"]
 run = "bun packages/webview/tests/makers.ts"
 
+[tasks."test:dev"]
+description = "okeru-webview dev で、Vite の画面を本物の窓に出し、書き換えるとすぐ映ることを試す"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/dev.ts"
+
+[tasks."test:programs"]
+description = "本物の窓で、コマンドとターミナルを動かす。別のサイトや、使うと言っていないアプリからは動かず、画面が無くなれば何も残らないか"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/programs.ts"
+
+[tasks."test:editor"]
+description = "サンプルのエディター（examples/editor）を作り、本物の窓で使う（画面と Rust が要る。CI では動かさない）"
+depends = ["build:webview"]
+run = [
+  "bun install --cwd examples --frozen-lockfile",
+  "bun run --cwd examples/editor app",
+  "bun run --cwd examples/editor test",
+]
+
+[tasks."test:helper"]
+description = "アプリに同梱したプログラムを、本物の窓の画面から呼ぶ"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/helper.ts"
+
 [tasks."test:installer"]
 description = "インストーラーを作り、このパソコンに入れ、使って、消す（管理者の権限を使うことがあるので、ふだんは CI だけで）"
 depends = ["build:webview"]
 run = "bun packages/webview/tests/install.ts"
+
+[tasks."test:update"]
+description = "古い版のアプリをこのパソコンに入れ、新しい版に入れ替わるかを見る（管理者の権限を使うことがあるので、ふだんは CI だけで）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/update.ts"
+
+# --- スマホとタブレットのアプリ（packages/mobile）。CI では mobile.yml が動かす ---
+
+[tasks."build:mobile"]
+description = "npm に出す形を packages/mobile/dist に書き出す"
+depends = ["setup"]
+run = "bun packages/mobile/pack.ts"
+
+[tasks."test:mobile"]
+description = "固めた @okeru/mobile で小さなアプリを作って開く。`-- iphone` と `-- ipad` は Xcode のある Mac で、`-- android` はエミュレーターを起動してから"
+depends = ["build:mobile"]
+run = "bun packages/mobile/tests/device.ts"
 
 [tasks."site:dev"]
 description = "ガイドのサイト（site/。docs/pwa・docs/webview と docs/ja）を開く"

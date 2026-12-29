@@ -37,7 +37,7 @@ export const Done = object({
   value: optional(unknown()),
   error: optional(text('Failure', { min: 0, max: 10_000_000 })),
 });
-/** It asks the person for files. */
+/** It asks the person for files or a folder. */
 export const Choose = object({ several: boolean() });
 
 /** What the dialogs of the page have said. */

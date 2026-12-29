@@ -9,11 +9,13 @@ const base = process.env['BASE'] ?? '/okeru/demo/';
 
 const entries = await readdir(FROM, { withFileTypes: true });
 const found = await Promise.all(
-  entries.map(async (entry) =>
-    entry.isDirectory() && (await Bun.file(join(FROM, entry.name, 'package.json')).exists())
-      ? entry.name
-      : undefined,
-  ),
+  entries.map(async (entry) => {
+    const about = Bun.file(join(FROM, entry.name, 'package.json'));
+    if (!entry.isDirectory() || !(await about.exists())) return undefined;
+    // `build` が無いのは、ブラウザで見せる物ではないアプリ（editor はデスクトップアプリ）
+    const text = await about.text();
+    return text.includes('"build":') ? entry.name : undefined;
+  }),
 );
 const apps = found.filter((name) => name !== undefined);
 

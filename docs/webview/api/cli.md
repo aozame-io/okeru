@@ -2,8 +2,10 @@
 
 ```text
 okeru-webview [folder] [--id <id>] [options]
+okeru-webview dev [folder] [--id <id>] [--allow <what>] [--fetch <address>] [--service <type>]
 okeru-webview installer [app] [options]
 okeru-webview signing [file ...] [options]
+okeru-webview update-key [--id <id>]
 ```
 
 Run it as `bunx @okeru/webview` (`npx @okeru/webview` with npm), or as `okeru-webview` in the scripts of `package.json`.
@@ -14,13 +16,23 @@ All of it can be in [okeru.config.ts](config.md) instead, also the folder and th
 
 `[folder]` is the built web app, with `index.html` and `manifest.webmanifest` in it.
 
-| Option                    | What it is                                                                                                                |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `--id <id>`               | what the app is called among all apps, such as `io.example.app`. It has to be here or in the file. Do not change it later |
-| `--out <folder>`          | the folder to write into (`native`). A folder with other things in it is left alone, and is an error                      |
-| `--app-version <version>` | the version that the systems show (the one in `package.json`)                                                             |
-| `--allow <what>`          | what the app uses of the computer ([list](../permissions.md)). Say it again for more                                      |
-| `--mac <kind>`            | `arm64` (Apple silicon) or `x64` (Intel): on macOS, a smaller app for only that kind of Mac                               |
+| Option                                | What it is                                                                                                                                                                                            |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--id <id>`                           | what the app is called among all apps, such as `io.example.app`. It has to be here or in the file. Do not change it later                                                                             |
+| `--out <folder>`                      | the folder to write into (`native`). A folder with other things in it is left alone, and is an error                                                                                                  |
+| `--app-version <version>`             | the version that the systems show (the one in `package.json`)                                                                                                                                         |
+| `--allow <what>`                      | what the app uses of the computer ([list](../permissions.md)). Say it again for more                                                                                                                  |
+| `--fetch <address>`                   | where [`appFetch()`](../fetch.md) of the page may go, such as `https://api.example.com`. Say it again for more                                                                                        |
+| `--read <folder>`, `--write <folder>` | For `--allow files`: a folder that [the app uses without asking](../disk.md#what-the-app-can-reach). Say it again for more. With either of them, all of `files` in the configuration file is left out |
+| `--update <address>`                  | the folder on the web with [newer versions](../updates.md), and `--public-key <key>` with what `update-key` says                                                                                      |
+| `--helper <file>`                     | a [program of your own](../helper.md) that goes into the app, already built                                                                                                                           |
+| `--command <name>`                    | [what opens the app in a terminal](../command.md), such as `notes`                                                                                                                                    |
+| `--service <type>`                    | with `--allow network`: the kind of [devices](../devices.md) that the app looks for, such as `_ipp._tcp`. Say it again for more                                                                       |
+| `--may-run <line>`                    | a command that the page may run, where `any-command` would be too much ([only some commands](../commands.md#only-some-commands)). Say it again for more                                               |
+
+## See it while you make it
+
+`dev` runs the Vite of `[folder]` (`.`), and shows its page in the window of the app. `--id`, `--allow`, `--fetch`, `--service` and `--helper` are those above. More in [While you make the app](../developing.md).
 
 ## Make an installer
 
@@ -44,5 +56,9 @@ It says what is missing for [signing](../signing.md), and what to do next. On ma
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `--issuer <id>`         | the Issuer ID of App Store Connect, which the `.p8` takes                                                                   |
 | `--github <owner/name>` | puts what `--sign` needs into the secrets of that repository, with `gh` ([GitHub Actions](../signing.md#on-github-actions)) |
+
+## Make the key for updates
+
+`okeru-webview update-key` makes the key that [newer versions](../updates.md) are signed with, and says what to write into the file. It takes `--id`, if the file does not say it. If there is a key already, it stays, and is only said again.
 
 `--help` shows all of this, and `--version` the version. A mistake ends with the exit code 1.

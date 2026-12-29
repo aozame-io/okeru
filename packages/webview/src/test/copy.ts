@@ -4,8 +4,8 @@ import { setTimeout as pause } from 'node:timers/promises';
 
 import { MARK } from '../about';
 import { aboutIn } from '../model/about';
+import { letIn } from '../policy';
 import { run } from '../run';
-import { letIn } from './policy';
 
 export const isMac = process.platform === 'darwin';
 /** The folder with all of the app: `pack()` gives the program in it, or the `.app` of a Mac. */
@@ -49,16 +49,18 @@ export async function copyOf(
     readFile(added, 'utf8'),
     readFile(join(import.meta.dirname, 'driver.js'), 'utf8'),
   ]);
+  const wanted = { 'connect-src': new URL(address).origin, 'script-src': "'unsafe-eval'" };
   const names = await readdir(join(inside, 'page'), { recursive: true });
   await Promise.all([
-    writeFile(join(inside, MARK), JSON.stringify({ ...about, id })),
+    // It is another app now, and nobody has a newer version of that
+    writeFile(join(inside, MARK), JSON.stringify({ ...about, id, test: true, update: undefined })),
     writeFile(added, `${page}\n{const AT=${JSON.stringify(address)};${driver}\n}`),
     ...names
       .filter((name) => /\.html?$/iu.test(name))
       .map(async (name) => {
         const path = join(inside, 'page', name);
         const html = await readFile(path, 'utf8');
-        const loose = letIn(html, new URL(address).origin);
+        const loose = letIn(html, wanted);
         if (loose !== html) await writeFile(path, loose);
       }),
   ]);

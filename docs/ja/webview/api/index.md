@@ -6,16 +6,18 @@
 | [okeru.config.ts](config.md)          | 設定ファイルと、Vite のプラグイン                                                  |
 | [コードからアプリを作成する](pack.md) | `pack()` と `makeInstaller()`                                                      |
 | [ページで使う関数](page.md)           | メニュー、トレイ、グローバルショートカット、ログイン時の自動起動、ウィンドウの操作 |
+| [ファイル操作の関数](files.md)        | パスを指定した、一覧の取得、読み書き、移動、削除、監視                             |
 | [テストで使う関数](test.md)           | アプリを開いて、テストから操作する                                                 |
 
 ## パッケージのエントリーポイント
 
-| import するパス         | 使う場所          | 内容                            |
-| ----------------------- | ----------------- | ------------------------------- |
-| `@okeru/webview`        | 自分のスクリプト  | `pack()`、`makeInstaller()`     |
-| `@okeru/webview/config` | `okeru.config.ts` | `defineConfig()`                |
-| `@okeru/webview/vite`   | `vite.config.ts`  | Vite のプラグイン `webview()`   |
-| `@okeru/webview/page`   | ページ            | Web 標準の API にない機能の関数 |
-| `@okeru/webview/test`   | テスト            | `open()`                        |
+| import するパス         | 使う場所          | 内容                             |
+| ----------------------- | ----------------- | -------------------------------- |
+| `@okeru/webview`        | 自分のスクリプト  | `pack()`、`makeInstaller()`      |
+| `@okeru/webview/config` | `okeru.config.ts` | `defineConfig()`                 |
+| `@okeru/webview/vite`   | `vite.config.ts`  | Vite のプラグイン `webview()`    |
+| `@okeru/webview/page`   | ページ            | Web 標準の API にない機能の関数  |
+| `@okeru/webview/files`  | ページ            | パスを指定したファイル操作の関数 |
+| `@okeru/webview/test`   | テスト            | `open()`                         |
 
 すべてのエントリーポイントに型定義があります。Web 標準と同じ名前で使える API については、[ウィンドウで使える機能](../in-the-window.md)を参照してください。

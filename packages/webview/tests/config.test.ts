@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { Config } from '../src/config';
-import { webviewConfigIn } from '../src/configFile';
+import { toldIn, webviewConfigIn } from '../src/configFile';
 import type { webview as Webview } from '../src/vite';
 
 const isMac = process.platform === 'darwin';
@@ -75,15 +75,19 @@ test('the paths are counted from the folder of the file', async () => {
     webview: {
       page: 'dist',
       outdir: join(folder, 'elsewhere'),
+      helper: 'target/works',
       installer: { license: 'terms.txt', choices: true },
     },
   });
   expect(await webviewConfigIn(root)).toEqual({
     page: join(root, 'dist'),
     outdir: join(folder, 'elsewhere'),
+    helper: join(root, 'target/works'),
     installer: { license: join(root, 'terms.txt'), choices: true },
   });
   expect(await webviewConfigIn(folder)).toEqual({});
+  const told = await toldIn(root, { id: 'io.example.app', helper: 'other/works' });
+  expect(told.helper).toBe(join(root, 'other/works'));
 });
 
 test.skipIf(isMac)('the command needs nothing more, and what it is told goes first', async () => {
@@ -104,6 +108,24 @@ test.skipIf(isMac)('the command needs nothing more, and what it is told goes fir
     allow: ['login'],
   });
 });
+
+test.skipIf(isMac)(
+  'the folders that the command says take the place of those in the file',
+  async () => {
+    const files = { read: 'all', write: ['documents'] } as const;
+    const root = await app('folders', {
+      webview: { page: 'dist', id: 'io.example.file', allow: { files: '' }, files },
+    });
+    expect(await command(root)).toMatchObject({ code: 0 });
+    expect(await about(root, 'native')).toMatchObject({
+      files: { read: ['all'], write: ['documents'] },
+    });
+    expect(await command(root, '--read', 'music', '--read', 'videos')).toMatchObject({ code: 0 });
+    expect(await about(root, 'native')).toMatchObject({
+      files: { read: ['music', 'videos'], write: [] },
+    });
+  },
+);
 
 test.skipIf(process.platform !== 'linux')('the installer is told by the file too', async () => {
   const root = await app('installer', {
@@ -140,6 +162,7 @@ const config = (
 ): Parameters<ReturnType<typeof Webview>['configResolved']>[0] => ({
   root,
   base: '/',
+  command: 'build',
   build: { outDir: 'dist', ssr: false },
   plugins: names.map((name) => ({ name })),
 });
@@ -154,6 +177,14 @@ test.skipIf(isMac)('Vite makes the app of what it built', async () => {
     version: '1.2.3',
     allow: ['tray'],
   });
+});
+
+test('the server of Vite makes no app', async () => {
+  const root = await app('served', { webview: { id: 'io.example.app' } });
+  const plugin = webview();
+  plugin.configResolved({ ...config(root), command: 'serve', base: '/app/' });
+  await plugin.closeBundle.handler();
+  expect(await Bun.file(join(root, 'native/okeru.json')).exists()).toBe(false);
 });
 
 test('Vite is told what cannot work', async () => {

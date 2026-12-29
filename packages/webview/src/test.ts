@@ -7,6 +7,7 @@ import { mkdtemp } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve as absolute } from 'node:path';
 
+import { notOpened } from './run';
 import { copyOf, isMac, removed, whole } from './test/copy';
 import { Link } from './test/link';
 import type { Page } from './test/page';
@@ -41,9 +42,9 @@ class App {
   window(): Promise<Page> {
     return this.#link.window();
   }
-  /** What the person chooses in the next dialog to open or to save a file. Without paths, and without this, they press Cancel. */
+  /** What the person chooses in the next dialog for files, for a folder or to save a file. Without paths, and without this, they press Cancel. */
   choose(...paths: readonly string[]): void {
-    this.#link.chosen.next.push(paths.map((path) => absolute(path)));
+    this.#link.chosen.push(paths.map((path) => absolute(path)));
   }
   async close(): Promise<void> {
     this.#child.kill();
@@ -84,7 +85,9 @@ export async function open({ app, files = [], env = {}, timeout = 30_000 }: Opti
       },
     });
     const { promise, resolve, reject } = Promise.withResolvers<unknown>();
-    child.once('spawn', resolve).once('error', reject);
+    child.once('spawn', resolve).once('error', (error) => {
+      reject(notOpened(error));
+    });
     await promise;
     const opened = new App(child, link, clear);
     // Whoever waits for the page would wait for ever

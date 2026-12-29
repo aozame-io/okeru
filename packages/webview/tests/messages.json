@@ -3,27 +3,70 @@
     "id": "io.example.App-1",
     "name": "メモ",
     "program": "メモ",
+    "command": "memo",
     "version": "1.2.3-beta.4",
     "icon": "icons/large.png",
     "background": [255, 0, 170],
-    "kinds": [{ "type": "text/plain", "endings": ["txt", "tar.gz"] }],
+    "backgroundDark": [17, 17, 17],
+    "overlay": true,
+    "kinds": [
+      { "type": "text/plain", "endings": ["txt", "tar.gz"], "page": "/open" },
+      { "type": "text/markdown", "endings": ["md"] }
+    ],
+    "links": [{ "scheme": "web+memo", "page": "/open?link=%s" }],
+    "reuses": true,
     "allow": [
+      "any-command",
+      "apps",
+      "awake",
+      "badge",
+      "bluetooth",
       "camera",
       "clipboard",
+      "device",
+      "files",
+      "identity",
+      "idle",
+      "load",
       "location",
       "login",
       "microphone",
+      "network",
       "notifications",
+      "paste",
+      "power",
       "screen",
+      "secrets",
       "shortcuts",
-      "tray"
+      "threads",
+      "top",
+      "transparent",
+      "tray",
+      "usb"
     ],
-    "mac": "arm64"
+    "runs": [
+      ["git", "status"],
+      ["ffmpeg", "-i", "*"]
+    ],
+    "files": { "read": ["all"], "write": ["documents/Notes", "/srv/data"] },
+    "shortcuts": [{ "name": "新しいメモ", "url": "/new?a=%20#b" }],
+    "fileMenu": [{ "name": "開く", "url": "/open", "files": ["png"] }],
+    "services": ["_ipp._tcp"],
+    "helper": true,
+    "update": {
+      "from": "https://example.com/latest/download",
+      "publicKey": "8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a",
+      "file": "update-macos.json"
+    },
+    "fetch": ["https://api.example.com", "https://*", "local"]
   },
   "asked": [
-    { "name": "launched" },
+    { "name": "launched", "body": true },
+    { "name": "launched", "body": false },
+    { "name": "reloaded" },
     { "name": "read/1" },
     { "name": "write/1", "body": "any bytes" },
+    { "name": "overwrite/1", "body": "any bytes" },
     {
       "name": "choose",
       "body": {
@@ -41,6 +84,28 @@
     { "name": "remove/2", "body": { "name": "sub", "recursive": true } },
     { "name": "way/2", "body": 1 },
     { "name": "list/2" },
+    { "name": "disk", "body": { "path": { "number": 0, "remember": true } } },
+    { "name": "disk", "body": { "remembered": {} } },
+    { "name": "disk", "body": { "forget": { "path": "/a" } } },
+    { "name": "disk", "body": { "place": { "name": "documents" } } },
+    { "name": "disk", "body": { "list": { "path": "/a", "deep": true, "skip": [".git"] } } },
+    { "name": "disk", "body": { "about": { "path": "/a" } } },
+    { "name": "disk", "body": { "read": { "path": "/a", "from": 0, "length": null } } },
+    { "name": "disk", "body": { "read": { "path": "/a", "from": 2, "length": 3 } } },
+    { "name": "disk", "body": { "readAll": { "paths": ["/a", "/b"] } } },
+    { "name": "disk", "body": { "makeFolder": { "path": "/a" } } },
+    { "name": "disk", "body": { "move": { "from": "/a", "to": "/b", "replace": false } } },
+    { "name": "disk", "body": { "copy": { "from": "/a", "to": "/b", "replace": true } } },
+    { "name": "disk", "body": { "throwAway": { "path": "/a" } } },
+    { "name": "disk", "body": { "delete": { "path": "/a" } } },
+    { "name": "disk", "body": { "show": { "path": "/a" } } },
+    { "name": "disk", "body": { "handle": { "path": "/a", "isFolder": true } } },
+    { "name": "disk", "body": { "watch": { "path": "/a", "skip": [".git"] } } },
+    { "name": "disk", "body": { "unwatch": { "number": 7 } } },
+    {
+      "name": "diskwrite/%7B%22path%22%3A%22%2F%E3%81%82%22%2C%22append%22%3Afalse%2C%22since%22%3A5%7D",
+      "body": "any bytes"
+    },
     {
       "name": "menu",
       "body": [
@@ -71,6 +136,14 @@
       ]
     },
     {
+      "name": "popup",
+      "body": { "items": [{ "label": "Copy", "role": "copy", "id": "popup-0" }], "at": null }
+    },
+    {
+      "name": "popup",
+      "body": { "items": [{ "label": "Rename", "id": "popup-0" }], "at": [12.5, 34] }
+    },
+    {
       "name": "tray",
       "body": {
         "tooltip": "Memo",
@@ -86,12 +159,124 @@
     },
     { "name": "tray", "body": null },
     { "name": "shortcuts", "body": [{ "id": "key-Ctrl+K", "key": "Ctrl+K" }] },
+    { "name": "shortcut", "body": "Ctrl+K" },
+    { "name": "whenclosed", "body": "quit" },
+    { "name": "whenclosed", "body": "dock" },
+    { "name": "whenclosed", "body": "tray" },
     { "name": "login", "body": null },
     { "name": "login", "body": { "wanted": true, "hidden": false } },
+    { "name": "page", "body": "1-2-3-4" },
+    {
+      "name": "run",
+      "body": {
+        "program": "git",
+        "page": "1-2-3-4",
+        "args": ["log", { "file": 1 }],
+        "env": { "LANG": "C" },
+        "folder": "/tmp"
+      }
+    },
+    {
+      "name": "run",
+      "body": {
+        "args": [],
+        "terminal": { "columns": 80, "rows": 24 },
+        "page": "1-2-3-4",
+        "env": {},
+        "folder": { "file": 1 }
+      }
+    },
+    { "name": "run", "body": { "shell": "ls", "page": "1-2-3-4", "args": [], "env": {} } },
+    { "name": "output/7" },
+    { "name": "errors/7" },
+    { "name": "end/7" },
+    { "name": "type/7", "body": "any bytes" },
+    { "name": "finish/7" },
+    { "name": "terminal/7", "body": { "columns": 100, "rows": 30 } },
+    { "name": "stop/7" },
+    { "name": "fetchhead/3" },
+    { "name": "fetchmore/3" },
+    { "name": "fetchsend/3", "body": "a piece" },
+    { "name": "fetchsent/3" },
+    { "name": "fetchstop/3" },
+    { "name": "paste", "body": "any text" },
+    { "name": "paste", "body": null },
+    { "name": "maypaste" },
+    { "name": "asktopaste", "body": null },
+    { "name": "asktopaste", "body": { "color": "#d92d20", "text": "any text" } },
+    { "name": "settings", "body": "camera" },
+    { "name": "identity", "body": null },
+    { "name": "identity", "body": { "reason": "open the diary" } },
+    { "name": "awake", "body": "system" },
+    { "name": "awake", "body": "screen" },
+    { "name": "awake", "body": "system" },
+    { "name": "awake", "body": null },
+    { "name": "power" },
+    { "name": "watchsleep" },
+    { "name": "idle" },
+    { "name": "screens" },
+    { "name": "secret", "body": { "name": "token" } },
+    { "name": "setsecret", "body": { "name": "token", "text": "秘密" } },
+    { "name": "setsecret", "body": { "name": "token", "text": null } },
+    {
+      "name": "setsecret",
+      "body": { "name": "token", "text": "秘密", "verify": "open the diary" }
+    },
+    { "name": "system" },
+    { "name": "device" },
+    { "name": "load", "body": true },
+    { "name": "load", "body": false },
+    { "name": "apps" },
+    { "name": "find", "body": { "service": "_ipp._tcp", "wait": 3000 } },
+    { "name": "usb" },
+    { "name": "bluetooth" },
+    { "name": "command", "body": null },
+    { "name": "command", "body": true },
+    { "name": "help", "body": { "name": "count", "value": { "to": [3, null] }, "files": [1] } },
+    { "name": "help", "body": { "name": "stop", "files": [] } },
     { "name": "show" },
     { "name": "hide" },
+    { "name": "state", "body": null },
+    { "name": "state", "body": "maximized" },
+    { "name": "state", "body": "minimized" },
+    { "name": "state", "body": "fullscreen" },
+    { "name": "state", "body": "normal" },
+    {
+      "name": "open",
+      "body": {
+        "address": "app://localhost/notes.html",
+        "place": { "width": 400, "height": 300, "top": 20 }
+      }
+    },
+    { "name": "resize", "body": [640, 480.5] },
+    { "name": "move", "body": [-20, 40] },
+    { "name": "top", "body": true },
+    { "name": "badge", "body": { "count": 5 } },
+    { "name": "badge", "body": null },
+    { "name": "titlebar", "body": { "height": 32, "button": null } },
+    { "name": "hold", "body": "bar" },
+    { "name": "zoom" },
+    { "name": "progress", "body": 0.4 },
+    {
+      "name": "open",
+      "body": {
+        "address": "app://localhost/tab.html",
+        "place": { "left": 500, "top": 300.5, "width": 400, "height": 300 },
+        "data": "{\"text\":\"メモ\",\"file\":{\"okeru:file\":0}}",
+        "files": [0]
+      }
+    },
+    { "name": "open", "body": { "address": "app://localhost/", "place": {}, "files": [] } },
+    { "name": "windows" },
+    { "name": "send", "body": { "to": "WindowId(1)", "data": "null", "files": [] } },
+    { "name": "take" },
+    { "name": "took/3", "body": null },
+    { "name": "took/3", "body": "Error: no room" },
+    { "name": "dropped" },
     { "name": "close" },
     { "name": "closing", "body": true },
+    { "name": "newer" },
+    { "name": "update" },
     { "name": "say", "body": { "text": "Really?", "asks": true } },
     { "name": "print" },
     { "name": "copied", "not": "windows" },
@@ -105,5 +290,77 @@
     },
     { "name": "unnotify", "body": "tnew%20mail", "only": "macos" }
   ],
-  "given": { "number": 0, "name": "メモ.txt", "isFolder": false }
+  "fetch": [
+    {
+      "load": "1",
+      "url": "https://example.com/a?b=c",
+      "method": "GET",
+      "headers": [["accept", "*/*"]],
+      "body": "nothing"
+    },
+    {
+      "load": "1",
+      "url": "http://127.0.0.1:1234/",
+      "method": "POST",
+      "headers": [],
+      "body": "whole"
+    },
+    {
+      "load": "1",
+      "url": "https://a.example/",
+      "method": "PUT",
+      "headers": [],
+      "body": { "pieces": 3 }
+    },
+    {
+      "load": "1",
+      "url": "https://a.example/",
+      "method": "PUT",
+      "headers": [],
+      "body": { "pieces": null }
+    }
+  ],
+  "fetchHead": { "status": 200, "statusText": "OK", "headers": [["content-type", "text/plain"]] },
+  "arrived": {
+    "number": 3,
+    "data": "{\"okeru:file\":0}",
+    "files": [{ "number": 0, "name": "メモ.txt", "isFolder": false }]
+  },
+  "listed": { "id": "WindowId(1)", "title": "メモ", "isOwn": true },
+  "networkDevice": {
+    "name": "居間のプリンター",
+    "host": "printer.local",
+    "address": "192.168.1.20",
+    "port": 631,
+    "details": { "rp": "ipp/print" }
+  },
+  "usb": { "name": "USB Keyboard", "maker": "Example", "vendorId": 4660, "productId": 1 },
+  "bluetooth": { "name": "居間のスピーカー", "connected": true },
+  "system": { "os": "macos", "name": "macOS", "version": "27.3", "cpu": "arm64" },
+  "device": { "name": "メモ用の Mac", "addresses": ["192.168.1.5", "2001:db8::5"] },
+  "load": {
+    "cpu": { "used": 250, "total": 1000 },
+    "memory": { "used": 4, "total": 16 },
+    "disk": { "used": 300, "total": 1000 }
+  },
+  "apps": [{ "id": "com.apple.Safari", "name": "Safari", "isFront": true }],
+  "power": { "battery": 0.5, "isCharging": true, "isPluggedIn": true },
+  "screens": [
+    {
+      "width": 1440,
+      "height": 900,
+      "x": 0,
+      "y": 0,
+      "scale": 2,
+      "isPrimary": true,
+      "isCurrent": true
+    }
+  ],
+  "given": { "number": 0, "name": "メモ.txt", "isFolder": false },
+  "launched": [
+    {
+      "target": "/open?link=web%2Bmemo%3A1",
+      "files": [{ "number": 0, "name": "メモ.txt", "isFolder": false }]
+    }
+  ]
 }

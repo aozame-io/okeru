@@ -4,9 +4,9 @@ import { join } from 'node:path';
 
 import type { Manifest } from '../../../pwa/src/manifest';
 import { manifestFrom } from '../../../pwa/src/model/manifest';
-import { checked, jsonIn, read } from '../../../pwa/src/model/read';
-import type { Kind } from './about';
-import { AppName, FileEnding, MediaType, PagePath } from './names';
+import { checked, type Checked, jsonIn, read } from '../../../pwa/src/model/read';
+import type { Kind, Links, Shortcut } from './about';
+import { AppName, FileEnding, LinkScheme, MediaType, PagePath, Place, PageAddress } from './names';
 
 export async function exists(path: string): Promise<boolean> {
   try {
@@ -22,7 +22,16 @@ type Said = {
   /** Where there is little room. */
   readonly short: AppName;
   readonly background: string | undefined;
+  /** Where the system is dark. */
+  readonly backgroundDark: string | undefined;
+  readonly lang: string | undefined;
+  readonly orientation: Manifest['orientation'];
   readonly kinds: readonly Kind[];
+  readonly links: readonly Links[];
+  readonly reuses: boolean;
+  readonly shortcuts: readonly Shortcut[];
+  /** Whether the page wants to paint the title bar itself. */
+  readonly overlay: boolean;
   /** The path of the largest PNG picture. */
   readonly icon: PagePath | undefined;
   /** What was left out. */
@@ -53,25 +62,80 @@ async function iconOf(page: string, { icons = [] }: Manifest): Promise<PagePath 
   return largest?.path;
 }
 
-function kindsOf({ file_handlers: handlers = [] }: Manifest, notes: string[]): Kind[] {
-  const right = <Value>(
-    found: { value: Value } | { wrong: string },
-    place: string,
-  ): readonly Value[] => {
+/** What is right, in a list of its own. */
+type Right = <Value>(found: Checked<Value>, part: string) => readonly Value[];
+const rightIn =
+  (notes: string[]): Right =>
+  (found, part) => {
     if ('value' in found) return [found.value];
-    notes.push(`a part of \`${place}\` in the manifest is left out: ${found.wrong}`);
+    notes.push(`a part of \`${part}\` in the manifest is left out: ${found.wrong}`);
     return [];
   };
-  return handlers
-    .flatMap(({ accept }) => Object.entries(accept))
-    .flatMap(([name, written]) => {
-      const endings = [written]
-        .flat()
-        .flatMap((ending) =>
-          right(checked(FileEnding, ending.replace(/^\./u, '')), 'file_handlers'),
+
+const SITE = 'https://app.invalid';
+/** Where a page of the app is, whichever way its maker has written that. */
+function placeOf(address: string): Checked<Place> {
+  const { origin, pathname, search, hash } = new URL(address, SITE);
+  if (origin !== SITE) return { wrong: `${address} is on another site` };
+  return checked(Place, `${pathname}${search}${hash}`);
+}
+
+function kindsOf({ file_handlers: handlers = [] }: Manifest, right: Right): Kind[] {
+  const part = 'file_handlers';
+  return handlers.flatMap(({ action, accept }) =>
+    right(placeOf(action), part).flatMap((page) =>
+      Object.entries(accept).flatMap(([name, written]) => {
+        const endings = [written]
+          .flat()
+          .flatMap((ending) => right(checked(FileEnding, ending.replace(/^\./u, '')), part));
+        return right(checked(MediaType, name), part).map((type) =>
+          page === '/' ? { type, endings } : { type, endings, page },
         );
-      return right(checked(MediaType, name), 'file_handlers').map((type) => ({ type, endings }));
-    });
+      }),
+    ),
+  );
+}
+
+function linksOf({ protocol_handlers: handlers = [] }: Manifest, right: Right): Links[] {
+  const part = 'protocol_handlers';
+  return handlers.flatMap(({ protocol, url }) => {
+    const page: Checked<Place> = url.includes('%s')
+      ? placeOf(url)
+      : { wrong: `${url} has no %s, where the link goes` };
+    const scheme = checked(LinkScheme, protocol.toLowerCase());
+    return right(scheme, part).flatMap((name) =>
+      right(page, part).map((place) => ({ scheme: name, page: place })),
+    );
+  });
+}
+
+/** The first way that okeru knows counts, as in a browser. */
+function reusesIn({ launch_handler: handler }: Manifest, notes: string[]): boolean {
+  const modes = [handler?.client_mode ?? []].flat();
+  const mode = modes.find((one) => ['auto', 'focus-existing', 'navigate-new'].includes(one));
+  if (mode === undefined && modes.length > 0)
+    notes.push(
+      `\`client_mode\` in the manifest is ${modes.join(', ')}, which a window does not know. It knows focus-existing, and otherwise opens another window`,
+    );
+  return mode === 'focus-existing';
+}
+
+const ROOT = 'http://app.localhost/';
+/** From the root of the app, as in `/new`, where it is a page of the app. */
+export function pageOf(url: string): string {
+  const full = URL.parse(url, ROOT);
+  return full?.href.startsWith(ROOT) === true ? full.href.slice(ROOT.length - 1) : url;
+}
+function shortcutsOf({ shortcuts = [] }: Manifest, notes: string[]): Shortcut[] {
+  return shortcuts.flatMap(({ name: called, url }) => {
+    const name = read(AppName, called);
+    const found = checked(PageAddress, pageOf(url));
+    if (name !== undefined && 'value' in found) return [{ name, url: found.value }];
+    notes.push(
+      `a part of \`shortcuts\` in the manifest is left out: ${'wrong' in found ? found.wrong : 'it has no name'}`,
+    );
+    return [];
+  });
 }
 
 export async function manifestIn(page: string): Promise<Said> {
@@ -87,7 +151,15 @@ export async function manifestIn(page: string): Promise<Said> {
     name,
     short: read(AppName, manifest.short_name) ?? name,
     background: manifest.background_color,
-    kinds: kindsOf(manifest, notes),
+    backgroundDark: manifest.color_scheme_dark?.background_color,
+    lang: manifest.lang,
+    orientation: manifest.orientation,
+    kinds: kindsOf(manifest, rightIn(notes)),
+    links: linksOf(manifest, rightIn(notes)),
+    reuses: reusesIn(manifest, notes),
+    shortcuts: shortcutsOf(manifest, notes),
+    overlay:
+      manifest.display_override?.find((one) => one !== 'tabbed') === 'window-controls-overlay',
     icon: await iconOf(page, manifest),
     notes,
   };

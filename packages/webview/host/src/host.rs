@@ -1,18 +1,36 @@
 //! What the windows answer to their pages.
 use crate::about::About;
 use crate::allowed::{Allowed, What};
-use crate::asked::{Answer, Asked, Given, Pass, answer, failed, json};
+use crate::asked::{Answer, Arrived, Asked, Given, Launched, Pass, answer, failed, json};
+use crate::awake::Held;
+use crate::bluetooth;
+use crate::bounds::Change;
+use crate::command;
+use crate::disk::{self, Disk, Watching};
+use crate::fetch::Fetches;
 use crate::files::Files;
+use crate::helper::Helper;
+use crate::identity;
+use crate::launch::{Begin, Launches};
 use crate::login;
+use crate::mail::Mail;
+use crate::menus::WhenClosed;
 #[cfg(target_os = "macos")]
 use crate::names::NoticeId;
 use crate::names::WindowName;
+use crate::network;
 #[cfg(target_os = "macos")]
 use crate::notified;
 use crate::page::Page;
-use crate::window::News;
+use crate::programs::{May, Programs};
+use crate::secrets;
+use crate::settings;
+use crate::update::Updates;
+use crate::usb;
+use crate::window::recover::Reloaded;
+use crate::window::{Between, News, WRITTEN};
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use tao::event_loop::EventLoopProxy;
 use tao::window::WindowId;
@@ -21,20 +39,64 @@ use wry::http::{HeaderValue, Request, StatusCode};
 
 const QUESTIONS: &str = "/~okeru/";
 
+/// Web views say who asks, unless they leave it out. The page has the word (`Pass`) too, so this is only for the day when that gets out.
+fn is_of_page(request: &Request<Vec<u8>>) -> bool {
+    let origin = request.headers().get("origin");
+    origin.is_none_or(|origin| origin.as_bytes() == WRITTEN.trim_end_matches('/').as_bytes())
+}
+
 /// What a window answers to its page.
 pub struct Host {
     pub id: WindowId,
+    /// What Windows knows it by.
+    #[cfg(windows)]
+    pub handle: isize,
     pub page: Arc<Page>,
     pub files: Arc<Files>,
-    pub launched: Option<PathBuf>,
+    /// For an app that uses files by where they are.
+    pub disk: Option<Arc<Disk>>,
+    pub watching: Watching,
+    pub fetches: Arc<Fetches>,
+    pub mail: Arc<Mail>,
+    pub launches: Launches,
     pub pass: Pass,
     pub about: Arc<About>,
     pub allowed: Arc<Allowed>,
+    pub programs: Programs,
+    /// Nothing where the app has none.
+    pub helper: Option<Arc<Helper>>,
+    pub updates: Option<Arc<Updates>>,
     pub news: EventLoopProxy<News>,
+    /// The computer stays awake as long as this is there, and at most as long as the window.
+    pub awake: Mutex<Option<Held>>,
+    pub reloaded: Reloaded,
+    pub stands: Stands,
+}
+/// How many questions to the person, such as `confirm`, the page waits for. It does nothing else in the meantime, and does not hang.
+#[derive(Default)]
+pub struct Stands(AtomicUsize);
+impl Stands {
+    pub fn begin(&self) {
+        self.0.fetch_add(1, Ordering::Relaxed);
+    }
+    pub fn end(&self) {
+        self.0.fetch_sub(1, Ordering::Relaxed);
+    }
+    pub fn is_there(&self) -> bool {
+        self.0.load(Ordering::Relaxed) > 0
+    }
 }
 impl Host {
     fn answer(self: &Arc<Self>, request: Request<Vec<u8>>, responder: RequestAsyncResponder) {
         let host = self.clone();
+        if request.uri().path().starts_with("/~okeru/disk") {
+            disk::run(move || {
+                if let Some((answer, responder)) = host.now(&request, responder) {
+                    responder.respond(answer);
+                }
+            });
+            return;
+        }
         // A large file must not hold the windows up
         crate::workers::run(move || {
             if let Some((answer, responder)) = host.now(&request, responder) {
@@ -50,44 +112,34 @@ impl Host {
     ) -> Option<(Answer, RequestAsyncResponder)> {
         let path = request.uri().path();
         let Some(name) = path.strip_prefix(QUESTIONS) else {
-            return Some((self.file(path, request), responder));
+            let mut answer = self.file(path, request);
+            if self.allowed.has(What::Threads) {
+                crate::threads::mark(&mut answer);
+            }
+            return Some((answer, responder));
         };
-        let empty = |status| answer(status, "text/plain", vec![]);
-        if !self.pass.is_with(request) {
+        if !self.pass.is_with(request) || !is_of_page(request) {
             return Some((empty(StatusCode::FORBIDDEN), responder));
         }
         let answer =
             match Asked::read(name, request.body()) {
                 Err(why) => answer(StatusCode::BAD_REQUEST, "text/plain", why.into_bytes()),
-                Ok(Asked::Launched) => self.give(Ok(self.launched.iter().cloned().collect())),
-                Ok(Asked::Read(number)) => match self.files.read(number) {
-                    Ok((body, at)) => {
-                        let mut answer = answer(StatusCode::OK, "application/octet-stream", body);
-                        answer.headers_mut().insert("x-written", at.into());
-                        answer
-                    }
-                    Err(error) => failed(&error),
-                },
-                Ok(Asked::Write(number)) => match self.files.write(number, request.body()) {
-                    Ok(()) => empty(StatusCode::OK),
-                    Err(error) => failed(&error),
-                },
-                Ok(Asked::List(number)) => self.give(self.files.inside(number)),
-                Ok(Asked::Within(number, what)) => {
-                    let path = self.files.within(number, &what);
-                    match path {
-                        Ok(path) => json(&Given::new(&self.files, &path)),
-                        Err(error) => failed(&error),
-                    }
+                Ok(asked) if !self.may(&asked) => empty(StatusCode::FORBIDDEN),
+                Ok(Asked::Launched(is_new)) => json(&self.launches.take(is_new)),
+                Ok(
+                    asked @ (Asked::Read(_)
+                    | Asked::Write(_)
+                    | Asked::Overwrite(_)
+                    | Asked::List(_)
+                    | Asked::Within(..)
+                    | Asked::Remove(..)
+                    | Asked::Way(..)),
+                ) => self
+                    .with_turn(|| self.of_a_file(asked, request.body()))
+                    .unwrap_or_else(|error| failed(&error)),
+                Ok(asked @ (Asked::Disk(_) | Asked::DiskWrite(_))) => {
+                    self.of_the_disk(asked, request.body())
                 }
-                Ok(Asked::Remove(number, what)) => match self.files.remove(number, &what) {
-                    Ok(()) => empty(StatusCode::OK),
-                    Err(error) => failed(&error),
-                },
-                Ok(Asked::Way(folder, to)) => match self.files.way(folder, to) {
-                    Ok(way) => json(&way),
-                    Err(error) => failed(&error),
-                },
                 #[cfg(not(windows))]
                 Ok(Asked::Copied | Asked::Copy(_)) if !self.allowed.has(What::Clipboard) => {
                     empty(StatusCode::FORBIDDEN)
@@ -139,9 +191,69 @@ impl Host {
                     notified::take_back(&self.news, &self.notice(id));
                     empty(StatusCode::OK)
                 }
+                Ok(Asked::Fetch(asked)) => {
+                    let reply = Box::new(move |answer| responder.respond(answer));
+                    self.fetches
+                        .answer(asked, request.body(), &self.about, reply);
+                    return None;
+                }
                 Ok(asked) => return self.of_the_window(asked, responder),
             };
         Some((answer, responder))
+    }
+    /// Whether the maker of the app has said all that this needs.
+    fn may(&self, asked: &Asked) -> bool {
+        let verifies = matches!(asked, Asked::SetSecret(secret) if secret.verify.is_some());
+        // Which commands, `programs` looks at itself
+        let runs = matches!(asked, Asked::Program(_));
+        needed(asked).is_none_or(|what| self.allowed.has(what))
+            && (!verifies || self.allowed.has(What::Identity))
+            && (!runs || self.allowed.has(What::AnyCommand) || !self.about.runs.is_empty())
+    }
+    /// With what the page has as a handle, while nobody puts something else in its place.
+    pub fn with_turn<T>(&self, task: impl FnOnce() -> T) -> T {
+        let _turn = self.disk.as_ref().map(|disk| disk.together());
+        task()
+    }
+    /// A file that the page has as a handle, or what lies in such a folder.
+    fn of_a_file(&self, asked: Asked, body: &[u8]) -> std::io::Result<Answer> {
+        Ok(match asked {
+            Asked::Read(number) => {
+                let (body, at) = self.files.read(number)?;
+                let mut answer = answer(StatusCode::OK, "application/octet-stream", body);
+                answer.headers_mut().insert("x-written", at.into());
+                answer
+            }
+            Asked::Write(number) => done(self.files.write(number, body)),
+            Asked::Overwrite(number) => done(self.files.overwrite(number, body)),
+            Asked::List(number) => {
+                let paths = self.files.inside(number)?;
+                let given = paths
+                    .iter()
+                    .map(|path| Given::inside(&self.files, number, path));
+                json(&given.collect::<Vec<_>>())
+            }
+            Asked::Within(number, what) => {
+                let path = self.files.within(number, &what)?;
+                json(&Given::inside(&self.files, number, &path))
+            }
+            Asked::Remove(number, what) => done(self.files.remove(number, &what)),
+            Asked::Way(folder, to) => said(self.files.way(folder, to)),
+            _ => empty(StatusCode::BAD_REQUEST),
+        })
+    }
+    fn of_the_disk(&self, asked: Asked, body: &[u8]) -> Answer {
+        match (&self.disk, asked) {
+            (Some(disk), Asked::Disk(question)) => {
+                let (news, id) = (self.news.clone(), self.id);
+                let tell = move |script| {
+                    let _ = news.send_event(News::Run(id, script));
+                };
+                disk.answer(question, &self.files, &self.watching, tell)
+            }
+            (Some(disk), Asked::DiskWrite(how)) => disk.write(&how, body),
+            _ => empty(StatusCode::FORBIDDEN),
+        }
     }
     /// Whatever is not about files or what the person is told: the window itself, its menus, and what the web has no name for.
     fn of_the_window(
@@ -149,74 +261,180 @@ impl Host {
         asked: Asked,
         responder: RequestAsyncResponder,
     ) -> Option<(Answer, RequestAsyncResponder)> {
-        let empty = |status| answer(status, "text/plain", vec![]);
-        let answer = match asked {
-            Asked::Tray(_) if !self.allowed.has(What::Tray) => empty(StatusCode::FORBIDDEN),
-            Asked::Shortcuts(_) if !self.allowed.has(What::Shortcuts) => {
+        let news = match asked {
+            Asked::Menu(items) => News::SetMenu(self.id, items, responder),
+            Asked::Popup(popup) => News::ShowPopup(self.id, popup, responder),
+            Asked::Tray(tray) => News::SetTray(self.id, tray, responder),
+            Asked::Shortcuts(shortcuts) => News::SetShortcuts(self.id, shortcuts, responder),
+            Asked::Shortcut(key) => News::LookAtKey(self.id, key, responder),
+            Asked::Identity(Some(verify)) => News::Verify(self.id, verify, responder),
+            Asked::Bar(bar) if self.about.overlay => News::Bar(self.id, bar, responder),
+            Asked::Bounds => News::Bounds(self.id, responder),
+            Asked::Screens => News::Screens(self.id, responder),
+            Asked::Paste(text) => News::Paste(self.id, text, responder),
+            Asked::MayPaste => News::MayPaste(responder),
+            Asked::AskToPaste(look) => News::AskToPaste(look, responder),
+            Asked::WatchSleep => News::WatchSleep(responder),
+            Asked::Windows => News::Between(self.id, Between::List(responder)),
+            Asked::Dropped => News::Between(self.id, Between::Dropped(responder)),
+            Asked::Open(opening) => match self.with_turn(|| self.files.handles(&opening.files)) {
+                Ok(files) => News::Between(self.id, Between::Open(opening, files, responder)),
+                Err(error) => return Some((failed(&error), responder)),
+            },
+            Asked::Send(sending) => match self.with_turn(|| self.files.handles(&sending.files)) {
+                Ok(files) => News::Between(self.id, Between::Send(sending, files, responder)),
+                Err(error) => return Some((failed(&error), responder)),
+            },
+            // Only what the maker has said, so that a page cannot find out what else there is at home
+            Asked::Find(search) if !self.about.services.contains(&search.service) => {
+                return Some((empty(StatusCode::FORBIDDEN), responder));
+            }
+            // It takes seconds, and the few threads that stay are for files
+            Asked::Find(search) => {
+                std::thread::spawn(move || responder.respond(said(network::find(&search))));
+                return None;
+            }
+            // The person may have to answer first
+            Asked::Bluetooth => {
+                std::thread::spawn(move || responder.respond(said(bluetooth::list())));
+                return None;
+            }
+            Asked::Secret(secret) => {
+                let about = self.about.clone();
+                std::thread::spawn(move || {
+                    responder.respond(said(secrets::get(&about.id, &secret.name)));
+                });
+                return None;
+            }
+            Asked::SetSecret(secret) => {
+                let about = self.about.clone();
+                std::thread::spawn(move || {
+                    responder.respond(done(secrets::set(&about.id, &about.name, &secret)));
+                });
+                return None;
+            }
+            // It may take minutes
+            Asked::Newer => {
+                let Some(updates) = self.updates.clone() else {
+                    return Some((empty(StatusCode::FORBIDDEN), responder));
+                };
+                std::thread::spawn(move || responder.respond(said(updates.look())));
+                return None;
+            }
+            Asked::Program(question) => {
+                let may = May {
+                    allowed: &self.allowed,
+                    commands: &self.about.runs,
+                    files: &self.files,
+                    disk: self.disk.as_ref(),
+                };
+                self.programs.answer(*question, &may, responder);
+                return None;
+            }
+            Asked::Help(help) => match (
+                &self.helper,
+                self.with_turn(|| help.with_paths(&self.files)),
+            ) {
+                (None, _) => return Some((empty(StatusCode::FORBIDDEN), responder)),
+                (_, Err(error)) => return Some((failed(&error), responder)),
+                (Some(helper), Ok(help)) => {
+                    helper.ask(help, move |answer| responder.respond(said(answer)));
+                    return None;
+                }
+            },
+            asked => return Some((self.at_once(asked), responder)),
+        };
+        self.tell(news);
+        None
+    }
+    /// What needs no answer of the first thread.
+    fn at_once(&self, asked: Asked) -> Answer {
+        let told = |news| {
+            self.tell(news);
+            empty(StatusCode::OK)
+        };
+        let About { id, name, .. } = &*self.about;
+        match asked {
+            Asked::WhenClosed(what) => told(News::WhenClosed(what)),
+            Asked::Show => told(News::Show(self.id)),
+            Asked::Hide => told(News::Hide(self.id)),
+            Asked::Take => {
+                let handed = self.mail.hand();
+                json(&handed.map(|handed| Arrived::new(&self.files, handed)))
+            }
+            Asked::Bar(_) | Asked::Hold(_) | Asked::Zoom if !self.about.overlay => {
                 empty(StatusCode::FORBIDDEN)
             }
-            Asked::Login(_) if !self.allowed.has(What::Login) => empty(StatusCode::FORBIDDEN),
-            Asked::Menu(items) => {
-                self.tell(News::SetMenu(self.id, items, responder));
-                return None;
+            Asked::Hold(hold) => told(News::Hold(self.id, hold)),
+            Asked::Zoom => told(News::Zoom(self.id)),
+            Asked::Took(number, failure) => {
+                self.mail.done(number, failure);
+                empty(StatusCode::OK)
             }
-            Asked::Tray(tray) => {
-                self.tell(News::SetTray(self.id, tray, responder));
-                return None;
-            }
-            Asked::Shortcuts(shortcuts) => {
-                self.tell(News::SetShortcuts(self.id, shortcuts, responder));
-                return None;
-            }
-            Asked::Login(None) => json(&login::is_set(&self.about.id)),
+            Asked::Change(change) => told(News::Change(self.id, change)),
+            Asked::Mark(mark) => told(News::Mark(self.id, mark)),
+            Asked::Print => told(News::Print(self.id)),
+            Asked::Close => told(News::AskToClose(self.id)),
+            Asked::Closing(loses) => told(News::Closing(self.id, loses)),
+            Asked::Login(None) => json(&login::is_set(id)),
             Asked::Login(Some(login)) => {
-                let About { id, name, .. } = &*self.about;
-                match login::set(id, name, login.wanted, login.hidden) {
-                    Ok(()) => empty(StatusCode::OK),
-                    Err(error) => failed(&std::io::Error::other(error.to_string())),
-                }
+                let set = login::set(id, name, login.wanted, login.hidden);
+                done(set.map_err(|error| std::io::Error::other(error.to_string())))
             }
-            Asked::Show => {
-                self.tell(News::Show(self.id));
-                empty(StatusCode::OK)
+            Asked::Identity(None) => json(&identity::can()),
+            Asked::Awake(wanted) => {
+                let mut awake = self.awake.lock().unwrap_or_else(PoisonError::into_inner);
+                // The new one is there before the old one goes
+                let held = wanted.map(|what| Held::new(what, name)).transpose();
+                done(held.map(|held| *awake = held))
             }
-            Asked::Hide => {
-                self.tell(News::Hide(self.id));
-                empty(StatusCode::OK)
-            }
-            Asked::Print => {
-                self.tell(News::Print(self.id));
-                empty(StatusCode::OK)
-            }
-            Asked::Close => {
-                self.tell(News::AskToClose(self.id));
-                empty(StatusCode::OK)
-            }
-            Asked::Closing(loses) => {
-                self.tell(News::Closing(self.id, loses));
-                empty(StatusCode::OK)
-            }
+            Asked::Reloaded => json(&self.reloaded.why()),
+            Asked::Idle => said(crate::idle::seconds()),
+            Asked::Power => json(&crate::power::read()),
+            Asked::Settings(what) => json(&settings::show(what, id)),
+            Asked::System => json(&crate::os::read()),
+            Asked::Device => said(crate::device::read()),
+            // The web view of Windows does not tell its page that it is hidden, as the others do
+            #[cfg(windows)]
+            Asked::Load(true) if !crate::load::is_seen(self.handle) => json(&()),
+            Asked::Load(_) => said(crate::load::read()),
+            Asked::Apps => said(crate::apps::read()),
+            Asked::Usb => said(usb::list()),
+            Asked::Command(wanted) => self.command(wanted),
+            Asked::Update => match &self.updates {
+                None => empty(StatusCode::FORBIDDEN),
+                Some(updates) if !updates.is_ready() => empty(StatusCode::NOT_FOUND),
+                Some(_) => told(News::Update),
+            },
             _ => empty(StatusCode::BAD_REQUEST),
+        }
+    }
+    fn command(&self, wanted: Option<bool>) -> Answer {
+        let Some(name) = &self.about.command else {
+            return empty(StatusCode::FORBIDDEN);
         };
-        Some((answer, responder))
+        let Some(wanted) = wanted else {
+            return json(&command::is_set(name));
+        };
+        // What `okeru-webview dev` opens is soon gone
+        if wanted && self.about.dev.is_some() {
+            return failed(&std::io::Error::other("only the app that is made has it"));
+        }
+        done(command::set(name, wanted))
     }
     /// What the system calls a notification of this window.
     #[cfg(target_os = "macos")]
     fn notice(&self, id: NoticeId) -> notified::Name {
         notified::Name::new(self.id.into(), id)
     }
-    /// Lets the page touch these.
-    fn give(&self, paths: std::io::Result<Vec<PathBuf>>) -> Answer {
-        match paths {
-            Ok(paths) => {
-                let given = paths.iter().map(|path| Given::new(&self.files, path));
-                json(&given.collect::<Vec<_>>())
-            }
-            Err(error) => failed(&error),
-        }
-    }
     /// A file of the page, or the part of it that was asked for: a video is not read from its beginning each time.
     fn file(&self, path: &str, request: &Request<Vec<u8>>) -> Answer {
+        if let Some(server) = self.about.dev {
+            return server.answer(request).unwrap_or_else(|error| {
+                let text = format!("the development server does not answer: {error}");
+                answer(StatusCode::BAD_GATEWAY, "text/plain", text.into_bytes())
+            });
+        }
         let range = request.headers().get("range");
         let range = range.and_then(|range| range.to_str().ok());
         let part = match self.page.read(path, range) {
@@ -243,9 +461,51 @@ impl Host {
         }
         answer
     }
+    /// The page gets it once it asks. Its files have their numbers from now on: what comes to their places later is not them.
+    pub fn launch(&self, begin: Begin) {
+        self.launches.add(Launched::new(&self.files, begin));
+    }
     pub fn tell(&self, news: News) {
         // An app that has ended has nothing more to do
         let _ = self.news.send_event(news);
+    }
+}
+
+/// What the maker of the app has to have said for this. The rest is of every app.
+fn needed(asked: &Asked) -> Option<What> {
+    Some(match asked {
+        Asked::Disk(_) | Asked::DiskWrite(_) => What::Files,
+        Asked::Tray(_) | Asked::WhenClosed(WhenClosed::Tray) => What::Tray,
+        Asked::Shortcuts(_) | Asked::Shortcut(_) => What::Shortcuts,
+        Asked::Login(_) => What::Login,
+        Asked::Identity(_) => What::Identity,
+        Asked::Change(Change::Top(_)) => What::Top,
+        Asked::Mark(_) => What::Badge,
+        Asked::Secret(_) | Asked::SetSecret(_) => What::Secrets,
+        Asked::Awake(_) => What::Awake,
+        Asked::Idle => What::Idle,
+        Asked::Power | Asked::WatchSleep => What::Power,
+        Asked::Paste(_) | Asked::MayPaste | Asked::AskToPaste(_) => What::Paste,
+        Asked::Settings(what) => *what,
+        Asked::Device => What::Device,
+        Asked::Load(_) => What::Load,
+        Asked::Apps => What::Apps,
+        Asked::Find(_) => What::Network,
+        Asked::Usb => What::Usb,
+        Asked::Bluetooth => What::Bluetooth,
+        _ => return None,
+    })
+}
+fn empty(status: StatusCode) -> Answer {
+    answer(status, "text/plain", vec![])
+}
+fn done(what: std::io::Result<()>) -> Answer {
+    what.map_or_else(|error| failed(&error), |()| empty(StatusCode::OK))
+}
+fn said<T: serde::Serialize>(what: std::io::Result<T>) -> Answer {
+    match what {
+        Ok(what) => json(&what),
+        Err(error) => failed(&error),
     }
 }
 
@@ -260,7 +520,12 @@ impl Hosts {
         self.all().insert(name, host);
     }
     pub fn remove(&self, name: &WindowName) {
-        self.all().remove(name);
+        let host = self.all().remove(name);
+        // Nobody is there any more to see what they do
+        if let Some(host) = host {
+            host.programs.close();
+            host.fetches.stop_all();
+        }
     }
     pub fn answer(&self, name: &str, request: Request<Vec<u8>>, responder: RequestAsyncResponder) {
         let host = self.all().get(&WindowName::given(name)).cloned();
@@ -268,6 +533,33 @@ impl Hosts {
             Some(host) => host.answer(request, responder),
             // The window has closed
             None => responder.respond(answer(StatusCode::NOT_FOUND, "text/plain", vec![])),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn whoever_says_to_be_another_is_refused() {
+        let from = |origin: &str| {
+            is_of_page(
+                &Request::builder()
+                    .header("origin", origin)
+                    .body(vec![])
+                    .unwrap(),
+            )
+        };
+        assert!(is_of_page(&Request::new(vec![])));
+        assert!(from(WRITTEN.trim_end_matches('/')));
+        for other in [
+            "null",
+            "http://localhost",
+            "https://example.com",
+            "app://other",
+        ] {
+            assert!(!from(other), "{other}");
         }
     }
 }

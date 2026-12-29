@@ -7,13 +7,15 @@
 | `showOpenFilePicker()`、`showSaveFilePicker()`                                  | OS のファイル選択ダイアログを表示する                                                                              |
 | ファイルの `getFile()`、`createWritable()`                                      | 選択されたファイルを読み書きする。ファイルの途中への書き込みにも対応する（`seek`、`truncate`、`keepExistingData`） |
 | `showDirectoryPicker()`                                                         | ユーザーが選択したフォルダーを返す。フォルダー内のすべてのファイルを読み書きできる                                 |
-| `launchQueue`                                                                   | ユーザーがこのアプリで開いたファイルを渡す                                                                         |
+| `launchQueue`                                                                   | ユーザーがこのアプリで開いたファイルや[リンク](links.md)を渡す                                                     |
 | `beforeunload`                                                                  | 失われる内容がある場合に、閉じる前に確認する                                                                       |
+| `pagehide`                                                                      | ウィンドウを閉じる直前に発生する。ここで `localStorage` に書き込んだ内容は保存される                               |
 | `download` 属性の付いた、`blob:` または `data:` の URL へのリンク               | 保存先を選ぶダイアログを表示する                                                                                   |
 | `document.title`                                                                | ウィンドウのタイトルとして表示する                                                                                 |
 | クリックで実行される、アプリ内のページへの `window.open()` と `target="_blank"` | 別のウィンドウで開く                                                                                               |
 | `window.close()`                                                                | ウィンドウを閉じる。`beforeunload` と同じように、閉じる前に確認する                                                |
 | `alert()`、`confirm()`、`print()`                                               | macOS の WebView は対応していないが、okeru が補うため使える                                                        |
+| `resizeTo()`、`moveTo()`、`requestFullscreen()`                                 | [ウィンドウの大きさと位置](window-and-icon.md)を変更する                                                           |
 | ほかのサイトへのリンク                                                          | ブラウザで開く                                                                                                     |
 | アプリに含まれる動画や音声                                                      | 再生する部分だけを読み込む                                                                                         |
 
@@ -21,8 +23,8 @@
 
 `<input type="file">` で選択したファイルや、ウィンドウにドロップしたファイル（`drop`）は、ブラウザと同じように受け取れます。`FormData` に追加し、`fetch()` で自分のサーバーに送信してください。送信の進捗を表示する場合は `XMLHttpRequest` を使います。次の 3 点に注意してください。
 
-- リクエストのオリジンは `app://localhost`（Windows では `http://app.localhost`）です。サーバー側で、このオリジンを CORS で許可する必要があります
+- リクエストのオリジンは `app://localhost`（Windows では `http://app.localhost`）です。サーバー側で、このオリジンを CORS で許可する必要があります。許可できない場合は、[`appFetch()`](fetch.md) を使います
 - `<form action="https://…">` の送信は、ウィンドウをほかのサイトに移動させてしまうため、動作しません。`fetch()` を使ってください
 - ドロップされたファイルは読み取り専用です。同じファイルに書き込む場合は、ユーザーに `showOpenFilePicker()` で選択してもらってください
 
-ページがアクセスできるのは、ユーザーが選択またはドロップしたファイル、選択したフォルダー、このアプリで開いたファイルだけです。ファイルの保存場所がページに伝わることはありません。
+ページがアクセスできるのは、ユーザーが選択またはドロップしたファイル、選択したフォルダー、このアプリで開いたファイルだけです。ファイルの保存場所も、ページには伝わりません。[`files`](disk.md) を指定したアプリだけは、パスを取得したり、指定したフォルダーにアクセスしたりできます。
