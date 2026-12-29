@@ -1,48 +1,44 @@
-# はじめに
+---
+layout: home
+title: Web アプリをデスクトップアプリにする
+hero:
+  name: '@okeru/webview'
+  text: Web アプリを、<br>専用のウィンドウで開く
+  tagline: ビルドした Web アプリから、macOS、Windows、Linux 用のアプリを作ります。ブラウザを同梱する必要も、Rust を書く必要もありません。
+  actions:
+    - theme: brand
+      text: はじめる
+      link: /ja/webview/introduction
+    - theme: alt
+      text: 最初のアプリを作る
+      link: /ja/webview/first-app
+features:
+  - title: サイズが小さい
+    details: ウィンドウを表示するプログラムは 1〜3 MB です。ページの表示には、OS に搭載されている WebView を使います。
+    link: /ja/webview/introduction
+  - title: Web 標準の API で書ける
+    details: ファイルの読み書きや通知を、Chrome や Edge と同じ API で使えます。
+    link: /ja/webview/in-the-window
+  - title: デスクトップアプリの機能
+    details: メニュー、トレイ、グローバルショートカット、ログイン時の自動起動を使えます。
+    link: /ja/webview/menus
+  - title: 使えるのは許可した機能だけ
+    details: カメラやフォルダなど、アプリが使う機能をあらかじめ指定します。指定していない機能は使えません。
+    link: /ja/webview/permissions
+  - title: インストーラーを作れる
+    details: 1 つのコマンドで .dmg、-setup.exe、.deb を作ります。署名の手順と、GitHub Actions で 3 つとも作る手順も用意しています。
+    link: /ja/webview/installer
+  - title: 実際のウィンドウでテストできる
+    details: 3 つの OS のどれでも、テストコードからウィンドウ内のクリック、入力、表示の確認ができます。
+    link: /ja/webview/testing
+---
 
-`@okeru/webview` は、ビルドした Web アプリを、自分の窓で開くアプリにします。Mac・Windows・Linux で動きます。ブラウザから入れてもらう必要はありません。画面は OS に入っている部品（WebView）で出すので、ブラウザは一緒に配りません。窓そのものは 1〜3 MB です。Rust も設定ファイルも要りません。
+## ビルドしたアプリを開く
 
-![okeru で作った家計簿を、Linux の自分の窓で開いたところ](../../images/window.png)
+```sh
+npm install -D @okeru/webview
+npm run build
+npx @okeru/webview dist --id io.example.app
+```
 
-ブラウザで使ってもらえるアプリなら、これは要りません。[`@okeru/pwa`](../pwa/index.md) でブラウザから入れられて、新しい版もひとりでに届きます。自分の窓は、アプリをファイルとして配りたいときのものです。
-
-画面では、インストールした Web アプリが Chrome と Edge で使えるものを、同じ名前で使えます。ほかに、メニュー、トレイ、どこでも効くキー、ログインしたときに開く設定があります。
-
-## 次に読むページ
-
-| ページ                                 | 分かること                                         |
-| -------------------------------------- | -------------------------------------------------- |
-| [インストール](install.md)             | すでにあるプロジェクトに足す                       |
-| [最初のアプリ](first-app.md)           | 小さなアプリを作って開き、インストーラーにするまで |
-| [窓の中で使えるもの](in-the-window.md) | 画面で使えるものと、ブラウザとの違い               |
-| [使えないもの](limits.md)              | 自分のアプリに合うかどうか。始める前に見ておくもの |
-| [インストーラーを作る](installer.md)   | `.dmg`・`-setup.exe`・`.deb`                       |
-| [署名](signing.md)                     | ほかの人に配る前にすること                         |
-
-## 必要なもの
-
-- Node 22.12 以上か、Bun
-- `index.html` のあるフォルダを書き出すビルド。`/` に置く形のもの
-- 作りたい OS ごとに、その OS のパソコン。[CI の機械](three-systems.md)でもかまいません
-
-使う人のパソコンに要るものは、次のとおりです。
-
-| OS      | 要るもの                                                                                                     |
-| ------- | ------------------------------------------------------------------------------------------------------------ |
-| Mac     | macOS 11 以上                                                                                                |
-| Windows | [WebView2 ランタイム](https://developer.microsoft.com/microsoft-edge/webview2/)。Windows 11 には入っています |
-| Linux   | WebKitGTK 4.1（Ubuntu と Debian では `libwebkit2gtk-4.1-0`）と、glibc 2.35 以上                              |
-
-## 確かめてあること
-
-npm に版を出す前に毎回、小さなアプリを Mac（Apple シリコンと Intel）、Windows、Linux（x64 と arm64）で作り、次のことをしています。Linux では、窓を変更するたびにもしています。
-
-- ファイルを読み書きし、キーを打って使う（ファイルを選ぶ画面、`confirm()`、保存していないまま閉じる）
-- ファイルを選んで、またはマウスで窓に落として、サーバーへ送る
-- インストーラーで入れて、消す
-- フォルダーを開き、クリップボードを使う。Windows と Linux では通知も。使うと言っていないアプリでは断られる
-- メニューとトレイの項目を押し、窓を隠したままキーを押し、ログインで開く設定を入れて外す
-- [アプリの試験をする](testing.md)道具で、別の小さなアプリを試験する
-- 開くまでの時間と、64 MB のファイルを読み書きする時間を測り、遅すぎれば落とす
-
-**まだ確かめていないこと:** 本物のカメラとマイク（言っていないアプリで断るところも含む）、Mac の通知（許可を押す人がいない）、本当のログイン、`getDisplayMedia()`、本物の証明書で署名したアプリ、Ubuntu のほかの Linux。
+実行した OS 用のアプリが `native` に出力されます。ビルドに必要な条件は[インストール](install.md)、インストーラーを作るまでの流れは[最初のアプリ](first-app.md)で説明しています。

@@ -4,7 +4,7 @@ import { defineConfig, type DefaultTheme } from 'vitepress';
 import { firstLanguageScript } from '../firstLanguage';
 import { ENGLISH, JAPANESE } from '../locales';
 import { BASE, FONT_CSS, REPO, SITE } from '../meta';
-import { DOCS, fileOf, LANGUAGES, PAGES, sidebar } from '../pages';
+import { DOCS, fileOf, LANGUAGES, NAMES, PAGES, sidebar, type Guide } from '../pages';
 import { slugify } from '../slugify';
 
 /** okeru（置ける）の印。元の絵は docs/images/icon.svg（docs/BRAND.md） */
@@ -32,11 +32,53 @@ const TRANSLATED = new Set(['index.md', ...PAGES.map(fileOf)]);
 
 const [english, japanese] = LANGUAGES;
 
-const nav = ({ nav: text }: typeof ENGLISH, base: string): DefaultTheme.NavItem[] => [
-  { text: '@okeru/pwa', link: `${base}pwa/`, activeMatch: `^${base}pwa/(?!examples)` },
-  { text: '@okeru/webview', link: `${base}webview/`, activeMatch: `^${base}webview/` },
-  { text: text.examples, link: `${base}pwa/examples` },
+/** どちらのパッケージの中でもないページ（入口と 404）の、上のメニュー */
+const packages = (base: string): DefaultTheme.NavItemWithLink[] =>
+  NAMES.map((name) => ({ text: `@okeru/${name}`, link: `${base}${name}/` }));
+
+/** パッケージの中では、そのパッケージのものだけを出す。もう片方へは「パッケージ」から移る */
+const navOf = (
+  { nav: text }: typeof ENGLISH,
+  base: string,
+  name: Guide,
+): DefaultTheme.NavItem[] => {
+  const at = `${base}${name}/`;
+  return [
+    {
+      text: text.guide,
+      link: `${at}introduction`,
+      activeMatch: `^${at}(?!api/|examples|whats-new|$)`,
+    },
+    { text: text.api, link: `${at}api/`, activeMatch: `^${at}api/` },
+    ...(name === 'pwa' ? [{ text: text.examples, link: `${at}examples` }] : []),
+    { text: text.whatsNew, link: `${at}whats-new` },
+    { text: text.packages, items: packages(base) },
+  ];
+};
+
+const links = (npm: string): DefaultTheme.SocialLink[] => [
+  { icon: 'github', link: REPO },
+  { icon: 'npm', link: npm },
 ];
+
+/** パッケージごとに変えるもの。キーは docs/ の中のフォルダ */
+const ofPackages = Object.fromEntries(
+  LANGUAGES.flatMap(({ code, at }) => {
+    const words = code === 'ja' ? JAPANESE : ENGLISH;
+    return NAMES.map((name) => [
+      `${at}${name}/`,
+      {
+        title: `@okeru/${name}`,
+        description: words.descriptions[name],
+        themeConfig: {
+          logoLink: `${at}${name}/`,
+          nav: navOf(words, at, name),
+          socialLinks: links(`https://www.npmjs.com/package/@okeru/${name}`),
+        },
+      },
+    ]);
+  }),
+);
 
 /**
  * 検索の索引と検索語を単語に分ける。VitePress の既定は空白と記号で切るだけで、日本語は 1 文がまるごと 1 語になる。
@@ -50,6 +92,12 @@ function tokenize(text: string): string[] {
       return pairs.length === 0 ? [part] : pairs;
     }),
   );
+}
+
+/** 検索では、いま開いているパッケージのページを上に出す。文字列にしてブラウザに渡されるので、外の変数を使わない */
+function boostDocument(id: string): number {
+  const here = /\/(?:pwa|webview)\//u.exec(globalThis.location.pathname)?.[0];
+  return here !== undefined && id.includes(here) ? 10 : 1;
 }
 
 export default defineConfig({
@@ -99,23 +147,21 @@ export default defineConfig({
       description: JAPANESE.description,
       themeConfig: {
         ...JAPANESE.theme,
-        nav: nav(JAPANESE, japanese.at),
+        nav: packages(japanese.at),
         sidebar: sidebar(japanese),
       },
     },
   },
+  additionalConfig: ofPackages,
   themeConfig: {
     ...ENGLISH.theme,
-    nav: nav(ENGLISH, english.at),
+    nav: packages(english.at),
     sidebar: sidebar(english),
-    socialLinks: [
-      { icon: 'github', link: REPO },
-      { icon: 'npm', link: 'https://www.npmjs.com/package/@okeru/pwa' },
-    ],
+    socialLinks: links('https://www.npmjs.com/org/okeru'),
     search: {
       provider: 'local',
       options: {
-        miniSearch: { options: { tokenize } },
+        miniSearch: { options: { tokenize }, searchOptions: { boostDocument } },
         locales: { ja: { translations: JAPANESE.search } },
       },
     },

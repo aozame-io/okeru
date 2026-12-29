@@ -10,7 +10,7 @@ import { finish } from '../packages/pwa/src/finish';
 import type { Manifest } from '../packages/pwa/src/manifest';
 import { DEMO_DIR } from '../site/meta';
 import { MOVED } from '../site/moved';
-import { addressOf, DOCS, fileOf, GUIDES, LANGUAGES, PAGES } from '../site/pages';
+import { addressOf, DOCS, fileOf, GUIDES, HOMES, LANGUAGES, PAGES } from '../site/pages';
 import { slugify } from '../site/slugify';
 
 const read = (folder: string, page: string): Promise<string> =>
@@ -45,18 +45,21 @@ files.forEach((file) => {
   });
 });
 
-test('トップページの行き先が、どちらの言語も同じで、ページがある', async () => {
-  const [english = [], japanese = []] = await Promise.all(
-    ['index.md', 'ja/index.md'].map(async (file) => {
-      const text = await readFile(join(DOCS, file), 'utf8');
-      return Array.from(text.matchAll(/^ +link: (.+)$/gmu), ([, link = '']) => link);
-    }),
-  );
-  expect(japanese.map((link) => link.replace(/^\/ja\//u, '/'))).toEqual(english);
-  const pages = english.filter((link) => link !== `/${DEMO_DIR}/`);
-  expect(pages.filter((link) => !addresses.has(link.slice(1)))).toEqual([]);
-  expect(japanese.filter((link) => link.startsWith('/ja/'))).toHaveLength(pages.length);
-});
+test.each(['index', ...HOMES].map(fileOf))(
+  '%s: 行き先が、どちらの言語も同じで、ページがある',
+  async (home) => {
+    const [english = [], japanese = []] = await Promise.all(
+      [home, `ja/${home}`].map(async (file) => {
+        const text = await readFile(join(DOCS, file), 'utf8');
+        return Array.from(text.matchAll(/^ +link: (.+)$/gmu), ([, link = '']) => link);
+      }),
+    );
+    expect(japanese.map((link) => link.replace(/^\/ja\//u, '/'))).toEqual(english);
+    const pages = english.filter((link) => link !== `/${DEMO_DIR}/`);
+    expect(pages.filter((link) => !addresses.has(link.slice(1)))).toEqual([]);
+    expect(japanese.filter((link) => link.startsWith('/ja/'))).toHaveLength(pages.length);
+  },
+);
 
 test('前のアドレスから送る先に、ページがある', () => {
   expect(Object.values(MOVED).filter((to) => !addresses.has(to))).toEqual([]);
