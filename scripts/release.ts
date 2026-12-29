@@ -7,7 +7,7 @@
  *   bun scripts/release.ts check              version の形とそろい方、一般公開の前に出してよい版かを見る（lint:deps）
  *   bun scripts/release.ts step <前の版>      前の版と npm に出ている版の次に出してよい版か（数字が飛んだら落とす）
  *   bun scripts/release.ts step-main          origin/main の版と比べて step する（lint:deps。比べられなければ飛ばす）
- *   bun scripts/release.ts plan               npm にまだ無い版かを見る（GITHUB_OUTPUT に publish・url）
+ *   bun scripts/release.ts plan               npm にまだ無い版かを見る（GITHUB_OUTPUT に publish・url・tag）
  *   bun scripts/release.ts publish            まだ出ていないパッケージを npm に出す
  *   bun scripts/release.ts retag              古い版を指す dist-tag を、この版に寄せる
  *   bun scripts/release.ts release            タグ v<版> と GitHub のリリースを作る（無ければ）
@@ -179,7 +179,10 @@ async function plan(): Promise<void> {
   const url = `https://www.npmjs.com/package/${MAIN}/v/${version}`;
   const output = process.env['GITHUB_OUTPUT'];
   if (output !== undefined)
-    await appendFile(output, `publish=${String(left.length > 0)}\nurl=${url}\n`);
+    await appendFile(
+      output,
+      `publish=${String(left.length > 0)}\nurl=${url}\ntag=${distTag(version)}\n`,
+    );
   console.log(`${version}: これから出すのは ${left.map(({ name }) => name).join('・') || '無し'}`);
 }
 

@@ -1,5 +1,5 @@
 # 自分の窓（packages/webview）を組み立て、1 つのパッケージにして、本物の窓で動かす。
-# ふだんの CI は Linux（x64）だけ。全部の OS で試すのは、npm に出す前の Release だけ（every: true）。
+# ふだんの CI は Linux（x64）だけ。全部の OS で試すのは、npm に出す前の Release だけ（every: true）。alpha では Apple シリコンの Mac を除く。
 # 手で全部の OS を試すのは window-every.yml。
 name: 窓
 
@@ -8,6 +8,10 @@ on:
     inputs:
       every:
         description: 全部の OS で試すか（false なら Linux の x64 だけ）
+        type: boolean
+        required: true
+      apple:
+        description: every のとき、Apple シリコンの Mac でも動かすか（false でも、Mac の窓は組み立てて Intel の Mac で動かす）
         type: boolean
         required: true
 
@@ -213,7 +217,7 @@ jobs:
   mac:
     name: darwin で動かす
     needs: built
-    if: ${{ !cancelled() && inputs.every && needs.built.result == 'success' }}
+    if: ${{ !cancelled() && inputs.every && inputs.apple && needs.built.result == 'success' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     strategy:
@@ -293,7 +297,7 @@ jobs:
     if: >-
       !cancelled() && needs.test.result == 'success'
       && (!inputs.every || (needs.test-others.result == 'success'
-        && (needs.mac.result == 'success' || needs.mac-second.result == 'success' || needs.mac-third.result == 'success')
+        && (!inputs.apple || needs.mac.result == 'success' || needs.mac-second.result == 'success' || needs.mac-third.result == 'success')
         && (needs.mac-intel.result == 'success' || needs.mac-intel-second.result == 'success' || needs.mac-intel-third.result == 'success')))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
