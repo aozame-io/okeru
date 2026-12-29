@@ -1,4 +1,4 @@
-/** ほかのライブラリで公開したアプリを okeru に替えたとき、前に開いた人の画面がどうなるか（docs/guide/moving.md） */
+/** ほかのライブラリで公開したアプリを okeru に替えたとき、前に開いた人の画面がどうなるか（docs/pwa/moving.md） */
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 

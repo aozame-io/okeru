@@ -224,7 +224,7 @@ depends = ["build:webview"]
 run = "bun packages/webview/tests/install.ts"
 
 [tasks."site:dev"]
-description = "ガイドのサイト（site/。docs/guide と docs/ja/guide を VitePress で表示）を開く"
+description = "ガイドのサイト（site/。docs/pwa・docs/webview と docs/ja を VitePress で表示）を開く"
 depends = ["setup"]
 run = "bunx --bun vitepress dev site"
 

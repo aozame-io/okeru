@@ -2,7 +2,7 @@
   "name": "okeru-site",
   "version": "0.0.0",
   "private": true,
-  "description": "The guide (docs/guide) as a site, rendered with VitePress",
+  "description": "The guides (docs/pwa and docs/webview) as a site, rendered with VitePress",
   "type": "module",
   "devDependencies": {
     "@fontsource-variable/noto-sans-jp": "5.3.2",
