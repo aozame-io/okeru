@@ -2,6 +2,38 @@
 
 What changed for `@okeru/pwa`, newest first. Both packages get the same version at the same time. For the window, see [What's new in @okeru/webview](../webview/whats-new.md). `npx okeru --version` says which one you have.
 
+## 0.1.0
+
+30 December 2026
+
+The first full release. Coming from 0.1.0-alpha.9, there is nothing you have to change. If you come from an older one, look at what changed since, above all in [0.1.0-alpha.8](#010-alpha8).
+
+`npm install -D @okeru/pwa` gives you this version. Names may still change before 1.0.0, but only in a version such as 0.2.0, which npm does not take by itself when `package.json` says `^0.1.0`.
+
+**Added:**
+
+- The options can be in [`okeru.config.ts`](api/config.md), one file for `@okeru/pwa` and `@okeru/webview`. Nothing changes without it
+- `okeru()` of `@okeru/pwa/hono`, a middleware that makes [a hono server](frameworks/hono.md#on-a-server) installable and usable offline with one line. If you wrote the link to the manifest by hand, take it out: pages that have one are left as they are
+
+**Changed:**
+
+- The picture for the icons now goes into `public`: `public/icon.png`, or `static/icon.png` in SvelteKit. Devices do not download it unless the app itself uses it. One beside `package.json` still works, with the same icons, and the build says where to move it ([the icon](name-and-icon.md#the-icon))
+
+**Fixed:**
+
+- A development server of Vite that ends or starts again no longer finishes the folder of the last build
+- With `--also`, `okeru` still finds `_next/static` of a Next.js server by itself
+
+**Not tried yet:**
+
+- A real iPhone, iPad or Android phone. The service worker is tried in Chromium, WebKit (the engine of Safari) and Firefox, on computers. So [keeping the screen on](keep-awake.md), [filling it](always-open.md) and [the screens while an app starts](name-and-icon.md) have not been seen on a device
+- [Notifications](notifications.md) through the servers of Google, Apple and Mozilla
+- [The share menu](sharing.md) of a real Android phone
+- [Sending](sending.md) after the app was closed
+- Vercel
+
+Try what you use of these on real devices before you count on it.
+
 ## 0.1.0-alpha.9
 
 29 December 2026

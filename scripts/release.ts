@@ -18,6 +18,7 @@
 import { appendFile, readdir, stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
+import { notesOf } from './releaseNotes';
 import {
   type Manifest,
   manifestFrom,
@@ -35,8 +36,8 @@ import {
   VERSION_RE,
 } from './releaseVersion';
 
-/** 一般公開（正式版の 0.1.0）をしたか。出すと決めたときに、版上げと同じ PR で true にする */
-const PUBLIC_RELEASE = false;
+/** 一般公開（正式版の 0.1.0）をしたか。0.1.0 の版上げと同じ PR で true にした（あおきさんの決定、2026-12-29） */
+const PUBLIC_RELEASE = true;
 
 process.chdir(resolve(import.meta.dir, '..'));
 
@@ -227,6 +228,19 @@ async function retag(): Promise<void> {
   }
 }
 
+/** 新着情報に書いた、この版の節。GitHub が作る PR の一覧の前に置く */
+async function notes(): Promise<string> {
+  const sections = await Promise.all(
+    released.map(async ({ name }) => {
+      const folder = name.replace('@okeru/', '');
+      const page = await Bun.file(join('docs', folder, 'whats-new.md')).text();
+      const said = notesOf(page, version, folder);
+      return said === undefined ? [] : [`## ${name}\n\n${said}`];
+    }),
+  );
+  return sections.flat().join('\n\n');
+}
+
 async function release(): Promise<void> {
   await waitUntilPublished();
   const tag = `v${version}`;
@@ -235,7 +249,7 @@ async function release(): Promise<void> {
   const flags = version.includes('-') || version.startsWith('0.0.') ? ['--prerelease'] : [];
   const previous = previousOf(await publishedVersions(), version);
   const since = previous === undefined ? [] : ['--notes-start-tag', `v${previous}`];
-  await Bun.$`gh release create ${tag} --target ${process.env['GITHUB_SHA'] ?? ''} --title ${tag} --generate-notes ${since} ${flags}`;
+  await Bun.$`gh release create ${tag} --target ${process.env['GITHUB_SHA'] ?? ''} --title ${tag} --notes ${await notes()} --generate-notes ${since} ${flags}`;
 }
 
 const commands: Record<string, (argument?: string) => void | Promise<void>> = {
