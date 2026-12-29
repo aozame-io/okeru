@@ -97,7 +97,29 @@ pub fn inside(window: &Window) -> LogicalSize<f64> {
     let bar = top(window.inner_position()) - top(window.outer_position());
     LogicalSize::new(whole.width, whole.height - bar.max(0.0))
 }
+#[cfg(target_os = "macos")]
+fn probe(window: &Window, what: &str) {
+    use objc2::runtime::AnyObject;
+    use objc2::{class, msg_send};
+    use tao::platform::macos::WindowExtMacOS;
+    unsafe {
+        let ns: *mut AnyObject = window.ns_window().cast();
+        let app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];
+        let active: bool = msg_send![app, isActive];
+        let key: bool = msg_send![ns, isKeyWindow];
+        let main: bool = msg_send![ns, isMainWindow];
+        let mini: bool = msg_send![ns, isMiniaturized];
+        let key_window: *mut AnyObject = msg_send![app, keyWindow];
+        let first: *mut AnyObject = msg_send![ns, firstResponder];
+        let name = first.as_ref().map(|it| it.class().name().to_owned());
+        eprintln!(
+            "PROBE {what} {ns:?} active={active} key={key} main={main} mini={mini} keyWindow={key_window:?} first={name:?}"
+        );
+    }
+}
 pub fn of(window: &Window) -> Bounds {
+    #[cfg(target_os = "macos")]
+    probe(window, "of");
     let scale = window.scale_factor();
     let size: LogicalSize<f64> = window.outer_size().to_logical(scale);
     let at = window.outer_position().unwrap_or_default();
@@ -126,10 +148,27 @@ fn come_up(window: &Window) {
         // While it comes up, a Mac takes no other wish for it, so this one has all: it comes up, and has the keys
         #[cfg(target_os = "macos")]
         {
+            probe(window, "before");
             window.set_visible(true);
             crate::dock::come_forward();
+            probe(window, "shown");
         }
         window.set_minimized(false);
+        #[cfg(target_os = "macos")]
+        if option_env!("OKERU_FIX") == Some("1") {
+            use objc2::msg_send;
+            use objc2::runtime::AnyObject;
+            use tao::platform::macos::WindowExtMacOS;
+            unsafe {
+                let ns: *mut AnyObject = window.ns_window().cast();
+                let content: *mut AnyObject = msg_send![ns, contentView];
+                let all: *mut AnyObject = msg_send![content, subviews];
+                let view: *mut AnyObject = msg_send![all, firstObject];
+                let done: bool = msg_send![ns, makeFirstResponder: view];
+                eprintln!("PROBE made {done}");
+            }
+            probe(window, "fixed");
+        }
         // Windows may leave it behind the window that has come in its place
         #[cfg(windows)]
         window.set_focus();

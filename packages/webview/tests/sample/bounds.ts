@@ -116,6 +116,7 @@ export async function withBounds(handle: Handle): Promise<void> {
     }
   };
   addEventListener('keydown', () => void tried(), { once: true });
+  setInterval(() => void getWindowBounds(), 2000);
   await write(handle, JSON.stringify({ next: 'filled' }));
   const filled = await isFilled;
   await document.exitFullscreen();
