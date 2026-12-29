@@ -17,9 +17,9 @@ env:
 
 # okeru も Tauri も Electron も、npm の版を使う
 jobs:
-  # 起動・メモリー・ファイルの読み書き
-  speed:
-    name: 速さ ${{ matrix.os }}
+  # Apple シリコン用だけで作った大きさ
+  arm:
+    name: 大きさ ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
@@ -27,7 +27,6 @@ jobs:
       matrix:
         include:
           - { os: macos-15 }
-          - { os: windows-2025 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -51,9 +50,4 @@ jobs:
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: bun ci
         working-directory: bench/tauri/npm
-      - run: bun ci
-        working-directory: bench/tauri/electron
-      - run: bun bench/tauri/build.ts
-        env:
-          AFTER: ${{ github.workspace }}/bench/tauri/npm/node_modules/@okeru/webview/dist/index.js
-      - run: bun bench/tauri/run.ts 30
+      - run: bun bench/tauri/arm.ts
