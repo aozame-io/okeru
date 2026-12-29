@@ -72,6 +72,8 @@ onReceived(async ({ files }) => {
 
 `handles` has what you need to [save into the opened file](../pwa/sharing.md#save-into-an-opened-file).
 
+import { defineConfig } from '@okeru/webview/config';
+
 ## The same file in two windows
 
 People can open one file in several windows, and change it in another app at the same time. When `close()` finds that the file has changed since your page last read or wrote it, the window asks whether to replace it. If the person says no, `close()` fails with an `AbortError`, and the file stays as the other one left it.
@@ -86,6 +88,36 @@ export async function isChanged(handle: FileSystemFileHandle, opened: File): Pro
 ```
 
 `getFile()` counts as reading, so the window does not ask after it. Your page then has to.
+
+## In the menu of a file
+
+A click on a file with the other button of the mouse, in Explorer or in the Finder, shows a menu of the system. `fileMenu` puts entries of your app into it, for the files that you name:
+
+```ts
+// okeru.config.ts
+
+export default defineConfig({
+  webview: {
+    page: 'dist',
+    id: 'io.example.app',
+    fileMenu: [{ name: 'Resize with Photos', url: '/resize', files: ['.png', '.jpg'] }],
+  },
+});
+```
+
+The page at `url` gets the file through `launchQueue` or `onReceived()`, as above. Every file opens a window of its own.
+
+| System  | Where the entry is                                                                    |
+| ------- | ------------------------------------------------------------------------------------- |
+| Windows | in the menu of the file. On Windows 11 under **Show more options**, or with Shift+F10 |
+| macOS   | in the menu of the file, under **Services** or **Quick Actions**                      |
+| Linux   | nowhere                                                                               |
+
+- **It is there once the app is [installed](installer.md)**, and gone when the app is removed. On macOS the app has to be in **Applications**, and it may take one start of the app. The person can switch the entry off in the settings of the keyboard, under **Services**
+- **Windows 11** has the first page of the menu only for apps with a [package identity](https://blogs.windows.com/windowsdeveloper/2021/07/19/extending-the-context-menu-and-share-dialog-in-windows-11/), which takes a signed package of its own. okeru does not make one
+- **Linux** has no common way for this: every file manager has its own. There the app is offered under **Open with**, by `file_handlers`
+- The page gets the file that was chosen, and nothing else in the folder
+- There can be 16 entries
 
 ## Ask before something is lost
 

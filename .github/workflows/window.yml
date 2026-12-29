@@ -231,6 +231,11 @@ jobs:
         run: ${{ matrix.screen }} bun packages/webview/tests/look.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
+      - name: ウィンドウを閉じても残り、戻せて、終われるか
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/closing.ts
+        env:
+          PICTURES: ${{ runner.temp }}/pictures
       - name: アプリを作る人の試験の道具で、アプリを試す
         if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/makers.ts

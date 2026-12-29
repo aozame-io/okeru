@@ -61,6 +61,10 @@ fn the_app_is_read_as_it_was_written() {
     let link = page_for_link(&about.links, "web+memo:1");
     assert_eq!(link.unwrap(), "/open?link=web%2Bmemo%3A1");
     assert_eq!(page_for_file(&about.kinds, Path::new("a.txt")), "/open");
+    assert!(about.has_page("/new?a=%20#b"));
+    assert_eq!(about.file_menu[0].url.as_ref(), "/open");
+    // Any program can open the app with an address
+    assert!(!about.has_page("/new?a=%20#c") && !about.has_page("https://example.com/"));
     assert_eq!(
         serde_json::from_str::<Value>(&Allowed::new(about.allow).names()).unwrap(),
         written["allow"]

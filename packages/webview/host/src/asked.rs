@@ -3,7 +3,7 @@ use crate::badge::Mark;
 use crate::bounds::{Change, Opening, State};
 use crate::files::{FileNumber, Files};
 use crate::identity::Verify;
-use crate::menus::{Item, Shortcut, Tray};
+use crate::menus::{Item, Popup, Shortcut, Tray, WhenClosed};
 #[cfg(target_os = "macos")]
 use crate::names::NoticeId;
 use crate::names::{Ending, EntryName, Keys, KindName, Said, Suggested};
@@ -111,11 +111,15 @@ pub enum Asked {
     Print,
     /// All menus of the window.
     Menu(Vec<Item>),
+    /// One that opens where the person has clicked.
+    Popup(Popup),
     /// Nothing takes it away.
     Tray(Option<Tray>),
     Shortcuts(Vec<Shortcut>),
     /// Whether a key could be one of them. It takes nothing.
     Shortcut(Keys),
+    /// What the button of the last window does that closes it.
+    WhenClosed(WhenClosed),
     /// Whether the app opens when the person logs in, or that it is to.
     Login(Option<Login>),
     /// Whether the system can say who the person is, or that it is to ask.
@@ -167,9 +171,11 @@ impl Asked {
             #[cfg(target_os = "macos")]
             "unnotify" => Self::Unnotify(text(body)?.try_into()?),
             "menu" => Self::Menu(said(body)?),
+            "popup" => Self::Popup(said(body)?),
             "tray" => Self::Tray(said(body)?),
             "shortcuts" => Self::Shortcuts(said(body)?),
             "shortcut" => Self::Shortcut(said(body)?),
+            "whenclosed" => Self::WhenClosed(said(body)?),
             "login" => Self::Login(said(body)?),
             "identity" => Self::Identity(said(body)?),
             "show" => Self::Show,

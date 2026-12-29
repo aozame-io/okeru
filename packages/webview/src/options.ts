@@ -15,6 +15,17 @@ export type PackOptions = {
    * `microphone`, `notifications`, `screen`, `shortcuts`, `top` and `tray`. Macs show the text when they ask for the camera or the microphone. The page gets nothing else.
    */
   allow?: Allow;
+  /** Entries of the app in the menu that Explorer and the Finder show for a file. They are there once the app is installed. */
+  fileMenu?: readonly FileMenu[];
+};
+
+type FileMenu = {
+  /** What the entry says, such as `Resize with Photos`. */
+  name: string;
+  /** The page of the app that gets the file, such as `/resize`. */
+  url: string;
+  /** How the names of these files end, such as `['.png', '.jpg']`. */
+  files: readonly string[];
 };
 
 export type InstallerOptions = {

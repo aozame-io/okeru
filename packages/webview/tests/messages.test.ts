@@ -116,6 +116,10 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
   expect(
     await asks(async () => {
       await okeru.setMenu([{ label: 'All', items: [...items, line] }]);
+      const click = { preventDefault: () => undefined, clientX: 12.5, clientY: 34 };
+      const copy: MenuLine = { label: 'Copy', role: 'copy' };
+      await okeru.showContextMenu({ ...click, button: 2 } as MouseEvent, [copy]);
+      await okeru.showContextMenu({ ...click, button: 0 } as MouseEvent, [{ label: 'Rename' }]);
       await okeru.setTray({
         tooltip: 'Memo',
         icon: '/tray.png',
@@ -127,6 +131,9 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.setTray(null);
       await okeru.setShortcuts({ 'Ctrl+K': () => undefined });
       expect(await okeru.checkShortcut('Ctrl+K')).toBe('free');
+      await okeru.setWhenClosed('quit');
+      await okeru.setWhenClosed('dock');
+      await okeru.setWhenClosed('tray');
       await okeru.opensAtLogin();
       await okeru.setOpensAtLogin(true);
       expect(await okeru.canVerifyPerson()).toBe(true);
@@ -136,7 +143,19 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.setAlwaysOnTop(true);
     }),
   ).toEqual(
-    wanted('menu', 'tray', 'shortcuts', 'shortcut', 'login', 'identity', 'show', 'hide', 'top'),
+    wanted(
+      'menu',
+      'popup',
+      'tray',
+      'shortcuts',
+      'shortcut',
+      'whenclosed',
+      'login',
+      'identity',
+      'show',
+      'hide',
+      'top',
+    ),
   );
 });
 

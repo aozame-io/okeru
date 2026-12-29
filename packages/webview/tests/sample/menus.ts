@@ -7,6 +7,7 @@ import {
   setOpensAtLogin,
   setShortcuts,
   setTray,
+  showContextMenu,
   showWindow,
   type MenuLine,
   type Tray,
@@ -76,14 +77,37 @@ export async function withMenus(handle: Handle): Promise<void> {
   // On a Mac the first two are of the system, and with the last one it has only `fn+Ctrl+F`
   done['ofMac'] = await Promise.all(['Cmd+Space', 'F11', 'Ctrl+F'].map(checkShortcut));
   await step('byHand');
-  const { promise: selected, resolve } = Promise.withResolvers<string>();
-  document.addEventListener('selectionchange', () => {
-    const text = String(getSelection());
-    if (text !== '') resolve(text);
+  /** What is selected once something is. */
+  const selected = async (text: string, next: string): Promise<string> => {
+    const { promise, resolve } = Promise.withResolvers<string>();
+    getSelection()?.removeAllRanges();
+    document.body.replaceChildren(text);
+    const look = (): void => {
+      if (String(getSelection()) !== '') resolve(String(getSelection()));
+    };
+    document.addEventListener('selectionchange', look);
+    await write(handle, JSON.stringify({ ...done, next }));
+    const found = await promise;
+    document.removeEventListener('selectionchange', look);
+    return found;
+  };
+  done['bySystem'] = await selected('all of it', 'bySystem');
+  document.documentElement.style.height = '100%';
+  document.addEventListener('contextmenu', (event) => {
+    void (async () => {
+      await showContextMenu(event, [
+        {
+          label: 'By hand',
+          onClick: () => (chosen.get('inPageByKey') ?? chosen.get('inPage'))?.(),
+        },
+        { label: 'All', role: 'selectAll' },
+      ]);
+      done['isClosed'] = event.defaultPrevented;
+    })();
   });
-  document.body.replaceChildren('all of it');
-  await write(handle, JSON.stringify({ ...done, next: 'bySystem' }));
-  done['bySystem'] = await selected;
+  await step('inPage');
+  await step('inPageByKey');
+  done['inPageBySystem'] = await selected('all of the page', 'inPageBySystem');
   await step('byKey');
   await step('everywhere', hideWindow);
   await step('inTray');

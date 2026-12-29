@@ -1,10 +1,11 @@
 import { RUNS, runs, showsBadge } from './badge';
 import { OTHER, tellBounds, withBounds } from './bounds';
+import { whenClosed } from './closing';
 /**
  * A small app that does what an installed web app does with a file, and then tries what a page must not be able to do. It writes
  * what it found into the file that it was opened with (../window.ts reads it).
  */
-import { write, type Handle } from './file';
+import { write, type Handle, pause, until } from './file';
 import { afterReload, came, type Launch, showLink, withLaunches, withLink } from './launch';
 import { showsLook, lookRefused } from './look';
 import { withMenus, withoutMenus, withKey } from './menus';
@@ -22,10 +23,6 @@ const BEGAN = Date.now();
 const TEXT = { description: 'Text', accept: { 'text/plain': ['.txt'] } };
 /** The address of another window for a page of the app. It says so where both can read it, and closes itself. */
 const CHILD = '#child';
-const pause = (long: number): Promise<void> =>
-  new Promise((resolve) => {
-    setTimeout(resolve, long);
-  });
 
 /** The answer to a question to the window that does not come through the functions the window gives. */
 async function status(path: string, word?: string): Promise<number> {
@@ -91,13 +88,6 @@ async function writeMuch(handle: Handle): Promise<{ write: number; read: number 
   if (read.length !== much.length || read.at(-1) !== 7)
     throw new Error('it is not what was written');
   return { write: written - start, read: end - written };
-}
-
-async function until<T>(look: () => Promise<T | undefined> | T | undefined): Promise<T> {
-  const found = await look();
-  if (found !== undefined) return found;
-  await pause(100);
-  return until(look);
 }
 
 async function run(handle: Handle): Promise<void> {
@@ -202,8 +192,9 @@ async function withKeys(handle: Handle): Promise<void> {
   await step('leave', () => window.close());
 }
 
-if (location.hash === CHILD) {
-  localStorage.setItem('child', 'open');
+// The second one is in the menu of the icon (manifest.webmanifest)
+if (location.hash === CHILD || location.search === '?from=icon') {
+  localStorage.setItem('child', location.search || 'open');
   window.close();
 } else if (location.search.startsWith('?link=')) showLink();
 else if (location.hash === OTHER) tellBounds();
@@ -216,6 +207,12 @@ else
     if (came(launch) || handle === undefined) return;
     void (async () => {
       try {
+        // Chosen in the menu of the file
+        if (location.search === '?from=files') {
+          await write(handle, JSON.stringify({ from: 'files' }));
+          window.close();
+          return;
+        }
         const all: Record<string, (handle: Handle) => Promise<void>> = {
           'again.okerusample': afterReload,
           'badge.txt': showsBadge,
@@ -226,6 +223,7 @@ else
           'bounds.txt': withBounds,
           'look.txt': showsLook,
           'no-look.txt': lookRefused,
+          'closing.txt': whenClosed,
           'menus.txt': withMenus,
           'no-menus.txt': withoutMenus,
           'system.txt': trySystem,

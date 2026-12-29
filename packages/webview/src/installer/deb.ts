@@ -53,12 +53,19 @@ const line = (text: string): string => text.replaceAll(/\s+/gu, ' ').trim();
 /** A version with a tilde comes before the same one without. */
 export const debVersion = (version: Version): string => version.replace('-', '~');
 
-type Entries = Readonly<Record<'exec' | 'more', readonly string[]>>;
-const entryOf = ({ id, name, program }: About, folder: string, { exec, more }: Entries): string =>
+/** In a file for the menu a backslash has a meaning. */
+const called = (text: string): string => line(text).replaceAll('\\', String.raw`\\`);
+/** `after`: what comes behind the entry itself, which are the entries in the menu of its icon. */
+type Entries = Readonly<Record<'exec' | 'more' | 'after', readonly string[]>>;
+const entryOf = (
+  { id, name, program }: About,
+  folder: string,
+  { exec, more, after }: Entries,
+): string =>
   [
     '[Desktop Entry]',
     'Type=Application',
-    `Name=${line(name).replaceAll('\\', String.raw`\\`)}`,
+    `Name=${called(name)}`,
     `Exec="/${folder}/${program}" ${exec.join(' ')}`,
     `Icon=${id}`,
     'Terminal=false',
@@ -66,13 +73,28 @@ const entryOf = ({ id, name, program }: About, folder: string, { exec, more }: E
     `StartupWMClass=${program}`,
     ...more,
     '',
+    ...after,
   ].join('\n');
 const typesOf = (types: readonly string[]): string[] =>
   types.length === 0 ? [] : [`MimeType=${types.map((type) => `${type};`).join('')}`];
 const desktopOf = (about: About, folder: string): string =>
   entryOf(about, folder, {
     exec: ['%F'],
-    more: ['Categories=Utility;', ...typesOf(about.kinds.map(({ type }) => type))],
+    more: [
+      'Categories=Utility;',
+      ...typesOf(about.kinds.map(({ type }) => type)),
+      ...(about.shortcuts.length === 0
+        ? []
+        : [`Actions=${about.shortcuts.map((_, at) => `page-${String(at)};`).join('')}`]),
+    ],
+    // What the menu of its icon has
+    after: about.shortcuts.flatMap((shortcut, at) => [
+      `[Desktop Action page-${String(at)}]`,
+      `Name=${called(shortcut.name)}`,
+      // Within quotes a dollar has a meaning, and `%` has one everywhere
+      `Exec="/${folder}/${about.program}" "--open=${shortcut.url.replaceAll('%', '%%').replaceAll('$', String.raw`\\$`)}"`,
+      '',
+    ]),
   });
 /** One of its own, which no menu shows, so that the app is told that what comes is a link and no file. */
 const linkDesktopOf = (about: About, folder: string): string =>
@@ -82,6 +104,7 @@ const linkDesktopOf = (about: About, folder: string): string =>
       'NoDisplay=true',
       ...typesOf(about.links.map(({ scheme }) => `x-scheme-handler/${scheme}`)),
     ],
+    after: [],
   });
 
 const kindsOf = ({ name, kinds }: About): string =>

@@ -13,11 +13,19 @@ pub const HIDDEN: &str = "--hidden";
 /// What comes next is a link, and all else is left alone: whoever writes a link could put a quotation mark into it, and Windows would then
 /// make several words of it. None of them may become a file that the page is given.
 const LINK: &str = "--link";
+/// Before the address of a page of the app. The entries in the menu of its icon (`shortcuts` of the manifest) have it.
+pub const OPEN: &str = "--open=";
+/// Before the number of an entry of the app in the menu of a file. Windows would change an address: it has `%`.
+const MENU: &str = "--file-menu=";
 
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
 pub struct Launch {
     pub paths: Vec<PathBuf>,
     pub links: Vec<String>,
+    /// Anybody can write this, so it is looked at (`About::has_page`) before it is opened.
+    pub open: Option<String>,
+    /// Which entry of `fileMenu` was chosen for the files.
+    pub menu: Option<usize>,
     /// The person has only logged in.
     pub is_hidden: bool,
 }
@@ -32,16 +40,24 @@ impl Launch {
                 ..Self::default()
             };
         }
-        let (flags, paths): (Vec<_>, Vec<_>) = words.partition(|word| word == HIDDEN);
-        let whole = |path: OsString| std::path::absolute(&path).unwrap_or_else(|_| path.into());
-        Self {
-            paths: paths.into_iter().map(whole).collect(),
-            links: vec![],
-            is_hidden: !flags.is_empty(),
+        let mut launch = Self::default();
+        for word in words {
+            let after = |what| word.to_str().and_then(|word| word.strip_prefix(what));
+            if word == HIDDEN {
+                launch.is_hidden = true;
+            } else if let Some(open) = after(OPEN) {
+                launch.open = Some(open.to_owned());
+            } else if let Some(menu) = after(MENU) {
+                launch.menu = menu.parse().ok();
+            } else {
+                let path = std::path::absolute(&word).unwrap_or_else(|_| word.into());
+                launch.paths.push(path);
+            }
         }
+        launch
     }
     pub fn is_plain(&self) -> bool {
-        self.paths.is_empty() && self.links.is_empty()
+        self.paths.is_empty() && self.links.is_empty() && self.open.is_none() && self.menu.is_none()
     }
 }
 
@@ -163,6 +179,17 @@ mod tests {
         let files = read(&["/a.txt", "--link", "--hidden"]);
         assert_eq!(files.paths.len(), 2);
         assert!(files.links.is_empty() && files.is_hidden);
+    }
+
+    #[test]
+    fn an_entry_of_a_menu_is_told_from_the_files() {
+        let launch = read(&["--hidden", "--open=/new?a=b", "--file-menu=1", "a.txt"]);
+        assert!(launch.is_hidden);
+        assert_eq!(launch.open.as_deref(), Some("/new?a=b"));
+        assert_eq!(launch.menu, Some(1));
+        assert_eq!(launch.paths, [std::path::absolute("a.txt").unwrap()]);
+        let with = read(&["--link", "notes:a", "--open=/new", "--file-menu=1"]);
+        assert!(with.open.is_none() && with.menu.is_none());
     }
 
     #[test]

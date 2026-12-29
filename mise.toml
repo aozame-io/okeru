@@ -233,6 +233,11 @@ description = "本物のウィンドウの大きさ・位置・最大化など�
 depends = ["build:webview"]
 run = "bun packages/webview/tests/look.ts"
 
+[tasks."test:closing"]
+description = "本物の窓を閉じ、アプリが Dock・タスクバー・トレイに残って、戻せて、終われるか（要る物は test:menus と同じ）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/closing.ts"
+
 [tasks."test:makers"]
 description = "アプリを作る人が使う試験の道具（@okeru/webview/test）で、小さなアプリを本物の窓で試す"
 depends = ["build:webview"]

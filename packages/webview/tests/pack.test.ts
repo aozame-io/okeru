@@ -52,6 +52,11 @@ test.skipIf(isMac)('the app lies beside its window, with the largest icon', asyn
     name: 'A / B',
     background_color: '#f0a',
     file_handlers: [{ action: './', accept: { 'text/plain': ['.txt', 'text'] } }],
+    shortcuts: [
+      { name: '新しいメモ', url: './new?title=A B#"x"' },
+      { name: 'Elsewhere', url: 'https://example.com/' },
+      { url: './' },
+    ],
     icons: [
       { src: './icons/small.png', sizes: '192x192' },
       { src: '/icons/large.png', sizes: '512x512' },
@@ -59,7 +64,8 @@ test.skipIf(isMac)('the app lies beside its window, with the largest icon', asyn
       { src: 'missing.png', sizes: '2048x2048' },
     ],
   });
-  const program = await pack(options);
+  const fileMenu = [{ name: '縮める', url: './small?by=2', files: ['.png', 'jpg'] }];
+  const program = await pack({ ...options, fileMenu });
   expect(program).toStartWith(join(options.outdir, 'a-b'));
   expect(await Bun.file(program).text()).toBe('window');
   const names = await readdir(options.outdir);
@@ -84,6 +90,8 @@ test.skipIf(isMac)('the app lies beside its window, with the largest icon', asyn
     kinds: [{ type: 'text/plain', endings: ['txt', 'text'] }],
     links: [],
     reuses: false,
+    shortcuts: [{ name: '新しいメモ', url: '/new?title=A%20B#%22x%22' }],
+    fileMenu: [{ name: '縮める', url: '/small?by=2', files: ['png', 'jpg'] }],
   });
 });
 
@@ -111,6 +119,13 @@ test('what cannot be right is said', async () => {
   // Until 0.1.0 there was a choice
   const intel = { ...options, mac: 'x64' };
   await expect(pack(intel)).rejects.toThrow('only on Macs with Apple silicon now');
+  const entry = { name: 'Open', url: '/open', files: ['.txt'] };
+  const wrong = (part: object): Promise<string> =>
+    pack({ ...options, fileMenu: [{ ...entry, ...part }] });
+  await expect(wrong({ url: 'https://example.com/' })).rejects.toThrow('no page of the app');
+  await expect(wrong({ files: [] })).rejects.toThrow("['.png']");
+  await expect(wrong({ files: ['a/b'] })).rejects.toThrow('no file can end in');
+  await expect(wrong({ accept: {} })).rejects.toThrow('accept');
   await expect(pack({ ...options, page: join(folder, 'empty') })).rejects.toThrow('index.html');
   await expect(pack({ ...options, outdir: join(options.page, 'native') })).rejects.toThrow(
     'one another',

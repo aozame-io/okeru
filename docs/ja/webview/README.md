@@ -17,6 +17,8 @@
 - [権限の指定](./permissions.md)
 - [メニュー](./menus.md)
 - [トレイ](./tray.md)
+- [ウィンドウを閉じたときの動作](./closing.md)
+- [アイコンの右クリックメニュー](./icon-menu.md)
 - [グローバルショートカット](./shortcuts.md)
 - [ウィンドウとアイコンの表示](./window-and-icon.md)
 - [ログイン時の自動起動](./login.md)

@@ -15,6 +15,7 @@ import {
   LinkScheme,
   Maker,
   MediaType,
+  PageAddress,
   PagePath,
   Place,
   Port,
@@ -30,6 +31,11 @@ export type Kind = InferOutput<typeof Kind>;
 
 const Links = object({ scheme: LinkScheme, page: Place });
 export type Links = InferOutput<typeof Links>;
+
+const Shortcut = object({ name: AppName, url: PageAddress });
+export type Shortcut = InferOutput<typeof Shortcut>;
+
+const FileMenu = object({ name: AppName, url: PageAddress, files: array(FileEnding) });
 
 const About = object({
   id: AppId,
@@ -47,6 +53,10 @@ const About = object({
   /** What is opened comes to the window that is there, and no other one opens. */
   reuses: optional(boolean(), false),
   allow: array(What),
+  /** What the menu of its icon has. */
+  shortcuts: optional(array(Shortcut), []),
+  /** What the app has in the menu of a file. */
+  fileMenu: optional(array(FileMenu), []),
   /** The server that the page comes from while the app is being made (`dev.ts`). pack() never writes it. */
   dev: optional(Port),
 });

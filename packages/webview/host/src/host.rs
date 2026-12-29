@@ -7,6 +7,7 @@ use crate::files::Files;
 use crate::identity;
 use crate::launch::Launches;
 use crate::login;
+use crate::menus::WhenClosed;
 #[cfg(target_os = "macos")]
 use crate::names::NoticeId;
 use crate::names::WindowName;
@@ -163,6 +164,9 @@ impl Host {
             Asked::Shortcuts(_) | Asked::Shortcut(_) if !self.allowed.has(What::Shortcuts) => {
                 empty(StatusCode::FORBIDDEN)
             }
+            Asked::WhenClosed(WhenClosed::Tray) if !self.allowed.has(What::Tray) => {
+                empty(StatusCode::FORBIDDEN)
+            }
             Asked::Login(_) if !self.allowed.has(What::Login) => empty(StatusCode::FORBIDDEN),
             Asked::Identity(_) if !self.allowed.has(What::Identity) => empty(StatusCode::FORBIDDEN),
             Asked::Change(Change::Top(_)) if !self.allowed.has(What::Top) => {
@@ -171,6 +175,10 @@ impl Host {
             Asked::Mark(_) if !self.allowed.has(What::Badge) => empty(StatusCode::FORBIDDEN),
             Asked::Menu(items) => {
                 self.tell(News::SetMenu(self.id, items, responder));
+                return None;
+            }
+            Asked::Popup(popup) => {
+                self.tell(News::ShowPopup(self.id, popup, responder));
                 return None;
             }
             Asked::Tray(tray) => {
@@ -184,6 +192,10 @@ impl Host {
             Asked::Shortcut(key) => {
                 self.tell(News::LookAtKey(self.id, key, responder));
                 return None;
+            }
+            Asked::WhenClosed(what) => {
+                self.tell(News::WhenClosed(what));
+                empty(StatusCode::OK)
             }
             Asked::Login(None) => json(&login::is_set(&self.about.id)),
             Asked::Login(Some(login)) => {

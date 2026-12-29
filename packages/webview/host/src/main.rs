@@ -1,5 +1,5 @@
 //! A window for a web app that is already built. Beside this program lie `page/`, with the app, `page.js`, with what is
-//! added to it (`src/page.ts`), and `okeru.json`. `<this> [file…]` opens the app, with each file in a window of its own.
+//! added to it (`src/page.ts`), and `okeru.json`. `<this> [file…]` (`launch.rs`) opens the app, with each file in a window of its own.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 mod about;
 mod allowed;
@@ -9,12 +9,16 @@ mod bounds;
 #[cfg(not(windows))]
 mod clipboard;
 mod dev;
+#[cfg(target_os = "macos")]
+mod dock;
 #[cfg(target_os = "linux")]
 mod drag;
 mod files;
 mod host;
 mod icon;
 mod identity;
+#[cfg(windows)]
+mod jump_list;
 mod launch;
 mod login;
 mod menus;
@@ -27,6 +31,8 @@ mod page;
 mod placed;
 #[cfg(target_os = "macos")]
 mod quit;
+#[cfg(target_os = "macos")]
+mod services;
 #[cfg(not(target_os = "macos"))]
 mod single;
 #[cfg(target_os = "macos")]
@@ -47,9 +53,18 @@ use std::error::Error;
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
+#[cfg(not(target_os = "macos"))]
+use std::sync::atomic::{AtomicBool, Ordering};
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
 use window::{App, News};
+
+/// The one that removes the app says so (`src/installer/setup.nsi`).
+#[cfg(windows)]
+const FORGET: &str = "--forget";
+/// The last window is closed.
+#[cfg(not(target_os = "macos"))]
+static IS_ENDING: AtomicBool = AtomicBool::new(false);
 
 /// Beside the program, or where an app of a Mac has what belongs to it.
 fn folder() -> Result<PathBuf, Box<dyn Error>> {
@@ -70,6 +85,11 @@ fn run() -> Result<(), Box<dyn Error>> {
     let about: About = serde_json::from_slice(&std::fs::read(beside.join("okeru.json"))?)?;
     let page = Page::new(beside.join("page"));
     let added = std::fs::read_to_string(beside.join("page.js"))?;
+    #[cfg(windows)]
+    if std::env::args_os().nth(1).is_some_and(|one| one == FORGET) {
+        jump_list::forget();
+        return Ok(());
+    }
     let mut first = Launch::read(std::env::args_os().skip(1));
 
     #[cfg(not(target_os = "macos"))]
@@ -89,15 +109,29 @@ fn run() -> Result<(), Box<dyn Error>> {
     if let Some(door) = door {
         let news = events.create_proxy();
         single::listen(door, move |launch| {
-            news.send_event(News::Launch(launch)).is_ok()
+            // Whoever is told now would never open the files, so the other one does
+            !IS_ENDING.load(Ordering::Relaxed) && news.send_event(News::Launch(launch)).is_ok()
         });
     }
+    // Windows keeps it, and the app that `okeru-webview dev` opens is soon gone
+    #[cfg(windows)]
+    if about.dev.is_none() {
+        jump_list::set(about.shortcuts.clone());
+    }
+    #[cfg(target_os = "macos")]
+    let (entries, has_file_menu) = (about.shortcuts.clone(), !about.file_menu.is_empty());
     let mut app = App::new(&beside, about, Arc::new(page), added, events.create_proxy())?;
     menus::listen(events.create_proxy());
     #[cfg(target_os = "macos")]
     app.show_menu(None);
     #[cfg(target_os = "macos")]
+    dock::set_menu(&entries)?;
+    #[cfg(target_os = "macos")]
     quit::ask_first(events.create_proxy())?;
+    #[cfg(target_os = "macos")]
+    if has_file_menu {
+        services::listen(events.create_proxy())?;
+    }
     let has_begun = Cell::new(!first.is_plain());
     if has_begun.get() {
         app.launch(&events, std::mem::take(&mut first))?;
@@ -115,6 +149,10 @@ fn run() -> Result<(), Box<dyn Error>> {
                 if let Err(error) = app.hear(target, news) {
                     eprintln!("okeru-webview: {error}");
                 }
+                // A Mac may tell of a file only now
+                if !app.is_done() {
+                    has_begun.set(true);
+                }
             }
             Event::WindowEvent {
                 window_id,
@@ -127,6 +165,7 @@ fn run() -> Result<(), Box<dyn Error>> {
                 ..
             } => {
                 app.front = Some(window_id);
+                app.is_back(window_id);
                 #[cfg(target_os = "macos")]
                 app.show_menu(Some(window_id));
                 // The taskbar has a new button by then, if the window was hidden or is new
@@ -145,9 +184,13 @@ fn run() -> Result<(), Box<dyn Error>> {
                         .filter_map(|url| url.to_file_path().ok())
                         .collect(),
                     links: links.iter().map(ToString::to_string).collect(),
-                    is_hidden: false,
+                    ..Launch::default()
                 };
                 launch(&mut app, opened);
+            }
+            #[cfg(target_os = "macos")]
+            Event::MainEventsCleared if !has_begun.get() && services::awaited().is_some() => {
+                *flow = services::awaited().map_or(ControlFlow::Poll, ControlFlow::WaitUntil);
             }
             // Only now is it known that a Mac opened the app without a file
             Event::MainEventsCleared if !has_begun.get() => {
@@ -156,6 +199,8 @@ fn run() -> Result<(), Box<dyn Error>> {
             _ => {}
         }
         if has_begun.get() && app.is_done() {
+            #[cfg(not(target_os = "macos"))]
+            IS_ENDING.store(true, Ordering::Relaxed);
             *flow = ControlFlow::Exit;
         }
     })

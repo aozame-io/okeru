@@ -83,7 +83,7 @@ if (slowest.start > LIMITS.start || slowest.write > LIMITS.write || slowest.read
 const later = join(folder, 'later.txt');
 await Bun.write(later, FIRST);
 const second = open(later);
-// The first one takes the file. A Mac sees to that itself, but not when the program is opened without it, as here
+// The first one takes the file. A Mac does so only for an app that is opened as people open one
 if (process.platform !== 'darwin' && !(await ends(second)))
   problems.push('the second one did not hand its file over');
 await found(later, isFound);

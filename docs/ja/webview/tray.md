@@ -1,15 +1,15 @@
 # トレイ
 
-時計の近くに表示される小さなアイコンです。タイマーやメッセージのアプリのように、ウィンドウを閉じても動作を続けるアプリで使います。
+時計の近くに表示される小さなアイコンです。`setWhenClosed('tray')` を指定すると、[ウィンドウを閉じたあと](closing.md)も、トレイで動作を続けます。
 
 ```ts
-import { setTray, showWindow } from '@okeru/webview/page';
+import { setTray, setWhenClosed, showWindow } from '@okeru/webview/page';
 
 await setTray({
   tooltip: 'Notes',
-  staysOpen: true,
   items: [{ label: 'Open', onClick: showWindow }, { role: 'quit' }],
 });
+await setWhenClosed('tray');
 ```
 
 トレイを使うには、アプリの作成時に権限を指定します。
@@ -21,7 +21,7 @@ bunx @okeru/webview dist --id io.example.app --allow tray
 | プロパティ   | 説明                                                                                                           |
 | ------------ | -------------------------------------------------------------------------------------------------------------- |
 | `items`      | メニューの項目。書き方は[メニュー](menus.md)と同じ                                                             |
-| `staysOpen`  | 最後のウィンドウを閉じても、アプリを終了しない                                                                 |
+| `staysOpen`  | `setWhenClosed('tray')` の以前の書き方。macOS では Dock にも残る                                               |
 | `tooltip`    | アイコンにマウスポインターを重ねたときに表示する文字列                                                         |
 | `icon`       | アプリに含まれる PNG 画像のパス。例: `/tray.png`。省略するとアプリのアイコンになる                             |
 | `isTemplate` | macOS で、画像を黒一色の図形として扱い、ほかのアイコンと同じ色で表示する                                       |

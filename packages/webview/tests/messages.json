@@ -25,7 +25,9 @@
       "shortcuts",
       "top",
       "tray"
-    ]
+    ],
+    "shortcuts": [{ "name": "新しいメモ", "url": "/new?a=%20#b" }],
+    "fileMenu": [{ "name": "開く", "url": "/open", "files": ["png"] }]
   },
   "asked": [
     { "name": "launched", "body": true },
@@ -80,6 +82,14 @@
       ]
     },
     {
+      "name": "popup",
+      "body": { "items": [{ "label": "Copy", "role": "copy", "id": "popup-0" }], "at": null }
+    },
+    {
+      "name": "popup",
+      "body": { "items": [{ "label": "Rename", "id": "popup-0" }], "at": [12.5, 34] }
+    },
+    {
       "name": "tray",
       "body": {
         "tooltip": "Memo",
@@ -96,6 +106,9 @@
     { "name": "tray", "body": null },
     { "name": "shortcuts", "body": [{ "id": "key-Ctrl+K", "key": "Ctrl+K" }] },
     { "name": "shortcut", "body": "Ctrl+K" },
+    { "name": "whenclosed", "body": "quit" },
+    { "name": "whenclosed", "body": "dock" },
+    { "name": "whenclosed", "body": "tray" },
     { "name": "login", "body": null },
     { "name": "login", "body": { "wanted": true, "hidden": false } },
     { "name": "identity", "body": null },

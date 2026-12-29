@@ -98,6 +98,9 @@ impl Role {
 pub enum Chosen {
     /// In the menu that every app of a Mac has.
     Quit,
+    /// In the menu of its icon in the Dock.
+    #[cfg(target_os = "macos")]
+    Page(String),
     Of(WindowName, What),
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -113,6 +116,9 @@ pub enum What {
 /// id that the page gave, and two of these before what is not of the page.
 const BETWEEN: char = ' ';
 const QUIT: &str = "quit";
+/// No window is called so, and the address of a page of the app comes after it.
+#[cfg(target_os = "macos")]
+pub const PAGE: &str = "page:";
 fn id_of(of: &WindowName, item: &Item) -> String {
     match item.role.and_then(Role::own) {
         Some((word, _)) => format!("{of}{BETWEEN}{BETWEEN}{word}"),
@@ -124,6 +130,10 @@ impl Chosen {
     fn read(id: &str) -> Option<Self> {
         if id == QUIT {
             return Some(Self::Quit);
+        }
+        #[cfg(target_os = "macos")]
+        if let Some(page) = id.strip_prefix(PAGE) {
+            return Some(Self::Page(page.to_owned()));
         }
         let (of, what) = id.split_once(BETWEEN)?;
         let what = match what.strip_prefix(BETWEEN) {
@@ -171,6 +181,14 @@ fn made(item: &Item, of: &WindowName) -> Outcome<Box<dyn IsMenuItem>> {
     })
 }
 
+/// A menu of its own, with nothing but these.
+pub fn plain(items: &[Item], of: &WindowName) -> Outcome<Menu> {
+    let menu = Menu::new();
+    for item in items {
+        menu.append(&*made(item, of)?)?;
+    }
+    Ok(menu)
+}
 /// The menus of a window. A Mac has one place for them, and always the ones that every app has there.
 pub fn menu(items: &[Item], of: &WindowName) -> Outcome<Menu> {
     let menu = Menu::new();
@@ -218,6 +236,13 @@ fn edit_of_mac() -> Outcome<Submenu> {
     Ok(Submenu::with_items("Edit", true, &items)?)
 }
 
+/// Opens in the window, as the menu of the other mouse button.
+#[derive(Deserialize)]
+pub struct Popup {
+    pub items: Vec<Item>,
+    /// Where in the page, in the dots of the page. Without it, it is where the mouse is.
+    pub at: Option<(f64, f64)>,
+}
 #[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Tray {
@@ -230,6 +255,17 @@ pub struct Tray {
     pub is_template: bool,
     /// The app goes on when its last window is closed: the window is only hidden.
     pub stays: bool,
+}
+/// What happens when the person closes the last window. The same words as in `WhenClosed` in `src/page/system.ts`.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum WhenClosed {
+    #[default]
+    Quit,
+    /// The app stays in the Dock, or in the taskbar.
+    Dock,
+    /// Only the picture beside the clock stays.
+    Tray,
 }
 /// A key that works in every app.
 #[derive(Deserialize)]
@@ -296,6 +332,7 @@ pub struct Shared {
     /// How many trays there have been.
     trays: u32,
     pub stays: bool,
+    pub when_closed: WhenClosed,
     keys: Option<GlobalHotKeyManager>,
     /// By the name of the window that asked.
     taken: HashMap<WindowName, Vec<HotKey>>,
@@ -363,10 +400,7 @@ impl Shared {
         picture: Option<Picture>,
         news: &EventLoopProxy<News>,
     ) -> Outcome<()> {
-        let menu = Menu::new();
-        for item in &tray.items {
-            menu.append(&*made(item, of)?)?;
-        }
+        let menu = plain(&tray.items, of)?;
         let menu = (!tray.items.is_empty()).then(|| Box::new(menu) as Box<dyn ContextMenu>);
         let icon = picture
             .map(|(width, height, dots)| Icon::from_rgba(dots, width, height))
@@ -421,6 +455,17 @@ impl Shared {
             self.made = None;
         }
         self.stays = false;
+    }
+    /// `when_closed`, as far as the person has a way back: without a picture beside the clock the app stays in the Dock.
+    pub fn when_closed(&self) -> WhenClosed {
+        #[cfg(target_os = "linux")]
+        let is_seen = self.tray.is_some() && crate::tray::has_watcher();
+        #[cfg(not(target_os = "linux"))]
+        let is_seen = self.tray.is_some();
+        match self.when_closed {
+            WhenClosed::Tray if !is_seen => WhenClosed::Dock,
+            wanted => wanted,
+        }
     }
     /// The window of this name is gone.
     pub fn forget(&mut self, of: &WindowName, news: &EventLoopProxy<News>) {
