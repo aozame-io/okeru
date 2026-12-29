@@ -4,7 +4,7 @@ The module works for `nuxi generate` and for a server.
 
 ## Set up
 
-[Install](../install.md) the package. Put a square `icon.png` of 1024x1024 beside `package.json`, and add the module:
+[Install](../install.md) the package. Put a square `icon.png` of 1024x1024 into `public`, and add the module:
 
 ```ts
 // nuxt.config.ts

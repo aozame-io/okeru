@@ -26,7 +26,7 @@ const inline = async (file: string, type: string): Promise<string> => {
 
 async function shoot(locale: Locale, apps: Apps): Promise<void> {
   const mark = await inline(join(IMAGES, 'icon.svg'), 'image/svg+xml');
-  const icon = await inline(join(ROOT, 'examples/memo/icon.png'), 'image/png');
+  const icon = await inline(join(ROOT, 'examples/memo/public/icon.png'), 'image/png');
   const desktop = await inline(join(IMAGES, 'window.png'), 'image/png');
   const set = await openSet(locale, apps);
   const { page, inside, bareUrl, film, wait, tap, type, connect, say, publish } = set;
@@ -41,7 +41,7 @@ async function shoot(locale: Locale, apps: Apps): Promise<void> {
   await film(
     'html',
     'title',
-    `<img src="${mark}" alt=""><small>${{ ja: 'Web アプリを、ユーザーの端末に置く', en: "Put your web app on people's devices" }[locale]}</small><b>${{ ja: 'okeru のご紹介', en: 'Introducing okeru' }[locale]}</b>`,
+    `<img src="${mark}" alt=""><small>${{ ja: 'PWA を簡単に作れるライブラリ', en: 'A library that makes it easy to build a PWA' }[locale]}</small><b>${{ ja: 'okeru のご紹介', en: 'Introducing okeru' }[locale]}</b>`,
   );
   await film(
     'html',
@@ -54,8 +54,8 @@ async function shoot(locale: Locale, apps: Apps): Promise<void> {
   await set.start();
 
   await say({
-    ja: 'Web アプリを、ユーザーの端末に置けるようにする、okeru をご紹介します。',
-    en: "okeru puts your web app on people's devices.",
+    ja: 'okeru は、PWA を簡単に作れるライブラリです。',
+    en: 'okeru is a library that makes it easy to build a PWA.',
   });
   await film('set', 'title', 'gone', true);
   await wait(500);
@@ -276,8 +276,8 @@ async function shoot(locale: Locale, apps: Apps): Promise<void> {
   );
   await film('set', 'end', 'gone', false);
   await say({
-    ja: 'okeru は、いま、アルファ版です。サンプルアプリは、スマートフォンですぐに試せます。',
-    en: 'okeru is in alpha. The sample apps are ready to try on your phone.',
+    ja: 'サンプルアプリは、スマートフォンですぐに試せます。',
+    en: 'The sample apps are ready to try on your phone.',
   });
   await wait(1200);
 

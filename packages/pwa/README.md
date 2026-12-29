@@ -13,7 +13,7 @@ manifest and the icons from one picture, links them from every page, and writes 
 npm install -D @okeru/pwa
 ```
 
-**1. Add a picture.** Put a square `icon.png` of 1024x1024 beside `package.json`.
+**1. Add a picture.** Put a square `icon.png` of 1024x1024 into `public` (`static` in SvelteKit).
 
 **2. Finish the build.** With Vite (React, Preact, Vue, Svelte):
 

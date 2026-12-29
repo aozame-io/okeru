@@ -18,9 +18,9 @@ npm install -D @okeru/pwa
 
 The name is `@okeru/pwa`. The command it brings is `okeru`.
 
-Put a square picture of 1024x1024 named `icon.png` beside `package.json`. Every icon is made of it.
+Put a square picture of 1024x1024 named `icon.png` into the folder `public`. Every icon is made of it.
 
-Make a `vite.config.ts` beside it:
+Make a `vite.config.ts` beside `package.json`:
 
 ```ts
 // vite.config.ts
