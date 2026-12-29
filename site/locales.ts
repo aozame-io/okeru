@@ -1,7 +1,7 @@
 /** サイトの言葉。設定（Bun）と画面（ブラウザ）の両方が読むので、ここには値だけを書く */
 import type { DefaultTheme } from 'vitepress';
 
-type Locale = {
+export type Locale = {
   /** 言語メニューに出す名前 */
   label: string;
   lang: string;
@@ -12,6 +12,19 @@ type Locale = {
   picture: { pwa: { alt: string; watch: string }; webview: { alt: string } };
   /** パッケージごとの説明（検索エンジンや SNS に出る） */
   descriptions: { pwa: string; webview: string };
+  /** 「ページをコピー」と、AI が読む llms.txt（site/llms.ts）。`{package}` にパッケージの名前が入る */
+  markdown: {
+    copy: string;
+    copied: string;
+    refused: string;
+    /** ボタンの横のメニュー */
+    more: string;
+    open: string;
+    link: string;
+    all: string;
+    about: string;
+    languages: string;
+  };
   theme: DefaultTheme.Config;
 };
 
@@ -36,6 +49,17 @@ export const ENGLISH: Locale = {
   descriptions: {
     pwa: 'Makes a web app installable and usable offline, whatever it is built with.',
     webview: 'Makes a built web app a desktop app for macOS, Windows and Linux.',
+  },
+  markdown: {
+    copy: 'Copy page',
+    copied: 'Copied',
+    refused: 'It could not be copied. Open the page as Markdown and copy it there.',
+    more: 'This page as Markdown',
+    open: 'Open as Markdown',
+    link: 'Copy the link to the Markdown',
+    all: 'All pages of {package} (llms.txt)',
+    about: 'The guide of {package}. Every link below is a page as Markdown.',
+    languages: 'Other languages',
   },
   theme: {
     outline: [2, 3],
@@ -66,6 +90,17 @@ export const JAPANESE: Locale & {
   descriptions: {
     pwa: 'どのフレームワークで作った Web アプリも、インストールできて、オフラインでも使えるようにします。',
     webview: 'ビルドした Web アプリを、macOS・Windows・Linux のデスクトップアプリにします。',
+  },
+  markdown: {
+    copy: 'ページをコピー',
+    copied: 'コピーしました',
+    refused: 'コピーできませんでした。Markdown で開いて、そこからコピーしてください。',
+    more: 'このページの Markdown',
+    open: 'Markdown で開く',
+    link: 'Markdown の URL をコピー',
+    all: '{package} の全ページの一覧（llms.txt）',
+    about: '{package} のガイドです。以下のリンク先は、各ページの Markdown です。',
+    languages: 'ほかの言語',
   },
   theme: {
     outline: { level: [2, 3], label: 'このページの内容' },
