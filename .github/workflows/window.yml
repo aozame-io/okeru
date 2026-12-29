@@ -14,6 +14,14 @@ on:
         description: every のとき、Mac でも動かすか（false でも、Mac の窓は組み立てる）
         type: boolean
         required: true
+      base:
+        description: 組み立てずに、この版（v0.1.0 など）で公開した窓を使う。空なら組み立てる。決めるのは scripts/window.ts
+        type: string
+        required: true
+      tested:
+        description: その版と、窓の試験に関わる所も同じか。true なら動かさない
+        type: boolean
+        required: true
 
 permissions:
   contents: read
@@ -22,8 +30,38 @@ env:
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
 jobs:
+  before:
+    name: 前に公開した窓を取ってくる
+    if: inputs.base != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # 版のタグの commit から作った物かを確かめる
+          fetch-depth: 0
+      - name: bun（依存は入れない）
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        env:
+          SKIP_DEPS: '1'
+        with:
+          version: 2026.12.13
+          install_args: bun
+          cache: false
+      - run: bun scripts/window.ts fetch "$BASE"
+        env:
+          BASE: ${{ inputs.base }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: window-before
+          path: packages/webview/bin/
+          retention-days: 1
+          if-no-files-found: error
+
   build:
     name: ${{ matrix.window }} を組み立てる
+    if: inputs.base == ''
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
@@ -59,7 +97,7 @@ jobs:
 
   build-others:
     name: ${{ matrix.window }} を組み立てる
-    if: inputs.every
+    if: inputs.every && inputs.base == ''
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
@@ -79,7 +117,7 @@ jobs:
   # 両方の Mac で動く窓は、どちらの Mac でも組み立てられるので、2 回目は別の種類で試す
   build-mac:
     name: darwin を組み立てる
-    if: inputs.every
+    if: inputs.every && inputs.base == ''
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
@@ -114,12 +152,12 @@ jobs:
 
   built:
     name: 試す OS の窓が全部組み立てられた
-    needs: [build, build-others, build-mac, build-mac-second, build-mac-third]
-    # Mac はどれか 1 回が通ればよい
+    needs: [before, build, build-others, build-mac, build-mac-second, build-mac-third]
+    # 前に公開した窓には、全部の OS の分がある。組み立てるときの Mac は、どれか 1 回が通ればよい
     if: >-
-      !cancelled() && needs.build.result == 'success'
+      !cancelled() && (needs.before.result == 'success' || (needs.build.result == 'success'
       && (!inputs.every || (needs.build-others.result == 'success'
-        && (needs.build-mac.result == 'success' || needs.build-mac-second.result == 'success' || needs.build-mac-third.result == 'success')))
+        && (needs.build-mac.result == 'success' || needs.build-mac-second.result == 'success' || needs.build-mac-third.result == 'success')))))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -129,7 +167,7 @@ jobs:
   test:
     name: ${{ matrix.window }} で動かす
     needs: built
-    if: ${{ !cancelled() && needs.built.result == 'success' }}
+    if: ${{ !cancelled() && !inputs.tested && needs.built.result == 'success' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     strategy:
@@ -202,7 +240,7 @@ jobs:
   test-others:
     name: ${{ matrix.window }} で動かす
     needs: built
-    if: ${{ !cancelled() && inputs.every && needs.built.result == 'success' }}
+    if: ${{ !cancelled() && !inputs.tested && inputs.every && needs.built.result == 'success' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     strategy:
@@ -217,7 +255,7 @@ jobs:
   mac:
     name: darwin で動かす
     needs: built
-    if: ${{ !cancelled() && inputs.every && inputs.mac && needs.built.result == 'success' }}
+    if: ${{ !cancelled() && !inputs.tested && inputs.every && inputs.mac && needs.built.result == 'success' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     strategy:
@@ -254,12 +292,12 @@ jobs:
   # Mac が 1 回でも空かないと、全部通っても、呼んだ側の needs には結果も outputs も届かない（2026-12-27）
   passed:
     name: 試す OS の全部で動いた
-    needs: [test, test-others, mac, mac-second, mac-third]
-    # Mac はどれか 1 回が通ればよい
+    needs: [built, test, test-others, mac, mac-second, mac-third]
+    # 前の版で試してあれば（tested）、窓を取ってこられればよい。Mac はどれか 1 回が通ればよい
     if: >-
-      !cancelled() && needs.test.result == 'success'
+      !cancelled() && needs.built.result == 'success' && (inputs.tested || (needs.test.result == 'success'
       && (!inputs.every || (needs.test-others.result == 'success'
-        && (!inputs.mac || needs.mac.result == 'success' || needs.mac-second.result == 'success' || needs.mac-third.result == 'success')))
+        && (!inputs.mac || needs.mac.result == 'success' || needs.mac-second.result == 'success' || needs.mac-third.result == 'success')))))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}

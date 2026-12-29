@@ -10,7 +10,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  # main では、前の commit の CI が終わるのを待たない
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -18,8 +19,44 @@ env:
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
 jobs:
+  # main に入った中身が、PR で全部試したものとまったく同じなら、もう 1 回は試さない。
+  # 同じと言えるのは、PR が main の先頭を取り込んでいて（behind_by が 0）、ファイルが全部同じとき（tree）だけ。分からなければ試す
+  seen:
+    name: PR で試した中身と同じか
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    outputs:
+      same: ${{ steps.seen.outputs.same }}
+    steps:
+      - id: seen
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          api="repos/$GITHUB_REPOSITORY"
+          same=false
+          head=$(gh api "$api/commits/$GITHUB_SHA/pulls" --jq '[.[] | select(.merge_commit_sha == env.GITHUB_SHA and .head.repo.full_name == env.GITHUB_REPOSITORY)][0].head.sha // empty')
+          if [[ -n $head ]]; then
+            tree=$(gh api "$api/git/commits/$GITHUB_SHA" --jq .tree.sha)
+            parent=$(gh api "$api/git/commits/$GITHUB_SHA" --jq '.parents[0].sha')
+            tried=$(gh api "$api/git/commits/$head" --jq .tree.sha)
+            behind=$(gh api "$api/compare/$parent...$head" --jq .behind_by)
+            run=$(gh api "$api/actions/workflows/ci.yml/runs?head_sha=$head&event=pull_request&per_page=1" --jq '.workflow_runs[0].id // empty')
+            if [[ $tree == "$tried" && $behind == 0 && -n $run ]]; then
+              same=$(gh api "$api/actions/runs/$run/jobs?per_page=100" --jq 'any(.jobs[]; .name == "all-green" and .conclusion == "success")')
+            fi
+          fi
+          echo "same=$same" | tee -a "$GITHUB_OUTPUT"
+
   check:
     name: 検査と試験
+    needs: seen
+    if: ${{ !cancelled() && needs.seen.outputs.same != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -44,6 +81,8 @@ jobs:
 
   apps:
     name: 本物のアプリ（Vite・hono・Next.js・Astro・SvelteKit・Nuxt）
+    needs: seen
+    if: ${{ !cancelled() && needs.seen.outputs.same != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -60,9 +99,16 @@ jobs:
       - run: mise run test:examples
 
   browsers:
-    name: WebKit と Firefox
+    name: ${{ matrix.browser }}
+    needs: seen
+    if: ${{ !cancelled() && needs.seen.outputs.same != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    strategy:
+      # 片方で落ちても、もう片方の結果は見たい
+      fail-fast: false
+      matrix:
+        browser: [webkit, firefox]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -72,53 +118,56 @@ jobs:
         with:
           version: 2026.12.13
           cache: true
-      - run: mise run test:browsers:install
-      - run: mise run test:browsers
+      - run: mise run "test:$BROWSER:install"
+        env:
+          BROWSER: ${{ matrix.browser }}
+      - run: mise run "test:$BROWSER"
+        env:
+          BROWSER: ${{ matrix.browser }}
 
-  # 窓の試験は長いので、窓に届かない変更の PR では動かさない。main では必ず動かす。
-  # packages/pwa のうち、窓（packages/webview）が読み込むのは src/icons.ts と src/png.ts だけ
+  # 前に公開した版と、窓に関わる所が同じなら、窓は動かさない。違うのが窓の画面側だけなら、公開した窓を使って、組み立てを省く
   changes:
     name: 窓に関わる変更か
+    needs: seen
+    if: ${{ !cancelled() && needs.seen.outputs.same != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 3
-    permissions:
-      pull-requests: read
     outputs:
-      window: ${{ steps.window.outputs.window }}
+      base: ${{ steps.window.outputs.base }}
+      tested: ${{ steps.window.outputs.tested }}
     steps:
-      - id: window
-        shell: bash
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # 版のタグと比べる
+          fetch-depth: 0
+      - name: bun（依存は入れない）
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-        run: |
-          window=true
-          if [[ -n $PR ]]; then
-            # 動かしたファイルは、元の場所も見る。1 つでもほかの所にあれば動かす
-            files=$(gh api --paginate "repos/$GH_REPO/pulls/$PR/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
-            if [[ -n $files ]] \
-              && ! grep -qvE '^(examples|docs|site|packages/pwa)/|^[^/]+\.md$' <<<"$files" \
-              && ! grep -qE '^packages/pwa/src/(icons|png)\.ts$' <<<"$files"; then
-              window=false
-            fi
-          fi
-          echo "window=$window" | tee -a "$GITHUB_OUTPUT"
+          SKIP_DEPS: '1'
+        with:
+          version: 2026.12.13
+          install_args: bun
+          cache: false
+      - id: window
+        run: bun scripts/window.ts compare
 
   window:
     name: 自分の窓（@okeru/webview）
     needs: changes
-    if: needs.changes.outputs.window != 'false'
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.tested != 'true' }}
     uses: $/.github/workflows/window.yml
     with:
       # ふだんは Linux だけ（あおきさんの決定、2026-12-29）。全部の OS は、npm に出す前に release.yml が試す
       every: false
       mac: false
+      base: ${{ needs.changes.outputs.base }}
+      tested: false
 
   # main のルールで必須にするチェックはこれ 1 つ。上のジョブの名前や数を変えても、ルールを直さなくて済む
   passed:
     name: all-green
-    needs: [check, apps, browsers, changes, window]
+    needs: [seen, check, apps, browsers, changes, window]
     # 上が落ちたときに飛ばされると「通った」扱いになるので、必ず動かして結果を見る
     if: always()
     runs-on: ubuntu-24.04
@@ -127,11 +176,13 @@ jobs:
       actions: read
     steps:
       # 窓だけは、この下で見る（関わらない変更では飛ばすので、結果の言葉だけでは分からない）
-      - if: needs.check.result != 'success' || needs.apps.result != 'success' || needs.browsers.result != 'success' || needs.changes.result != 'success'
+      - if: >-
+          needs.seen.outputs.same != 'true'
+          && (needs.check.result != 'success' || needs.apps.result != 'success' || needs.browsers.result != 'success' || needs.changes.result != 'success')
         run: exit 1
       # 呼んだ先でジョブが 1 つも動かなくても（機械の空きが無いなど）、上の結果には出てこないことがある
-      # 窓に関わらない変更だと分かっているとき（false）だけ、動かなくてよい
-      - if: needs.changes.outputs.window != 'false'
+      # 前に公開した版で試したのと同じだと分かっているとき（tested）だけ、動かなくてよい
+      - if: needs.seen.outputs.same != 'true' && needs.changes.outputs.tested != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
