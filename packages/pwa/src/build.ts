@@ -37,6 +37,12 @@ export type Build = {
   }[];
   /** The page that is shown without a network for an address that is not a file. */
   offline?: string;
+  /** The pages that are shown there instead, by address. The first that fits is taken. */
+  offlineAt?: readonly { path: string; page: string }[];
+  /** The pages that are shown at addresses that are not files, also with a network. */
+  pages?: readonly { path: string; page: string }[];
+  /** The addresses the worker leaves alone. */
+  ignore?: readonly string[];
   /** The pages of the server that are kept once they were seen. */
   visited?: readonly { path: string; signedIn: boolean }[];
   keep?: readonly KeepRule[];
