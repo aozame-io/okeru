@@ -17,6 +17,11 @@
   ],
   "overrides": [
     {
+      // Preact の onChange は、文字の欄では欄を離れたときにだけ動く
+      "files": ["site/**/*.tsx"],
+      "rules": { "jsx-safety/text-field-on-input": "error" }
+    },
+    {
       "files": ["packages/*/src/**", "packages/*/*.ts"],
       "rules": {
         "outside-data/read-with-model": "error",
