@@ -11,6 +11,8 @@ const HEADERS = { 'x-okeru': PASS };
 const KINDS: Partial<Record<number, string>> = {
   403: 'NotAllowedError',
   404: 'NotFoundError',
+  // Only who writes a file is told so, and asks the person
+  412: 'AbortError',
   409: 'TypeMismatchError',
   422: 'InvalidModificationError',
 };

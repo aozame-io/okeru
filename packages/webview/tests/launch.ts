@@ -54,9 +54,19 @@ async function inOneWindow(): Promise<void> {
 }
 async function inAnother(): Promise<void> {
   await using made = await make();
-  const app = await run(made, 'link.txt', [['link', () => again(made, '--link', LINK)]]);
+  const app = await run(made, 'link.txt', [
+    [
+      'link',
+      async () => {
+        // As another app does it, or another window
+        await Bun.write(join(made.folder, 'link.txt'), '{}');
+        await again(made, '--link', LINK);
+      },
+    ],
+  ]);
   const said = await found(join(made.folder, 'link.txt'), isEnd);
-  if (said['link'] !== LINK) problems.push({ said });
+  const expected = { link: LINK, asked: 1, failed: 'AbortError', next: 'end' };
+  if (!Bun.deepEquals(said, expected)) problems.push({ said, expected });
   if (!(await ends(app))) problems.push('the app with two windows did not end');
 }
 

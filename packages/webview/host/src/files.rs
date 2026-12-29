@@ -8,8 +8,9 @@ use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
-use std::time::UNIX_EPOCH;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 /// What the page knows a file by. Only `Files::give` makes one that stands for a file.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -33,13 +34,22 @@ pub struct Files {
 struct List {
     paths: Vec<PathBuf>,
     numbers: HashMap<PathBuf, FileNumber>,
+    /// How each was when the page last read or wrote it.
+    known: HashMap<usize, State>,
+}
+
+/// It tells whether a file has changed, without a look at what is in it.
+type State = (SystemTime, u64);
+fn state(path: &Path) -> io::Result<State> {
+    let about = fs::metadata(path)?;
+    Ok((about.modified()?, about.len()))
 }
 
 /// When the file was last written, in milliseconds as a page counts them.
-fn written_at(path: &Path) -> io::Result<u64> {
-    let since = fs::metadata(path)?.modified()?.duration_since(UNIX_EPOCH);
+fn in_millis(at: SystemTime) -> u64 {
+    let since = at.duration_since(UNIX_EPOCH);
     let millis = since.map_or(0, |time| time.as_millis());
-    Ok(u64::try_from(millis).unwrap_or(u64::MAX))
+    u64::try_from(millis).unwrap_or(u64::MAX)
 }
 
 impl Files {
@@ -111,11 +121,31 @@ impl Files {
     pub fn read(&self, number: FileNumber) -> io::Result<(Vec<u8>, u64)> {
         let path = self.path(number)?;
         // In this order: when it is written between the two, the page sees a file that has changed since
-        let at = written_at(&path)?;
-        Ok((fs::read(&path)?, at))
+        let now = state(&path)?;
+        let bytes = fs::read(&path)?;
+        self.list().known.insert(number.0, now);
+        Ok((bytes, in_millis(now.0)))
     }
+    /// Not when another window or another app has written it since the page last had it: that would be lost, and nobody would know.
     pub fn write(&self, number: FileNumber, bytes: &[u8]) -> io::Result<()> {
-        write_beside(&self.path(number)?, bytes)
+        let now = state(&self.path(number)?).ok();
+        let known = self.list().known.get(&number.0).copied();
+        // One that is gone takes nothing with it, and one that the page never read was chosen to be written over
+        if now.is_some() && known.is_some() && now != known {
+            return Err(io::Error::new(
+                io::ErrorKind::ResourceBusy,
+                "the file has changed since it was read",
+            ));
+        }
+        self.overwrite(number, bytes)
+    }
+    pub fn overwrite(&self, number: FileNumber, bytes: &[u8]) -> io::Result<()> {
+        let path = self.path(number)?;
+        write_beside(&path, bytes)?;
+        if let Ok(now) = state(&path) {
+            self.list().known.insert(number.0, now);
+        }
+        Ok(())
     }
 }
 /// Also when it is a link: what it leads to has to lie there.
@@ -132,8 +162,11 @@ fn in_folder(folder: &Path, name: &EntryName) -> io::Result<PathBuf> {
 }
 /// Writes beside the file and takes its place, so that a half-written file is never left.
 pub fn write_beside(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    // Two windows may write the same file at once
+    static COUNT: AtomicUsize = AtomicUsize::new(0);
+    let count = COUNT.fetch_add(1, Ordering::Relaxed);
     let mut name = path.file_name().unwrap_or_default().to_owned();
-    name.push(format!(".{}.part", std::process::id()));
+    name.push(format!(".{}-{count}.part", std::process::id()));
     let beside = path.with_file_name(name);
     let done = (|| {
         let mut file = fs::File::create(&beside)?;
@@ -182,6 +215,32 @@ mod tests {
         files.write(number, b"two").unwrap();
         assert_eq!(fs::read(&path).unwrap(), b"two");
         assert_eq!(fs::read_dir(&folder).unwrap().count(), 1);
+        fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn what_somebody_else_wrote_is_not_lost() {
+        let folder = folder("both");
+        let path = folder.join("a.txt");
+        fs::write(&path, "one").unwrap();
+        let (here, there) = (Files::default(), Files::default());
+        let (mine, theirs) = (here.give(&path), there.give(&path));
+        here.read(mine).unwrap();
+        there.read(theirs).unwrap();
+        there.write(theirs, b"theirs").unwrap();
+        there.write(theirs, b"theirs again").unwrap();
+        let error = here.write(mine, b"mine").unwrap_err();
+        assert_eq!(error.kind(), io::ErrorKind::ResourceBusy);
+        assert_eq!(fs::read(&path).unwrap(), b"theirs again");
+        here.overwrite(mine, b"mine").unwrap();
+        here.write(mine, b"mine again").unwrap();
+        assert!(there.write(theirs, b"theirs").is_err());
+        // Whoever has read it knows what it writes over
+        there.read(theirs).unwrap();
+        there.write(theirs, b"theirs").unwrap();
+        fs::remove_file(&path).unwrap();
+        here.write(mine, b"new").unwrap();
+        assert_eq!(fs::read(&path).unwrap(), b"new");
         fs::remove_dir_all(folder).unwrap();
     }
 

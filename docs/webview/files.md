@@ -72,6 +72,21 @@ onReceived(async ({ files }) => {
 
 `handles` has what you need to [save into the opened file](../pwa/sharing.md#save-into-an-opened-file).
 
+## The same file in two windows
+
+People can open one file in several windows, and change it in another app at the same time. When `close()` finds that the file has changed since your page last read or wrote it, the window asks whether to replace it. If the person says no, `close()` fails with an `AbortError`, and the file stays as the other one left it.
+
+This is only in the window: Chrome and Edge write over it without a question. To show the changes yourself, compare `lastModified` before you save:
+
+```ts
+export async function isChanged(handle: FileSystemFileHandle, opened: File): Promise<boolean> {
+  const now = await handle.getFile();
+  return now.lastModified !== opened.lastModified;
+}
+```
+
+`getFile()` counts as reading, so the window does not ask after it. Your page then has to.
+
 ## Ask before something is lost
 
 ```ts
