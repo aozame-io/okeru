@@ -19,6 +19,7 @@ use std::error::Error;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
+use tao::error::OsError;
 use tao::event_loop::{EventLoopProxy, EventLoopWindowTarget};
 #[cfg(windows)]
 use tao::platform::windows::WindowBuilderExtWindows;
@@ -228,11 +229,8 @@ impl App {
     pub fn is_done(&self) -> bool {
         self.windows.is_empty()
     }
-    pub fn open(
-        &mut self,
-        events: &EventLoopWindowTarget<News>,
-        begin: Begin,
-    ) -> Result<(), Box<dyn Error>> {
+    /// Without a page. Beside one that is open, or where the last one was.
+    fn frame(&mut self, events: &EventLoopWindowTarget<News>) -> Result<Window, OsError> {
         let other = self.windows.values().next();
         let placed = other.map_or_else(
             || self.placed.clone(),
@@ -253,7 +251,14 @@ impl App {
         // Windows has another one for the taskbar
         #[cfg(windows)]
         let window = window.with_taskbar_icon(self.icon.clone());
-        let window = window.build(events)?;
+        window.build(events)
+    }
+    pub fn open(
+        &mut self,
+        events: &EventLoopWindowTarget<News>,
+        begin: Begin,
+    ) -> Result<(), Box<dyn Error>> {
+        let window = self.frame(events)?;
         let id = window.id();
         let (file, address) = begin.parts();
         let files = Arc::new(Files::default());
