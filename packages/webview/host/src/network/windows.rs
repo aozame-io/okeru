@@ -1,5 +1,5 @@
 //! `windns.h` (Windows 10 and later). Windows itself listens, so that its firewall has nothing to ask the person.
-use super::{ANSWER, Device, without_dot};
+use super::{ANSWER, Device, MOST, details, without_dot};
 use crate::names::ServiceType;
 use std::collections::{BTreeMap, HashMap};
 use std::ffi::c_void;
@@ -13,16 +13,29 @@ use windows::Win32::Foundation::DNS_REQUEST_PENDING;
 use windows::Win32::NetworkManagement::Dns::{
     DNS_QUERY_REQUEST_VERSION1, DNS_RECORDW, DNS_SERVICE_BROWSE_REQUEST,
     DNS_SERVICE_BROWSE_REQUEST_0, DNS_SERVICE_CANCEL, DNS_SERVICE_INSTANCE,
-    DNS_SERVICE_RESOLVE_REQUEST, DNS_TYPE_PTR, DnsFree, DnsFreeRecordList, DnsServiceBrowse,
-    DnsServiceBrowseCancel, DnsServiceFreeInstance, DnsServiceResolve, DnsServiceResolveCancel,
+    DNS_SERVICE_RESOLVE_REQUEST, DNS_TYPE_A, DNS_TYPE_AAAA, DNS_TYPE_PTR, DNS_TYPE_SRV,
+    DNS_TYPE_TEXT, DnsFree, DnsFreeRecordList, DnsServiceBrowse, DnsServiceBrowseCancel,
+    DnsServiceFreeInstance, DnsServiceResolve, DnsServiceResolveCancel,
 };
 use windows::core::{HSTRING, PCWSTR, PWSTR};
 
-/// All of the name, with the service, as Windows wants it back.
-pub type Way = String;
+/// All of the name, with the service, as Windows wants it back, and where it is when the device said so along with it. Mostly it does
+/// (RFC 6763, 12.1), and some versions of Windows do not answer when they are asked for it again.
+pub struct Way {
+    all: String,
+    known: Option<Device>,
+}
 
+/// One thing that a device says, and of what.
+#[derive(Debug, PartialEq)]
+enum Record {
+    Is(String),
+    At(String, (String, u16)),
+    Says(String, BTreeMap<String, String>),
+    Lies(String, IpAddr),
+}
 enum Said {
-    Heard(Vec<String>),
+    Heard(Vec<Record>),
     Is(Option<Device>),
 }
 /// Who waits, by a number. Windows may still say something after it was told to stop, and then nobody has that number any more.
@@ -68,15 +81,45 @@ unsafe fn text(text: PWSTR) -> String {
     String::from_utf16_lossy(unsafe { text.as_wide() })
 }
 
+/// SAFETY: it is one that Windows made.
+unsafe fn heard(record: &DNS_RECORDW) -> Option<Record> {
+    let kind = record.wType;
+    // SAFETY: what a record has goes by its kind. An address lies there as it is sent
+    unsafe {
+        let of = text(PWSTR(record.pName.0));
+        let data = &record.Data;
+        if kind == DNS_TYPE_PTR.0 {
+            Some(Record::Is(text(data.PTR.pNameHost)))
+        } else if kind == DNS_TYPE_SRV.0 {
+            Some(Record::At(of, (text(data.SRV.pNameTarget), data.SRV.wPort)))
+        } else if kind == DNS_TYPE_TEXT.0 {
+            let first = (&raw const data.TXT.pStringArray).cast::<PWSTR>();
+            let parts: Vec<String> = (0..data.TXT.dwStringCount as usize)
+                .map(|at| text(first.add(at).read()))
+                .collect();
+            Some(Record::Says(
+                of,
+                details(parts.iter().map(String::as_bytes)),
+            ))
+        } else if kind == DNS_TYPE_A.0 {
+            let address = IpAddr::from(data.A.IpAddress.to_ne_bytes());
+            Some(Record::Lies(of, address))
+        } else if kind == DNS_TYPE_AAAA.0 {
+            Some(Record::Lies(of, IpAddr::from(data.AAAA.Ip6Address.IP6Byte)))
+        } else {
+            None
+        }
+    }
+}
 unsafe extern "system" fn on_browse(_: u32, context: *const c_void, records: *const DNS_RECORDW) {
-    let mut names = vec![];
+    let mut all = vec![];
     let mut at = records;
     // SAFETY: the records are a list that Windows gives away with this
     while let Some(record) = unsafe { at.as_ref() } {
         // One that says it goes lasts no longer
-        if record.wType == DNS_TYPE_PTR.0 && record.dwTtl > 0 {
-            // SAFETY: a record of this kind has a name
-            names.push(unsafe { text(record.Data.PTR.pNameHost) });
+        if record.dwTtl > 0 {
+            // SAFETY: as above
+            all.extend(unsafe { heard(record) });
         }
         at = record.pNext;
     }
@@ -84,7 +127,66 @@ unsafe extern "system" fn on_browse(_: u32, context: *const c_void, records: *co
         // SAFETY: nothing looks at them after this
         unsafe { DnsFree(Some(records.cast()), DnsFreeRecordList) };
     }
-    tell(context, Said::Heard(names));
+    tell(context, Said::Heard(all));
+}
+/// What has been said so far. A name is the same in large and small letters.
+#[derive(Default)]
+struct Known {
+    ways: Vec<(String, String)>,
+    at: HashMap<String, (String, u16)>,
+    says: HashMap<String, BTreeMap<String, String>>,
+    lies: HashMap<String, IpAddr>,
+}
+fn put<T>(all: &mut HashMap<String, T>, of: &str, what: T) {
+    let of = of.to_lowercase();
+    // Anybody can say as much as they like
+    if all.len() < MOST || all.contains_key(&of) {
+        all.insert(of, what);
+    }
+}
+impl Known {
+    fn hear(&mut self, record: Record, service: &str) {
+        match record {
+            Record::Is(way) => {
+                // Windows says it again each time that it asks
+                if let Some(name) = name_in(&way, service)
+                    && self.ways.len() < MOST
+                    && !self.ways.iter().any(|(known, _)| *known == name)
+                {
+                    self.ways.push((name, way));
+                }
+            }
+            Record::At(way, at) => put(&mut self.at, &way, at),
+            Record::Says(way, details) => put(&mut self.says, &way, details),
+            Record::Lies(host, address) => {
+                // The older kind of address is the one that a page can use everywhere
+                let older = self.lies.get(&host.to_lowercase());
+                if address.is_ipv4() || older.is_none_or(IpAddr::is_ipv6) {
+                    put(&mut self.lies, &host, address);
+                }
+            }
+        }
+    }
+    fn device(&self, name: &str, way: &str) -> Option<Device> {
+        let way = way.to_lowercase();
+        let (host, port) = self.at.get(&way)?;
+        Some(Device {
+            name: name.to_owned(),
+            host: without_dot(host),
+            address: *self.lies.get(&host.to_lowercase())?,
+            port: *port,
+            // Every device has to say these, even when there are none
+            details: self.says.get(&way)?.clone(),
+        })
+    }
+    fn all(self) -> Vec<(String, Way)> {
+        let ways = self.ways.iter().map(|(name, way)| {
+            let known = self.device(name, way);
+            let all = way.clone();
+            (name.clone(), Way { all, known })
+        });
+        ways.collect()
+    }
 }
 /// `居間\.1._ipp._tcp.local` is called `居間.1`.
 fn name_in(way: &str, service: &str) -> Option<String> {
@@ -124,25 +226,20 @@ pub fn browse(service: &ServiceType, wait: Duration) -> Result<Vec<(String, Way)
         return Err(Error::from_raw_os_error(code));
     }
     let end = Instant::now() + wait;
-    let mut found: Vec<(String, Way)> = vec![];
+    let mut known = Known::default();
     while let Ok(said) = waiter
         .said
         .recv_timeout(end.saturating_duration_since(Instant::now()))
     {
-        let Said::Heard(ways) = said else { continue };
-        for way in ways {
-            let Some(name) = name_in(&way, service.as_ref()) else {
-                continue;
-            };
-            // Windows says it again each time that it asks
-            if !found.iter().any(|(known, _)| *known == name) {
-                found.push((name, way));
+        if let Said::Heard(records) = said {
+            for record in records {
+                known.hear(record, service.as_ref());
             }
         }
     }
     // SAFETY: it was begun above
     unsafe { DnsServiceBrowseCancel(&raw const cancel) };
-    Ok(found)
+    Ok(known.all())
 }
 
 unsafe extern "system" fn on_resolve(
@@ -198,8 +295,11 @@ unsafe fn read(one: &DNS_SERVICE_INSTANCE) -> Option<Device> {
     })
 }
 pub fn resolve(_: &ServiceType, name: &str, way: Way) -> Option<Device> {
+    if way.known.is_some() {
+        return way.known;
+    }
     let waiter = Waiter::new();
-    let query = HSTRING::from(way);
+    let query = HSTRING::from(way.all);
     let request = DNS_SERVICE_RESOLVE_REQUEST {
         Version: DNS_QUERY_REQUEST_VERSION1.0,
         InterfaceIndex: 0,
@@ -234,5 +334,27 @@ mod tests {
         assert_eq!(name(r"a\.b\\c._ipp._tcp.local").as_deref(), Some(r"a.b\c"));
         assert_eq!(name("a._http._tcp.local"), None);
         assert_eq!(name("い"), None);
+    }
+
+    #[test]
+    fn a_device_is_known_once_all_of_it_was_said() {
+        let way = "居間._ipp._tcp.local";
+        let mut known = Known::default();
+        let mut hear = |record| {
+            known.hear(record, "_ipp._tcp");
+            known.device("居間", way)
+        };
+        let lies = |address: &str| Record::Lies("Printer.local".into(), address.parse().unwrap());
+        assert_eq!(hear(Record::Is(way.into())), None);
+        assert_eq!(hear(Record::Is(way.into())), None);
+        let at = ("printer.local".into(), 631);
+        assert_eq!(hear(Record::At(way.to_uppercase(), at)), None);
+        assert_eq!(hear(Record::Says(way.into(), BTreeMap::new())), None);
+        assert!(hear(lies("fe80::1")).is_some());
+        assert!(hear(lies("192.168.1.20")).is_some());
+        let device = hear(lies("fe80::1")).unwrap();
+        assert_eq!(device.address.to_string(), "192.168.1.20");
+        assert_eq!((device.host.as_str(), device.port), ("printer.local", 631));
+        assert_eq!(known.all().len(), 1);
     }
 }
