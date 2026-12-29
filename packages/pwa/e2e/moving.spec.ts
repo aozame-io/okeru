@@ -1,4 +1,4 @@
-/** ほかのライブラリで公開したアプリを okeru に替えたとき、前に開いた人の画面がどうなるか（docs/guide/moving.md） */
+/** ほかのライブラリで公開したアプリを okeru に替えたとき、前に開いた人の画面がどうなるか（docs/pwa/moving.md） */
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -14,7 +14,7 @@ const bin = (name: string): string[] => [BUN, '--bun', 'x', '--no-install', name
 
 /** ガイドに載せた、古いキャッシュを消すコード */
 async function dropping(): Promise<string> {
-  const text = await readFile(join(import.meta.dir, '../../../docs/guide/moving.md'), 'utf8');
+  const text = await readFile(join(import.meta.dir, '../../../docs/pwa/moving.md'), 'utf8');
   const found = codeIn(text).find(({ code }) => code.includes('dropOldCaches'));
   if (found === undefined) throw new Error('the guide has no code that drops the old caches');
   return new Bun.Transpiler({ loader: 'ts' }).transformSync(found.code);

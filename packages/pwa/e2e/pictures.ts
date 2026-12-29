@@ -78,7 +78,7 @@ await Promise.all(
       viewport: { width: 1280, height: 800 },
       deviceScaleFactor: 2,
     });
-    const [ground, edge] = theme === 'light' ? ['#eeeefb', '#1d2330'] : ['#1f1f38', '#4c525b'];
+    const [ground, edge] = theme === 'light' ? ['#fbeee8', '#1d2330'] : ['#2e1a11', '#4c525b'];
     await page.setContent(`<style>
       body { display: flex; gap: 56px; justify-content: center; align-items: start; height: 800px; margin: 0; overflow: hidden; background: ${ground}; }
       img { width: 330px; margin-top: 96px; border: 9px solid ${edge}; border-radius: 44px; box-shadow: 0 16px 40px #0003; }

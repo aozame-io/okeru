@@ -1,0 +1,45 @@
+# Command line
+
+```text
+okeru [folder] [options]
+okeru clean [folder]
+okeru doctor [folder or address]
+```
+
+Run it as `npx okeru`, `bunx okeru`, or by its name in the scripts of `package.json`. `npx okeru` needs `@okeru/pwa` in the project.
+
+| Command                            | What it does                                                                                                            |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `okeru [folder]`                   | finishes a build. Without a folder, it finds the one that was built                                                     |
+| `okeru clean [folder]`             | writes a `sw.js` that removes the service worker and what okeru kept. For development it goes into `static` or `public` |
+| `okeru doctor [folder or address]` | looks for mistakes and says what to do about them. It changes nothing ([okeru doctor](../doctor.md))                    |
+
+## Options
+
+| Option                       | What it does                                                                            |
+| ---------------------------- | --------------------------------------------------------------------------------------- |
+| `--offline <page>`           | the page for [addresses that are not kept](../offline.md)                               |
+| `--needs <files>`            | [big files](../big-files.md) that are kept from the first visit on, such as `'/*.wasm'` |
+| `--icon <picture>`           | the picture [every icon](../name-and-icon.md#the-icon) is made of (`icon.png`)          |
+| `--splash`                   | makes the screens that iPhones and iPads show while the app opens                       |
+| `--base <address>`           | the address the folder is served at (`/`)                                               |
+| `--worker <file>`            | the name of the service worker (`sw.js`)                                                |
+| `--also <address=folder>`    | another folder that is served too                                                       |
+| `--visited <page>`           | [pages of a server](../server-pages.md) that open again once they were seen             |
+| `--visited-signed-in <page>` | the same for pages [for one person](../signing-in.md)                                   |
+| `--keep <address=how>`       | [answers](../api-answers.md) that are kept, such as `'/api/*=network-first'`            |
+| `--resend <address>`         | where to what is sent [waits for a network](../sending.md)                              |
+| `--add-to-worker <file>`     | [a script of yours](../worker-code.md) in the service worker                            |
+| `--help`, `--version`        | shows all of this, or the version                                                       |
+
+`--needs`, `--also`, `--visited`, `--visited-signed-in`, `--keep` and `--resend` can be given more than once. `okeru doctor` takes only `--also` and `--worker`.
+
+Put quotes around what has a `*` in it, or the shell replaces it with names of files.
+
+## Which folder it finds
+
+What Next.js built, or else one of `dist/client`, `build/client`, `.output/public`, `dist`, `build` and `out`. The last three count only with an `index.html` in them. If there is more than one, okeru stops and asks you to name it.
+
+## How it ends
+
+The exit code is 0 when all went well, and 1 for a mistake. A warning does not change it.

@@ -1,15 +1,15 @@
-/** ガイドのサイト（`mise run site:dev`）。ページは docs/ の Markdown をそのまま使う。見た目と作りは soroe のサイトに合わせる */
+/** ガイドのサイト（`mise run site:dev`）。ページは docs/ の Markdown をそのまま使う。作りは soroe のサイトに合わせ、色は okeru のもの */
 import { defineConfig, type DefaultTheme } from 'vitepress';
 
 import { firstLanguageScript } from '../firstLanguage';
 import { ENGLISH, JAPANESE } from '../locales';
 import { BASE, FONT_CSS, REPO, SITE } from '../meta';
-import { DOCS, LANGUAGES, PAGES, sidebar } from '../pages';
+import { DOCS, fileOf, LANGUAGES, PAGES, sidebar } from '../pages';
 import { slugify } from '../slugify';
 
-/** okeru（置ける）の印。台の上に置いたアプリ */
-const icon =
-  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%235b5bd6'/%3E%3Crect x='5' y='3.5' width='6' height='6' rx='1.5' fill='white'/%3E%3Crect x='3' y='11' width='10' height='1.5' rx='.75' fill='white'/%3E%3C/svg%3E";
+/** okeru（置ける）の印。元の絵は docs/images/icon.svg（docs/BRAND.md） */
+const svg = await Bun.file(new URL('../../docs/images/icon.svg', import.meta.url)).text();
+const icon = `data:image/svg+xml,${encodeURIComponent(svg.trim())}`;
 
 type Tag = [string, Record<string, string>];
 
@@ -28,18 +28,14 @@ const SHARED: Tag[] = [
 ];
 
 /** 日本語の訳がある、英語のページ */
-const TRANSLATED = new Set(['index.md', ...PAGES.map((page) => `${page}.md`)]);
+const TRANSLATED = new Set(['index.md', ...PAGES.map(fileOf)]);
 
 const [english, japanese] = LANGUAGES;
 
 const nav = ({ nav: text }: typeof ENGLISH, base: string): DefaultTheme.NavItem[] => [
-  {
-    text: text.docs,
-    link: `${base}guide`,
-    activeMatch: `^${base}(?!reference|examples|$)`,
-  },
-  { text: text.reference, link: `${base}reference` },
-  { text: text.examples, link: `${base}examples` },
+  { text: '@okeru/pwa', link: `${base}pwa/`, activeMatch: `^${base}pwa/(?!examples)` },
+  { text: '@okeru/webview', link: `${base}webview/`, activeMatch: `^${base}webview/` },
+  { text: text.examples, link: `${base}pwa/examples` },
 ];
 
 /**
@@ -62,13 +58,7 @@ export default defineConfig({
   lang: ENGLISH.lang,
   base: BASE,
   srcDir: DOCS,
-  srcExclude: ['RELEASE.md'],
-  rewrites: {
-    'guide/README.md': 'guide.md',
-    'guide/:page.md': ':page.md',
-    'ja/guide/README.md': 'ja/guide.md',
-    'ja/guide/:page.md': 'ja/:page.md',
-  },
+  srcExclude: ['BRAND.md', 'RELEASE.md'],
   cleanUrls: true,
   // `npm run preview` の http://localhost:4173 は、読む人の手元のもの
   ignoreDeadLinks: 'localhostLinks',
