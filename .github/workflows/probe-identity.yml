@@ -4,6 +4,10 @@ on:
   push:
     branches: [claude/probe-identity]
 
+concurrency:
+  group: probe-identity
+  cancel-in-progress: true
+
 permissions: {}
 
 jobs:
