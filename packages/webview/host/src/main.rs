@@ -50,6 +50,7 @@ mod single;
 #[cfg(target_os = "macos")]
 mod symbolic;
 mod system;
+mod threads;
 #[cfg(target_os = "linux")]
 mod tray;
 mod usb;
@@ -102,6 +103,7 @@ fn run() -> Result<(), Box<dyn Error>> {
         jump_list::forget();
         return Ok(());
     }
+    threads::allow(&about.allow);
     let page = Page::new(beside.join("page"));
     let added = std::fs::read_to_string(beside.join("page.js"))?;
     let mut first = Launch::read(std::env::args_os().skip(1));

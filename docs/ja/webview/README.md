@@ -22,6 +22,7 @@
 - [アイコンの右クリックメニュー](./icon-menu.md)
 - [グローバルショートカット](./shortcuts.md)
 - [ウィンドウとアイコンの表示](./window-and-icon.md)
+- [WebAssembly と Worker](./wasm.md)
 - [ログイン時の自動起動](./login.md)
 - [本人確認](./verify.md)
 - [スリープの防止](./awake.md)

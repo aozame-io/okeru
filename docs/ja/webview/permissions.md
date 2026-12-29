@@ -22,6 +22,7 @@ bunx @okeru/webview dist --id io.example.app --allow notifications --allow "came
 | `top`           | `setAlwaysOnTop()`（[ウィンドウとアイコンの表示](window-and-icon.md)）                                                  | 対応                   | 対応                 | X11 のみ対応                    |
 | `badge`         | `navigator.setAppBadge()`、`setProgress()`（[ウィンドウとアイコンの表示](window-and-icon.md#アイコンの数字と進み具合)） | 対応                   | 対応                 | Ubuntu、Plasma など             |
 | `login`         | `setOpensAtLogin()`                                                                                                     | 対応                   | 対応                 | 対応                            |
+| `threads`       | `SharedArrayBuffer`。[複数スレッドの WebAssembly](wasm.md) で使う                                                       | 対応                   | 対応                 | 対応                            |
 | `device`        | `deviceInfo()`（[パソコンの情報](computer.md)）                                                                         | 対応                   | 対応                 | 対応                            |
 | `load`          | `systemLoad()`、`watchSystemLoad()`                                                                                     | 対応                   | 対応                 | 対応                            |
 | `apps`          | `openApps()`                                                                                                            | 対応                   | 対応                 | X11 に対応。Wayland は一部のみ  |

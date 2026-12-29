@@ -21,6 +21,7 @@ export const ALLOWABLE = [
   'screen',
   'secrets',
   'shortcuts',
+  'threads',
   'top',
   'tray',
   'usb',

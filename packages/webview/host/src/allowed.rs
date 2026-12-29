@@ -28,6 +28,8 @@ pub enum What {
     Shortcuts,
     /// To stay in front of the windows of other apps.
     Top,
+    /// `SharedArrayBuffer`, by which WebAssembly runs in several threads.
+    Threads,
     Tray,
     Usb,
 }
