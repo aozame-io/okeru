@@ -44,8 +44,10 @@ const REASONS = {
 export async function typesOf(endings: readonly string[]): Promise<ReadonlyMap<string, string>> {
   const all = [...new Set(endings)];
   if (all.length === 0) return new Map();
-  const script = `ObjC.import('UniformTypeIdentifiers');
-    function run(all) { return all.map((one) => ObjC.unwrap($.UTType.typeWithFilenameExtension(one).identifier)).join('\\n'); }`;
+  // JavaScript here knows no name of that framework, so it is asked for by the class
+  const script = `$.NSBundle.bundleWithPath('/System/Library/Frameworks/UniformTypeIdentifiers.framework').load;
+    const type = $.NSClassFromString('UTType');
+    function run(all) { return all.map((one) => ObjC.unwrap(type.typeWithFilenameExtension(one).identifier)).join('\\n'); }`;
   const said = await run('osascript', '-l', 'JavaScript', '-e', script, ...all);
   const names = said.trim().split('\n');
   return new Map(all.map((ending, at) => [ending, names[at] ?? '']));
