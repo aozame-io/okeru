@@ -21,6 +21,8 @@ async function permit(isAllowed: boolean): Promise<void> {
   const which = `service = 'kTCCServiceAccessibility' AND client = '${ID}'`;
   const add = `INSERT INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier, flags) VALUES ('kTCCServiceAccessibility', '${ID}', 0, 2, 4, 1, 'UNUSED', 0);`;
   await Bun.$`sudo sqlite3 ${KEPT} ${`DELETE FROM access WHERE ${which};${isAllowed ? add : ''}`}`;
+  // It has read them already
+  await Bun.$`sudo killall tccd`.nothrow().quiet();
 }
 
 if (process.platform === 'darwin') {
@@ -39,7 +41,7 @@ if (process.platform === 'darwin') {
     console.error(what, Bun.inspect(seen, { depth: 9, compact: true }));
     return seen;
   };
-  /** The frame is around the settings, and the text not over them. */
+  /** The frame is around the settings. */
   const isAround = ({ settings: [settings], guide: [guide] }: Seen): boolean =>
     settings !== undefined &&
     guide !== undefined &&
@@ -60,10 +62,11 @@ if (process.platform === 'darwin') {
     await Bun.sleep(6000);
     await look('settings', isAround);
     const to =
-      'tell application "System Events" to tell process "System Settings" to set position of window 1 to {60, 90}';
+      'tell application "System Events" to tell process "System Settings" to set position of window 1 to {8, 90}';
     await Bun.$`osascript -e ${to}`.nothrow();
     await Bun.sleep(1000);
-    await look('moved', isAround);
+    // There is room for the text at the right now
+    await look('moved', (seen) => isAround(seen) && (seen.guide[0]?.Width ?? 0) > 1000);
     await Bun.$`open -a Finder`;
     await Bun.sleep(2000);
     await look('elsewhere', isGone);
