@@ -11,6 +11,7 @@ import { findDevices } from './devices';
 import { tryDisk, tryRemembered } from './disk';
 import { write, type Handle, pause, until } from './file';
 import { BEHIND, lies, showsGlass } from './glass';
+import { guided } from './guide';
 import { afterReload, came, type Launch, showLink, withLaunches, withLink } from './launch';
 import { showsLook, lookRefused } from './look';
 import { withMenus, withoutMenus, withKey } from './menus';
@@ -245,6 +246,7 @@ else
           'closing.txt': whenClosed,
           'menus.txt': withMenus,
           'no-menus.txt': withoutMenus,
+          'guide.txt': guided,
           'paste.txt': pastes,
           'no-paste.txt': pastesNot,
           'awake.txt': tryAwake,

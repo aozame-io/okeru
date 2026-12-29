@@ -5,6 +5,7 @@ use crate::badge::Mark;
 use crate::bounds::{Change, State, Wanted};
 use crate::disk;
 use crate::files::{FileNumber, Files};
+use crate::guide::Look;
 use crate::helper::Help;
 use crate::identity::Verify;
 use crate::launch::Begin;
@@ -221,7 +222,8 @@ pub enum Asked {
     /// Into the app that was in front before: this, or what is in the clipboard already.
     Paste(Option<Pasted>),
     MayPaste,
-    AskToPaste,
+    /// With what stands beside the settings meanwhile, if the app wants that.
+    AskToPaste(Option<Look>),
     /// Where the person allows this in the settings of the system.
     Settings(What),
     /// Whether the system can say who the person is, or that it is to ask.
@@ -334,7 +336,7 @@ impl Asked {
             "login" => Self::Login(said(body)?),
             "paste" => Self::Paste(said(body)?),
             "maypaste" => Self::MayPaste,
-            "asktopaste" => Self::AskToPaste,
+            "asktopaste" => Self::AskToPaste(said(body)?),
             "settings" => Self::Settings(said(body)?),
             "identity" => Self::Identity(said(body)?),
             "awake" => Self::Awake(said(body)?),

@@ -6,6 +6,9 @@ use crate::badge::{Mark, Marks};
 use crate::bounds::{self, Change, Wanted};
 use crate::disk::{self, Disk};
 use crate::files::Files;
+use crate::guide::Look;
+#[cfg(target_os = "macos")]
+use crate::guide::{Begun, Guide};
 use crate::helper::Helper;
 use crate::host::{Host, Hosts, Stands};
 use crate::icon;
@@ -95,10 +98,15 @@ pub enum News {
     Paste(WindowId, Option<Pasted>, RequestAsyncResponder),
     /// Whether the other app is in front by now.
     Pasting,
-    /// Whether the app may do that. `true`: the person is to be asked.
-    MayPaste(bool, RequestAsyncResponder),
     /// Something for the page to hear.
     Run(WindowId, String),
+    /// Whether the app may do that.
+    MayPaste(RequestAsyncResponder),
+    /// The same, and the person is asked.
+    AskToPaste(Option<Look>, RequestAsyncResponder),
+    /// The settings may have moved, or the person has allowed it.
+    #[cfg(target_os = "macos")]
+    Guide,
     /// A page wants to know of `Slept`.
     WatchSleep(RequestAsyncResponder),
     /// The computer goes to sleep, or has woken up.
@@ -204,6 +212,9 @@ pub struct App {
     /// Where to paste. Nobody looks when the app does not paste.
     paster: Paster,
     marks: Marks,
+    /// Beside the settings, until the person has allowed it.
+    #[cfg(target_os = "macos")]
+    guide: Option<Guide>,
     /// The one that is there while no window has asked for another.
     #[cfg(target_os = "macos")]
     menu: muda::Menu,
@@ -319,6 +330,8 @@ impl App {
             hears_sleep: false,
             shared: Shared::default(),
             marks: Marks::default(),
+            #[cfg(target_os = "macos")]
+            guide: None,
             #[cfg(target_os = "macos")]
             menu: menus::menu(&[], &WindowName::given(""))?,
         })
@@ -877,6 +890,35 @@ impl App {
             shown.window.set_focus();
         }
     }
+    /// Whether the app may paste already.
+    #[cfg(not(target_os = "macos"))]
+    fn ask_to_paste(&self, _: Option<Look>) -> bool {
+        self.paster.ask()
+    }
+    #[cfg(target_os = "macos")]
+    fn follow(&mut self) {
+        let may = self.paster.may();
+        self.guide.take_if(|guide| may || !guide.follow());
+        if self.guide.is_some() {
+            crate::guide::later(&self.news);
+        }
+    }
+    #[cfg(target_os = "macos")]
+    fn ask_to_paste(&mut self, look: Option<Look>) -> bool {
+        let may = self.paster.ask();
+        let is_followed = self.guide.is_some();
+        self.guide = look.filter(|_| !may).and_then(|look| {
+            Guide::new(&Begun {
+                name: &self.name,
+                language: &self.language,
+                look,
+            })
+        });
+        if self.guide.is_some() && !is_followed {
+            crate::guide::later(&self.news);
+        }
+        may
+    }
     fn named(&self, name: &WindowName) -> Option<WindowId> {
         let mut all = self.windows.keys().copied();
         all.find(|id| WindowName::from(*id) == *name)
@@ -1180,7 +1222,12 @@ impl App {
                 }
             }
             News::Pasting => self.paster.go_on(&self.news),
-            News::MayPaste(asks, responder) => responder.respond(json(&self.paster.may(asks))),
+            News::MayPaste(responder) => responder.respond(json(&self.paster.may())),
+            News::AskToPaste(look, responder) => {
+                responder.respond(json(&self.ask_to_paste(look)));
+            }
+            #[cfg(target_os = "macos")]
+            News::Guide => self.follow(),
             News::Show(id) => self.show(id),
             News::Hide(id) => {
                 if let Some(shown) = self.windows.get(&id) {

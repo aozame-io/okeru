@@ -16,7 +16,7 @@
 | `setOpensAtLogin(wanted, { hidden })` | `login`                | ログイン時の自動起動を設定する。`hidden` を指定すると、ウィンドウを表示せずに起動する                                                                        |
 | `pasteIntoOtherApp(text)`             | `paste`                | 直前に使っていたアプリに[貼り付ける](../paste.md)。貼り付けたかどうかを返す                                                                                  |
 | `mayPaste()`                          | `paste`                | ほかのアプリへの貼り付けが、OS で許可されているかどうかを返す                                                                                                |
-| `askToPaste()`                        | `paste`                | ユーザーに許可を求める。その時点の `mayPaste()` と同じ値を返す                                                                                               |
+| `askToPaste(guide?)`                  | `paste`                | [設定画面の横に案内](../paste.md#設定画面の横に出る案内)を表示して、ユーザーに許可を求める。その時点の `mayPaste()` と同じ値を返す                           |
 | `openSettings(what)`                  | `what` と同じ値        | [OS の設定画面](../permissions.md#os-の設定画面を開く)を開く。開ける画面があるかどうかを返す                                                                 |
 | `hasCommand()`                        |                        | [ターミナルからアプリを開く](../command.md)コマンドが有効かどうかを返す                                                                                      |
 | `setCommand(wanted)`                  |                        | コマンドを有効または無効にする。`command` オプションの指定が必要                                                                                             |

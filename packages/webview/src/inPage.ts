@@ -9,7 +9,7 @@ import type { WhenClosed } from './page/system';
 import { start, type UpdateOptions, type Updates } from './updates';
 
 export type { MenuLine, Tray } from './page/menu';
-export type { WindowBounds, WindowState, WhenClosed } from './page/system';
+export type { Guide, WindowBounds, WindowState, WhenClosed } from './page/system';
 export type { BluetoothDevice, NetworkDevice, UsbDevice } from './page/devices';
 export type { SleepState } from './page/power';
 export type { SystemLoad } from './page/load';
