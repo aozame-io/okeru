@@ -176,6 +176,7 @@ impl Host {
                     Err(error) => failed(&std::io::Error::other(error.to_string())),
                 }
             }
+            Asked::System => json(&crate::os::read()),
             Asked::Show => {
                 self.tell(News::Show(self.id));
                 empty(StatusCode::OK)

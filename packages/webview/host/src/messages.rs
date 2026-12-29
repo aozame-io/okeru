@@ -64,6 +64,20 @@ fn the_app_is_read_as_it_was_written() {
 }
 
 #[test]
+fn the_system_is_told_as_it_is_written() {
+    let names = |value: &Value| {
+        value
+            .as_object()
+            .unwrap()
+            .keys()
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+    let told = serde_json::to_value(crate::os::read()).unwrap();
+    assert_eq!(names(&told), names(&messages()["system"]));
+}
+
+#[test]
 fn a_file_is_given_as_it_is_written() {
     let given = Given::new(&Files::default(), Path::new("/none/メモ.txt"));
     assert_eq!(serde_json::to_value(given).unwrap(), messages()["given"]);

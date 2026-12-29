@@ -10,6 +10,7 @@
 | `setShortcuts(keys)`                  | `shortcuts`      | [グローバルショートカット](../shortcuts.md)を登録し、登録できなかったキーを返す       |
 | `opensAtLogin()`                      | `login`          | [ログイン時の自動起動](../login.md)が有効かどうかを返す                               |
 | `setOpensAtLogin(wanted, { hidden })` | `login`          | ログイン時の自動起動を設定する。`hidden` を指定すると、ウィンドウを表示せずに起動する |
+| `systemInfo()`                        |                  | [OS の種類、バージョン、CPU の種類](../computer.md)を返す。ブラウザでは `null` を返す |
 | `showWindow()`                        |                  | ウィンドウを最前面に表示する                                                          |
 | `hideWindow()`                        | `tray`           | ウィンドウを隠す。アプリは動作を続ける                                                |
 

@@ -104,6 +104,8 @@ pub enum Asked {
     Shortcuts(Vec<Shortcut>),
     /// Whether the app opens when the person logs in, or that it is to.
     Login(Option<Login>),
+    /// Which system this is.
+    System,
     Show,
     Hide,
     #[cfg(target_os = "macos")]
@@ -147,6 +149,7 @@ impl Asked {
             "tray" => Self::Tray(said(body)?),
             "shortcuts" => Self::Shortcuts(said(body)?),
             "login" => Self::Login(said(body)?),
+            "system" => Self::System,
             "show" => Self::Show,
             "hide" => Self::Hide,
             "print" => Self::Print,

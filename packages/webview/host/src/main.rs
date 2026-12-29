@@ -18,6 +18,7 @@ mod messages;
 mod names;
 #[cfg(target_os = "macos")]
 mod notified;
+mod os;
 mod page;
 mod placed;
 #[cfg(target_os = "macos")]

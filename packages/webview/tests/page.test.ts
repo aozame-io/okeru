@@ -9,6 +9,7 @@ import {
   setShortcuts,
   setTray,
   showWindow,
+  systemInfo,
 } from '../src/inPage';
 import { isPressed } from '../src/page/keys';
 
@@ -39,5 +40,6 @@ test('in a browser the functions of the window do nothing', async () => {
   await showWindow();
   await hideWindow();
   expect(await opensAtLogin()).toBe(false);
+  expect(await systemInfo()).toBeNull();
   expect(await setShortcuts({ 'Ctrl+K': () => undefined })).toEqual(['Ctrl+K']);
 });

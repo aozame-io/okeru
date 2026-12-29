@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 import { ALLOWABLE } from '../src/about';
 import { aboutOf } from '../src/model/about';
-import type { FileNumber } from '../src/page/given';
+import type { FileNumber, SystemInfo } from '../src/page/given';
 import type { MenuLine } from '../src/page/system';
 import messages from './messages.json';
 
@@ -47,6 +47,7 @@ beforeAll(() => {
       const name = path.replace('/~okeru/', '');
       asked.push({ name, body: said(body) });
       const answer = ['list/2', 'shortcuts', 'way/2'].includes(name) ? [] : messages.given;
+      if (name === 'system') return Promise.resolve(Response.json(messages.system));
       return Promise.resolve(Response.json(name === 'choose' ? [messages.given] : answer));
     },
     { preconnect: () => undefined },
@@ -114,10 +115,11 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.setShortcuts({ 'Ctrl+K': () => undefined });
       await okeru.opensAtLogin();
       await okeru.setOpensAtLogin(true);
+      expect(await okeru.systemInfo()).toEqual(messages.system as SystemInfo);
       await okeru.showWindow();
       await okeru.hideWindow();
     }),
-  ).toEqual(wanted('menu', 'tray', 'shortcuts', 'login', 'show', 'hide'));
+  ).toEqual(wanted('menu', 'tray', 'shortcuts', 'login', 'system', 'show', 'hide'));
 });
 
 test('a notification says what it is', async () => {

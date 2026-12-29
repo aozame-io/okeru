@@ -42,6 +42,26 @@ export async function textIn(answer: Response): Promise<string> {
   if (!isText(text)) throw wrong();
   return text;
 }
+const SYSTEMS = ['linux', 'macos', 'windows'] as const;
+const PROCESSORS = ['arm64', 'x64'] as const;
+/** Which system the app runs on. */
+export type SystemInfo = {
+  os: (typeof SYSTEMS)[number];
+  /** Such as `macOS`, `Windows 11 Pro` or `Ubuntu`. */
+  name: string;
+  /** Such as `27.3`, `10.0.26200` or `24.04`. Empty on a Linux without versions, such as Arch. */
+  version: string;
+  /** Of the computer, and not of the app: also `arm64` when an app for Intel is translated. */
+  cpu: (typeof PROCESSORS)[number];
+};
+export async function systemIn(answer: Response): Promise<SystemInfo> {
+  const said = tableOf(await jsonIn(answer));
+  const { name, version } = said;
+  const os = SYSTEMS.find((one) => one === said['os']);
+  const cpu = PROCESSORS.find((one) => one === said['cpu']);
+  if (os === undefined || cpu === undefined || !isText(name) || !isText(version)) throw wrong();
+  return { os, name, version, cpu };
+}
 const PERMISSIONS = ['denied', 'granted'] as const;
 /** Anything else is as if the person had not been asked yet. */
 export const permissionIn = (answer: string): NotificationPermission =>

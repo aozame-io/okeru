@@ -2,8 +2,10 @@
  * `@okeru/webview/page`: for the page of an app, what the web has no functions for. In a browser each does nothing, so that one app
  * can be used in both.
  */
+import type { SystemInfo } from './page/given';
 import type { MenuLine, okeru, Tray } from './page/system';
 
+export type { SystemInfo } from './page/given';
 export type { MenuLine, Tray } from './page/system';
 
 /** The window puts it there (`page.ts`). A browser has none. */
@@ -40,6 +42,10 @@ export async function setOpensAtLogin(
   options: { hidden?: boolean } = {},
 ): Promise<void> {
   await own()?.setOpensAtLogin(isWanted, options);
+}
+/** Which system the app runs on, and its version. `null` in a browser, which does not say it truly. */
+export async function systemInfo(): Promise<SystemInfo | null> {
+  return (await own()?.systemInfo()) ?? null;
 }
 /** Brings the window to the front. */
 export async function showWindow(): Promise<void> {

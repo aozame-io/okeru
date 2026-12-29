@@ -3,7 +3,7 @@
  * Folders, the clipboard, notifications, the camera and the place. What a system cannot do without a person or a device is said.
  */
 import { mkdtemp, rm } from 'node:fs/promises';
-import { homedir } from 'node:os';
+import { homedir, release } from 'node:os';
 import { join } from 'node:path';
 
 import { desktop } from './desktop';
@@ -47,9 +47,30 @@ const linux = platform === 'linux' ? await desktop('notices.py') : undefined;
 /** Where the app finds the desktop. */
 const way = linux === undefined ? {} : { DBUS_SESSION_BUS_ADDRESS: linux.address };
 
+/** Which system this is, as another program says it. */
+async function thisSystem(): Promise<object> {
+  const say = {
+    darwin: () => Bun.$`sw_vers -productVersion`.text(),
+    win32: () => Promise.resolve(release()),
+  }[platform as string];
+  const version = await (
+    say ?? (() => Bun.$`sh -c '. /etc/os-release; echo $VERSION_ID'`.text())
+  )();
+  return {
+    os: { darwin: 'macos', win32: 'windows' }[platform as string] ?? 'linux',
+    version: version.trim(),
+    cpu: process.arch,
+  };
+}
+
 type Said = Record<string, unknown> & { next: 'end' };
 const isEnd = (what: object): what is Said => 'next' in what && what.next === 'end';
 const problems: unknown[] = [];
+const expectSystem = async ({ system }: Said): Promise<void> => {
+  const expected = await thisSystem();
+  if (typeof system !== 'object' || !Bun.deepEquals({ ...system, ...expected }, system))
+    problems.push({ system, expected });
+};
 const expect = (said: Said, expected: Record<string, unknown>): void => {
   Object.entries(expected).forEach(([name, value]) => {
     if (!Bun.deepEquals(said[name], value))
@@ -94,6 +115,7 @@ const expect = (said: Said, expected: Record<string, unknown>): void => {
     await goThrough(file, steps);
     const said = await found(file, isEnd);
     console.error(Bun.inspect(said, { depth: 9 }));
+    await expectSystem(said);
     expect(said, {
       copied: '外から',
       folder: {
@@ -127,6 +149,8 @@ const expect = (said: Said, expected: Record<string, unknown>): void => {
   await goThrough(file, [['permission', () => hands.press('a')]]);
   const said = await found(file, isEnd);
   console.error(Bun.inspect(said, { depth: 9 }));
+  // This needs no word of the maker
+  await expectSystem(said);
   expect(said, { copied: 'NotAllowedError' });
   if (platform !== 'darwin') expect(said, { location: 'refused', permission: 'denied' });
   // Without a camera, as here, Edge says NotFoundError before it asks whether the app may use one,

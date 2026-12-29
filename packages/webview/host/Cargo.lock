@@ -1582,6 +1582,7 @@ dependencies = [
  "block2",
  "global-hotkey",
  "gtk",
+ "libc",
  "muda",
  "objc2",
  "objc2-foundation",

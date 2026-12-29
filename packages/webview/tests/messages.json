@@ -88,6 +88,7 @@
     { "name": "shortcuts", "body": [{ "id": "key-Ctrl+K", "key": "Ctrl+K" }] },
     { "name": "login", "body": null },
     { "name": "login", "body": { "wanted": true, "hidden": false } },
+    { "name": "system" },
     { "name": "show" },
     { "name": "hide" },
     { "name": "close" },
@@ -105,5 +106,6 @@
     },
     { "name": "unnotify", "body": "tnew%20mail", "only": "macos" }
   ],
+  "system": { "os": "macos", "name": "macOS", "version": "27.3", "cpu": "arm64" },
   "given": { "number": 0, "name": "メモ.txt", "isFolder": false }
 }
