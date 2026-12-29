@@ -23,7 +23,7 @@ use crate::page::Page;
 use crate::secrets;
 use crate::update::Updates;
 use crate::usb;
-use crate::window::{Between, News};
+use crate::window::{Between, News, WRITTEN};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -33,6 +33,12 @@ use wry::RequestAsyncResponder;
 use wry::http::{HeaderValue, Request, StatusCode};
 
 const QUESTIONS: &str = "/~okeru/";
+
+/// Web views say who asks, unless they leave it out. The page has the word (`Pass`) too, so this is only for the day when that gets out.
+fn is_of_page(request: &Request<Vec<u8>>) -> bool {
+    let origin = request.headers().get("origin");
+    origin.is_none_or(|origin| origin.as_bytes() == WRITTEN.trim_end_matches('/').as_bytes())
+}
 
 /// What a window answers to its page.
 pub struct Host {
@@ -78,7 +84,7 @@ impl Host {
             }
             return Some((answer, responder));
         };
-        if !self.pass.is_with(request) {
+        if !self.pass.is_with(request) || !is_of_page(request) {
             return Some((empty(StatusCode::FORBIDDEN), responder));
         }
         let answer =
@@ -418,6 +424,33 @@ impl Hosts {
             Some(host) => host.answer(request, responder),
             // The window has closed
             None => responder.respond(answer(StatusCode::NOT_FOUND, "text/plain", vec![])),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn whoever_says_to_be_another_is_refused() {
+        let from = |origin: &str| {
+            is_of_page(
+                &Request::builder()
+                    .header("origin", origin)
+                    .body(vec![])
+                    .unwrap(),
+            )
+        };
+        assert!(is_of_page(&Request::new(vec![])));
+        assert!(from(WRITTEN.trim_end_matches('/')));
+        for other in [
+            "null",
+            "http://localhost",
+            "https://example.com",
+            "app://other",
+        ] {
+            assert!(!from(other), "{other}");
         }
     }
 }

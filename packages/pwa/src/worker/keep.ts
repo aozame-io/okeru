@@ -62,6 +62,25 @@ async function save(rule: KeepRule, request: Request, fresh: Response): Promise<
   }
 }
 
+/** The last one of each address that is being kept. */
+const saving = new Map<string, Promise<void>>();
+
+/** One after the other for the same address: an answer that takes long to write would otherwise end up over a newer one. */
+async function inTurn(url: string, task: () => Promise<void>): Promise<void> {
+  const before = saving.get(url);
+  const wait = async (): Promise<void> => {
+    await Promise.allSettled([before]);
+    await task();
+  };
+  const mine = wait();
+  saving.set(url, mine);
+  try {
+    await mine;
+  } finally {
+    if (saving.get(url) === mine) saving.delete(url);
+  }
+}
+
 async function differs(one: Response, other: Response): Promise<boolean> {
   if (one.type === 'opaque' || other.type === 'opaque') return false;
   const [a, b] = await Promise.all([one.arrayBuffer(), other.arrayBuffer()]);
@@ -93,7 +112,9 @@ async function answer(event: Asked, rule: KeepRule): Promise<Response> {
     const [copy, compared] = [fresh.clone(), given === undefined ? undefined : fresh.clone()];
     const after = async (): Promise<void> => {
       if (!keeping()) return;
-      await save(rule, request, copy);
+      await inTurn(request.url, async () => {
+        if (keeping()) await save(rule, request, copy);
+      });
       if (given !== undefined && compared?.ok === true && (await differs(given, compared))) {
         await tellPages({ okeru: 'changed', url: request.url });
       }
