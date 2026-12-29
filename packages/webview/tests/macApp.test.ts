@@ -2,13 +2,21 @@
 import { expect, test } from 'bun:test';
 
 import { icnsOf, plistFor } from '../src/macApp';
+import { aboutOf } from '../src/model/about';
 
 test('the app says its name, and which files it opens', () => {
-  const manifest = {
+  const about = aboutOf({
+    id: 'io.example.a',
     name: 'A & B',
-    file_handlers: [{ accept: { 'text/x-a': ['.a', '.b'], 'text/x-c': '.c' } }],
-  };
-  const text = plistFor(manifest, { id: 'io.example.a', version: '1.2.3', program: 'a-b' });
+    program: 'a-b',
+    version: '1.2.3',
+    kinds: [
+      { type: 'text/x-a', endings: ['a', 'b'] },
+      { type: 'text/x-c', endings: ['c'] },
+    ],
+    allow: [],
+  });
+  const text = plistFor(about, { short: 'A & B' });
   expect(text).toContain('<key>CFBundleName</key><string>A &amp; B</string>');
   expect(text).toContain('<key>CFBundleExecutable</key><string>a-b</string>');
   expect(text).toContain(

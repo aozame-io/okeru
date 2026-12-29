@@ -29,6 +29,10 @@ It gives the path of what is to be opened: the program, or on macOS the `.app`.
 | `allow`   | `{}`     | [what the app uses](../permissions.md). The text is what macOS shows when it asks for the camera or microphone |
 | `mac`     | both     | `'arm64'` or `'x64'`                                                                                           |
 
+A `version` begins with a digit, such as `1.2.3` or `1.2.3-beta.4`, without a `v` in front.
+
+An option that is wrong stops it before anything is written, and the message says which one and why. What is wrong in the manifest is left out, as a browser leaves it out, and `pack()` says so.
+
 ## `makeInstaller(options)`
 
 It gives the path of the installer.

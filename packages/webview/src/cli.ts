@@ -3,9 +3,11 @@
 import { readFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 
+import { read, readJson } from '../../pwa/src/model/read';
 import { version as own } from '../package.json';
+import { CPUS } from './about';
 import { makeInstaller, pack } from './index';
-import { CPUS, isCpu } from './thin';
+import { Mac, PackageVersion } from './model/names';
 
 const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a window of its own
 
@@ -39,13 +41,8 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
 The app is for the system that this runs on: macOS, Windows or Linux.`;
 
 async function versionHere(): Promise<string | undefined> {
-  try {
-    const here: unknown = JSON.parse(await readFile('package.json', 'utf8'));
-    if (typeof here !== 'object' || here === null || !('version' in here)) return undefined;
-    return typeof here.version === 'string' ? here.version : undefined;
-  } catch {
-    return undefined;
-  }
+  const text = await readFile('package.json', 'utf8').catch(() => '');
+  return readJson(PackageVersion, text)?.version;
 }
 
 /** Only those that were said. */
@@ -103,9 +100,9 @@ async function run(): Promise<void> {
     throw new Error(
       '--id is missing: what the app is called among all apps, such as io.example.app',
     );
-  const { mac } = values;
-  if (mac !== undefined && !isCpu(mac))
-    throw new Error(`--mac is ${CPUS.join(' or ')}, and not ${mac}`);
+  const mac = read(Mac, values.mac);
+  if (values.mac !== undefined && mac === undefined)
+    throw new Error(`--mac is ${CPUS.join(' or ')}, and not ${values.mac}`);
   const version = values['app-version'] ?? (await versionHere());
   const made = await pack({
     page,

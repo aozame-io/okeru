@@ -1,0 +1,81 @@
+/** What an app and its parts are called. The window reads the same names again, as `host/src/about.rs` has them. */
+import { check, type InferOutput, object, picklist, pipe, regex } from 'valibot';
+
+import { FilePath } from '../../../pwa/src/model/names';
+import { amount, text } from '../../../pwa/src/model/text';
+import { ALLOWABLE, CPUS } from '../about';
+
+/** What the app is called among all apps. What it stores is found by it. */
+export const AppId = pipe(
+  text('AppId', { min: 3, max: 200 }),
+  regex(
+    /^[\dA-Za-z-]+(?:\.[\dA-Za-z-]+)+$/u,
+    ({ input }) => `the id is to be like io.example.app, and not ${input}`,
+  ),
+);
+export type AppId = InferOutput<typeof AppId>;
+
+/** What people call it. */
+export const AppName = text('AppName', { min: 1, max: 1000 });
+export type AppName = InferOutput<typeof AppName>;
+
+/** What the file of the program is called, without `.exe`. No system takes a file whose name has more than 255 bytes. */
+export const ProgramName = pipe(
+  text('ProgramName', { min: 1, max: 1000 }),
+  regex(/^[\p{L}\p{N}-]+$/u, ({ input }) => `${input} is no name for a program`),
+  check(
+    (name) => Buffer.byteLength(name) <= 200,
+    ({ input }) =>
+      `${input} is too long for the name of a file. Give the manifest a shorter short_name`,
+  ),
+);
+export type ProgramName = InferOutput<typeof ProgramName>;
+
+/** A package for Debian takes no other, and every file that is handed out has it in its name. */
+export const Version = pipe(
+  text('Version', { min: 1, max: 100 }),
+  regex(
+    /^\d[\d.+~A-Za-z-]*$/u,
+    ({ input }) => `an app cannot have the version ${input}. Take one such as 1.2.3`,
+  ),
+);
+export type Version = InferOutput<typeof Version>;
+
+/** `package.json`, of which only the version is looked at. pack() says what is wrong with one that no app can have. */
+export const PackageVersion = object({ version: text('WrittenVersion', { min: 1, max: 1000 }) });
+
+/** A kind of files, such as `text/plain`. */
+export const MediaType = pipe(
+  text('MediaType', { min: 3, max: 255 }),
+  regex(
+    /^[\w!#$&^.+*-]+\/[\w!#$&^.+*-]+$/u,
+    ({ input }) => `${input} is no kind of files, such as text/plain`,
+  ),
+);
+/** How the names of such files end, without the dot. */
+export const FileEnding = pipe(
+  text('FileEnding', { min: 1, max: 100 }),
+  regex(
+    /^[^\s.\\/:*?"<>|\p{Cc}][^\s\\/:*?"<>|\p{Cc}]*$/u,
+    ({ input }) => `no file can end in ${input}. Write one such as .txt`,
+  ),
+);
+
+/** A file in the folder of the web app, and none beside that folder. */
+export const PagePath = pipe(
+  FilePath,
+  check((path) => !path.split(/[/\\]/u).includes('..'), 'it leads out of the folder of the app'),
+);
+export type PagePath = InferOutput<typeof PagePath>;
+
+/** How much of a colour there is. */
+export const Shade = amount('Shade', { min: 0, max: 255, whole: true });
+
+export const What = picklist(ALLOWABLE);
+export const Mac = picklist(CPUS);
+
+/** Why the app uses something. Without one, the Mac says only what it is. */
+export const Reason = text('Reason', { min: 0, max: 1000 });
+/** `Example <hello@example.com>` */
+export const Maker = text('Maker', { min: 1, max: 1000 });
+export type Maker = InferOutput<typeof Maker>;

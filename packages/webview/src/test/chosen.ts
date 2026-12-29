@@ -3,12 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { basename } from 'node:path';
 import { buffer } from 'node:stream/consumers';
 
-/** What the page (`driver.ts`) of the same version wrote. */
-export async function json<T>(request: IncomingMessage): Promise<T> {
-  const bytes = await buffer(request);
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 同じ版の driver.ts が書いた
-  return JSON.parse(bytes.toString('utf8')) as T;
-}
+import { Choose, heardIn } from '../model/heard';
 
 /** The files that the test has chosen, as the window would give them (`host/src/files.rs`). */
 export class Chosen {
@@ -21,7 +16,7 @@ export class Chosen {
     response: ServerResponse,
   ): Promise<void> {
     if (what === 'choose') {
-      const { several } = await json<{ several: boolean }>(request);
+      const { several } = await heardIn(Choose, request);
       const paths = this.next.shift() ?? [];
       const given = (several ? paths : paths.slice(0, 1)).map((path) => {
         if (!this.#files.includes(path)) this.#files.push(path);

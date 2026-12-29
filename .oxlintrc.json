@@ -38,7 +38,9 @@
       "files": [
         "packages/pwa/src/{waiting,page,worker}.ts",
         "packages/pwa/src/{page,worker}/**",
-        "packages/webview/src/**"
+        "packages/webview/src/{page,inPage}.ts",
+        "packages/webview/src/page/**",
+        "packages/webview/src/test/driver.ts"
       ],
       "rules": { "outside-data/read-with-model": "off" }
     },

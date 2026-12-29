@@ -1,10 +1,8 @@
 /** Programs of a Mac that run on both kinds of processors: a program for each, one behind the other. */
+import type { Cpu } from './about';
 
 /** What a Mac can have, by the number that such a file has for it. */
-const NUMBERS = { arm64: 0x01_00_00_0c, x64: 0x01_00_00_07 };
-export type Cpu = keyof typeof NUMBERS;
-export const CPUS = Object.keys(NUMBERS);
-export const isCpu = (name: string): name is Cpu => name in NUMBERS;
+const NUMBERS: Readonly<Record<Cpu, number>> = { arm64: 0x01_00_00_0c, x64: 0x01_00_00_07 };
 
 const BOTH = 0xca_fe_ba_be;
 /** Before the first one: the mark and how many there are. For each: the processor, its kind, the place, the length, and how it is laid. */
