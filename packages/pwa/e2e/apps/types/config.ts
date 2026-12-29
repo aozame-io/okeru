@@ -10,18 +10,21 @@ import {
 } from '@okeru/pwa';
 import { defineConfig as okeruConfig } from '@okeru/pwa/config';
 import { finish } from '@okeru/pwa/finish';
+import { okeru as okeruForHono } from '@okeru/pwa/hono';
 import nuxt from '@okeru/pwa/nuxt';
 import { okeru as sveltekit } from '@okeru/pwa/sveltekit';
 import { okeru } from '@okeru/pwa/vite';
 /** 使う側の書き方が型に通ることと、間違いが型で分かること。宣言の中の読み込みが切れると、間違いも any で通ってしまう */
 import node from '@sveltejs/adapter-node';
 import type { Adapter } from '@sveltejs/kit';
+import { Hono } from 'hono';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
   plugins: [okeru({ offline: 'index.html', manifest: { name: 'app', display: 'standalone' } })],
 });
 export const adapter: Adapter = sveltekit(node(), { offline: 'offline.html' });
+export const served: Hono = new Hono().use(okeruForHono());
 export const way: 'prompt' | 'ios' | 'mac' | 'browser' | undefined = startPwa({ every: 5 }).get()
   .way;
 export const waiting: number = outbox().get()[0]?.since ?? 0;
@@ -72,3 +75,5 @@ void finish('dist', { offline: 1 });
 nuxt({ offline: 1 }, undefined as never);
 // @ts-expect-error -- 状態に無い言葉
 keepAwake({ onChange: (state) => state === 'no' });
+// @ts-expect-error -- 指定できるものは無い
+okeruForHono({ offline: 1 });

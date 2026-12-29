@@ -38,6 +38,8 @@ await Bun.write(
   `// Written by pack.ts from worker.ts\nexport const workerSource: string = ${await workerWith('more')};\n/** Without what only some apps turn on. */\nexport const smallWorkerSource: string = ${await workerWith('less')};\n`,
 );
 await bundle({ entrypoints: ['src/page.ts'], target: 'browser', outdir: 'dist' });
+// On its own, since it also runs on servers without anything of Node, such as Cloudflare Workers
+await bundle({ entrypoints: ['src/hono.ts'], target: 'browser', outdir: 'dist' });
 await bundle({
   entrypoints: ['finish', 'config', 'vite', 'nuxt', 'sveltekit', 'cli'].map(
     (name) => `src/${name}.ts`,
@@ -51,7 +53,7 @@ const { cleanupSource } = await import('./src/cleanup');
 await Bun.write('dist/cleanup-sw.js', cleanupSource);
 // With the settings for what is published, which know nothing of Bun, so that a Bun.* in src is an error
 await Bun.$`bun check --no-script -p tsconfig.build.json`;
-const typed = ['page', 'finish', 'config', 'vite', 'nuxt', 'sveltekit'];
+const typed = ['page', 'finish', 'config', 'vite', 'nuxt', 'sveltekit', 'hono'];
 await writePublishedTypes({
   entrypoints: typed.map((name) => `src/${name}.ts`),
   names: typed,

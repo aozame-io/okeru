@@ -8,7 +8,7 @@ okeru はビルドで出力されたファイルを処理するため、特定�
 | [Preact](preact.md)       | Vite のプラグイン                                      | Vite                                |
 | [Vue](vue.md)             | Vite のプラグイン                                      | Vite                                |
 | [Svelte](svelte.md)       | Vite のプラグイン                                      | Vite                                |
-| [hono](hono.md)           | ビルド後に実行するコマンド                             | ブラウザで動く `hono/jsx`、サーバー |
+| [hono](hono.md)           | ビルド後に実行するコマンド、サーバーではミドルウェアも | ブラウザで動く `hono/jsx`、サーバー |
 | [Next.js](nextjs.md)      | ビルド後に実行するコマンド                             | `output: 'export'`、サーバー        |
 | [Astro](astro.md)         | ビルド後に実行するコマンド                             | 静的出力、サーバー                  |
 | [SvelteKit](sveltekit.md) | ビルド後に実行するコマンド、またはアダプターのラッパー | 静的出力、サーバー                  |

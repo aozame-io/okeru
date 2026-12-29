@@ -1,10 +1,10 @@
 # hono
 
-hono can draw in the browser (`hono/jsx/dom`) or on a server. okeru works with both.
+hono can draw in the browser (`hono/jsx/dom`) or on a server. okeru works with both. [Install](../install.md) the package first.
 
 ## In the browser
 
-[Install](../install.md) the package. Put a square `icon.png` of 1024x1024 into `public`, and run `okeru` after the build. This one builds with Bun:
+Put a square `icon.png` of 1024x1024 into `public`, and run `okeru` after the build. This one builds with Bun:
 
 ```json
 { "scripts": { "build": "bun build index.html --outdir dist --minify && okeru" } }
@@ -37,30 +37,24 @@ The sample apps [budget](https://github.com/aozame-io/okeru/tree/main/examples/b
 
 ## On a server
 
-Name the folder of files that your server gives out as they are. Here it is `public`, and the code for the browser is built into it:
+Add one line, before your routes:
+
+```tsx
+import { okeru } from '@okeru/pwa/hono';
+import { Hono } from 'hono';
+
+const app = new Hono();
+app.use(okeru());
+```
+
+Put `icon.png` and an `offline.html`, the page for when there is no network, into the folder of files that your server gives out as they are. Name that folder in the build:
 
 ```json
-{ "scripts": { "build": "bun build client.ts --outdir public && okeru public" } }
+{ "scripts": { "build": "okeru public" } }
 ```
 
-Put an `offline.html` into that folder. It is shown for pages that are not kept. In the head of the pages the server draws, write the link to the manifest:
+That is all. The app can be installed, and pages that have a head get what they need in it. Pages that link a manifest themselves are left as they are, so take that link out. If you use `compress()`, put it before `okeru()`.
 
-```html
-<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
-```
+To open pages again that were seen once, name them: `okeru public --visited '/articles/*'` ([Pages your server draws](../server-pages.md)). For a button that installs the app, call [`startPwa()`](../install-button.md) in your code for the browser, and build that code into the same folder before `okeru` runs.
 
-The code for the browser starts okeru, and shows a button when a new version is here:
-
-```ts
-import { startPwa } from '@okeru/pwa';
-
-const pwa = startPwa();
-const button = document.querySelector<HTMLButtonElement>('#update')!;
-
-pwa.subscribe(({ ready }) => {
-  button.hidden = !ready;
-});
-button.addEventListener('click', () => pwa.update());
-```
-
-Pages that open again once they were seen are named on the command line: `okeru public --visited '/articles/*'` ([Pages your server draws](../server-pages.md)).
+Every change to okeru is tried with a hono server on Bun. Node and Cloudflare Workers were tried by hand.

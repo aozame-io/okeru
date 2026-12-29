@@ -147,7 +147,7 @@ export async function start(app: App, cwd: string, at?: string): Promise<Running
   const port = at ?? String(await freePort());
   const child = Bun.spawn([...app.server], {
     cwd,
-    env: { ...ENV, PORT: port },
+    env: { ...ENV, ...app.env, PORT: port },
     stdout: 'ignore',
     stderr: 'inherit',
   });

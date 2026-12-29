@@ -223,3 +223,30 @@ apps.forEach((app) => {
     }
   });
 });
+
+test('hono のサーバーは、ブラウザで動くコードを 1 行も書かなくても、つながらないときに開ける', async ({
+  page,
+}) => {
+  const app: App = {
+    name: 'hono server without a client',
+    from: 'hono',
+    assets: 'ssr',
+    icon: true,
+    offline: true,
+    build: [okeru('ssr')],
+    env: { NO_CLIENT: '1' },
+    server: [BUN, 'server.tsx'],
+  };
+  const cwd = await buildApp(app);
+  const { url, stop } = await start(app, cwd);
+  try {
+    expect(await output(okeru('doctor', url), cwd)).toContain('okeru: nothing wrong was found');
+    await page.goto(url);
+    await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+    await stop();
+    await page.goto(new URL('never-seen', url).href);
+    await expect(page.locator('h1')).toHaveText('offline page');
+  } finally {
+    await stop();
+  }
+});

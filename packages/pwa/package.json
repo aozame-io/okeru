@@ -50,6 +50,10 @@
       "types": "./dist/sveltekit.d.ts",
       "default": "./dist/sveltekit.js"
     },
+    "./hono": {
+      "types": "./dist/hono.d.ts",
+      "default": "./dist/hono.js"
+    },
     "./cleanup-sw.js": "./dist/cleanup-sw.js",
     "./package.json": "./package.json"
   },

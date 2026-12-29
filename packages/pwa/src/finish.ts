@@ -6,7 +6,7 @@ import { basename, extname, join, relative } from 'node:path';
 
 import { makeApp } from './app';
 import { BIG, type Build } from './build';
-import { calledIn, ownCode, receivingOf, rulesOf, START, startSource } from './extras';
+import { calledIn, ownCode, receivingOf, rulesOf, START } from './extras';
 import { addressFrom, tagsIn, withTags } from './head';
 import { checkManifest } from './manifest';
 import type { BuildFile } from './model/buildFile';
@@ -25,6 +25,7 @@ import {
 import { type Needed, settingsOf } from './model/options';
 import type { FinishOptions } from './options';
 import { routesOf } from './routes';
+import { startSource } from './start';
 import { smallWorkerSource, workerSource } from './workerSource';
 
 export type { FinishOptions } from './options';
@@ -206,7 +207,9 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
       await write(join(folder, START), startSource(worker));
       now.add(START);
     } else {
-      warnings.push('nothing in the folder calls startPwa(), without which nothing works offline');
+      warnings.push(
+        'nothing in the folder calls startPwa(), without which nothing works offline. A hono server with okeru() of @okeru/pwa/hono needs no call',
+      );
     }
   }
 
