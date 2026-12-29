@@ -445,7 +445,7 @@ fn nobody_logs_in_by_itself() {
         assert_eq!(head["status"], 401, "{way}");
         // All that is asked comes before the answer does
         let asked: Vec<String> = told.try_iter().collect();
-        assert!(!asked.is_empty());
+        assert_ne!(asked.len(), 0);
         for one in asked {
             assert!(!one.to_lowercase().contains("authorization"), "{one}");
         }
