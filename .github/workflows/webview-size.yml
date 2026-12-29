@@ -19,11 +19,16 @@ jobs:
   size:
     name: ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 120
+    timeout-minutes: 300
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, windows-2025, ubuntu-24.04]
+        include:
+          # 今の main は 06fd100（PR 172）。その 2 つめの親が、機能を 1 本ずつまとめた枝の先
+          - { os: ubuntu-24.04, way: v0.1.0 06fd100^2 06fd100, ends: false }
+          - { os: windows-2025, way: v0.1.0 06fd100^2 06fd100, ends: false }
+          # Mac の機械は少ないので、前と後だけ
+          - { os: macos-15, way: v0.1.0 06fd100, ends: true }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -43,4 +48,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis --yes --no-progress }
-      - run: bun bench/size/size.ts
+      - run: bun bench/size/size.ts ${{ matrix.way }}
+        shell: bash
+        env:
+          ENDS: ${{ matrix.ends }}
