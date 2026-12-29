@@ -5,7 +5,7 @@
 import { join } from 'node:path';
 
 import { desktop } from './desktop';
-import { appOnMac, closeWindow } from './frame';
+import { appOnMac, chooseInDock, closeWindow, jumpLists } from './frame';
 import { events, goThrough, hands, picture } from './hands';
 import { ends, make } from './made';
 
@@ -47,6 +47,16 @@ await goThrough(file, [
       await putAway('dock', true);
       await comeBack('dock');
       await hands.press('a');
+    },
+  ],
+  [
+    'icon',
+    async () => {
+      if (platform === 'darwin') return chooseInDock('Sample', 'Another window');
+      if (platform === 'win32' && (await jumpLists()) === 0) problems.push('no list for the icon');
+      // What Windows and the bars of Linux do when the entry is chosen
+      if (!(await ends(made.open('--open=/index.html?from=icon'))))
+        problems.push('icon: a second one has begun');
     },
   ],
   [

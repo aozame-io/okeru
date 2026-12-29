@@ -68,6 +68,12 @@ export const PagePath = pipe(
 );
 export type PagePath = InferOutput<typeof PagePath>;
 
+/** A page of the app, from its root. It is written into a command, so there are no spaces and no quotes in it: an address has `%20`. */
+export const PageAddress = pipe(
+  text('PageAddress', { min: 1, max: 2000 }),
+  regex(/^\/[^\s"'`\\]*$/u, ({ input }) => `${input} is no page of the app, such as /new`),
+);
+
 /** How much of a colour there is. */
 export const Shade = amount('Shade', { min: 0, max: 255, whole: true });
 

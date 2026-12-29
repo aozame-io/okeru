@@ -70,7 +70,7 @@ export async function pack(options: PackOptions): Promise<string> {
     throw new Error('the web app and what is made of it cannot lie in one another');
   const [host, said] = await Promise.all([windowProgram(), manifestIn(page)]);
   said.notes.forEach((note) => tell(note));
-  const { name, short, icon, kinds } = said;
+  const { name, short, icon, kinds, shortcuts } = said;
   const about = aboutOf({
     id,
     name,
@@ -80,6 +80,7 @@ export async function pack(options: PackOptions): Promise<string> {
     background: colourOf(said.background),
     kinds,
     allow: Object.keys(allow),
+    shortcuts,
     mac: process.platform === 'darwin' ? mac : undefined,
   });
   const { program } = about;

@@ -1,5 +1,6 @@
 //! On Linux, an app that is opened again opens another window of the one that runs: two programs cannot use what the web view
 //! stores at the same time. A Mac does this itself, and the web view of Windows shares what it stores.
+use crate::launch::Launch;
 use crate::names::AppId;
 use std::fs;
 use std::io::{self, Read, Write};
@@ -18,12 +19,12 @@ pub fn place(id: &AppId, folder: &Path) -> PathBuf {
         |own| own.join(format!("{}.sock", id.as_str())),
     )
 }
-/// Whether the one that runs has taken the files.
-pub fn hand_over(place: &Path, paths: &[PathBuf]) -> bool {
+/// Whether the one that runs has taken it.
+pub fn hand_over(place: &Path, launch: &Launch) -> bool {
     let hand = || -> io::Result<bool> {
         let mut to = UnixStream::connect(place)?;
         to.set_read_timeout(Some(Duration::from_secs(5)))?;
-        to.write_all(&serde_json::to_vec(paths)?)?;
+        to.write_all(&serde_json::to_vec(launch)?)?;
         to.shutdown(Shutdown::Write)?;
         let mut said = vec![];
         to.read_to_end(&mut said)?;
@@ -32,7 +33,7 @@ pub fn hand_over(place: &Path, paths: &[PathBuf]) -> bool {
     hand().unwrap_or(false)
 }
 /// `open` says whether it could be told. Without a place to listen at, the app still opens.
-pub fn listen(place: &Path, open: impl Fn(Vec<PathBuf>) -> bool + Send + 'static) {
+pub fn listen(place: &Path, open: impl Fn(Launch) -> bool + Send + 'static) {
     // Nobody answered there: it is left from one that was stopped
     let _ = fs::remove_file(place);
     if let Some(folder) = place.parent() {
@@ -66,7 +67,10 @@ mod tests {
     #[test]
     fn the_one_that_runs_is_given_the_files() {
         let place = std::env::temp_dir().join(format!("okeru-webview-{}.sock", std::process::id()));
-        let paths = vec![PathBuf::from("/a/メモ.txt")];
+        let paths = Launch {
+            open: Some(String::from("/new")),
+            files: vec![PathBuf::from("/a/メモ.txt")],
+        };
         assert!(!hand_over(&place, &paths));
         fs::write(&place, "left").unwrap();
         assert!(!hand_over(&place, &paths));
@@ -74,8 +78,8 @@ mod tests {
         listen(&place, move |paths| tell.send(paths).is_ok());
         assert!(hand_over(&place, &paths));
         assert_eq!(told.recv().unwrap(), paths);
-        assert!(hand_over(&place, &[]));
-        assert_eq!(told.recv().unwrap(), Vec::<PathBuf>::new());
+        assert!(hand_over(&place, &Launch::default()));
+        assert_eq!(told.recv().unwrap(), Launch::default());
         // What nobody could write by accident does not stop it
         let mut other = UnixStream::connect(&place).unwrap();
         other.write_all(b"nonsense").unwrap();

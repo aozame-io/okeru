@@ -1,5 +1,5 @@
 import { setMenu, setTray, setWhenClosed } from '../../src/inPage';
-import { write, type Handle } from './file';
+import { until, write, type Handle } from './file';
 
 /** Stays in the Dock or beside the clock when ../closing.ts closes its window, and goes on once a key is pressed in it again. */
 export async function whenClosed(handle: Handle): Promise<void> {
@@ -12,6 +12,8 @@ export async function whenClosed(handle: Handle): Promise<void> {
   await setMenu([{ label: 'Things', items: [{ label: 'Nothing' }] }]);
   await setWhenClosed('dock');
   await step('dock');
+  await write(handle, JSON.stringify({ next: 'icon' }));
+  await until(() => (localStorage.getItem('child') === '?from=icon' ? true : undefined));
   await setTray({ tooltip: 'The sample', items: [{ label: 'Leave', role: 'quit' }] });
   await setWhenClosed('tray');
   await step('tray');

@@ -98,6 +98,9 @@ impl Role {
 pub enum Chosen {
     /// In the menu that every app of a Mac has.
     Quit,
+    /// In the menu of its icon in the Dock.
+    #[cfg(target_os = "macos")]
+    Page(String),
     Of(WindowName, What),
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -113,6 +116,9 @@ pub enum What {
 /// id that the page gave, and two of these before what is not of the page.
 const BETWEEN: char = ' ';
 const QUIT: &str = "quit";
+/// No window is called so, and the address of a page of the app comes after it.
+#[cfg(target_os = "macos")]
+pub const PAGE: &str = "page:";
 fn id_of(of: &WindowName, item: &Item) -> String {
     match item.role.and_then(Role::own) {
         Some((word, _)) => format!("{of}{BETWEEN}{BETWEEN}{word}"),
@@ -124,6 +130,10 @@ impl Chosen {
     fn read(id: &str) -> Option<Self> {
         if id == QUIT {
             return Some(Self::Quit);
+        }
+        #[cfg(target_os = "macos")]
+        if let Some(page) = id.strip_prefix(PAGE) {
+            return Some(Self::Page(page.to_owned()));
         }
         let (of, what) = id.split_once(BETWEEN)?;
         let what = match what.strip_prefix(BETWEEN) {

@@ -15,6 +15,7 @@ import {
   Mac,
   Maker,
   MediaType,
+  PageAddress,
   PagePath,
   Port,
   ProgramName,
@@ -25,6 +26,9 @@ import {
 
 const Kind = object({ type: MediaType, endings: array(FileEnding) });
 export type Kind = InferOutput<typeof Kind>;
+
+const Shortcut = object({ name: AppName, url: PageAddress });
+export type Shortcut = InferOutput<typeof Shortcut>;
 
 const About = object({
   id: AppId,
@@ -38,6 +42,8 @@ const About = object({
   /** The files that the app opens. */
   kinds: array(Kind),
   allow: array(What),
+  /** What the menu of its icon has. */
+  shortcuts: optional(array(Shortcut), []),
   /** The only kind of Mac that the app runs on, when it does not run on both. */
   mac: optional(Mac),
   /** The server that the page comes from while the app is being made (`dev.ts`). pack() never writes it. */

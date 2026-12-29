@@ -1,7 +1,7 @@
 //! `okeru.json`, which `src/index.ts` wrote from the manifest of the web app.
 use crate::allowed::What;
 use crate::dev::DevServer;
-use crate::names::{AppId, AppName};
+use crate::names::{AppId, AppName, PageAddress};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -14,4 +14,25 @@ pub struct About {
     pub allow: Vec<What>,
     /// Where the page comes from while the app is being made. An app that is handed out has none.
     pub dev: Option<DevServer>,
+    /// What the menu of its icon has, from `shortcuts` of the manifest.
+    #[serde(default)]
+    pub shortcuts: Vec<Shortcut>,
+}
+#[derive(Clone, Deserialize)]
+pub struct Shortcut {
+    #[cfg_attr(
+        target_os = "linux",
+        expect(dead_code, reason = "the menu there is in a file of the installer")
+    )]
+    pub name: AppName,
+    /// It begins with a slash.
+    pub url: PageAddress,
+}
+impl About {
+    /// Whether the app may be opened there. Any program can open the app with an address, and only these are made for that.
+    pub fn has_page(&self, address: &str) -> bool {
+        self.shortcuts
+            .iter()
+            .any(|shortcut| shortcut.url.as_ref() == address)
+    }
 }

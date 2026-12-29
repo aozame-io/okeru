@@ -25,3 +25,19 @@ export async function closeWindow(pid: string): Promise<void> {
   else
     await Bun.$`${python} ${join(import.meta.dir, 'close.py')} ${await windowOnLinux(pid)}`.quiet();
 }
+
+/** Chooses it in the menu of the icon of an app in the Dock. */
+export async function chooseInDock(app: string, label: string): Promise<void> {
+  const icon = `(first UI element of list 1 of process "Dock" whose name is "${app}")`;
+  await events(`perform action "AXShowMenu" of ${icon}`);
+  await Bun.sleep(1500);
+  await events(`click menu item "${label}" of menu 1 of ${icon}`);
+}
+/** How many of the lists that Windows keeps for the icons in the taskbar have the entry of the sample. */
+export async function jumpLists(): Promise<number> {
+  const folder = join(process.env['APPDATA'] ?? '', 'Microsoft/Windows/Recent/CustomDestinations');
+  const names = await Array.fromAsync(new Bun.Glob('*.customDestinations-ms').scan(folder));
+  const lists = await Promise.all(names.map((name) => Bun.file(join(folder, name)).arrayBuffer()));
+  const entry = Buffer.from('--open=/index.html?from=icon', 'utf16le');
+  return lists.filter((list) => Buffer.from(list).includes(entry)).length;
+}

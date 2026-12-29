@@ -18,6 +18,7 @@
       "shortcuts",
       "tray"
     ],
+    "shortcuts": [{ "name": "新しいメモ", "url": "/new?a=%20#b" }],
     "mac": "arm64"
   },
   "asked": [

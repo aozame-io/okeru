@@ -52,6 +52,11 @@ test.skipIf(isMac)('the app lies beside its window, with the largest icon', asyn
     name: 'A / B',
     background_color: '#f0a',
     file_handlers: [{ action: './', accept: { 'text/plain': ['.txt', 'text'] } }],
+    shortcuts: [
+      { name: '新しいメモ', url: './new?title=A B#"x"' },
+      { name: 'Elsewhere', url: 'https://example.com/' },
+      { url: './' },
+    ],
     icons: [
       { src: './icons/small.png', sizes: '192x192' },
       { src: '/icons/large.png', sizes: '512x512' },
@@ -82,6 +87,7 @@ test.skipIf(isMac)('the app lies beside its window, with the largest icon', asyn
     background: [255, 0, 170],
     allow: [],
     kinds: [{ type: 'text/plain', endings: ['txt', 'text'] }],
+    shortcuts: [{ name: '新しいメモ', url: '/new?title=A%20B#%22x%22' }],
   });
 });
 

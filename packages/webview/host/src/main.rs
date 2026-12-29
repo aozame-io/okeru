@@ -1,5 +1,5 @@
 //! A window for a web app that is already built. Beside this program lie `page/`, with the app, `page.js`, with what is
-//! added to it (`src/page.ts`), and `okeru.json`. `<this> [file…]` opens the app, with each file in a window of its own.
+//! added to it (`src/page.ts`), and `okeru.json`. `<this> [file…]` (`launch.rs`) opens the app, with each file in a window of its own.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 mod about;
 mod allowed;
@@ -14,6 +14,9 @@ mod drag;
 mod files;
 mod host;
 mod icon;
+#[cfg(windows)]
+mod jump_list;
+mod launch;
 mod login;
 mod menus;
 #[cfg(test)]
@@ -37,6 +40,7 @@ mod window;
 mod workers;
 
 use about::About;
+use launch::Launch;
 use page::Page;
 use std::cell::Cell;
 use std::error::Error;
@@ -49,6 +53,9 @@ use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
 use window::{App, Begin, News};
 
+/// The one that removes the app says so (`src/installer/setup.nsi`).
+#[cfg(windows)]
+const FORGET: &str = "--forget";
 /// The last window is closed.
 #[cfg(not(target_os = "macos"))]
 static IS_ENDING: AtomicBool = AtomicBool::new(false);
@@ -72,17 +79,17 @@ fn run() -> Result<(), Box<dyn Error>> {
     let about: About = serde_json::from_slice(&std::fs::read(beside.join("okeru.json"))?)?;
     let page = Page::new(beside.join("page"));
     let added = std::fs::read_to_string(beside.join("page.js"))?;
-    let is_hidden = std::env::args_os().any(|one| one == login::HIDDEN);
-    let paths: Vec<PathBuf> = std::env::args_os()
-        .skip(1)
-        .filter(|one| one != login::HIDDEN)
-        .map(|path| std::path::absolute(&path).unwrap_or_else(|_| path.into()))
-        .collect();
+    #[cfg(windows)]
+    if std::env::args_os().any(|one| one == FORGET) {
+        jump_list::forget();
+        return Ok(());
+    }
+    let (launch, is_hidden) = Launch::read(std::env::args_os().skip(1));
 
     #[cfg(not(target_os = "macos"))]
     let place = single::place(&about.id, &system::kept_in(&about.id)?);
     #[cfg(not(target_os = "macos"))]
-    if single::hand_over(&place, &paths) {
+    if single::hand_over(&place, &launch) {
         return Ok(());
     }
 
@@ -93,21 +100,31 @@ fn run() -> Result<(), Box<dyn Error>> {
     #[cfg(not(target_os = "macos"))]
     {
         let news = events.create_proxy();
-        single::listen(&place, move |paths| {
+        single::listen(&place, move |launch| {
             // Whoever is told now would never open the files, so the other one does
-            !IS_ENDING.load(Ordering::Relaxed) && news.send_event(News::Launch(paths)).is_ok()
+            !IS_ENDING.load(Ordering::Relaxed) && news.send_event(News::Launch(launch)).is_ok()
         });
     }
+    // Windows keeps it, and the app that `okeru-webview dev` opens is soon gone
+    #[cfg(windows)]
+    if about.dev.is_none() {
+        jump_list::set(about.shortcuts.clone());
+    }
+    #[cfg(target_os = "macos")]
+    let entries = about.shortcuts.clone();
     let mut app = App::new(&beside, about, Arc::new(page), added, events.create_proxy())?;
     app.is_hidden = is_hidden;
     menus::listen(events.create_proxy());
     #[cfg(target_os = "macos")]
     app.show_menu(None);
     #[cfg(target_os = "macos")]
+    dock::set_menu(&entries)?;
+    #[cfg(target_os = "macos")]
     quit::ask_first(events.create_proxy())?;
-    let has_begun = Cell::new(!paths.is_empty());
-    for path in paths {
-        app.open(&events, Begin::File(path))?;
+    let begins = app.begins(launch);
+    let has_begun = Cell::new(!begins.is_empty());
+    for begin in begins {
+        app.open(&events, begin)?;
     }
     events.run(move |event, target, flow| {
         *flow = ControlFlow::Wait;

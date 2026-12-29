@@ -1,6 +1,6 @@
 ; The installer for Windows. setup.ts writes in front of it what differs from app to app:
 ;   NAME, ID, VERSION, NUMBERS, MAKER, PROGRAM (its file), LINK (a file name), OUT
-;   ICON, LICENSE, PICTURE, WELCOME, CHOICES: only where the app has them
+;   ICON, LICENSE, PICTURE, WELCOME, CHOICES, SHORTCUTS: only where the app has them
 ;   PUT_FILES, REMOVE_FILES, ADD_KINDS and REMOVE_KINDS, which are macros
 Unicode true
 ManifestDPIAware true
@@ -421,6 +421,10 @@ FunctionEnd
 
 Section Uninstall
   !insertmacro USE_SCOPE
+  !ifdef SHORTCUTS
+    ; Windows knows the menu in the taskbar only by the program that has made it
+    ExecWait '"$INSTDIR\${PROGRAM}" --forget'
+  !endif
   !insertmacro FREE "$INSTDIR\${PROGRAM}"
   ; What the app stored is elsewhere, and stays
   !insertmacro REMOVE

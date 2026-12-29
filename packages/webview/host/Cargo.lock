@@ -1595,6 +1595,7 @@ dependencies = [
  "tao",
  "tray-icon",
  "webkit2gtk",
+ "windows",
  "windows-registry",
  "windows-sys 0.61.2",
  "wry",

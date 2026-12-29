@@ -20,6 +20,10 @@ const about = aboutOf({
   icon: 'icon.png',
   allow: [],
   kinds: [{ type: 'application/x-memo', endings: ['memo', 'mm'] }],
+  shortcuts: [
+    { name: '新しい\\メモ', url: '/new?a=%20&b=$1' },
+    { name: 'List', url: '/list' },
+  ],
 });
 const LONG = `${'長い名前'.repeat(12)}.txt`;
 async function modeOf(path: string): Promise<number> {
@@ -69,6 +73,16 @@ test.skipIf(process.platform !== 'linux')(
     ).text();
     expect(entry).toContain('Exec="/opt/io.example.memo/memo" %F\n');
     expect(entry).toContain('MimeType=application/x-memo;\n');
+    expect(entry).toContain('Actions=page-0;page-1;\n');
+    expect(entry).toContain(
+      String.raw`
+[Desktop Action page-0]
+Name=新しい\\メモ
+Exec="/opt/io.example.memo/memo" "--open=/new?a=%%20&b=\\$1"
+`,
+    );
+    if (Bun.which('desktop-file-validate') !== null)
+      await Bun.$`desktop-file-validate usr/share/applications/io.example.Memo.desktop`.cwd(into);
     const kinds = await Bun.file(join(into, 'usr/share/mime/packages/io.example.Memo.xml')).text();
     expect(kinds).toContain('<glob pattern="*.memo"/><glob pattern="*.mm"/>');
     expect(kinds).toContain('&amp; &quot;$HOME&quot;');

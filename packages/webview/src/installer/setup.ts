@@ -46,7 +46,7 @@ export type Script = Pick<Installer, 'about' | 'maker' | 'choices' | 'welcome'> 
 };
 export function scriptFor(options: Script): string {
   const { about, home, maker, choices, welcome, icon, license, picture, path, signer } = options;
-  const { id, name, program, version, kinds } = about;
+  const { id, name, program, version, kinds, shortcuts } = about;
   const pictures = about.icon === undefined ? [] : [ICON];
   const files = [`${program}.exe`, 'page.js', 'NOTICES.txt', 'okeru.json', ...pictures];
   const endings = [...new Set(kinds.flatMap((kind) => kind.endings))];
@@ -73,6 +73,7 @@ export function scriptFor(options: Script): string {
     ),
     ...(welcome === undefined ? [] : [`!define WELCOME ${paragraphs(welcome)}`]),
     ...(choices ? ['!define CHOICES'] : []),
+    ...(shortcuts.length === 0 ? [] : ['!define SHORTCUTS']),
     ...(signer === undefined
       ? []
       : [

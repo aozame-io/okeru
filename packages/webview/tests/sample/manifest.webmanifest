@@ -2,6 +2,7 @@
   "name": "Sample",
   "background_color": "#fe8",
   "icons": [{ "src": "./icon.png", "sizes": "512x512" }],
+  "shortcuts": [{ "name": "Another window", "url": "./index.html?from=icon" }],
   "file_handlers": [
     { "action": "./", "accept": { "application/x-okeru-sample": [".okerusample"] } }
   ]

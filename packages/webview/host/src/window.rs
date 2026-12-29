@@ -5,6 +5,7 @@ use crate::asked::{Answer, Choice, Given, Pass, Saying, failed, json};
 use crate::files::Files;
 use crate::host::{Host, Hosts};
 use crate::icon;
+use crate::launch::Launch;
 use crate::menus::{self, Chosen, Item, Popup, Role, Shared, Shortcut, Tray, What, WhenClosed};
 use crate::names::{AppName, WindowName};
 use crate::page::Page;
@@ -51,9 +52,9 @@ pub enum News {
     Copy(String),
     /// Another window for a page of the app.
     Open(String),
-    /// The app was opened again, with these files.
+    /// The app was opened again.
     #[cfg(not(target_os = "macos"))]
-    Launch(Vec<PathBuf>),
+    Launch(Launch),
     /// From the menu or the Dock of a Mac.
     #[cfg(target_os = "macos")]
     Quit,
@@ -79,6 +80,8 @@ pub enum Begin {
     Page,
     File(PathBuf),
     Address(String),
+    /// A page of the app that is given a file.
+    With(String, PathBuf),
 }
 impl Begin {
     /// The file that the page is given, and where it is.
@@ -87,6 +90,7 @@ impl Begin {
             Self::Page => (None, ADDRESS.to_owned()),
             Self::File(path) => (Some(path), ADDRESS.to_owned()),
             Self::Address(address) => (None, address),
+            Self::With(address, path) => (Some(path), address),
         }
     }
 }
@@ -637,17 +641,31 @@ impl App {
         }
         Ok(())
     }
-    /// The app was opened again, with these files.
+    /// What to open for this. Nothing when it is only the app itself.
+    pub fn begins(&self, Launch { open, files }: Launch) -> Vec<Begin> {
+        let known = open.filter(|open| self.about.has_page(open));
+        let address = known.map(|open| format!("{ADDRESS}{}", open.trim_start_matches('/')));
+        match address {
+            Some(address) if files.is_empty() => vec![Begin::Address(address)],
+            Some(address) => files
+                .into_iter()
+                .map(|path| Begin::With(address.clone(), path))
+                .collect(),
+            None => files.into_iter().map(Begin::File).collect(),
+        }
+    }
+    /// The app was opened again.
     #[cfg(not(target_os = "macos"))]
     fn launch(
         &mut self,
         events: &EventLoopWindowTarget<News>,
-        paths: Vec<PathBuf>,
+        launch: Launch,
     ) -> Result<(), Box<dyn Error>> {
         let is_hidden = |one: &Shown| one.is_away || !one.window.is_visible();
-        if !paths.is_empty() {
-            for path in paths {
-                self.open(events, Begin::File(path))?;
+        let begins = self.begins(launch);
+        if !begins.is_empty() {
+            for begin in begins {
+                self.open(events, begin)?;
             }
         } else if self.windows.len() == 1 && self.windows.values().all(is_hidden) {
             // The person looks for the window that was closed, and wants no other
@@ -665,7 +683,7 @@ impl App {
         match news {
             News::Open(address) => self.open(events, Begin::Address(address))?,
             #[cfg(not(target_os = "macos"))]
-            News::Launch(paths) => self.launch(events, paths)?,
+            News::Launch(launch) => self.launch(events, launch)?,
             #[cfg(target_os = "macos")]
             News::Quit => self.quit(),
             #[cfg(target_os = "macos")]
@@ -692,6 +710,17 @@ impl App {
                 responder.respond(json(&refused));
             }
             News::WhenClosed(what) => self.shared.when_closed = what,
+            #[cfg(target_os = "macos")]
+            News::Chosen(Chosen::Page(open)) => {
+                crate::dock::come_forward();
+                let files = vec![];
+                for begin in self.begins(Launch {
+                    open: Some(open),
+                    files,
+                }) {
+                    self.open(events, begin)?;
+                }
+            }
             News::Chosen(chosen) => self.choose(chosen)?,
             News::Show(id) => self.show(id),
             News::Hide(id) => {

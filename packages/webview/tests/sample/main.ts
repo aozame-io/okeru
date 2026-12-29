@@ -3,7 +3,7 @@
  * what it found into the file that it was opened with (../window.ts reads it).
  */
 import { whenClosed } from './closing';
-import { write, type Handle } from './file';
+import { pause, until, write, type Handle } from './file';
 import { withMenus, withoutMenus } from './menus';
 import { trySystem } from './system';
 import { upload } from './upload';
@@ -19,10 +19,6 @@ const BEGAN = Date.now();
 const TEXT = { description: 'Text', accept: { 'text/plain': ['.txt'] } };
 /** The address of another window for a page of the app. It says so where both can read it, and closes itself. */
 const CHILD = '#child';
-const pause = (long: number): Promise<void> =>
-  new Promise((resolve) => {
-    setTimeout(resolve, long);
-  });
 
 /** The answer to a question to the window that does not come through the functions the window gives. */
 async function status(path: string, word?: string): Promise<number> {
@@ -88,13 +84,6 @@ async function writeMuch(handle: Handle): Promise<{ write: number; read: number 
   if (read.length !== much.length || read.at(-1) !== 7)
     throw new Error('it is not what was written');
   return { write: written - start, read: end - written };
-}
-
-async function until<T>(look: () => Promise<T | undefined> | T | undefined): Promise<T> {
-  const found = await look();
-  if (found !== undefined) return found;
-  await pause(100);
-  return until(look);
 }
 
 async function run(handle: Handle): Promise<void> {
@@ -199,8 +188,9 @@ async function withKeys(handle: Handle): Promise<void> {
   await step('leave', () => window.close());
 }
 
-if (location.hash === CHILD) {
-  localStorage.setItem('child', 'open');
+// The second one is in the menu of the icon (manifest.webmanifest)
+if (location.hash === CHILD || location.search !== '') {
+  localStorage.setItem('child', location.search || 'open');
   window.close();
 } else
   launchQueue.setConsumer(({ files: [handle] }) => {

@@ -1,5 +1,6 @@
 //! `single.rs` for Windows: an app that is opened again tells the one that runs. Otherwise one whose window is hidden would run twice.
 //! They find each other by a window that nobody sees. Windows keeps it apart from those of other people, and of programs with more rights.
+use crate::launch::Launch;
 use crate::names::AppId;
 use std::ffi::{OsStr, c_void};
 use std::os::windows::ffi::OsStrExt;
@@ -15,7 +16,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     SendMessageTimeoutW, WM_COPYDATA, WNDCLASSW,
 };
 
-type Open = Box<dyn Fn(Vec<PathBuf>) -> bool + Send>;
+type Open = Box<dyn Fn(Launch) -> bool + Send>;
 static OPEN: OnceLock<Mutex<Open>> = OnceLock::new();
 /// Says that the text is one of ours, and of this form.
 const MARK: usize = 0x6F6B_6501;
@@ -33,9 +34,9 @@ fn class() -> Vec<u16> {
 pub fn place(_: &AppId, folder: &Path) -> PathBuf {
     folder.to_owned()
 }
-/// Whether the one that runs has taken the files.
-pub fn hand_over(place: &Path, paths: &[PathBuf]) -> bool {
-    let Ok(text) = serde_json::to_vec(paths) else {
+/// Whether the one that runs has taken it.
+pub fn hand_over(place: &Path, launch: &Launch) -> bool {
+    let Ok(text) = serde_json::to_vec(launch) else {
         return false;
     };
     let Ok(length) = u32::try_from(text.len()) else {
@@ -76,7 +77,7 @@ pub fn hand_over(place: &Path, paths: &[PathBuf]) -> bool {
 }
 
 /// `open` says whether it could be told. Without a place to listen at, the app still opens.
-pub fn listen(place: &Path, open: impl Fn(Vec<PathBuf>) -> bool + Send + 'static) {
+pub fn listen(place: &Path, open: impl Fn(Launch) -> bool + Send + 'static) {
     if OPEN.set(Mutex::new(Box::new(open))).is_err() {
         return;
     }
@@ -151,7 +152,10 @@ mod tests {
         let id = AppId::try_from(String::from("io.example.app")).unwrap();
         let folder = std::env::temp_dir().join(format!("okeru-webview-{}", std::process::id()));
         let place = place(&id, &folder);
-        let paths = vec![PathBuf::from(r"C:\a\メモ.txt")];
+        let paths = Launch {
+            open: Some(String::from("/new")),
+            files: vec![PathBuf::from(r"C:\a\メモ.txt")],
+        };
         assert!(!hand_over(&place, &paths));
         let (tell, told) = mpsc::channel();
         listen(&place, move |paths| tell.send(paths).is_ok());

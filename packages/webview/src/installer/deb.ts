@@ -53,11 +53,13 @@ const line = (text: string): string => text.replaceAll(/\s+/gu, ' ').trim();
 /** A version with a tilde comes before the same one without. */
 export const debVersion = (version: Version): string => version.replace('-', '~');
 
-const desktopOf = ({ id, name, program, kinds }: About, folder: string): string =>
+/** In a file for the menu a backslash has a meaning. */
+const called = (text: string): string => line(text).replaceAll('\\', String.raw`\\`);
+const desktopOf = ({ id, name, program, kinds, shortcuts }: About, folder: string): string =>
   [
     '[Desktop Entry]',
     'Type=Application',
-    `Name=${line(name).replaceAll('\\', String.raw`\\`)}`,
+    `Name=${called(name)}`,
     `Exec="/${folder}/${program}" %F`,
     `Icon=${id}`,
     'Terminal=false',
@@ -65,7 +67,18 @@ const desktopOf = ({ id, name, program, kinds }: About, folder: string): string 
     // By this the bar of the system knows whose window it is
     `StartupWMClass=${program}`,
     ...(kinds.length === 0 ? [] : [`MimeType=${kinds.map(({ type }) => `${type};`).join('')}`]),
+    ...(shortcuts.length === 0
+      ? []
+      : [`Actions=${shortcuts.map((_, at) => `page-${String(at)};`).join('')}`]),
     '',
+    // What the menu of its icon has
+    ...shortcuts.flatMap((shortcut, at) => [
+      `[Desktop Action page-${String(at)}]`,
+      `Name=${called(shortcut.name)}`,
+      // Within quotes a dollar has a meaning, and `%` has one everywhere
+      `Exec="/${folder}/${program}" "--open=${shortcut.url.replaceAll('%', '%%').replaceAll('$', String.raw`\\$`)}"`,
+      '',
+    ]),
   ].join('\n');
 
 const kindsOf = ({ name, kinds }: About): string =>

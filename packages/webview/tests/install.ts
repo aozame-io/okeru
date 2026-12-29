@@ -7,6 +7,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 import { writePng } from '../../pwa/src/png';
+import { jumpLists } from './frame';
 import { ends, found, ID, make, type Made } from './made';
 import { signedOnMac, signedOnWindows } from './signing';
 
@@ -50,6 +51,10 @@ async function onLinux(made: Made, installer: string): Promise<void> {
   const first = await Bun.$`xdg-mime query default ${type}`.text();
   check(`the app is offered for it: ${first.trim()}`, first.trim() === entry);
   await Bun.$`desktop-file-validate /usr/share/applications/${entry}`;
+  const read = `from gi.repository import Gio; app = Gio.DesktopAppInfo.new('${entry}'); print(*[app.get_action_name(one) for one in app.list_actions()])`;
+  const python = process.env['PYTHON'] ?? '/usr/bin/python3';
+  const actions = await Bun.$`${python} -c ${read}`.text();
+  check(`its icon has a menu: ${actions.trim()}`, actions.trim() === 'Another window');
   const close = await opensFile(made, `/opt/${ID}/sample`);
   await close();
   await Bun.$`${[...root, 'apt-get']} remove -y ${ID}`.quiet();
@@ -192,7 +197,9 @@ async function onWindows(made: Made, installer: string): Promise<void> {
   const link = `Test-Path ([Environment]::GetFolderPath('Programs') + '\\Sample.lnk')`;
   check('it is in the start menu', (await shell(link)) === 'True');
 
+  const lists = await jumpLists();
   const close = await opensFile(made, program);
+  check('its icon has a menu', (await jumpLists()) === lists + 1);
   check('nothing is replaced while it is open', (await install()) === 2);
   await close();
   check('it installs again over itself', (await install()) === 0);
@@ -201,6 +208,7 @@ async function onWindows(made: Made, installer: string): Promise<void> {
   check('the program is gone', !(await exists(program)) && !(await exists(join(place, 'page'))));
   check('it is gone from the list of apps', (await shell(listed)) === 'False');
   check('it is gone from the start menu', (await shell(link)) === 'False');
+  check('the menu of its icon is gone', (await jumpLists()) === lists);
   check('it is gone from its files', (await shell(offered)) === '');
   await withChoices(made, place);
   await signedOnWindows(made, check);

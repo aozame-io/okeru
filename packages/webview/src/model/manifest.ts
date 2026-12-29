@@ -5,8 +5,8 @@ import { join } from 'node:path';
 import type { Manifest } from '../../../pwa/src/manifest';
 import { manifestFrom } from '../../../pwa/src/model/manifest';
 import { checked, jsonIn, read } from '../../../pwa/src/model/read';
-import type { Kind } from './about';
-import { AppName, FileEnding, MediaType, PagePath } from './names';
+import type { Kind, Shortcut } from './about';
+import { AppName, FileEnding, MediaType, PageAddress, PagePath } from './names';
 
 export async function exists(path: string): Promise<boolean> {
   try {
@@ -23,6 +23,7 @@ type Said = {
   readonly short: AppName;
   readonly background: string | undefined;
   readonly kinds: readonly Kind[];
+  readonly shortcuts: readonly Shortcut[];
   /** The path of the largest PNG picture. */
   readonly icon: PagePath | undefined;
   /** What was left out. */
@@ -74,6 +75,22 @@ function kindsOf({ file_handlers: handlers = [] }: Manifest, notes: string[]): K
     });
 }
 
+/** The place of the manifest. Only what comes after the site is of use. */
+const ROOT = 'http://app.localhost/';
+function shortcutsOf({ shortcuts = [] }: Manifest, notes: string[]): Shortcut[] {
+  return shortcuts.flatMap(({ name: called, url }) => {
+    const name = read(AppName, called);
+    const full = URL.parse(url, ROOT);
+    const page = full?.href.startsWith(ROOT) === true ? full.href.slice(ROOT.length - 1) : url;
+    const found = checked(PageAddress, page);
+    if (name !== undefined && 'value' in found) return [{ name, url: found.value }];
+    notes.push(
+      `a part of \`shortcuts\` in the manifest is left out: ${'wrong' in found ? found.wrong : 'it has no name'}`,
+    );
+    return [];
+  });
+}
+
 export async function manifestIn(page: string): Promise<Said> {
   if (!(await exists(join(page, 'index.html')))) throw new Error(`${page} has no index.html`);
   const names = ['manifest.webmanifest', 'manifest.json'];
@@ -88,6 +105,7 @@ export async function manifestIn(page: string): Promise<Said> {
     short: read(AppName, manifest.short_name) ?? name,
     background: manifest.background_color,
     kinds: kindsOf(manifest, notes),
+    shortcuts: shortcutsOf(manifest, notes),
     icon: await iconOf(page, manifest),
     notes,
   };
