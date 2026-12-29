@@ -19,7 +19,7 @@ npm の組織 `okeru` の下に、全部 `@okeru/…` で出す（あおきさ�
 | `@okeru/pwa`     | `packages/pwa`     | Web アプリを、ブラウザから入れられるようにする。コマンド名は `okeru`   |
 | `@okeru/webview` | `packages/webview` | Web アプリを、自分の窓で開くアプリにする。コマンド名は `okeru-webview` |
 
-`@okeru/webview` には、4 つの窓（Mac は Apple シリコンと Intel で 1 つ、Windows、Linux の x64 と arm64）を全部入れる。合わせても数 MB で、OS ごとにパッケージを分けると npm の名前と登録が 5 つに増えるため。窓は Release の中で `window.yml` が組み立て、3 つの OS で動かしてから出す。alpha では、Apple シリコンの Mac で動かす試験だけを飛ばす（空きを待つ時間が長いため。あおきさんの決定、2026-12-29）。Mac の窓は Apple シリコンと Intel で同じファイルなので、Intel の Mac では動かすが、Apple シリコンだけの不具合は見つからない。beta からは全部で動かす。ふだんの CI は Linux でしか試さないので、Mac と Windows の不具合はここで初めて見つかることがある。そのときは何も公開されない。直しを main に入れると、同じ版のまま出し直す。中で使う部品のライセンスの文（`NOTICES.txt`）も `packages/webview/notices.ts` が作って入れる。
+`@okeru/webview` には、4 つの窓（Mac は Apple シリコンと Intel で 1 つ、Windows、Linux の x64 と arm64）を全部入れる。合わせても数 MB で、OS ごとにパッケージを分けると npm の名前と登録が 5 つに増えるため。窓は Release の中で `window.yml` が組み立て、動かしてから出す。alpha では、Mac は組み立てるだけで動かさない（機械の空きを長く待つため。あおきさんの決定、2026-12-29）。beta からは Apple シリコンの Mac で動かす。Intel の Mac では、どの版でも動かさない（同日の決定）。窓は両方の Mac で動くように 1 つのファイルに組み立てるが、Intel だけの不具合は見つからない。ふだんの CI は Linux でしか試さないので、Mac と Windows の不具合はここで初めて見つかることがある。そのときは何も公開されない。直しを main に入れると、同じ版のまま出し直す。中で使う部品のライセンスの文（`NOTICES.txt`）も `packages/webview/notices.ts` が作って入れる。
 
 `@okeru/pwa` は 0.1.0-alpha.2 まで `@okeru/okeru` だった（改名はあおきさんの決定、2026-12-26）。古い名前は npm から消す（あおきさんの決定、2026-12-29）。公開から 72 時間を過ぎたパッケージは、直近 1 週間のダウンロードが 300 未満などの[条件](https://docs.npmjs.com/policies/unpublish/)がそろうまで消せない。`native`・`desktop`・`mobile` は、あとで使うかもしれないので空けておく。
 

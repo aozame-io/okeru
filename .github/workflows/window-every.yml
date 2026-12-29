@@ -19,4 +19,4 @@ jobs:
     uses: $/.github/workflows/window.yml
     with:
       every: true
-      apple: true
+      mac: true

@@ -93,8 +93,8 @@ jobs:
     with:
       # CI は Linux しか見ていないので、全部の OS で試すのはここだけ。false にしない
       every: true
-      # alpha だけは、Apple シリコンの Mac の空きを待たない（あおきさんの決定、2026-12-29）。版が分からなければ試す
-      apple: ${{ needs.version.outputs.tag != 'alpha' }}
+      # alpha だけは、Mac で動かさない。機械の空きを長く待つため（あおきさんの決定、2026-12-29）。版が分からなければ試す
+      mac: ${{ needs.version.outputs.tag != 'alpha' }}
 
   windows:
     name: 試す OS の全部で窓が動いたか

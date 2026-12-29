@@ -1,5 +1,5 @@
 # 自分の窓（packages/webview）を組み立て、1 つのパッケージにして、本物の窓で動かす。
-# ふだんの CI は Linux（x64）だけ。全部の OS で試すのは、npm に出す前の Release だけ（every: true）。alpha では Apple シリコンの Mac を除く。
+# ふだんの CI は Linux（x64）だけ。全部の OS で試すのは、npm に出す前の Release だけ（every: true）。alpha では Mac を除く。
 # 手で全部の OS を試すのは window-every.yml。
 name: 窓
 
@@ -10,8 +10,8 @@ on:
         description: 全部の OS で試すか（false なら Linux の x64 だけ）
         type: boolean
         required: true
-      apple:
-        description: every のとき、Apple シリコンの Mac でも動かすか（false でも、Mac の窓は組み立てて Intel の Mac で動かす）
+      mac:
+        description: every のとき、Mac でも動かすか（false でも、Mac の窓は組み立てる）
         type: boolean
         required: true
 
@@ -213,11 +213,11 @@ jobs:
           - { window: linux-arm64, os: ubuntu-24.04-arm, screen: xvfb-run --auto-servernum }
     steps: *try
 
-  # 空かなかったときの試し方は build-mac と同じ
+  # 空かなかったときの試し方は build-mac と同じ。Intel の Mac では動かさない（あおきさんの決定、2026-12-29）
   mac:
     name: darwin で動かす
     needs: built
-    if: ${{ !cancelled() && inputs.every && inputs.apple && needs.built.result == 'success' }}
+    if: ${{ !cancelled() && inputs.every && inputs.mac && needs.built.result == 'success' }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     strategy:
@@ -250,55 +250,16 @@ jobs:
           - { window: darwin, os: macos-15, screen: '' }
     steps: *try
 
-  # Intel の Mac でも開くか
-  mac-intel:
-    name: darwin-x64 で動かす
-    needs: built
-    if: ${{ !cancelled() && inputs.every && needs.built.result == 'success' }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
-    strategy:
-      matrix:
-        include:
-          - { window: darwin-x64, os: macos-15-intel, screen: '' }
-    steps: *try
-
-  mac-intel-second:
-    name: darwin-x64 で動かす（2 回目）
-    needs: [built, mac-intel]
-    if: ${{ !cancelled() && needs.built.result == 'success' && needs.mac-intel.result == 'abandoned' }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
-    strategy:
-      matrix:
-        include:
-          - { window: darwin-x64, os: macos-15-intel, screen: '' }
-    steps: *try
-
-  mac-intel-third:
-    name: darwin-x64 で動かす（3 回目）
-    needs: [built, mac-intel-second]
-    if: ${{ !cancelled() && needs.built.result == 'success' && needs.mac-intel-second.result == 'abandoned' }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
-    strategy:
-      matrix:
-        include:
-          - { window: darwin-x64, os: macos-15-intel, screen: '' }
-    steps: *try
-
   # 呼んだ側は、このジョブが通ったかを API に聞く（名前を変えたら、ci.yml と release.yml も変える）。
   # Mac が 1 回でも空かないと、全部通っても、呼んだ側の needs には結果も outputs も届かない（2026-12-27）
   passed:
     name: 試す OS の全部で動いた
-    needs:
-      [test, test-others, mac, mac-second, mac-third, mac-intel, mac-intel-second, mac-intel-third]
-    # Mac は、種類ごとにどれか 1 回が通ればよい
+    needs: [test, test-others, mac, mac-second, mac-third]
+    # Mac はどれか 1 回が通ればよい
     if: >-
       !cancelled() && needs.test.result == 'success'
       && (!inputs.every || (needs.test-others.result == 'success'
-        && (!inputs.apple || needs.mac.result == 'success' || needs.mac-second.result == 'success' || needs.mac-third.result == 'success')
-        && (needs.mac-intel.result == 'success' || needs.mac-intel-second.result == 'success' || needs.mac-intel-third.result == 'success')))
+        && (!inputs.mac || needs.mac.result == 'success' || needs.mac-second.result == 'success' || needs.mac-third.result == 'success')))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}

@@ -113,7 +113,7 @@ jobs:
     with:
       # ふだんは Linux だけ（あおきさんの決定、2026-12-29）。全部の OS は、npm に出す前に release.yml が試す
       every: false
-      apple: false
+      mac: false
 
   # main のルールで必須にするチェックはこれ 1 つ。上のジョブの名前や数を変えても、ルールを直さなくて済む
   passed:
