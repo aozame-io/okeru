@@ -4,8 +4,8 @@
 bunx @okeru/webview installer native --maker "Example <hello@example.com>"
 ```
 
-It is written into `release`. With it, the app is in the menu of the system, and the file manager offers it for the kinds of
-files in `file_handlers`.
+It is written into `release`. With it, the app is in the menu of the system, the file manager offers it for the kinds of
+files in `file_handlers`, and [its links](links.md) open it.
 
 | System  | The installer                                                                                                                                 |
 | ------- | --------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -59,7 +59,7 @@ Say in the manifest which kinds of files the app opens. Once it is [installed](i
 }
 ```
 
-The page gets them through `launchQueue`. `onReceived()` of `@okeru/pwa` reads it for you, and works in the window as in the browser:
+Each file opens in a window of its own, at the page in `action`. [One window](links.md#stay-in-one-window) can take them all instead. The page gets them through `launchQueue`. `onReceived()` of `@okeru/pwa` reads it for you, and works in the window as in the browser:
 
 ```ts
 import { onReceived } from '@okeru/pwa';

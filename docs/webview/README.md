@@ -13,6 +13,7 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 
 - [What works in the window](./in-the-window.md)
 - [Open and save files](./files.md)
+- [Links that open the app](./links.md)
 - [What the app has to ask for](./permissions.md)
 - [Menus](./menus.md)
 - [The tray](./tray.md)

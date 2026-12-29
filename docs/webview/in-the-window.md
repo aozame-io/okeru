@@ -8,7 +8,7 @@ name, also where the web view of the system does not have it:
 | `showOpenFilePicker()`, `showSaveFilePicker()`                                 | shows the file dialog of the system                                                                       |
 | `getFile()`, `createWritable()` of a file                                      | reads and writes the file that was chosen, also at a place in it (`seek`, `truncate`, `keepExistingData`) |
 | `showDirectoryPicker()`                                                        | gives the folder that the person chose, with all that lies in it, to read and to write                    |
-| `launchQueue`                                                                  | hands over the files that the app was opened with                                                         |
+| `launchQueue`                                                                  | hands over the files that the app was opened with, or [a link that opens the app](links.md)               |
 | `beforeunload`                                                                 | asks before it closes, when something would be lost                                                       |
 | a link with `download` to a `blob:` or `data:` address                         | asks where to save it                                                                                     |
 | `document.title`                                                               | shows it as the title of the window                                                                       |
