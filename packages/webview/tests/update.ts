@@ -167,7 +167,7 @@ try {
     'the app has opened again as the newer one',
     ({ is }) => is === '1.1.0',
   );
-  check('it has what the old one kept', newer.left === '1.0.0');
+  check(`it has what the old one kept: ${String(newer.left)}`, newer.left === '1.0.0');
   check('it is the one that is installed', (await installed()) === '1.1.0');
   await Bun.sleep(3000);
   check(
