@@ -43,6 +43,7 @@ export type {
   TerminalOptions,
 } from './page/programs';
 export { runCommand, runInShell, startCommand, openTerminal } from './inPage/programs';
+export { pasteIntoOtherApp, mayPaste, askToPaste, openSettings } from './inPage/paste';
 export {
   showWindow,
   hideWindow,

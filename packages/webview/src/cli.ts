@@ -32,10 +32,10 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
   --app-version <version>
                    such as 1.2.3 (the version in package.json)
   --allow <what>   what the app uses; the page gets nothing else. One of any-command, apps,
-                   awake, badge, bluetooth, camera, clipboard, device, identity, idle, load, location, login,
-                   microphone, network, notifications, power, screen, secrets, shortcuts, threads,
-                   top, transparent, tray and usb, and it can be said again for more. Macs ask with
-                   your words:
+                   awake, badge, bluetooth, camera, clipboard, device, identity, idle, load, location,
+                   login, microphone, network, notifications, paste, power, screen, secrets, shortcuts,
+                   threads, top, transparent, tray and usb, and it can be said again for more. Macs
+                   ask with your words:
                    --allow "camera=To show you to the others"
   --may-run <line> a command that the page may run, such as "ffprobe <file>", where any-command would
                    be too much. <file> stands for a file that the person has chosen, and * for one

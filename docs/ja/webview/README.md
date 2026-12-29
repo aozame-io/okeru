@@ -22,6 +22,7 @@
 - [アイコンの右クリックメニュー](./icon-menu.md)
 - [グローバルショートカット](./shortcuts.md)
 - [コマンドの実行とターミナル](./commands.md)
+- [ほかのアプリへの貼り付け](./paste.md)
 - [ウィンドウとアイコンの表示](./window-and-icon.md)
 - [WebAssembly と Worker](./wasm.md)
 - [タブを別のウィンドウに切り離す](./tabs.md)

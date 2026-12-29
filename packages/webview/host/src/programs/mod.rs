@@ -986,7 +986,8 @@ mod tests {
         let terminal = json!({ "columns": 80, "rows": 24 });
         let number = window.begin(json!({ "program": "/bin/sh", "terminal": terminal }));
         let number = number.unwrap();
-        window.types(number, "echo a$((1+1)); sleep 60\r");
+        // It says so itself, for a key that comes while the shell is still beginning it can get lost there
+        window.types(number, "sh -c 'echo a$((1+1)); exec sleep 60'\r");
         window.hears(number, "a2");
         window.types(number, "\u{3}");
         window.types(number, "echo b$((1+1))\r");

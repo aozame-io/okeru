@@ -13,6 +13,7 @@ import { BEHIND, lies, showsGlass } from './glass';
 import { afterReload, came, type Launch, showLink, withLaunches, withLink } from './launch';
 import { showsLook, lookRefused } from './look';
 import { withMenus, withoutMenus, withKey } from './menus';
+import { pastes, pastesNot } from './paste';
 import { tryPower } from './power';
 import { runPrograms } from './programs';
 import { trySecrets } from './secrets';
@@ -240,6 +241,8 @@ else
           'closing.txt': whenClosed,
           'menus.txt': withMenus,
           'no-menus.txt': withoutMenus,
+          'paste.txt': pastes,
+          'no-paste.txt': pastesNot,
           'awake.txt': tryAwake,
           'power.txt': tryPower,
           'secrets.txt': trySecrets,

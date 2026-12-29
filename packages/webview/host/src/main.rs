@@ -9,7 +9,6 @@ mod awake;
 mod badge;
 mod bluetooth;
 mod bounds;
-#[cfg(not(windows))]
 mod clipboard;
 mod command;
 mod dev;
@@ -40,6 +39,7 @@ mod network;
 mod notified;
 mod os;
 mod page;
+mod paste;
 mod placed;
 mod power;
 mod programs;
@@ -49,6 +49,7 @@ mod screens;
 mod secrets;
 #[cfg(target_os = "macos")]
 mod services;
+mod settings;
 #[cfg(not(target_os = "macos"))]
 mod single;
 #[cfg(target_os = "macos")]
@@ -90,7 +91,8 @@ static IS_ENDING: AtomicBool = AtomicBool::new(false);
 fn folder() -> Result<PathBuf, Box<dyn Error>> {
     let own = std::env::current_exe()?.canonicalize()?;
     let beside = own.parent().ok_or("the program lies nowhere")?;
-    let inside = beside.join("../Resources");
+    // Without `..`: what replaces the app looks for the app above it
+    let inside = beside.with_file_name("Resources");
     Ok(
         if cfg!(target_os = "macos") && inside.join("page.js").exists() {
             inside

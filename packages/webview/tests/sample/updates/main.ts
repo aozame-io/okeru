@@ -6,9 +6,10 @@ declare const SERVER: string;
 declare const VERSION: string;
 
 const LEFT = 'left';
-// Just before the page goes. The version that comes after it reads it
+// Just before the page goes, each time. The version that comes after it reads which one that was, and how often it was told
 addEventListener('pagehide', () => {
-  localStorage.setItem(LEFT, VERSION);
+  const [, times = '0'] = localStorage.getItem(LEFT)?.split(' ') ?? [];
+  localStorage.setItem(LEFT, `${VERSION} ${String(Number(times) + 1)}`);
 });
 const updates = startUpdates({ every: 0, ...(VERSION === '1.0.0' ? {} : { within: 1 }) });
 const warned: string[] = [];

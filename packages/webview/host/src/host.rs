@@ -22,6 +22,7 @@ use crate::notified;
 use crate::page::Page;
 use crate::programs::{May, Programs};
 use crate::secrets;
+use crate::settings;
 use crate::update::Updates;
 use crate::usb;
 use crate::window::{Between, News, WRITTEN};
@@ -184,6 +185,9 @@ impl Host {
             Asked::Bar(bar) if self.about.overlay => News::Bar(self.id, bar, responder),
             Asked::Bounds => News::Bounds(self.id, responder),
             Asked::Screens => News::Screens(self.id, responder),
+            Asked::Paste(text) => News::Paste(self.id, text, responder),
+            Asked::MayPaste => News::MayPaste(false, responder),
+            Asked::AskToPaste => News::MayPaste(true, responder),
             Asked::WatchSleep => News::WatchSleep(responder),
             Asked::Windows => News::Between(self.id, Between::List(responder)),
             Asked::Dropped => News::Between(self.id, Between::Dropped(responder)),
@@ -284,6 +288,7 @@ impl Host {
             Asked::SetSecret(secret) => done(secrets::set(id, name, &secret)),
             Asked::Idle => said(crate::idle::seconds()),
             Asked::Power => json(&crate::power::read()),
+            Asked::Settings(what) => json(&settings::show(what, id)),
             Asked::System => json(&crate::os::read()),
             Asked::Device => said(crate::device::read()),
             // The web view of Windows does not tell its page that it is hidden, as the others do
@@ -394,6 +399,8 @@ fn needed(asked: &Asked) -> Option<What> {
         Asked::Awake(_) => What::Awake,
         Asked::Idle => What::Idle,
         Asked::Power | Asked::WatchSleep => What::Power,
+        Asked::Paste(_) | Asked::MayPaste | Asked::AskToPaste => What::Paste,
+        Asked::Settings(what) => *what,
         Asked::Device => What::Device,
         Asked::Load(_) => What::Load,
         Asked::Apps => What::Apps,

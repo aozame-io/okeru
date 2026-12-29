@@ -11,8 +11,9 @@ use crate::icon;
 use crate::identity::{self, Verify};
 use crate::launch::{self, Begin, Launch};
 use crate::menus::{self, Chosen, Item, Popup, Role, Shared, Shortcut, Tray, What, WhenClosed};
-use crate::names::{AppName, Keys, WindowName};
+use crate::names::{AppName, Keys, Pasted, WindowName};
 use crate::page::Page;
+use crate::paste::Paster;
 use crate::placed::{Kind, Placed};
 use crate::programs::Programs;
 use crate::screens;
@@ -47,6 +48,8 @@ pub enum News {
     /// The page has said whether it would lose something.
     Closing(WindowId, bool),
     Close(WindowId),
+    /// Its page has had time enough to answer.
+    Silent(WindowId),
     /// The person wants to go on with it.
     Stay(WindowId),
     AskToClose(WindowId),
@@ -84,6 +87,12 @@ pub enum News {
     WhenClosed(WhenClosed),
     /// In a menu, by the picture beside the clock or by a key.
     Chosen(Chosen),
+    /// Into the app that was in front before.
+    Paste(WindowId, Option<Pasted>, RequestAsyncResponder),
+    /// Whether the other app is in front by now.
+    Pasting,
+    /// Whether the app may do that. `true`: the person is to be asked.
+    MayPaste(bool, RequestAsyncResponder),
     /// A page wants to know of `Slept`.
     WatchSleep(RequestAsyncResponder),
     /// The computer goes to sleep, or has woken up.
@@ -169,6 +178,8 @@ pub struct App {
     /// `Slept` comes.
     hears_sleep: bool,
     shared: Shared,
+    /// Where to paste. Nobody looks when the app does not paste.
+    paster: Paster,
     marks: Marks,
     /// The one that is there while no window has asked for another.
     #[cfg(target_os = "macos")]
@@ -218,6 +229,16 @@ fn inspectable(view: &WebView) {
     }
 }
 
+/// Whether the text is in the clipboard now.
+#[cfg(windows)]
+fn copy(window: &Window, text: &str) -> bool {
+    use tao::platform::windows::WindowExtWindows;
+    crate::clipboard::write(text, window.hwnd() as _)
+}
+#[cfg(not(windows))]
+fn copy(_: &Window, text: &str) -> bool {
+    crate::clipboard::write(text)
+}
 /// The window shows its own page, and the browser all others.
 fn stays(address: &str) -> bool {
     let stays = is_own(address) || address == "about:blank" || address == "about:srcdoc";
@@ -253,6 +274,7 @@ impl App {
             beside: beside.to_owned(),
             name: about.name.clone(),
             background: about.background,
+            paster: Paster::new(about.allow.contains(&allowed::What::Paste)),
             page,
             added,
             allowed: Arc::new(Allowed::new(about.allow.clone())),
@@ -611,6 +633,27 @@ impl App {
         }
         shown.closing = Closing::PageIsAsked(Instant::now());
         if shown.view.evaluate_script("okeruMayClose()").is_err() {
+            self.close(id);
+        }
+    }
+    /// The person wants it closed. The page may still keep something, but it does not hold up the window.
+    fn let_go(&mut self, id: WindowId) {
+        let Some(shown) = self.windows.get_mut(&id) else {
+            return;
+        };
+        shown.closing = Closing::PageIsAsked(Instant::now());
+        if shown.view.evaluate_script("okeruLeave()").is_err() {
+            return self.close(id);
+        }
+        let news = self.news.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(SILENT);
+            let _ = news.send_event(News::Silent(id));
+        });
+    }
+    fn close_silent(&mut self, id: WindowId) {
+        let closing = self.windows.get(&id).map(|shown| &shown.closing);
+        if matches!(closing, Some(Closing::PageIsAsked(since)) if since.elapsed() >= SILENT) {
             self.close(id);
         }
     }
@@ -1041,6 +1084,15 @@ impl App {
     /// What only the window itself is to do, or what the person is asked in it.
     fn hear_of_one(&mut self, news: News) -> Result<(), Box<dyn Error>> {
         match news {
+            News::Paste(id, text, responder) => {
+                if let Some(shown) = self.windows.get(&id) {
+                    let copy = |text: &str| copy(&shown.window, text);
+                    self.paster
+                        .begin(text.as_ref(), copy, responder, &self.news);
+                }
+            }
+            News::Pasting => self.paster.go_on(&self.news),
+            News::MayPaste(asks, responder) => responder.respond(json(&self.paster.may(asks))),
             News::Show(id) => self.show(id),
             News::Hide(id) => {
                 if let Some(shown) = self.windows.get(&id) {
@@ -1090,7 +1142,9 @@ impl App {
                 crate::clipboard::read(move |text| responder.respond(json(&text)));
             }
             #[cfg(not(windows))]
-            News::Copy(text) => crate::clipboard::write(&text),
+            News::Copy(text) => {
+                crate::clipboard::write(&text);
+            }
             News::Say(id, saying, responder) => self.say(id, &saying, responder),
             News::Title(id, title) => self.retitle(id, &title),
             News::Choose(id, choice, responder) => self.choose_files(id, &choice, responder),
@@ -1105,7 +1159,9 @@ impl App {
                     shown.closing = Closing::No;
                 }
             }
-            News::Closing(id, false) | News::Close(id) => self.close(id),
+            News::Closing(id, false) => self.close(id),
+            News::Close(id) => self.let_go(id),
+            News::Silent(id) => self.close_silent(id),
             News::Closing(id, true) => self.ask_to_leave(id),
             // `hear` has done it
             _ => {}

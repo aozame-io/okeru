@@ -94,6 +94,8 @@ named! {
         no_zero(name)?;
         (!name.contains('=')).then_some(()).ok_or("the name of a variable cannot have a = in it")
     };
+    /// What is pasted into another app.
+    Pasted: 1..=10_000_000, |_| Ok(());
     /// Where a page of the app is, beginning at the first one. It cannot lead to another site.
     Place: 1..=10_000, |place| place.starts_with('/').then_some(()).ok_or("it has to begin with /");
     /// What the links of the app begin with, such as `notes`.
