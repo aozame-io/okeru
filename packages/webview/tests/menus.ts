@@ -6,6 +6,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 import { desktop } from './desktop';
+import { appOnMac, closeWindow, windowOnLinux, windows } from './frame';
 import { events, goThrough, hands, picture, type Step } from './hands';
 import { ends, found, ID, make } from './made';
 
@@ -17,8 +18,6 @@ type Menus = {
   /** The key that works in every app. */
   everywhere: () => Promise<unknown>;
   inTray: (label: string) => Promise<unknown>;
-  /** Closes the window with its button. */
-  close: () => Promise<unknown>;
   /** What the system has for the login. */
   entry: () => Promise<string>;
 };
@@ -34,19 +33,13 @@ await Bun.write(file, 'first');
 const app = made.open(file);
 const pid = String(app.pid);
 
-const python = process.env['PYTHON'] ?? '/usr/bin/python3';
-/** The window, once it is there to be seen. */
-const windowOnLinux = async (): Promise<string> => {
-  const said = await Bun.$`xdotool search --sync --onlyvisible --pid ${pid}`.text();
-  return said.trim().split('\n').at(-1) ?? '';
-};
 const IN_MENU = ['By hand', 'All'];
 /** The keys to get to an entry of a menu in which nothing is chosen yet. */
 const downTo = <Down>(label: string, down: Down): Down[] =>
   Array.from({ length: IN_MENU.indexOf(label) + 1 }, () => down);
 /** The middle of the window. */
 async function middleOnLinux(): Promise<string[]> {
-  const window = await windowOnLinux();
+  const window = await windowOnLinux(pid);
   const place = await Bun.$`xdotool getwindowgeometry --shell ${window}`.text();
   const at = (name: string): number =>
     Number(new RegExp(`^${name}=(\\d+)$`, 'mu').exec(place)?.[1]);
@@ -55,7 +48,7 @@ async function middleOnLinux(): Promise<string[]> {
 }
 const onLinux: Menus = {
   async inWindow(_, label) {
-    const place = await Bun.$`xdotool getwindowgeometry --shell ${await windowOnLinux()}`.text();
+    const place = await Bun.$`xdotool getwindowgeometry --shell ${await windowOnLinux(pid)}`.text();
     const at = (name: string): number =>
       Number(new RegExp(`^${name}=(\\d+)$`, 'mu').exec(place)?.[1]);
     await Bun.$`xdotool mousemove ${at('X') + 25} ${at('Y') + 12} click 1`.quiet();
@@ -71,11 +64,9 @@ const onLinux: Menus = {
   },
   everywhere: () => Bun.$`xdotool key ctrl+shift+9`.quiet(),
   inTray: (label) => Promise.resolve(linux?.tell(label)),
-  close: async () =>
-    Bun.$`${python} ${join(import.meta.dir, 'close.py')} ${await windowOnLinux()}`.quiet(),
   entry: () => Bun.file(join(made.folder, 'config/autostart', `${ID}.desktop`)).text(),
 };
-const inApp = `(first process whose unix id is ${pid})`;
+const inApp = appOnMac(pid);
 const onMac: Menus = {
   inWindow: (menu, label) =>
     events(
@@ -103,18 +94,13 @@ const onMac: Menus = {
     await events(`click menu item "${label}" of menu 1 of ${tray}`);
     await opens;
   },
-  close: () =>
-    events(`click (first button of window 1 of ${inApp} whose subrole is "AXCloseButton")`),
   entry: () => Bun.file(join(homedir(), 'Library/LaunchAgents', `${ID}.plist`)).text(),
 };
-const windows = (what: string): Promise<string> =>
-  Bun.$`powershell -NoProfile -Command ${`Add-Type -Path '${join(import.meta.dir, 'menus.cs')}'; [Menus]::${what}`}`.text();
 const onWindows: Menus = {
   inWindow: (menu, label) => windows(`InWindow(${pid}, '${menu}', '${label}')`),
   inPage: (label, by) => windows(`InPage(${pid}, '${label}', $${String(by === 'key')})`),
   everywhere: () => windows('Everywhere()'),
   inTray: (label) => windows(`InTray(${pid}, '${label}')`),
-  close: () => windows(`Close(${pid})`),
   entry: () =>
     Bun.$`powershell -NoProfile -Command ${`(Get-Item HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Run).GetValue('${ID}')`}`.text(),
 };
@@ -141,7 +127,7 @@ const steps: readonly Step[] = [
   [
     'onTray',
     async () => {
-      await person.close();
+      await closeWindow(pid);
       await Bun.sleep(1500);
       await (platform === 'win32' ? windows(`OnTray(${pid})`) : person.inTray('Show'));
     },
@@ -152,7 +138,7 @@ const steps: readonly Step[] = [
       if (platform === 'linux') {
         // The window is still hidden, and comes back when the app is opened again
         made.open();
-        await windowOnLinux();
+        await windowOnLinux(pid);
       }
       await person.inTray('Leave');
     },

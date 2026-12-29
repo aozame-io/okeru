@@ -5,7 +5,7 @@ use crate::asked::{Answer, Choice, Given, Pass, Saying, failed, json};
 use crate::files::Files;
 use crate::host::{Host, Hosts};
 use crate::icon;
-use crate::menus::{self, Chosen, Item, Popup, Role, Shared, Shortcut, Tray, What};
+use crate::menus::{self, Chosen, Item, Popup, Role, Shared, Shortcut, Tray, What, WhenClosed};
 use crate::names::{AppName, WindowName};
 use crate::page::Page;
 use crate::placed::Placed;
@@ -51,7 +51,7 @@ pub enum News {
     /// Another window for a page of the app.
     Open(String),
     /// The app was opened again, with these files.
-    #[cfg(target_os = "linux")]
+    #[cfg(not(target_os = "macos"))]
     Launch(Vec<PathBuf>),
     /// From the menu or the Dock of a Mac.
     #[cfg(target_os = "macos")]
@@ -66,6 +66,7 @@ pub enum News {
     #[cfg(target_os = "linux")]
     LookAtTray(u32),
     SetShortcuts(WindowId, Vec<Shortcut>, RequestAsyncResponder),
+    WhenClosed(WhenClosed),
     /// In a menu, by the picture beside the clock or by a key.
     Chosen(Chosen),
     Show(WindowId),
@@ -115,6 +116,8 @@ struct Shown {
     view: WebView,
     files: Arc<Files>,
     closing: Closing,
+    /// It was put away instead of closed, and the person has not been back in it.
+    is_away: bool,
     menu: Option<muda::Menu>,
     /// The one that was opened last in the page. What is chosen is told only after it has closed.
     popup: Option<muda::Menu>,
@@ -314,6 +317,7 @@ impl App {
             view,
             files,
             closing: Closing::No,
+            is_away: false,
             menu: None,
             popup: None,
         };
@@ -322,11 +326,7 @@ impl App {
     }
     /// The person closes this window. That also has to work when the page hangs, so it is closed when the page is still silent.
     pub fn close_by_hand(&mut self, id: WindowId) {
-        if let Some(shown) = self.windows.get(&id)
-            && self.shared.stays
-            && self.windows.len() == 1
-        {
-            shown.window.set_visible(false);
+        if self.windows.len() == 1 && self.put_away(id) {
             return;
         }
         let closing = self.windows.get(&id).map(|shown| &shown.closing);
@@ -334,6 +334,31 @@ impl App {
             self.close(id);
         } else {
             self.ask_to_close(id);
+        }
+    }
+    /// Whether the app goes on without its last window. One that is away already is closed for good: that is how the taskbar ends an app.
+    fn put_away(&mut self, id: WindowId) -> bool {
+        let Some(shown) = self.windows.get_mut(&id).filter(|shown| !shown.is_away) else {
+            return false;
+        };
+        match self.shared.when_closed() {
+            WhenClosed::Quit if !self.shared.stays => return false,
+            // Only a Mac has the app in its Dock without a window
+            WhenClosed::Dock if !cfg!(target_os = "macos") => shown.window.set_minimized(true),
+            WhenClosed::Quit | WhenClosed::Dock => shown.window.set_visible(false),
+            WhenClosed::Tray => {
+                shown.window.set_visible(false);
+                #[cfg(target_os = "macos")]
+                crate::dock::show(false);
+            }
+        }
+        shown.is_away = true;
+        true
+    }
+    /// The person is in this window again.
+    pub fn is_back(&mut self, id: WindowId) {
+        if let Some(shown) = self.windows.get_mut(&id) {
+            shown.is_away = false;
         }
     }
     /// Asks the page first, and only once.
@@ -450,6 +475,9 @@ impl App {
     fn set_tray(&mut self, id: WindowId, tray: Option<Tray>) -> Result<(), Box<dyn Error>> {
         let Some(tray) = tray else {
             self.shared.remove_tray();
+            // There is no other way back to a window that is hidden
+            #[cfg(target_os = "macos")]
+            crate::dock::show(true);
             return Ok(());
         };
         let file = match &tray.icon {
@@ -463,13 +491,17 @@ impl App {
         let picture = file.and_then(|file| icon::dots(&file));
         self.shared.set_tray(&tray, &id.into(), picture, &self.news)
     }
-    pub fn show_all(&self) {
-        for id in self.windows.keys() {
-            self.show(*id);
+    pub fn show_all(&mut self) {
+        let all: Vec<_> = self.windows.keys().copied().collect();
+        for id in all {
+            self.show(id);
         }
     }
-    fn show(&self, id: WindowId) {
-        if let Some(shown) = self.windows.get(&id) {
+    fn show(&mut self, id: WindowId) {
+        if let Some(shown) = self.windows.get_mut(&id) {
+            shown.is_away = false;
+            #[cfg(target_os = "macos")]
+            crate::dock::show(true);
             shown.window.set_visible(true);
             shown.window.set_minimized(false);
             shown.window.set_focus();
@@ -547,6 +579,11 @@ impl App {
     }
     /// What is in the window would be lost, so the person decides.
     fn ask_to_leave(&mut self, id: WindowId) {
+        // The question stands in the window
+        let is_seen = |shown: &Shown| shown.window.is_visible() && !shown.window.is_minimized();
+        if !self.windows.get(&id).is_some_and(is_seen) {
+            self.show(id);
+        }
         let Some(shown) = self.windows.get_mut(&id) else {
             return;
         };
@@ -574,6 +611,26 @@ impl App {
         }
         Ok(())
     }
+    /// The app was opened again, with these files.
+    #[cfg(not(target_os = "macos"))]
+    fn launch(
+        &mut self,
+        events: &EventLoopWindowTarget<News>,
+        paths: Vec<PathBuf>,
+    ) -> Result<(), Box<dyn Error>> {
+        let is_hidden = |one: &Shown| one.is_away || !one.window.is_visible();
+        if !paths.is_empty() {
+            for path in paths {
+                self.open(events, Begin::File(path))?;
+            }
+        } else if self.windows.len() == 1 && self.windows.values().all(is_hidden) {
+            // The person looks for the window that was closed, and wants no other
+            self.show_all();
+        } else {
+            self.open(events, Begin::Page)?;
+        }
+        Ok(())
+    }
     pub fn hear(
         &mut self,
         events: &EventLoopWindowTarget<News>,
@@ -581,23 +638,8 @@ impl App {
     ) -> Result<(), Box<dyn Error>> {
         match news {
             News::Open(address) => self.open(events, Begin::Address(address))?,
-            // The person looks for the window that was closed, and wants no other
-            #[cfg(target_os = "linux")]
-            News::Launch(paths)
-                if paths.is_empty()
-                    && self.windows.len() == 1
-                    && self.windows.values().all(|one| !one.window.is_visible()) =>
-            {
-                self.show_all();
-            }
-            #[cfg(target_os = "linux")]
-            News::Launch(paths) if paths.is_empty() => self.open(events, Begin::Page)?,
-            #[cfg(target_os = "linux")]
-            News::Launch(paths) => {
-                for path in paths {
-                    self.open(events, Begin::File(path))?;
-                }
-            }
+            #[cfg(not(target_os = "macos"))]
+            News::Launch(paths) => self.launch(events, paths)?,
             #[cfg(target_os = "macos")]
             News::Quit => self.quit(),
             #[cfg(target_os = "macos")]
@@ -623,6 +665,7 @@ impl App {
                 let refused: Vec<&str> = refused.iter().map(AsRef::as_ref).collect();
                 responder.respond(json(&refused));
             }
+            News::WhenClosed(what) => self.shared.when_closed = what,
             News::Chosen(chosen) => self.choose(chosen)?,
             News::Show(id) => self.show(id),
             News::Hide(id) => {

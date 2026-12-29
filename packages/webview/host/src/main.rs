@@ -6,6 +6,8 @@ mod allowed;
 mod asked;
 #[cfg(not(windows))]
 mod clipboard;
+#[cfg(target_os = "macos")]
+mod dock;
 #[cfg(target_os = "linux")]
 mod drag;
 mod files;
@@ -24,6 +26,9 @@ mod placed;
 mod quit;
 #[cfg(target_os = "linux")]
 mod single;
+#[cfg(windows)]
+#[path = "single_windows.rs"]
+mod single;
 mod system;
 #[cfg(target_os = "linux")]
 mod tray;
@@ -37,9 +42,15 @@ use std::error::Error;
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::Arc;
+#[cfg(not(target_os = "macos"))]
+use std::sync::atomic::{AtomicBool, Ordering};
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
 use window::{App, Begin, News};
+
+/// The last window is closed.
+#[cfg(not(target_os = "macos"))]
+static IS_ENDING: AtomicBool = AtomicBool::new(false);
 
 /// Beside the program, or where an app of a Mac has what belongs to it.
 fn folder() -> Result<PathBuf, Box<dyn Error>> {
@@ -67,9 +78,9 @@ fn run() -> Result<(), Box<dyn Error>> {
         .map(|path| std::path::absolute(&path).unwrap_or_else(|_| path.into()))
         .collect();
 
-    #[cfg(target_os = "linux")]
+    #[cfg(not(target_os = "macos"))]
     let place = single::place(&about.id, &system::kept_in(&about.id)?);
-    #[cfg(target_os = "linux")]
+    #[cfg(not(target_os = "macos"))]
     if single::hand_over(&place, &paths) {
         return Ok(());
     }
@@ -78,11 +89,12 @@ fn run() -> Result<(), Box<dyn Error>> {
     #[cfg(target_os = "linux")]
     gtk::glib::set_application_name(about.name.as_ref());
     let events = EventLoopBuilder::<News>::with_user_event().build();
-    #[cfg(target_os = "linux")]
+    #[cfg(not(target_os = "macos"))]
     {
         let news = events.create_proxy();
         single::listen(&place, move |paths| {
-            news.send_event(News::Launch(paths)).is_ok()
+            // Whoever is told now would never open the files, so the other one does
+            !IS_ENDING.load(Ordering::Relaxed) && news.send_event(News::Launch(paths)).is_ok()
         });
     }
     let mut app = App::new(&beside, about, Arc::new(page), added, events.create_proxy())?;
@@ -115,12 +127,13 @@ fn run() -> Result<(), Box<dyn Error>> {
                 event: WindowEvent::CloseRequested,
                 ..
             } => app.close_by_hand(window_id),
-            #[cfg(target_os = "macos")]
             Event::WindowEvent {
                 window_id,
                 event: WindowEvent::Focused(true),
                 ..
             } => {
+                app.is_back(window_id);
+                #[cfg(target_os = "macos")]
                 app.show_menu(Some(window_id));
             }
             // The Dock of a Mac
@@ -136,6 +149,8 @@ fn run() -> Result<(), Box<dyn Error>> {
             _ => {}
         }
         if has_begun.get() && app.is_done() {
+            #[cfg(not(target_os = "macos"))]
+            IS_ENDING.store(true, Ordering::Relaxed);
             *flow = ControlFlow::Exit;
         }
     })

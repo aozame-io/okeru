@@ -2,9 +2,9 @@
  * `@okeru/webview/page`: for the page of an app, what the web has no functions for. In a browser each does nothing, so that one app
  * can be used in both.
  */
-import type { MenuLine, okeru, Tray } from './page/system';
+import type { MenuLine, okeru, Tray, WhenClosed } from './page/system';
 
-export type { MenuLine, Tray } from './page/system';
+export type { MenuLine, Tray, WhenClosed } from './page/system';
 
 /** The window puts it there (`page.ts`). A browser has none. */
 const own = (): typeof okeru | undefined =>
@@ -30,6 +30,13 @@ export async function showContextMenu(
 /** A picture beside the clock. Nothing (`null`) takes it away. Needs `--allow tray`. */
 export async function setTray(tray: Tray | null): Promise<void> {
   await own()?.setTray(tray);
+}
+/**
+ * What happens when the person closes the last window: the app ends (`quit`, as without this), it stays in the Dock or the taskbar (`dock`),
+ * or it stays only beside the clock (`tray`, which needs `--allow tray` and `setTray()`).
+ */
+export async function setWhenClosed(what: WhenClosed): Promise<void> {
+  await own()?.setWhenClosed(what);
 }
 /**
  * Keys that work while other apps are in front, such as `{ 'CmdOrCtrl+Shift+K': search }`. They take the place of the ones before.

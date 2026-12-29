@@ -15,6 +15,7 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 - [What the app has to ask for](./permissions.md)
 - [Menus](./menus.md)
 - [The tray](./tray.md)
+- [When the window is closed](./closing.md)
 - [Keys that work everywhere](./shortcuts.md)
 - [Open at login](./login.md)
 - [What does not work](./limits.md)

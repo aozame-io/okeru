@@ -116,12 +116,15 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.setTray({ tooltip: '' });
       await okeru.setTray(null);
       await okeru.setShortcuts({ 'Ctrl+K': () => undefined });
+      await okeru.setWhenClosed('quit');
+      await okeru.setWhenClosed('dock');
+      await okeru.setWhenClosed('tray');
       await okeru.opensAtLogin();
       await okeru.setOpensAtLogin(true);
       await okeru.showWindow();
       await okeru.hideWindow();
     }),
-  ).toEqual(wanted('menu', 'popup', 'tray', 'shortcuts', 'login', 'show', 'hide'));
+  ).toEqual(wanted('menu', 'popup', 'tray', 'shortcuts', 'whenclosed', 'login', 'show', 'hide'));
 });
 
 test('a notification says what it is', async () => {

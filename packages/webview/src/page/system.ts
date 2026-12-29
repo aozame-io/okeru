@@ -41,6 +41,8 @@ export type Tray = {
   /** The window comes to the front, too. Not on Linux, where a click opens the menu. */
   onClick?: () => void;
 };
+/** What happens when the person closes the last window. */
+export type WhenClosed = 'dock' | 'quit' | 'tray';
 type Sent = Omit<MenuLine, 'items' | 'onClick'> & { id: string; items?: Sent[] };
 
 /** By who asked for them, so that new ones take the place of the old ones. */
@@ -98,6 +100,9 @@ export const okeru = {
     } = tray ?? {};
     const sent = { tooltip, icon, isTemplate, stays: staysOpen, items: send(items, 'tray') };
     await ask('tray', JSON.stringify(tray === null ? null : sent));
+  },
+  async setWhenClosed(what: WhenClosed): Promise<void> {
+    await ask('whenclosed', JSON.stringify(what));
   },
   /** Gives the keys that another app has already, or that there are not. */
   async setShortcuts(shortcuts: Readonly<Record<string, () => void>>): Promise<string[]> {

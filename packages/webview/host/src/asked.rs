@@ -1,6 +1,6 @@
 //! What a page asks of its window (`src/page.ts`). There are only these few things, and none of them takes a path.
 use crate::files::{FileNumber, Files};
-use crate::menus::{Item, Popup, Shortcut, Tray};
+use crate::menus::{Item, Popup, Shortcut, Tray, WhenClosed};
 #[cfg(target_os = "macos")]
 use crate::names::NoticeId;
 use crate::names::{Ending, EntryName, KindName, Said, Suggested};
@@ -104,6 +104,8 @@ pub enum Asked {
     /// Nothing takes it away.
     Tray(Option<Tray>),
     Shortcuts(Vec<Shortcut>),
+    /// What the button of the last window does that closes it.
+    WhenClosed(WhenClosed),
     /// Whether the app opens when the person logs in, or that it is to.
     Login(Option<Login>),
     Show,
@@ -149,6 +151,7 @@ impl Asked {
             "popup" => Self::Popup(said(body)?),
             "tray" => Self::Tray(said(body)?),
             "shortcuts" => Self::Shortcuts(said(body)?),
+            "whenclosed" => Self::WhenClosed(said(body)?),
             "login" => Self::Login(said(body)?),
             "show" => Self::Show,
             "hide" => Self::Hide,

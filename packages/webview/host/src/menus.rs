@@ -246,6 +246,17 @@ pub struct Tray {
     /// The app goes on when its last window is closed: the window is only hidden.
     pub stays: bool,
 }
+/// What happens when the person closes the last window. The same words as in `WhenClosed` in `src/page/system.ts`.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum WhenClosed {
+    #[default]
+    Quit,
+    /// The app stays in the Dock, or in the taskbar.
+    Dock,
+    /// Only the picture beside the clock stays.
+    Tray,
+}
 /// A key that works in every app.
 #[derive(Deserialize)]
 pub struct Shortcut {
@@ -291,6 +302,7 @@ pub struct Shared {
     /// How many trays there have been.
     trays: u32,
     pub stays: bool,
+    pub when_closed: WhenClosed,
     keys: Option<GlobalHotKeyManager>,
     /// By the name of the window that asked.
     taken: HashMap<WindowName, Vec<HotKey>>,
@@ -413,6 +425,17 @@ impl Shared {
             self.made = None;
         }
         self.stays = false;
+    }
+    /// `when_closed`, as far as the person has a way back: without a picture beside the clock the app stays in the Dock.
+    pub fn when_closed(&self) -> WhenClosed {
+        #[cfg(target_os = "linux")]
+        let is_seen = self.tray.is_some() && crate::tray::has_watcher();
+        #[cfg(not(target_os = "linux"))]
+        let is_seen = self.tray.is_some();
+        match self.when_closed {
+            WhenClosed::Tray if !is_seen => WhenClosed::Dock,
+            wanted => wanted,
+        }
     }
     /// The window of this name is gone.
     pub fn forget(&mut self, of: &WindowName, news: &EventLoopProxy<News>) {

@@ -4,6 +4,7 @@ use crate::allowed::{Allowed, What};
 use crate::asked::{Answer, Asked, Given, Pass, answer, failed, json};
 use crate::files::Files;
 use crate::login;
+use crate::menus::WhenClosed;
 #[cfg(target_os = "macos")]
 use crate::names::NoticeId;
 use crate::names::WindowName;
@@ -155,6 +156,9 @@ impl Host {
             Asked::Shortcuts(_) if !self.allowed.has(What::Shortcuts) => {
                 empty(StatusCode::FORBIDDEN)
             }
+            Asked::WhenClosed(WhenClosed::Tray) if !self.allowed.has(What::Tray) => {
+                empty(StatusCode::FORBIDDEN)
+            }
             Asked::Login(_) if !self.allowed.has(What::Login) => empty(StatusCode::FORBIDDEN),
             Asked::Menu(items) => {
                 self.tell(News::SetMenu(self.id, items, responder));
@@ -171,6 +175,10 @@ impl Host {
             Asked::Shortcuts(shortcuts) => {
                 self.tell(News::SetShortcuts(self.id, shortcuts, responder));
                 return None;
+            }
+            Asked::WhenClosed(what) => {
+                self.tell(News::WhenClosed(what));
+                empty(StatusCode::OK)
             }
             Asked::Login(None) => json(&login::is_set(&self.about.id)),
             Asked::Login(Some(login)) => {
