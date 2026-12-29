@@ -1,4 +1,5 @@
 //! Windows asks nobody, but throws away what is pressed for an app that runs as administrator, without a word. So that is looked at first.
+use super::Front;
 use std::cell::RefCell;
 use std::ffi::c_void;
 use std::mem::{size_of, zeroed};
@@ -118,6 +119,7 @@ fn is_held(key: u16) -> bool {
     unsafe { GetAsyncKeyState(key.into()) < 0 }
 }
 
+pub type Target = HWND;
 pub struct Others {
     hook: HWINEVENTHOOK,
 }
@@ -151,21 +153,31 @@ impl Others {
     pub fn ask(&self) -> bool {
         true
     }
-    /// Whether there is one to go to, and keys are allowed there.
-    pub fn go(&self) -> bool {
-        let Some(window) = self.last().filter(|window| takes_keys(*window)) else {
-            return false;
-        };
+    /// The one that it goes to, if there is one and keys are allowed there.
+    pub fn go(&self) -> Option<Target> {
+        let window = self.last().filter(|window| takes_keys(*window))?;
         // SAFETY: both take any window. An app that is in front may put another one there.
-        unsafe { GetForegroundWindow() == window || SetForegroundWindow(window) != 0 }
+        let goes = unsafe { GetForegroundWindow() == window || SetForegroundWindow(window) != 0 };
+        goes.then_some(window)
     }
     /// The keys by which the person chose it would become a part of what is pressed.
-    pub fn is_there(&self) -> bool {
-        let is_free = [VK_SHIFT, VK_CONTROL, VK_MENU, VK_LWIN, VK_RWIN]
-            .iter()
-            .all(|key| !is_held(*key));
+    #[expect(clippy::unused_self, reason = "the other systems have to look")]
+    pub fn front(&self, target: Target) -> Front {
         // SAFETY: it takes nothing.
-        is_free && self.last().is_some() && self.last() == Some(unsafe { GetForegroundWindow() })
+        let window = unsafe { GetForegroundWindow() };
+        if window != target {
+            return if is_of_app(window) {
+                Front::Other
+            } else {
+                Front::Neither
+            };
+        }
+        let keys = [VK_SHIFT, VK_CONTROL, VK_MENU, VK_LWIN, VK_RWIN];
+        if keys.iter().any(|key| is_held(*key)) {
+            Front::Neither
+        } else {
+            Front::Target
+        }
     }
     #[expect(clippy::unused_self, reason = "Linux has to know where")]
     pub fn press(&self) -> bool {

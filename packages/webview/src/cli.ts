@@ -1,21 +1,26 @@
 #!/usr/bin/env node
 /** The command line: `okeru-webview <folder> --id io.example.app`, or only `okeru-webview` where okeru.config.ts says the rest. */
+import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { passedOver, said } from '../../pwa/src/configFile';
+import { checked } from '../../pwa/src/model/read';
 import { version as own } from '../package.json';
 import { versionIn, webviewConfigIn } from './configFile';
 import { develop } from './dev';
 import { makeInstaller, pack } from './index';
+import { AppId } from './model/names';
 import { tell } from './model/options';
 import { prepare } from './signing/prepare';
+import { prepareKey } from './update/key';
 
 const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a window of its own
 
   bunx @okeru/webview [folder] [--id <id>] [options]
-  bunx @okeru/webview dev [folder] [--id <id>] [--allow <what>]
+  bunx @okeru/webview dev [folder] [--id <id>] [--allow <what>] [--service <type>]
   bunx @okeru/webview installer [app] [--out <folder>] [--maker <name>] [--sign]
   bunx @okeru/webview signing [file ...] [--github <owner/name>]
+  bunx @okeru/webview update-key [--id <id>]
 
   All of it can be in okeru.config.ts instead, in the folder this runs in. What is said here goes
   before it. https://aozame-io.github.io/okeru/webview/api/config
@@ -26,10 +31,21 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
   --out <folder>   where the app is written (native)
   --app-version <version>
                    such as 1.2.3 (the version in package.json)
-  --allow <what>   what the app uses; the page gets nothing else. One of camera, clipboard, location,
-                   login, microphone, notifications, paste, screen, shortcuts and tray, and it can
-                   be said again for more. Macs ask with your words:
+  --allow <what>   what the app uses; the page gets nothing else. One of apps, awake, badge,
+                   bluetooth, camera, clipboard, device, identity, idle, load, location, login,
+                   microphone, network, notifications, paste, power, screen, secrets, shortcuts,
+                   threads, top, transparent, tray and usb, and it can be said again for more. Macs
+                   ask with your words:
                    --allow "camera=To show you to the others"
+  --service <type> with --allow network: what the app looks for on the network, such as _ipp._tcp
+                   for printers. It can be said again for more
+  --command <name> what opens the app in a terminal, such as notes for: notes ./folder
+                   The page puts it there with setCommand() when the person wants it
+  --helper <file>  a program of your own that comes with the app, already built. The page talks to it
+                   with callHelper(), and can run no other one
+  --update <url>   the folder on a server where the app finds newer versions of itself, with https
+  --public-key <key>
+                   for --update: what update-key says
   --help, --version
 
   dev [folder]     while you make the app: runs the Vite of that folder (.) and shows its page in the
@@ -57,7 +73,13 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
   --github <owner/name>
                    puts all that --sign takes into the secrets of that repository, with gh
 
+  update-key       makes the key that newer versions are signed with, once for each app, and says
+                   what to write into okeru.config.ts. The installer is signed with it then
+
 The app is for the system that this runs on: macOS (Apple silicon), Windows or Linux.`;
+
+const NO_ID =
+  '--id is missing, and there is no `id` in okeru.config.ts: what the app is called among all apps, such as io.example.app';
 
 async function run(): Promise<void> {
   const { values, positionals } = parseArgs({
@@ -72,7 +94,12 @@ async function run(): Promise<void> {
       picture: { type: 'string' },
       allow: { type: 'string', multiple: true },
       // Until 0.1.0. pack() says what to do instead
+      service: { type: 'string', multiple: true },
+      command: { type: 'string' },
       mac: { type: 'string' },
+      helper: { type: 'string' },
+      update: { type: 'string' },
+      'public-key': { type: 'string' },
       choices: { type: 'boolean' },
       sign: { type: 'boolean' },
       github: { type: 'string' },
@@ -90,8 +117,9 @@ async function run(): Promise<void> {
     console.log(HELP);
     return;
   }
-  const allow =
-    values.allow === undefined
+  const uses = {
+    ...said({ services: values.service }),
+    ...(values.allow === undefined
       ? {}
       : {
           allow: Object.fromEntries(
@@ -100,10 +128,15 @@ async function run(): Promise<void> {
               return [name, reason.join('=')];
             }),
           ),
-        };
+        }),
+  };
   if (positionals[0] === 'dev' && positionals.length <= 2) {
     const { id } = values;
-    process.exitCode = await develop(positionals[1] ?? '.', { ...said({ id }), ...allow });
+    const helper = values.helper === undefined ? undefined : resolve(values.helper);
+    process.exitCode = await develop(positionals[1] ?? '.', {
+      ...said({ id, command: values.command, helper }),
+      ...uses,
+    });
     return;
   }
   if (positionals[0] === 'signing') {
@@ -126,6 +159,15 @@ async function run(): Promise<void> {
     console.log(`${installer} is ready to hand out`);
     return;
   }
+  if (positionals[0] === 'update-key' && positionals.length === 1) {
+    const file = await webviewConfigIn('.');
+    const id = values.id ?? file.id;
+    if (id === undefined) throw new Error(NO_ID);
+    const found = checked(AppId, id);
+    if ('wrong' in found) throw new Error(found.wrong);
+    console.log(await prepareKey(found.value));
+    return;
+  }
   const [folder, ...more] = positionals;
   const { installer: _installer, ...file } = await webviewConfigIn('.');
   const page = folder ?? file.page;
@@ -136,18 +178,21 @@ async function run(): Promise<void> {
   const other = folder === undefined ? undefined : await passedOver(folder);
   if (other !== undefined) tell(other);
   const id = values.id ?? file.id;
-  if (id === undefined)
-    throw new Error(
-      '--id is missing, and there is no `id` in okeru.config.ts: what the app is called among all apps, such as io.example.app',
-    );
+  if (id === undefined) throw new Error(NO_ID);
+  const { update: from, 'public-key': publicKey } = values;
   const version = values['app-version'] ?? file.version ?? (await versionIn('.'));
   const made = await pack({
     ...file,
     page,
     outdir: values.out ?? file.outdir ?? 'native',
     id,
-    ...allow,
+    ...uses,
+    ...said({ command: values.command }),
+    ...said({ helper: values.helper }),
     ...(version === undefined ? {} : { version }),
+    ...(from === undefined && publicKey === undefined
+      ? {}
+      : { update: { from: '', publicKey: '', ...file.update, ...said({ from, publicKey }) } }),
     ...said({ mac: values.mac }),
   });
   console.log(`${made} is ready to open`);

@@ -3,7 +3,7 @@
 //! is allowed to read other apps could find out, which is what the person is only being asked for.
 //!
 //! The steps are those of the versions that are known. A newer one may have others, and then nothing is shown: wrong steps are worse.
-use crate::names::{Color, Reason};
+use crate::names::{Color, GuideText};
 use serde::Deserialize;
 
 /// What the app may change.
@@ -17,7 +17,7 @@ pub struct Look {
     pub color: Option<Color>,
     /// Said before the steps.
     #[serde(default)]
-    pub text: Option<Reason>,
+    pub text: Option<GuideText>,
 }
 
 /// What to do in the settings, by the version of what macOS is built on: 22.0 is that of macOS 13, and 26.3 that of 27.3.

@@ -22,11 +22,12 @@ await Promise.all([
     join(app, 'vite.config.ts'),
     `import { appendFile } from 'node:fs/promises';
     import { text } from 'node:stream/consumers';
-    import { appendFileSync, existsSync } from 'node:fs';
+    import { appendFileSync, existsSync, writeFileSync } from 'node:fs';
     import { webview } from '@okeru/webview/vite';
     const told = {
       name: 'told',
-      configureServer({ middlewares }) {
+      configureServer({ middlewares, ws }) {
+        ws.on('connection', () => writeFileSync(${JSON.stringify(join(folder, 'listens.txt'))}, ''));
         middlewares.use((request, response, next) => {
           response.once('finish', () => {
             appendFileSync(${JSON.stringify(join(folder, 'asked.txt'))}, \`\${response.statusCode} \${request.method} \${request.url}\\n\`);
@@ -69,6 +70,13 @@ async function heard(isIt: (one: Told) => boolean, end = Date.now() + LONGEST): 
   await Bun.sleep(100);
   return heard(isIt, end);
 }
+/** Vite tells a change only to the pages that listen by then, and a page can speak before it does. */
+async function listens(end = Date.now() + LONGEST): Promise<void> {
+  if (await Bun.file(join(folder, 'listens.txt')).exists()) return;
+  if (Date.now() > end) throw new Error('the page never listened for changes');
+  await Bun.sleep(100);
+  await listens(end);
+}
 const change = async (name: string, from: string, to: string): Promise<void> => {
   const path = join(app, name);
   const text = await Bun.file(path).text();
@@ -91,6 +99,7 @@ same('the page is in the window, at its own address, with its styles', first, {
   isInWindow: true,
   colours: ['rgb(1, 2, 3)', 'rgb(4, 5, 6)'],
 });
+await listens();
 await change('text.ts', 'first', 'second');
 const second = await heard(({ text }) => text === 'second text');
 same('a change is there at once, and the page stays as it is', second.load, first.load);

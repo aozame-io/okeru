@@ -6,7 +6,7 @@ use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
 use muda::{
     CheckMenuItem, ContextMenu, IsMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu,
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::error::Error;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -98,6 +98,9 @@ impl Role {
 pub enum Chosen {
     /// In the menu that every app of a Mac has.
     Quit,
+    /// In the menu of its icon in the Dock.
+    #[cfg(target_os = "macos")]
+    Page(String),
     Of(WindowName, What),
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -113,6 +116,9 @@ pub enum What {
 /// id that the page gave, and two of these before what is not of the page.
 const BETWEEN: char = ' ';
 const QUIT: &str = "quit";
+/// No window is called so, and the address of a page of the app comes after it.
+#[cfg(target_os = "macos")]
+pub const PAGE: &str = "page:";
 fn id_of(of: &WindowName, item: &Item) -> String {
     match item.role.and_then(Role::own) {
         Some((word, _)) => format!("{of}{BETWEEN}{BETWEEN}{word}"),
@@ -124,6 +130,10 @@ impl Chosen {
     fn read(id: &str) -> Option<Self> {
         if id == QUIT {
             return Some(Self::Quit);
+        }
+        #[cfg(target_os = "macos")]
+        if let Some(page) = id.strip_prefix(PAGE) {
+            return Some(Self::Page(page.to_owned()));
         }
         let (of, what) = id.split_once(BETWEEN)?;
         let what = match what.strip_prefix(BETWEEN) {
@@ -171,6 +181,14 @@ fn made(item: &Item, of: &WindowName) -> Outcome<Box<dyn IsMenuItem>> {
     })
 }
 
+/// A menu of its own, with nothing but these.
+pub fn plain(items: &[Item], of: &WindowName) -> Outcome<Menu> {
+    let menu = Menu::new();
+    for item in items {
+        menu.append(&*made(item, of)?)?;
+    }
+    Ok(menu)
+}
 /// The menus of a window. A Mac has one place for them, and always the ones that every app has there.
 pub fn menu(items: &[Item], of: &WindowName) -> Outcome<Menu> {
     let menu = Menu::new();
@@ -218,6 +236,13 @@ fn edit_of_mac() -> Outcome<Submenu> {
     Ok(Submenu::with_items("Edit", true, &items)?)
 }
 
+/// Opens in the window, as the menu of the other mouse button.
+#[derive(Deserialize)]
+pub struct Popup {
+    pub items: Vec<Item>,
+    /// Where in the page, in the dots of the page. Without it, it is where the mouse is.
+    pub at: Option<(f64, f64)>,
+}
 #[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Tray {
@@ -231,11 +256,42 @@ pub struct Tray {
     /// The app goes on when its last window is closed: the window is only hidden.
     pub stays: bool,
 }
+/// What happens when the person closes the last window. The same words as in `WhenClosed` in `src/page/system.ts`.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum WhenClosed {
+    #[default]
+    Quit,
+    /// The app stays in the Dock, or in the taskbar.
+    Dock,
+    /// Only the picture beside the clock stays.
+    Tray,
+}
 /// A key that works in every app.
 #[derive(Deserialize)]
 pub struct Shortcut {
     pub id: ItemId,
     pub key: Keys,
+}
+
+/// What is known of a key before it is taken. The same words as in `../../src/page/given.ts`.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum KeyState {
+    Free,
+    Taken,
+    /// Nobody is known to have it, but the system does not tell of all.
+    Unknown,
+    /// There is no such key, or the system has no keys that work everywhere.
+    Unusable,
+}
+impl KeyState {
+    /// A Mac lets many apps have the same key, and says so only if each of them wants it for itself alone.
+    const NOBODY_HAS_IT: Self = if cfg!(target_os = "macos") {
+        Self::Unknown
+    } else {
+        Self::Free
+    };
 }
 
 /// Width, height and the dots of a picture.
@@ -276,6 +332,7 @@ pub struct Shared {
     /// How many trays there have been.
     trays: u32,
     pub stays: bool,
+    pub when_closed: WhenClosed,
     keys: Option<GlobalHotKeyManager>,
     /// By the name of the window that asked.
     taken: HashMap<WindowName, Vec<HotKey>>,
@@ -343,10 +400,7 @@ impl Shared {
         picture: Option<Picture>,
         news: &EventLoopProxy<News>,
     ) -> Outcome<()> {
-        let menu = Menu::new();
-        for item in &tray.items {
-            menu.append(&*made(item, of)?)?;
-        }
+        let menu = plain(&tray.items, of)?;
         let menu = (!tray.items.is_empty()).then(|| Box::new(menu) as Box<dyn ContextMenu>);
         let icon = picture
             .map(|(width, height, dots)| Icon::from_rgba(dots, width, height))
@@ -402,11 +456,58 @@ impl Shared {
         }
         self.stays = false;
     }
+    /// `when_closed`, as far as the person has a way back: without a picture beside the clock the app stays in the Dock.
+    pub fn when_closed(&self) -> WhenClosed {
+        #[cfg(target_os = "linux")]
+        let is_seen = self.tray.is_some() && crate::tray::has_watcher();
+        #[cfg(not(target_os = "linux"))]
+        let is_seen = self.tray.is_some();
+        match self.when_closed {
+            WhenClosed::Tray if !is_seen => WhenClosed::Dock,
+            wanted => wanted,
+        }
+    }
     /// The window of this name is gone.
     pub fn forget(&mut self, of: &WindowName, news: &EventLoopProxy<News>) {
         self.set_keys(&[], of, news);
         if self.tray.as_ref().is_some_and(|tray| is_of(tray, of)) {
             self.remove_tray();
+        }
+    }
+    fn begin_keys(&mut self) {
+        if self.keys.is_none() && have_keys() {
+            self.keys = GlobalHotKeyManager::new().ok();
+        }
+    }
+    /// Whether the window of this name could have the key. Those that it has are free for it, as `set_keys` gives them back first.
+    pub fn look_at_key(&mut self, key: &Keys, of: &WindowName) -> KeyState {
+        let Ok(key) = key.as_ref().parse::<HotKey>() else {
+            return KeyState::Unusable;
+        };
+        #[cfg(target_os = "macos")]
+        if crate::symbolic::has(&key) {
+            return KeyState::Taken;
+        }
+        // The system is not asked for these: to give one back would take it from the window that has it
+        let mut all = self.taken.iter();
+        if let Some((window, _)) = all.find(|(_, keys)| keys.contains(&key)) {
+            return if window == of {
+                KeyState::NOBODY_HAS_IT
+            } else {
+                KeyState::Taken
+            };
+        }
+        self.begin_keys();
+        let Some(keys) = &self.keys else {
+            return KeyState::Unusable;
+        };
+        match keys.register(key) {
+            Ok(()) => {
+                let _ = keys.unregister(key);
+                KeyState::NOBODY_HAS_IT
+            }
+            Err(global_hotkey::Error::AlreadyRegistered(_)) => KeyState::Taken,
+            Err(_) => KeyState::Unusable,
         }
     }
     /// Those of a window take the place of the ones it had. Gives the ids of those that another app has, or that are none.
@@ -425,9 +526,7 @@ impl Shared {
         if shortcuts.is_empty() {
             return vec![];
         }
-        if self.keys.is_none() {
-            self.keys = GlobalHotKeyManager::new().ok();
-        }
+        self.begin_keys();
         let mut refused = vec![];
         let mut taken = vec![];
         let mut ids = HashMap::new();
@@ -450,6 +549,17 @@ impl Shared {
         listen_to_keys(ids, news);
         refused
     }
+}
+/// Only X11 has them on Linux. Without it, the library says that every key was had, and none of them would ever tell.
+fn have_keys() -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        use gtk::gdk::prelude::DisplayExtManual;
+        let display = gtk::gdk::Display::default();
+        display.is_some_and(|display| display.backend().is_x11())
+    }
+    #[cfg(not(target_os = "linux"))]
+    true
 }
 /// Adds to those that are known. A key that no window has any more tells nobody, for the system does not tell of it.
 fn listen_to_keys(more: HashMap<u32, Chosen>, news: &EventLoopProxy<News>) {
@@ -478,6 +588,21 @@ pub fn listen(news: EventLoopProxy<News>) {
             let _ = news.send_event(News::Chosen(chosen));
         }
     })));
+}
+
+/// Most desktops draw no background of the bar. The color of the window (`background_color` of the page) would lie behind it, and words in the
+/// color of the desktop could not be read on it.
+#[cfg(target_os = "linux")]
+pub fn color(bar: &gtk::MenuBar) {
+    use gtk::prelude::*;
+    let own = gtk::CssProvider::new();
+    if own
+        .load_from_data(b"menubar { background-color: @theme_bg_color; }")
+        .is_ok()
+    {
+        bar.style_context()
+            .add_provider(&own, gtk::STYLE_PROVIDER_PRIORITY_FALLBACK);
+    }
 }
 
 #[cfg(test)]

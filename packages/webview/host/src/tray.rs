@@ -32,7 +32,8 @@ fn is_connected(tray: &TrayIcon) -> bool {
     // One without this property cannot be asked, and is left as it is
     object.find_property("connected").is_none() || object.property("connected")
 }
-fn has_watcher() -> bool {
+/// Whether there is somebody to show it.
+pub fn has_watcher() -> bool {
     let Ok(bus) = bus_get_sync(BusType::Session, Cancellable::NONE) else {
         return false;
     };

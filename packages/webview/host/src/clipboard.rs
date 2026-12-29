@@ -10,10 +10,29 @@ pub fn read(then: impl FnOnce(String) + 'static) {
     own().request_text(|_, text| then(text.unwrap_or_default().to_owned()));
 }
 #[cfg(target_os = "linux")]
-pub fn write(text: &str) {
-    own().set_text(text);
+pub fn write(text: &str) -> bool {
+    use gtk::glib::translate::ToGlibPtr;
+    let kinds = [
+        "UTF8_STRING",
+        "text/plain;charset=utf-8",
+        "text/plain",
+        "STRING",
+        "TEXT",
+        "COMPOUND_TEXT",
+    ];
+    let kinds = kinds.map(|kind| gtk::TargetEntry::new(kind, gtk::TargetFlags::empty(), 0));
+    let text = text.to_owned();
+    // `set_text` would not say whether it is there
+    let is_there = own().set_with_data(&kinds, move |_, wanted, _| {
+        wanted.set_text(&text);
+    });
     // What was copied is still there when the app has ended
+    // SAFETY: the clipboard is there for as long as the desktop. No list stands for all of the kinds.
+    unsafe {
+        gtk::ffi::gtk_clipboard_set_can_store(own().to_glib_none().0, std::ptr::null(), 0);
+    }
     own().store();
+    is_there
 }
 
 /// What the menus of the other systems do by themselves.
@@ -56,18 +75,18 @@ pub fn read(then: impl FnOnce(String) + 'static) {
     then(text.map_or_default(|text| text.to_string()));
 }
 #[cfg(target_os = "macos")]
-pub fn write(text: &str) {
+pub fn write(text: &str) -> bool {
     let own = own();
     // SAFETY: the first takes nothing and gives a number. The second takes two texts, and says whether it was done.
     unsafe {
         let _: isize = msg_send![&own, clearContents];
-        let _: bool = msg_send![&own, setString: &*NSString::from_str(text), forType: kind()];
+        msg_send![&own, setString: &*NSString::from_str(text), forType: kind()]
     }
 }
 
+/// The window is one of the app: Windows takes nothing from whoever has none.
 #[cfg(windows)]
-pub fn write(text: &str) {
-    use std::ptr::null_mut;
+pub fn write(text: &str, window: windows_sys::Win32::Foundation::HWND) -> bool {
     use windows_sys::Win32::Foundation::GlobalFree;
     use windows_sys::Win32::System::DataExchange::{
         CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData,
@@ -82,25 +101,28 @@ pub fn write(text: &str) {
     unsafe {
         // Another app may have it open for a moment
         let is_open = (0..10).any(|_| {
-            let is_open = OpenClipboard(null_mut()) != 0;
+            let is_open = OpenClipboard(window) != 0;
             if !is_open {
                 std::thread::sleep(std::time::Duration::from_millis(10));
             }
             is_open
         });
         if !is_open {
-            return;
+            return false;
         }
-        EmptyClipboard();
+        let mut is_there = false;
+        let is_empty = EmptyClipboard() != 0;
         let memory = GlobalAlloc(GMEM_MOVEABLE, size_of_val(letters.as_slice()));
         let place = GlobalLock(memory).cast::<u16>();
-        if !place.is_null() {
+        if is_empty && !place.is_null() {
             place.copy_from_nonoverlapping(letters.as_ptr(), letters.len());
             GlobalUnlock(memory);
-            if SetClipboardData(TEXT, memory).is_null() {
-                GlobalFree(memory);
-            }
+            is_there = !SetClipboardData(TEXT, memory).is_null();
+        }
+        if !is_there {
+            GlobalFree(memory);
         }
         CloseClipboard();
+        is_there
     }
 }

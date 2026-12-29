@@ -109,10 +109,12 @@ async function pointTo(app: string, port: number): Promise<void> {
   const text = await readFile(plist, 'utf8');
   const own =
     '<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>';
-  await writeFile(
-    plist,
-    text.replace('<plist version="1.0"><dict>', (head) => head + own),
-  );
+  // One that looks for devices has it already
+  if (!text.includes(own))
+    await writeFile(
+      plist,
+      text.replace('<plist version="1.0"><dict>', (head) => head + own),
+    );
   await run('codesign', '--force', '--sign', '-', app);
 }
 
@@ -153,10 +155,14 @@ export async function develop(path: string, said: Partial<PackOptions> = {}): Pr
       );
     if (base !== '/') throw new Error(`\`base\` is ${base}, but in the window the app is at /`);
     const own = plugins.find(({ name }) => name === NAME)?.api ?? {};
-    const told = await toldIn(configFile === undefined ? root : dirname(configFile), {
-      ...own,
-      ...said,
-    });
+    // What is being made has no newer version
+    const { update: _, ...told } = await toldIn(
+      configFile === undefined ? root : dirname(configFile),
+      {
+        ...own,
+        ...said,
+      },
+    );
     await server.listen();
     const page = join(temporary, 'page');
     await layAt(page, `http://127.0.0.1:${String(port)}/`);
