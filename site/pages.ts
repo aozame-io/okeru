@@ -113,9 +113,12 @@ export const fileOf = (page: string): string => `${page}.md`;
 /** サイトでの場所。フォルダの入口は / で終わる */
 export const addressOf = (page: string): string => page.replace(/(^|\/)index$/u, '$1');
 
+/** ページの題名 */
+export const titleIn = (text: string): string | undefined => /^# (.+)$/mu.exec(text)?.[1];
+
 const titleOf = (folder: string, page: string): string =>
   // oxlint-disable-next-line node/no-sync -- VitePress の設定を読むときに 1 回だけ
-  /^# (.+)$/mu.exec(readFileSync(join(DOCS, folder, fileOf(page)), 'utf8'))?.[1] ?? page;
+  titleIn(readFileSync(join(DOCS, folder, fileOf(page)), 'utf8')) ?? page;
 
 type Section = { text: string; collapsed: boolean; items: { text: string; link: string }[] };
 

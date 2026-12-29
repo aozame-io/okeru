@@ -8,6 +8,7 @@ import { LANGUAGE_KEY } from '../../firstLanguage';
 import { ENGLISH, JAPANESE } from '../../locales';
 import { Film } from './Film';
 import { NotFound } from './NotFound';
+import { PageCopy } from './PageCopy';
 
 import '@najimu/theme/fonts.css';
 import './style.css';
@@ -35,6 +36,7 @@ const Layout = defineComponent(() => {
   return () =>
     h(DefaultTheme.Layout, null, {
       'home-hero-after': picture,
+      'doc-before': () => h(PageCopy),
       'not-found': () => h(NotFound),
     });
 });

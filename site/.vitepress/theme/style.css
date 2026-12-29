@@ -11,6 +11,20 @@
   --vp-font-family-mono: var(--okeru-font-mono);
 }
 
+/* 真っ白は使わない。中身は明るいグレー、横のメニューはそれより少し濃い（najimu のサイトと同じ） */
+:root:not(.dark) {
+  --vp-c-bg: #f7f7f6;
+  --vp-c-bg-alt: #eeeeec;
+  --vp-c-bg-elv: #fefefd;
+  --vp-c-bg-soft: #eeeeec;
+  --vp-c-divider: #dededb;
+  --vp-c-gutter: #dededb;
+
+  /* 文中のコードとボタンの地も、青みを抜いてそろえる */
+  --vp-c-default-3: #e6e6e3;
+  --vp-c-default-soft: rgb(110 110 100 / 13%);
+}
+
 /* okeru の色は柿。文字との明るさの比は、明るい画面でも暗い画面でも 4.5 以上 */
 :root {
   --vp-c-brand-1: #943500;
@@ -30,6 +44,97 @@
   --vp-c-brand-2: #f07c4c;
   --vp-c-brand-3: #b54302;
   --vp-c-brand-soft: rgb(240 124 76 / 18%);
+}
+
+/* ヘッダーは中身の上だけ。横のメニューは、線で切らずに上から下まで通す */
+.VPNavBar.has-sidebar .divider::before {
+  display: none;
+}
+
+/* 「ページをコピー」（PageCopy.ts）。z-index は、横に並ぶ題名の箱が、ボタンの上に重なるため */
+.okeru-copy {
+  position: relative;
+  z-index: 1;
+  width: fit-content;
+  margin: 0 0 16px auto;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.okeru-copy-buttons {
+  display: flex;
+  background: var(--vp-c-bg-elv);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 8px;
+}
+
+.okeru-copy-buttons button {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 7px 10px;
+  font-weight: 500;
+}
+
+.okeru-copy-buttons button + button {
+  border-left: 1px solid var(--vp-c-divider);
+}
+
+.okeru-copy button:hover,
+.okeru-copy-menu a:hover {
+  color: var(--vp-c-brand-1);
+}
+
+.okeru-copy :is(a, button):focus-visible {
+  outline: 2px solid var(--vp-c-brand-2);
+  outline-offset: 1px;
+  border-radius: 7px;
+}
+
+.okeru-copy-icon {
+  width: 16px;
+  height: 16px;
+  background: currentcolor;
+  mask: var(--vp-icon-copy) center / contain no-repeat;
+}
+
+.okeru-copy-icon.is-copied {
+  mask-image: var(--vp-icon-copied);
+}
+
+/* 押したあとの言葉も、メニューと同じ所に出す。題名や本文は動かない */
+.okeru-copy-state:not(:empty),
+.okeru-copy-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 10;
+  width: max-content;
+  max-width: min(320px, 100vw - 48px);
+  padding: 6px;
+  background: var(--vp-c-bg-elv);
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 10px;
+  box-shadow: var(--vp-shadow-3);
+}
+
+.okeru-copy-state:not(:empty) {
+  padding: 7px 12px;
+}
+
+.okeru-copy-menu > * {
+  display: block;
+  width: 100%;
+  padding: 7px 10px;
+  text-align: start;
+}
+
+/* 広い画面では題名の横。長い題名は、ボタンの手前で折り返す */
+@media (width >= 768px) {
+  .okeru-copy {
+    float: right;
+    margin: 3px 0 8px 24px;
+  }
 }
 
 .okeru-shot {

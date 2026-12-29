@@ -106,7 +106,7 @@ export default defineConfig({
   lang: ENGLISH.lang,
   base: BASE,
   srcDir: DOCS,
-  srcExclude: ['BRAND.md', 'RELEASE.md'],
+  srcExclude: ['BRAND.md', 'DATA.md', 'RELEASE.md'],
   cleanUrls: true,
   // `npm run preview` の http://localhost:4173 は、読む人の手元のもの
   ignoreDeadLinks: 'localhostLinks',
