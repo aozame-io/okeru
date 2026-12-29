@@ -1,0 +1,48 @@
+# Introduction
+
+`@okeru/webview` makes a built web app an app that opens in a window of its own, on macOS, Windows and Linux. Nobody has to install it from a browser. The pages are shown by the web view that the system already has, so no browser is packed with the app, and the window itself is 1 to 3 MB. You need neither Rust nor a settings file.
+
+![A household budget made with okeru, in a window of its own on Linux](../images/window.png)
+
+If your app is fine in a browser, you do not need this: [`@okeru/pwa`](../pwa/index.md) lets people install it from there, and updates reach them by themselves. A window of its own is for an app that you hand out as a file.
+
+The page has what an installed web app has in Chrome and Edge, under the same names. Beyond that there are menus, the tray, keys that work everywhere, and opening at login.
+
+## Where to go next
+
+| Page                              | What you learn                                          |
+| --------------------------------- | ------------------------------------------------------- |
+| [Install](install.md)             | add it to a project that you have                       |
+| [Your first app](first-app.md)    | make a small app, open it, and make an installer for it |
+| [In the window](in-the-window.md) | what the page can use, and what differs from a browser  |
+| [What does not work](limits.md)   | see whether it fits your app before you begin           |
+| [Make an installer](installer.md) | `.dmg`, `-setup.exe` and `.deb`                         |
+| [Sign the app](signing.md)        | what to do before you hand it to others                 |
+
+## What you need
+
+- Node 22.12 or later, or Bun
+- A build that writes a folder with an `index.html`, made to be served at `/`
+- For each system, a computer with that system, such as one [in CI](three-systems.md)
+
+The people who use the app need this:
+
+| System  | Needs                                                                                               |
+| ------- | --------------------------------------------------------------------------------------------------- |
+| macOS   | 11 or later                                                                                         |
+| Windows | the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Windows 11 has it |
+| Linux   | WebKitGTK 4.1 (`libwebkit2gtk-4.1-0` on Ubuntu and Debian), and glibc 2.35 or later                 |
+
+## What has been tried
+
+Before a version goes to npm, a small app is made on Windows and Linux (x64 and arm64), and these things are done with it. On macOS (Apple silicon), this is done from the first beta on: for an alpha, the window is only built there. It is not tried on Macs with Intel. When the window is the same as in the version before, this is not repeated. On Linux, this happens on every change to the window too.
+
+- It reads and writes files, and is used with the keys: the file dialogs, `confirm()`, closing with something unsaved
+- Files are chosen, or dropped with the mouse, and sent to a server
+- It is installed and removed
+- It opens a folder and uses the clipboard, and on Windows and Linux the notifications. An app that did not ask for these is refused
+- An entry of a menu and of the tray is clicked, a key is pressed while the window is hidden, and the app puts itself into the login and out again
+- The [way to test an app](testing.md) is used on another small app
+- The start and a file of 64 MB are timed, and have a limit
+
+**Not tried yet:** a real camera and microphone, also that they are refused to an app that does not name them, notifications on macOS (nobody is there to allow them), a real login, `getDisplayMedia()`, an app that is signed with a real certificate, and other Linux systems than Ubuntu.

@@ -4,12 +4,12 @@ import { join } from 'node:path';
 
 export const DOCS = join(import.meta.dirname, '../docs');
 
-/** パッケージごとに 1 つのガイド。soroe のガイドと同じく、はじめに・機能・公開・API・そのほかに分ける。`index` は入口 */
+/** パッケージごとに 1 つのガイド。soroe のガイドと同じく、はじめに・機能・公開・API・そのほかに分ける。`index` はフォルダの入口。パッケージのトップページ（HOMES）は、目次に出さない */
 export const GUIDES = {
   pwa: [
     {
       title: { en: 'Get started', ja: 'はじめに' },
-      pages: ['index', 'install', 'first-app', 'examples'],
+      pages: ['introduction', 'install', 'first-app', 'examples'],
     },
     {
       title: { en: 'Frameworks', ja: 'フレームワーク' },
@@ -62,7 +62,7 @@ export const GUIDES = {
   webview: [
     {
       title: { en: 'Get started', ja: 'はじめに' },
-      pages: ['index', 'install', 'first-app'],
+      pages: ['introduction', 'install', 'first-app'],
     },
     {
       title: { en: 'In the window', ja: '窓の中' },
@@ -88,13 +88,19 @@ export const GUIDES = {
     { title: { en: 'More', ja: 'そのほか' }, pages: ['faq', 'whats-new'] },
   ],
 } as const;
-type Guide = keyof typeof GUIDES;
-const NAMES: readonly Guide[] = ['pwa', 'webview'];
+export type Guide = keyof typeof GUIDES;
+export const NAMES: readonly Guide[] = ['pwa', 'webview'];
+
+/** パッケージごとのトップページ */
+export const HOMES: readonly string[] = NAMES.map((name) => `${name}/index`);
 
 /** docs/ の中の場所（拡張子なし）。`pwa/offline` など */
-export const PAGES: readonly string[] = NAMES.flatMap((name) =>
-  GUIDES[name].flatMap(({ pages }) => pages.map((page) => `${name}/${page}`)),
-);
+export const PAGES: readonly string[] = [
+  ...HOMES,
+  ...NAMES.flatMap((name) =>
+    GUIDES[name].flatMap(({ pages }) => pages.map((page) => `${name}/${page}`)),
+  ),
+];
 
 /** 言語ごとの、docs/ の中のフォルダと、サイトでの場所 */
 export const LANGUAGES = [
