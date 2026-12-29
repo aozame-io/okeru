@@ -21,7 +21,11 @@ const HELP = `okeru ${version}: makes a built web app installable and usable off
                             https://example.com, at what the host makes of it. Takes --also and --worker
 
   --offline <page>          the page shown without a network for an address that is not a file.
-                            Left out: offline.html, 200.html, or index.html where it is the only page
+                            Left out: offline.html, 200.html, or index.html where it is the only page.
+                            '/settings/*=settings.html' is for some addresses only. Can be given more than once
+  --pages <address=page>    the page that is shown at addresses that are not files, without asking the
+                            server, such as '/boards/*=index.html'. Can be given more than once
+  --ignore <address>        what the service worker leaves alone, such as '/api/*'. Can be given more than once
   --needs <files>           files the app does not work without, such as '/*.wasm'. They are kept from the
                             first visit on, also those of more than 5 MB. Can be given more than once
   --icon <picture>          the square picture every icon is made of (icon.png, where there is one)
@@ -47,7 +51,9 @@ const read = () =>
       base: { type: 'string' },
       icon: { type: 'string' },
       splash: { type: 'boolean' },
-      offline: { type: 'string' },
+      offline: { type: 'string', multiple: true },
+      pages: { type: 'string', multiple: true },
+      ignore: { type: 'string', multiple: true },
       needs: { type: 'string', multiple: true },
       worker: { type: 'string' },
       also: { type: 'string', multiple: true },
@@ -66,6 +72,15 @@ const pair = (text: string): [string, string] => {
   if (other === undefined) throw new Error(`okeru: ${text} needs an = between its two parts`);
   return [address, other];
 };
+/** `page.html` is for every address, and `/settings/*=settings.html` for some. */
+function offlineOf(all: readonly string[]): Record<string, string> {
+  const names = all.filter((text) => !text.startsWith('/'));
+  if (names.length > 1) {
+    throw new Error(`okeru: one page for offline use, not ${names.join(' and ')}`);
+  }
+  const some = all.filter((text) => text.startsWith('/')).map(pair);
+  return Object.fromEntries([...some, ...names.map((name): [string, string] => ['/*', name])]);
+}
 /** These servers have the sizes of the files in them, and serve what is changed after the build cut off. */
 async function refuseBuiltServer(at: string): Promise<void> {
   const servers = [
@@ -115,6 +130,8 @@ async function run(): Promise<void> {
     visited = [],
     'visited-signed-in': signedIn = [],
     keep,
+    offline,
+    pages,
     'add-to-worker': addToWorker,
     help,
     version: asked,
@@ -146,6 +163,8 @@ async function run(): Promise<void> {
       ...rest,
       visited: [...visited, ...signedIn.map((path) => ({ path, signedIn: true }))],
       ...(also === undefined ? {} : { also: Object.fromEntries(also.map(pair)) }),
+      ...(offline === undefined ? {} : { offline: offlineOf(offline) }),
+      ...(pages === undefined ? {} : { pages: Object.fromEntries(pages.map(pair)) }),
       ...(keep === undefined
         ? {}
         : // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- finish() says so when it is another word

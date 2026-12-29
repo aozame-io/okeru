@@ -49,17 +49,18 @@ export default {
 };
 ```
 
-| In `VitePWA()`                          | In okeru                                                                                      |
-| --------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `manifest`                              | `manifest`, as it is. Leave `icons` out to have them [made of one picture](install-button.md) |
-| `filename`                              | [`worker`](#the-name-or-the-scope-was-changed), with the same name                            |
-| `registerType`, `injectRegister`        | nothing. An open page is never reloaded by itself                                             |
-| `workbox.globPatterns`                  | nothing. Every file of the build is kept, also pictures and fonts. `leaveOut` takes some away |
-| `workbox.maximumFileSizeToCacheInBytes` | [`needs`](big-files.md)                                                                       |
-| `workbox.navigateFallback`              | [`offline`](offline.md), found by itself in a single-page app                                 |
-| `workbox.runtimeCaching`                | [`keep`](api-answers.md)                                                                      |
-| `strategies: 'injectManifest'`          | [`addToWorker`](worker-code.md), for what okeru lacks                                         |
-| `pwaAssets`                             | [`icon`](name-and-icon.md#the-icon)                                                           |
+| In `VitePWA()`                          | In okeru                                                                                                                            |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `manifest`                              | `manifest`, as it is. Leave `icons` out to have them [made of one picture](install-button.md)                                       |
+| `filename`                              | [`worker`](#the-name-or-the-scope-was-changed), with the same name                                                                  |
+| `registerType`, `injectRegister`        | nothing. An open page is reloaded only when [`reload`](updates.md#a-screen-nobody-reloads) says so                                  |
+| `workbox.globPatterns`                  | nothing. Every file of the build is kept, also pictures and fonts. `leaveOut` takes some away                                       |
+| `workbox.maximumFileSizeToCacheInBytes` | [`needs`](big-files.md)                                                                                                             |
+| `workbox.navigateFallback`              | [`offline`](offline.md), found by itself in a single-page app. [`pages`](offline.md#choose-the-page-by-address) also with a network |
+| `workbox.navigateFallbackDenylist`      | [`ignore`](offline.md#leave-addresses-alone)                                                                                        |
+| `workbox.runtimeCaching`                | [`keep`](api-answers.md)                                                                                                            |
+| `strategies: 'injectManifest'`          | [`addToWorker`](worker-code.md), for what okeru lacks                                                                               |
+| `pwaAssets`                             | [`icon`](name-and-icon.md#the-icon)                                                                                                 |
 
 In the page, `startPwa()` takes the place of `registerSW()` and `useRegisterSW()`. `needRefresh` is `ready`, and
 `updateServiceWorker()` is `update()`: [Updates](updates.md) has the button. Take `vite-plugin-pwa/client` out of
@@ -68,7 +69,8 @@ In the page, `startPwa()` takes the place of `registerSW()` and `useRegisterSW()
 > [!IMPORTANT]
 > In a single-page app, open an address such as `/settings` in a private window. vite-plugin-pwa answers it from
 > the device, even where the host does not know it. okeru asks the server while there is a network, so the
-> host has to answer every address of the app with `index.html`.
+> host has to answer every address of the app with `index.html`. `pages: { '/*': 'index.html' }` opens them from the device
+> as before, but the first visit still needs the host.
 
 ## From next-pwa
 

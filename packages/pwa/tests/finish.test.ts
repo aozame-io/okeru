@@ -96,6 +96,9 @@ describe('finish', () => {
       { keep: { '/api/*': 'network-first' } },
       { resend: ['/api/messages'] },
       { visited: ['/articles/*'] },
+      { pages: { '/boards/*': 'index.html' } },
+      { offline: { '/boards/*': 'index.html' } },
+      { ignore: ['/api/*'] },
     ];
     // oxlint-disable-next-line no-restricted-syntax -- 同じフォルダに順に書く
     for (const options of others) {

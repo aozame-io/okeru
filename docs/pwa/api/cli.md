@@ -16,23 +16,25 @@ Run it as `npx okeru`, `bunx okeru`, or by its name in the scripts of `package.j
 
 ## Options
 
-| Option                       | What it does                                                                            |
-| ---------------------------- | --------------------------------------------------------------------------------------- |
-| `--offline <page>`           | the page for [addresses that are not kept](../offline.md)                               |
-| `--needs <files>`            | [big files](../big-files.md) that are kept from the first visit on, such as `'/*.wasm'` |
-| `--icon <picture>`           | the picture [every icon](../name-and-icon.md#the-icon) is made of (`icon.png`)          |
-| `--splash`                   | makes the screens that iPhones and iPads show while the app opens                       |
-| `--base <address>`           | the address the folder is served at (`/`)                                               |
-| `--worker <file>`            | the name of the service worker (`sw.js`)                                                |
-| `--also <address=folder>`    | another folder that is served too                                                       |
-| `--visited <page>`           | [pages of a server](../server-pages.md) that open again once they were seen             |
-| `--visited-signed-in <page>` | the same for pages [for one person](../signing-in.md)                                   |
-| `--keep <address=how>`       | [answers](../api-answers.md) that are kept, such as `'/api/*=network-first'`            |
-| `--resend <address>`         | where to what is sent [waits for a network](../sending.md)                              |
-| `--add-to-worker <file>`     | [a script of yours](../worker-code.md) in the service worker                            |
-| `--help`, `--version`        | shows all of this, or the version                                                       |
+| Option                       | What it does                                                                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `--offline <page>`           | the page for [addresses that are not kept](../offline.md)                                                                            |
+| `--pages <address=page>`     | the page that is shown [at addresses that are not files](../offline.md#choose-the-page-by-address), such as `'/boards/*=index.html'` |
+| `--ignore <address>`         | what the service worker [leaves alone](../offline.md#leave-addresses-alone), such as `'/api/*'`                                      |
+| `--needs <files>`            | [big files](../big-files.md) that are kept from the first visit on, such as `'/*.wasm'`                                              |
+| `--icon <picture>`           | the picture [every icon](../name-and-icon.md#the-icon) is made of (`icon.png`)                                                       |
+| `--splash`                   | makes the screens that iPhones and iPads show while the app opens                                                                    |
+| `--base <address>`           | the address the folder is served at (`/`)                                                                                            |
+| `--worker <file>`            | the name of the service worker (`sw.js`)                                                                                             |
+| `--also <address=folder>`    | another folder that is served too                                                                                                    |
+| `--visited <page>`           | [pages of a server](../server-pages.md) that open again once they were seen                                                          |
+| `--visited-signed-in <page>` | the same for pages [for one person](../signing-in.md)                                                                                |
+| `--keep <address=how>`       | [answers](../api-answers.md) that are kept, such as `'/api/*=network-first'`                                                         |
+| `--resend <address>`         | where to what is sent [waits for a network](../sending.md)                                                                           |
+| `--add-to-worker <file>`     | [a script of yours](../worker-code.md) in the service worker                                                                         |
+| `--help`, `--version`        | shows all of this, or the version                                                                                                    |
 
-`--needs`, `--also`, `--visited`, `--visited-signed-in`, `--keep` and `--resend` can be given more than once. `okeru doctor` takes only `--also` and `--worker`.
+`--offline`, `--pages`, `--ignore`, `--needs`, `--also`, `--visited`, `--visited-signed-in`, `--keep` and `--resend` can be given more than once. `okeru doctor` takes only `--also` and `--worker`.
 
 Put quotes around what has a `*` in it, or the shell replaces it with names of files.
 
