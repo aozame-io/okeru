@@ -15,6 +15,7 @@
     "allow": [
       "camera",
       "clipboard",
+      "identity",
       "location",
       "login",
       "microphone",
@@ -94,6 +95,8 @@
     { "name": "shortcuts", "body": [{ "id": "key-Ctrl+K", "key": "Ctrl+K" }] },
     { "name": "login", "body": null },
     { "name": "login", "body": { "wanted": true, "hidden": false } },
+    { "name": "identity", "body": null },
+    { "name": "identity", "body": { "reason": "open the diary" } },
     { "name": "show" },
     { "name": "hide" },
     { "name": "close" },

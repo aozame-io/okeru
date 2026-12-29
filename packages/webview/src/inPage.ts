@@ -2,8 +2,10 @@
  * `@okeru/webview/page`: for the page of an app, what the web has no functions for. In a browser each does nothing, so that one app
  * can be used in both.
  */
+import type { Verdict } from './page/given';
 import type { MenuLine, okeru, Tray } from './page/system';
 
+export type { Verdict } from './page/given';
 export type { MenuLine, Tray } from './page/system';
 
 /** The window puts it there (`page.ts`). A browser has none. */
@@ -40,6 +42,21 @@ export async function setOpensAtLogin(
   options: { hidden?: boolean } = {},
 ): Promise<void> {
   await own()?.setOpensAtLogin(isWanted, options);
+}
+/**
+ * Whether `verifyPerson()` can ask: Touch ID or the password of the Mac, or Windows Hello. Not on Linux, and not in a browser. Needs
+ * `--allow identity`.
+ */
+export async function canVerifyPerson(): Promise<boolean> {
+  return (await own()?.canVerifyPerson()) ?? false;
+}
+/**
+ * The system asks the person to show that the computer is theirs, with a finger, a face, a PIN or a password. `reason` is what it says
+ * besides, such as `show the diary`. `refused`: they did not want to, or were not known. It says nothing to a server, and locks nothing
+ * by itself. Needs `--allow identity`.
+ */
+export async function verifyPerson(reason: string): Promise<Verdict> {
+  return (await own()?.verifyPerson(reason)) ?? 'unavailable';
 }
 /** Brings the window to the front. */
 export async function showWindow(): Promise<void> {

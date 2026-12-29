@@ -12,6 +12,7 @@ mod drag;
 mod files;
 mod host;
 mod icon;
+mod identity;
 mod launch;
 mod login;
 mod menus;

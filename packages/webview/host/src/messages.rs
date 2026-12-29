@@ -41,6 +41,7 @@ fn what_is_wrong_is_refused_with_a_reason() {
         ("within/2", json!({ "name": "../a" }), "not a name"),
         ("say", json!({ "text": 1, "asks": true }), "invalid type"),
         ("way/2", json!(-1), "invalid value"),
+        ("identity", json!({ "reason": "" }), "has 0 letters"),
         ("list/x", json!(null), "no number"),
         ("launched", json!(null), "invalid type"),
         ("run", json!(null), "no such question"),

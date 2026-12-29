@@ -5,6 +5,7 @@ use crate::asked::{Answer, Choice, Given, Pass, Saying, failed, json};
 use crate::files::Files;
 use crate::host::{Host, Hosts};
 use crate::icon;
+use crate::identity::{self, Verify};
 use crate::launch::{self, Begin, Launch};
 use crate::menus::{self, Chosen, Item, Role, Shared, Shortcut, Tray, What};
 use crate::names::{AppName, WindowName};
@@ -66,6 +67,8 @@ pub enum News {
     #[cfg(target_os = "linux")]
     LookAtTray(u32),
     SetShortcuts(WindowId, Vec<Shortcut>, RequestAsyncResponder),
+    /// The system asks the person who they are.
+    Verify(WindowId, Verify, RequestAsyncResponder),
     /// In a menu, by the picture beside the clock or by a key.
     Chosen(Chosen),
     Show(WindowId),
@@ -616,6 +619,13 @@ impl App {
                 let refused = self.shared.set_keys(&shortcuts, &id.into(), &self.news);
                 let refused: Vec<&str> = refused.iter().map(AsRef::as_ref).collect();
                 responder.respond(json(&refused));
+            }
+            News::Verify(id, verify, responder) => {
+                if let Some(shown) = self.windows.get(&id) {
+                    identity::verify(&shown.window, &verify.reason, move |verdict| {
+                        responder.respond(json(&verdict));
+                    });
+                }
             }
             News::Chosen(chosen) => self.choose(chosen)?,
             News::Show(id) => self.show(id),

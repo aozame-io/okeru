@@ -4,6 +4,7 @@
 export const ALLOWABLE = [
   'camera',
   'clipboard',
+  'identity',
   'location',
   'login',
   'microphone',

@@ -47,6 +47,8 @@ beforeAll(() => {
       const name = path.replace('/~okeru/', '');
       asked.push({ name, body: said(body) });
       const answer = ['list/2', 'shortcuts', 'way/2'].includes(name) ? [] : messages.given;
+      if (name === 'identity')
+        return Promise.resolve(Response.json(body === 'null' ? true : 'verified'));
       return Promise.resolve(Response.json(name === 'choose' ? [messages.given] : answer));
     },
     { preconnect: () => undefined },
@@ -121,10 +123,12 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.setShortcuts({ 'Ctrl+K': () => undefined });
       await okeru.opensAtLogin();
       await okeru.setOpensAtLogin(true);
+      expect(await okeru.canVerifyPerson()).toBe(true);
+      expect(await okeru.verifyPerson('open the diary')).toBe('verified');
       await okeru.showWindow();
       await okeru.hideWindow();
     }),
-  ).toEqual(wanted('menu', 'tray', 'shortcuts', 'login', 'show', 'hide'));
+  ).toEqual(wanted('menu', 'tray', 'shortcuts', 'login', 'identity', 'show', 'hide'));
 });
 
 test('a notification says what it is', async () => {

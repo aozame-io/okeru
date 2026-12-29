@@ -67,6 +67,8 @@ named! {
     ItemId: 0..=1000, |id| (!id.starts_with(' ')).then_some(()).ok_or("an id cannot begin with a space");
     /// What a line of a menu says, or the picture beside the clock.
     Label: 0..=10_000, |_| Ok(());
+    /// Why the person is asked who they are. A Mac ends an app that says nothing.
+    Reason: 1..=1000, |_| Ok(());
     /// Such as `CmdOrCtrl+N`.
     Keys: 0..=1000, |_| Ok(());
     /// Where a page of the app is, beginning at the first one. It cannot lead to another site.

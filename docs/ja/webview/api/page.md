@@ -10,6 +10,8 @@
 | `setShortcuts(keys)`                  | `shortcuts`      | [グローバルショートカット](../shortcuts.md)を登録し、登録できなかったキーを返す       |
 | `opensAtLogin()`                      | `login`          | [ログイン時の自動起動](../login.md)が有効かどうかを返す                               |
 | `setOpensAtLogin(wanted, { hidden })` | `login`          | ログイン時の自動起動を設定する。`hidden` を指定すると、ウィンドウを表示せずに起動する |
+| `canVerifyPerson()`                   | `identity`       | [本人確認](../verify.md)を使えるかどうかを返す                                        |
+| `verifyPerson(reason)`                | `identity`       | 本人確認を行い、`'verified'`、`'refused'`、`'unavailable'` のいずれかを返す           |
 | `showWindow()`                        |                  | ウィンドウを最前面に表示する                                                          |
 | `hideWindow()`                        | `tray`           | ウィンドウを隠す。アプリは動作を続ける                                                |
 
