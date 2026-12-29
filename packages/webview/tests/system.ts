@@ -11,7 +11,14 @@ import { goThrough, hands, hasTitle, picture, type Step } from './hands';
 import { found, make } from './made';
 
 const { platform } = process;
-const ALLOWED = ['camera=To try it', 'clipboard', 'location', 'microphone', 'notifications'];
+const ALLOWED = [
+  'camera=To try it',
+  'clipboard',
+  'identity',
+  'location',
+  'microphone',
+  'notifications',
+];
 /** The clipboard, as another app has it. */
 const board = {
   darwin: { read: ['pbpaste'], write: ['pbcopy'] },
@@ -111,7 +118,15 @@ const expect = (said: Said, expected: Record<string, unknown>): void => {
       problems.push('the folder has no new file');
     if (platform === 'win32') expect(said, { permission: 'granted', shown: 'show' });
     if (platform === 'linux')
-      expect(said, { location: 'unknown', permission: 'granted', shown: 'show', clicked: 'click' });
+      expect(said, {
+        location: 'unknown',
+        permission: 'granted',
+        shown: 'show',
+        clicked: 'click',
+        person: 'unavailable',
+      });
+    else if (!['could be asked', 'unavailable'].includes(String(said['person'])))
+      problems.push({ person: said['person'] });
   } catch (error) {
     await picture('system');
     throw error;
@@ -127,7 +142,7 @@ const expect = (said: Said, expected: Record<string, unknown>): void => {
   await goThrough(file, [['permission', () => hands.press('a')]]);
   const said = await found(file, isEnd);
   console.error(Bun.inspect(said, { depth: 9 }));
-  expect(said, { copied: 'NotAllowedError' });
+  expect(said, { copied: 'NotAllowedError', person: 'NotAllowedError' });
   if (platform !== 'darwin') expect(said, { location: 'refused', permission: 'denied' });
   // Without a camera, as here, Edge says NotFoundError before it asks whether the app may use one,
   // so that says nothing. The answer for a camera is tested in host/src/allowed.rs

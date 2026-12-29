@@ -3,6 +3,7 @@ use crate::about::About;
 use crate::allowed::{Allowed, What};
 use crate::asked::{Answer, Asked, Given, Pass, answer, failed, json};
 use crate::files::Files;
+use crate::identity;
 use crate::login;
 #[cfg(target_os = "macos")]
 use crate::names::NoticeId;
@@ -156,6 +157,7 @@ impl Host {
                 empty(StatusCode::FORBIDDEN)
             }
             Asked::Login(_) if !self.allowed.has(What::Login) => empty(StatusCode::FORBIDDEN),
+            Asked::Identity(_) if !self.allowed.has(What::Identity) => empty(StatusCode::FORBIDDEN),
             Asked::Menu(items) => {
                 self.tell(News::SetMenu(self.id, items, responder));
                 return None;
@@ -175,6 +177,11 @@ impl Host {
                     Ok(()) => empty(StatusCode::OK),
                     Err(error) => failed(&std::io::Error::other(error.to_string())),
                 }
+            }
+            Asked::Identity(None) => json(&identity::can()),
+            Asked::Identity(Some(verify)) => {
+                self.tell(News::Verify(self.id, verify, responder));
+                return None;
             }
             Asked::Show => {
                 self.tell(News::Show(self.id));
