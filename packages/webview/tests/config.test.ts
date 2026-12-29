@@ -140,6 +140,7 @@ const config = (
 ): Parameters<ReturnType<typeof Webview>['configResolved']>[0] => ({
   root,
   base: '/',
+  command: 'build',
   build: { outDir: 'dist', ssr: false },
   plugins: names.map((name) => ({ name })),
 });
@@ -154,6 +155,14 @@ test.skipIf(isMac)('Vite makes the app of what it built', async () => {
     version: '1.2.3',
     allow: ['tray'],
   });
+});
+
+test('the server of Vite makes no app', async () => {
+  const root = await app('served', { webview: { id: 'io.example.app' } });
+  const plugin = webview();
+  plugin.configResolved({ ...config(root), command: 'serve', base: '/app/' });
+  await plugin.closeBundle.handler();
+  expect(await Bun.file(join(root, 'native/okeru.json')).exists()).toBe(false);
 });
 
 test('Vite is told what cannot work', async () => {

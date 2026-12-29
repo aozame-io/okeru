@@ -116,6 +116,16 @@ test('what cannot be right is said', async () => {
   );
 });
 
+test('no app that is made knows of a server', async () => {
+  const options = await app('server', { name: 'Server' });
+  const more: object = { dev: 5173 };
+  const made = await pack({ ...options, ...more });
+  const home = isMac ? join(made, 'Contents/Resources') : options.outdir;
+  expect(await Bun.file(join(home, 'okeru.json')).json()).not.toHaveProperty('dev');
+  if (isMac)
+    expect(await Bun.file(join(made, 'Contents/Info.plist')).text()).not.toContain('Transport');
+});
+
 test('a part of the manifest that is wrong is left out, and the version is one', async () => {
   const options = await app('parts', {
     name: 'Parts',
