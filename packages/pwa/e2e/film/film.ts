@@ -7,22 +7,13 @@
 import { join } from 'node:path';
 
 import { buildApps, type Apps, type Locale } from './apps';
+import { card, inline } from './draw';
 import { BASE, openSet, type Text } from './set';
 
 const ROOT = join(import.meta.dir, '../../../..');
 const IMAGES = join(ROOT, 'docs/images');
 
 const FRAMEWORKS = 'React,Preact,Vue,Svelte,hono,Next.js,Astro,SvelteKit,Nuxt'.split(',');
-
-const escape = (text: string): string => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
-/** 〔〕で囲んだ所に印を付ける */
-const card = (name: string, code: string, look = ''): string =>
-  `<div class="card ${look}"><header>${name}</header><pre>${escape(code).replaceAll('〔', '<mark>').replaceAll('〕', '</mark>')}</pre></div>`;
-
-const inline = async (file: string, type: string): Promise<string> => {
-  const bytes = await Bun.file(file).bytes();
-  return `data:${type};base64,${bytes.toBase64()}`;
-};
 
 async function shoot(locale: Locale, apps: Apps): Promise<void> {
   const mark = await inline(join(IMAGES, 'icon.svg'), 'image/svg+xml');
