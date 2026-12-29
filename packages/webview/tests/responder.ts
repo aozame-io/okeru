@@ -71,7 +71,17 @@ export async function appear({ name, service, host, port, details }: Told): Prom
   const asked = nameOf(kind);
   const askedOfOwn = nameOf(own);
   const askedOfHost = nameOf(at);
-  socket.on('message', (bytes) => {
+  socket.on('message', (bytes, from) => {
+    console.error(
+      name,
+      'hears',
+      from.address,
+      from.port,
+      bytes
+        .toString('latin1')
+        .replaceAll(/[^ -~]/gu, '.')
+        .slice(0, 120),
+    );
     const isQuestion = bytes.length > 12 && bytes.readUInt16BE(2) < 0x80_00;
     if (isQuestion && [asked, askedOfOwn, askedOfHost].some((one) => bytes.includes(one))) say();
   });

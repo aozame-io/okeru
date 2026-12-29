@@ -68,11 +68,16 @@ unsafe fn text(text: PWSTR) -> String {
     String::from_utf16_lossy(unsafe { text.as_wide() })
 }
 
-unsafe extern "system" fn on_browse(_: u32, context: *const c_void, records: *const DNS_RECORDW) {
+unsafe extern "system" fn on_browse(status: u32, context: *const c_void, records: *const DNS_RECORDW) {
     let mut names = vec![];
     let mut at = records;
+    eprintln!("browse: status {status}, records {}", !records.is_null());
     // SAFETY: the records are a list that Windows gives away with this
     while let Some(record) = unsafe { at.as_ref() } {
+        eprintln!("  type {} ttl {} name {}", record.wType, record.dwTtl, unsafe { text(PWSTR(record.pName.0)) });
+        if record.wType == DNS_TYPE_PTR.0 {
+            eprintln!("  is {:?}", unsafe { text(record.Data.PTR.pNameHost) });
+        }
         // One that says it goes lasts no longer
         if record.wType == DNS_TYPE_PTR.0 && record.dwTtl > 0 {
             // SAFETY: a record of this kind has a name
@@ -146,10 +151,11 @@ pub fn browse(service: &ServiceType, wait: Duration) -> Result<Vec<(String, Way)
 }
 
 unsafe extern "system" fn on_resolve(
-    _: u32,
+    status: u32,
     context: *const c_void,
     instance: *const DNS_SERVICE_INSTANCE,
 ) {
+    eprintln!("resolve: status {status}, instance {}", !instance.is_null());
     // SAFETY: Windows gives it away with this, or gives nothing
     let device = unsafe { instance.as_ref() }.and_then(|one| unsafe { read(one) });
     if !instance.is_null() {
