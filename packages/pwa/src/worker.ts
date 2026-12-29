@@ -24,8 +24,11 @@ import {
   answerShared,
   copyOf,
   fileOfCopy,
+  isIgnored,
   isVisited,
   keepPage,
+  offlineAt,
+  pageAt,
   seen,
   tidyData,
 } from './worker/more';
@@ -48,7 +51,8 @@ async function opened(client: string): Promise<void> {
 
 async function answerPage(event: Asked): Promise<Response> {
   const url = spelled(event.request.url);
-  const page = pages.get(url);
+  // A file at the address, such as a PDF, comes before the page for all of them
+  const page = pages.get(url) ?? (listed.has(url) ? undefined : pageAt(url));
   if (page !== undefined) {
     const found = await kept(own.id, page);
     if (found !== undefined) {
@@ -76,8 +80,8 @@ async function answerPage(event: Asked): Promise<Response> {
     const file = listed.has(url) ? await kept(own.id, url) : undefined;
     if (file !== undefined) return file;
     // Without a network, a page of the app that is not a file (a route) is opened by the page that stands in for it
-    const standIn =
-      own.offline === undefined ? undefined : await kept(own.id, absolute(own.offline));
+    const name = offlineAt(url) ?? (own.offline === undefined ? undefined : absolute(own.offline));
+    const standIn = name === undefined ? undefined : await kept(own.id, name);
     if (standIn === undefined) throw error;
     event.waitUntil(pin(event.resultingClientId, own.id));
     return standIn;
@@ -119,10 +123,15 @@ async function install(): Promise<void> {
   await worker.skipWaiting();
 }
 
-/** A page of the server is asked for while the worker starts, which is not worth it for pages that are here. */
+/**
+ * A page of the server is asked for while the worker starts, which is not worth it for pages that are here. The browser
+ * asks a second time for a page the worker leaves alone, and a link to sign in may work only once.
+ */
 async function preload(): Promise<void> {
   const { navigationPreload } = worker.registration;
-  await (pages.has(scope) ? navigationPreload?.disable() : navigationPreload?.enable());
+  await (pages.has(scope) || own.ignore !== undefined
+    ? navigationPreload?.disable()
+    : navigationPreload?.enable());
 }
 
 async function activate(): Promise<void> {
@@ -146,6 +155,10 @@ worker.addEventListener('activate', (event) => {
 /** What each part answers. The first that takes a request has it, and what nobody takes goes past the worker. */
 function take(event: Asked): Promise<Response> | undefined {
   const { request } = event;
+  if (isIgnored(request.url)) {
+    if (request.mode === 'navigate') event.waitUntil(pin(event.resultingClientId, SERVER));
+    return undefined;
+  }
   const { origin } = new URL(request.url);
   const here = origin === location.origin;
   if (request.method !== 'GET') return answerShared(event) ?? answerSent(event);

@@ -160,7 +160,11 @@ export async function pinOf(client: string): Promise<{ build: string; copied?: n
   if (known !== undefined) return known;
   const pins = await caches.open(PINS);
   const found = await pins.match(pinUrl(client));
-  if (found === undefined) return { build: own.id };
+  if (found === undefined) {
+    // The app's own code (addToWorker) answered this page. It is of the build that is here now, also once a newer one is
+    await pin(client, own.id);
+    return { build: own.id };
+  }
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- this worker wrote it
   const made = (await found.json()) as Pin;
   pinned.set(client, made);

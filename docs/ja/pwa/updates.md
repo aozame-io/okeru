@@ -23,7 +23,7 @@ button.addEventListener('click', () => {
 ```
 
 > [!WARNING]
-> `update()` はページを読み直すので、保存していない入力は消えます。勝手に呼ばず、ボタンから呼んでください。
+> `update()` はページを読み直すので、保存していない入力は消えます。ボタンから呼んでください。押す人のいない画面には [`reload`](#だれも読み直さない画面) があります。
 
 React ではこう書きます。`hono/jsx` でも同じ形です。
 
@@ -46,6 +46,26 @@ export function UpdateButton() {
 Svelte では、`startPwa()` の返すものがそのままストアになります: `$pwa.ready`
 
 サンプルの[メモ](https://github.com/aozame-io/okeru/blob/main/examples/memo/src/App.svelte)は、これを Svelte で書いています。
+
+## だれも読み直さない画面
+
+壁に掛けたままの画面では、だれもボタンを押しません。読み直してよいときを `reload` で答えます。
+
+```ts
+import { startPwa } from '@okeru/pwa';
+
+let touched = 0;
+addEventListener('pointerdown', () => {
+  touched = Date.now();
+});
+
+startPwa({ reload: () => Date.now() - touched > 60_000 });
+```
+
+新しい版が届くと、okeru はこの関数を 5 秒ごとに呼び、`true` が返ったら 1 回だけ読み直します。Promise を返してもよいので、残したいものは `true` を返す前に保存してください。つながっていないときと、はじめてアプリを開いたときには呼びません。
+
+> [!WARNING]
+> 保存していない入力は消えます。だれかが使っているかもしれない間は `false` を返してください。
 
 ## いつ探すか
 

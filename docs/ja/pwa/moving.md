@@ -43,22 +43,23 @@ export default {
 };
 ```
 
-| `VitePWA()` では                        | okeru では                                                                                   |
-| --------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `manifest`                              | そのまま `manifest` に。`icons` を書かなければ、[1 枚の画像から作ります](install-button.md)  |
-| `filename`                              | 同じ名前を [`worker`](#名前か-scope-を変えていたとき) に                                     |
-| `registerType`・`injectRegister`        | 要りません。開いている画面が勝手に読み直されることはありません                               |
-| `workbox.globPatterns`                  | 要りません。画像や書体も含めて、ビルドで出たファイルを全部残します。外すものは `leaveOut` に |
-| `workbox.maximumFileSizeToCacheInBytes` | [`needs`](big-files.md)                                                                      |
-| `workbox.navigateFallback`              | [`offline`](offline.md)。1 ページのアプリなら自動で見つかります                              |
-| `workbox.runtimeCaching`                | [`keep`](api-answers.md)                                                                     |
-| `strategies: 'injectManifest'`          | okeru に無いことだけを [`addToWorker`](worker-code.md) に                                    |
-| `pwaAssets`                             | [`icon`](name-and-icon.md#アイコン)                                                          |
+| `VitePWA()` では                        | okeru では                                                                                                                                             |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `manifest`                              | そのまま `manifest` に。`icons` を書かなければ、[1 枚の画像から作ります](install-button.md)                                                            |
+| `filename`                              | 同じ名前を [`worker`](#名前か-scope-を変えていたとき) に                                                                                               |
+| `registerType`・`injectRegister`        | 要りません。開いている画面を読み直すのは、[`reload`](updates.md#だれも読み直さない画面) でよいと答えたときだけです                                     |
+| `workbox.globPatterns`                  | 要りません。画像や書体も含めて、ビルドで出たファイルを全部残します。外すものは `leaveOut` に                                                           |
+| `workbox.maximumFileSizeToCacheInBytes` | [`needs`](big-files.md)                                                                                                                                |
+| `workbox.navigateFallback`              | [`offline`](offline.md)。1 ページのアプリなら自動で見つかります。つながっているときも端末から出すなら [`pages`](offline.md#アドレスごとにページを選ぶ) |
+| `workbox.navigateFallbackDenylist`      | [`ignore`](offline.md#サービスワーカーが触らないアドレス)                                                                                              |
+| `workbox.runtimeCaching`                | [`keep`](api-answers.md)                                                                                                                               |
+| `strategies: 'injectManifest'`          | okeru に無いことだけを [`addToWorker`](worker-code.md) に                                                                                              |
+| `pwaAssets`                             | [`icon`](name-and-icon.md#アイコン)                                                                                                                    |
 
 画面では、`registerSW()` と `useRegisterSW()` を `startPwa()` に替えます。`needRefresh` は `ready`、`updateServiceWorker()` は `update()` です。ボタンの書き方は[更新](updates.md)にあります。`tsconfig.json` の `vite-plugin-pwa/client` も消してください。
 
 > [!IMPORTANT]
-> 1 ページのアプリなら、`/settings` のようなアドレスをシークレットウィンドウで開いてみてください。vite-plugin-pwa は、公開先がそのアドレスを知らなくても端末から出します。okeru は、つながっている間はサーバーに聞くので、アプリのどのアドレスにも `index.html` を返すように、公開先を設定する必要があります。
+> 1 ページのアプリなら、`/settings` のようなアドレスをシークレットウィンドウで開いてみてください。vite-plugin-pwa は、公開先がそのアドレスを知らなくても端末から出します。okeru は、つながっている間はサーバーに聞くので、アプリのどのアドレスにも `index.html` を返すように、公開先を設定する必要があります。`pages: { '/*': 'index.html' }` と書けば今までどおり端末から出ますが、はじめて来た人のためには、やはり公開先の設定が要ります。
 
 ## next-pwa から
 
