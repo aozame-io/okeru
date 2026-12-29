@@ -96,6 +96,7 @@ export async function pack(options: PackOptions): Promise<string> {
     icon,
     background: colourOf(said.background),
     overlay: said.overlay || undefined,
+    backgroundDark: colourOf(said.backgroundDark),
     kinds,
     links,
     reuses,

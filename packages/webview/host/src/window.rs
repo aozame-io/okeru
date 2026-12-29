@@ -205,7 +205,6 @@ pub struct App {
     /// The one that is there while no window has asked for another.
     #[cfg(target_os = "macos")]
     menu: muda::Menu,
-    background: Option<[u8; 3]>,
 }
 
 /// Where every web view finds the page.
@@ -296,7 +295,6 @@ impl App {
             icon: icon::beside(beside),
             beside: beside.to_owned(),
             name: about.name.clone(),
-            background: about.background,
             paster: Paster::new(about.allow.contains(&allowed::What::Paste)),
             page,
             added,
@@ -398,7 +396,9 @@ impl App {
     /// The colour behind the page. It would lie before what is behind a window that is transparent.
     fn painted(&self) -> Option<[u8; 3]> {
         let is_clear = self.allowed.has(allowed::What::Transparent);
-        self.background.filter(|_| !is_clear)
+        self.about
+            .background(system::is_dark())
+            .filter(|_| !is_clear)
     }
     /// Without a page.
     fn frame(

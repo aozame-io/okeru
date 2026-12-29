@@ -7,6 +7,7 @@
     "version": "1.2.3-beta.4",
     "icon": "icons/large.png",
     "background": [255, 0, 170],
+    "backgroundDark": [17, 17, 17],
     "overlay": true,
     "kinds": [
       { "type": "text/plain", "endings": ["txt", "tar.gz"], "page": "/open" },

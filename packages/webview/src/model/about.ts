@@ -54,6 +54,7 @@ const About = object({
   command: optional(CommandName),
   /** The page paints the title bar itself. */
   overlay: optional(boolean()),
+  backgroundDark: optional(tuple([Shade, Shade, Shade])),
   /** The files that the app opens. */
   kinds: array(Kind),
   /** The links that open the app, such as `notes://item/3`. */

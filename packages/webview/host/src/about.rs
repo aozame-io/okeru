@@ -12,10 +12,13 @@ pub struct About {
     pub id: AppId,
     pub name: AppName,
     /// Shown until the page is there: red, green and blue.
-    pub background: Option<[u8; 3]>,
+    background: Option<[u8; 3]>,
     /// The page paints the title bar itself.
     #[serde(default)]
     pub overlay: bool,
+    /// The same where the system is dark.
+    #[serde(rename = "backgroundDark")]
+    background_dark: Option<[u8; 3]>,
     /// What the page may use, such as `camera`. All else is refused.
     pub allow: Vec<What>,
     /// Which folders `files` is for, besides those that the person chooses.
@@ -66,5 +69,11 @@ impl About {
         self.shortcuts
             .iter()
             .any(|shortcut| shortcut.url.as_ref() == address)
+    }
+}
+
+impl About {
+    pub fn background(&self, is_dark: bool) -> Option<[u8; 3]> {
+        self.background_dark.filter(|_| is_dark).or(self.background)
     }
 }

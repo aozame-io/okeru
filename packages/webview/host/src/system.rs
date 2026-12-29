@@ -71,6 +71,42 @@ pub fn language() -> String {
     sys_locale::get_locale().unwrap_or_default()
 }
 
+/// Whether the page will see `prefers-color-scheme: dark`. It is asked before there is a window, so that none is shown in the wrong colour.
+#[cfg(target_os = "linux")]
+pub fn is_dark() -> bool {
+    use gtk::prelude::GtkSettingsExt;
+    let is_named_so = |name: &str| name.to_lowercase().ends_with("dark");
+    std::env::var("GTK_THEME").map_or_else(
+        |_| {
+            gtk::Settings::default().is_some_and(|settings| {
+                settings.is_gtk_application_prefer_dark_theme()
+                    || settings
+                        .gtk_theme_name()
+                        .is_some_and(|name| is_named_so(&name))
+            })
+        },
+        |name| is_named_so(&name),
+    )
+}
+#[cfg(target_os = "macos")]
+pub fn is_dark() -> bool {
+    use objc2::{class, msg_send, rc::Retained, runtime::AnyObject};
+    use objc2_foundation::{NSString, ns_string};
+    // SAFETY: both take and give what is written here. The key is there only while the Mac is dark.
+    let style: Option<Retained<NSString>> = unsafe {
+        let kept: Retained<AnyObject> = msg_send![class!(NSUserDefaults), standardUserDefaults];
+        msg_send![&*kept, stringForKey: ns_string!("AppleInterfaceStyle")]
+    };
+    style.is_some_and(|style| style.to_string() == "Dark")
+}
+#[cfg(windows)]
+pub fn is_dark() -> bool {
+    windows_registry::CURRENT_USER
+        .open(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize")
+        .and_then(|look| look.get_u32("AppsUseLightTheme"))
+        .is_ok_and(|is_light| is_light == 0)
+}
+
 /// The folder for what the page stores, by the id of the app: two apps may have one name.
 pub fn kept_in(id: &AppId) -> Result<PathBuf, Box<dyn Error>> {
     let from = |name: &str| std::env::var_os(name).map(PathBuf::from);
