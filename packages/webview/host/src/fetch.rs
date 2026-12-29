@@ -381,7 +381,6 @@ impl Exchange {
         .await
     }
     /// The page has taken enough of what has come.
-    #[cfg(not(target_os = "macos"))]
     async fn room(&self) {
         self.until(|state| (state.came.len() < ROOM).then_some(()))
             .await;
