@@ -1,4 +1,5 @@
 //! What a page asks of its window (`src/page.ts`). There are only these few things, and none of them takes a path.
+use crate::awake::Awake;
 use crate::files::{FileNumber, Files};
 use crate::menus::{Item, Shortcut, Tray};
 #[cfg(target_os = "macos")]
@@ -105,6 +106,8 @@ pub enum Asked {
     Shortcuts(Vec<Shortcut>),
     /// Whether the app opens when the person logs in, or that it is to.
     Login(Option<Login>),
+    /// Until it is asked for something else. Nothing lets the computer sleep again.
+    Awake(Option<Awake>),
     /// What is kept in the place that the system has for it.
     Secret(Named),
     SetSecret(Secret),
@@ -151,6 +154,7 @@ impl Asked {
             "tray" => Self::Tray(said(body)?),
             "shortcuts" => Self::Shortcuts(said(body)?),
             "login" => Self::Login(said(body)?),
+            "awake" => Self::Awake(said(body)?),
             "secret" => Self::Secret(said(body)?),
             "setsecret" => Self::SetSecret(Secret::read(body)?),
             "show" => Self::Show,

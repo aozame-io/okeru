@@ -17,7 +17,7 @@ use std::collections::HashMap;
 use std::collections::VecDeque;
 use std::error::Error;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tao::event_loop::{EventLoopProxy, EventLoopWindowTarget};
 #[cfg(windows)]
@@ -263,6 +263,7 @@ impl App {
             about: self.about.clone(),
             allowed: self.allowed.clone(),
             news: self.news.clone(),
+            awake: Mutex::default(),
         });
         let added = of_page_itself(&format!(
             "const PASS = \"{}\", SYSTEM = \"{}\", ALLOWED = {};\n{}",

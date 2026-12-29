@@ -42,6 +42,15 @@ export async function setOpensAtLogin(
   await own()?.setOpensAtLogin(isWanted, options);
 }
 /**
+ * The computer does not go to sleep by itself until the function that this gives is called, or the window is closed. The screen may go off,
+ * unless `screen` is true. Fails with a `NotSupportedError` on a Linux that has nothing for it. Needs `--allow awake`.
+ */
+export async function preventSleep(
+  options: { screen?: boolean } = {},
+): Promise<() => Promise<void>> {
+  return (await own()?.preventSleep(options)) ?? (() => Promise.resolve());
+}
+/**
  * What the app has put away with `setSecret` under this name, or null. The system may ask the person to unlock the place where it is.
  * Needs `--allow secrets`.
  */

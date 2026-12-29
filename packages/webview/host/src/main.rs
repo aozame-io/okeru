@@ -4,6 +4,7 @@
 mod about;
 mod allowed;
 mod asked;
+mod awake;
 #[cfg(not(windows))]
 mod clipboard;
 mod dev;

@@ -219,6 +219,9 @@ jobs:
       - name: パスワードなどを OS の保管庫に入れて、取り出す
         if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/secrets.ts
+      - name: スリープと画面が消えるのを止める
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/awake.ts
       - name: メニュー・トレイ・どこでも効くキー・ログインで開く設定を使う
         if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/menus.ts

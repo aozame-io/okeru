@@ -2,6 +2,7 @@
  * A small app that does what an installed web app does with a file, and then tries what a page must not be able to do. It writes
  * what it found into the file that it was opened with (../window.ts reads it).
  */
+import { tryAwake } from './awake';
 import { write, type Handle } from './file';
 import { withMenus, withoutMenus } from './menus';
 import { trySecrets } from './secrets';
@@ -211,6 +212,7 @@ if (location.hash === CHILD) {
           'keys.txt': withKeys,
           'menus.txt': withMenus,
           'no-menus.txt': withoutMenus,
+          'awake.txt': tryAwake,
           'secrets.txt': trySecrets,
           'secrets-again.txt': trySecrets,
           'no-secrets.txt': trySecrets,

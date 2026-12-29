@@ -63,7 +63,12 @@ default-features = false
 features = ["SecBase", "SecItem", "std"]
 
 [target."cfg(windows)".dependencies]
-windows = { version = "0.62", features = ["Win32_Security_Credentials"] }
+windows = { version = "0.62", features = [
+  "Win32_Security_Credentials",
+  "Win32_System_Power",
+  "Win32_System_SystemServices",
+  "Win32_System_Threading",
+] }
 windows-registry = "0.6"
 
 [profile.release]

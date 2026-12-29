@@ -2,6 +2,7 @@
 use crate::about::About;
 use crate::allowed::{Allowed, What};
 use crate::asked::{Answer, Asked, Given, Pass, answer, failed, json};
+use crate::awake::Held;
 use crate::files::Files;
 use crate::login;
 #[cfg(target_os = "macos")]
@@ -32,6 +33,8 @@ pub struct Host {
     pub about: Arc<About>,
     pub allowed: Arc<Allowed>,
     pub news: EventLoopProxy<News>,
+    /// The computer stays awake as long as this is there, and at most as long as the window.
+    pub awake: Mutex<Option<Held>>,
 }
 impl Host {
     fn answer(self: &Arc<Self>, request: Request<Vec<u8>>, responder: RequestAsyncResponder) {
@@ -160,6 +163,7 @@ impl Host {
             Asked::Secret(_) | Asked::SetSecret(_) if !self.allowed.has(What::Secrets) => {
                 empty(StatusCode::FORBIDDEN)
             }
+            Asked::Awake(_) if !self.allowed.has(What::Awake) => empty(StatusCode::FORBIDDEN),
             Asked::Menu(items) => {
                 self.tell(News::SetMenu(self.id, items, responder));
                 return None;
@@ -178,6 +182,20 @@ impl Host {
                 match login::set(id, name, login.wanted, login.hidden) {
                     Ok(()) => empty(StatusCode::OK),
                     Err(error) => failed(&std::io::Error::other(error.to_string())),
+                }
+            }
+            Asked::Awake(wanted) => {
+                let mut awake = self.awake.lock().unwrap_or_else(PoisonError::into_inner);
+                // The new one is there before the old one goes
+                match wanted
+                    .map(|what| Held::new(what, &self.about.name))
+                    .transpose()
+                {
+                    Ok(held) => {
+                        *awake = held;
+                        empty(StatusCode::OK)
+                    }
+                    Err(error) => failed(&error),
                 }
             }
             Asked::Secret(secret) => match secrets::get(&self.about.id, &secret.name) {
