@@ -102,7 +102,7 @@ const callMany = async (count: number, time: number): Promise<[boolean, unknown[
   return [isFirst, await Promise.all(all)];
 };
 
-const file = join(folder, 'メモ "1".txt');
+const file = join(folder, "メモ '1' &.txt");
 await Bun.write(file, 'from the disk');
 let last = 0;
 {
