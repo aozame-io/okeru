@@ -7,7 +7,7 @@
  */
 import { mkdir, mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 import { desktop, type Desktop } from './desktop';
 import { goThrough, hands, hasTitle, picture, type IsWaiting } from './hands';
@@ -17,7 +17,8 @@ const { platform } = process;
 const ALLOWED = ['camera=To try it', 'microphone=To try it', 'screen'];
 
 type Env = Readonly<Record<string, string>>;
-type Fake = { env: Env; end: () => Promise<unknown> };
+/** `tell`: what the system has to know of the program before it is opened. */
+type Fake = { env: Env; tell?: (program: string) => Promise<unknown>; end: () => Promise<unknown> };
 /** When media.py has all of it. */
 async function isReady({ lines }: Pick<Desktop, 'lines'>, times = 300): Promise<void> {
   if (lines().includes('ready')) return;
@@ -55,13 +56,28 @@ async function onMac(): Promise<Fake> {
     end: async () => rm(folder, { recursive: true, force: true }),
   };
 }
-const onWindows = (): Fake => ({
-  env: {
-    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:
-      '--use-fake-device-for-media-stream --auto-select-desktop-capture-source=screen',
-  },
-  end: async () => undefined,
-});
+const ARGUMENTS = '--use-fake-device-for-media-stream --auto-select-desktop-capture-source=screen';
+const POLICY = String.raw`HKLM\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments`;
+/**
+ * WebView2 does not read the variable in a program that runs as an administrator, as all do in CI, but there it reads the policy:
+ * https://learn.microsoft.com/microsoft-edge/webview2/concepts/security
+ */
+function onWindows(): Fake {
+  const told = new Set<string>();
+  return {
+    env: { WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: ARGUMENTS },
+    async tell(program) {
+      const name = basename(program);
+      // Only an administrator may write it, and only one needs it
+      const { exitCode } = await Bun.$`reg add ${POLICY} /v ${name} /t REG_SZ /d ${ARGUMENTS} /f`
+        .nothrow()
+        .quiet();
+      if (exitCode === 0) told.add(name);
+    },
+    end: async () =>
+      Promise.all([...told].map(async (name) => Bun.$`reg delete ${POLICY} /v ${name} /f`.quiet())),
+  };
+}
 const begin = { darwin: onMac, win32: onWindows }[platform as string] ?? onLinux;
 
 type Said = Record<string, unknown> & { next: 'save' };
@@ -75,12 +91,13 @@ async function ask(isWaiting: IsWaiting, times = 3): Promise<void> {
 /** What the page of an app says of all of it. It presses a key when it wants the screen. */
 async function tried(
   allow: readonly string[],
-  env: Env,
+  { env, tell }: Pick<Fake, 'env' | 'tell'>,
   after?: (said: Said, folder: string) => Promise<void>,
 ): Promise<Said> {
   await using made = await make(allow, env);
   const file = join(made.folder, 'media.txt');
   await Bun.write(file, 'first');
+  await tell?.(made.program);
   made.open(file);
   try {
     await goThrough(file, [['screen', async (isWaiting) => ask(isWaiting)]]);
@@ -104,6 +121,8 @@ const expect = (said: Said, expected: Record<string, unknown>): void => {
 const SEEN = { isWide: true, isPicture: true };
 /** Saves what was recorded, where the person says. */
 async function save({ size }: Said, folder: string): Promise<void> {
+  // Nothing was recorded, and `all` says so
+  if (size === 0) return;
   const to = join(folder, 'saved');
   await mkdir(to);
   const file = join(to, 'mine.mp4');
@@ -118,14 +137,14 @@ async function save({ size }: Said, folder: string): Promise<void> {
 async function all(times: number): Promise<void> {
   const fake = await begin();
   try {
-    expect(await tried(ALLOWED, fake.env, save), {
+    expect(await tried(ALLOWED, fake, save), {
       both: { live: { ...SEEN, isLoud: true }, recorded: { ...SEEN, isLoud: true } },
       camera: ['video'],
       microphone: { isLoud: true },
       screen: { isGiven: true, ...(platform === 'linux' ? {} : { seen: SEEN, recorded: SEEN }) },
     });
     const refused = 'NotAllowedError';
-    expect(await tried([], fake.env), {
+    expect(await tried([], fake), {
       camera: refused,
       microphone: refused,
       both: refused,
@@ -147,7 +166,11 @@ await all(platform === 'linux' ? 2 : 1);
 // A Mac would ask the person first
 if (platform !== 'darwin') {
   const missing = 'NotFoundError';
-  expect(await tried(ALLOWED, {}), { camera: missing, microphone: missing, both: missing });
+  expect(await tried(ALLOWED, { env: {} }), {
+    camera: missing,
+    microphone: missing,
+    both: missing,
+  });
 }
 if (problems.length === 0) console.error('okeru-webview: the page records what it was allowed to');
 else {
