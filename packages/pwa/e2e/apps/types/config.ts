@@ -8,6 +8,7 @@ import {
   storageState,
   toggleFullscreen,
 } from '@okeru/pwa';
+import { defineConfig as okeruConfig } from '@okeru/pwa/config';
 import { finish } from '@okeru/pwa/finish';
 import nuxt from '@okeru/pwa/nuxt';
 import { okeru as sveltekit } from '@okeru/pwa/sveltekit';
@@ -35,6 +36,22 @@ export const worked: boolean = await every(60_000, (signal) => signal.aborted, {
 onReceived(({ files }) => files.map((file): string => file.name));
 export const { warnings } = await finish('dist', { needs: ['/*.wasm'] });
 
+export const both = okeruConfig({
+  pwa: { keep: { '/api/*': { how: 'network-first', days: 7 } } },
+  webview: {
+    page: 'dist',
+    id: 'io.example.app',
+    allow: { tray: '' },
+    installer: { choices: true },
+  },
+});
+
+// @ts-expect-error -- offline は文字
+okeruConfig({ pwa: { offline: 1 } });
+// @ts-expect-error -- 窓のアプリに頼めない言葉
+okeruConfig({ webview: { allow: { nothing: '' } } });
+// @ts-expect-error -- 段の外の設定
+okeruConfig({ offline: 'index.html' });
 // @ts-expect-error -- offline は文字
 okeru({ offline: 1 });
 // @ts-expect-error -- 残し方に無い言葉

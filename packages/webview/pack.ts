@@ -30,7 +30,9 @@ if (missing.length === WINDOWS.length || (process.argv.includes('--all') && miss
 
 await rm(DIST, { recursive: true, force: true });
 await bundle({
-  entrypoints: ['index', 'cli', 'test'].map((name) => join(OWN, `src/${name}.ts`)),
+  entrypoints: ['index', 'cli', 'config', 'vite', 'test'].map((name) =>
+    join(OWN, `src/${name}.ts`),
+  ),
   target: 'node',
   splitting: true,
   outdir: DIST,

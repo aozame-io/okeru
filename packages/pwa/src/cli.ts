@@ -6,7 +6,8 @@ import { parseArgs } from 'node:util';
 
 import { version } from '../package.json';
 import { cleanupSource } from './cleanup';
-import { detect, exists } from './detect';
+import { passedOver, pwaConfigIn, said } from './configFile';
+import { detect, exists, type Found } from './detect';
 import { diagnose, textOf } from './doctor';
 import { finish } from './finish';
 import { How } from './model/options';
@@ -20,6 +21,9 @@ const HELP = `okeru ${version}: makes a built web app installable and usable off
   okeru doctor [folder or address]  looks for mistakes, and says what to do about them. Changes nothing. Left
                             out, it looks at the project here. With the address of a published app, such as
                             https://example.com, at what the host makes of it. Takes --also and --worker
+
+  What is said again and again can be in okeru.config.ts, in the folder this runs in. What is said here
+  goes before it. https://aozame-io.github.io/okeru/pwa/api/config
 
   --offline <page>          the page shown without a network for an address that is not a file.
                             Left out: offline.html, 200.html, or index.html where it is the only page.
@@ -139,8 +143,8 @@ async function run(): Promise<void> {
   const { values, positionals } = read();
   const {
     also,
-    visited = [],
-    'visited-signed-in': signedIn = [],
+    visited,
+    'visited-signed-in': signedIn,
     keep,
     offline,
     pages,
@@ -163,18 +167,32 @@ async function run(): Promise<void> {
     throw new Error(`okeru: one folder at a time, not ${[folder, ...more].join(' and ')}`);
   }
   if (clean) {
-    await cleanIn(folder, rest.worker);
+    const told = rest.worker === undefined ? await pwaConfigIn('.') : undefined;
+    await cleanIn(folder, rest.worker ?? told?.value.worker);
     return;
   }
-  const { folder: built, ...found } = folder === undefined ? await detect() : { folder };
+  const { folder: built, ...found }: Found = folder === undefined ? await detect() : { folder };
   await refuseBuiltServer(built);
   if (folder === undefined) console.warn(`okeru: finishing ${built}`);
+  const other = folder === undefined ? undefined : await passedOver(folder);
+  if (other !== undefined) console.warn(`okeru: ${other}`);
+  const file = await pwaConfigIn('.');
+  const served = also === undefined ? file?.value.also : Object.fromEntries(also.map(pair));
   report(
     await finish(built, {
       ...found,
-      ...rest,
-      visited: [...visited, ...signedIn.map((path) => ({ path, signedIn: true }))],
-      ...(also === undefined ? {} : { also: Object.fromEntries(also.map(pair)) }),
+      ...file?.value,
+      ...said(rest),
+      ...(visited === undefined && signedIn === undefined
+        ? {}
+        : {
+            visited: [
+              ...(visited ?? []),
+              ...(signedIn ?? []).map((path) => ({ path, signedIn: true })),
+            ],
+          }),
+      // What Next.js serves is served all the same
+      ...(served === undefined ? {} : { also: { ...found.also, ...served } }),
       ...(offline === undefined ? {} : { offline: offlineOf(offline) }),
       ...(pages === undefined ? {} : { pages: Object.fromEntries(pages.map(pair)) }),
       ...(keep === undefined ? {} : { keep: Object.fromEntries(keep.map(keepOf)) }),

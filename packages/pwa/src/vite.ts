@@ -1,8 +1,9 @@
 /** The Vite plugin. It only calls finish() when the build is done, and clears old workers while developing. */
-import { extname, resolve } from 'node:path';
+import { dirname, extname, join, resolve } from 'node:path';
 
 import { makeApp, TYPES, type App } from './app';
 import { cleanupSource } from './cleanup';
+import { pwaConfigIn, said } from './configFile';
 import { finish, type FinishOptions } from './finish';
 import { withTags } from './head';
 import { baseOf, filePath, INDEX, ROOT } from './model/names';
@@ -17,8 +18,13 @@ export type VitePlugin = {
     root: string;
     base: string;
     publicDir: string;
+    command: string;
     build: { outDir: string; ssr: unknown };
-  }) => void;
+    /** Where vite.config.ts is, when there is one. */
+    configFile?: string | undefined;
+    /** Vite starts again when one of these changes. */
+    configFileDependencies?: string[];
+  }) => Promise<void>;
   configureServer: (server: {
     middlewares: {
       use: (
@@ -37,7 +43,8 @@ export type VitePlugin = {
   closeBundle: { order: 'post'; sequential: true; handler: () => Promise<void> };
 };
 
-export function okeru(options: FinishOptions = {}): VitePlugin {
+export function okeru(given: FinishOptions = {}): VitePlugin {
+  let options = given;
   let folder = '';
   let root = '';
   let assets = '';
@@ -62,11 +69,21 @@ export function okeru(options: FinishOptions = {}): VitePlugin {
   return {
     name: 'okeru',
     enforce: 'post',
-    configResolved(config) {
+    async configResolved(config) {
       folder = resolve(config.root, config.build.outDir);
       ({ root, publicDir: assets } = config);
       base = baseOf(config.base);
       server = Boolean(config.build.ssr);
+      const { configFile = join(root, 'vite.config.ts'), configFileDependencies } = config;
+      try {
+        const file = await pwaConfigIn(given.root ?? dirname(configFile));
+        if (file === undefined) return;
+        configFileDependencies?.push(file.path);
+        options = { ...file.value, ...said(given) };
+      } catch (error) {
+        if (config.command === 'build') throw error;
+        console.warn(error instanceof Error ? error.message : error);
+      }
     },
     configureServer({ middlewares }) {
       middlewares.use((request, response, next) => {

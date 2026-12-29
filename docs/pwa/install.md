@@ -29,6 +29,8 @@ startPwa();
 
 If nothing in the app calls `startPwa()`, the build adds a small script that starts the service worker. The app then works offline all the same. You need the call to know [when a new version is here](updates.md), or to offer [a button to install](install-button.md).
 
+Options go into the plugin, or into [okeru.config.ts](api/config.md). None is needed to begin.
+
 Then build, and see whether everything is right:
 
 ```sh

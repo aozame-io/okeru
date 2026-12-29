@@ -55,6 +55,7 @@ The contents of the guide to `@okeru/pwa`. It is also a site: <https://aozame-io
 
 - [API](./api/index.md)
 - [Options of the build](./api/options.md)
+- [okeru.config.ts](./api/config.md)
 - [Command line](./api/cli.md)
 - [In the page](./api/page.md)
 

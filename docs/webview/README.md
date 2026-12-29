@@ -30,6 +30,7 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 
 - [API](./api/index.md)
 - [Command line](./api/cli.md)
+- [okeru.config.ts](./api/config.md)
 - [From code](./api/pack.md)
 - [In the page](./api/page.md)
 - [In a test](./api/test.md)

@@ -1,18 +1,23 @@
 #!/usr/bin/env node
-/** The command line: `okeru-webview <folder> --id io.example.app`. */
-import { readFile } from 'node:fs/promises';
+/** The command line: `okeru-webview <folder> --id io.example.app`, or only `okeru-webview` where okeru.config.ts says the rest. */
 import { parseArgs } from 'node:util';
 
-import { read, readJson } from '../../pwa/src/model/read';
+import { passedOver, said } from '../../pwa/src/configFile';
+import { read } from '../../pwa/src/model/read';
 import { version as own } from '../package.json';
 import { CPUS } from './about';
+import { versionIn, webviewConfigIn } from './configFile';
 import { makeInstaller, pack } from './index';
-import { Mac, PackageVersion } from './model/names';
+import { Mac } from './model/names';
+import { tell } from './model/options';
 
 const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a window of its own
 
-  npx @okeru/webview <folder> --id <id> [options]
-  npx @okeru/webview installer <app> [--out <folder>] [--maker <name>]
+  npx @okeru/webview [folder] [--id <id>] [options]
+  npx @okeru/webview installer [app] [--out <folder>] [--maker <name>]
+
+  All of it can be in okeru.config.ts instead, in the folder this runs in. What is said here goes
+  before it. https://aozame-io.github.io/okeru/webview/api/config
 
   <folder>         the built web app, with index.html and manifest.webmanifest in it
   --id <id>        what the app is called among all apps, such as io.example.app. Keep it the same:
@@ -40,17 +45,6 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
 
 The app is for the system that this runs on: macOS, Windows or Linux.`;
 
-async function versionHere(): Promise<string | undefined> {
-  const text = await readFile('package.json', 'utf8').catch(() => '');
-  return readJson(PackageVersion, text)?.version;
-}
-
-/** Only those that were said. */
-const given = (values: Readonly<Record<string, string | undefined>>): Record<string, string> =>
-  Object.fromEntries(
-    Object.entries(values).flatMap(([name, value]) => (value === undefined ? [] : [[name, value]])),
-  );
-
 async function run(): Promise<void> {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
@@ -61,9 +55,9 @@ async function run(): Promise<void> {
       license: { type: 'string' },
       welcome: { type: 'string' },
       picture: { type: 'string' },
-      allow: { type: 'string', multiple: true, default: [] },
+      allow: { type: 'string', multiple: true },
       mac: { type: 'string' },
-      choices: { type: 'boolean', default: false },
+      choices: { type: 'boolean' },
       'app-version': { type: 'string' },
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
@@ -78,42 +72,50 @@ async function run(): Promise<void> {
     return;
   }
   if (positionals[0] === 'installer' && positionals.length <= 2) {
-    const [, app = 'native'] = positionals;
+    const { outdir = 'native', installer: told = {} } = await webviewConfigIn('.');
+    const { maker, license, welcome, picture, choices } = values;
     const installer = await makeInstaller({
-      app,
-      outdir: values.out ?? 'release',
-      choices: values.choices,
-      ...given({
-        maker: values.maker,
-        license: values.license,
-        welcome: values.welcome,
-        picture: values.picture,
-      }),
+      ...told,
+      ...said({ maker, license, welcome, picture, choices }),
+      app: positionals[1] ?? outdir,
+      outdir: values.out ?? told.outdir ?? 'release',
     });
     console.log(`${installer} is ready to hand out`);
     return;
   }
-  const [page, ...rest] = positionals;
-  if (page === undefined || rest.length > 0)
-    throw new Error('name one folder: npx @okeru/webview dist --id io.example.app');
-  if (values.id === undefined)
+  const [folder, ...more] = positionals;
+  const { installer: _installer, ...file } = await webviewConfigIn('.');
+  const page = folder ?? file.page;
+  if (page === undefined || more.length > 0)
     throw new Error(
-      '--id is missing: what the app is called among all apps, such as io.example.app',
+      'name one folder: npx @okeru/webview dist --id io.example.app. Or say it as `page` in okeru.config.ts',
+    );
+  const other = folder === undefined ? undefined : await passedOver(folder);
+  if (other !== undefined) tell(other);
+  const id = values.id ?? file.id;
+  if (id === undefined)
+    throw new Error(
+      '--id is missing, and there is no `id` in okeru.config.ts: what the app is called among all apps, such as io.example.app',
     );
   const mac = read(Mac, values.mac);
   if (values.mac !== undefined && mac === undefined)
     throw new Error(`--mac is ${CPUS.join(' or ')}, and not ${values.mac}`);
-  const version = values['app-version'] ?? (await versionHere());
+  const version = values['app-version'] ?? file.version ?? (await versionIn('.'));
   const made = await pack({
+    ...file,
     page,
-    outdir: values.out ?? 'native',
-    id: values.id,
-    allow: Object.fromEntries(
-      values.allow.map((one) => {
-        const [name = '', ...reason] = one.split('=');
-        return [name, reason.join('=')];
-      }),
-    ),
+    outdir: values.out ?? file.outdir ?? 'native',
+    id,
+    ...(values.allow === undefined
+      ? {}
+      : {
+          allow: Object.fromEntries(
+            values.allow.map((one) => {
+              const [name = '', ...reason] = one.split('=');
+              return [name, reason.join('=')];
+            }),
+          ),
+        }),
     ...(version === undefined ? {} : { version }),
     ...(mac === undefined ? {} : { mac }),
   });

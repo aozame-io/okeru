@@ -55,6 +55,7 @@
 
 - [API](./api/index.md)
 - [ビルドのオプション](./api/options.md)
+- [okeru.config.ts](./api/config.md)
 - [コマンドライン](./api/cli.md)
 - [ページで使う関数](./api/page.md)
 

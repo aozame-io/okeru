@@ -50,6 +50,7 @@ That is all: the app can be installed, and opens without a network. If it does n
 - [Send later](https://aozame-io.github.io/okeru/pwa/sending) what was sent without a network
 - [Notifications](https://aozame-io.github.io/okeru/pwa/notifications)
 - [Take what other apps share, and open files](https://aozame-io.github.io/okeru/pwa/sharing)
+- [All options in one file](https://aozame-io.github.io/okeru/pwa/api/config), `okeru.config.ts`, if you want one
 - [Every option and function](https://aozame-io.github.io/okeru/pwa/api/)
 
 > [!CAUTION]

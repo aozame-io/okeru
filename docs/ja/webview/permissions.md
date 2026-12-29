@@ -18,6 +18,6 @@ npx @okeru/webview dist --id io.example.app --allow notifications --allow "camer
 | `shortcuts`     | `setShortcuts()`                                       | 対応                   | 対応               | X11 のみ対応        |
 | `login`         | `setOpensAtLogin()`                                    | 対応                   | 対応               | 対応                |
 
-`=` のあとの文は、macOS がカメラやマイクの許可を求めるときに表示されます。ほかの機能には必要ありません。コードから指定する場合は、`pack({ …, allow: { camera: '会議で顔を映すため', notifications: '' } })` のように書きます。
+`=` のあとの文は、macOS がカメラやマイクの許可を求めるときに表示されます。ほかの機能には必要ありません。[okeru.config.ts](api/config.md) やコードで指定する場合は、`allow: { camera: '会議で顔を映すため', notifications: '' }` のように書きます。
 
 macOS 用のアプリを Hardened Runtime で署名する場合、カメラとマイクには、エンタイトルメント `com.apple.security.device.camera` と `com.apple.security.device.audio-input` も必要です。

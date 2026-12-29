@@ -3,6 +3,7 @@
 | ページ                           | 内容                                                           |
 | -------------------------------- | -------------------------------------------------------------- |
 | [ビルドのオプション](options.md) | プラグイン、モジュール、コマンドに指定できるすべてのオプション |
+| [okeru.config.ts](config.md)     | オプションを書く設定ファイル                                   |
 | [コマンドライン](cli.md)         | `okeru`、`okeru clean`、`okeru doctor`                         |
 | [ページで使う関数](page.md)      | `startPwa()` など、ブラウザで使う関数                          |
 
@@ -14,6 +15,7 @@
 | `@okeru/pwa/vite`          | Vite のプラグイン `okeru()`                                                                           |
 | `@okeru/pwa/sveltekit`     | アダプターをラップする `okeru()`（[SvelteKit](../frameworks/sveltekit.md)）                           |
 | `@okeru/pwa/nuxt`          | [Nuxt](../frameworks/nuxt.md) のモジュール                                                            |
+| `@okeru/pwa/config`        | [okeru.config.ts](config.md) で使う `defineConfig()`                                                  |
 | `@okeru/pwa/finish`        | 自分のスクリプトから呼び出す `finish()`                                                               |
 | `@okeru/pwa/cleanup-sw.js` | ユーザーのブラウザから [okeru を削除する](../troubleshooting.md#okeru-の使用をやめる)サービスワーカー |
 

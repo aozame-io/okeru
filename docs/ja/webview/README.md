@@ -30,6 +30,7 @@
 
 - [API](./api/index.md)
 - [コマンドライン](./api/cli.md)
+- [okeru.config.ts](./api/config.md)
 - [コードからアプリを作成する](./api/pack.md)
 - [ページで使う関数](./api/page.md)
 - [テストで使う関数](./api/test.md)

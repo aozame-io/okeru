@@ -1,6 +1,6 @@
 # Introduction
 
-`@okeru/webview` makes a built web app an app that opens in a window of its own, on macOS, Windows and Linux. Nobody has to install it from a browser. The pages are shown by the web view that the system already has, so no browser is packed with the app, and the window itself is 1 to 3 MB. You need neither Rust nor a settings file.
+`@okeru/webview` makes a built web app an app that opens in a window of its own, on macOS, Windows and Linux. Nobody has to install it from a browser. The pages are shown by the web view that the system already has, so no browser is packed with the app, and the window itself is 1 to 3 MB. You need no Rust, and a [settings file](api/config.md) only if you want one.
 
 ![A household budget made with okeru, in a window of its own on Linux](../images/window.png)
 
