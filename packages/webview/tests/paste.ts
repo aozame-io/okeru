@@ -48,7 +48,7 @@ async function paper(folder: string, name: string): Promise<Paper> {
   };
 }
 /** What the window of the settings is called, for whoever reads what this says. */
-async function settings(): Promise<string> {
+async function settings(left = 4): Promise<string> {
   await Bun.sleep(4000);
   const ask = {
     darwin: [
@@ -65,7 +65,9 @@ async function settings(): Promise<string> {
   }[platform as string];
   if (ask === undefined) return '';
   const said = await Bun.$`${ask}`.nothrow().quiet();
-  return said.stdout.toString().trim();
+  const name = said.stdout.toString().trim();
+  // Those of Windows sometimes begin anew for another page, and are not there for a moment
+  return (name === '' || name === '0') && left > 0 ? settings(left - 1) : name;
 }
 
 // Without a desktop nobody would know which window is in front. Where there is one already, this ends at once
