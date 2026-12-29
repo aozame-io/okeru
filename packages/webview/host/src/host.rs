@@ -21,6 +21,11 @@ use wry::http::{HeaderValue, Request, StatusCode};
 
 const QUESTIONS: &str = "/~okeru/";
 
+const ISOLATED: [(&str, &str); 2] = [
+    ("cross-origin-opener-policy", "same-origin"),
+    ("cross-origin-embedder-policy", "require-corp"),
+];
+
 /// What a window answers to its page.
 pub struct Host {
     pub id: WindowId,
@@ -244,6 +249,11 @@ impl Host {
         let mut answer = answer(status, part.kind, part.bytes);
         let headers = answer.headers_mut();
         headers.insert("accept-ranges", HeaderValue::from_static("bytes"));
+        if std::env::var_os("PROBE_ISOLATED").is_some() {
+            for (name, value) in ISOLATED {
+                headers.insert(name, HeaderValue::from_static(value));
+            }
+        }
         if let Some(range) = range.and_then(|range| range.parse().ok()) {
             headers.insert("content-range", range);
         }

@@ -1,0 +1,110 @@
+<!doctype html><meta charset="utf-8" />
+<body>
+  <pre id="o"></pre>
+  <script type="module">
+    const r = {};
+    const put = (k, v) => {
+      r[k] = v;
+      document.title = JSON.stringify(r);
+    };
+    window.r = r;
+    put('isolated', self.crossOriginIsolated);
+    put('SAB', typeof SharedArrayBuffer);
+    const wasm = Uint8Array.from([
+      0, 97, 115, 109, 1, 0, 0, 0, 1, 7, 1, 96, 2, 127, 127, 1, 127, 3, 2, 1, 0, 7, 7, 1, 3, 97,
+      100, 100, 0, 0, 10, 9, 1, 7, 0, 32, 0, 32, 1, 106, 11,
+    ]);
+    try {
+      put('wasm', (await WebAssembly.instantiate(wasm)).instance.exports.add(2, 3));
+    } catch (e) {
+      put('wasm', String(e));
+    }
+    try {
+      put(
+        'wasmStream',
+        (await WebAssembly.instantiateStreaming(fetch('add.wasm'))).instance.exports.add(2, 3),
+      );
+    } catch (e) {
+      put('wasmStream', String(e));
+    }
+    try {
+      put(
+        'sharedMem',
+        new WebAssembly.Memory({ initial: 1, maximum: 2, shared: true }).buffer.constructor.name,
+      );
+    } catch (e) {
+      put('sharedMem', String(e));
+    }
+    const w = new Worker('w.js', { type: 'module' });
+    w.onmessage = (e) => put('worker', e.data);
+    w.onerror = (e) => put('worker', 'error ' + e.message);
+    w.postMessage(1);
+    try {
+      const s = new SharedWorker('s.js', { type: 'module' });
+      s.onerror = () => put('shared', 'error');
+      s.port.onmessage = (e) => put('shared', e.data);
+      s.port.start();
+    } catch (e) {
+      put('shared', String(e));
+    }
+    try {
+      const d = await navigator.storage.getDirectory();
+      put('opfs', d.name === '' ? 'ok' : '?');
+    } catch (e) {
+      put('opfs', String(e));
+    }
+    try {
+      const q = indexedDB.open('x');
+      q.onsuccess = () => put('idb', 'ok');
+      q.onerror = () => put('idb', 'error');
+    } catch (e) {
+      put('idb', String(e));
+    }
+    try {
+      await fetch('https://registry.npmjs.org/-/ping').then((x) => put('cors', x.status));
+    } catch (e) {
+      put('cors', String(e));
+    }
+    put('offscreen', typeof OffscreenCanvas);
+    put('gpu', !!navigator.gpu);
+    put('locks', !!navigator.locks);
+    put('regexpV', /[\p{L}--a]/v.test('b'));
+    put('ua', navigator.userAgent);
+
+    try {
+      const x = new WebAssembly.Memory({ initial: 1, maximum: 2, shared: true });
+      const w2 = new Worker('m.js');
+      w2.onmessage = (e) => put('memToWorker', e.data + ':' + new Int32Array(x.buffer)[0]);
+      w2.onmessageerror = () => put('memToWorker', 'messageerror');
+      w2.postMessage(x);
+    } catch (e) {
+      put('memToWorker', String(e));
+    }
+    try {
+      const h = await (async () => {
+        const c = new MessageChannel();
+        return new Promise((ok) => {
+          c.port2.onmessage = (e) => ok(typeof e.data);
+          c.port1.postMessage({ a: 1 });
+        });
+      })();
+      put('clone', h);
+    } catch (e) {
+      put('clone', String(e));
+    }
+    try {
+      const b1 = new BroadcastChannel('x'),
+        b2 = new BroadcastChannel('x');
+      b2.onmessage = (e) => put('broadcast', e.data);
+      b1.postMessage('ok');
+    } catch (e) {
+      put('broadcast', String(e));
+    }
+    put('kbdmap', !!navigator.keyboard);
+    put('closeWatcher', typeof CloseWatcher);
+    put('eyeDropper', typeof EyeDropper);
+    put('webgl', !!document.createElement('canvas').getContext('webgl2'));
+    put('forced', matchMedia('(forced-colors: active)').matches);
+    r.done = true;
+  </script>
+</body>

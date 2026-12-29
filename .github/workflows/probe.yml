@@ -1,0 +1,57 @@
+name: probe
+on: { push: { branches: [probe/editor] } }
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy: { fail-fast: false, matrix: { os: [macos-15, windows-2025, ubuntu-24.04] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev xvfb xauth
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with: { version: 2026.12.13, install_args: bun, cache: false }
+      - run: bun install --frozen-lockfile
+      - run: bun packages/webview/host.ts
+      - run: bun packages/webview/pack.ts
+      - shell: bash
+        run: |
+          cat > probe/page/w.js <<'END'
+          onmessage = async () => {
+            const o = { sab: typeof SharedArrayBuffer, iso: self.crossOriginIsolated };
+            try {
+              o.fetch = (await (await fetch('/add.wasm')).arrayBuffer()).byteLength;
+            } catch (e) {
+              o.fetch = String(e);
+            }
+            try {
+              const a = new Int32Array(new SharedArrayBuffer(4));
+              Atomics.add(a, 0, 1);
+              o.atomics = a[0];
+            } catch (e) {
+              o.atomics = String(e);
+            }
+            try {
+              const m = new WebAssembly.Memory({ initial: 1, maximum: 2, shared: true });
+              o.shm = m.buffer.constructor.name;
+            } catch (e) {
+              o.shm = String(e);
+            }
+            postMessage(o);
+          };
+          END
+          cat > probe/page/s.js <<'END'
+          onconnect = (e) => e.ports[0].postMessage('ok');
+          END
+          cat > probe/page/m.js <<'END'
+          onmessage = (e) => {
+            Atomics.add(new Int32Array(e.data.buffer), 0, 7);
+            postMessage('ok');
+          };
+          onmessageerror = () => postMessage('clone error');
+          END
+      - run: bun packages/webview/dist/cli.js probe/page --id io.probe.app
+      - run: ${{ runner.os == 'Linux' && 'xvfb-run -a' || '' }} bun packages/webview/tests/probe.ts
+        shell: bash
