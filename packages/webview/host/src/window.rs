@@ -1,7 +1,7 @@
 //! The windows of the app, each with a web view that fills it.
 use crate::about::About;
 use crate::allowed::{self, Allowed};
-use crate::asked::{Answer, Choice, Given, Pass, Saying, failed, json};
+use crate::asked::{Answer, Choice, Given, Once, Pass, Saying, failed, json};
 use crate::badge::{Mark, Marks};
 use crate::bounds::{self, Change, Wanted};
 use crate::disk::{self, Disk};
@@ -237,6 +237,11 @@ pub const WRITTEN: &str = if cfg!(windows) {
     ADDRESS
 };
 
+/// The address is no server. A page that asks for something of it gets it from the window, or not at all. The rest is what wry says when
+/// nobody says anything.
+#[cfg(windows)]
+const ARGUMENTS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required --host-resolver-rules=\"MAP app.localhost ^NOTFOUND\"";
+
 /// Windows runs what is added in every frame of the page, also in those of other sites. They must not come to know the word in it.
 fn of_page_itself(script: &str) -> String {
     format!(
@@ -420,6 +425,7 @@ impl App {
             fetches: Arc::default(),
             mail: Arc::default(),
             pass: Pass::new(),
+            once: Once::default(),
             about: self.about.clone(),
             allowed: self.allowed.clone(),
             updates: self.updates.clone(),
@@ -561,11 +567,7 @@ impl App {
             .with_document_title_changed_handler(move |title| titled.tell(News::Title(id, title)))
             .with_navigation_handler(|address| stays(&address))
             .with_new_window_req_handler(move |address, said| {
-                if is_own(&address) {
-                    opening.tell(News::Open(id, address, Wanted::from(&said)));
-                } else {
-                    system::visit(&address);
-                }
+                opening.visit(address, Wanted::from(&said));
                 NewWindowResponse::Deny
             })
             .with_on_page_load_handler(move |event, _| {
@@ -589,6 +591,11 @@ impl App {
         let builder = match painted {
             Some([red, green, blue]) => builder.with_background_color((red, green, blue, 255)),
             None => builder,
+        };
+        #[cfg(windows)]
+        let builder = {
+            use wry::WebViewBuilderExtWindows;
+            builder.with_additional_browser_args(ARGUMENTS)
         };
         #[cfg(target_os = "linux")]
         let view = {

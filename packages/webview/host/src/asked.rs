@@ -25,9 +25,11 @@ use crate::title_bar::{Bar, Hold};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
+use std::collections::VecDeque;
 use std::hash::{BuildHasher, Hasher, RandomState};
 use std::path::{Path, PathBuf};
-use wry::http::{Request, Response, StatusCode};
+use std::sync::{Mutex, PoisonError};
+use wry::http::{HeaderValue, Request, Response, StatusCode};
 
 pub type Answer = Response<Cow<'static, [u8]>>;
 
@@ -168,6 +170,13 @@ pub struct Opening {
     #[serde(default)]
     pub files: Vec<FileNumber>,
 }
+/// As the web view of Windows would say it of a link: a page of the app gets a window, and the browser opens all others.
+#[derive(Deserialize)]
+pub struct Visit {
+    pub address: PageAddress,
+    #[serde(default)]
+    pub place: Wanted,
+}
 #[derive(Deserialize)]
 pub struct Sending {
     pub to: WindowName,
@@ -265,6 +274,7 @@ pub enum Asked {
     Bounds,
     Change(Change),
     Open(Opening),
+    Visit(Visit),
     /// The title bar that the page paints. The answer is how far from the left the buttons of a Mac reach.
     Bar(Bar),
     Hold(Hold),
@@ -371,6 +381,7 @@ impl Asked {
             "badge" => Self::Mark(Mark::Badge(said(body)?)),
             "progress" => Self::Mark(Mark::Progress(said(body)?)),
             "open" => Self::Open(said(body)?),
+            "visit" => Self::Visit(said(body)?),
             "windows" => Self::Windows,
             "send" => Self::Send(said(body)?),
             "take" => Self::Take,
@@ -461,9 +472,43 @@ impl Pass {
 /// The header that has it.
 const PASS: &str = "x-okeru";
 
+/// The last questions of a page, for it asks once more when it has got no answer.
+#[derive(Default)]
+pub struct Once(Mutex<VecDeque<HeaderValue>>);
+impl Once {
+    /// Whether this one has been here before. What it wants is done already, such as a key that is pressed.
+    pub fn is_again(&self, request: &Request<Vec<u8>>) -> bool {
+        let Some(number) = request.headers().get("x-okeru-number") else {
+            return false;
+        };
+        let mut last = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let is_again = last.contains(number);
+        if !is_again {
+            // Far more than there are in the moment after which the page asks again
+            if last.len() == 500 {
+                last.pop_front();
+            }
+            last.push_back(number.clone());
+        }
+        is_again
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_question_is_heard_once() {
+        let with = |number: &str| {
+            let request = Request::builder().header("x-okeru-number", number);
+            request.body(vec![]).unwrap()
+        };
+        let once = Once::default();
+        assert!(!once.is_again(&with("1-1")) && !once.is_again(&with("1-2")));
+        assert!(once.is_again(&with("1-1")) && !once.is_again(&with("2-1")));
+        assert!(!once.is_again(&Request::new(vec![])) && !once.is_again(&Request::new(vec![])));
+    }
 
     #[test]
     fn only_the_few_questions_are_known() {
