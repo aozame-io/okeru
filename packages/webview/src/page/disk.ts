@@ -34,7 +34,7 @@ const nameOf = (path: string): string =>
   path.split(system === 'windows' ? /[/\\]/u : '/').findLast((part) => part !== '') ?? path;
 
 const put = (what: string, given: object = {}): Promise<Response> =>
-  ask('disk', JSON.stringify({ do: what, ...given }));
+  ask('disk', JSON.stringify({ [what]: given }));
 const bytesOf = async (data: Data): Promise<Uint8Array<ArrayBuffer>> => {
   if (typeof data === 'string') return new TextEncoder().encode(data);
   // The web view of a Mac gives the window no body that is a Blob

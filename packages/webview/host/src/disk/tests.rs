@@ -55,10 +55,9 @@ impl Tried {
         written(&self.folder.join(name))
     }
     fn ask(&self, question: Value) -> (u16, Value) {
-        let question = serde_json::from_value(question).unwrap();
         let answer = self
             .disk
-            .answer(question, &self.files, &self.watching, |_| {});
+            .answer(asked(question), &self.files, &self.watching, |_| {});
         let body = answer.body();
         let value = serde_json::from_slice(body)
             .unwrap_or_else(|_| String::from_utf8_lossy(body).into_owned().into());
@@ -92,6 +91,12 @@ impl Tried {
         let question = json!({ "do": "handle", "path": self.at(name), "isFolder": true });
         serde_json::from_value(self.ask(question).1["number"].clone()).unwrap()
     }
+}
+/// `do` is what the page asks, and the others are what it says of it.
+fn asked(mut question: Value) -> Question {
+    let all = question.as_object_mut().unwrap();
+    let what = all.remove("do").unwrap();
+    serde_json::from_value(json!({ what.as_str().unwrap(): question })).unwrap()
 }
 fn inside(value: Value) -> crate::asked::Inside {
     serde_json::from_value(value).unwrap()
@@ -269,7 +274,7 @@ fn a_link_never_comes_between_the_look_and_the_use() {
         let ask = json!({ "do": "readAll", "paths": [one.at("write/d/a.txt")] });
         let begun = std::time::Instant::now();
         while begun.elapsed() < Duration::from_secs(2) {
-            let question = serde_json::from_value(ask.clone()).unwrap();
+            let question = asked(ask.clone());
             let answer = one.disk.answer(question, &one.files, &one.watching, |_| {});
             if answer.body().ends_with(b"other") {
                 is_over.store(true, Ordering::Relaxed);
@@ -559,7 +564,7 @@ fn files_are_read_in_parts_and_together() {
     assert_eq!(part(8, None), b"89");
     assert_eq!(part(20, Some(3)), b"");
     let paths = ["read/long", "other/a.txt", "read/a.txt", "read"].map(|name| one.at(name));
-    let question = serde_json::from_value(json!({ "do": "readAll", "paths": paths })).unwrap();
+    let question = asked(json!({ "do": "readAll", "paths": paths }));
     let answer = one.disk.answer(question, &one.files, &one.watching, |_| {});
     assert_eq!(answer.body().as_ref(), b"[10,null,4,null]\n0123456789read");
     one.end();

@@ -20,10 +20,9 @@ use wry::http::StatusCode;
 
 pub use reach::{Rules, leads_to_another_computer, settled};
 
-/// What a page asks. `do` says which of them it is.
+/// What a page asks, as `{"list": {…}}`. With the name among the rest instead, the program would be larger.
 #[derive(Deserialize)]
 #[serde(
-    tag = "do",
     rename_all = "camelCase",
     rename_all_fields = "camelCase",
     deny_unknown_fields
@@ -80,7 +79,7 @@ pub enum Question {
         number: FileNumber,
         remember: bool,
     },
-    Remembered,
+    Remembered {},
     Forget {
         path: DiskPath,
     },
@@ -246,7 +245,7 @@ impl Disk {
                 }
                 return Ok(json(&written(&path)));
             }
-            Question::Remembered => {
+            Question::Remembered {} => {
                 let all = reach.remembered();
                 let all: Vec<_> = all.iter().map(|path| written(path)).collect();
                 return Ok(json(&all));

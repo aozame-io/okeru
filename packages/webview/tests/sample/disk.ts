@@ -99,7 +99,7 @@ async function refused(at: (name: string) => string): Promise<object> {
     Object.entries(tasks).map(async ([name, task]) => [name, await wrong(task)]),
   );
   // Without the word that the window gives to the page
-  const body = JSON.stringify({ do: 'place', name: 'home' });
+  const body = JSON.stringify({ place: { name: 'home' } });
   const { status } = await fetch('/~okeru/disk', { method: 'POST', body });
   return Object.assign(Object.fromEntries(names) as object, { withoutWord: status });
 }
