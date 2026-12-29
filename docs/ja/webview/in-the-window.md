@@ -22,7 +22,7 @@
 
 `<input type="file">` で選択したファイルや、ウィンドウにドロップしたファイル（`drop`）は、ブラウザと同じように受け取れます。`FormData` に追加し、`fetch()` で自分のサーバーに送信してください。送信の進捗を表示する場合は `XMLHttpRequest` を使います。次の 3 点に注意してください。
 
-- リクエストのオリジンは `app://localhost`（Windows では `http://app.localhost`）です。サーバー側で、このオリジンを CORS で許可する必要があります
+- リクエストのオリジンは `app://localhost`（Windows では `http://app.localhost`）です。サーバー側で、このオリジンを CORS で許可する必要があります。許可できない場合は、[`appFetch()`](fetch.md) を使います
 - `<form action="https://…">` の送信は、ウィンドウをほかのサイトに移動させてしまうため、動作しません。`fetch()` を使ってください
 - ドロップされたファイルは読み取り専用です。同じファイルに書き込む場合は、ユーザーに `showOpenFilePicker()` で選択してもらってください
 

@@ -2,7 +2,7 @@
 
 ```text
 okeru-webview [folder] [--id <id>] [options]
-okeru-webview dev [folder] [--id <id>] [--allow <what>] [--service <type>]
+okeru-webview dev [folder] [--id <id>] [--allow <what>] [--fetch <address>] [--service <type>]
 okeru-webview installer [app] [options]
 okeru-webview signing [file ...] [options]
 okeru-webview update-key [--id <id>]
@@ -22,6 +22,7 @@ All of it can be in [okeru.config.ts](config.md) instead, also the folder and th
 | `--out <folder>`          | the folder to write into (`native`). A folder with other things in it is left alone, and is an error                            |
 | `--app-version <version>` | the version that the systems show (the one in `package.json`)                                                                   |
 | `--allow <what>`          | what the app uses of the computer ([list](../permissions.md)). Say it again for more                                            |
+| `--fetch <address>`       | where [`appFetch()`](../fetch.md) of the page may go, such as `https://api.example.com`. Say it again for more                  |
 | `--update <address>`      | the folder on the web with [newer versions](../updates.md), and `--public-key <key>` with what `update-key` says                |
 | `--helper <file>`         | a [program of your own](../helper.md) that goes into the app, already built                                                     |
 | `--command <name>`        | [what opens the app in a terminal](../command.md), such as `notes`                                                              |
@@ -29,7 +30,7 @@ All of it can be in [okeru.config.ts](config.md) instead, also the folder and th
 
 ## See it while you make it
 
-`dev` runs the Vite of `[folder]` (`.`), and shows its page in the window of the app. `--id`, `--allow`, `--service` and `--helper` are those above. More in [While you make the app](../developing.md).
+`dev` runs the Vite of `[folder]` (`.`), and shows its page in the window of the app. `--id`, `--allow`, `--fetch`, `--service` and `--helper` are those above. More in [While you make the app](../developing.md).
 
 ## Make an installer
 

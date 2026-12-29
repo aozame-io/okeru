@@ -36,3 +36,5 @@ bunx @okeru/webview dist --id io.example.app --allow notifications --allow "came
 `=` のあとの文は、macOS がカメラ、マイク、ローカルネットワーク、Bluetooth の許可を求めるときに表示されます。ほかの機能には必要ありません。[okeru.config.ts](api/config.md) やコードで指定する場合は、`allow: { camera: '会議で顔を映すため', notifications: '' }` のように書きます。
 
 `--sign` を付けて[署名](signing.md)すると、カメラとマイクに必要な macOS のエンタイトルメントも追加されます。
+
+CORS の許可なしで通信できるサーバーは、`--allow` ではなく `--fetch` で指定します。詳しくは[ほかのサーバーとの通信](fetch.md#接続先を指定する)を参照してください。
