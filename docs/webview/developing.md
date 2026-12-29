@@ -14,7 +14,7 @@ The id comes from [okeru.config.ts](api/config.md), from `webview()` in `vite.co
 
 ## Look into the page
 
-- On Windows and Linux, right-click the page and choose **Inspect** (on Linux, **Inspect Element**)
+- On Windows and Linux, right-click the page and choose **Inspect** or **Inspect Element**
 - On macOS 13.3 or later, open Safari and choose the app under **Develop**. Safari shows that menu after you turn it on in its settings, under **Advanced**
 
 The finished app has none of this.
