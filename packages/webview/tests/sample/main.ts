@@ -8,6 +8,7 @@ import { findDevices } from './devices';
  * A small app that does what an installed web app does with a file, and then tries what a page must not be able to do. It writes
  * what it found into the file that it was opened with (../window.ts reads it).
  */
+import { tryDisk, tryRemembered } from './disk';
 import { write, type Handle, pause, until } from './file';
 import { BEHIND, lies, showsGlass } from './glass';
 import { afterReload, came, type Launch, showLink, withLaunches, withLink } from './launch';
@@ -15,6 +16,7 @@ import { showsLook, lookRefused } from './look';
 import { withMenus, withoutMenus, withKey } from './menus';
 import { pastes, pastesNot } from './paste';
 import { tryPower } from './power';
+import { recover } from './recover';
 import { trySecrets } from './secrets';
 import { trySystem } from './system';
 import { TAB, takeTabs, withTabs } from './tabs';
@@ -144,6 +146,8 @@ async function withKeys(handle: Handle): Promise<void> {
     const file = await chosen?.getFile();
     return `${file?.name ?? ''}: ${(await file?.text()) ?? ''}`;
   };
+  // A Mac keeps it from one test to the next
+  localStorage.removeItem('child');
   await step('another', async () => {
     addEventListener('keydown', () => void window.open(`./index.html${CHILD}`), { once: true });
     return until(() => localStorage.getItem('child') ?? undefined);
@@ -225,6 +229,9 @@ else
           return;
         }
         const all: Record<string, (handle: Handle) => Promise<void>> = {
+          'disk.txt': tryDisk,
+          'again.txt': tryRemembered,
+          'closed.txt': tryRemembered,
           'again.okerusample': afterReload,
           'badge.txt': showsBadge,
           'command.txt': withCommand,
@@ -256,7 +263,8 @@ else
           'through.txt': throughCommand,
           'upload.txt': upload,
         };
-        await (all[handle.name] ?? run)(handle);
+        const isRecovered = handle.name.startsWith('recover');
+        await (isRecovered ? recover : (all[handle.name] ?? run))(handle);
       } catch (error) {
         await write(handle, JSON.stringify({ error: String(error) }));
       }

@@ -1,6 +1,8 @@
 # Open and save files
 
-A page can touch only the files that the person chose, or opened the app with. It uses the functions that Chrome and Edge have, also on macOS and Linux, whose web views do not have them.
+A page can touch only the files that the person chose, or opened the app with. An app that works with whole folders, such as an editor, can also use [files and folders by path](disk.md).
+
+It uses the functions that Chrome and Edge have, also on macOS and Linux, whose web views do not have them.
 
 ## Open and save
 
@@ -47,6 +49,8 @@ export async function filesInFolder(): Promise<string[]> {
 ```
 
 The page can read and write all that lies in the folder.
+
+The handle of a folder cannot be stored in IndexedDB on any system. To use the same folder the next time, see [`chooseFolder({ remember: true })`](disk.md#open-the-last-folder-again).
 
 ## Files that the app opens
 

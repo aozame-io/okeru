@@ -25,8 +25,8 @@ The window opens where it was closed, in the same size.
 Files that are chosen with `<input type="file">` or dropped on the window (`drop`) arrive as they do in a browser. Put them into a
 `FormData` and send them to your server with `fetch()`, or with `XMLHttpRequest` to show how far it has come. Three things to know:
 
-- They come from `app://localhost` (`http://app.localhost` on Windows). Your server has to allow that origin (CORS)
+- They come from `app://localhost` (`http://app.localhost` on Windows). Your server has to allow that origin (CORS), or the page uses [`appFetch()`](fetch.md)
 - Sending a `<form action="https://…">` would take the window to another site, so it does not work. Use `fetch()`
 - A dropped file can only be read. To write into the same file, let the person choose it with `showOpenFilePicker()`
 
-A page can only touch the files that the person chose or opened the app with. It never learns where they are.
+A page can only touch the files that the person chose or opened the app with. It never learns where they are. Only an app made with [`files`](disk.md) gets their paths, and the folders that you name.

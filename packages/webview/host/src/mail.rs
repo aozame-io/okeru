@@ -1,9 +1,9 @@
 //! What one window sends to another, such as a tab with all that was written in it. Whoever has sent it is told only once the page there
 //! has it, and keeps its own until then: nothing is lost when that page fails, or its window closes too soon.
 use crate::asked::{Answer, failed, json};
+use crate::files::Handle;
 use crate::names::{Failure, Sent};
 use std::io::{Error, ErrorKind};
-use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
@@ -16,7 +16,7 @@ type Tell = Box<dyn FnOnce(Answer) + Send>;
 struct Letter {
     number: u64,
     text: Sent,
-    files: Vec<PathBuf>,
+    files: Vec<Handle>,
     /// The page has it in its hands, and has not said yet that all went well.
     is_out: bool,
     tell: Tell,
@@ -25,7 +25,7 @@ struct Letter {
 pub struct Handed {
     pub number: u64,
     pub text: String,
-    pub files: Vec<PathBuf>,
+    pub files: Vec<Handle>,
 }
 
 /// What has come for one window, the oldest first.
@@ -39,7 +39,7 @@ impl Mail {
     pub fn put(
         &self,
         text: Sent,
-        files: Vec<PathBuf>,
+        files: Vec<Handle>,
         tell: impl FnOnce(Answer) + Send + 'static,
     ) -> u64 {
         static NUMBER: AtomicU64 = AtomicU64::new(0);

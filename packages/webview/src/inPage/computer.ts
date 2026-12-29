@@ -57,9 +57,17 @@ export async function getSecret(name: string): Promise<string | null> {
  * Puts a password or a token of at most 2560 bytes into the place that the system has for it: the keychain of a Mac, the credentials of
  * Windows, or the keyring of Linux. Nothing (`null`) takes it away. Fails with a `NotSupportedError` where a Linux has none, and is then
  * kept nowhere. A browser keeps nothing either. Needs `--allow secrets`.
+ *
+ * `verify`: whoever wants the secret has to be the person at the computer, as for `verifyPerson()`, and is asked with these words, such
+ * as `open the diary`. Then it has at most 2048 bytes, and needs `--allow identity` too. Fails with a `NotSupportedError` where the
+ * system cannot ask.
  */
-export async function setSecret(name: string, text: string | null): Promise<void> {
-  await own()?.setSecret(name, text);
+export async function setSecret(
+  name: string,
+  text: string | null,
+  options: { verify?: string } = {},
+): Promise<void> {
+  await own()?.setSecret(name, text, options);
 }
 /** Which system the app runs on, and its version. `null` in a browser, which does not say it truly. */
 export async function systemInfo(): Promise<SystemInfo | null> {

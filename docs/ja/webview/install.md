@@ -17,6 +17,15 @@ bun add -d @okeru/webview
 
 アイコンは PNG 形式にしてください。[`@okeru/pwa`](../pwa/index.md) を使っているプロジェクトでは、1 枚の画像からすべて生成されるため、準備は必要ありません。
 
+ダークモードに対応したページでは、ダークモード用の背景色を `color_scheme_dark` に書きます。[Web アプリマニフェスト](https://www.w3.org/TR/appmanifest/)の書き方と同じです。どちらの色を使うかは、ウィンドウを開くときの OS の設定で決まります。
+
+```json
+{
+  "background_color": "#ffffff",
+  "color_scheme_dark": { "background_color": "#1b1b1f" }
+}
+```
+
 ビルドは、`/my-app/` のようなサブフォルダーではなく、`/` で配信する設定にしてください。
 
 ## アプリを作成する

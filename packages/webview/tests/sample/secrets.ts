@@ -32,6 +32,16 @@ export async function trySecrets(handle: Handle): Promise<void> {
       done['empty'] = await getSecret('長い');
       await setSecret('長い', null);
       done['tooLong'] = await outcome(async () => setSecret('長い', '秘密'.repeat(500)));
+      // Where the system can ask who the person is, nobody is here to answer: it is put away, and not taken out
+      const verify = 'try it';
+      done['locked'] = await outcome(async () => {
+        await setSecret('長い', '秘密', { verify });
+        return 'put away';
+      });
+      await setSecret('長い', null);
+      done['tooLongToLock'] = await outcome(async () =>
+        setSecret('長い', 'a'.repeat(2049), { verify }),
+      );
       done['noName'] = await outcome(async () => setSecret('', '秘密'));
     }
   }

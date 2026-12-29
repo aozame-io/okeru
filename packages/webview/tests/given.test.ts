@@ -6,6 +6,7 @@ import {
   givenIn,
   isYes,
   permissionIn,
+  reasonIn,
   textIn,
   textsIn,
   wayIn,
@@ -24,6 +25,9 @@ test('what is of its form is given on', async () => {
   expect(await wayIn(answer(null))).toBeNull();
   expect(await wayIn(answer(['a', 'b']))).toEqual(['a', 'b']);
   expect(await textIn(answer(''))).toBe('');
+  expect(await reasonIn(answer('frozen'))).toBe('frozen');
+  expect(await reasonIn(answer(null))).toBeNull();
+  expect(await reasonIn(answer('other'))).toBeNull();
   expect(await isYes(answer(true))).toBe(true);
   expect(await isYes(answer('true'))).toBe(false);
   expect(['"granted"', '"denied"', '"default"', '', '"other"'].map(permissionIn)).toEqual([

@@ -51,6 +51,7 @@ test.skipIf(isMac)('the app lies beside its window, with the largest icon', asyn
   const options = await app('whole', {
     name: 'A / B',
     background_color: '#f0a',
+    color_scheme_dark: { background_color: '#111' },
     file_handlers: [{ action: './', accept: { 'text/plain': ['.txt', 'text'] } }],
     shortcuts: [
       { name: '新しいメモ', url: './new?title=A B#"x"' },
@@ -86,6 +87,7 @@ test.skipIf(isMac)('the app lies beside its window, with the largest icon', asyn
     version: '0.0.0',
     icon: 'icons/large.png',
     background: [255, 0, 170],
+    backgroundDark: [17, 17, 17],
     allow: [],
     services: [],
     kinds: [{ type: 'text/plain', endings: ['txt', 'text'] }],
@@ -213,6 +215,33 @@ test('an app says what it uses, and only that which there is', async () => {
   );
   expect(plist).toContain('<key>NSCameraUsageDescription</key><string>to &lt;see&gt;</string>');
   expect(plist).not.toContain('NSMicrophone');
+});
+
+test('what the app may use of the disk is written down, and only what can be', async () => {
+  const options = await app('disk', { name: 'Disk' });
+  const allow = { files: 'to edit' };
+  const made = await pack({
+    ...options,
+    allow,
+    files: { read: 'all', write: ['documents/Notes', '/srv/shared'] },
+  });
+  const home = isMac ? join(made, 'Contents/Resources') : join(made, '..');
+  expect(await Bun.file(join(home, 'okeru.json')).json()).toMatchObject({
+    allow: ['files'],
+    files: { read: ['all'], write: ['documents/Notes', '/srv/shared'] },
+  });
+  // It would look as if the app might use them
+  await expect(pack({ ...options, files: { read: 'all' } })).rejects.toThrow('files');
+  await Promise.all(
+    ['Notes', 'documents/../.ssh', './here', ''].map(async (name) => {
+      await expect(pack({ ...options, allow, files: { write: [name] } })).rejects.toThrow();
+    }),
+  );
+  const plist = plistFor(
+    aboutOf({ id: 'a.b', name: 'Disk', program: 'disk', version: '1', kinds: [], allow: [] }),
+    { short: 'Disk', allow },
+  );
+  expect(plist).toContain('<key>NSDocumentsFolderUsageDescription</key><string>to edit</string>');
 });
 
 test('an app says for what it looks on the network, and why', async () => {
