@@ -7,6 +7,7 @@
 import { ask, askAndWait, isAllowed, system } from './page/ask';
 import { badge } from './page/badge';
 import { opening, sized } from './page/bounds';
+import { disk, okeruDisk } from './page/disk';
 import { okeruDrag } from './page/drop';
 import { choose, type Choice, type GivenFile } from './page/files';
 import { showDirectoryPicker } from './page/folder';
@@ -71,7 +72,8 @@ function leave(): void {
 }
 
 const added = {
-  okeruWindow: { ...okeru, ...windows },
+  okeruWindow: { ...okeru, ...windows, ...(isAllowed('files') ? { disk } : {}) },
+  okeruDisk,
   okeruSent,
   okeruWindows,
   okeruChosen,
@@ -109,8 +111,8 @@ const addedOnMac = {
 Object.entries({
   ...added,
   ...sized,
-  // The web view of Windows is that of Edge, which has it
-  ...(system === 'windows' ? {} : { showDirectoryPicker }),
+  // Edge has it, too. Its folders could not be given to anything else of the window, so all three systems have the same
+  showDirectoryPicker,
   ...(system === 'macos' ? addedOnMac : {}),
   ...(system === 'linux' ? { open: opening(open.bind(globalThis)) } : {}),
 }).forEach(([name, value]) => {

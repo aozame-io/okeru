@@ -6,7 +6,7 @@ import { found } from './made';
 
 const DRAG = join(import.meta.dir, 'drag');
 /** What is pressed, in the words of all three systems. */
-type Key = 'Control+j' | 'Enter' | 'Escape' | 'a';
+type Key = 'Control+j' | 'Enter' | 'Escape' | 'a' | 'n';
 /** Whether the page still waits for what this step does. */
 export type IsWaiting = () => Promise<boolean>;
 type Hands = {
@@ -24,7 +24,8 @@ type Hands = {
 };
 
 const windows: Hands = {
-  press: (key) => sendKeys({ Enter: '{ENTER}', Escape: '{ESC}', a: 'a', 'Control+j': '^j' }[key]),
+  press: (key) =>
+    sendKeys({ Enter: '{ENTER}', Escape: '{ESC}', a: 'a', n: 'n', 'Control+j': '^j' }[key]),
   everywhere: () =>
     inPowershell(`Add-Type -Path '${join(import.meta.dir, 'menus.cs')}'; [Menus]::Everywhere()`),
   choose: (path) => inDialog(path, { enters: true, closes: true }),
@@ -125,6 +126,7 @@ const mac: Hands = {
         Enter: 'key code 36',
         Escape: 'key code 53',
         a: 'keystroke "a"',
+        n: 'keystroke "n"',
         'Control+j': 'keystroke "j" using command down',
       }[key],
     ),
@@ -149,7 +151,7 @@ const mac: Hands = {
 
 const linux: Hands = {
   press: (key) =>
-    Bun.$`xdotool key ${{ Enter: 'Return', Escape: 'Escape', a: 'a', 'Control+j': 'ctrl+j' }[key]}`.quiet(),
+    Bun.$`xdotool key ${{ Enter: 'Return', Escape: 'Escape', a: 'a', n: 'n', 'Control+j': 'ctrl+j' }[key]}`.quiet(),
   everywhere: () => Bun.$`xdotool key ctrl+shift+9`.quiet(),
   async choose(path) {
     await paste(path);

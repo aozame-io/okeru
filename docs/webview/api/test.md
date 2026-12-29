@@ -9,12 +9,12 @@
 | `env`              | `{}`     | variables of the environment                            |
 | `timeout`          | 30000    | how long a window may take to be there, in milliseconds |
 
-| Of the app         | What it does                                                                                  |
-| ------------------ | --------------------------------------------------------------------------------------------- |
-| `window()`         | gives the next window that the test has not had yet. The first time, it is the first one      |
-| `choose(...paths)` | what the person chooses in the next dialog to open or to save a file. Without it, they cancel |
-| `ended`            | a promise of the exit code. It is `null` when the test ended the app                          |
-| `close()`          | ends the app and removes the copy. `await using` does it by itself                            |
+| Of the app         | What it does                                                                                                  |
+| ------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `window()`         | gives the next window that the test has not had yet. The first time, it is the first one                      |
+| `choose(...paths)` | what the person chooses in the next dialog for files, for a folder or to save a file. Without it, they cancel |
+| `ended`            | a promise of the exit code. It is `null` when the test ended the app                                          |
+| `close()`          | ends the app and removes the copy. `await using` does it by itself                                            |
 
 | Of a window                | What it does                                                                           |
 | -------------------------- | -------------------------------------------------------------------------------------- |

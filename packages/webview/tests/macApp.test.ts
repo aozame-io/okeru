@@ -27,6 +27,25 @@ test('the app says its name, and which files it opens', () => {
   expect(text).toContain('<key>CFBundleTypeExtensions</key><array><string>c</string></array>');
 });
 
+test('a Mac is told which servers without encryption the app speaks to', () => {
+  const about = { id: 'io.example.a', name: 'A', program: 'a', version: '1.2.3', kinds: [] };
+  const textFor = (...fetch: string[]): string =>
+    plistFor(aboutOf({ ...about, allow: [], fetch }), { short: 'A' });
+  expect(textFor('https://api.example.com', 'https://*')).not.toContain('NSAppTransportSecurity');
+  const named = textFor('http://localhost:*', 'http://*.example.com:8080');
+  expect(named).toContain(
+    '<key>localhost</key><dict><key>NSExceptionAllowsInsecureHTTPLoads</key><true/></dict>',
+  );
+  expect(named).toMatch(
+    /<key>example\.com<\/key><dict>.*<key>NSIncludesSubdomains<\/key><true\/>/u,
+  );
+  expect(named).not.toContain('NSAllowsArbitraryLoads');
+  expect(textFor('http://*.example.com', 'http://example.com')).toContain('NSIncludesSubdomains');
+  ['local', 'http://192.168.0.1', 'http://[::1]:80'].forEach((rule) => {
+    expect(textFor('http://localhost', rule)).toContain('<key>NSAllowsArbitraryLoads</key><true/>');
+  });
+});
+
 test('the menu of a file has the entries of the app', () => {
   const about = aboutOf({
     id: 'io.example.a',

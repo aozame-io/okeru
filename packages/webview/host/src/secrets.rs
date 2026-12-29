@@ -1,12 +1,15 @@
 //! Passwords and the like, in the place that each system has for them: the keychain of a Mac, the credentials of Windows, and on Linux
 //! whatever keeps the secrets of the desktop. What they are never goes into a message or an error, and never into a file of ours: where
 //! there is no such place, nothing is kept.
-use crate::names::{AppId, AppName, SecretName};
+use crate::names::{AppId, AppName, Prompt, SecretName};
+use crate::sealed;
 use serde::Deserialize;
 use std::io::{Error, Result};
 
 /// Windows takes no more (`CRED_MAX_CREDENTIAL_BLOB_SIZE`). It is the same everywhere, so that an app does not fail only there.
 const MOST: usize = 2560;
+/// What seals a secret, and what the person is asked, take some of that room.
+const MOST_SEALED: usize = 2048;
 /// Without `Debug`, so that nobody prints it.
 #[derive(Deserialize)]
 #[serde(try_from = "String")]
@@ -29,12 +32,22 @@ pub struct Secret {
     pub name: SecretName,
     /// Nothing takes it away.
     pub text: Option<SecretText>,
+    /// The person is asked who they are before anybody gets it, with these words.
+    #[serde(default)]
+    pub verify: Option<Prompt>,
 }
 impl Secret {
     /// What serde says of a wrong one could have the secret in it.
     pub fn read(body: &[u8]) -> std::result::Result<Self, String> {
-        serde_json::from_slice(body).map_err(|_| {
-            format!("a secret has a name of 1 to 255 letters, and a text of at most {MOST} bytes")
+        let secret: Option<Self> = serde_json::from_slice(body).ok();
+        let fits = |secret: &Self| {
+            let length = secret.text.as_ref().map_or(0, |text| text.0.len());
+            secret.verify.is_none() || length <= MOST_SEALED
+        };
+        secret.filter(fits).ok_or_else(|| {
+            format!(
+                "a secret has a name of 1 to 255 letters, and a text of at most {MOST} bytes. With `verify`, which has 1 to 100 letters, it is at most {MOST_SEALED}"
+            )
         })
     }
 }
@@ -44,17 +57,33 @@ pub fn get(id: &AppId, name: &SecretName) -> Result<Option<String>> {
     let Some(kept) = system::get(id.as_str(), name.as_ref())? else {
         return Ok(None);
     };
+    let kept = if sealed::is(&kept) {
+        sealed::open(id, name, &kept)?
+    } else {
+        kept
+    };
     // Another program could have put it there
     let text = String::from_utf8(kept);
     text.map(Some)
         .map_err(|_| Error::other("the secret is not a text"))
 }
 pub fn set(id: &AppId, app: &AppName, secret: &Secret) -> Result<()> {
-    let (id, name) = (id.as_str(), secret.name.as_ref());
-    match &secret.text {
-        Some(text) => system::set(id, app.as_ref(), name, &text.0),
-        None => system::remove(id, name),
-    }
+    let name = secret.name.as_ref();
+    let Some(SecretText(text)) = &secret.text else {
+        return system::remove(id.as_str(), name);
+    };
+    let text = text.as_bytes();
+    let sealed = secret
+        .verify
+        .as_ref()
+        .map(|prompt| sealed::seal(id, &secret.name, prompt, text))
+        .transpose()?;
+    system::set(
+        id.as_str(),
+        app.as_ref(),
+        name,
+        sealed.as_deref().unwrap_or(text),
+    )
 }
 
 #[cfg(target_os = "macos")]
@@ -75,6 +104,10 @@ mod system {
     };
     use std::io::ErrorKind;
     use std::ptr::{NonNull, null_mut};
+
+    /// What an empty text is kept as, which no text is (it is not UTF-8). The keychain does not put nothing in the place of something: it
+    /// says that all went well, and keeps what was there.
+    const EMPTY: &[u8] = &[0xff];
 
     type Entry<'a> = (&'a CFString, &'a CFType);
     fn table(entries: &[Entry]) -> CFRetained<CFDictionary<CFString, CFType>> {
@@ -127,10 +160,11 @@ mod system {
         let found = unsafe { CFRetained::from_raw(found) };
         let data = found.downcast::<CFData>();
         let data = data.map_err(|_| Error::other("the keychain gave something else"))?;
-        Ok(Some(data.to_vec()))
+        let data = data.to_vec();
+        Ok(Some(if data == EMPTY { vec![] } else { data }))
     }
-    pub fn set(id: &str, app: &str, name: &str, text: &str) -> Result<()> {
-        let text = CFData::from_bytes(text.as_bytes());
+    pub fn set(id: &str, app: &str, name: &str, text: &[u8]) -> Result<()> {
+        let text = CFData::from_bytes(if text.is_empty() { EMPTY } else { text });
         // What the person sees in the list of the keychain
         let label = CFString::from_str(&format!("{app}: {name}"));
         // SAFETY: these are constants of the system
@@ -202,9 +236,9 @@ mod system {
             Ok(Some(text))
         }
     }
-    pub fn set(id: &str, app: &str, name: &str, text: &str) -> Result<()> {
+    pub fn set(id: &str, app: &str, name: &str, text: &[u8]) -> Result<()> {
         let (target, app) = (target(id, name), HSTRING::from(app));
-        let mut text = text.as_bytes().to_vec();
+        let mut text = text.to_vec();
         let entry = CREDENTIALW {
             Type: CRED_TYPE_GENERIC,
             TargetName: PWSTR(target.as_ptr().cast_mut()),
@@ -304,7 +338,7 @@ mod system {
         let text = format!("this computer has no place for secrets: {why}");
         Error::new(ErrorKind::Unsupported, text)
     }
-    fn word(text: &str) -> Result<CString> {
+    fn word(text: impl Into<Vec<u8>>) -> Result<CString> {
         CString::new(text).map_err(|_| ErrorKind::InvalidInput.into())
     }
     fn done(error: *mut glib::ffi::GError) -> Result<()> {
@@ -347,9 +381,9 @@ mod system {
             Ok(Some(text))
         }
     }
-    pub fn set(id: &str, app: &str, name: &str, text: &str) -> Result<()> {
+    pub fn set(id: &str, app: &str, name: &str, text: &[u8]) -> Result<()> {
         // What the person sees in the list of what is kept
-        let label = word(&format!("{app}: {name}"))?;
+        let label = word(format!("{app}: {name}"))?;
         let (id, name, text) = (word(id)?, word(name)?, word(text)?);
         let mut error = null_mut();
         // SAFETY: as above
