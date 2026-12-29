@@ -78,10 +78,15 @@ impl App {
             Err(error) => responder.respond(answered(Err(error.to_string()))),
             Ok(id) => {
                 let name = WindowName::from(id);
+                let news = self.news.clone();
                 match opening.data {
                     None => responder.respond(json(&name)),
                     Some(data) => self.send(id, data, files, move |answer| {
                         let is_there = answer.status().is_success();
+                        if !is_there {
+                            // It was opened for this alone
+                            let _ = news.send_event(News::Close(id));
+                        }
                         responder.respond(if is_there { json(&name) } else { answer });
                     }),
                 }

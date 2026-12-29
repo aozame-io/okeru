@@ -44,6 +44,8 @@ window.open('/settings.html', '', 'width=480,height=600,left=100,top=80');
 - While a window with the same page is open, the next one lies a little beside it, in the same size. When the whole app is closed, the one that was opened first says where the page opens the next time
 - `window.open()` gives `null`, and the new window has no `opener`
 
+To give the new window something, such as a tab with what was written in it, see [Tabs that become windows](./tabs.md).
+
 Windows tell each other things with a [`BroadcastChannel`](https://developer.mozilla.org/docs/Web/API/BroadcastChannel). A message goes to all other windows of the app that listen, and not to the one that sent it:
 
 ```ts

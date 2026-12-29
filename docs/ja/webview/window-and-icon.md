@@ -44,6 +44,8 @@ window.open('/settings.html', '', 'width=480,height=600,left=100,top=80');
 - 同じページのウィンドウがすでに開いている場合は、同じ大きさで、少しずらして開きます。アプリ全体を終了したときは、最初に開いたウィンドウの大きさと位置を次回に使います
 - `window.open()` は `null` を返します。開いたウィンドウの `opener` も `null` です
 
+編集中のタブなどを新しいウィンドウに渡す方法は、[タブを別のウィンドウに切り離す](./tabs.md)を参照してください。
+
 ウィンドウ同士の連絡には [`BroadcastChannel`](https://developer.mozilla.org/ja/docs/Web/API/BroadcastChannel) を使います。メッセージは、送信したウィンドウを除く、アプリのほかのウィンドウに届きます。
 
 ```ts

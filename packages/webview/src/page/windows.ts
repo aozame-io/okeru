@@ -1,5 +1,5 @@
 /** Several windows of one app: opening one at a place, sending a tab to it, and knowing where a dragged tab was let go. */
-import { ask } from './ask';
+import { ask, ownId } from './ask';
 import { GivenFile } from './files';
 import { GivenFolder } from './folder';
 import { arrivedIn, type Arrived, dropIn, type DroppedAt, listIn, textIn } from './given';
@@ -76,6 +76,7 @@ export function okeruWindows(): void {
 }
 
 export const windows = {
+  windowId: (): string => ownId,
   async openWindow(address: string, { data, ...place }: NewWindow = {}): Promise<string> {
     const { href } = new URL(address, document.baseURI);
     return textIn(await ask('open', JSON.stringify({ address: href, place, ...packed(data) })));

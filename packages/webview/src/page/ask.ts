@@ -1,4 +1,7 @@
 declare const PASS: string;
+/** What the app calls this window (`AppWindow` in `windows.ts`). */
+declare const WINDOW: string;
+export const ownId = WINDOW;
 /** As Rust calls it. The web views leave out different things. */
 declare const SYSTEM: 'linux' | 'macos' | 'windows';
 export const system = SYSTEM;

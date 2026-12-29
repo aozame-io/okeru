@@ -41,6 +41,7 @@ async function asks(task: () => Promise<unknown>): Promise<Asked[]> {
 beforeAll(() => {
   Object.assign(globalThis, {
     PASS: 'word',
+    WINDOW: 'WindowId(1)',
     SYSTEM: 'linux',
     ALLOWED: ['tray'],
     document: { title: '', fullscreenElement: null, baseURI: 'app://localhost/index.html' },

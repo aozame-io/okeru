@@ -302,8 +302,9 @@ impl App {
             news: self.news.clone(),
         });
         let added = of_page_itself(&format!(
-            "const PASS = \"{}\", SYSTEM = \"{}\", ALLOWED = {};\n{}",
+            "const PASS = \"{}\", WINDOW = {}, SYSTEM = \"{}\", ALLOWED = {};\n{}",
             host.pass.word(),
+            serde_json::to_string(&WindowName::from(id))?,
             std::env::consts::OS,
             self.allowed.names(),
             self.added

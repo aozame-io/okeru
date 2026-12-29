@@ -7,6 +7,7 @@ import {
   onWindowsChanged,
   openWindow,
   sendToWindow,
+  windowId,
   type WindowBounds,
 } from '../../src/inPage';
 import { write, type Handle } from './file';
@@ -24,10 +25,6 @@ const pause = (long: number): Promise<void> =>
   new Promise((resolve) => {
     setTimeout(resolve, long);
   });
-const ownId = async (): Promise<string> => {
-  const all = await appWindows();
-  return all.find(({ isOwn }) => isOwn)?.id ?? '';
-};
 const failureOf = async (task: Promise<unknown>): Promise<unknown> => {
   try {
     await task;
@@ -95,7 +92,7 @@ export async function withTabs(handle: Handle): Promise<void> {
   resizeTo(420, 300);
   await pause(1000);
 
-  const home = await ownId();
+  const home = windowId() ?? '';
   const answer = next();
   const place = { left: 480, top: 60, width: 420, height: 300 };
   const other = await openWindow(`./index.html${TAB}`, {
@@ -111,8 +108,11 @@ export async function withTabs(handle: Handle): Promise<void> {
     opened,
     arrived,
     channel: await Promise.race([hello, pause(5000)]),
+    isHome: windows.find(({ isOwn }) => isOwn)?.id === home,
     listed: windows.map(({ isOwn }) => isOwn).toSorted((one) => (one ? -1 : 1)),
     titles: windows.map(({ title }) => title).toSorted((one, two) => (one < two ? -1 : 1)),
+    // A window whose page cannot take what it is opened for does not stay
+    refused: String(await failureOf(openWindow(`./index.html${TAB}`, { data: { does: 'fail' } }))),
     failed: String(await failureOf(sendToWindow(other, { does: 'fail' }))),
     outside: nameOf(await failureOf(openWindow('https://example.com/'))),
   };

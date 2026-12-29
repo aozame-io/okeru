@@ -64,6 +64,8 @@ const problems: unknown[] = [];
 const expected = {
   arrived: { text: '書きかけ', name: 'tabs.txt', saved: 'by the other' },
   channel: 'hello',
+  isHome: true,
+  refused: 'InvalidStateError: Error: no room',
   listed: [true, false],
   titles: ['other', 'tabs'],
   failed: 'InvalidStateError: Error: no room',

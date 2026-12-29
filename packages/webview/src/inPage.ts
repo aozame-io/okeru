@@ -80,7 +80,7 @@ export async function getWindowBounds(): Promise<WindowBounds> {
 }
 /**
  * Opens a page of the app in another window, and gives the id of it. With `data`, only once the page there has it: until then, keep
- * your own. It fails when the page there fails or closes. Nothing in a browser.
+ * your own. It fails when the page there fails or closes, and then there is no other window. Nothing in a browser.
  */
 export async function openWindow(
   address: string,
@@ -89,6 +89,8 @@ export async function openWindow(
   const id = await own()?.openWindow(address, options);
   return id;
 }
+/** The id of this window, by which others can send something to it. Nothing in a browser. */
+export const windowId = (): string | undefined => own()?.windowId();
 /** All windows of the app, also the own one. */
 export async function appWindows(): Promise<AppWindow[]> {
   return (await own()?.appWindows()) ?? [];
