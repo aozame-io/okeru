@@ -11,19 +11,25 @@
   --vp-font-family-mono: var(--okeru-font-mono);
 }
 
-/* 色は soroe のサイトと同じ */
+/* okeru の色は柿。文字との明るさの比は、明るい画面でも暗い画面でも 4.5 以上 */
 :root {
-  --vp-c-brand-1: #4a4ac4;
-  --vp-c-brand-2: #5b5bd6;
-  --vp-c-brand-3: #5b5bd6;
-  --vp-c-brand-soft: rgb(91 91 214 / 14%);
+  --vp-c-brand-1: #943500;
+  --vp-c-brand-2: #b54302;
+  --vp-c-brand-3: #b54302;
+  --vp-c-brand-soft: rgb(181 67 2 / 12%);
+
+  /* 文中のコードまで柿にすると、まちがいの赤に見える */
+  --vp-code-color: var(--vp-c-text-1);
+
+  /* 白い文字が読めるように、暗い画面でも明るくせず濃くする */
+  --vp-button-brand-hover-bg: #943500;
 }
 
 .dark {
-  --vp-c-brand-1: #a9a9f5;
-  --vp-c-brand-2: #8f8ff0;
-  --vp-c-brand-3: #5b5bd6;
-  --vp-c-brand-soft: rgb(143 143 240 / 18%);
+  --vp-c-brand-1: #ffa887;
+  --vp-c-brand-2: #f07c4c;
+  --vp-c-brand-3: #b54302;
+  --vp-c-brand-soft: rgb(240 124 76 / 18%);
 }
 
 .okeru-shot {
@@ -48,7 +54,7 @@
   font-size: 14px;
   font-weight: 600;
   color: #fff;
-  background: #5b5bd6;
+  background: var(--vp-c-brand-3);
   border-radius: 20px;
 }
 
@@ -125,5 +131,5 @@ h1:lang(ja),
 }
 
 .okeru-not-found-link:hover {
-  background: var(--vp-c-brand-2);
+  background: var(--vp-button-brand-hover-bg);
 }
