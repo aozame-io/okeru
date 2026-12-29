@@ -101,6 +101,21 @@ await showOthers();
 
 `onWindowsChanged()` に渡した関数は、ウィンドウが開いたとき、閉じたとき、`document.title` が変わったときに呼び出されます。
 
+## macOS の後ろにあるウィンドウ
+
+macOS では、ほかのウィンドウの後ろにあるウィンドウをクリックすると、最初のクリックはウィンドウを手前に出すだけで、ページには届きません。そのため、後ろのウィンドウのタブは、一度クリックしてからでないとドラッグできません。Safari も同じ動作です。`clickThrough` を指定すると、VS Code と同じように、最初のクリックがページにも届きます。
+
+```ts
+// okeru.config.ts
+import { defineConfig } from '@okeru/webview/config';
+
+export default defineConfig({
+  webview: { id: 'io.example.app', clickThrough: true },
+});
+```
+
+指定すると、**後ろにあるウィンドウのボタンも、1 回のクリックで押せるようになります**。ウィンドウを手前に出すつもりのクリックでボタンを押してしまうことがあるため、既定では無効です。Windows と Linux では、指定しなくても最初のクリックがページに届くため、動作は変わりません。
+
 ## ウィンドウを閉じるとき
 
 ウィンドウを閉じると、そのページだけにある内容は失われます。ブラウザと同じように、`beforeunload` イベントで `preventDefault()` を呼び出すと、閉じる前にユーザーへ確認します。タブをほかのウィンドウに戻すには、`window.close()` の前に `sendToWindow()` で送ってください。

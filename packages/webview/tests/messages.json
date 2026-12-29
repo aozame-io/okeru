@@ -9,6 +9,7 @@
     "background": [255, 0, 170],
     "backgroundDark": [17, 17, 17],
     "overlay": true,
+    "clickThrough": true,
     "kinds": [
       { "type": "text/plain", "endings": ["txt", "tar.gz"], "page": "/open" },
       { "type": "text/markdown", "endings": ["md"] }

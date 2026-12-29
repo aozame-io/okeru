@@ -101,6 +101,21 @@ await showOthers();
 
 `onWindowsChanged()` tells when a window opens, closes, or has another `document.title`.
 
+## Windows behind another one, on macOS
+
+On macOS, a click into a window that is behind another one only brings that window to the front. The page does not get it, so a tab there can be dragged only after a click. Safari does the same. With `clickThrough`, as in VS Code, the page gets that first click, too:
+
+```ts
+// okeru.config.ts
+import { defineConfig } from '@okeru/webview/config';
+
+export default defineConfig({
+  webview: { id: 'io.example.app', clickThrough: true },
+});
+```
+
+Buttons in a window behind another one are then pressed with that one click as well, also by somebody who only wanted to bring the window to the front. So it is off unless you say so. On Windows and Linux nothing changes, as pages there always get that click.
+
 ## When a window closes
 
 What is only in that window is gone with it. As in a browser, a page that listens to `beforeunload` and calls `preventDefault()` has the person asked first. To take tabs back, send them to another window with `sendToWindow()` before `window.close()`.

@@ -66,7 +66,7 @@ test.skipIf(isMac)('the app lies beside its window, with the largest icon', asyn
     ],
   });
   const fileMenu = [{ name: '縮める', url: './small?by=2', files: ['.png', 'jpg'] }];
-  const program = await pack({ ...options, fileMenu });
+  const program = await pack({ ...options, fileMenu, clickThrough: true });
   expect(program).toStartWith(join(options.outdir, 'a-b'));
   expect(await Bun.file(program).text()).toBe('window');
   const names = await readdir(options.outdir);
@@ -88,6 +88,7 @@ test.skipIf(isMac)('the app lies beside its window, with the largest icon', asyn
     icon: 'icons/large.png',
     background: [255, 0, 170],
     backgroundDark: [17, 17, 17],
+    clickThrough: true,
     allow: [],
     services: [],
     kinds: [{ type: 'text/plain', endings: ['txt', 'text'] }],
@@ -284,6 +285,9 @@ test.skipIf(isMac)('a helper lies beside the window, and is said to be there', a
   await pack(options);
   expect(await beside.exists()).toBe(false);
   expect(await Bun.file(join(options.outdir, 'okeru.json')).json()).not.toHaveProperty('helper');
+  expect(await Bun.file(join(options.outdir, 'okeru.json')).json()).not.toHaveProperty(
+    'clickThrough',
+  );
 });
 
 test('only licenses that are known to be fine are let in', () => {

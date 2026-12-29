@@ -56,6 +56,8 @@ const About = object({
   command: optional(CommandName),
   /** The page paints the title bar itself. */
   overlay: optional(boolean()),
+  /** On a Mac the page gets the click that brings its window to the front. */
+  clickThrough: optional(boolean()),
   backgroundDark: optional(tuple([Shade, Shade, Shade])),
   /** The files that the app opens. */
   kinds: array(Kind),
