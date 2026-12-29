@@ -12,12 +12,16 @@ What changed for `@okeru/pwa`, newest first. Both packages get the same version 
 - `offline` can be [written per address](offline.md#choose-the-page-by-address) too
 - [`ignore`](offline.md#leave-addresses-alone) names addresses that the service worker leaves alone
 - [`startPwa({ reload })`](updates.md#a-screen-nobody-reloads) reloads a screen that nobody touches, once your function says that it may
+- For [apps that stay open](always-open.md): `every()` does something again and again, also after the device slept, and `toggleFullscreen()` fills the screen
+- `openedAsApp()` says whether the page was opened from its icon. `storageState()` and `askPersist()` are about [the room on the device](always-open.md#room-on-the-device)
+- `keepAwake({ onChange })` tells [whether the screen stays on](keep-awake.md#know-whether-it-worked)
 
 **Fixed:**
 
 - `okeru doctor` failed for apps whose build runs outside the scripts of `package.json`, such as with mise, although nothing was wrong. It is a warning now
 - `okeru doctor` takes the full path of a folder too
 - `ready` becomes `true` for a new version also on pages that `addToWorker` answered
+- `installed` stays `true` when an app that fills the screen is reloaded
 
 ## 0.1.0-alpha.6
 
