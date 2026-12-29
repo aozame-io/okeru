@@ -2,6 +2,74 @@
 
 What changed for `@okeru/webview`, newest first. Both packages get the same version at the same time. For the other one, see [What's new in @okeru/pwa](../pwa/whats-new.md). `bunx @okeru/webview --version` says which one you have.
 
+## 0.2.0-alpha.1
+
+30 December 2026
+
+What an app such as an editor needs: files by path, tabs that become windows, a title bar of your own, updates by itself, and more of what the system can do. Nothing of it is on until you ask for it, and most of it has to be named with `--allow` ([the list](permissions.md)).
+
+**Security:**
+
+- On macOS and Linux, the window is stricter about which address is a page of the app. Only such a page can use what `@okeru/webview` adds. If your app is out there for macOS or Linux, make it again with this version. Windows is not affected
+
+**You may have to change:**
+
+- On a Mac, apps are for Apple silicon only. The option `mac` is gone, also on the command line: with `x64` the app is not made, and `arm64` can stay or go. If you need Macs with Intel, stay with 0.1.0. The app for macOS is smaller for it
+- On Windows, a handle of `showDirectoryPicker()` can no longer be kept in IndexedDB or sent with `postMessage()`. To open the last folder again, use [`remember`](disk.md#open-the-last-folder-again)
+
+**Added, for whoever makes the app:**
+
+- **The page changes as you write it.** `bunx @okeru/webview dev` runs your Vite and shows the page in the window of the app, with files, menus and all that a browser does not have. What you save is there at once. See [While you make the app](developing.md)
+- `okeru-webview installer --sign` [signs your app and its installer](signing.md), and on a Mac has Apple notarize it. `okeru-webview signing` tells you the next step in getting the certificates. Without `--sign`, nothing changes
+- `app.choose()` of [the tests](testing.md) takes a folder too
+
+**Added, the app itself:**
+
+- [Updates](updates.md): with `startUpdates()` and the option `update`, the app looks for a new version, downloads it and changes to it. It takes only what was signed with your key. A `.deb` of such an app needs `curl` and `ca-certificates`
+- [Code of your own](helper.md): a program that you have written comes with the app, and the page calls it with `callHelper()`
+- [Commands and a terminal](commands.md): a page can run the programs of the computer, or show a terminal in the app. Read there [about safety](commands.md#safety) first: with it, code in the page can do nearly all that the person can
+- [Links that open the app](links.md), such as `notes://item/3`, and [a command for the terminal](command.md), such as `notes .`
+- [After a crash or a hang](recovery.md), the window brings the page back. `whyReloaded()` says what happened. There is nothing to turn on
+
+**Added, windows and menus:**
+
+- [The size and place of a window](window-and-icon.md) can be read and changed, and each page has its own that is kept. A window can stay in front of all others, or be seen through
+- [A number and a bar on the icon](window-and-icon.md#a-number-and-a-bar-on-the-icon)
+- [A title bar of your own](title-bar.md), as with an installed web app
+- [The files that were opened last](files.md#files-that-were-opened-last) are in the menu of the icon, for an app that opens files
+- [Tabs that become windows](tabs.md): windows can be opened with data, and send data to each other. On a Mac, `clickThrough` gives the page also the click that brings its window to the front
+- [What happens when the window is closed](closing.md): the app can stay in the Dock or the tray
+- [The right-click menu](menus.md#the-right-click-menu) of the system in the page, entries in [the menu of the icon](icon-menu.md), and in [that of a file](files.md#in-the-menu-of-a-file)
+- [A background for dark mode](install.md), which is there before the page is
+
+**Added, files, network and the person's data:**
+
+- [Files and folders by path](disk.md), also hearing of changes. Read there first what a mistake in the page can then do
+- [`appFetch()`](fetch.md), which CORS does not stop, for the servers that you name
+- [Passwords and tokens](secrets.md) in the place that the system has for them. A value can be given out [only after the person was verified](secrets.md#only-for-the-person-at-the-computer)
+- [`verifyPerson()`](verify.md) asks with Touch ID or Windows Hello who is there
+- [Pasting into other apps](paste.md). On a Mac, [the steps to allow it](paste.md#the-steps-beside-the-settings) stand beside the system's settings. `openSettings()` opens the settings for the other permissions
+- [Recording](recording.md) the camera, the microphone and the screen, with what browsers have. A `.deb` brings what Linux needs for it. An app without `--allow screen` can no longer share the screen on macOS and Windows either
+
+**Added, the computer:**
+
+- [The system, its name and addresses, how busy it is, and which apps are open](computer.md)
+- [Devices](devices.md) on the network, on USB and on Bluetooth
+- [The battery, sleep and being away](power.md), and [all screens](display.md)
+- [`preventSleep()`](awake.md) keeps the computer or the screen awake
+- [`checkShortcut()`](shortcuts.md#is-a-key-free) says whether a key is free
+- [Several threads in one memory](wasm.md#several-threads-in-one-memory) for WebAssembly
+
+**Fixed:**
+
+- What a page writes to `localStorage` in `pagehide`, just as its window closes, is kept. Before, it was often lost
+- On Windows, an app that is opened again while it runs no longer runs twice
+- An app that is opened with a folder gets a handle of a folder. Before, it was one of a file
+- When a file has changed since it was read, in another window or app, [saving asks first](files.md#the-same-file-in-two-windows)
+- On Linux, the menu bar can be read on a dark `background_color`
+
+**Not tried yet:** this is an alpha version. [What has been tried](introduction.md#what-has-been-tried) has the list.
+
 ## 0.1.0
 
 30 December 2026

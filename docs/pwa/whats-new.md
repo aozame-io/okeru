@@ -2,6 +2,21 @@
 
 What changed for `@okeru/pwa`, newest first. Both packages get the same version at the same time. For the window, see [What's new in @okeru/webview](../webview/whats-new.md). `bunx okeru --version` says which one you have.
 
+## 0.2.0-alpha.1
+
+30 December 2026
+
+There is nothing you have to change. Most of this version is about [`@okeru/webview`](../webview/whats-new.md).
+
+**Added:**
+
+- [`within`](updates.md#set-a-limit) of `startPwa()`: an open page is reloaded into a new version at the latest so many minutes after it found it. `until` says when. Nothing changes without it
+- The guide shows how to [decide with code of your own](updates.md#decide-with-code-of-your-own) when a page updates, such as with an API of your server
+
+**Fixed:**
+
+- When answers of the same address come shortly after one another, `keep` keeps the newest. Before, an older one could take its place, and was then shown offline
+
 ## 0.1.0
 
 30 December 2026

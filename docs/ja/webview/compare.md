@@ -59,5 +59,5 @@ Tauri は、最初のビルドにはさらに時間がかかります。ペー�
 - 2026 年 12 月 30 日に、GitHub Actions の `macos-15`（Apple シリコン）、`windows-2025`、`ubuntu-24.04` で測定
 - `@okeru/webview` 0.1.0、Tauri 2.13.1、Electron 45.8.2（electron-builder 26.18.0 を使用）
 - Tauri は[公式ガイド](https://v2.tauri.app/concept/size/)にある、サイズが小さくなる設定。electron-builder は既定の設定
-- macOS のサイズは、Apple シリコン専用のアプリの値。okeru の次のバージョンからは、この形で作成。0.1.0 の既定は Intel の Mac でも動くアプリで、インストーラーは 1.8 MB。okeru のビルド時間は、この両対応のアプリで測定
+- macOS のサイズは、Apple シリコン専用のアプリの値。okeru 0.2.0 からは、この形で作成。0.1.0 の既定は Intel の Mac でも動くアプリで、インストーラーは 1.8 MB。okeru のビルド時間は、この両対応のアプリで測定
 - どの値も中央値。ビルドは 5 回、最初のビルドは 3 回、起動は 15 回以上測定
