@@ -4,40 +4,30 @@ import { createHash } from 'node:crypto';
 import { readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { extname, join, relative } from 'node:path';
 
-import { makeApp, type AppOptions } from './app';
+import { makeApp } from './app';
 import { BIG, type Build } from './build';
-import { calledIn, type Extras, ownCode, receivingOf, rulesOf, START, startSource } from './extras';
+import { calledIn, ownCode, receivingOf, rulesOf, START, startSource } from './extras';
 import { addressFrom, tagsIn, withTags } from './head';
 import { checkManifest } from './manifest';
-import { routesOf, type Routes } from './routes';
+import type { BuildFile } from './model/buildFile';
+import {
+  type Base,
+  buildId,
+  type FileAddress,
+  fileAddress,
+  fileHash,
+  type FilePath,
+  filePath,
+  INDEX,
+  ROOT,
+  WORKER,
+} from './model/names';
+import { type Needed, settingsOf } from './model/options';
+import type { FinishOptions } from './options';
+import { routesOf } from './routes';
 import { smallWorkerSource, workerSource } from './workerSource';
 
-export type FinishOptions = AppOptions &
-  Extras &
-  Routes & {
-    /** The address the folder is served at. */
-    base?: string;
-    /**
-     * Files the app does not work without, such as '/*.wasm', where `*` stands for anything. They are there without a
-     * network from the first visit on, also when they are bigger than 5 MB. Bigger ones are otherwise kept once used.
-     */
-    needs?: readonly string[];
-    /** Says which files are left out of what is kept for use without a network. */
-    leaveOut?: (path: string) => boolean;
-    /**
-     * Other folders whose files are served too, by the address they are served at: a Next.js server serves
-     * `.next/static` at `_next/static`, beside `public`.
-     */
-    also?: Readonly<Record<string, string>>;
-    /**
-     * Pages your server makes that open again without a network once they were seen, such as '/articles/*'. Of a page
-     * the server marks as private, a copy stays on the device only with `signedIn`: call forget() of startPwa() when
-     * the person signs out.
-     */
-    visited?: readonly (string | { path: string; signedIn?: boolean })[];
-    /** The name of the service worker in the folder. */
-    worker?: string;
-  };
+export type { FinishOptions } from './options';
 
 export type Finished = {
   files: number;
@@ -56,27 +46,27 @@ const MEGABYTE = 1024 * 1024;
 const encoded = (path: string): string => path.split('/').map(encodeURIComponent).join('/');
 
 /** The addresses a page is opened by: hosts serve about.html as /about, and about/index.html as /about/. */
-function askedBy(path: string): string[] | undefined {
+function askedBy(path: FilePath): FileAddress[] | undefined {
   if (!path.endsWith('.html')) return undefined;
-  if (path === 'index.html') return ['./', './index.html'];
+  if (path === INDEX) return ['./', './index.html'].map(fileAddress);
   const whole = `./${encoded(path)}`;
   if (path.endsWith('/index.html')) {
     const folder = whole.slice(0, -'/index.html'.length);
-    return [`${folder}/`, folder, whole];
+    return [`${folder}/`, folder, whole].map(fileAddress);
   }
-  return [whole.slice(0, -'.html'.length), whole];
+  return [whole.slice(0, -'.html'.length), whole].map(fileAddress);
 }
 
 /** The address a file is fetched by. A page of a folder by the folder, which every host answers. */
-const addressOf = (path: string): string =>
-  `./${encoded(path).replace(/(^|\/)index\.html$/u, '$1')}`;
+const addressOf = (path: FilePath): FileAddress =>
+  fileAddress(`./${encoded(path).replace(/(^|\/)index\.html$/u, '$1')}`);
 
 /** The other manifest a page links, which the browser would take instead of the one that was checked. */
 function otherManifest(
   page: string,
-  path: string,
-  base: string,
-  manifestPath: string,
+  path: FilePath,
+  base: Base,
+  manifestPath: FilePath,
 ): string | undefined {
   const href = tagsIn(page).find(({ rel }) => rel?.toLowerCase() === 'manifest')?.['href'];
   if (href === undefined) return undefined;
@@ -86,26 +76,25 @@ function otherManifest(
   return linked.origin !== right.origin || linked.pathname === right.pathname ? undefined : href;
 }
 
-async function filesIn(folder: string): Promise<string[]> {
+async function filesIn(folder: string): Promise<FilePath[]> {
   const found = await readdir(folder, { recursive: true, withFileTypes: true });
   return found
     .filter((entry) => entry.isFile())
-    .map((entry) => relative(folder, join(entry.parentPath, entry.name)).replaceAll('\\', '/'));
+    .map((entry) =>
+      filePath(relative(folder, join(entry.parentPath, entry.name)).replaceAll('\\', '/')),
+    );
 }
 
 /** The page for offline use, when nobody named one. */
-function offlineIn(there: ReadonlySet<string>): string | undefined {
-  const made = ['offline.html', '200.html'].find((name) => there.has(name));
+function offlineIn(there: ReadonlySet<FilePath>): FilePath | undefined {
+  const made = ['offline.html', '200.html'].map(filePath).find((name) => there.has(name));
   if (made !== undefined) return made;
   const pages = [...there].filter((path) => path.endsWith('.html') && !NEVER.test(path));
-  return pages.length === 1 && pages[0] === 'index.html' ? 'index.html' : undefined;
+  return pages.length === 1 && pages[0] === INDEX ? pages[0] : undefined;
 }
 
 /** Finds the files a pattern such as '/*.wasm' is for. The slash at its start is the folder of the app. */
-function patternOf(pattern: string): { pattern: string; fits: (path: string) => boolean } {
-  if (!pattern.startsWith('/')) {
-    throw new Error(`okeru: a file the app needs starts with /, such as /*.wasm, not ${pattern}`);
-  }
+function patternOf(pattern: Needed): { pattern: Needed; fits: (path: FilePath) => boolean } {
   const parts = pattern
     .slice(1)
     .split('*')
@@ -122,36 +111,30 @@ async function write(path: string, body: string | Uint8Array): Promise<void> {
   await Promise.all(COMPRESSED.map((ending) => rm(path + ending, { force: true })));
 }
 
-/** A base that ends in one slash. */
-function baseOf(base = '/'): string {
-  // Vite calls a relative base '' or './'
-  if (base === '') return './';
-  const parts = base.split('/');
-  const named = parts.findLastIndex((part) => part !== '');
-  return `${parts.slice(0, named + 1).join('/')}/`;
-}
-
 export async function finish(folder: string, options: FinishOptions = {}): Promise<Finished> {
-  const base = baseOf(options.base);
-  const { worker = 'sw.js', leaveOut = () => false } = options;
+  const { settings, notes } = settingsOf(options);
+  const { base = ROOT, worker = WORKER, leaveOut = () => false } = settings;
   const all = await filesIn(folder);
   // Where two folders have the same file, the later one wins
   const others = await Promise.all(
-    Object.entries(options.also ?? {}).map(async ([address, other]) => {
+    Object.entries(settings.also ?? {}).map(async ([address, other]) => {
       const inside = address.replaceAll(/^\/|\/$/gu, '');
       const paths = await filesIn(other);
       return paths.map(
-        (path) => [inside === '' ? path : `${inside}/${path}`, join(other, path)] as const,
+        (path) =>
+          [inside === '' ? path : filePath(`${inside}/${path}`), join(other, path)] as const,
       );
     }),
   );
   const elsewhere = new Map(others.flat());
 
   const there = new Set([...all, ...elsewhere.keys()]);
-  const copy = (name: string): boolean =>
-    COMPRESSED.some((ending) => name.endsWith(ending) && there.has(name.slice(0, -ending.length)));
+  const copy = (name: FilePath): boolean =>
+    COMPRESSED.some(
+      (ending) => name.endsWith(ending) && there.has(filePath(name.slice(0, -ending.length))),
+    );
 
-  const app = await makeApp(folder, options);
+  const app = await makeApp(folder, settings);
   // oxlint-disable-next-line no-restricted-syntax -- each picture is drawn after the one before is written, so that few are in memory
   for (const [name, draw] of app.files) {
     await write(join(folder, name), draw());
@@ -160,22 +143,22 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
   await Promise.all(app.old.map((name) => rm(join(folder, name), { force: true })));
   const now = new Set(all.filter((name) => !app.old.includes(name)));
   const warnings = [
+    ...notes,
     ...app.notes,
     ...(await checkManifest(app.manifest, { folder, files: now, base })),
   ];
-  const { rest, routes, check } = routesOf(options, addressOf);
+  const { rest, routes, check } = routesOf(settings, addressOf);
   const offline = rest ?? offlineIn(there);
   if (offline !== undefined && !there.has(offline)) {
     throw new Error(`okeru: the page for offline use, ${offline}, is not in ${folder}`);
   }
 
-  const visited = (options.visited ?? []).map((page) => {
+  const visited = (settings.visited ?? []).map((page) => {
     const { path, signedIn = false } = typeof page === 'string' ? { path: page } : page;
-    if (!path.startsWith('/')) throw new Error(`okeru: a visited page starts with /, not ${path}`);
     return { path, signedIn };
   });
-  const needs = (options.needs ?? []).map(patternOf);
-  const code = await ownCode(options.addToWorker);
+  const needs = (settings.needs ?? []).map(patternOf);
+  const code = await ownCode(settings.addToWorker);
   const called = await calledIn([
     ...[...now].filter((name) => name !== worker).map((name) => join(folder, name)),
     ...elsewhere.values(),
@@ -184,7 +167,7 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
   const { receiving, warnings: sharing } = receivingOf(app.manifest, called.onReceived);
   warnings.push(...sharing);
   const rules = {
-    ...rulesOf(options, there, addressOf),
+    ...rulesOf(settings, there, addressOf),
     ...routes,
     ...(receiving === undefined ? {} : { received: receiving }),
   };
@@ -198,7 +181,7 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
   }
 
   const total = createHash('sha256').update(JSON.stringify(visited));
-  const files: Build['files'][number][] = [];
+  const files: BuildFile[] = [];
   let size = 0;
   const kept = [...now, ...elsewhere.keys()]
     .filter(
@@ -241,7 +224,7 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
       );
     }
     if (!later) size += bytes.length;
-    const hash = createHash('sha256').update(bytes).digest('hex').slice(0, 16);
+    const hash = fileHash(createHash('sha256').update(bytes).digest('hex').slice(0, 16));
     total.update(path).update(hash);
     const asked = askedBy(path);
     files.push({
@@ -255,11 +238,13 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
   const plain = visited.length === 0 && Object.keys(rules).length === 0;
   const source = plain ? smallWorkerSource : workerSource;
   const build: Build = {
-    id: total
-      .update(JSON.stringify(rules))
-      .update(code + source)
-      .digest('hex')
-      .slice(0, 12),
+    id: buildId(
+      total
+        .update(JSON.stringify(rules))
+        .update(code + source)
+        .digest('hex')
+        .slice(0, 12),
+    ),
     files,
     ...(offline === undefined ? {} : { offline: addressOf(offline) }),
     ...(visited.length === 0 ? {} : { visited }),

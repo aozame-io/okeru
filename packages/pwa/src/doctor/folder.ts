@@ -2,8 +2,9 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { basename, dirname, join, sep } from 'node:path';
 
-import type { Build } from '../build';
 import type { Found } from '../detect';
+import type { WrittenBuild } from '../model/buildFile';
+import type { FileAddress } from '../model/names';
 import { buildIn, files, type Finding, isOf, mistake, some, warning } from './finding';
 import { howToWire, type Project } from './project';
 
@@ -16,7 +17,7 @@ async function bytesOf(path: string): Promise<Uint8Array | undefined> {
 }
 
 /** The path of a file in the folder, from its address in the build. */
-const pathOf = (address: string): string =>
+const pathOf = (address: FileAddress): string =>
   decodeURIComponent(address.slice('./'.length)).replace(/(^|\/)$/u, '$1index.html');
 
 /** SvelteKit's server keeps the pages that are made at the build in a folder beside the one of the files. */
@@ -41,7 +42,7 @@ async function firstOf(paths: readonly string[]): Promise<Uint8Array | undefined
   return all.find((bytes) => bytes !== undefined);
 }
 
-async function checkFiles(build: Build, found: Found): Promise<Finding[]> {
+async function checkFiles(build: WrittenBuild, found: Found): Promise<Finding[]> {
   const missing: string[] = [];
   const changed: string[] = [];
   // oxlint-disable-next-line no-restricted-syntax -- one after another, so that few of thousands of files are in memory

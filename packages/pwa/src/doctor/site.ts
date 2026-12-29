@@ -1,6 +1,8 @@
 /** Looks at an app where it is served: what a host does to it is not to be seen in the folder. */
-import type { Build } from '../build';
 import { tagsIn } from '../head';
+import type { BuildFile, WrittenBuild } from '../model/buildFile';
+import { manifestFrom } from '../model/manifest';
+import { jsonIn } from '../model/read';
 import { buildIn, files, type Finding, isOf, mistake, some, warning } from './finding';
 
 const HOUR = 3600;
@@ -80,9 +82,17 @@ async function checkManifest(url: URL): Promise<Finding[]> {
     ];
   }
   try {
-    const text = await answer.text();
-    JSON.parse(text.replace(/^\uFEFF/u, ''));
-    return [];
+    const { manifest, notes } = manifestFrom(jsonIn(await answer.text()));
+    return manifest === undefined
+      ? [
+          mistake(
+            `the manifest ${url.pathname} holds no object, so the app cannot be installed`,
+            upload,
+          ),
+        ]
+      : notes.map((note) =>
+          warning(`${note}. Browsers leave it out too`, 'Correct it, build again, and upload that'),
+        );
   } catch {
     return [
       mistake(
@@ -93,11 +103,10 @@ async function checkManifest(url: URL): Promise<Finding[]> {
   }
 }
 
-type File = Build['files'][number];
 type State = 'right' | 'changed' | 'missing';
 
 /** Asks as the worker does: a page by each of its names, and a page in place of another file is not the file. */
-async function stateOf({ path, asked = [], hash, later }: File, worker: URL): Promise<State> {
+async function stateOf({ path, asked = [], hash, later }: BuildFile, worker: URL): Promise<State> {
   const states = await Promise.all(
     [...new Set([path, ...asked])].map(async (name): Promise<State> => {
       try {
@@ -117,7 +126,7 @@ async function stateOf({ path, asked = [], hash, later }: File, worker: URL): Pr
   return (['right', 'changed'] as const).find((state) => states.includes(state)) ?? 'missing';
 }
 
-async function checkFiles(build: Build, worker: URL): Promise<Finding[]> {
+async function checkFiles(build: WrittenBuild, worker: URL): Promise<Finding[]> {
   const waiting = [...build.files];
   const states: Record<State, string[]> = { right: [], changed: [], missing: [] };
   const next = async (): Promise<void> => {

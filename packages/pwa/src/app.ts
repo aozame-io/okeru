@@ -3,42 +3,31 @@ import { readdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
 import { addressFrom, type Tag } from './head';
-import { FAVICON, MADE, makeIcons, TOUCH_ICON, type Splash } from './icons';
-import { listOf, type Manifest } from './manifest';
+import { FAVICON, MADE, makeIcons, TOUCH_ICON } from './icons';
+import type { Manifest } from './manifest';
+import { manifestFrom } from './model/manifest';
+import { type Base, type FilePath, filePath } from './model/names';
+import type { Settings } from './model/options';
+import { PackageJson, Table } from './model/others';
+import { jsonIn, read } from './model/read';
 import { isOurs } from './png';
-
-export type AppOptions = {
-  /**
-   * The web app manifest. Left out, the one in the folder is used. Without one, the name is the title of index.html or
-   * the name in package.json.
-   */
-  manifest?: Manifest;
-  /**
-   * The picture every icon is made of: a square PNG of 512x512 or more, or another kind where sharp is installed. Left
-   * out, `icon.png` or `icon.svg` is taken when the manifest has no icons.
-   */
-  icon?: string;
-  /** Makes the screens iPhones and iPads show while the app opens. Every page gets a link for each. */
-  splash?: boolean | Splash;
-  /** The folder of the project, where `icon` and package.json are. */
-  root?: string;
-};
 
 export type App = {
   manifest: Manifest;
-  manifestPath: string;
+  manifestPath: FilePath;
   /** What is written into the folder, drawn when it is asked for. */
-  files: Map<string, () => string | Uint8Array>;
+  files: Map<FilePath, () => string | Uint8Array>;
   /** Of those, what only a phone asks for, and only while it installs the app. */
-  atInstall: Set<string>;
+  atInstall: Set<FilePath>;
   /** Icons in the folder that a build before made of another picture. */
-  old: string[];
+  old: FilePath[];
   /** What goes into the head of a page, by its path in the folder. */
-  tags: (page: string, base: string) => Tag[];
+  tags: (page: FilePath, base: Base) => Tag[];
   notes: string[];
 };
 
-const MANIFESTS = ['manifest.webmanifest', 'manifest.json', 'site.webmanifest'];
+const MANIFEST = filePath('manifest.webmanifest');
+const MANIFESTS = [MANIFEST, filePath('manifest.json'), filePath('site.webmanifest')];
 /** What the files made here are served as. */
 export const TYPES: Readonly<Record<string, string>> = {
   '.webmanifest': 'application/manifest+json',
@@ -65,16 +54,14 @@ async function textOf(path: string): Promise<string | undefined> {
 function parsed(text: string, path: string): Record<string, unknown> {
   let value: unknown;
   try {
-    // Some editors put a mark in front that JSON does not allow
-    value = JSON.parse(text.replace(/^\uFEFF/u, ''));
+    value = jsonIn(text);
   } catch (error) {
     const why = error instanceof Error ? error.message : String(error);
     throw new Error(`okeru: ${path} is not valid JSON: ${why}`, { cause: error });
   }
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new Error(`okeru: ${path} has to hold an object`);
-  }
-  return { ...value };
+  const all = read(Table, value);
+  if (all === undefined) throw new Error(`okeru: ${path} has to hold an object`);
+  return all;
 }
 
 /** A name for an app that has said none. */
@@ -87,17 +74,17 @@ async function nameFor(folder: string, root: string): Promise<string | undefined
     .trim();
   if (title !== undefined && title !== '') return title;
   const text = await textOf(join(root, 'package.json'));
-  const name = text === undefined ? undefined : parsed(text, 'package.json')['name'];
-  return typeof name === 'string' && name !== '' ? name : undefined;
+  if (text === undefined) return undefined;
+  return read(PackageJson, parsed(text, 'package.json'))?.name ?? undefined;
 }
 
 /** The picture to make icons of, where nobody said which. */
 function pictureIn(
-  there: ReadonlySet<string>,
+  there: ReadonlySet<FilePath>,
   folder: string,
   root: string,
 ): Promise<string | undefined> {
-  const names = ['icon.png', 'icon.svg'];
+  const names = ['icon.png', 'icon.svg'].map(filePath);
   const places = [
     ...names.map((name) => join(root, name)),
     ...names.filter((name) => there.has(name)).map((name) => join(folder, name)),
@@ -111,14 +98,20 @@ function pictureIn(
 const meta = (name: string, content: string | undefined): Tag[] =>
   content === undefined ? [] : [{ tag: 'meta', attributes: { name, content } }];
 
-export async function makeApp(folder: string, options: AppOptions): Promise<App> {
-  const there = new Set(await readdir(folder).catch(() => []));
+export async function makeApp(
+  folder: string,
+  options: Pick<Settings, 'manifest' | 'icon' | 'splash' | 'root'>,
+): Promise<App> {
+  const names = await readdir(folder).catch((): string[] => []);
+  const there = new Set(names.map(filePath));
   const root = options.root ?? process.cwd();
   const notes: string[] = [];
   const found = MANIFESTS.find((name) => there.has(name));
-  const manifestPath = found ?? 'manifest.webmanifest';
+  const manifestPath = found ?? MANIFEST;
   const text = found === undefined ? undefined : await textOf(join(folder, found));
-  const said: Manifest = options.manifest ?? (text === undefined ? {} : parsed(text, manifestPath));
+  const written = text === undefined ? undefined : parsed(text, manifestPath);
+  const { manifest: said = {}, notes: wrong } = manifestFrom(options.manifest ?? written ?? {});
+  notes.push(...wrong);
   // The least a phone wants to know, for those who did not say it
   const manifest: Manifest = { start_url: './', display: 'standalone', ...said };
   if (manifest.name === undefined && manifest.short_name === undefined) {
@@ -131,8 +124,8 @@ export async function makeApp(folder: string, options: AppOptions): Promise<App>
 
   const files: App['files'] = new Map();
   const atInstall: App['atInstall'] = new Set();
-  let screens: { path: string; media: string }[] = [];
-  const theirs = listOf(manifest.icons).filter(({ src }) => !MADE.test(src));
+  let screens: { path: FilePath; media: string }[] = [];
+  const theirs = (manifest.icons ?? []).filter(({ src }) => !MADE.test(src));
   const splash =
     options.splash === true ? {} : options.splash === false ? undefined : options.splash;
   const picture =
@@ -145,7 +138,9 @@ export async function makeApp(folder: string, options: AppOptions): Promise<App>
     const made = await makeIcons(picture, {
       root,
       ...(manifest.background_color === undefined ? {} : { background: manifest.background_color }),
-      ...(splash === undefined ? {} : { splash }),
+      ...(splash === undefined
+        ? {}
+        : { splash: splash.dark === undefined ? {} : { dark: splash.dark } }),
     });
     const purposes = new Set(theirs.flatMap(({ purpose }) => (purpose ?? 'any').split(/\s+/u)));
     const added = made.icons.filter(({ purpose }) => !purposes.has(purpose ?? 'any'));
@@ -171,16 +166,13 @@ export async function makeApp(folder: string, options: AppOptions): Promise<App>
     );
   }
   const body = `${JSON.stringify(manifest, null, 2)}\n`;
-  if (
-    JSON.stringify(manifest) !==
-    JSON.stringify(text === undefined ? undefined : parsed(text, manifestPath))
-  ) {
+  if (JSON.stringify(manifest) !== JSON.stringify(written)) {
     files.set(manifestPath, () => body);
   }
 
-  const has = (name: string): boolean => there.has(name) || files.has(name);
+  const has = (name: FilePath): boolean => there.has(name) || files.has(name);
   const tags: App['tags'] = (page, base) => {
-    const link = (rel: string, path: string, more: Record<string, string> = {}): Tag => ({
+    const link = (rel: string, path: FilePath, more: Record<string, string> = {}): Tag => ({
       tag: 'link',
       attributes: { rel, href: addressFrom(page, base, path), ...more },
     });

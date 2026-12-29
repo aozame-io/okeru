@@ -1,7 +1,10 @@
+/** @aozame/dev-tools の設定。決まりの一覧は、その README */
 import type { DevToolsConfig } from '@aozame/dev-tools';
 
-// aozame-io で共通の決まりのうち、このリポジトリで足すもの
 export default {
-  // 書かないと、ライセンスは何も言われずに検査されない
-  conventions: { license: 'MIT' },
+  conventions: {
+    // 書かないと、ライセンスは何も言われずに検査されない
+    license: 'MIT',
+    ruleTests: [{ files: ['scripts/lint/*.ts'], tests: ['tests/*.test.ts'] }],
+  },
 } satisfies DevToolsConfig;
