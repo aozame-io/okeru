@@ -46,8 +46,8 @@ async function retried(task: () => Promise<number>, left = 3): Promise<number> {
   try {
     return await task();
   } catch (error) {
-    if (left === 0 || !String(error).includes('Resource busy')) throw error;
-    console.warn('retried: Resource busy');
+    if (left === 0 || !String(error).includes('hdiutil')) throw error;
+    console.warn('retried:', String(error).slice(-200));
     return retried(task, left - 1);
   }
 }

@@ -50,3 +50,33 @@ jobs:
       - run: bun ci
         working-directory: bench/tauri/npm
       - run: bun bench/tauri/all/size.ts
+  electron:
+    name: 時間 macos-15 electron
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 窓が Linux で使う WebView
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev xvfb xauth
+      - name: mise（bun だけ）
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.13
+          install_args: bun
+          cache: false
+      - run: bun install --frozen-lockfile
+      - name: NSIS
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis --yes --no-progress }
+      # Chromium の守りは、利用者の名前空間が要る
+      - if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: bun ci
+        working-directory: bench/tauri/npm
+      - run: bun ci
+        working-directory: bench/tauri/electron
+      - run: bun bench/tauri/time.ts electron 3 5

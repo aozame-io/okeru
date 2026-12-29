@@ -1,5 +1,5 @@
 /** 比べるときの画面を作る。build.ts と time.ts が使う */
-import { mkdir, readdir, rm, stat } from 'node:fs/promises';
+import { lstat, mkdir, readdir, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const OWN = import.meta.dir;
@@ -8,7 +8,7 @@ export const page = join(OUT, 'page');
 /** 画面がほとんど無いアプリ。窓そのものの大きさが分かる */
 export const bare = join(OUT, 'bare');
 export async function sizeOf(path: string): Promise<number> {
-  const found = await stat(path);
+  const found = await lstat(path); // Mac の .app の中のリンクを、2 度数えない
   if (!found.isDirectory()) return found.size;
   const inside = await Promise.all((await readdir(path)).map((name) => sizeOf(join(path, name))));
   return inside.reduce((all, one) => all + one, 0);
