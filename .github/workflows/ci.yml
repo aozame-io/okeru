@@ -75,7 +75,8 @@ jobs:
       - run: mise run test:browsers:install
       - run: mise run test:browsers
 
-  # 窓は Mac の空きを長く待つので、窓に届かない変更（見本と文書だけ）の PR では動かさない。main では必ず動かす
+  # 窓の試験は長いので、窓に届かない変更の PR では動かさない。main では必ず動かす。
+  # packages/pwa のうち、窓（packages/webview）が読み込むのは src/icons.ts と src/png.ts だけ
   changes:
     name: 窓に関わる変更か
     runs-on: ubuntu-24.04
@@ -96,7 +97,9 @@ jobs:
           if [[ -n $PR ]]; then
             # 動かしたファイルは、元の場所も見る。1 つでもほかの所にあれば動かす
             files=$(gh api --paginate "repos/$GH_REPO/pulls/$PR/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
-            if [[ -n $files ]] && ! grep -qvE '^(examples|docs)/|^[^/]+\.md$' <<<"$files"; then
+            if [[ -n $files ]] \
+              && ! grep -qvE '^(examples|docs|site|packages/pwa)/|^[^/]+\.md$' <<<"$files" \
+              && ! grep -qE '^packages/pwa/src/(icons|png)\.ts$' <<<"$files"; then
               window=false
             fi
           fi
@@ -107,6 +110,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.window != 'false'
     uses: $/.github/workflows/window.yml
+    with:
+      # ふだんは Linux だけ（あおきさんの決定、2026-12-29）。全部の OS は、npm に出す前に release.yml が試す
+      every: false
 
   # main のルールで必須にするチェックはこれ 1 つ。上のジョブの名前や数を変えても、ルールを直さなくて済む
   passed:
@@ -119,15 +125,15 @@ jobs:
     permissions:
       actions: read
     steps:
-      # 窓だけは、この下で見る（関わらない変更では飛ばし、Mac が空かなければ試し直すので、結果の言葉だけでは分からない）
+      # 窓だけは、この下で見る（関わらない変更では飛ばすので、結果の言葉だけでは分からない）
       - if: needs.check.result != 'success' || needs.apps.result != 'success' || needs.browsers.result != 'success' || needs.changes.result != 'success'
         run: exit 1
-      # 呼んだ先でジョブが 1 つも動かなくても（Mac の空きが無いなど）、上の結果には出てこないことがある
+      # 呼んだ先でジョブが 1 つも動かなくても（機械の空きが無いなど）、上の結果には出てこないことがある
       # 窓に関わらない変更だと分かっているとき（false）だけ、動かなくてよい
       - if: needs.changes.outputs.window != 'false'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq 'any(.jobs[]; .name == "自分の窓（@okeru/webview） / どの OS でも動いた" and .conclusion == "success")')
-          echo "窓がどの OS でも動いた: $passed"
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq 'any(.jobs[]; .name == "自分の窓（@okeru/webview） / 試す OS の全部で動いた" and .conclusion == "success")')
+          echo "窓が動いた: $passed"
           [[ $passed == true ]]
