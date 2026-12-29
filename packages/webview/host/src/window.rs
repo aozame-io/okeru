@@ -497,11 +497,14 @@ impl App {
             Some((wanted, scale)) => placed.with(wanted, scale),
             None => placed,
         };
+        eprintln!("TRAIL open");
         let window = self.frame(events, &placed, is_hidden)?;
+        eprintln!("TRAIL framed");
         let id = window.id();
         let host = Arc::new(self.host(&window, begin));
         self.hosts.add(id.into(), host.clone());
         let view = self.view(&window, &host, &address)?;
+        eprintln!("TRAIL viewed");
         self.count += 1;
         #[cfg(windows)]
         let unseen = if self.about.overlay {
@@ -561,6 +564,7 @@ impl App {
             .with_document_title_changed_handler(move |title| titled.tell(News::Title(id, title)))
             .with_navigation_handler(|address| stays(&address))
             .with_new_window_req_handler(move |address, said| {
+                eprintln!("TRAIL asked");
                 if is_own(&address) {
                     opening.tell(News::Open(id, address, Wanted::from(&said)));
                 } else {
@@ -1073,7 +1077,9 @@ impl App {
         }
         #[cfg(windows)]
         for shown in self.windows.values() {
+            eprintln!("TRAIL marks");
             self.marks.show(&shown.window);
+            eprintln!("TRAIL marked");
         }
     }
     fn mark(&mut self, id: WindowId, mark: Mark) {

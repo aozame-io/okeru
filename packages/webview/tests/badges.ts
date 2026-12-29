@@ -1,10 +1,30 @@
 import { badgeProblems } from './badge';
 
-const run = async (left: number): Promise<void> => {
-  if (left === 0) return;
+const CDB = String.raw`C:\Program Files (x86)\Windows Kits\10\Debuggers\x64\cdb.exe`;
+async function stacks(): Promise<void> {
+  const ask = `Get-CimInstance Win32_Process -Filter "ParentProcessId=${process.pid}" | ForEach-Object { "$($_.ProcessId) $($_.Name)" }`;
+  const listed = await Bun.$`powershell -NoProfile -Command ${ask}`.text();
+  const all = listed.trim().split(/\r?\n/u);
+  console.error('STUCK', all);
+  const pid = all.find((line) => !/powershell|conhost/u.test(line))?.split(' ')[0] ?? '';
+  const said = await Bun.$`${CDB} -pv -p ${pid} -y ${String.raw`srv*C:\symbols*https://msdl.microsoft.com/download/symbols`} -c ${'~*k 60;qd'}`.nothrow().quiet();
+  console.error(said.stdout.toString(), said.stderr.toString());
+}
+async function problems(): Promise<unknown[]> {
+  try {
+    return await badgeProblems();
+  } catch (error) {
+    return [String(error)];
+  }
+}
+const END = Date.now() + 28 * 60_000;
+const run = async (count: number, stuck: number): Promise<void> => {
+  if (stuck === 2 || Date.now() > END) return;
   const began = Date.now();
-  const said = await badgeProblems().catch((error: unknown) => [String(error)]);
-  console.error(`BADGE ${left} ${Date.now() - began} ${JSON.stringify(said)}`);
-  await run(left - 1);
+  const timer = setTimeout(() => void stacks(), 95_000);
+  const said = await problems();
+  clearTimeout(timer);
+  console.error(`BADGE ${count} ${Date.now() - began} ${JSON.stringify(said)}`);
+  await run(count + 1, stuck + (said.length === 0 ? 0 : 1));
 };
-await run(20);
+await run(1, 0);
