@@ -16,6 +16,7 @@ import {
   Maker,
   MediaType,
   PagePath,
+  Port,
   ProgramName,
   Shade,
   Version,
@@ -42,6 +43,8 @@ const About = object({
   mac: optional(Mac),
   /** Where newer versions are, for an app that looks for them. */
   update: optional(UpdateSource),
+  /** The server that the page comes from while the app is being made (`dev.ts`). pack() never writes it. */
+  dev: optional(Port),
 });
 export type About = InferOutput<typeof About>;
 

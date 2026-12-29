@@ -25,7 +25,7 @@ export default {
         'src/{index,inPage,cli,config,vite,page,test}.ts',
         'src/test/driver.ts',
         '{host,pack}.ts',
-        'tests/sample/{,makers/,updates/}main.ts',
+        'tests/sample/{,makers/,dev/,updates/}main.ts',
       ],
       project: ['src/**', '*.ts', 'tests/**'],
     },

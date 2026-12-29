@@ -27,7 +27,7 @@ export const ENGLISH = {
 } as const;
 
 /** 新しい版。どこが変わったか、ひと目で分かるように、色と見出しを変える */
-const NEWER = {
+export const NEWER = {
   'src/App.svelte': [['</h1>', ' <small>({notes.length})</small></h1>']],
   'src/style.css': [['--main: #8a5a00', '--main: #0f6b52']],
 } as const;
@@ -67,10 +67,14 @@ export type Apps = {
   remove: () => Promise<void>;
 };
 
-export async function buildApps(locale: Locale): Promise<Apps> {
+/** examples/memo を、`wanted` の置き換えごとにビルドする。返すフォルダは dist */
+export async function buildMemos<K extends string>(
+  locale: Locale,
+  wanted: Record<K, Changes[]>,
+): Promise<{ apps: Record<K, { folder: string; said: string }>; remove: () => Promise<void> }> {
   // 依存へのリンクは、写すと元の場所を指すようになる
   const work = await mkdtemp(join(EXAMPLES, '.film-'));
-  const make = async (name: string, ...changes: Changes[]): Promise<[string, string]> => {
+  const make = async (name: string, changes: Changes[]) => {
     const folder = join(work, name);
     await cp(join(EXAMPLES, 'memo'), folder, {
       recursive: true,
@@ -81,18 +85,25 @@ export async function buildApps(locale: Locale): Promise<Apps> {
       await change(folder, one);
     }, Promise.resolve());
     const { stdout, stderr } = await Bun.$`bunx --bun vite build`.cwd(folder).quiet();
-    return [join(folder, 'dist'), `${stdout.toString()}\n${stderr.toString()}`];
+    return { folder: join(folder, 'dist'), said: `${stdout.toString()}\n${stderr.toString()}` };
   };
-  const [[bare], [first, said], [newer]] = await Promise.all([
-    make('bare', BARE),
-    make('first'),
-    make('newer', NEWER),
-  ]);
+  const names = Object.keys(wanted) as K[];
+  const built = await Promise.all(
+    names.map(async (name) => [name, await make(name, wanted[name])] as const),
+  );
   return {
-    bare,
-    first,
-    newer,
-    report: said.split('\n').filter((line) => line.startsWith('okeru: ')),
+    apps: Object.fromEntries(built) as Record<K, { folder: string; said: string }>,
     remove: () => rm(work, { recursive: true, force: true }),
+  };
+}
+
+export async function buildApps(locale: Locale): Promise<Apps> {
+  const { apps, remove } = await buildMemos(locale, { bare: [BARE], first: [], newer: [NEWER] });
+  return {
+    bare: apps.bare.folder,
+    first: apps.first.folder,
+    newer: apps.newer.folder,
+    report: apps.first.said.split('\n').filter((line) => line.startsWith('okeru: ')),
+    remove,
   };
 }

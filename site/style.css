@@ -65,3 +65,14 @@
     display: block;
   }
 }
+
+/* 文の途中の動画（settingsFilm.ts） */
+.okeru-film {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #17110f;
+  border: 1px solid var(--najimu-border);
+  border-radius: 12px;
+}

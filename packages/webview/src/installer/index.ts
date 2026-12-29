@@ -29,6 +29,10 @@ export async function makeInstaller(options: InstallerOptions): Promise<string> 
   const home = process.platform === 'darwin' ? join(bundle, 'Contents/Resources') : beside;
   const about = await aboutIn(home);
   if (about === undefined) throw new Error(`there is no app in ${app}. Make it first`);
+  if (about.dev !== undefined)
+    throw new Error(
+      `the app in ${app} is one of \`okeru-webview dev\`. Hand out one that is built`,
+    );
   const key = await updateKeyOf(about);
   await mkdir(outdir, { recursive: true });
   const installer = installerOf({

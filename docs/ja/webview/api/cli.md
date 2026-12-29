@@ -2,6 +2,7 @@
 
 ```text
 okeru-webview [folder] [--id <id>] [options]
+okeru-webview dev [folder] [--id <id>] [--allow <what>]
 okeru-webview installer [app] [options]
 okeru-webview signing [file ...] [options]
 okeru-webview update-key [--id <id>]
@@ -23,6 +24,10 @@ okeru-webview update-key [--id <id>]
 | `--allow <what>`          | アプリで使う機能の[権限](../permissions.md)。複数ある場合は繰り返し指定する                                                    |
 | `--mac <kind>`            | `arm64`（Apple シリコン）または `x64`（Intel）。macOS で、指定した種類の Mac 専用の、サイズの小さいアプリを作成する            |
 | `--update <address>`      | [自動更新](../updates.md)のファイルを公開する場所の URL。`--public-key <key>` に、`update-key` で表示された公開鍵も指定する    |
+
+## 開発中のページを表示する
+
+`dev` は、`[folder]`（`.`）の Vite を起動し、そのページをアプリのウィンドウに表示します。`--id` と `--allow` は上の表と同じです。詳しくは[開発中にウィンドウで確認する](../developing.md)を参照してください。
 
 ## インストーラーを作成する
 

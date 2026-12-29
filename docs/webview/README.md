@@ -7,6 +7,7 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 - [Introduction](./introduction.md)
 - [Install](./install.md)
 - [Your first app](./first-app.md)
+- [While you make the app](./developing.md)
 
 ## In the window
 
