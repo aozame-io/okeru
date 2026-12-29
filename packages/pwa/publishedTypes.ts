@@ -1,0 +1,54 @@
+/** Writes the types that are published. Those of every file are made, and only what the entries lead to is for others. */
+import { dirname, join } from 'node:path';
+
+type Wanted = {
+  entrypoints: readonly string[];
+  /** What the entries are called, without an ending. */
+  names: readonly string[];
+  folder: string;
+  /** Whether the types may need this other package. Whoever installs this one may not have it. */
+  mayNeed?: (name: string) => boolean;
+};
+
+export async function writePublishedTypes({
+  entrypoints,
+  names,
+  folder,
+  mayNeed = () => false,
+}: Wanted): Promise<void> {
+  // Only the types are taken from this build. With `dts` the JavaScript would be put together in another way
+  const built = await Bun.build({ entrypoints: [...entrypoints], target: 'node', dts: true });
+  if (!built.success) throw new Error('the types were not built');
+  const types = new Map(
+    built.outputs
+      .filter(({ kind }) => kind === 'declaration')
+      .map((file) => [join('.', file.path), file] as const),
+  );
+  const published = new Set<string>();
+  const publish = async (path: string): Promise<void> => {
+    if (published.has(path)) return;
+    published.add(path);
+    const file = types.get(path);
+    if (file === undefined) throw new Error(`there are no types in ${path}`);
+    const text = await file.text();
+    await Bun.write(join(folder, path), text);
+    const leads = Array.from(
+      text.matchAll(/(?:from |import\()['"]([^'"]+)['"]/gu),
+      ([, to = '']) => to,
+    );
+    const outside = leads.find((to) => !to.startsWith('.') && !mayNeed(to));
+    if (outside !== undefined) throw new Error(`the types in ${path} need ${outside}`);
+    await Promise.all(
+      leads
+        .filter((to) => to.startsWith('.'))
+        .map((to) => publish(join(dirname(path), to.replace(/\.js$/u, '.d.ts')))),
+    );
+  };
+  await Promise.all(names.map((name) => publish(`${name}.d.ts`)));
+}
+
+/** The licence of Valibot asks to go with what is made of it, and it is bundled into what runs while building. */
+export async function valibotNotice(name: string): Promise<string> {
+  const at = new URL('LICENSE.md', import.meta.resolve('valibot/package.json'));
+  return `# Third-party notices\n\n${name} has parts of [Valibot](https://valibot.dev) in it. They run while the app is built, and none of them goes to the browser.\n\n${await Bun.file(at).text()}`;
+}

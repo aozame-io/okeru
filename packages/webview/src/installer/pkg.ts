@@ -3,8 +3,8 @@ import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
-import type { Installer } from '../about';
 import { escaped } from '../macApp';
+import type { Installer } from '../model/about';
 import { run } from '../run';
 
 const PART = 'app.pkg';

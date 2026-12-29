@@ -3,6 +3,8 @@ import type { DevToolsConfig } from '@aozame/dev-tools';
 
 export default {
   conventions: {
+    // 書かないと、ライセンスは何も言われずに検査されない
+    license: 'MIT',
     ruleTests: [{ files: ['scripts/lint/*.ts'], tests: ['tests/*.test.ts'] }],
   },
 } satisfies DevToolsConfig;
