@@ -153,8 +153,7 @@ const expected = {
   before: [nobody, 'taken', nobody, 'unusable'],
   refused: ['CmdOrCtrl+Shift+8', 'CmdOrCtrl+Nothing'],
   after: [nobody, 'taken', nobody, 'unusable'],
-  // Only a Mac has it, and there it is of the system
-  ...(platform === 'darwin' ? { spotlight: 'taken' } : {}),
+  ...(platform === 'darwin' ? { ofMac: ['taken', 'taken', 'unknown'] } : {}),
   atFirst: false,
   wanted: true,
   atLast: false,

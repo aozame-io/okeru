@@ -73,7 +73,8 @@ export async function withMenus(handle: Handle): Promise<void> {
   });
   // The 9 still works after that, as `everywhere` shows
   done['after'] = await lookAtAll();
-  done['spotlight'] = await checkShortcut('Cmd+Space');
+  // On a Mac the first two are of the system, and with the last one it has only `fn+Ctrl+F`
+  done['ofMac'] = await Promise.all(['Cmd+Space', 'F11', 'Ctrl+F'].map(checkShortcut));
   await step('byHand');
   const { promise: selected, resolve } = Promise.withResolvers<string>();
   document.addEventListener('selectionchange', () => {
