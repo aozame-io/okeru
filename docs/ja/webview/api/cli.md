@@ -4,6 +4,7 @@
 okeru-webview [folder] [--id <id>] [options]
 okeru-webview dev [folder] [--id <id>] [--allow <what>]
 okeru-webview installer [app] [options]
+okeru-webview signing [file ...] [options]
 ```
 
 `bunx @okeru/webview` で実行します（npm では `npx @okeru/webview`）。`package.json` の `scripts` の中では `okeru-webview` と書きます。
@@ -38,5 +39,15 @@ okeru-webview installer [app] [options]
 | `--license <file>` | 使用許諾のテキストファイル                                                                                   |
 | `--welcome <file>` | 最初に表示する文章のテキストファイル                                                                         |
 | `--picture <file>` | 表示する PNG 画像（[サイズ](../installer.md#表示をカスタマイズする)）                                        |
+| `--sign`           | アプリとインストーラーに[署名](../signing.md)する。`--no-sign` を付けると、設定ファイルの `sign` を無視する  |
+
+## 署名の準備をする
+
+[署名](../signing.md)に必要なものがそろっているかを確認し、次の手順を表示します。macOS では、Apple から受け取った `.cer` と `.p8` を `[file ...]` に指定すると、キーチェーンに登録します。
+
+| オプション              | 説明                                                                                                                               |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `--issuer <id>`         | App Store Connect に表示される Issuer ID。`.p8` を指定するときに必要                                                               |
+| `--github <owner/name>` | `--sign` に必要な情報を、`gh` を使ってリポジトリの Secrets に登録する（[GitHub Actions](../signing.md#github-actions-で署名する)） |
 
 `--help` はこの一覧を、`--version` はバージョンを表示します。エラーがあると、終了コード 1 を返します。
