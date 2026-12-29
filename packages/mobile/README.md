@@ -9,8 +9,8 @@ write no Swift and no Java.
 ## Start
 
 ```sh
-npm install -D @okeru/mobile
-npx @okeru/mobile dist --id io.example.app
+bun add -d @okeru/mobile
+bunx @okeru/mobile dist --id io.example.app
 ```
 
 `dist` is the folder your build wrote, with `index.html` and `manifest.webmanifest` in it. The name, the colour and the icon
@@ -24,9 +24,9 @@ are taken from the manifest. The projects come into `mobile`:
 Or build and open the app at once:
 
 ```sh
-npx @okeru/mobile run iphone
-npx @okeru/mobile run ipad
-npx @okeru/mobile run android
+bunx @okeru/mobile run iphone
+bunx @okeru/mobile run ipad
+bunx @okeru/mobile run android
 ```
 
 `iphone` and `ipad` open a simulator, and need a Mac with Xcode. `android` needs Android Studio on any computer, and an emulator
@@ -37,7 +37,7 @@ that is running or a phone that is connected.
 
 ## Say it once
 
-All of it can be in `okeru.config.ts`, and then `npx @okeru/mobile` needs nothing more:
+All of it can be in `okeru.config.ts`, and then `bunx @okeru/mobile` needs nothing more:
 
 ```ts
 // okeru.config.ts

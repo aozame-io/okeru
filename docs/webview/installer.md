@@ -1,7 +1,7 @@
 # Make an installer
 
 ```sh
-npx @okeru/webview installer native --maker "Example <hello@example.com>"
+bunx @okeru/webview installer native --maker "Example <hello@example.com>"
 ```
 
 It is written into `release`. With it, the app is in the menu of the system, and the file manager offers it for the kinds of
@@ -39,7 +39,7 @@ On macOS, Finder arranges the `.dmg`. The first time, macOS asks you to allow th
 
 On Windows, an installer with `--choices` also runs without its windows: `/S`, with `/ALLUSERS` or `/CURRENTUSER`, and `/D=C:\folder` at the end.
 
-It is a step of its own, so that you can sign the app in between. A new version is installed over the old one. Removing the app
+With `--sign`, the app and the installer are [signed](signing.md) on the way. A new version is installed over the old one. Removing the app
 leaves what it stored.
 
 From code, it is `makeInstaller({ app: 'native', outdir: 'release', choices: true })`.

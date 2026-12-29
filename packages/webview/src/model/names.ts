@@ -79,3 +79,25 @@ export const Reason = text('Reason', { min: 0, max: 1000 });
 /** `Example <hello@example.com>` */
 export const Maker = text('Maker', { min: 1, max: 1000 });
 export type Maker = InferOutput<typeof Maker>;
+
+/** As Apple writes it behind the name of a certificate. */
+export const TeamId = pipe(
+  text('TeamId', { min: 1, max: 100 }),
+  regex(/^[\dA-Z]{10}$/u, ({ input }) => `a team is called like ABCDE12345, and not ${input}`),
+);
+export type TeamId = InferOutput<typeof TeamId>;
+/** What `notarytool` keeps a key under. */
+export const ProfileName = pipe(
+  text('ProfileName', { min: 1, max: 200 }),
+  regex(/^[^-]/u, 'it cannot begin with a -'),
+);
+export type ProfileName = InferOutput<typeof ProfileName>;
+/** A part of the name of a certificate, or its thumbprint. */
+export const CertificateName = text('CertificateName', { min: 1, max: 1000 });
+export type CertificateName = InferOutput<typeof CertificateName>;
+export const TimestampAddress = pipe(
+  text('TimestampAddress', { min: 1, max: 2000 }),
+  regex(/^https?:\/\/\S+$/u, 'it has to begin with http:// or https://'),
+);
+export type TimestampAddress = InferOutput<typeof TimestampAddress>;
+export const CommandPart = text('CommandPart', { min: 1, max: 8000 });

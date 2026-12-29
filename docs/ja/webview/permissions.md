@@ -3,7 +3,7 @@
 次の機能は、アプリで使うことを作成時に指定した場合だけ動作します。悪意のあるコードがアプリのページに入り込んだ場合も、指定していない機能は使えません。
 
 ```sh
-npx @okeru/webview dist --id io.example.app --allow notifications --allow "camera=To show you to the others"
+bunx @okeru/webview dist --id io.example.app --allow notifications --allow "camera=To show you to the others"
 ```
 
 | `--allow` の値  | ページで使う API                                       | macOS                  | Windows            | Linux               |
@@ -20,4 +20,4 @@ npx @okeru/webview dist --id io.example.app --allow notifications --allow "camer
 
 `=` のあとの文は、macOS がカメラやマイクの許可を求めるときに表示されます。ほかの機能には必要ありません。[okeru.config.ts](api/config.md) やコードで指定する場合は、`allow: { camera: '会議で顔を映すため', notifications: '' }` のように書きます。
 
-macOS 用のアプリを Hardened Runtime で署名する場合、カメラとマイクには、エンタイトルメント `com.apple.security.device.camera` と `com.apple.security.device.audio-input` も必要です。
+`--sign` を付けて[署名](signing.md)すると、カメラとマイクに必要な macOS のエンタイトルメントも追加されます。

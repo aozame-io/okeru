@@ -62,7 +62,7 @@ for (const warning of warnings) console.warn(warning);
 ```
 
 ```json
-{ "scripts": { "build": "astro build && node finish.mjs" } }
+{ "scripts": { "build": "astro build && bun finish.mjs" } }
 ```
 
 スクリプトでは、フォルダーは自動で検出されません。Next.js のサーバーでは、`finish('public', { also: { '_next/static': '.next/static' } })` のように指定します。

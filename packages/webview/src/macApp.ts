@@ -18,6 +18,20 @@ export const plist = (value: Value): string => `<?xml version="1.0" encoding="UT
 <plist version="1.0">${xml(value)}</plist>
 `;
 
+/** An app that is notarized gets these only when what signed it says so, whatever the person answers. */
+const ENTITLEMENTS = {
+  camera: 'com.apple.security.device.camera',
+  microphone: 'com.apple.security.device.audio-input',
+};
+export const entitlementsFor = ({ allow }: Pick<About, 'allow'>): string =>
+  plist(
+    Object.fromEntries(
+      Object.entries(ENTITLEMENTS).flatMap(([what, name]) =>
+        allow.some((one) => one === what) ? [[name, true]] : [],
+      ),
+    ),
+  );
+
 const REASONS = {
   camera: 'NSCameraUsageDescription',
   microphone: 'NSMicrophoneUsageDescription',

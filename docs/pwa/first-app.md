@@ -1,19 +1,19 @@
 # Your first app
 
-You make a small app with Vite, and open it with the server switched off. You need Node 22.12 or later.
+You make a small app with Vite, and open it with the server switched off. You need [Bun](https://bun.sh), or [npm](install.md#with-npm).
 
 ## 1. Make an app
 
 ```sh
-npm create vite@latest my-app -- --template vanilla-ts
+bun create vite my-app --template vanilla-ts
 cd my-app
-npm install
+bun install
 ```
 
 ## 2. Add okeru
 
 ```sh
-npm install -D @okeru/pwa
+bun add -d @okeru/pwa
 ```
 
 The name is `@okeru/pwa`. The command it brings is `okeru`.
@@ -40,18 +40,18 @@ startPwa();
 ## 3. Try it without a network
 
 ```sh
-npm run build
-npx vite preview
+bun run build
+bunx vite preview
 ```
 
 The build says how many files are kept. Open <http://localhost:4173>, wait a moment, and then **stop the
 server** with Ctrl+C. Reload the page: it is still there.
 
-`npm run dev` is for writing code and never works offline. Build and preview to look at that.
+`bun run dev` is for writing code and never works offline. Build and preview to look at that.
 
 ## 4. Install it
 
-Start `npx vite preview` again. Chrome and Edge show an install button in the address bar. The app opens in
+Start `bunx vite preview` again. Chrome and Edge show an install button in the address bar. The app opens in
 a window of its own, with your icon.
 
 ## 5. Change it
@@ -66,7 +66,7 @@ Upload `dist` to any host with **HTTPS**. Browsers allow all of this only with H
 the address of your computer in the home network (`http://192.168…`) does not work on a phone. Then let okeru look at what the host makes of it:
 
 ```sh
-npx okeru doctor https://your-app
+bunx okeru doctor https://your-app
 ```
 
 Next: [choose what is there without a network](offline.md), or [add an install button](install-button.md).

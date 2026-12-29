@@ -26,7 +26,7 @@ features:
     details: The app names what it wants to use, such as the camera or a folder. Everything else is refused.
     link: /webview/permissions
   - title: An installer
-    details: One command makes a .dmg, a -setup.exe or a .deb. There are steps to sign them, and to make all three in GitHub Actions.
+    details: One command makes a .dmg, a -setup.exe or a .deb. --sign signs it and has Apple notarize it, and there are steps to make all three in GitHub Actions.
     link: /webview/installer
   - title: Tests in the real window
     details: Click, type and read in the window from a test, on all three systems.
@@ -36,9 +36,9 @@ features:
 ## Open what you have built
 
 ```sh
-npm install -D @okeru/webview
-npm run build
-npx @okeru/webview dist --id io.example.app
+bun add -d @okeru/webview
+bun run build
+bunx @okeru/webview dist --id io.example.app
 ```
 
 The app is in `native`, made for the system that you run this on. [Install](install.md) says what the build needs, and [Your first app](first-app.md) goes on to the installer.

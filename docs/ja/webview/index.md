@@ -26,7 +26,7 @@ features:
     details: カメラやフォルダーなど、アプリが使う機能をあらかじめ指定します。指定していない機能は使えません。
     link: /ja/webview/permissions
   - title: インストーラーを作れる
-    details: 1 つのコマンドで .dmg、-setup.exe、.deb を作ります。署名の手順と、GitHub Actions で 3 つとも作る手順も用意しています。
+    details: 1 つのコマンドで .dmg、-setup.exe、.deb を作ります。--sign を付けると、署名と Apple の公証まで済みます。GitHub Actions で 3 つとも作る手順も用意しています。
     link: /ja/webview/installer
   - title: 実際のウィンドウでテストできる
     details: 3 つの OS のどれでも、テストコードからウィンドウ内のクリック、入力、表示の確認ができます。
@@ -36,9 +36,9 @@ features:
 ## ビルドしたアプリを開く
 
 ```sh
-npm install -D @okeru/webview
-npm run build
-npx @okeru/webview dist --id io.example.app
+bun add -d @okeru/webview
+bun run build
+bunx @okeru/webview dist --id io.example.app
 ```
 
 実行した OS 用のアプリが `native` に出力されます。ビルドに必要な条件は[インストール](install.md)、インストーラーを作るまでの流れは[最初のアプリ](first-app.md)で説明しています。

@@ -1,6 +1,6 @@
 # What's new
 
-What changed for `@okeru/webview`, newest first. Both packages get the same version at the same time. For the other one, see [What's new in @okeru/pwa](../pwa/whats-new.md). `npx @okeru/webview --version` says which one you have.
+What changed for `@okeru/webview`, newest first. Both packages get the same version at the same time. For the other one, see [What's new in @okeru/pwa](../pwa/whats-new.md). `bunx @okeru/webview --version` says which one you have.
 
 ## 0.1.0
 
@@ -8,7 +8,7 @@ What changed for `@okeru/webview`, newest first. Both packages get the same vers
 
 The first full release. Coming from 0.1.0-alpha.9, there is nothing you have to change. If you come from 0.1.0-alpha.7 or older, the version of your app has to begin with a number: `1.2.3`, not `v1.2.3`.
 
-`npm install -D @okeru/webview` gives you this version. Names may still change before 1.0.0, but only in a version such as 0.2.0, which npm does not take by itself when `package.json` says `^0.1.0`.
+`bun add -d @okeru/webview` gives you this version. Names may still change before 1.0.0, but only in a version such as 0.2.0, which is not taken by itself when `package.json` says `^0.1.0`.
 
 **Added:**
 

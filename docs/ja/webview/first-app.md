@@ -1,14 +1,14 @@
 # 最初のアプリ
 
-小さなメモアプリを作り、専用のウィンドウで開いて、インストーラーを作成します。所要時間は数分です。
+小さなメモアプリを作り、専用のウィンドウで開いて、インストーラーを作成します。所要時間は数分です。[Bun](https://bun.sh) が必要です。[npm でも進められます](install.md#npm-を使う場合)。
 
 ## 1. Web アプリを作成する
 
 ```sh
-npm create vite@latest notes -- --template vanilla-ts
+bun create vite notes --template vanilla-ts
 cd notes
-npm install
-npm install -D @okeru/webview
+bun install
+bun add -d @okeru/webview
 ```
 
 ## 2. 名前とアイコンを設定する
@@ -55,13 +55,13 @@ app.querySelector('form')!.addEventListener('submit', (event) => {
 });
 ```
 
-コードは通常の Web ページと同じです。開発中は、`npm run dev` を使ってブラウザで表示できます。`document.title` の値がウィンドウのタイトルになります。
+コードは通常の Web ページと同じです。開発中は、`bun run dev` を使ってブラウザで表示できます。`document.title` の値がウィンドウのタイトルになります。
 
 ## 4. 専用のウィンドウで開く
 
 ```sh
-npm run build
-npx @okeru/webview dist --id io.example.notes
+bun run build
+bunx @okeru/webview dist --id io.example.notes
 ```
 
 `native` に出力されたアプリを開きます。macOS では `Notes.app`、Windows では `notes.exe`、Linux では実行ファイルの `notes` です。メモを入力して Enter を押し、ウィンドウを閉じてください。もう一度アプリを開くと、メモが残っており、ウィンドウも閉じたときと同じ位置に表示されます。
@@ -71,7 +71,7 @@ npx @okeru/webview dist --id io.example.notes
 ## 5. インストーラーを作成する
 
 ```sh
-npx @okeru/webview installer native
+bunx @okeru/webview installer native
 ```
 
 Windows では [NSIS](https://nsis.sourceforge.io) 3 が必要です。OS に応じて、`.dmg`、`-setup.exe`、`.deb` のいずれかが `release` に出力されます。

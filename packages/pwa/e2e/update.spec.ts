@@ -1,11 +1,10 @@
-import { readFile, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { writeFile } from 'node:fs/promises';
 
 import { expect, test } from '@playwright/test';
 
 import { finish } from '../src/finish';
 import { builds, controlled, look, lookAndChange, ready } from './page';
-import { build, manifest, serve, type Site } from './site';
+import { build, manifest, serve, type Site, withOptions } from './site';
 
 let site: Site;
 test.beforeEach(async () => {
@@ -160,15 +159,11 @@ test('/about には答えて /about.html には答えないサーバーでも、
 });
 
 /** 入力が空のときだけ、読み直してよいと答えるアプリ */
-const patient = async (name: string): Promise<string> => {
-  const folder = await build(name);
-  const file = join(folder, 'app.js');
-  const code = await readFile(file, 'utf8');
-  const reload = `async () => { sessionStorage.asked = Number(sessionStorage.asked ?? 0) + 1; return document.querySelector('input').value === ''; }`;
-  await writeFile(file, code.replace('startPwa()', `startPwa({ reload: ${reload} })`));
-  await finish(folder, { manifest, offline: 'index.html' });
-  return folder;
-};
+const patient = (name: string): Promise<string> =>
+  withOptions(
+    name,
+    `{ reload: async () => { sessionStorage.asked = Number(sessionStorage.asked ?? 0) + 1; return document.querySelector('input').value === ''; } }`,
+  );
 
 test('reload があれば、よいと言われるまで待ってから、1 回だけ読み直す', async ({ page }) => {
   site.folder = await patient('v1');

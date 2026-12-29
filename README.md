@@ -10,7 +10,7 @@ okeru (置ける, "can be placed") puts a web app on people's devices, whatever 
 | [@okeru/webview](packages/webview/README.md) | makes a built web app an app that opens in a window of its own, on macOS, Windows and Linux |
 
 ```sh
-npm install -D @okeru/pwa
+bun add -d @okeru/pwa
 ```
 
 Guides: **[@okeru/pwa](https://aozame-io.github.io/okeru/pwa/)** · **[@okeru/webview](https://aozame-io.github.io/okeru/webview/)**\

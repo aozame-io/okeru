@@ -1,7 +1,7 @@
 # インストーラーの作成
 
 ```sh
-npx @okeru/webview installer native --maker "Example <hello@example.com>"
+bunx @okeru/webview installer native --maker "Example <hello@example.com>"
 ```
 
 インストーラーは `release` に出力されます。インストールしたアプリは OS のメニューに追加され、`file_handlers` に指定した種類のファイルを開くアプリの候補として、ファイルマネージャーに表示されます。
@@ -38,6 +38,6 @@ macOS では、`.dmg` のアイコンの配置に Finder を使います。初�
 
 Windows で `--choices` を付けて作成したインストーラーは、画面を表示しないサイレントインストールにも対応しています。`/S` に `/ALLUSERS` または `/CURRENTUSER` を加え、最後に `/D=C:\folder` を指定してください。
 
-インストーラーの作成をアプリのビルドと分けているのは、その間にアプリに署名できるようにするためです。新しいバージョンは、以前のバージョンに上書きインストールされます。アプリをアンインストールしても、アプリが保存したデータは残ります。
+`--sign` を付けると、アプリとインストーラーに[署名](signing.md)します。新しいバージョンは、以前のバージョンに上書きインストールされます。アプリをアンインストールしても、アプリが保存したデータは残ります。
 
 コードから作成する場合は、`makeInstaller({ app: 'native', outdir: 'release', choices: true })` のように書きます。

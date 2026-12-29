@@ -14,7 +14,7 @@ const installer = await makeInstaller({ app, outdir: 'release', choices: true })
 console.log(installer);
 ```
 
-It runs on Node and on Bun, and makes the app for the system it runs on.
+It runs on Bun and on Node, and makes the app for the system it runs on.
 
 ## `pack(options)`
 
@@ -37,12 +37,13 @@ An option that is wrong stops it before anything is written, and the message say
 
 It gives the path of the installer.
 
-| Option    | Left out            | What it is                                                               |
-| --------- | ------------------- | ------------------------------------------------------------------------ |
-| `app`     |                     | what `pack()` gave, or the folder that it wrote                          |
-| `outdir`  |                     | the folder to write into                                                 |
-| `maker`   | the name of the app | who makes the app                                                        |
-| `choices` | `false`             | whoever installs the app can [choose](../installer.md#let-people-choose) |
-| `license` |                     | the path of the terms                                                    |
-| `welcome` |                     | the path of a text that is shown first                                   |
-| `picture` |                     | the path of a PNG ([sizes](../installer.md#make-it-yours))               |
+| Option    | Left out            | What it is                                                                                                                                       |
+| --------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `app`     |                     | what `pack()` gave, or the folder that it wrote                                                                                                  |
+| `outdir`  |                     | the folder to write into                                                                                                                         |
+| `maker`   | the name of the app | who makes the app                                                                                                                                |
+| `choices` | `false`             | whoever installs the app can [choose](../installer.md#let-people-choose)                                                                         |
+| `license` |                     | the path of the terms                                                                                                                            |
+| `welcome` |                     | the path of a text that is shown first                                                                                                           |
+| `picture` |                     | the path of a PNG ([sizes](../installer.md#make-it-yours))                                                                                       |
+| `sign`    | `false`             | `true`, or [which certificate](../signing.md#where-there-are-several-certificates): signs the app and the installer. It changes the app in `app` |
