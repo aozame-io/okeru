@@ -164,6 +164,7 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.getSecret('token').catch(() => undefined);
       await okeru.setSecret('token', '秘密');
       await okeru.setSecret('token', null);
+      await okeru.setSecret('token', '秘密', { verify: 'open the diary' });
       expect(await okeru.systemInfo()).toEqual(messages.system as SystemInfo);
       expect(await okeru.deviceInfo()).toEqual(messages.device);
       expect(await countIn(Response.json(messages.load))).toEqual(messages.load);

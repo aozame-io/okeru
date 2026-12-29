@@ -46,6 +46,7 @@ mod power;
 #[cfg(target_os = "macos")]
 mod quit;
 mod screens;
+mod sealed;
 mod secrets;
 #[cfg(target_os = "macos")]
 mod services;

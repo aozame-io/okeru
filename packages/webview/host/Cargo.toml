@@ -40,7 +40,7 @@ objc2 = "0.6"
 [target.'cfg(target_os = "macos")'.dependencies.objc2-core-foundation]
 version = "0.3"
 default-features = false
-features = ["CFArray", "CFData", "CFDictionary", "CFNumber", "CFString", "std"]
+features = ["CFArray", "CFData", "CFDictionary", "CFError", "CFNumber", "CFString", "std"]
 
 [target.'cfg(target_os = "macos")'.dependencies.objc2-app-kit]
 version = "0.3"
@@ -91,7 +91,7 @@ features = ["LAContext", "LAError", "block2", "std"]
 [target.'cfg(target_os = "macos")'.dependencies.objc2-security]
 version = "0.3"
 default-features = false
-features = ["SecBase", "SecItem", "std"]
+features = ["SecAccessControl", "SecBase", "SecItem", "SecKey", "bitflags", "std"]
 
 [target."cfg(unix)".dependencies]
 libc = "0.2"
@@ -110,6 +110,8 @@ features = [
   "Devices_Enumeration",
   "Foundation_Collections",
   "Security_Credentials_UI",
+  "Security_Cryptography_Core",
+  "Storage_Streams",
   "Win32_Foundation",
   "Win32_Graphics_Gdi",
   "Win32_NetworkManagement_Dns",

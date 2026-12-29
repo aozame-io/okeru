@@ -120,9 +120,7 @@ impl Host {
         let answer =
             match Asked::read(name, request.body()) {
                 Err(why) => answer(StatusCode::BAD_REQUEST, "text/plain", why.into_bytes()),
-                Ok(asked) if needed(&asked).is_some_and(|what| !self.allowed.has(what)) => {
-                    empty(StatusCode::FORBIDDEN)
-                }
+                Ok(asked) if !self.may(&asked) => empty(StatusCode::FORBIDDEN),
                 Ok(Asked::Launched(is_new)) => json(&self.launches.take(is_new)),
                 Ok(
                     asked @ (Asked::Read(_)
@@ -192,6 +190,12 @@ impl Host {
                 Ok(asked) => return self.of_the_window(asked, responder),
             };
         Some((answer, responder))
+    }
+    /// Whether the maker of the app has said all that this needs.
+    fn may(&self, asked: &Asked) -> bool {
+        let verifies = matches!(asked, Asked::SetSecret(secret) if secret.verify.is_some());
+        needed(asked).is_none_or(|what| self.allowed.has(what))
+            && (!verifies || self.allowed.has(What::Identity))
     }
     /// With what the page has as a handle, while nobody puts something else in its place.
     pub fn with_turn<T>(&self, task: impl FnOnce() -> T) -> T {
@@ -282,6 +286,20 @@ impl Host {
                 std::thread::spawn(move || responder.respond(said(bluetooth::list())));
                 return None;
             }
+            Asked::Secret(secret) => {
+                let about = self.about.clone();
+                std::thread::spawn(move || {
+                    responder.respond(said(secrets::get(&about.id, &secret.name)));
+                });
+                return None;
+            }
+            Asked::SetSecret(secret) => {
+                let about = self.about.clone();
+                std::thread::spawn(move || {
+                    responder.respond(done(secrets::set(&about.id, &about.name, &secret)));
+                });
+                return None;
+            }
             // It may take minutes
             Asked::Newer => {
                 let Some(updates) = self.updates.clone() else {
@@ -347,8 +365,6 @@ impl Host {
                 let held = wanted.map(|what| Held::new(what, name)).transpose();
                 done(held.map(|held| *awake = held))
             }
-            Asked::Secret(secret) => said(secrets::get(id, &secret.name)),
-            Asked::SetSecret(secret) => done(secrets::set(id, name, &secret)),
             Asked::Reloaded => json(&self.reloaded.why()),
             Asked::Idle => said(crate::idle::seconds()),
             Asked::Power => json(&crate::power::read()),

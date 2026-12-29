@@ -183,8 +183,12 @@ export const okeru = {
   async getSecret(name: string): Promise<string | null> {
     return secretIn(await ask('secret', JSON.stringify({ name })));
   },
-  async setSecret(name: string, text: string | null): Promise<void> {
-    await ask('setsecret', JSON.stringify({ name, text }));
+  async setSecret(
+    name: string,
+    text: string | null,
+    { verify }: { verify?: string } = {},
+  ): Promise<void> {
+    await ask('setsecret', JSON.stringify({ name, text, verify }));
   },
   async systemInfo(): Promise<SystemInfo> {
     return systemIn(await ask('system'));

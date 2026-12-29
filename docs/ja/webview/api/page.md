@@ -34,7 +34,7 @@
 | `idleTime()`                          | `idle`                 | [操作されていない時間](../power.md#離席)を秒数で返す                                                                                                         |
 | `screens()`                           |                        | [すべての画面](../display.md)のサイズと位置を返す                                                                                                            |
 | `getSecret(name)`                     | `secrets`              | [保存したパスワードやトークン](../secrets.md)を返す。なければ `null` を返す                                                                                  |
-| `setSecret(name, text)`               | `secrets`              | パスワードやトークンを OS の保管場所に保存する。`null` を渡すと削除する                                                                                      |
+| `setSecret(name, text, { verify }?)`  | `secrets`              | パスワードやトークンを OS の保管場所に保存する。`null` を渡すと削除する。`verify` で[本人だけが取り出せる](../secrets.md)                                    |
 | `canVerifyPerson()`                   | `identity`             | [本人確認](../verify.md)を使えるかどうかを返す                                                                                                               |
 | `verifyPerson(reason)`                | `identity`             | 本人確認を行い、`'verified'`、`'refused'`、`'unavailable'` のいずれかを返す                                                                                  |
 | `showWindow()`                        |                        | ウィンドウを最前面に表示する                                                                                                                                 |

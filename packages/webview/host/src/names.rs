@@ -76,6 +76,8 @@ named! {
     Label: 0..=10_000, |_| Ok(());
     /// Why the person is asked who they are. A Mac ends an app that says nothing.
     Reason: 1..=1000, |_| Ok(());
+    /// The same for a secret. It lies beside the secret, for which there is little room.
+    Prompt: 1..=100, |_| Ok(());
     /// Such as `CmdOrCtrl+N`.
     Keys: 0..=1000, |_| Ok(());
     /// What is pasted into another app.
