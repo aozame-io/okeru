@@ -229,6 +229,11 @@ jobs:
       - name: アプリを作る人の試験の道具で、アプリを試す
         if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/makers.ts
+      - name: Vite の画面を窓に出して、書き換える
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/dev.ts
+        env:
+          PICTURES: ${{ runner.temp }}/pictures
       - name: 落ちたときの画面
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -71,6 +71,10 @@ export type PagePath = InferOutput<typeof PagePath>;
 /** How much of a colour there is. */
 export const Shade = amount('Shade', { min: 0, max: 255, whole: true });
 
+/** Where a server on this computer listens. */
+export const Port = amount('Port', { min: 1, max: 65_535, whole: true });
+export type Port = InferOutput<typeof Port>;
+
 export const What = picklist(ALLOWABLE);
 export const Mac = picklist(CPUS);
 

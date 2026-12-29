@@ -2,6 +2,8 @@
 
 What you say about your app can be in one file, in the folder of the app, beside its `package.json`. You do not need it: without the file, all works as before.
 
+<SettingsFilm />
+
 ```ts
 // okeru.config.ts
 import { defineConfig } from '@okeru/pwa/config';
