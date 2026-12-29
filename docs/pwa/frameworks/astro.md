@@ -16,9 +16,7 @@ An Astro component needs no framework in the browser. Put `<PwaNotice />` into y
 
 ```astro
 <!-- src/components/PwaNotice.astro -->
-<button id="update" hidden>
-  Show the new version
-</button>
+<button id="update" hidden>Show the new version</button>
 <script>
   import { startPwa } from '@okeru/pwa';
 

@@ -16,9 +16,7 @@ Astro コンポーネントを使えば、ブラウザ側のフレームワー�
 
 ```astro
 <!-- src/components/PwaNotice.astro -->
-<button id="update" hidden>
-  Show the new version
-</button>
+<button id="update" hidden>Show the new version</button>
 <script>
   import { startPwa } from '@okeru/pwa';
 
