@@ -15,6 +15,7 @@ const KINDS: Partial<Record<number, string>> = {
   412: 'AbortError',
   409: 'TypeMismatchError',
   422: 'InvalidModificationError',
+  501: 'NotSupportedError',
 };
 /** One of the questions that the window knows (`host/src/asked.rs`). */
 export async function ask(name: string, body?: BodyInit): Promise<Response> {

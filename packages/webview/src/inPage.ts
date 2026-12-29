@@ -2,11 +2,13 @@
  * `@okeru/webview/page`: for the page of an app, what the web has no functions for. In a browser each does nothing, so that one app
  * can be used in both.
  */
-import type { Verdict, KeyState } from './page/given';
+import type { Verdict, KeyState, PowerInfo, ScreenInfo } from './page/given';
+import type { SleepState } from './page/power';
 import type { MenuLine, okeru, Tray, WindowBounds, WindowState, WhenClosed } from './page/system';
 
-export type { Verdict, KeyState } from './page/given';
+export type { Verdict, KeyState, PowerInfo, ScreenInfo } from './page/given';
 export type { MenuLine, Tray, WindowBounds, WindowState, WhenClosed } from './page/system';
+export type { SleepState } from './page/power';
 
 /** The window puts it there (`page.ts`). A browser has none. */
 const own = (): typeof okeru | undefined =>
@@ -87,6 +89,62 @@ export async function canVerifyPerson(): Promise<boolean> {
  */
 export async function verifyPerson(reason: string): Promise<Verdict> {
   return (await own()?.verifyPerson(reason)) ?? 'unavailable';
+}
+/**
+ * The computer does not go to sleep by itself until the function that this gives is called, or the window is closed. The screen may go off,
+ * unless `screen` is true. Fails with a `NotSupportedError` on a Linux that has nothing for it. Needs `--allow awake`.
+ */
+export async function preventSleep(
+  options: { screen?: boolean } = {},
+): Promise<() => Promise<void>> {
+  return (await own()?.preventSleep(options)) ?? (() => Promise.resolve());
+}
+/** The battery and whether the computer is plugged in. `null` in a browser. Needs `--allow power`. */
+export async function powerInfo(): Promise<PowerInfo | null> {
+  return (await own()?.powerInfo()) ?? null;
+}
+/**
+ * Tells it at once and then when it has changed, for which it looks `every` so many milliseconds (10000, and never less than 1000). Gives a
+ * function that ends it. In a browser it tells nothing. Needs `--allow power`.
+ */
+export function watchPower(
+  tell: (power: PowerInfo) => void,
+  { every }: { every?: number } = {},
+): () => void {
+  return own()?.watchPower(tell, every) ?? (() => undefined);
+}
+/**
+ * Tells `sleep` before the computer goes to sleep, and `wake` afterwards. The computer does not wait for the page. Gives a function that
+ * ends it. In a browser it tells nothing. Needs `--allow power`.
+ */
+export function watchSleep(tell: (state: SleepState) => void): () => void {
+  return own()?.watchSleep(tell) ?? (() => undefined);
+}
+/**
+ * For how many seconds nobody has touched the keys or the mouse, over all apps. `null` in a browser. Fails with a `NotSupportedError` on a
+ * Linux that does not say it. Needs `--allow idle`.
+ */
+export async function idleTime(): Promise<number | null> {
+  return (await own()?.idleTime()) ?? null;
+}
+/** All screens of the computer. None in a browser, which has `screen` for the one that it is on. */
+export async function screens(): Promise<ScreenInfo[]> {
+  return (await own()?.screens()) ?? [];
+}
+/**
+ * What the app has put away with `setSecret` under this name, or null. The system may ask the person to unlock the place where it is.
+ * Needs `--allow secrets`.
+ */
+export async function getSecret(name: string): Promise<string | null> {
+  return (await own()?.getSecret(name)) ?? null;
+}
+/**
+ * Puts a password or a token of at most 2560 bytes into the place that the system has for it: the keychain of a Mac, the credentials of
+ * Windows, or the keyring of Linux. Nothing (`null`) takes it away. Fails with a `NotSupportedError` where a Linux has none, and is then
+ * kept nowhere. A browser keeps nothing either. Needs `--allow secrets`.
+ */
+export async function setSecret(name: string, text: string | null): Promise<void> {
+  await own()?.setSecret(name, text);
 }
 /** Brings the window to the front. */
 export async function showWindow(): Promise<void> {

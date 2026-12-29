@@ -23,6 +23,10 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 - [The window and its icon](./window-and-icon.md)
 - [Open at login](./login.md)
 - [Ask who it is](./verify.md)
+- [Keep the computer awake](./awake.md)
+- [Battery, sleep and being away](./power.md)
+- [Screens, text size and fonts](./display.md)
+- [Passwords and tokens](./secrets.md)
 - [What does not work](./limits.md)
 
 ## Test and hand out

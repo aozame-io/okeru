@@ -19,6 +19,10 @@ bunx @okeru/webview dist --id io.example.app --allow notifications --allow "came
 | `top`           | `setAlwaysOnTop()` ([The window and its icon](window-and-icon.md))                                                        | yes                 | yes                | on X11                       |
 | `badge`         | `navigator.setAppBadge()`, `setProgress()` ([The window and its icon](window-and-icon.md#a-number-and-a-bar-on-the-icon)) | yes                 | yes                | on Ubuntu, Plasma and others |
 | `login`         | `setOpensAtLogin()`                                                                                                       | yes                 | yes                | yes                          |
+| `awake`         | `preventSleep()` ([Keep the computer awake](awake.md))                                                                    | yes                 | yes                | on GNOME, KDE and the like   |
+| `power`         | `powerInfo()`, `watchPower()`, `watchSleep()` ([Battery, sleep and being away](power.md))                                 | yes                 | yes                | sleep with systemd           |
+| `idle`          | `idleTime()` ([Being away](power.md#being-away))                                                                          | yes                 | yes                | on GNOME and X11             |
+| `secrets`       | `getSecret()`, `setSecret()` ([Passwords and tokens](secrets.md))                                                         | yes                 | yes                | with a keyring               |
 | `identity`      | `verifyPerson()` ([Ask who it is](verify.md))                                                                             | yes                 | with Windows Hello | no                           |
 
 The text after `=` is what macOS shows when it asks for the camera or the microphone. In [okeru.config.ts](api/config.md) and from code, it is

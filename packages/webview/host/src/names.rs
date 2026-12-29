@@ -75,6 +75,8 @@ named! {
     Place: 1..=10_000, |place| place.starts_with('/').then_some(()).ok_or("it has to begin with /");
     /// What the links of the app begin with, such as `notes`.
     Scheme: 2..=100, |_| Ok(());
+    /// What the app knows a secret by.
+    SecretName: 1..=255, |name| (!name.contains('\0')).then_some(()).ok_or("a name cannot have this letter");
     /// Of a file in the page.
     PageAddress: 0..=10_000, |_| Ok(());
 }

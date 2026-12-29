@@ -41,7 +41,7 @@ beforeAll(() => {
   Object.assign(globalThis, {
     PASS: 'word',
     SYSTEM: 'linux',
-    ALLOWED: ['tray'],
+    ALLOWED: ['power', 'tray'],
     document: { title: '', fullscreenElement: null, baseURI: 'app://localhost/index.html' },
     location: { protocol: 'app:', host: 'localhost' },
   });
@@ -50,10 +50,16 @@ beforeAll(() => {
       const name = path.replace('/~okeru/', '');
       asked.push({ name, body: said(body) });
       const answer = ['list/2', 'shortcuts', 'way/2'].includes(name) ? [] : messages.given;
-      if (name === 'identity')
-        return Promise.resolve(Response.json(body === 'null' ? true : 'verified'));
-      if (name === 'shortcut') return Promise.resolve(Response.json(keyState));
-      return Promise.resolve(Response.json(name === 'choose' ? [messages.given] : answer));
+      const { power, screens } = messages;
+      const known: Record<string, unknown> = {
+        choose: [messages.given],
+        identity: body === 'null' ? true : 'verified',
+        shortcut: keyState,
+        idle: 1.5,
+        power,
+        screens,
+      };
+      return Promise.resolve(Response.json(known[name] ?? answer));
     },
     { preconnect: () => undefined },
   ) as typeof fetch;
@@ -138,6 +144,14 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.setOpensAtLogin(true);
       expect(await okeru.canVerifyPerson()).toBe(true);
       expect(await okeru.verifyPerson('open the diary')).toBe('verified');
+      const lets = await okeru.preventSleep();
+      const goesOff = await okeru.preventSleep({ screen: true });
+      await goesOff();
+      await lets();
+      await lets();
+      await okeru.getSecret('token').catch(() => undefined);
+      await okeru.setSecret('token', '秘密');
+      await okeru.setSecret('token', null);
       await okeru.showWindow();
       await okeru.hideWindow();
       await okeru.setAlwaysOnTop(true);
@@ -151,6 +165,9 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       'shortcut',
       'whenclosed',
       'login',
+      'awake',
+      'secret',
+      'setsecret',
       'identity',
       'show',
       'hide',
@@ -202,6 +219,18 @@ test('the page asks for a mark on the icon as it is written', async () => {
   ).toEqual(wanted('badge', 'progress'));
   await expect(badge.setAppBadge(-1)).rejects.toThrow(TypeError);
   await expect(okeru.setProgress(Number.NaN)).rejects.toThrow(TypeError);
+});
+
+test('the page reads what the window says of the computer', async () => {
+  const { okeru } = await import('../src/page/system');
+  const found: unknown[] = [];
+  const questions = await asks(async () => {
+    found.push(await okeru.powerInfo());
+    okeru.watchSleep(() => undefined)();
+    found.push(await okeru.idleTime(), await okeru.screens());
+  });
+  expect(questions).toEqual(wanted('power', 'watchsleep', 'idle', 'screens'));
+  expect(found).toEqual([messages.power, 1.5, messages.screens]);
 });
 
 test('a notification says what it is', async () => {

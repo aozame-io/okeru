@@ -13,6 +13,7 @@ use crate::menus::{self, Chosen, Item, Popup, Role, Shared, Shortcut, Tray, What
 use crate::names::{AppName, Keys, WindowName};
 use crate::page::Page;
 use crate::placed::{Kind, Placed};
+use crate::screens;
 use crate::system;
 #[cfg(target_os = "macos")]
 use objc2::{rc::Retained, runtime::AnyObject};
@@ -21,7 +22,7 @@ use std::collections::HashMap;
 use std::collections::VecDeque;
 use std::error::Error;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tao::error::OsError;
 use tao::event_loop::{EventLoopProxy, EventLoopWindowTarget};
@@ -76,6 +77,11 @@ pub enum News {
     WhenClosed(WhenClosed),
     /// In a menu, by the picture beside the clock or by a key.
     Chosen(Chosen),
+    /// A page wants to know of `Slept`.
+    WatchSleep(RequestAsyncResponder),
+    /// The computer goes to sleep, or has woken up.
+    Slept(bool),
+    Screens(WindowId, RequestAsyncResponder),
     Show(WindowId),
     Hide(WindowId),
     Bounds(WindowId, RequestAsyncResponder),
@@ -137,6 +143,8 @@ pub struct App {
     /// Where the app stores things.
     folder: PathBuf,
     about: Arc<About>,
+    /// `Slept` comes.
+    hears_sleep: bool,
     shared: Shared,
     marks: Marks,
     /// The one that is there while no window has asked for another.
@@ -227,6 +235,7 @@ impl App {
             leaving: VecDeque::new(),
             folder,
             about: Arc::new(about),
+            hears_sleep: false,
             shared: Shared::default(),
             marks: Marks::default(),
             #[cfg(target_os = "macos")]
@@ -310,6 +319,7 @@ impl App {
             about: self.about.clone(),
             allowed: self.allowed.clone(),
             news: self.news.clone(),
+            awake: Mutex::default(),
         });
         let added = of_page_itself(&format!(
             "const PASS = \"{}\", SYSTEM = \"{}\", ALLOWED = {};\n{}",
@@ -318,9 +328,8 @@ impl App {
             self.allowed.names(),
             self.added
         ));
-        let titled = host.clone();
+        let (titled, opening) = (host.clone(), host.clone());
         let allowed = self.allowed.clone();
-        let opening = host.clone();
         let name = WindowName::from(id);
         self.hosts.add(name.clone(), host.clone());
         // On Linux the first window takes the requests of all, for they share the context
@@ -800,6 +809,24 @@ impl App {
             responder.respond(json(&given.collect::<Vec<_>>()));
         });
     }
+    /// Only once, and only for an app that wants it.
+    fn watch_sleep(&mut self) -> std::io::Result<()> {
+        if !self.hears_sleep {
+            crate::power::watch(&self.news)?;
+            self.hears_sleep = true;
+        }
+        Ok(())
+    }
+    fn slept(&self, is_asleep: bool) -> wry::Result<()> {
+        let script = format!("okeruSlept({is_asleep})");
+        self.windows
+            .values()
+            .try_for_each(|shown| shown.view.evaluate_script(&script))
+    }
+    fn screens(&self, id: WindowId) -> Vec<screens::Screen> {
+        let shown = self.windows.get(&id);
+        shown.map_or_else(Vec::new, |shown| screens::all(&shown.window))
+    }
     pub fn hear(
         &mut self,
         events: &EventLoopWindowTarget<News>,
@@ -860,6 +887,12 @@ impl App {
                 )?;
             }
             News::Chosen(chosen) => self.choose(chosen)?,
+            News::WatchSleep(responder) => {
+                let said = self.watch_sleep().map_err(|error| error.to_string());
+                responder.respond(answered(said));
+            }
+            News::Slept(is_asleep) => self.slept(is_asleep)?,
+            News::Screens(id, responder) => responder.respond(json(&self.screens(id))),
             News::Show(id) => self.show(id),
             News::Hide(id) => {
                 if let Some(shown) = self.windows.get(&id) {

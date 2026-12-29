@@ -223,6 +223,21 @@ description = "本物の窓で、フォルダー・クリップボード・通�
 depends = ["build:webview"]
 run = "bun packages/webview/tests/system.ts"
 
+[tasks."test:secrets"]
+description = "本物の窓で、パスワードなどを OS の保管庫（キーチェーン・資格情報・キーリング）に入れて、開き直して取り出す（Linux では dbus-daemon と gnome-keyring も要る）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/secrets.ts"
+
+[tasks."test:awake"]
+description = "本物の窓から、スリープと画面が消えるのを止め、OS の側で確かめる。アプリが落ちたら元に戻るかも見る（Linux では dbus-daemon と python3-gi も要る）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/awake.ts"
+
+[tasks."test:power"]
+description = "本物の窓から、電池・離席の時間・画面の一覧を読み、スリープの知らせを受け取る（Linux では xdotool・dbus-daemon・python3-gi も要る）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/power.ts"
+
 [tasks."test:menus"]
 description = "本物の窓で、メニュー・トレイ・どこでも効くキー・ログインで開く設定を使う（Linux では xdotool・dbus-daemon・libayatana-appindicator3-1 も要る）"
 depends = ["build:webview"]

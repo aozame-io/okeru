@@ -13,15 +13,19 @@
     "links": [{ "scheme": "web+memo", "page": "/open?link=%s" }],
     "reuses": true,
     "allow": [
+      "awake",
       "badge",
       "camera",
       "clipboard",
       "identity",
+      "idle",
       "location",
       "login",
       "microphone",
       "notifications",
+      "power",
       "screen",
+      "secrets",
       "shortcuts",
       "top",
       "tray"
@@ -113,6 +117,17 @@
     { "name": "login", "body": { "wanted": true, "hidden": false } },
     { "name": "identity", "body": null },
     { "name": "identity", "body": { "reason": "open the diary" } },
+    { "name": "awake", "body": "system" },
+    { "name": "awake", "body": "screen" },
+    { "name": "awake", "body": "system" },
+    { "name": "awake", "body": null },
+    { "name": "power" },
+    { "name": "watchsleep" },
+    { "name": "idle" },
+    { "name": "screens" },
+    { "name": "secret", "body": { "name": "token" } },
+    { "name": "setsecret", "body": { "name": "token", "text": "秘密" } },
+    { "name": "setsecret", "body": { "name": "token", "text": null } },
     { "name": "show" },
     { "name": "hide" },
     { "name": "state", "body": null },
@@ -147,6 +162,18 @@
       "only": "macos"
     },
     { "name": "unnotify", "body": "tnew%20mail", "only": "macos" }
+  ],
+  "power": { "battery": 0.5, "isCharging": true, "isPluggedIn": true },
+  "screens": [
+    {
+      "width": 1440,
+      "height": 900,
+      "x": 0,
+      "y": 0,
+      "scale": 2,
+      "isPrimary": true,
+      "isCurrent": true
+    }
   ],
   "given": { "number": 0, "name": "メモ.txt", "isFolder": false },
   "launched": [

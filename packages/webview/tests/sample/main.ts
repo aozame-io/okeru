@@ -1,3 +1,4 @@
+import { tryAwake } from './awake';
 import { RUNS, runs, showsBadge } from './badge';
 import { OTHER, tellBounds, withBounds } from './bounds';
 import { whenClosed } from './closing';
@@ -9,6 +10,8 @@ import { write, type Handle, pause, until } from './file';
 import { afterReload, came, type Launch, showLink, withLaunches, withLink } from './launch';
 import { showsLook, lookRefused } from './look';
 import { withMenus, withoutMenus, withKey } from './menus';
+import { tryPower } from './power';
+import { trySecrets } from './secrets';
 import { trySystem } from './system';
 import { upload } from './upload';
 
@@ -226,6 +229,11 @@ else
           'closing.txt': whenClosed,
           'menus.txt': withMenus,
           'no-menus.txt': withoutMenus,
+          'awake.txt': tryAwake,
+          'power.txt': tryPower,
+          'secrets.txt': trySecrets,
+          'secrets-again.txt': trySecrets,
+          'no-secrets.txt': trySecrets,
           'system.txt': trySystem,
           'refused.txt': trySystem,
           'upload.txt': upload,

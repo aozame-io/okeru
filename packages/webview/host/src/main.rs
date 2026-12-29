@@ -4,6 +4,7 @@
 mod about;
 mod allowed;
 mod asked;
+mod awake;
 mod badge;
 mod bounds;
 #[cfg(not(windows))]
@@ -17,6 +18,7 @@ mod files;
 mod host;
 mod icon;
 mod identity;
+mod idle;
 #[cfg(windows)]
 mod jump_list;
 mod launch;
@@ -29,8 +31,11 @@ mod names;
 mod notified;
 mod page;
 mod placed;
+mod power;
 #[cfg(target_os = "macos")]
 mod quit;
+mod screens;
+mod secrets;
 #[cfg(target_os = "macos")]
 mod services;
 #[cfg(not(target_os = "macos"))]

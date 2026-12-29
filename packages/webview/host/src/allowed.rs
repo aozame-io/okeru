@@ -8,14 +8,18 @@ use wry::{PermissionKind, PermissionResponse};
 pub enum What {
     /// A number on the icon of the app, and how far something has come.
     Badge,
+    Awake,
     Camera,
     Clipboard,
     Identity,
+    Idle,
     Location,
     Login,
     Microphone,
     Notifications,
+    Power,
     Screen,
+    Secrets,
     Shortcuts,
     /// To stay in front of the windows of other apps.
     Top,

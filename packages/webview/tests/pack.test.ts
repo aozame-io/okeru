@@ -204,7 +204,7 @@ test('an app says what it uses, and only that which there is', async () => {
   });
   const wrong = Object.fromEntries([['commands', '']]);
   await expect(pack({ ...options, allow: wrong })).rejects.toThrow(
-    "it is 'commands', which is none of badge, camera, clipboard",
+    "it is 'commands', which is none of awake, badge, camera",
   );
   const plist = plistFor(
     aboutOf({ id: 'a.b', name: 'Uses', program: 'uses', version: '1', kinds: [], allow: [] }),

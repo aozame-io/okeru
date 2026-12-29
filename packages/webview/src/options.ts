@@ -11,8 +11,8 @@ export type PackOptions = {
   /** Such as `1.2.3`. The systems show it. */
   version?: string;
   /**
-   * What the app uses, such as `{ camera: 'To show you to the others' }`: `badge`, `camera`, `clipboard`, `identity`, `location`, `login`,
-   * `microphone`, `notifications`, `screen`, `shortcuts`, `top` and `tray`. Macs show the text when they ask for the camera or the microphone. The page gets nothing else.
+   * What the app uses, such as `{ camera: 'To show you to the others' }`: `awake`, `badge`, `camera`, `clipboard`, `identity`, `idle`, `location`, `login`,
+   * `microphone`, `notifications`, `power`, `screen`, `secrets`, `shortcuts`, `top` and `tray`. Macs show the text when they ask for the camera or the microphone. The page gets nothing else.
    */
   allow?: Allow;
   /** Entries of the app in the menu that Explorer and the Finder show for a file. They are there once the app is installed. */

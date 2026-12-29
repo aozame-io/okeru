@@ -1,4 +1,5 @@
 //! What a page asks of its window (`src/page.ts`). There are only these few things, and none of them takes a path.
+use crate::awake::Awake;
 use crate::badge::Mark;
 use crate::bounds::{Change, Opening, State};
 use crate::files::{FileNumber, Files};
@@ -7,6 +8,7 @@ use crate::menus::{Item, Popup, Shortcut, Tray, WhenClosed};
 #[cfg(target_os = "macos")]
 use crate::names::NoticeId;
 use crate::names::{Ending, EntryName, Keys, KindName, Said, Suggested};
+use crate::secrets::{Named, Secret};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
@@ -124,6 +126,18 @@ pub enum Asked {
     Login(Option<Login>),
     /// Whether the system can say who the person is, or that it is to ask.
     Identity(Option<Verify>),
+    /// Until it is asked for something else. Nothing lets the computer sleep again.
+    Awake(Option<Awake>),
+    /// For how long nobody has touched the computer.
+    Idle,
+    /// How the battery is.
+    Power,
+    /// The page wants to know when the computer sleeps and wakes up.
+    WatchSleep,
+    Screens,
+    /// What is kept in the place that the system has for it.
+    Secret(Named),
+    SetSecret(Secret),
     Show,
     Hide,
     /// How the window is, and how large.
@@ -178,6 +192,13 @@ impl Asked {
             "whenclosed" => Self::WhenClosed(said(body)?),
             "login" => Self::Login(said(body)?),
             "identity" => Self::Identity(said(body)?),
+            "awake" => Self::Awake(said(body)?),
+            "idle" => Self::Idle,
+            "power" => Self::Power,
+            "watchsleep" => Self::WatchSleep,
+            "screens" => Self::Screens,
+            "secret" => Self::Secret(said(body)?),
+            "setsecret" => Self::SetSecret(Secret::read(body)?),
             "show" => Self::Show,
             "hide" => Self::Hide,
             "open" => Self::Open(said(body)?),
@@ -228,6 +249,8 @@ pub fn failed(error: &std::io::Error) -> Answer {
         // The file is not as the page knows it
         std::io::ErrorKind::ResourceBusy => StatusCode::PRECONDITION_FAILED,
         std::io::ErrorKind::DirectoryNotEmpty => StatusCode::UNPROCESSABLE_ENTITY,
+        // This computer has nothing that could do it
+        std::io::ErrorKind::Unsupported => StatusCode::NOT_IMPLEMENTED,
         std::io::ErrorKind::InvalidInput => StatusCode::BAD_REQUEST,
         _ => StatusCode::INTERNAL_SERVER_ERROR,
     };

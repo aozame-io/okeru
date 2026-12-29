@@ -1,7 +1,11 @@
 /** What the web has no name for: the functions of `@okeru/webview/page` (`../inPage.ts`) come here through `okeruWindow`. */
 import { ask, isAllowed, system } from './ask';
 import {
+  amountIn,
   isYes,
+  type ScreenInfo,
+  screensIn,
+  secretIn,
   textsIn,
   verdictIn,
   type Verdict,
@@ -10,6 +14,7 @@ import {
   boundsIn,
 } from './given';
 import { isPressed } from './keys';
+import { powerNow, watchPower, watchSleep } from './power';
 
 export type MenuLine = {
   /** What it says. */
@@ -90,7 +95,38 @@ export function okeruChosen(id: string, isTray: boolean): void {
       ?.onClick?.();
 }
 
+/** Why the computer is to stay awake, one for each that asked. */
+const reasons = new Set<{ readonly screen: boolean }>();
+let turn: Promise<unknown> = Promise.resolve();
+/** One after the other: the window answers two questions at once in any order. */
+async function tellAwake(): Promise<void> {
+  const before = turn;
+  const telling = (async () => {
+    await before;
+    const all = [...reasons];
+    const kind = all.some(({ screen }) => screen) ? 'screen' : 'system';
+    await ask('awake', JSON.stringify(all.length === 0 ? null : kind));
+  })();
+  turn = Promise.allSettled([telling]);
+  await telling;
+}
+// The page before this one in the window may have asked for it
+if (isAllowed('awake')) void tellAwake();
+
 export const okeru = {
+  async preventSleep({ screen = false } = {}): Promise<() => Promise<void>> {
+    const reason = { screen };
+    reasons.add(reason);
+    try {
+      await tellAwake();
+    } catch (error) {
+      reasons.delete(reason);
+      throw error;
+    }
+    return async () => {
+      if (reasons.delete(reason)) await tellAwake();
+    };
+  },
   async setMenu(menus: readonly MenuLine[]): Promise<void> {
     wanted.menu.clear();
     await ask('menu', JSON.stringify(send(menus, 'menu')));
@@ -145,6 +181,21 @@ export const okeru = {
   },
   async verifyPerson(reason: string): Promise<Verdict> {
     return verdictIn(await ask('identity', JSON.stringify({ reason })));
+  },
+  powerInfo: powerNow,
+  watchPower,
+  watchSleep,
+  async idleTime(): Promise<number> {
+    return amountIn(await ask('idle'));
+  },
+  async screens(): Promise<ScreenInfo[]> {
+    return screensIn(await ask('screens'));
+  },
+  async getSecret(name: string): Promise<string | null> {
+    return secretIn(await ask('secret', JSON.stringify({ name })));
+  },
+  async setSecret(name: string, text: string | null): Promise<void> {
+    await ask('setsecret', JSON.stringify({ name, text }));
   },
   async showWindow(): Promise<void> {
     await ask('show');

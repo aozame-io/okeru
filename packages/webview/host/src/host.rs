@@ -2,6 +2,7 @@
 use crate::about::About;
 use crate::allowed::{Allowed, What};
 use crate::asked::{Answer, Asked, Given, Launched, Pass, answer, failed, json};
+use crate::awake::Held;
 use crate::bounds::{Change, Opening};
 use crate::files::Files;
 use crate::identity;
@@ -14,6 +15,7 @@ use crate::names::WindowName;
 #[cfg(target_os = "macos")]
 use crate::notified;
 use crate::page::Page;
+use crate::secrets;
 use crate::window::{News, is_own};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -35,6 +37,8 @@ pub struct Host {
     pub about: Arc<About>,
     pub allowed: Arc<Allowed>,
     pub news: EventLoopProxy<News>,
+    /// The computer stays awake as long as this is there, and at most as long as the window.
+    pub awake: Mutex<Option<Held>>,
 }
 impl Host {
     fn answer(self: &Arc<Self>, request: Request<Vec<u8>>, responder: RequestAsyncResponder) {
@@ -173,6 +177,27 @@ impl Host {
                 empty(StatusCode::FORBIDDEN)
             }
             Asked::Mark(_) if !self.allowed.has(What::Badge) => empty(StatusCode::FORBIDDEN),
+            Asked::Secret(_) | Asked::SetSecret(_) if !self.allowed.has(What::Secrets) => {
+                empty(StatusCode::FORBIDDEN)
+            }
+            Asked::Awake(_) if !self.allowed.has(What::Awake) => empty(StatusCode::FORBIDDEN),
+            Asked::Idle if !self.allowed.has(What::Idle) => empty(StatusCode::FORBIDDEN),
+            Asked::Power | Asked::WatchSleep if !self.allowed.has(What::Power) => {
+                empty(StatusCode::FORBIDDEN)
+            }
+            Asked::Idle => match crate::idle::seconds() {
+                Ok(seconds) => json(&seconds),
+                Err(error) => failed(&error),
+            },
+            Asked::Power => json(&crate::power::read()),
+            Asked::WatchSleep => {
+                self.tell(News::WatchSleep(responder));
+                return None;
+            }
+            Asked::Screens => {
+                self.tell(News::Screens(self.id, responder));
+                return None;
+            }
             Asked::Menu(items) => {
                 self.tell(News::SetMenu(self.id, items, responder));
                 return None;
@@ -209,6 +234,30 @@ impl Host {
             Asked::Identity(Some(verify)) => {
                 self.tell(News::Verify(self.id, verify, responder));
                 return None;
+            }
+            Asked::Awake(wanted) => {
+                let mut awake = self.awake.lock().unwrap_or_else(PoisonError::into_inner);
+                // The new one is there before the old one goes
+                match wanted
+                    .map(|what| Held::new(what, &self.about.name))
+                    .transpose()
+                {
+                    Ok(held) => {
+                        *awake = held;
+                        empty(StatusCode::OK)
+                    }
+                    Err(error) => failed(&error),
+                }
+            }
+            Asked::Secret(secret) => match secrets::get(&self.about.id, &secret.name) {
+                Ok(text) => json(&text),
+                Err(error) => failed(&error),
+            },
+            Asked::SetSecret(secret) => {
+                match secrets::set(&self.about.id, &self.about.name, &secret) {
+                    Ok(()) => empty(StatusCode::OK),
+                    Err(error) => failed(&error),
+                }
             }
             Asked::Show => {
                 self.tell(News::Show(self.id));

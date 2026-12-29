@@ -13,6 +13,7 @@ import { showDirectoryPicker } from './page/folder';
 import { textIn } from './page/given';
 import { launchQueue, okeruLaunched } from './page/launch';
 import { Notice, okeruNotified } from './page/notification';
+import { okeruSlept } from './page/power';
 import { okeru, okeruChosen } from './page/system';
 
 /** A download asks where to: a web view has no list of downloads, and the person would not find it. */
@@ -47,6 +48,7 @@ addEventListener('click', (event) => {
 const added = {
   okeruWindow: okeru,
   okeruChosen,
+  okeruSlept,
   okeruDrag,
   okeruLaunched,
   launchQueue,

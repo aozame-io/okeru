@@ -6,20 +6,24 @@
 bunx @okeru/webview dist --id io.example.app --allow notifications --allow "camera=To show you to the others"
 ```
 
-| `--allow` の値  | ページで使う API                                                                                                        | macOS                  | Windows              | Linux               |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------- | ---------------------- | -------------------- | ------------------- |
-| `notifications` | `Notification`                                                                                                          | 対応                   | 対応                 | 対応                |
-| `clipboard`     | `navigator.clipboard.readText()`。確認なしで読み取れる                                                                  | 対応                   | 対応                 | 対応                |
-| `camera`        | `getUserMedia({ video: true })`                                                                                         | ユーザーに許可を求める | 対応                 | 対応                |
-| `microphone`    | `getUserMedia({ audio: true })`                                                                                         | ユーザーに許可を求める | 対応                 | 対応                |
-| `screen`        | `getDisplayMedia()`                                                                                                     | ユーザーが選択する     | ユーザーが選択する   | ユーザーが選択する  |
-| `location`      | `navigator.geolocation`                                                                                                 | 非対応                 | 対応                 | GeoClue が必要      |
-| `tray`          | `setTray()`（[トレイ](tray.md)）                                                                                        | 対応                   | 対応                 | AppIndicator が必要 |
-| `shortcuts`     | `setShortcuts()`、`checkShortcut()`                                                                                     | 対応                   | 対応                 | X11 のみ対応        |
-| `top`           | `setAlwaysOnTop()`（[ウィンドウとアイコンの表示](window-and-icon.md)）                                                  | 対応                   | 対応                 | X11 のみ対応        |
-| `badge`         | `navigator.setAppBadge()`、`setProgress()`（[ウィンドウとアイコンの表示](window-and-icon.md#アイコンの数字と進み具合)） | 対応                   | 対応                 | Ubuntu、Plasma など |
-| `login`         | `setOpensAtLogin()`                                                                                                     | 対応                   | 対応                 | 対応                |
-| `identity`      | `verifyPerson()`（[本人確認](verify.md)）                                                                               | 対応                   | Windows Hello が必要 | 非対応              |
+| `--allow` の値  | ページで使う API                                                                                                        | macOS                  | Windows              | Linux                           |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------- | ---------------------- | -------------------- | ------------------------------- |
+| `notifications` | `Notification`                                                                                                          | 対応                   | 対応                 | 対応                            |
+| `clipboard`     | `navigator.clipboard.readText()`。確認なしで読み取れる                                                                  | 対応                   | 対応                 | 対応                            |
+| `camera`        | `getUserMedia({ video: true })`                                                                                         | ユーザーに許可を求める | 対応                 | 対応                            |
+| `microphone`    | `getUserMedia({ audio: true })`                                                                                         | ユーザーに許可を求める | 対応                 | 対応                            |
+| `screen`        | `getDisplayMedia()`                                                                                                     | ユーザーが選択する     | ユーザーが選択する   | ユーザーが選択する              |
+| `location`      | `navigator.geolocation`                                                                                                 | 非対応                 | 対応                 | GeoClue が必要                  |
+| `tray`          | `setTray()`（[トレイ](tray.md)）                                                                                        | 対応                   | 対応                 | AppIndicator が必要             |
+| `shortcuts`     | `setShortcuts()`、`checkShortcut()`                                                                                     | 対応                   | 対応                 | X11 のみ対応                    |
+| `top`           | `setAlwaysOnTop()`（[ウィンドウとアイコンの表示](window-and-icon.md)）                                                  | 対応                   | 対応                 | X11 のみ対応                    |
+| `badge`         | `navigator.setAppBadge()`、`setProgress()`（[ウィンドウとアイコンの表示](window-and-icon.md#アイコンの数字と進み具合)） | 対応                   | 対応                 | Ubuntu、Plasma など             |
+| `login`         | `setOpensAtLogin()`                                                                                                     | 対応                   | 対応                 | 対応                            |
+| `awake`         | `preventSleep()`（[スリープの防止](awake.md)）                                                                          | 対応                   | 対応                 | GNOME や KDE などで対応         |
+| `power`         | `powerInfo()`、`watchPower()`、`watchSleep()`（[バッテリーとスリープの検知](power.md)）                                 | 対応                   | 対応                 | スリープの検知は systemd が必要 |
+| `idle`          | `idleTime()`（[離席の検知](power.md#離席)）                                                                             | 対応                   | 対応                 | GNOME と X11 に対応             |
+| `secrets`       | `getSecret()`、`setSecret()`（[パスワードやトークンの保存](secrets.md)）                                                | 対応                   | 対応                 | キーリングが必要                |
+| `identity`      | `verifyPerson()`（[本人確認](verify.md)）                                                                               | 対応                   | Windows Hello が必要 | 非対応                          |
 
 `=` のあとの文は、macOS がカメラやマイクの許可を求めるときに表示されます。ほかの機能には必要ありません。[okeru.config.ts](api/config.md) やコードで指定する場合は、`allow: { camera: '会議で顔を映すため', notifications: '' }` のように書きます。
 

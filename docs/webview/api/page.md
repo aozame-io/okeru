@@ -13,6 +13,14 @@ All of these come from `@okeru/webview/page`. In a browser they do nothing, so t
 | `checkShortcut(key)`                  | `shortcuts`         | whether [the key is free](../shortcuts.md#is-a-key-free): `free`, `taken`, `unknown` or `unusable`                         |
 | `opensAtLogin()`                      | `login`             | whether the app [opens at login](../login.md)                                                                              |
 | `setOpensAtLogin(wanted, { hidden })` | `login`             | changes that. With `hidden`, the window is not shown                                                                       |
+| `preventSleep({ screen })`            | `awake`             | [keeps the computer awake](../awake.md) until the function that it gives is called. With `screen`, the screen stays on too |
+| `powerInfo()`                         | `power`             | the [battery](../power.md), and whether the computer is plugged in                                                         |
+| `watchPower(tell, { every })`         | `power`             | tells that at once and after each change, until the function that it gives is called                                       |
+| `watchSleep(tell)`                    | `power`             | tells `sleep` and `wake` when the computer [goes to sleep](../power.md#sleep) and wakes up                                 |
+| `idleTime()`                          | `idle`              | for how many seconds [nobody has touched the computer](../power.md#being-away)                                             |
+| `screens()`                           |                     | the size and the place of [all screens](../display.md)                                                                     |
+| `getSecret(name)`                     | `secrets`           | what the app [put away](../secrets.md) under this name, or `null`                                                          |
+| `setSecret(name, text)`               | `secrets`           | puts a password or a token into the place that the system has for it. `null` takes it away                                 |
 | `canVerifyPerson()`                   | `identity`          | whether the system can [ask who the person is](../verify.md)                                                               |
 | `verifyPerson(reason)`                | `identity`          | asks, and gives `'verified'`, `'refused'` or `'unavailable'`                                                               |
 | `showWindow()`                        |                     | brings the window to the front                                                                                             |
@@ -22,6 +30,6 @@ All of these come from `@okeru/webview/page`. In a browser they do nothing, so t
 | `setAlwaysOnTop(wanted)`              | `top`               | keeps the window [in front of all others](../window-and-icon.md#in-front-of-all-others)                                    |
 | `setProgress(part)`                   | `badge`             | shows [how far something has come](../window-and-icon.md#a-number-and-a-bar-on-the-icon) on the icon. `null` takes it away |
 
-All but `isInWindow()` give a promise. It fails with a `NotAllowedError` when the app did not say that it uses the thing.
+All but `isInWindow()` and those that begin with `watch` give a promise. It fails with a `NotAllowedError` when the app did not say that it uses the thing. Those with `watch` give the function that ends them, and throw that error at once.
 
 Files, notifications, the clipboard, the camera and the others have the names of the web: [In the window](../in-the-window.md) and [What the app has to ask for](../permissions.md).
