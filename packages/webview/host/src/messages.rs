@@ -4,6 +4,7 @@ use crate::about::About;
 use crate::allowed::Allowed;
 use crate::asked::{Asked, Given};
 use crate::files::Files;
+use crate::network::Device;
 use serde_json::{Value, json};
 use std::env::consts::OS;
 use std::path::Path;
@@ -40,6 +41,16 @@ fn what_is_wrong_is_refused_with_a_reason() {
         ("within/2", json!({ "name": "../a" }), "not a name"),
         ("say", json!({ "text": 1, "asks": true }), "invalid type"),
         ("way/2", json!(-1), "invalid value"),
+        (
+            "find",
+            json!({ "service": "_services._dns-sd._udp", "wait": 3000 }),
+            "has to have",
+        ),
+        (
+            "find",
+            json!({ "service": "_ipp._tcp", "wait": 0 }),
+            "it can wait",
+        ),
         ("list/x", json!(null), "no number"),
         ("run", json!(null), "no such question"),
     ] {
@@ -61,6 +72,13 @@ fn the_app_is_read_as_it_was_written() {
     let mut other = written.clone();
     other["id"] = "../app".into();
     assert!(serde_json::from_value::<About>(other).is_err());
+}
+
+#[test]
+fn a_device_is_given_as_it_is_written() {
+    let written = &messages()["device"];
+    let device: Device = serde_json::from_value(written.clone()).unwrap();
+    assert_eq!(&serde_json::to_value(device).unwrap(), written);
 }
 
 #[test]

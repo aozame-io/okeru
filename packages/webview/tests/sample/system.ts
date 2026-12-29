@@ -1,4 +1,5 @@
 import { write, type Handle } from './file';
+import { outcome } from './outcome';
 
 /** As much of a folder as the page uses. `FileSystemDirectoryHandle` of the web has the same. */
 type Folder = {
@@ -10,19 +11,6 @@ type Folder = {
   keys: () => AsyncIterable<string>;
 };
 declare const showDirectoryPicker: (options: { mode: 'readwrite' }) => Promise<Folder>;
-
-const LONGEST = 20_000;
-/** What came of it, or the name of what went wrong. */
-async function outcome(task: () => Promise<unknown>): Promise<unknown> {
-  const late = new Promise((resolve) => {
-    setTimeout(() => resolve('nothing'), LONGEST);
-  });
-  try {
-    return await Promise.race([task(), late]);
-  } catch (error) {
-    return error instanceof Error ? error.name : error;
-  }
-}
 
 async function tryFolder(folder: Folder): Promise<unknown> {
   const sub = await folder.getDirectoryHandle('中', { create: true });

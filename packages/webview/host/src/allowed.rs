@@ -11,6 +11,7 @@ pub enum What {
     Location,
     Login,
     Microphone,
+    Network,
     Notifications,
     Screen,
     Shortcuts,

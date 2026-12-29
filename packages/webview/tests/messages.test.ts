@@ -46,7 +46,7 @@ beforeAll(() => {
     (path: string, { body }: { body: BodyInit }) => {
       const name = path.replace('/~okeru/', '');
       asked.push({ name, body: said(body) });
-      const answer = ['list/2', 'shortcuts', 'way/2'].includes(name) ? [] : messages.given;
+      const answer = ['find', 'list/2', 'shortcuts', 'way/2'].includes(name) ? [] : messages.given;
       return Promise.resolve(Response.json(name === 'choose' ? [messages.given] : answer));
     },
     { preconnect: () => undefined },
@@ -114,10 +114,18 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.setShortcuts({ 'Ctrl+K': () => undefined });
       await okeru.opensAtLogin();
       await okeru.setOpensAtLogin(true);
+      await okeru.networkDevices('_ipp._tcp', 3000);
       await okeru.showWindow();
       await okeru.hideWindow();
     }),
-  ).toEqual(wanted('menu', 'tray', 'shortcuts', 'login', 'show', 'hide'));
+  ).toEqual(wanted('menu', 'tray', 'shortcuts', 'login', 'find', 'show', 'hide'));
+});
+
+test('a device is read as the window gives it', async () => {
+  const { devicesIn } = await import('../src/page/given');
+  const { device } = messages;
+  expect(await devicesIn(Response.json([device]))).toEqual([device]);
+  await expect(devicesIn(Response.json([{ ...device, port: 'a' }]))).rejects.toThrow('form');
 });
 
 test('a notification says what it is', async () => {

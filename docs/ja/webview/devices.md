@@ -1,0 +1,70 @@
+# つながっている機器
+
+プリンターやテレビなど、同じネットワークにある機器を見つけられます。
+
+```ts
+import { networkDevices } from '@okeru/webview/page';
+
+const printers = await networkDevices('_ipp._tcp');
+printers.forEach(({ name, address, port }) => console.log(name, address, port));
+```
+
+アプリの作成時に、`network` の権限と、探す機器の種類を指定します。ページから探せるのは、ここで指定した種類だけです。
+
+```sh
+bunx @okeru/webview dist --id io.example.app --allow "network=To find your printer" --service _ipp._tcp
+```
+
+[okeru.config.ts](api/config.md) では次のように書きます。
+
+```ts
+import { defineConfig } from '@okeru/webview/config';
+
+export default defineConfig({
+  webview: {
+    page: 'dist',
+    id: 'io.example.app',
+    allow: { network: 'To find your printer' },
+    services: ['_ipp._tcp'],
+  },
+});
+```
+
+## 機器の種類
+
+見つかるのは、mDNS / DNS-SD（Bonjour とも呼ばれます）で自分の存在を知らせている機器だけです。ネットワークのアドレスを順番に調べることはありません。種類の名前は、機器の説明書や [IANA の一覧](https://www.iana.org/assignments/service-names-port-numbers/service-names-port-numbers.xhtml)で確認できます。
+
+| 種類               | 機器の例                           |
+| ------------------ | ---------------------------------- |
+| `_ipp._tcp`        | プリンター                         |
+| `_googlecast._tcp` | Google Cast に対応したテレビなど   |
+| `_airplay._tcp`    | AirPlay に対応したテレビなど       |
+| `_http._tcp`       | Web の画面を持つ機器               |
+| `_ssh._tcp`        | SSH で接続できるパソコンやサーバー |
+
+## 機器の情報
+
+| 項目      | 内容                                                                                  |
+| --------- | ------------------------------------------------------------------------------------- |
+| `name`    | 機器の名前。例: `居間のプリンター`                                                    |
+| `host`    | ネットワークでの名前。例: `printer.local`                                             |
+| `address` | IP アドレス。例: `192.168.1.20`                                                       |
+| `port`    | ポート番号                                                                            |
+| `details` | 機器が知らせているそのほかの情報。項目は種類によって異なる。例: `{ rp: 'ipp/print' }` |
+
+名前や情報は、機器が自分で名乗っているものです。同じネットワークにいる人なら誰でも偽の機器を名乗れるため、本物かどうかの確認には使わないでください。
+
+## 探す時間
+
+3 秒間探してから、見つかった機器をまとめて返します。時間は `networkDevices('_ipp._tcp', { wait: 5000 })` のように、100 から 30000 ミリ秒の間で変更できます。増えた機器や減った機器を知るには、もう一度呼び出します。
+
+## 許可と必要なもの
+
+- **macOS**: macOS 15 以降では、最初に探したときに、ローカルネットワークへのアクセスを許可するかをユーザーに確認します。`--allow` の `=` のあとの文が表示されます。拒否されている場合と、探している間に回答がなかった場合は、`NotAllowedError` になります。許可したあとで、もう一度探せるようにしてください。設定は「システム設定」の「プライバシーとセキュリティ」→「ローカルネットワーク」で変更できます
+- **Windows**: Windows 10 以降で使えます
+- **Linux**: [Avahi](https://avahi.org/) が必要です。動いていない場合は `InvalidStateError` になります。`.deb` のインストーラーは、Avahi を推奨パッケージに指定します
+- **ブラウザ**: 常に空の一覧を返します
+
+## 見つけた機器との通信
+
+ページの `fetch()` や `WebSocket` で通信できるのは、機器がほかのサイトからのアクセスを許可している場合だけです。`fetch()` では、機器のレスポンスに `Access-Control-Allow-Origin` ヘッダーが必要です。市販の機器の多くはこのヘッダーを返さないため、ページから直接は通信できません。

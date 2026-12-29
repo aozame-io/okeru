@@ -28,9 +28,11 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
   --app-version <version>
                    such as 1.2.3 (the version in package.json)
   --allow <what>   what the app uses; the page gets nothing else. One of camera, clipboard, location,
-                   login, microphone, notifications, screen, shortcuts and tray, and it can be said
-                   again for more. Macs ask with your words:
+                   login, microphone, network, notifications, screen, shortcuts and tray, and it can
+                   be said again for more. Macs ask with your words:
                    --allow "camera=To show you to the others"
+  --service <type> with --allow network: what the app looks for on the network, such as _ipp._tcp
+                   for printers. It can be said again for more
   --mac <kind>     arm64 (Apple silicon) or x64 (Intel): on macOS, an app for only that kind of
                    Mac, which is smaller. Without it, the app runs on both
   --help, --version
@@ -71,6 +73,7 @@ async function run(): Promise<void> {
       welcome: { type: 'string' },
       picture: { type: 'string' },
       allow: { type: 'string', multiple: true },
+      service: { type: 'string', multiple: true },
       mac: { type: 'string' },
       choices: { type: 'boolean' },
       sign: { type: 'boolean' },
@@ -142,6 +145,7 @@ async function run(): Promise<void> {
             }),
           ),
         }),
+    ...(values.service === undefined ? {} : { services: values.service }),
     ...(version === undefined ? {} : { version }),
     ...(mac === undefined ? {} : { mac }),
   });

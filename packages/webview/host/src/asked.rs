@@ -4,6 +4,7 @@ use crate::menus::{Item, Shortcut, Tray};
 #[cfg(target_os = "macos")]
 use crate::names::NoticeId;
 use crate::names::{Ending, EntryName, KindName, Said, Suggested};
+use crate::network::Search;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
@@ -104,6 +105,8 @@ pub enum Asked {
     Shortcuts(Vec<Shortcut>),
     /// Whether the app opens when the person logs in, or that it is to.
     Login(Option<Login>),
+    /// Devices on the network.
+    Find(Search),
     Show,
     Hide,
     #[cfg(target_os = "macos")]
@@ -147,6 +150,7 @@ impl Asked {
             "tray" => Self::Tray(said(body)?),
             "shortcuts" => Self::Shortcuts(said(body)?),
             "login" => Self::Login(said(body)?),
+            "find" => Self::Find(said(body)?),
             "show" => Self::Show,
             "hide" => Self::Hide,
             "print" => Self::Print,

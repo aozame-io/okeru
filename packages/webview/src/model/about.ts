@@ -17,6 +17,7 @@ import {
   MediaType,
   PagePath,
   ProgramName,
+  ServiceType,
   Shade,
   Version,
   What,
@@ -37,6 +38,8 @@ const About = object({
   /** The files that the app opens. */
   kinds: array(Kind),
   allow: array(What),
+  /** What the app looks for on the network. The page can look for nothing else. */
+  services: optional(array(ServiceType), []),
   /** The only kind of Mac that the app runs on, when it does not run on both. */
   mac: optional(Mac),
 });

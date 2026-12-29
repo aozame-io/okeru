@@ -1,0 +1,69 @@
+/**
+ * Looks for devices from the page of an app that says so, and then from one that does not: `mise run test:devices`. There is one on the
+ * network, which is this test itself (responder.ts), and the page speaks to it.
+ */
+import { join } from 'node:path';
+
+import { found, make } from './made';
+import { appear, ownAddress } from './responder';
+
+type Said = Record<string, unknown> & { next: 'end' };
+const isEnd = (what: object): what is Said => 'next' in what && what.next === 'end';
+
+async function saidBy(
+  name: string,
+  allow: readonly string[],
+  more: readonly string[],
+): Promise<Said> {
+  await using made = await make(allow, {}, more);
+  const file = join(made.folder, name);
+  await Bun.write(file, 'first');
+  made.open(file);
+  const said = await found(file, isEnd);
+  console.error(Bun.inspect(said, { depth: 9 }));
+  return said;
+}
+const problems: unknown[] = [];
+const expect = (said: Said, expected: Record<string, unknown>): void => {
+  Object.entries(expected).forEach(([name, value]) => {
+    if (!Bun.deepEquals(said[name], value))
+      problems.push({ name, expected: value, said: said[name] });
+  });
+};
+
+using server = Bun.serve({
+  port: 0,
+  hostname: '0.0.0.0',
+  // A device lets the pages of others read what it says only when it says so
+  fetch: () => new Response('ここだよ', { headers: { 'access-control-allow-origin': '*' } }),
+});
+const { port = 0 } = server;
+const device = await appear({
+  name: '居間.1',
+  service: '_okeru-test._tcp',
+  host: 'okeru-test-device',
+  port,
+  details: ['model=テスト', 'path=/a=b', 'Color'],
+});
+
+expect(await saidBy('devices.txt', ['network=To try it'], ['--service', '_okeru-test._tcp']), {
+  device: {
+    name: '居間.1',
+    host: 'okeru-test-device.local',
+    address: ownAddress(),
+    port,
+    details: { model: 'テスト', path: '/a=b', Color: '' },
+  },
+  other: 'NotAllowedError',
+  wrong: 'TypeError',
+  answer: 'ここだよ',
+});
+expect(await saidBy('no-devices.txt', [], []), { network: 'NotAllowedError' });
+
+device[Symbol.dispose]();
+if (problems.length === 0)
+  console.error('okeru-webview: the page finds what the app looks for, and nothing else');
+else {
+  console.error(Bun.inspect(problems, { depth: 9 }));
+  process.exitCode = 1;
+}

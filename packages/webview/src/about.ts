@@ -7,6 +7,7 @@ export const ALLOWABLE = [
   'location',
   'login',
   'microphone',
+  'network',
   'notifications',
   'screen',
   'shortcuts',

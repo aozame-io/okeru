@@ -1,6 +1,6 @@
 /** What the web has no name for: the functions of `@okeru/webview/page` (`../inPage.ts`) come here through `okeruWindow`. */
 import { ask, isAllowed, system } from './ask';
-import { isYes, textsIn } from './given';
+import { devicesIn, isYes, type NetworkDevice, textsIn } from './given';
 import { isPressed } from './keys';
 
 export type MenuLine = {
@@ -101,6 +101,9 @@ export const okeru = {
   },
   async setOpensAtLogin(isWanted: boolean, { hidden = false } = {}): Promise<void> {
     await ask('login', JSON.stringify({ wanted: isWanted, hidden }));
+  },
+  async networkDevices(service: string, wait: number): Promise<NetworkDevice[]> {
+    return devicesIn(await ask('find', JSON.stringify({ service, wait })));
   },
   async showWindow(): Promise<void> {
     await ask('show');

@@ -2,8 +2,10 @@
  * `@okeru/webview/page`: for the page of an app, what the web has no functions for. In a browser each does nothing, so that one app
  * can be used in both.
  */
+import type { NetworkDevice } from './page/given';
 import type { MenuLine, okeru, Tray } from './page/system';
 
+export type { NetworkDevice } from './page/given';
 export type { MenuLine, Tray } from './page/system';
 
 /** The window puts it there (`page.ts`). A browser has none. */
@@ -40,6 +42,16 @@ export async function setOpensAtLogin(
   options: { hidden?: boolean } = {},
 ): Promise<void> {
   await own()?.setOpensAtLogin(isWanted, options);
+}
+/**
+ * The devices on the same network that say that they are of this kind, such as `_ipp._tcp` for printers. `wait`: how long it listens
+ * for them, in milliseconds (3000). Needs `--allow network`, and `--service` with the same kind.
+ */
+export async function networkDevices(
+  service: string,
+  { wait = 3000 }: { wait?: number } = {},
+): Promise<NetworkDevice[]> {
+  return (await own()?.networkDevices(service, wait)) ?? [];
 }
 /** Brings the window to the front. */
 export async function showWindow(): Promise<void> {

@@ -42,6 +42,32 @@ export async function textIn(answer: Response): Promise<string> {
   if (!isText(text)) throw wrong();
   return text;
 }
+/** Something on the network that says that it is there. */
+export type NetworkDevice = {
+  /** What people call it. */
+  readonly name: string;
+  /** Such as `printer.local`. */
+  readonly host: string;
+  /** Its number on the network, such as `192.168.1.20`. */
+  readonly address: string;
+  readonly port: number;
+  /** What else it says of itself. What there is depends on the kind. */
+  readonly details: Readonly<Record<string, string>>;
+};
+function deviceOf(value: unknown): NetworkDevice {
+  const { name, host, address, port, details } = tableOf(value);
+  if (!isText(name) || !isText(host) || !isText(address) || !Number.isSafeInteger(port))
+    throw wrong();
+  const said = Object.entries(tableOf(details)).filter((one): one is [string, string] =>
+    isText(one[1]),
+  );
+  return { name, host, address, port: Number(port), details: Object.fromEntries(said) };
+}
+export async function devicesIn(answer: Response): Promise<NetworkDevice[]> {
+  const all = await jsonIn(answer);
+  if (!Array.isArray(all)) throw wrong();
+  return all.map(deviceOf);
+}
 const PERMISSIONS = ['denied', 'granted'] as const;
 /** Anything else is as if the person had not been asked yet. */
 export const permissionIn = (answer: string): NotificationPermission =>

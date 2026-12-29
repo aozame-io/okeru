@@ -71,6 +71,15 @@ export type PagePath = InferOutput<typeof PagePath>;
 /** How much of a colour there is. */
 export const Shade = amount('Shade', { min: 0, max: 255, whole: true });
 
+/** A kind of things that say on the network that they are there, such as `_ipp._tcp` for printers (RFC 6763). */
+export const ServiceType = pipe(
+  text('ServiceType', { min: 1, max: 21 }),
+  regex(
+    /^_(?=[\da-z-]*[a-z])[\da-z](?:-?[\da-z]){0,14}\._(?:tcp|udp)$/u,
+    ({ input }) => `a service is called like _ipp._tcp, and not ${input}`,
+  ),
+);
+
 export const What = picklist(ALLOWABLE);
 export const Mac = picklist(CPUS);
 

@@ -35,11 +35,12 @@ export const entitlementsFor = ({ allow }: Pick<About, 'allow'>): string =>
 const REASONS = {
   camera: 'NSCameraUsageDescription',
   microphone: 'NSMicrophoneUsageDescription',
+  network: 'NSLocalNetworkUsageDescription',
 };
 
 /** `short`: what the app is called where there is little room. The Mac tells apps apart by their `id`. */
 export function plistFor(
-  { id, name, version, program, kinds }: About,
+  { id, name, version, program, kinds, services }: About,
   { short, allow = {} }: { short: string; allow?: Allow },
 ): string {
   const types = kinds.map(({ type, endings }) => ({
@@ -68,6 +69,7 @@ export function plistFor(
     NSHighResolutionCapable: true,
     LSMinimumSystemVersion: '11.0',
     ...Object.fromEntries(reasons),
+    ...(services.length === 0 ? {} : { NSBonjourServices: services }),
   };
   return plistOf(info);
 }

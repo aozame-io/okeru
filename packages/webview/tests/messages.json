@@ -13,11 +13,13 @@
       "location",
       "login",
       "microphone",
+      "network",
       "notifications",
       "screen",
       "shortcuts",
       "tray"
     ],
+    "services": ["_ipp._tcp"],
     "mac": "arm64"
   },
   "asked": [
@@ -88,6 +90,7 @@
     { "name": "shortcuts", "body": [{ "id": "key-Ctrl+K", "key": "Ctrl+K" }] },
     { "name": "login", "body": null },
     { "name": "login", "body": { "wanted": true, "hidden": false } },
+    { "name": "find", "body": { "service": "_ipp._tcp", "wait": 3000 } },
     { "name": "show" },
     { "name": "hide" },
     { "name": "close" },
@@ -105,5 +108,12 @@
     },
     { "name": "unnotify", "body": "tnew%20mail", "only": "macos" }
   ],
+  "device": {
+    "name": "居間のプリンター",
+    "host": "printer.local",
+    "address": "192.168.1.20",
+    "port": 631,
+    "details": { "rp": "ipp/print" }
+  },
   "given": { "number": 0, "name": "メモ.txt", "isFolder": false }
 }

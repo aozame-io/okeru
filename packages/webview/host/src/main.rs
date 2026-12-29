@@ -16,6 +16,7 @@ mod menus;
 #[cfg(test)]
 mod messages;
 mod names;
+mod network;
 #[cfg(target_os = "macos")]
 mod notified;
 mod page;

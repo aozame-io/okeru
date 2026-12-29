@@ -7,6 +7,7 @@ use crate::login;
 #[cfg(target_os = "macos")]
 use crate::names::NoticeId;
 use crate::names::WindowName;
+use crate::network;
 #[cfg(target_os = "macos")]
 use crate::notified;
 use crate::page::Page;
@@ -175,6 +176,23 @@ impl Host {
                     Ok(()) => empty(StatusCode::OK),
                     Err(error) => failed(&std::io::Error::other(error.to_string())),
                 }
+            }
+            // Only what the maker has said, so that a page cannot find out what else there is at home
+            Asked::Find(search)
+                if !self.allowed.has(What::Network)
+                    || !self.about.services.contains(&search.service) =>
+            {
+                empty(StatusCode::FORBIDDEN)
+            }
+            Asked::Find(search) => {
+                // It takes seconds, and the few threads that stay are for files
+                std::thread::spawn(move || {
+                    responder.respond(match network::find(&search) {
+                        Ok(found) => json(&found),
+                        Err(error) => failed(&error),
+                    });
+                });
+                return None;
             }
             Asked::Show => {
                 self.tell(News::Show(self.id));
