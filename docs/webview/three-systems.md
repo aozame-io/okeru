@@ -40,7 +40,7 @@ Start it under **Actions → Apps → Run workflow**. The installers are at the 
 - The one for Linux is for the kind of the machine. For ARM, add `ubuntu-24.04-arm`
 - To sign, put the steps of [Sign the app](signing.md) between the last ones, and the certificates into the secrets of the repository
 
-okeru makes and tries its own small app with these steps before every version goes to npm. This file itself has not been run as it stands here.
+okeru makes and tries its own small app with these steps before every version goes to npm. This file made an installer on each of the three on 2026-12-29, with 0.1.0-alpha.6.
 
 ## Updates
 
