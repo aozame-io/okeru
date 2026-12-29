@@ -10,6 +10,7 @@ name, also where the web view of the system does not have it:
 | `showDirectoryPicker()`                                                        | gives the folder that the person chose, with all that lies in it, to read and to write                    |
 | `launchQueue`                                                                  | hands over the files that the app was opened with, or [a link that opens the app](links.md)               |
 | `beforeunload`                                                                 | asks before it closes, when something would be lost                                                       |
+| `pagehide`                                                                     | tells the page that its window closes. What it puts into `localStorage` then is kept                      |
 | a link with `download` to a `blob:` or `data:` address                         | asks where to save it                                                                                     |
 | `document.title`                                                               | shows it as the title of the window                                                                       |
 | `window.open()` and `target="_blank"` to a page of the app, when it is clicked | opens it in another window                                                                                |

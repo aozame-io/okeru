@@ -85,7 +85,7 @@ impl App {
                         let is_there = answer.status().is_success();
                         if !is_there {
                             // It was opened for this alone
-                            let _ = news.send_event(News::Close(id));
+                            let _ = news.send_event(News::Closing(id, false));
                         }
                         responder.respond(if is_there { json(&name) } else { answer });
                     }),

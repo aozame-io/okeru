@@ -109,6 +109,8 @@ const desk =
   platform === 'linux'
     ? Bun.spawn(['openbox'], { stdio: ['ignore', 'ignore', 'ignore'] })
     : undefined;
+// A window that is there before it would never come to be in front
+if (desk !== undefined) await Bun.sleep(1000);
 const problems: unknown[] = [];
 const expect = (what: string, is: unknown, expected: unknown): void => {
   console.error(`${what}: ${JSON.stringify(is)}`);

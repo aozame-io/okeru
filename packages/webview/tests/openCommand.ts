@@ -30,7 +30,7 @@ const run = (command: string, env: NodeJS.ProcessEnv, cwd: string): Promise<numb
     .exited;
 };
 
-/** The page has a terminal find the app. Then `sample a.txt` opens a file in the folder of that terminal, with the app that runs. */
+/** The page has a terminal find the app. Then `notes a.txt` opens a file in the folder of that terminal, with the app that runs. */
 async function opensByCommand(made: Made, check: Check, program: string): Promise<void> {
   // Without it a Mac asks for a password, which nobody types here
   if (platform === 'darwin')
@@ -41,7 +41,7 @@ async function opensByCommand(made: Made, check: Check, program: string): Promis
   await found(file, (said): said is object => 'next' in said);
   const env = await terminal(made);
   const began = performance.now();
-  check('a terminal knows the command', (await run('sample through.txt', env, made.folder)) === 0);
+  check('a terminal knows the command', (await run('notes through.txt', env, made.folder)) === 0);
   check('the terminal is free again', performance.now() - began < 10_000);
   const { said } = await found(
     file,
@@ -64,6 +64,6 @@ export async function opensFromOutside(
 /** After the app is removed. */
 export async function hasNoCommand(made: Made, check: Check): Promise<void> {
   const env = await terminal(made);
-  const ask = platform === 'win32' ? 'where sample' : 'command -v sample';
+  const ask = platform === 'win32' ? 'where notes' : 'command -v notes';
   check('the command is gone', (await run(ask, env, made.folder)) !== 0);
 }

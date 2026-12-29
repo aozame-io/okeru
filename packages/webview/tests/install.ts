@@ -57,10 +57,10 @@ async function onLinux(made: Made, installer: string): Promise<void> {
   const python = process.env['PYTHON'] ?? '/usr/bin/python3';
   const actions = await Bun.$`${python} -c ${read}`.text();
   check(`its icon has a menu: ${actions.trim()}`, actions.trim() === 'Another window');
-  const close = await opensFile(made, `/opt/${ID}/sample`);
+  const close = await opensFile(made, `/opt/${ID}/notes`);
   await close();
   await Bun.$`desktop-file-validate /usr/share/applications/${ID}-link.desktop`;
-  await opensFromOutside(made, check, `/opt/${ID}/sample`, ['gio', 'open', LINK]);
+  await opensFromOutside(made, check, `/opt/${ID}/notes`, ['gio', 'open', LINK]);
   await Bun.$`${[...root, 'apt-get']} remove -y ${ID}`.quiet();
   check('nothing is left of it', !(await exists(`/opt/${ID}`)));
   await hasNoCommand(made, check);
@@ -116,7 +116,7 @@ async function madeForMac(made: Made): Promise<void> {
     await Bun.$`${[...by, 'installer', '-pkg', asks, '-target', target]}`.quiet();
     check(`it installs into ${target}`, await exists(app));
     await Bun.$`codesign --verify --deep --strict ${app}`;
-    const close = await opensFile(made, join(app, 'Contents/MacOS/sample'));
+    const close = await opensFile(made, join(app, 'Contents/MacOS/notes'));
     await close();
     await Bun.$`${[...by, 'rm', '-rf', app]}`;
   }, Promise.resolve());
@@ -124,7 +124,7 @@ async function madeForMac(made: Made): Promise<void> {
 
 /** Nothing for Intel is in it, and an app for Intel is not made. */
 async function madeForApple(made: Made): Promise<void> {
-  const program = join(made.folder, 'app/Sample.app/Contents/MacOS/sample');
+  const program = join(made.folder, 'app/Sample.app/Contents/MacOS/notes');
   const archs = await Bun.$`lipo -archs ${program}`.text();
   check(`it is only for Apple silicon: ${archs.trim()}`, archs.trim() === 'arm64');
 }
@@ -141,10 +141,10 @@ async function onMac(made: Made, installer: string): Promise<void> {
     await Bun.$`hdiutil detach -force ${disk}`.quiet();
   }
   await Bun.$`codesign --verify --deep --strict ${into}`;
-  const close = await opensFile(made, join(into, 'Contents/MacOS/sample'));
+  const close = await opensFile(made, join(into, 'Contents/MacOS/notes'));
   await close();
   await Bun.$`${SERVICES} -f ${into}`;
-  await opensFromOutside(made, check, join(into, 'Contents/MacOS/sample'), ['open', LINK]);
+  await opensFromOutside(made, check, join(into, 'Contents/MacOS/notes'), ['open', LINK]);
   await chosenOnMac(made, into, check);
   await Bun.$`${SERVICES} -u ${into} && rm -r ${into}`;
   await madeForMac(made);
@@ -181,7 +181,7 @@ async function onWindows(made: Made, installer: string): Promise<void> {
   };
   check('it installs', (await install()) === 0);
   const place = join(await shell('$env:LOCALAPPDATA'), 'Programs', ID);
-  const program = join(place, 'sample.exe');
+  const program = join(place, 'notes.exe');
   const classes = `HKCU:\\Software\\Classes`;
   const command = await shell(`(Get-Item '${classes}\\${ID}\\shell\\open\\command').GetValue('')`);
   check(`files are opened with it: ${command}`, command === `"${program}" "%1"`);
@@ -252,9 +252,9 @@ async function withChoices(made: Made, usual: string): Promise<void> {
     ),
   );
   const own = join(mine, ID);
-  const program = join(own, 'sample.exe');
+  const program = join(own, 'notes.exe');
   check('it goes into a folder of its own', await exists(program));
-  check('it is not where it usually goes', !(await exists(join(usual, 'sample.exe'))));
+  check('it is not where it usually goes', !(await exists(join(usual, 'notes.exe'))));
   const link = `Test-Path ([Environment]::GetFolderPath('Desktop') + '\\Sample.lnk')`;
   check('it is on the desktop', (await shell(link)) === 'True');
   const close = await opensFile(made, program);
@@ -264,24 +264,21 @@ async function withChoices(made: Made, usual: string): Promise<void> {
   await Bun.write(join(own, 'page', 'old.js'), 'old');
   check('a new version installs', (await run('/S')) === 0);
   check('it goes where the old one was', !(await exists(join(own, 'page', 'old.js'))));
-  check('it is nowhere else', !(await exists(join(usual, 'sample.exe'))));
+  check('it is nowhere else', !(await exists(join(usual, 'notes.exe'))));
 
   const other = join(made.folder, 'Other');
   check('another folder can be chosen', (await run('/S', `/D=${other}`)) === 0);
-  check(
-    'it has moved there',
-    (await exists(join(other, 'sample.exe'))) && !(await exists(program)),
-  );
+  check('it has moved there', (await exists(join(other, 'notes.exe'))) && !(await exists(program)));
   check('what was not of the app stays', await exists(join(own, 'notes.txt')));
   await Bun.$`${join(other, 'uninstall.exe')} /S _?=${other}`.quiet();
-  check('it can be removed from there', !(await exists(join(other, 'sample.exe'))));
+  check('it can be removed from there', !(await exists(join(other, 'notes.exe'))));
   check('it is gone from the desktop', (await shell(link)) === 'False');
   check('nothing else was removed', (await Bun.file(letter).text()) === 'mine');
 
   // The computers of the CI are used by an administrator
   check('it installs for everyone', (await run('/S', '/ALLUSERS')) === 0);
   const forAll = join(await shell('$env:ProgramFiles'), ID);
-  check(`it is at ${forAll}`, await exists(join(forAll, 'sample.exe')));
+  check(`it is at ${forAll}`, await exists(join(forAll, 'notes.exe')));
   const entry = `Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\${ID}`;
   const listed = `(Test-Path 'HKLM:\\${entry}').ToString() + (Test-Path 'HKCU:\\${entry}')`;
   check('everyone has it in the list of apps', (await shell(listed)) === 'TrueFalse');
