@@ -1,4 +1,6 @@
 /** 調べるための一時的なもの */
+import { join } from 'node:path';
+
 import { test } from '@playwright/test';
 
 import { controlled } from './page';
@@ -14,7 +16,11 @@ import { build, serve } from './site';
 ).forEach(([a, b, preload, close]) => {
   test(`${a} ${b}`, async ({ page, browserName }) => {
     const site = await serve(
-      await build('v1', { offline: 'about/index.html', leaveOut: (path) => path === 'index.html' }),
+      await build('v1', {
+        offline: 'about/index.html',
+        leaveOut: (path) => path === 'index.html',
+        addToWorker: join(import.meta.dir, 'probe-worker.txt'),
+      }),
     );
     await page.goto(site.url);
     await controlled(page);
@@ -50,6 +56,14 @@ import { build, serve } from './site';
     console.warn(
       `PROBE ${browserName} ${a} ${b} ${JSON.stringify(before)}\n  ${results.join('\n  ')}`,
     );
+    const said = await page
+      .evaluate(async () => {
+        const cache = await caches.open('probe');
+        const all = await cache.keys();
+        return all.map(({ url }) => new URL(url).search).join(' ');
+      })
+      .catch(String);
+    console.warn(`PROBE2 ${browserName} ${a} ${b} ${said}`);
     if (!close) site.close();
   });
 });

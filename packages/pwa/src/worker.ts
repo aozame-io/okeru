@@ -58,7 +58,10 @@ async function answerPage(event: Asked): Promise<Response> {
   }
   try {
     const keeping = stillKeeping();
-    const answer = (await event.preloadResponse) ?? (await fetch(event.request));
+    const early = await event.preloadResponse;
+    // Without a network Firefox gives an answer that is an error here, where the others throw
+    const answer =
+      early === undefined || early.type === 'error' ? await fetch(event.request) : early;
     event.waitUntil(pin(event.resultingClientId, SERVER));
     if (isVisited(event.request.url))
       event.waitUntil(keepPage(event.request, answer.clone(), keeping));
