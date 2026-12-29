@@ -50,7 +50,7 @@ const HOWS: readonly string[] = [
   'stale-while-revalidate',
 ] satisfies How[];
 
-function checkPath(path: string): void {
+export function checkPath(path: string): void {
   if (/[?#]/u.test(path)) {
     throw new Error(`okeru: ${path} has a ? or #, but only the address before it is compared`);
   }

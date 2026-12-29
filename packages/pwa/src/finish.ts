@@ -9,17 +9,14 @@ import { BIG, type Build } from './build';
 import { calledIn, type Extras, ownCode, receivingOf, rulesOf, START, startSource } from './extras';
 import { addressFrom, tagsIn, withTags } from './head';
 import { checkManifest } from './manifest';
+import { routesOf, type Routes } from './routes';
 import { smallWorkerSource, workerSource } from './workerSource';
 
 export type FinishOptions = AppOptions &
-  Extras & {
+  Extras &
+  Routes & {
     /** The address the folder is served at. */
     base?: string;
-    /**
-     * The page shown without a network for an address that is not a file. Left out, it is offline.html, 200.html, or
-     * index.html where that is the only page, as in a single-page app.
-     */
-    offline?: string;
     /**
      * Files the app does not work without, such as '/*.wasm', where `*` stands for anything. They are there without a
      * network from the first visit on, also when they are bigger than 5 MB. Bigger ones are otherwise kept once used.
@@ -166,7 +163,8 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
     ...app.notes,
     ...(await checkManifest(app.manifest, { folder, files: now, base })),
   ];
-  const offline = options.offline ?? offlineIn(there);
+  const { rest, routes, check } = routesOf(options, addressOf);
+  const offline = rest ?? offlineIn(there);
   if (offline !== undefined && !there.has(offline)) {
     throw new Error(`okeru: the page for offline use, ${offline}, is not in ${folder}`);
   }
@@ -187,6 +185,7 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
   warnings.push(...sharing);
   const rules = {
     ...rulesOf(options, there, addressOf),
+    ...routes,
     ...(receiving === undefined ? {} : { received: receiving }),
   };
   if (!started) {
@@ -216,6 +215,7 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
   if (lacking !== undefined) {
     throw new Error(`okeru: no file that is kept fits ${lacking.pattern}, which the app needs`);
   }
+  check(kept);
   // oxlint-disable-next-line no-restricted-syntax -- the order of the files decides the hash, and only one is in memory at a time
   for (const path of kept) {
     let bytes: Uint8Array = await readFile(elsewhere.get(path) ?? join(folder, path));
