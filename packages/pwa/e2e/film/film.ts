@@ -36,8 +36,8 @@ async function shoot(locale: Locale, apps: Apps): Promise<void> {
   );
   await film(
     'html',
-    'failed',
-    `<b>⚠</b><span>${{ ja: 'インターネットに接続されていません', en: 'No internet connection' }[locale]}</span>`,
+    'failure',
+    { ja: 'インターネットに接続されていません', en: 'No internet connection' }[locale],
   );
   await film('open', bareUrl);
   await inside.getByRole('textbox').waitFor();
@@ -91,7 +91,7 @@ async function shoot(locale: Locale, apps: Apps): Promise<void> {
       film(
         'add',
         'side',
-        `<div class="card icon"><img src="${icon}" alt=""><span>icon.png</span></div>`,
+        `<div class="card icon"><img src="${icon}" alt=""><span>public/icon.png</span></div>`,
       ),
   );
   await say(

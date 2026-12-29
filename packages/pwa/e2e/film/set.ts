@@ -9,13 +9,19 @@ import { openStage } from './stage';
 
 export type { Text } from './stage';
 export const BASE = '/memo/';
+/** 動画に出る字が書いてあるファイル */
+const TEXTS = ['film.ts', 'apps.ts', '../../../../examples/memo/src/App.svelte'];
 
 export async function openSet(locale: Locale, apps: Apps) {
   const site = await serve(apps.first, BASE);
   const bare = await serve(apps.bare, BASE);
   const html = await Bun.file(join(import.meta.dir, 'stage.html')).text();
   site.server = (path) => (path === '/film' ? html : undefined);
-  const stage = await openStage(locale, new URL('film', site.url).href);
+  const stage = await openStage(
+    locale,
+    new URL('film', site.url).href,
+    TEXTS.map((name) => join(import.meta.dir, name)),
+  );
   const { page, context, film } = stage;
   const inside: FrameLocator = page.frameLocator('#glass iframe');
   /** 電波を切る、つなぐ */

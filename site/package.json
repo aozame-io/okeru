@@ -7,6 +7,7 @@
   "devDependencies": {
     "@fontsource-variable/noto-sans-jp": "5.3.2",
     "@najimu/docs": "0.2.0-alpha.8",
+    "@najimu/theme": "0.2.0-alpha.8",
     "@najimu/ui": "0.2.0-alpha.8",
     "preact": "11.3.0",
     "preact-render-to-string": "6.8.4",
