@@ -17,16 +17,17 @@ env:
 
 # okeru も Tauri も Electron も、npm の版を使う
 jobs:
-  # Apple シリコン用だけで作った大きさ
-  arm:
-    name: 大きさ ${{ matrix.os }}
+  # Mac は、どれも Apple シリコン用だけで作る
+  time:
+    name: 時間 ${{ matrix.os }} ${{ matrix.kind }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
+      max-parallel: 2
       matrix:
-        include:
-          - { os: macos-15 }
+        os: [macos-15]
+        kind: [electron, template]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -50,4 +51,6 @@ jobs:
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: bun ci
         working-directory: bench/tauri/npm
-      - run: bun bench/tauri/arm.ts
+      - run: bun ci
+        working-directory: bench/tauri/electron
+      - run: bun bench/tauri/time.ts ${{ matrix.kind }} 3 5

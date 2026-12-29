@@ -79,7 +79,9 @@ const app = join(OUT, 'time-okeru');
 const apps: number[] = [];
 const okeru = async (from: string): Promise<number> => {
   const cli = [process.execPath, join(MODULES, '@okeru/webview/dist/cli.js')];
-  const args = ['--id', 'io.example.time', '--app-version', '1.0.0', '--out', app];
+  // Tauri と Electron は、言わなければ動いている機械の種類だけ。okeru も Apple シリコン用だけにそろえる
+  const only = process.platform === 'darwin' ? ['--mac', 'arm64'] : [];
+  const args = [...only, '--id', 'io.example.time', '--app-version', '1.0.0', '--out', app];
   const ms = await timed(OWN, {}, [...cli, from, ...args]);
   apps.push(ms);
   return ms + (await timed(OWN, {}, [...cli, 'installer', app, '--out', `${app}-installer`]));
