@@ -103,9 +103,9 @@ mod system {
     use objc2_foundation::NSString;
     use objc2_local_authentication::LAContext;
     use objc2_security::{
-        SecAccessControl, SecAccessControlCreateFlags, SecKey, kSecAttrAccessControl,
-        kSecAttrAccessibleWhenUnlockedThisDeviceOnly, kSecAttrIsPermanent, kSecAttrKeyClass,
-        kSecAttrKeyClassPrivate, kSecAttrKeySizeInBits, kSecAttrKeyType,
+        SecAccessControl, SecAccessControlCreateFlags, SecKey, errSecUnimplemented,
+        kSecAttrAccessControl, kSecAttrAccessibleWhenUnlockedThisDeviceOnly, kSecAttrIsPermanent,
+        kSecAttrKeyClass, kSecAttrKeyClassPrivate, kSecAttrKeySizeInBits, kSecAttrKeyType,
         kSecAttrKeyTypeECSECPrimeRandom, kSecAttrTokenID, kSecAttrTokenIDSecureEnclave,
         kSecKeyAlgorithmECIESEncryptionCofactorVariableIVX963SHA256AESGCM, kSecPrivateKeyAttrs,
         kSecUseAuthenticationContext,
@@ -127,7 +127,13 @@ mod system {
             Some(error) if is_refused(&error) => {
                 Error::new(ErrorKind::PermissionDenied, "the person was not verified")
             }
-            Some(error) => Error::other(format!("the Secure Enclave says {}", error.code())),
+            Some(error) if is_missing(&error) => {
+                Error::new(ErrorKind::Unsupported, "this Mac has no Secure Enclave")
+            }
+            Some(error) => {
+                let of = error.domain().map(|domain| domain.to_string());
+                Error::other(format!("the Secure Enclave says {of:?} {}", error.code()))
+            }
             None => broken(),
         })
     }
@@ -135,6 +141,12 @@ mod system {
         let of = error.domain().map(|domain| domain.to_string());
         of.is_some_and(|of| of == "com.apple.LocalAuthentication")
             && identity::is_refused(error.code())
+    }
+    /// Such as an old Mac with Intel.
+    fn is_missing(error: &CFError) -> bool {
+        let of = error.domain().map(|domain| domain.to_string());
+        of.is_some_and(|of| of == "NSOSStatusErrorDomain")
+            && error.code() == errSecUnimplemented as isize
     }
     fn token() -> CFRetained<CFString> {
         CFString::from_static_str("toid")
@@ -388,7 +400,10 @@ mod tests {
             name: "a",
             prompt: "try it",
         };
-        let (key, locked) = system::lock(&whose, "秘密".as_bytes()).unwrap();
+        let (key, locked) = match system::lock(&whose, "秘密".as_bytes()) {
+            Err(error) if error.kind() == ErrorKind::Unsupported => return,
+            said => said.unwrap(),
+        };
         assert!(!key.is_empty() && !locked.windows(6).any(|part| part == "秘密".as_bytes()));
         assert!(system::unlock_unasked(&key, &locked).is_err());
     }
