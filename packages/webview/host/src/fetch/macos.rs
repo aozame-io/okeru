@@ -34,6 +34,11 @@ fn exchange_of(task: &NSURLSessionTask) -> Option<Arc<Exchange>> {
     tasks().get(&task.taskIdentifier()).cloned()
 }
 
+/// Whether the Mac still does something about it.
+fn is_there(exchange: &Arc<Exchange>) -> bool {
+    tasks().values().any(|one| Arc::ptr_eq(one, exchange))
+}
+
 define_class!(
     // SAFETY: an NSObject asks nothing of what is made of it, and there is no Drop.
     #[unsafe(super(NSObject))]
@@ -276,6 +281,10 @@ fn stream_from(exchange: Arc<Exchange>) -> Result<Retained<NSInputStream>, Strin
                 break;
             }
             taken(reply);
+        }
+        // Closed now, it would be a proper end, and the server would take what it has for all of it
+        while exchange.is_over() && is_there(&exchange) {
+            std::thread::sleep(Duration::from_millis(10));
         }
         into.0.close();
     });

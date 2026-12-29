@@ -38,6 +38,7 @@ test('a Mac is told which servers without encryption the app speaks to', () => {
     /<key>example\.com<\/key><dict>.*<key>NSIncludesSubdomains<\/key><true\/>/u,
   );
   expect(named).not.toContain('NSAllowsArbitraryLoads');
+  expect(textFor('http://*.example.com', 'http://example.com')).toContain('NSIncludesSubdomains');
   ['local', 'http://192.168.0.1', 'http://[::1]:80'].forEach((rule) => {
     expect(textFor('http://localhost', rule)).toContain('<key>NSAllowsArbitraryLoads</key><true/>');
   });

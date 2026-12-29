@@ -37,6 +37,7 @@ const REASONS = {
   microphone: 'NSMicrophoneUsageDescription',
 };
 
+const isWideOf = (rule: string): boolean => rule.startsWith('http://*.');
 /**
  * A Mac lets an app speak to no server that is not encrypted, unless this says so. It has no way to say `local`, or an address of
  * numbers on older ones, so all is let in then, and the window itself looks at each address (`host/src/fetch/addresses.rs`).
@@ -44,8 +45,10 @@ const REASONS = {
 function transportFor(rules: readonly string[]): Value | undefined {
   const plain = rules.filter((rule) => rule === 'local' || rule.startsWith('http://'));
   if (plain.length === 0) return undefined;
-  const domains = plain.map((rule): [string, Value] => {
-    const isWide = rule.startsWith('http://*.');
+  // One for the names under it says more than one for the name alone, so it comes last
+  const sorted = plain.toSorted((a, b) => Number(isWideOf(a)) - Number(isWideOf(b)));
+  const domains = sorted.map((rule): [string, Value] => {
+    const isWide = isWideOf(rule);
     const host = URL.parse(rule.replace('*.', '').replace(/:\*$/u, ''))?.hostname ?? '';
     return [
       host,

@@ -1,16 +1,18 @@
 //! `libsoup`, which the web view of Linux uses itself, so it is there. All of it is on one thread, where the connections are kept.
 use super::{Body, Exchange, Head, Outgoing, letters, taken};
 use gtk::gio::prelude::*;
-use gtk::gio::{InputStream, Socket};
+use gtk::gio::{IOStream, InputStream, Socket, SocketConnection};
 use gtk::glib::translate::ToGlibPtr;
 use gtk::glib::{self, Bytes, MainContext, MainLoop, Priority};
 use soup::ffi;
 use soup::prelude::*;
 use soup::{Message, MessageFlags, Session};
+use std::cell::RefCell;
 use std::ffi::{CStr, c_char};
 use std::mem::MaybeUninit;
 use std::os::fd::OwnedFd;
 use std::os::unix::net::UnixStream;
+use std::rc::Rc;
 use std::sync::{Arc, OnceLock};
 
 /// What is read at once.
@@ -100,18 +102,56 @@ async fn speak(outgoing: Outgoing, exchange: &Exchange) -> Result<(), String> {
             let mut receive = std::pin::pin!(receive(&session, &message, exchange));
             let mut send = std::pin::pin!(send);
             let mut is_sending = true;
+            // The last here, so it goes before what it is about
+            let mut breaks = Breaks::new(&message);
             std::future::poll_fn(|context| {
                 if is_sending {
                     is_sending = send.as_mut().poll(context).is_pending();
                 }
-                receive.as_mut().poll(context)
+                let answered = receive.as_mut().poll(context);
+                breaks.is_armed = answered.is_pending();
+                answered
             })
             .await
         }
     };
     answer.map_err(|error| error.message().to_owned())
 }
-fn connection(end: UnixStream) -> Result<gtk::gio::SocketConnection, String> {
+/// `libsoup` writes a proper end when it is told to stop in the middle of pieces, and the server would take what it has for all of it. So
+/// the connection breaks first, as with a browser.
+struct Breaks {
+    socket: Rc<RefCell<Option<Socket>>>,
+    is_armed: bool,
+}
+impl Breaks {
+    fn new(message: &Message) -> Self {
+        // It only tells of connections that are new
+        message.set_flags(message.flags() | MessageFlags::NEW_CONNECTION);
+        let socket = Rc::<RefCell<Option<Socket>>>::default();
+        let found = socket.clone();
+        // Not with the function that the crate has for it: at first there is no stream yet, and it takes that for a mistake
+        message.connect_local("network-event", false, move |about| {
+            let stream = about.get(2)?.get::<Option<IOStream>>().ok()??;
+            let connection = stream.downcast::<SocketConnection>().ok()?;
+            found.replace(Some(connection.socket()));
+            None
+        });
+        Self {
+            socket,
+            is_armed: true,
+        }
+    }
+}
+impl Drop for Breaks {
+    fn drop(&mut self) {
+        if self.is_armed
+            && let Some(socket) = self.socket.take()
+        {
+            let _ = socket.shutdown(true, true);
+        }
+    }
+}
+fn connection(end: UnixStream) -> Result<SocketConnection, String> {
     end.set_nonblocking(true).map_err(said)?;
     let socket = Socket::from_fd(OwnedFd::from(end)).map_err(said)?;
     Ok(socket.connection_factory_create_connection())

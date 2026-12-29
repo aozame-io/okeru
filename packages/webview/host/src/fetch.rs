@@ -31,7 +31,24 @@ use std::task::{Poll, Waker};
 use wry::http::{HeaderMap, HeaderName, HeaderValue, Method, StatusCode};
 
 /// What takes the answer to the page.
-type Reply = Box<dyn FnOnce(Answer) + Send>;
+type Give = Box<dyn FnOnce(Answer) + Send>;
+/// The page waits for an answer forever, so there is one even when nobody gives it any more: the request was stopped, or something here
+/// went wrong.
+struct Reply(Option<Give>);
+impl Reply {
+    fn give(mut self, answer: Answer) {
+        if let Some(give) = self.0.take() {
+            give(answer);
+        }
+    }
+}
+impl Drop for Reply {
+    fn drop(&mut self) {
+        if let Some(give) = self.0.take() {
+            give(failed(GONE));
+        }
+    }
+}
 
 /// By which the page knows a request that has begun.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, Serialize)]
@@ -100,7 +117,10 @@ impl TryFrom<String> for Way {
     fn try_from(text: String) -> Result<Self, String> {
         let method = Method::from_str(&text).map_err(|error| error.to_string())?;
         // As fetch() has it: they are for what stands in between
-        if method == Method::CONNECT || method == Method::TRACE || text.len() > 100 {
+        let is_between = ["CONNECT", "TRACE", "TRACK"]
+            .iter()
+            .any(|one| text.eq_ignore_ascii_case(one));
+        if is_between || text.len() > 100 {
             return Err(format!("{text} cannot be sent"));
         }
         Ok(Self(method))
@@ -136,7 +156,9 @@ impl TryFrom<Vec<(String, String)>> for Headers {
             }
             let value = HeaderValue::from_str(&value).map_err(|_| wrong())?;
             value.to_str().map_err(|_| wrong())?;
-            headers.append(key, value);
+            headers
+                .try_append(key, value)
+                .map_err(|_| "there are too many headers")?;
         }
         Ok(Self(headers))
     }
@@ -162,6 +184,40 @@ impl Begin {
         let wanted: Wanted = serde_json::from_slice(line).map_err(|error| error.to_string())?;
         let whole = rest.get(1..).unwrap_or_default().to_vec();
         Ok(Self { wanted, whole })
+    }
+    /// May take a while.
+    fn go(self, rules: &[Rule], exchange: Arc<Exchange>) -> Result<(), Answer> {
+        let Wanted {
+            load: _,
+            url,
+            method,
+            headers,
+            body,
+        } = self.wanted;
+        if !addresses::may(rules, &url, addresses::look_up) {
+            let why = format!(
+                "the app may not fetch from {}. Whoever makes it can add that to `fetch` in okeru.config.ts",
+                url.origin()
+            );
+            return Err(answer(StatusCode::FORBIDDEN, "text/plain", why.into()));
+        }
+        // The page may have gone meanwhile
+        if exchange.is_over() {
+            return Err(failed(GONE));
+        }
+        let body = match body {
+            Sends::Nothing => Body::Nothing,
+            Sends::Whole => Body::Whole(self.whole),
+            Sends::Pieces(length) => Body::Pieces(length),
+        };
+        let outgoing = Outgoing {
+            url,
+            method: method.0,
+            headers: headers.0,
+            body,
+        };
+        system::begin(outgoing, exchange);
+        Ok(())
     }
 }
 
@@ -204,6 +260,8 @@ fn latin(text: &str) -> String {
 
 /// So much of an answer waits for the page. After that the server waits.
 const ROOM: usize = 1024 * 1024;
+/// So many requests run at once for one window. Windows and Macs need a thread for some of them.
+const MOST: usize = 1000;
 const GONE: &str = "the request has ended";
 
 #[derive(Default)]
@@ -235,9 +293,9 @@ impl Exchange {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
     /// Answers whoever can be answered now. Not while the state is held: an answer may bring the next question at once.
-    fn change(&self, change: impl FnOnce(&mut State)) {
+    fn change<T>(&self, change: impl FnOnce(&mut State) -> T) -> T {
         let mut state = self.state();
-        change(&mut state);
+        let changed = change(&mut state);
         let mut answers: Vec<(Reply, Answer)> = vec![];
         if let Some(head) = &state.head {
             let head = json(head);
@@ -264,17 +322,19 @@ impl Exchange {
         drop(state);
         wakers.into_iter().for_each(Waker::wake);
         for (reply, answer) in answers {
-            reply(answer);
+            reply.give(answer);
         }
+        changed
     }
 
     // For the page
 
     fn give_head(&self, reply: Reply) {
-        self.change(|state| state.asks_head = Some(reply));
+        // One that has waited before is told that nothing comes, once the state is free
+        drop(self.change(|state| state.asks_head.replace(reply)));
     }
     fn give_more(&self, reply: Reply) {
-        self.change(|state| state.asks_more = Some(reply));
+        drop(self.change(|state| state.asks_more.replace(reply)));
     }
     /// The page hears of it when the system has taken it, and only then sends more.
     fn send(&self, piece: Vec<u8>, reply: Reply) {
@@ -335,7 +395,6 @@ impl Exchange {
         .await
     }
     /// Nothing that is sent now gets there any more.
-    #[cfg(target_os = "macos")]
     fn is_over(&self) -> bool {
         self.state().ended.is_some()
     }
@@ -375,7 +434,7 @@ fn failed(why: &str) -> Answer {
     answer(StatusCode::BAD_REQUEST, "text/plain", why.into())
 }
 fn taken(reply: Reply) {
-    reply(answer(StatusCode::OK, "text/plain", vec![]));
+    reply.give(answer(StatusCode::OK, "text/plain", vec![]));
 }
 
 /// What the page of one window has begun.
@@ -386,19 +445,33 @@ struct Open {
     load: Load,
     next: u32,
     all: HashMap<FetchNumber, Arc<Exchange>>,
+    /// The window has closed.
+    is_closed: bool,
 }
 impl Fetches {
     fn open(&self) -> MutexGuard<'_, Open> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }
     /// What is not there yet is answered once it is.
-    pub fn answer(self: &Arc<Self>, asked: Asked, body: &[u8], about: &Arc<About>, reply: Reply) {
+    pub fn answer(self: &Arc<Self>, asked: Asked, body: &[u8], about: &Arc<About>, reply: Give) {
+        let reply = Reply(Some(reply));
         match asked {
-            Asked::Begin(begin) => {
-                let (own, about) = (self.clone(), about.clone());
-                // Where a name leads to can take seconds, and the few threads that stay are for files
-                std::thread::spawn(move || reply(own.begin(*begin, &about.fetch)));
-            }
+            Asked::Begin(begin) => match self.enter(&begin.wanted.load) {
+                Ok((number, exchange)) => {
+                    let (own, about) = (self.clone(), about.clone());
+                    // Where a name leads to can take seconds, and the few threads that stay are for files
+                    std::thread::spawn(move || {
+                        reply.give(match begin.go(&about.fetch, exchange) {
+                            Ok(()) => json(&number),
+                            Err(refused) => {
+                                own.stop(number);
+                                refused
+                            }
+                        });
+                    });
+                }
+                Err(why) => reply.give(failed(why)),
+            },
             Asked::Head(number) => self.with(number, reply, Exchange::give_head),
             Asked::More(number) => self.with(number, reply, Exchange::give_more),
             Asked::Send(number) => self.with(number, reply, |exchange, reply| {
@@ -414,54 +487,40 @@ impl Fetches {
             }
         }
     }
-    fn begin(&self, begin: Begin, rules: &[Rule]) -> Answer {
-        let Begin { wanted, whole } = begin;
-        let Wanted {
-            load,
-            url,
-            method,
-            headers,
-            body,
-        } = wanted;
-        if !addresses::may(rules, &url, addresses::look_up) {
-            let why = format!(
-                "the app may not fetch from {}. Whoever makes it can add that to `fetch` in okeru.config.ts",
-                url.origin()
-            );
-            return answer(StatusCode::FORBIDDEN, "text/plain", why.into());
+    /// Before anything that takes time, so that what an older page has asked never comes after what the page of now asks.
+    fn enter(&self, load: &Load) -> Result<(FetchNumber, Arc<Exchange>), &'static str> {
+        let mut open = self.open();
+        if open.is_closed {
+            return Err(GONE);
         }
-        let exchange = Arc::new(Exchange::default());
-        let number = {
-            let mut open = self.open();
-            if open.load != load {
-                // The page that began the others is gone
-                open.all.drain().for_each(|(_, one)| one.stop());
-                open.load = load;
-            }
+        let before = if open.load == *load {
+            HashMap::new()
+        } else {
+            open.load = load.clone();
+            std::mem::take(&mut open.all)
+        };
+        let running = open.all.values().filter(|one| !one.is_over()).count();
+        let entered = if running < MOST {
             let number = FetchNumber(open.next);
             open.next = open.next.wrapping_add(1);
+            let exchange = Arc::new(Exchange::default());
             open.all.insert(number, exchange.clone());
-            number
+            Ok((number, exchange))
+        } else {
+            Err("too many requests are open")
         };
-        let body = match body {
-            Sends::Nothing => Body::Nothing,
-            Sends::Whole => Body::Whole(whole),
-            Sends::Pieces(length) => Body::Pieces(length),
-        };
-        let outgoing = Outgoing {
-            url,
-            method: method.0,
-            headers: headers.0,
-            body,
-        };
-        system::begin(outgoing, exchange);
-        json(&number)
+        drop(open);
+        // The page that began these is gone
+        for one in before.into_values() {
+            one.stop();
+        }
+        entered
     }
     fn with(&self, number: FetchNumber, reply: Reply, act: impl FnOnce(&Exchange, Reply)) {
         let exchange = self.open().all.get(&number).cloned();
         match exchange {
             Some(exchange) => act(&exchange, reply),
-            None => reply(failed(GONE)),
+            None => reply.give(failed(GONE)),
         }
     }
     /// The page has all of it, or wants no more.
@@ -473,7 +532,10 @@ impl Fetches {
     }
     /// The window has closed.
     pub fn stop_all(&self) {
-        let all = std::mem::take(&mut self.open().all);
+        let mut open = self.open();
+        open.is_closed = true;
+        let all = std::mem::take(&mut open.all);
+        drop(open);
         for one in all.into_values() {
             one.stop();
         }

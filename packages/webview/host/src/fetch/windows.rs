@@ -15,6 +15,8 @@ use wry::http::Method;
 const PIECE: u32 = 64 * 1024;
 /// How long it tries to reach a server, in milliseconds.
 const REACH: i32 = 60_000;
+/// How it may encrypt. By itself, Windows 10 would also take ways that are long broken.
+const SAFE: u32 = WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2;
 
 /// What a step came to: a number of bytes, or the number of an error.
 type Came = Result<u32, u32>;
@@ -100,8 +102,11 @@ unsafe extern "system" fn hear(
         drop(unsafe { Arc::from_raw(steps) });
         return;
     }
-    // SAFETY: it is there until the last word.
-    let steps = unsafe { &*steps };
+    // SAFETY: it is there until the last word, and stays until this has returned, too.
+    let steps = unsafe {
+        Arc::increment_strong_count(steps);
+        Arc::from_raw(steps)
+    };
     // SAFETY: with these two, Windows gives a number.
     let number = || unsafe { about.cast::<u32>().read_unaligned() };
     match what {
@@ -170,6 +175,14 @@ fn session() -> Result<&'static Handle, String> {
             // Only the page knows how long an answer may take. By itself it would be half a minute
             WinHttpSetTimeouts(session.0, 0, REACH, 0, 0).map_err(|error| error.message())?;
         }
+        // Older ones do not know the newest
+        session
+            .set(
+                WINHTTP_OPTION_SECURE_PROTOCOLS,
+                SAFE | WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_3,
+            )
+            .or_else(|_| session.set(WINHTTP_OPTION_SECURE_PROTOCOLS, SAFE))
+            .map_err(|error| error.message())?;
         let _ = session.set(WINHTTP_OPTION_RECEIVE_RESPONSE_TIMEOUT, u32::MAX);
         // Older ones do not have it, and get it as it is
         let all = WINHTTP_DECOMPRESSION_FLAG_GZIP | WINHTTP_DECOMPRESSION_FLAG_DEFLATE;
@@ -218,9 +231,15 @@ fn open(url: &WebAddress, method: &Method, is_chunked: bool) -> Result<Opened, S
         let set = request.set(option, value);
         set.map_err(|error| reason(error.code().0.cast_unsigned() & 0xffff))
     };
+    // The rule below does not count for `localhost` and for addresses of numbers. No proxy stands in front of those
+    let and_login = if url.is_at_home() {
+        WINHTTP_DISABLE_AUTHENTICATION
+    } else {
+        0
+    };
     set(
         WINHTTP_OPTION_DISABLE_FEATURE,
-        WINHTTP_DISABLE_COOKIES | WINHTTP_DISABLE_REDIRECTS,
+        WINHTTP_DISABLE_COOKIES | WINHTTP_DISABLE_REDIRECTS | and_login,
     )?;
     // No server gets the name and the password that the person has logged in to Windows with. A proxy at work may ask for them
     if set(
@@ -286,25 +305,30 @@ async fn speak(outgoing: Outgoing, exchange: &Exchange) -> Result<(), String> {
         let value = value.to_str().map_err(|error| error.to_string())?;
         let _ = write!(lines, "{name}: {value}\r\n");
     }
-    let (bytes, length) = match &body {
-        Body::Pieces(Some(length)) => {
-            let _ = write!(lines, "content-length: {length}\r\n");
-            (None, 0)
-        }
+    // How many bytes go with the question, and how many there are in all
+    let (bytes, length, all) = match &body {
+        Body::Pieces(Some(all)) => match u32::try_from(*all) {
+            Ok(all) if all > 0 => (None, 0, all),
+            // It takes no larger number
+            _ => {
+                let _ = write!(lines, "content-length: {all}\r\n");
+                (None, 0, 0)
+            }
+        },
         Body::Pieces(None) => {
             lines += "transfer-encoding: chunked\r\n";
-            (None, 0)
+            (None, 0, 0)
         }
-        Body::Nothing => (None, 0),
+        Body::Nothing => (None, 0, 0),
         Body::Whole(bytes) => {
             let (at, length) = steps.keep(bytes.clone());
-            (Some(at), length)
+            (Some(at), length, length)
         }
     };
     let lines: Vec<u16> = lines.encode_utf16().collect();
     let lines = (!lines.is_empty()).then_some(lines.as_slice());
     // SAFETY: WinHTTP copies the headers. What is sent stays in the steps for as long as it is used.
-    let began = unsafe { WinHttpSendRequest(request.0, lines, bytes, length, length, context) };
+    let began = unsafe { WinHttpSendRequest(request.0, lines, bytes, length, all, context) };
     steps.done(began).await?;
 
     if matches!(body, Body::Pieces(_)) {

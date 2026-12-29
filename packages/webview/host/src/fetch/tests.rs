@@ -13,12 +13,19 @@ fn wanted(url: &str, more: &str) -> Begin {
 fn home() -> Vec<Rule> {
     vec![Rule::try_from("http://127.0.0.1:*".to_owned()).unwrap()]
 }
+fn begin_with(fetches: &Arc<Fetches>, begin: Begin) -> Answer {
+    let (number, exchange) = fetches.enter(&begin.wanted.load).unwrap();
+    match begin.go(&home(), exchange) {
+        Ok(()) => json(&number),
+        Err(refused) => refused,
+    }
+}
 /// What the page gets, once it gets it.
 fn asked(ask: impl FnOnce(Reply)) -> Receiver<Answer> {
     let (give, take) = channel();
-    ask(Box::new(move |answer| {
+    ask(Reply(Some(Box::new(move |answer| {
         let _ = give.send(answer);
-    }));
+    }))));
     take
 }
 fn now(ask: impl FnOnce(Reply)) -> (u16, Vec<u8>) {
@@ -28,7 +35,8 @@ fn now(ask: impl FnOnce(Reply)) -> (u16, Vec<u8>) {
 fn ask(fetches: &Arc<Fetches>, asked: Asked, body: &[u8], reply: Reply) {
     let about = r#"{"id":"io.example.app","name":"a","allow":[]}"#;
     let about = Arc::new(serde_json::from_str(about).unwrap());
-    fetches.answer(asked, body, &about, reply);
+    let give = Box::new(move |answer| reply.give(answer));
+    fetches.answer(asked, body, &about, give);
 }
 fn head(fetches: &Arc<Fetches>, number: FetchNumber, reply: Reply) {
     ask(fetches, Asked::Head(number), b"", reply);
@@ -79,12 +87,17 @@ fn what_is_sent_and_what_comes_back() {
     let fetches = Arc::<Fetches>::default();
     let mut begin = wanted(&address, r#""body":"whole""#);
     begin.whole = b"milk".to_vec();
-    let number = number(&fetches.begin(begin, &home()));
+    let number = number(&begin_with(&fetches, begin));
     let (status, head) = now(|reply| head(&fetches, number, reply));
     assert_eq!(status, 200);
     let head: serde_json::Value = serde_json::from_slice(&head).unwrap();
     assert_eq!(head["status"], 201);
-    assert_eq!(head["statusText"], "Made");
+    let text = if cfg!(target_os = "macos") {
+        ""
+    } else {
+        "Made"
+    };
+    assert_eq!(head["statusText"], text);
     let headers = head["headers"].to_string().to_lowercase();
     assert!(
         headers.contains("a=1") && headers.contains("b=2"),
@@ -110,7 +123,7 @@ fn pieces_go_and_come_one_by_one() {
     let (address, thread) = server(move |mut stream| {
         let asked = heard(&mut stream, b"0\r\n\r\n");
         stream
-            .write_all(b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nhe\r\n")
+            .write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nTransfer-Encoding: chunked\r\n\r\n2\r\nhe\r\n")
             .unwrap();
         // The page has the first piece while the server still has more to say
         go_on.recv().unwrap();
@@ -119,7 +132,7 @@ fn pieces_go_and_come_one_by_one() {
     });
     let fetches = Arc::<Fetches>::default();
     let begin = wanted(&address, r#""body":{"pieces":null}"#);
-    let number = number(&fetches.begin(begin, &home()));
+    let number = number(&begin_with(&fetches, begin));
     let first = now(|reply| send(&fetches, number, b"one", reply));
     assert_eq!(first.0, 200);
     let second = now(|reply| send(&fetches, number, b"two", reply));
@@ -155,7 +168,10 @@ fn the_server_waits_for_a_page_that_reads_nothing() {
         left
     });
     let fetches = Arc::<Fetches>::default();
-    let number = number(&fetches.begin(wanted(&address, r#""body":"nothing""#), &home()));
+    let number = number(&begin_with(
+        &fetches,
+        wanted(&address, r#""body":"nothing""#),
+    ));
     assert_eq!(now(|reply| head(&fetches, number, reply)).0, 200);
     let left = thread.join().unwrap();
     assert!(left < ALL / 2, "{left}");
@@ -173,7 +189,10 @@ fn a_request_that_is_stopped_ends_for_both() {
         stream.read(&mut [0; 10]).map_or(true, |length| length == 0)
     });
     let fetches = Arc::<Fetches>::default();
-    let number = number(&fetches.begin(wanted(&address, r#""body":"nothing""#), &home()));
+    let number = number(&begin_with(
+        &fetches,
+        wanted(&address, r#""body":"nothing""#),
+    ));
     let beginning = asked(|reply| head(&fetches, number, reply));
     assert!(beginning.recv_timeout(Duration::from_millis(500)).is_err());
     fetches.stop(number);
@@ -187,11 +206,14 @@ fn a_request_that_is_stopped_ends_for_both() {
 fn another_load_of_the_page_ends_what_the_one_before_began() {
     let (address, _thread) = server(|mut stream| heard(&mut stream, b"never"));
     let fetches = Arc::<Fetches>::default();
-    let first = number(&fetches.begin(wanted(&address, r#""body":"nothing""#), &home()));
+    let first = number(&begin_with(
+        &fetches,
+        wanted(&address, r#""body":"nothing""#),
+    ));
     let beginning = asked(|reply| head(&fetches, first, reply));
     let mut later = wanted(&address, r#""body":"nothing""#);
     later.wanted.load = Load("2".into());
-    fetches.begin(later, &home());
+    begin_with(&fetches, later);
     let answer = beginning.recv_timeout(Duration::from_secs(5)).unwrap();
     assert_eq!(answer.status(), 400);
     fetches.stop_all();
@@ -208,7 +230,10 @@ fn a_redirect_is_for_the_page_to_follow() {
             .unwrap();
     });
     let fetches = Arc::<Fetches>::default();
-    let number = number(&fetches.begin(wanted(&address, r#""body":"nothing""#), &home()));
+    let number = number(&begin_with(
+        &fetches,
+        wanted(&address, r#""body":"nothing""#),
+    ));
     let head = now(|reply| head(&fetches, number, reply)).1;
     let head: serde_json::Value = serde_json::from_slice(&head).unwrap();
     assert_eq!(head["status"], 302);
@@ -222,12 +247,12 @@ fn what_cannot_be_reached_is_said() {
         .unwrap();
     let fetches = Arc::<Fetches>::default();
     let begin = wanted(&format!("http://{free}/"), r#""body":"nothing""#);
-    let number = number(&fetches.begin(begin, &home()));
+    let number = number(&begin_with(&fetches, begin));
     let (status, why) = now(|reply| head(&fetches, number, reply));
     assert_eq!(status, 400);
     assert!(why.len() > 5, "{}", letters(&why));
     let begin = wanted("http://example.com/", r#""body":"nothing""#);
-    let refused = fetches.begin(begin, &home());
+    let refused = begin_with(&fetches, begin);
     assert_eq!(refused.status(), 403);
     assert!(letters(refused.body()).contains("http://example.com"));
 }
@@ -242,7 +267,113 @@ fn what_cannot_be_sent_is_refused() {
     };
     assert!(read(r#"[["a","b"]]"#, "GET"));
     assert!(!read("[]", "CONNECT") && !read("[]", "TRACE") && !read("[]", "A B"));
+    assert!(!read("[]", "connect") && !read("[]", "TRACK"));
+    let many: Vec<_> = (0..40_000)
+        .map(|at| [format!("a{at}"), "b".into()])
+        .collect();
+    assert!(!read(&serde_json::to_string(&many).unwrap(), "GET"));
     assert!(!read(r#"[["a","b\r\nc: d"]]"#, "GET"));
     assert!(!read(r#"[["a b","c"]]"#, "GET"));
     assert!(!read(r#"[["a","あ"]]"#, "GET"));
+}
+
+/// Else the server would keep half of it as if it were all.
+#[test]
+fn what_is_stopped_halfway_is_not_taken_for_all() {
+    for _ in 0..5 {
+        let (address, thread) = server(|mut stream| {
+            let mut all = heard(&mut stream, b"half\r\n");
+            stream
+                .set_read_timeout(Some(Duration::from_secs(10)))
+                .unwrap();
+            let mut rest = vec![];
+            let _ = stream.read_to_end(&mut rest);
+            all += &letters(&rest);
+            all
+        });
+        let fetches = Arc::<Fetches>::default();
+        let number = number(&begin_with(
+            &fetches,
+            wanted(&address, r#""body":{"pieces":null}"#),
+        ));
+        assert_eq!(now(|reply| send(&fetches, number, b"half", reply)).0, 200);
+        std::thread::sleep(Duration::from_millis(100));
+        fetches.stop(number);
+        let all = thread.join().unwrap();
+        assert!(!all.ends_with("0\r\n\r\n"), "{all}");
+    }
+}
+
+#[test]
+fn a_piece_that_nobody_takes_is_answered() {
+    let (address, _thread) = server(|mut stream| {
+        heard(&mut stream, b"\r\n\r\n");
+        std::thread::sleep(Duration::from_secs(5));
+    });
+    let fetches = Arc::<Fetches>::default();
+    let number = number(&begin_with(
+        &fetches,
+        wanted(&address, r#""body":{"pieces":null}"#),
+    ));
+    // More than all that stands in between holds
+    let piece = vec![7; 8 * 1024 * 1024];
+    let waiting: Vec<_> = (0..8)
+        .map(|_| asked(|reply| send(&fetches, number, &piece, reply)))
+        .collect();
+    std::thread::sleep(Duration::from_millis(500));
+    fetches.stop(number);
+    for one in waiting {
+        one.recv_timeout(Duration::from_secs(5)).unwrap();
+    }
+}
+
+/// Windows would do so for a server at home, with the name and the password of the person.
+#[test]
+fn nobody_logs_in_by_itself() {
+    for way in ["Negotiate", "NTLM", "Basic realm=a"] {
+        let (address, thread) = server(move |mut stream| {
+            heard(&mut stream, b"\r\n\r\n");
+            let head =
+                format!("HTTP/1.1 401 No\r\nWWW-Authenticate: {way}\r\nContent-Length: 0\r\n\r\n");
+            stream.write_all(head.as_bytes()).unwrap();
+            stream
+                .set_read_timeout(Some(Duration::from_secs(1)))
+                .unwrap();
+            stream.read(&mut [0; 10]).unwrap_or(0)
+        });
+        let fetches = Arc::<Fetches>::default();
+        let number = number(&begin_with(
+            &fetches,
+            wanted(&address, r#""body":"nothing""#),
+        ));
+        let head = now(|reply| head(&fetches, number, reply)).1;
+        let head: serde_json::Value = serde_json::from_slice(&head).unwrap();
+        assert_eq!(head["status"], 401, "{way}");
+        assert_eq!(thread.join().unwrap(), 0, "{way}");
+    }
+}
+
+#[test]
+fn what_an_older_page_asks_ends_nothing_of_the_new_one() {
+    let fetches = Arc::<Fetches>::default();
+    let (_, old) = fetches.enter(&Load("1".into())).unwrap();
+    let (_, new) = fetches.enter(&Load("2".into())).unwrap();
+    assert!(old.is_over());
+    // It has only now found out where the name leads to
+    let begin = wanted("http://127.0.0.1:1/", r#""body":"nothing""#);
+    assert_eq!(begin.go(&home(), old).unwrap_err().status(), 400);
+    assert!(!new.is_over());
+    fetches.stop_all();
+    assert!(new.is_over());
+    assert!(fetches.enter(&Load("2".into())).is_err());
+}
+
+#[test]
+fn there_is_an_end_to_how_many_run_at_once() {
+    let fetches = Arc::<Fetches>::default();
+    let load = Load("1".into());
+    let all: Vec<_> = (0..MOST).map(|_| fetches.enter(&load).unwrap()).collect();
+    assert!(fetches.enter(&load).is_err());
+    all[0].1.stop();
+    assert!(fetches.enter(&load).is_ok());
 }

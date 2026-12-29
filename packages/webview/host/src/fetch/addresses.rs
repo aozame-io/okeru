@@ -47,6 +47,15 @@ impl WebAddress {
     pub fn whole(&self) -> &str {
         &self.0[..url::Position::AfterQuery]
     }
+    /// Whether it is of this computer or of the network around it, as far as the address itself says.
+    pub fn is_at_home(&self) -> bool {
+        match self.0.host() {
+            Some(Host::Ipv4(ip)) => !is_public(ip.into()),
+            Some(Host::Ipv6(ip)) => !is_public(ip.into()),
+            Some(Host::Domain(name)) => is_name_at_home(name),
+            None => true,
+        }
+    }
     /// For whoever makes the app. It has none of what may be secret in the rest.
     pub fn origin(&self) -> String {
         self.0.origin().ascii_serialization()
@@ -157,13 +166,25 @@ pub fn look_up(name: &str) -> Vec<IpAddr> {
     found.map_or_else(|_| vec![], |all| all.map(|one| one.ip()).collect())
 }
 
-/// Whether the page may fetch from there. A name that the maker has written is trusted wherever it leads to. All others may not lead to
-/// this computer or to the network around it, unless `local` was written, too.
+/// Whether the page may fetch from there. A whole name that the maker has written is trusted wherever it leads to. All that a `*` stands
+/// for may not lead to this computer or to the network around it, unless `local` was written, too: whoever has a name can say where it
+/// leads to.
 ///
 /// The system looks the name up again when it connects, and may be told another place then. With `https://` nothing comes of it: what is
-/// there has no certificate for that name. `http://*` has no such guard, so it is only there together with `local`.
+/// there has no certificate for that name. `http://*` has no such guard, so it is only there together with `local`. What is left is that
+/// with `http://*.example.com` somebody who has a name under that one could lead the page home, and that with `local` alone somebody
+/// could lead it out to where a browser lets any page send something, too.
 pub fn may(rules: &[Rule], address: &WebAddress, look: Look) -> bool {
-    let fits = |rule: &&Rule| rule.fits(address);
+    let mut fitting = rules.iter().filter(|rule| rule.fits(address));
+    let is_named = |rule: &Rule| {
+        matches!(
+            rule,
+            Rule::Web {
+                host: Hosts::Named(_),
+                ..
+            }
+        )
+    };
     let is_any = |rule: &Rule| {
         matches!(
             rule,
@@ -173,33 +194,37 @@ pub fn may(rules: &[Rule], address: &WebAddress, look: Look) -> bool {
             }
         )
     };
-    if rules
-        .iter()
-        .filter(|rule| !is_any(rule))
-        .any(|rule| fits(&rule))
-    {
+    if fitting.clone().any(is_named) {
         return true;
     }
     let has_local = rules.contains(&Rule::Local);
-    let has_any = rules.iter().filter(fits).any(is_any) && (address.is_secure() || has_local);
-    if !has_local && !has_any {
+    let has_wide = fitting.any(|rule| !is_any(rule) || address.is_secure() || has_local);
+    if !has_local && !has_wide {
         return false;
     }
-    if is_local(address, look) {
-        has_local
-    } else {
-        has_any
-    }
+    let Leads { home, out } = leads(address, look);
+    (has_local || !home) && (has_wide || !out)
+}
+/// A name can lead to both, and then the system takes whichever answers.
+struct Leads {
+    home: bool,
+    out: bool,
 }
 /// A name that nobody knows is taken for one of the web: where there is a proxy, often only the proxy can look names up.
-fn is_local(address: &WebAddress, look: Look) -> bool {
-    match address.0.host() {
-        Some(Host::Ipv4(ip)) => !is_public(ip.into()),
-        Some(Host::Ipv6(ip)) => !is_public(ip.into()),
-        Some(Host::Domain(name)) => {
-            is_name_at_home(name) || look(name).into_iter().any(|ip| !is_public(ip))
+fn leads(address: &WebAddress, look: Look) -> Leads {
+    let places = match address.0.host() {
+        Some(Host::Domain(name)) if !is_name_at_home(name) => look(name),
+        _ if address.is_at_home() => {
+            return Leads {
+                home: true,
+                out: false,
+            };
         }
-        None => true,
+        _ => vec![],
+    };
+    Leads {
+        home: places.iter().any(|ip| !is_public(*ip)),
+        out: places.is_empty() || places.iter().any(|ip| is_public(*ip)),
     }
 }
 /// These never lead out, whatever is said of where they are.
@@ -267,7 +292,7 @@ mod tests {
     }
     fn some(name: &str) -> Vec<IpAddr> {
         match name {
-            "router.example" => vec!["192.168.1.1".parse().unwrap()],
+            "router.example" | "router.a.example" => vec!["192.168.1.1".parse().unwrap()],
             "both.example" => vec!["8.8.8.8".parse().unwrap(), "::1".parse().unwrap()],
             "unknown.example" => vec![],
             _ => vec!["8.8.8.8".parse().unwrap()],
@@ -303,8 +328,8 @@ mod tests {
     #[test]
     fn a_star_is_for_all_that_is_before_the_name() {
         let rules = ["https://*.example.com:*", "http://localhost:*"];
-        assert!(allows(&rules, "https://a.example.com/", nobody));
-        assert!(allows(&rules, "https://a.b.example.com:8443/", nobody));
+        assert!(allows(&rules, "https://a.example.com/", some));
+        assert!(allows(&rules, "https://a.b.example.com:8443/", some));
         assert!(allows(&rules, "http://localhost:11434/api", nobody));
         for other in [
             "https://example.com/",
@@ -354,6 +379,27 @@ mod tests {
         assert!(!allows(&all, "https://router.example/", some));
         assert!(!allows(&all, "https://both.example/", some));
         assert!(allows(&["local"], "http://router.example/", some));
+        // With one that leads to both, the system might take either
+        assert!(!allows(&["local"], "http://both.example/", some));
+        assert!(allows(
+            &["local", "https://*"],
+            "https://both.example/",
+            some
+        ));
+        // The maker has not written what stands for the star
+        assert!(!allows(
+            &["https://*.a.example"],
+            "https://router.a.example/",
+            some
+        ));
+        assert!(allows(
+            &["https://router.example"],
+            "https://router.example/",
+            nobody
+        ));
+        let both = ["http://*.a.example", "local"];
+        assert!(allows(&both, "http://router.a.example/", some));
+        assert!(allows(&["http://*.a.example"], "http://b.a.example/", some));
         assert!(!allows(&["local"], "https://example.com/", some));
     }
 
