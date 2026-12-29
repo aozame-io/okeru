@@ -23,6 +23,7 @@ import type { InstallerOptions, PackOptions, WebviewConfig } from '../options';
 import {
   AppId,
   CertificateName,
+  Command,
   CommandPart,
   Mac,
   Maker,
@@ -40,6 +41,7 @@ const Pack = object({
   id: AppId,
   version: optional(Version, '0.0.0'),
   allow: optional(record(What, Reason), {}),
+  commands: optional(array(Command)),
   mac: optional(Mac),
 });
 /** Strict: whoever writes a password into it is to hear that this does nothing. */

@@ -1,5 +1,5 @@
 /** What an app and its parts are called. The window reads the same names again, as `host/src/about.rs` has them. */
-import { check, type InferOutput, object, picklist, pipe, regex } from 'valibot';
+import { array, check, type InferOutput, minLength, object, picklist, pipe, regex } from 'valibot';
 
 import { FilePath } from '../../../pwa/src/model/names';
 import { amount, text } from '../../../pwa/src/model/text';
@@ -105,3 +105,5 @@ export const TimestampAddress = pipe(
 );
 export type TimestampAddress = InferOutput<typeof TimestampAddress>;
 export const CommandPart = text('CommandPart', { min: 1, max: 8000 });
+/** A program and all that it is told, as the page may run it. */
+export const Command = pipe(array(CommandPart), minLength(1));

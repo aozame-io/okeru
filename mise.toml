@@ -233,6 +233,11 @@ description = "okeru-webview dev で、Vite の画面を本物の窓に出し、
 depends = ["build:webview"]
 run = "bun packages/webview/tests/dev.ts"
 
+[tasks."test:programs"]
+description = "本物の窓で、コマンドとターミナルを動かす。別のサイトや、使うと言っていないアプリからは動かず、画面が無くなれば何も残らないか"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/programs.ts"
+
 [tasks."test:installer"]
 description = "インストーラーを作り、このパソコンに入れ、使って、消す（管理者の権限を使うことがあるので、ふだんは CI だけで）"
 depends = ["build:webview"]

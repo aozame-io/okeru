@@ -1,0 +1,254 @@
+//! Programs on macOS and Linux. Each has a group of its own, so that what it has begun itself is stopped with it.
+use super::{GRACE, Ready, Size, Started};
+use std::fs::File;
+use std::io::{self, Error, Read};
+use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
+use std::os::unix::process::CommandExt;
+use std::process::{Child, Command, Stdio};
+use std::ptr::null_mut;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::time::{Duration, Instant};
+
+/// `ioctl` takes it with more bits than a Mac writes it with.
+#[cfg(target_os = "macos")]
+const CLAIM: libc::c_ulong = libc::TIOCSCTTY as libc::c_ulong;
+#[cfg(not(target_os = "macos"))]
+const CLAIM: libc::Ioctl = libc::TIOCSCTTY;
+
+#[derive(Default)]
+struct State {
+    /// Its number may stand for another program from now on.
+    is_gone: bool,
+    is_stopping: bool,
+}
+pub struct Running {
+    /// Of the program, and of its group.
+    number: libc::pid_t,
+    child: Mutex<Child>,
+    state: Mutex<State>,
+    terminal: Mutex<Option<File>>,
+}
+
+fn locked<T>(what: &Mutex<T>) -> MutexGuard<'_, T> {
+    what.lock().unwrap_or_else(PoisonError::into_inner)
+}
+fn done(answer: libc::c_int) -> io::Result<libc::c_int> {
+    if answer < 0 {
+        Err(Error::last_os_error())
+    } else {
+        Ok(answer)
+    }
+}
+fn shape(size: Size) -> libc::winsize {
+    libc::winsize {
+        ws_row: size.rows.into(),
+        ws_col: size.columns.into(),
+        ws_xpixel: 0,
+        ws_ypixel: 0,
+    }
+}
+
+/// The side of whoever shows it, and that of the program.
+fn terminal(size: Size) -> io::Result<(File, OwnedFd)> {
+    let (mut ours, mut its) = (-1, -1);
+    let mut shape = shape(size);
+    // SAFETY: it writes the two numbers, and reads the size. The others may be left out.
+    done(unsafe {
+        libc::openpty(
+            &raw mut ours,
+            &raw mut its,
+            null_mut(),
+            null_mut(),
+            &raw mut shape,
+        )
+    })?;
+    // SAFETY: they were made just now, and nobody else has them.
+    let (ours, its) = unsafe { (OwnedFd::from_raw_fd(ours), OwnedFd::from_raw_fd(its)) };
+    for one in [&ours, &its] {
+        // Other programs that begin now must not hold it open
+        // SAFETY: it is open.
+        done(unsafe { libc::fcntl(one.as_raw_fd(), libc::F_SETFD, libc::FD_CLOEXEC) })?;
+    }
+    // The backspace key then takes a whole letter from a line, and not only its last byte
+    // SAFETY: it is open, and `tcgetattr` fills the settings before they are looked at.
+    unsafe {
+        let mut settings: libc::termios = std::mem::zeroed();
+        done(libc::tcgetattr(its.as_raw_fd(), &raw mut settings))?;
+        settings.c_iflag |= libc::IUTF8;
+        done(libc::tcsetattr(
+            its.as_raw_fd(),
+            libc::TCSANOW,
+            &raw const settings,
+        ))?;
+    }
+    Ok((ours.into(), its))
+}
+
+pub fn start(ready: &Ready) -> io::Result<Started> {
+    let mut command = Command::new(&ready.program);
+    command
+        .args(&ready.args)
+        .current_dir(&ready.folder)
+        .envs(ready.env.iter().map(|(name, value)| (name, value)));
+    if let Some(size) = ready.terminal {
+        let (ours, its) = terminal(size)?;
+        command
+            .stdin(Stdio::from(its.try_clone()?))
+            .stdout(Stdio::from(its.try_clone()?))
+            .stderr(Stdio::from(its));
+        // SAFETY: both may be called between fork and exec, and nothing else is done there.
+        unsafe {
+            command.pre_exec(|| {
+                done(libc::setsid())?;
+                done(libc::ioctl(0, CLAIM, 0))?;
+                Ok(())
+            });
+        }
+        let child = command.spawn()?;
+        let (input, output) = (ours.try_clone()?, ours.try_clone()?);
+        return Ok(Started {
+            input: Box::new(input),
+            output: Box::new(Patient(output)),
+            errors: None,
+            running: Running::of(child, Some(ours)),
+        });
+    }
+    command
+        .process_group(0)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    let mut child = command.spawn()?;
+    let (Some(input), Some(output), Some(errors)) =
+        (child.stdin.take(), child.stdout.take(), child.stderr.take())
+    else {
+        return Err(Error::other("the program has no input or output"));
+    };
+    Ok(Started {
+        input: Box::new(input),
+        output: Box::new(output),
+        errors: Some(Box::new(errors)),
+        running: Running::of(child, None),
+    })
+}
+
+/// A terminal. When the shell has ended, what it left behind may hold it open for ever, so from time to time this looks up (`TimedOut`), and
+/// whoever reads can see that nobody wants any more.
+struct Patient(File);
+impl Read for Patient {
+    fn read(&mut self, into: &mut [u8]) -> io::Result<usize> {
+        const LONG: libc::c_int = 500;
+        let mut one = libc::pollfd {
+            fd: self.0.as_raw_fd(),
+            events: libc::POLLIN,
+            revents: 0,
+        };
+        // SAFETY: it is one, and it is open.
+        match done(unsafe { libc::poll(&raw mut one, 1, LONG) })? {
+            0 => Err(io::ErrorKind::TimedOut.into()),
+            _ => self.0.read(into),
+        }
+    }
+}
+
+impl Running {
+    fn of(child: Child, terminal: Option<File>) -> Self {
+        Self {
+            number: child.id().cast_signed(),
+            child: Mutex::new(child),
+            state: Mutex::default(),
+            terminal: Mutex::new(terminal),
+        }
+    }
+    /// To the program and all that it has begun. In a terminal, what is in front there has a group of its own.
+    fn signal(&self, signal: libc::c_int) {
+        let front = locked(&self.terminal).as_ref().map(|terminal| {
+            // SAFETY: it is open.
+            unsafe { libc::tcgetpgrp(terminal.as_raw_fd()) }
+        });
+        let own = Some(self.number);
+        for group in [own, front.filter(|front| Some(*front) != own)] {
+            // 0 and 1 would be this app and everything
+            if let Some(group) = group.filter(|group| *group > 1) {
+                // SAFETY: it takes two numbers. The group is there, as its program has not been waited for.
+                unsafe { libc::killpg(group, signal) };
+            }
+        }
+    }
+    /// Asks it to end, and makes it end when it does not.
+    pub fn stop(self: &Arc<Self>) {
+        let mut state = locked(&self.state);
+        if state.is_gone || state.is_stopping {
+            return;
+        }
+        state.is_stopping = true;
+        // A shell passes over SIGTERM. SIGHUP is what it gets when its window closes, and it tells what runs in it
+        self.signal(if locked(&self.terminal).is_some() {
+            libc::SIGHUP
+        } else {
+            libc::SIGTERM
+        });
+        drop(state);
+        let own = self.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(GRACE);
+            if !locked(&own.state).is_gone {
+                own.signal(libc::SIGKILL);
+            }
+        });
+    }
+    /// Until it has ended. Gives its code, or nothing when it was stopped.
+    pub fn wait(&self) -> Option<i64> {
+        loop {
+            // SAFETY: it fills what it is given. The program can still be sent signals after this, for it is not gone yet (`WNOWAIT`).
+            let answer = unsafe {
+                let mut about: libc::siginfo_t = std::mem::zeroed();
+                libc::waitid(
+                    libc::P_PID,
+                    self.number.cast_unsigned(),
+                    &raw mut about,
+                    libc::WEXITED | libc::WNOWAIT,
+                )
+            };
+            if answer == 0 || Error::last_os_error().kind() != io::ErrorKind::Interrupted {
+                break;
+            }
+        }
+        let mut state = locked(&self.state);
+        let status = locked(&self.child).wait();
+        state.is_gone = true;
+        let is_stopping = state.is_stopping;
+        drop(state);
+        if is_stopping {
+            self.clear();
+        }
+        status.ok()?.code().map(Into::into)
+    }
+    /// What it has begun may need a little longer. The number stays that of the group for as long as anyone is in it.
+    fn clear(&self) {
+        let end = Instant::now() + GRACE;
+        // SAFETY: it takes two numbers, and 0 only asks whether the group is there.
+        while unsafe { libc::killpg(self.number, 0) } == 0 {
+            if Instant::now() > end {
+                // SAFETY: as above.
+                unsafe { libc::killpg(self.number, libc::SIGKILL) };
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+    /// The terminal closes, and what the shell has left in it is told so.
+    pub fn let_go(&self) {
+        locked(&self.terminal).take();
+    }
+    pub fn resize(&self, size: Size) -> io::Result<()> {
+        let terminal = locked(&self.terminal);
+        let Some(terminal) = &*terminal else {
+            return Err(io::ErrorKind::InvalidInput.into());
+        };
+        let shape = shape(size);
+        // SAFETY: it is open, and the size is only read.
+        done(unsafe { libc::ioctl(terminal.as_raw_fd(), libc::TIOCSWINSZ, &raw const shape) })?;
+        Ok(())
+    }
+}

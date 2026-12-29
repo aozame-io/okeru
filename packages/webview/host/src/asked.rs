@@ -4,6 +4,7 @@ use crate::menus::{Item, Shortcut, Tray};
 #[cfg(target_os = "macos")]
 use crate::names::NoticeId;
 use crate::names::{Ending, EntryName, KindName, Said, Suggested};
+use crate::programs;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
@@ -104,6 +105,8 @@ pub enum Asked {
     Shortcuts(Vec<Shortcut>),
     /// Whether the app opens when the person logs in, or that it is to.
     Login(Option<Login>),
+    /// About programs of the computer.
+    Program(Box<programs::Question>),
     Show,
     Hide,
     #[cfg(target_os = "macos")]
@@ -152,11 +155,14 @@ impl Asked {
             "print" => Self::Print,
             "close" => Self::Close,
             "closing" => Self::Closing(said(body)?),
-            _ => return Err("there is no such question".into()),
+            _ => {
+                let question = programs::Question::read(name, number, body)?;
+                Self::Program(Box::new(question))
+            }
         })
     }
 }
-fn said<T: DeserializeOwned>(body: &[u8]) -> Result<T, String> {
+pub fn said<T: DeserializeOwned>(body: &[u8]) -> Result<T, String> {
     serde_json::from_slice(body).map_err(|error| error.to_string())
 }
 #[cfg(not(windows))]
@@ -226,7 +232,7 @@ mod tests {
             Asked::read("closing", b"true"),
             Ok(Asked::Closing(true))
         ));
-        for unknown in ["", "read", "read/../a", "read/-1", "run", "choose"] {
+        for unknown in ["", "read", "read/../a", "read/-1", "explode", "choose"] {
             assert!(Asked::read(unknown, b"").is_err(), "{unknown}");
         }
     }

@@ -4,6 +4,7 @@
  */
 import { write, type Handle } from './file';
 import { withMenus, withoutMenus } from './menus';
+import { runPrograms } from './programs';
 import { trySystem } from './system';
 import { upload } from './upload';
 
@@ -211,6 +212,7 @@ if (location.hash === CHILD) {
           'menus.txt': withMenus,
           'no-menus.txt': withoutMenus,
           'system.txt': trySystem,
+          'programs.txt': runPrograms,
           'refused.txt': trySystem,
           'upload.txt': upload,
         };

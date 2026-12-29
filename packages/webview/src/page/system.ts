@@ -2,6 +2,7 @@
 import { ask, isAllowed, system } from './ask';
 import { isYes, textsIn } from './given';
 import { isPressed } from './keys';
+import { openTerminal, runCommand, runInShell, startCommand } from './programs';
 
 export type MenuLine = {
   /** What it says. */
@@ -102,6 +103,10 @@ export const okeru = {
   async setOpensAtLogin(isWanted: boolean, { hidden = false } = {}): Promise<void> {
     await ask('login', JSON.stringify({ wanted: isWanted, hidden }));
   },
+  runCommand,
+  runInShell,
+  startCommand,
+  openTerminal,
   async showWindow(): Promise<void> {
     await ask('show');
   },

@@ -42,6 +42,24 @@ fn written_at(path: &Path) -> io::Result<u64> {
     Ok(u64::try_from(millis).unwrap_or(u64::MAX))
 }
 
+/// Windows writes a path that it has looked up as `\\?\C:\a.txt`, which many programs do not take. Only a long one needs it.
+fn usual(path: String) -> String {
+    const LONGEST: usize = 259;
+    let short = match path.strip_prefix(r"\\?\") {
+        Some(rest) if rest.as_bytes().get(1) == Some(&b':') => rest.to_owned(),
+        Some(rest) => match rest.strip_prefix(r"UNC\") {
+            Some(rest) => format!(r"\\{rest}"),
+            None => return path,
+        },
+        None => return path,
+    };
+    if short.encode_utf16().count() > LONGEST {
+        path
+    } else {
+        short
+    }
+}
+
 impl Files {
     /// Lets the page touch the file from now on. The same file has the same number.
     pub fn give(&self, path: &Path) -> FileNumber {
@@ -62,6 +80,12 @@ impl Files {
     fn path(&self, number: FileNumber) -> io::Result<PathBuf> {
         let path = self.list().paths.get(number.0).cloned();
         path.ok_or_else(|| io::Error::new(io::ErrorKind::PermissionDenied, "not given to the page"))
+    }
+    /// For another program. The page never learns it.
+    pub fn usual_path(&self, number: FileNumber) -> io::Result<String> {
+        let path = self.path(number)?.into_os_string().into_string();
+        path.map(usual)
+            .map_err(|_| io::Error::other("the name of the file is no text"))
     }
     /// What is in a folder. A link to somewhere else is left out: the person has not chosen that.
     pub fn inside(&self, number: FileNumber) -> io::Result<Vec<PathBuf>> {

@@ -21,6 +21,7 @@ mod names;
 mod notified;
 mod page;
 mod placed;
+mod programs;
 #[cfg(target_os = "macos")]
 mod quit;
 #[cfg(target_os = "linux")]
@@ -137,6 +138,7 @@ fn run() -> Result<(), Box<dyn Error>> {
             _ => {}
         }
         if has_begun.get() && app.is_done() {
+            programs::wait();
             *flow = ControlFlow::Exit;
         }
     })

@@ -156,8 +156,19 @@ test('an app says what it uses, and only that which there is', async () => {
   });
   const wrong = Object.fromEntries([['commands', '']]);
   await expect(pack({ ...options, allow: wrong })).rejects.toThrow(
-    "it is 'commands', which is none of camera, clipboard",
+    "it is 'commands', which is none of any-command, camera",
   );
+  const runs = await pack({
+    ...options,
+    allow: { 'any-command': '' },
+    commands: [['git', 'status']],
+  });
+  const beside = isMac ? join(runs, 'Contents/Resources') : join(runs, '..');
+  expect(await Bun.file(join(beside, 'okeru.json')).json()).toMatchObject({
+    allow: ['any-command'],
+    commands: [['git', 'status']],
+  });
+  await expect(pack({ ...options, commands: [[]] })).rejects.toThrow('it is empty');
   const plist = plistFor(
     aboutOf({ id: 'a.b', name: 'Uses', program: 'uses', version: '1', kinds: [], allow: [] }),
     { short: 'Uses', allow },

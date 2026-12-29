@@ -8,6 +8,7 @@
     "background": [255, 0, 170],
     "kinds": [{ "type": "text/plain", "endings": ["txt", "tar.gz"] }],
     "allow": [
+      "any-command",
       "camera",
       "clipboard",
       "location",
@@ -17,6 +18,10 @@
       "screen",
       "shortcuts",
       "tray"
+    ],
+    "commands": [
+      ["git", "status"],
+      ["ffmpeg", "-i", "*"]
     ],
     "mac": "arm64"
   },
@@ -88,6 +93,35 @@
     { "name": "shortcuts", "body": [{ "id": "key-Ctrl+K", "key": "Ctrl+K" }] },
     { "name": "login", "body": null },
     { "name": "login", "body": { "wanted": true, "hidden": false } },
+    { "name": "page", "body": "1-2-3-4" },
+    {
+      "name": "run",
+      "body": {
+        "program": "git",
+        "page": "1-2-3-4",
+        "args": ["log", { "file": 1 }],
+        "env": { "LANG": "C" },
+        "folder": "/tmp"
+      }
+    },
+    {
+      "name": "run",
+      "body": {
+        "args": [],
+        "terminal": { "columns": 80, "rows": 24 },
+        "page": "1-2-3-4",
+        "env": {},
+        "folder": { "file": 1 }
+      }
+    },
+    { "name": "run", "body": { "shell": "ls", "page": "1-2-3-4", "args": [], "env": {} } },
+    { "name": "output/7" },
+    { "name": "errors/7" },
+    { "name": "end/7" },
+    { "name": "type/7", "body": "any bytes" },
+    { "name": "finish/7" },
+    { "name": "resize/7", "body": { "columns": 100, "rows": 30 } },
+    { "name": "stop/7" },
     { "name": "show" },
     { "name": "hide" },
     { "name": "close" },

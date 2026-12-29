@@ -17,6 +17,7 @@ import { exists, manifestIn } from './model/manifest';
 import { packSettings, tell } from './model/options';
 import type { PackOptions } from './options';
 import { smallerOnes } from './pictures';
+import { hasPolicy } from './policy';
 import { run } from './run';
 import { thin } from './thin';
 
@@ -65,11 +66,18 @@ const MAC_ICONS = [32, 64, 128, 256, 512, 1024];
 
 /** Gives the path of what is to be opened: the program, or on a Mac the app with it. */
 export async function pack(options: PackOptions): Promise<string> {
-  const { page, outdir, id, version, allow, mac } = packSettings(options);
+  const { page, outdir, id, version, allow, commands, mac } = packSettings(options);
   if (isIn(outdir, page) || isIn(page, outdir))
     throw new Error('the web app and what is made of it cannot lie in one another');
   const [host, said] = await Promise.all([windowProgram(), manifestIn(page)]);
   said.notes.forEach((note) => tell(note));
+  if (allow['any-command'] !== undefined) {
+    const html = await readFile(join(page, 'index.html'), 'utf8');
+    if (html !== '' && !hasPolicy(html))
+      tell(
+        'the page may run any command, and index.html has no Content-Security-Policy. With one, code that gets into the page does not run: https://aozame-io.github.io/okeru/webview/commands#safety',
+      );
+  }
   const { name, short, icon, kinds } = said;
   const about = aboutOf({
     id,
@@ -80,6 +88,7 @@ export async function pack(options: PackOptions): Promise<string> {
     background: colourOf(said.background),
     kinds,
     allow: Object.keys(allow),
+    commands,
     mac: process.platform === 'darwin' ? mac : undefined,
   });
   const { program } = about;

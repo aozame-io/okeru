@@ -46,3 +46,21 @@ const PERMISSIONS = ['denied', 'granted'] as const;
 /** Anything else is as if the person had not been asked yet. */
 export const permissionIn = (answer: string): NotificationPermission =>
   PERMISSIONS.find((word) => answer === JSON.stringify(word)) ?? 'default';
+/** Only what the window has given has one. The folders of Windows come from its web view, which does not tell where they are. */
+export function numberOf(file: object): FileNumber {
+  const number: unknown = 'number' in file ? file.number : undefined;
+  if (!isNumber(number)) throw new TypeError('the window does not know this file');
+  return number;
+}
+/** By which the window knows a program. */
+export async function numberIn(answer: Response): Promise<number> {
+  const number = await jsonIn(answer);
+  if (!isNumber(number)) throw wrong();
+  return number;
+}
+/** What a program ended with, or null when it was stopped. */
+export async function codeIn(answer: Response): Promise<number | null> {
+  const code = await jsonIn(answer);
+  if (code !== null && !isNumber(code)) throw wrong();
+  return code;
+}

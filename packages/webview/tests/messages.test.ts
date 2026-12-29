@@ -2,7 +2,7 @@
  * What the page and the window say to each other is written twice: here in TypeScript, and in `host/src/` in Rust. `messages.json` has
  * all of it. This looks at the side of the page, and `host/src/messages.rs` at the side of the window.
  */
-import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { afterAll, beforeAll, expect, mock, spyOn, test } from 'bun:test';
 import { join } from 'node:path';
 
 import { ALLOWABLE } from '../src/about';
@@ -40,12 +40,19 @@ beforeAll(() => {
     PASS: 'word',
     SYSTEM: 'linux',
     ALLOWED: ['tray'],
+    RUNS: true,
     document: { title: '' },
+  });
+  spyOn(crypto, 'getRandomValues').mockImplementation(<T>(into: T): T => {
+    if (into instanceof Uint32Array) into.set([1, 2, 3, 4]);
+    return into;
   });
   globalThis.fetch = Object.assign(
     (path: string, { body }: { body: BodyInit }) => {
       const name = path.replace('/~okeru/', '');
       asked.push({ name, body: said(body) });
+      if (name.endsWith('/7')) return Promise.resolve(new Response(name === 'end/7' ? '0' : ''));
+      if (name === 'run') return Promise.resolve(Response.json(7));
       const answer = ['list/2', 'shortcuts', 'way/2'].includes(name) ? [] : messages.given;
       return Promise.resolve(Response.json(name === 'choose' ? [messages.given] : answer));
     },
@@ -55,6 +62,7 @@ beforeAll(() => {
 // The files of all tests run in one place, and others need the real one
 afterAll(() => {
   globalThis.fetch = realFetch;
+  mock.restore();
   Object.assign(globalThis, { ALLOWED: [] });
   Reflect.deleteProperty(globalThis, 'document');
 });
@@ -118,6 +126,31 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.hideWindow();
     }),
   ).toEqual(wanted('menu', 'tray', 'shortcuts', 'login', 'show', 'hide'));
+});
+
+test('the page asks for programs as it is written', async () => {
+  const { okeru } = await import('../src/page/system');
+  const folder = Object.assign(Object.create(null), { number: 1 }) as FileSystemHandle;
+  const questions = await asks(async () => {
+    const command = await okeru.startCommand('git', ['log', folder], {
+      cwd: '/tmp',
+      env: { LANG: 'C' },
+    });
+    const writer = command.input.getWriter();
+    await writer.write('any bytes');
+    await writer.close();
+    await Promise.all([command.output, command.errors].map((one) => new Response(one).text()));
+    expect(await command.ended).toEqual({ code: 0 });
+    await command.stop();
+    const terminal = await okeru.openTerminal({ cwd: folder });
+    await terminal.resize(100, 30);
+    expect(await okeru.runInShell('ls')).toEqual({ code: 0, output: '', errors: '' });
+  });
+  wanted('run', 'output', 'errors', 'end', 'type', 'finish', 'resize', 'stop').forEach(
+    (question) => {
+      expect(questions).toContainEqual(question);
+    },
+  );
 });
 
 test('a notification says what it is', async () => {

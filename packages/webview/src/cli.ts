@@ -29,10 +29,12 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
   --out <folder>   where the app is written (native)
   --app-version <version>
                    such as 1.2.3 (the version in package.json)
-  --allow <what>   what the app uses; the page gets nothing else. One of camera, clipboard, location,
-                   login, microphone, notifications, screen, shortcuts and tray, and it can be said
-                   again for more. Macs ask with your words:
+  --allow <what>   what the app uses; the page gets nothing else. One of any-command, camera,
+                   clipboard, location, login, microphone, notifications, screen, shortcuts and tray,
+                   and it can be said again for more. Macs ask with your words:
                    --allow "camera=To show you to the others"
+  --command <line> a command that the page may run, such as "git status", where any-command would be
+                   too much. * stands for one argument that the page chooses. It can be said again
   --mac <kind>     arm64 (Apple silicon) or x64 (Intel): on macOS, an app for only that kind of
                    Mac, which is smaller. Without it, the app runs on both
   --help, --version
@@ -76,6 +78,7 @@ async function run(): Promise<void> {
       welcome: { type: 'string' },
       picture: { type: 'string' },
       allow: { type: 'string', multiple: true },
+      command: { type: 'string', multiple: true },
       mac: { type: 'string' },
       choices: { type: 'boolean' },
       sign: { type: 'boolean' },
@@ -94,6 +97,7 @@ async function run(): Promise<void> {
     console.log(HELP);
     return;
   }
+  const commands = values.command?.map((line) => line.trim().split(/\s+/u));
   const allow =
     values.allow === undefined
       ? {}
@@ -107,7 +111,10 @@ async function run(): Promise<void> {
         };
   if (positionals[0] === 'dev' && positionals.length <= 2) {
     const { id } = values;
-    process.exitCode = await develop(positionals[1] ?? '.', { ...said({ id }), ...allow });
+    process.exitCode = await develop(positionals[1] ?? '.', {
+      ...said({ id, commands }),
+      ...allow,
+    });
     return;
   }
   if (positionals[0] === 'signing') {
@@ -154,6 +161,7 @@ async function run(): Promise<void> {
     outdir: values.out ?? file.outdir ?? 'native',
     id,
     ...allow,
+    ...said({ commands }),
     ...(version === undefined ? {} : { version }),
     ...(mac === undefined ? {} : { mac }),
   });

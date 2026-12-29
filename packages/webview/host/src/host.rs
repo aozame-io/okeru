@@ -10,6 +10,7 @@ use crate::names::WindowName;
 #[cfg(target_os = "macos")]
 use crate::notified;
 use crate::page::Page;
+use crate::programs::{May, Programs};
 use crate::window::News;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -30,6 +31,7 @@ pub struct Host {
     pub pass: Pass,
     pub about: Arc<About>,
     pub allowed: Arc<Allowed>,
+    pub programs: Programs,
     pub news: EventLoopProxy<News>,
 }
 impl Host {
@@ -156,6 +158,15 @@ impl Host {
                 empty(StatusCode::FORBIDDEN)
             }
             Asked::Login(_) if !self.allowed.has(What::Login) => empty(StatusCode::FORBIDDEN),
+            Asked::Program(question) => {
+                let may = May {
+                    allowed: &self.allowed,
+                    commands: &self.about.commands,
+                    files: &self.files,
+                };
+                self.programs.answer(*question, &may, responder);
+                return None;
+            }
             Asked::Menu(items) => {
                 self.tell(News::SetMenu(self.id, items, responder));
                 return None;
@@ -266,7 +277,11 @@ impl Hosts {
         self.all().insert(name, host);
     }
     pub fn remove(&self, name: &WindowName) {
-        self.all().remove(name);
+        let host = self.all().remove(name);
+        // Nobody is there any more to see what they do
+        if let Some(host) = host {
+            host.programs.close();
+        }
     }
     pub fn answer(&self, name: &str, request: Request<Vec<u8>>, responder: RequestAsyncResponder) {
         let host = self.all().get(&WindowName::given(name)).cloned();

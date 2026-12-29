@@ -19,7 +19,10 @@ fn the_window_understands_all_that_the_page_asks() {
     assert!(asked.len() > 20);
     for question in asked {
         let name = question["name"].as_str().unwrap();
-        let is_text = name.starts_with("write") || name == "copy" || name == "unnotify";
+        let is_text = name.starts_with("write")
+            || name == "copy"
+            || name.starts_with("type")
+            || name == "unnotify";
         let body = match question.get("body") {
             None => String::new(),
             Some(Value::String(text)) if is_text => text.clone(),
@@ -41,7 +44,14 @@ fn what_is_wrong_is_refused_with_a_reason() {
         ("say", json!({ "text": 1, "asks": true }), "invalid type"),
         ("way/2", json!(-1), "invalid value"),
         ("list/x", json!(null), "no number"),
-        ("run", json!(null), "no such question"),
+        ("explode", json!(null), "no such question"),
+        (
+            "run",
+            json!({ "page": "a", "args": ["\0"] }),
+            "did not match",
+        ),
+        ("output/x", json!(null), "no number"),
+        ("resize/1", json!({ "columns": 0, "rows": 1 }), "nonzero"),
     ] {
         let error = Asked::read(name, body.to_string().as_bytes()).err();
         let error = error.unwrap_or_default();

@@ -1,6 +1,6 @@
 //! The windows of the app, each with a web view that fills it.
 use crate::about::About;
-use crate::allowed::Allowed;
+use crate::allowed::{self, Allowed};
 use crate::asked::{Answer, Choice, Given, Pass, Saying, failed, json};
 use crate::files::Files;
 use crate::host::{Host, Hosts};
@@ -9,6 +9,7 @@ use crate::menus::{self, Chosen, Item, Role, Shared, Shortcut, Tray, What};
 use crate::names::{AppName, WindowName};
 use crate::page::Page;
 use crate::placed::Placed;
+use crate::programs::Programs;
 use crate::system;
 #[cfg(target_os = "macos")]
 use objc2::{rc::Retained, runtime::AnyObject};
@@ -222,6 +223,17 @@ impl App {
             menu: menus::menu(&[], &WindowName::given(""))?,
         })
     }
+    /// What runs in the page of a window before all else.
+    fn added_for(&self, pass: &Pass) -> String {
+        of_page_itself(&format!(
+            "const PASS = \"{}\", SYSTEM = \"{}\", ALLOWED = {}, RUNS = {};\n{}",
+            pass.word(),
+            std::env::consts::OS,
+            self.allowed.names(),
+            self.allowed.has(allowed::What::AnyCommand) || !self.about.commands.is_empty(),
+            self.added
+        ))
+    }
     pub fn is_done(&self) -> bool {
         self.windows.is_empty()
     }
@@ -262,15 +274,10 @@ impl App {
             pass: Pass::new(),
             about: self.about.clone(),
             allowed: self.allowed.clone(),
+            programs: Programs::default(),
             news: self.news.clone(),
         });
-        let added = of_page_itself(&format!(
-            "const PASS = \"{}\", SYSTEM = \"{}\", ALLOWED = {};\n{}",
-            host.pass.word(),
-            std::env::consts::OS,
-            self.allowed.names(),
-            self.added
-        ));
+        let added = self.added_for(&host.pass);
         let titled = host.clone();
         let allowed = self.allowed.clone();
         let opening = host.clone();
