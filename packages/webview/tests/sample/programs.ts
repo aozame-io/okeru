@@ -138,9 +138,10 @@ async function talk({ bun }: Told): Promise<unknown> {
 
 /** Goes on until it is stopped, in a program that another one has begun. */
 const beats = ({ bun, heart }: Told): Promise<unknown> => {
-  const inner = `require('fs').appendFileSync(${JSON.stringify(heart)}, '.'); setInterval(() => require('fs').appendFileSync(${JSON.stringify(heart)}, '.'), 50)`;
-  const outer = `Bun.spawn([process.execPath, '-e', ${JSON.stringify(inner)}], { stdio: ['ignore', 'ignore', 'ignore'] }); setInterval(() => {}, 1000)`;
-  return startCommand(bun, ['-e', outer]);
+  // Where to write is an argument, and no part of the code
+  const inner = `const beat = () => require('fs').appendFileSync(process.argv.at(-1), '.'); beat(); setInterval(beat, 50)`;
+  const outer = `const [code, to] = process.argv.slice(-2); Bun.spawn([process.execPath, '-e', code, to], { stdio: ['ignore', 'ignore', 'ignore'] }); setInterval(() => {}, 1000)`;
+  return startCommand(bun, ['-e', outer, inner, heart]);
 };
 
 async function much(told: Told): Promise<object> {
