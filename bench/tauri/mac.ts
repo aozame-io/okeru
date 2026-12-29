@@ -1,9 +1,13 @@
-/** Mac での大きさだけを、両対応と 1 種類で比べる: `bun bench/tauri/mac.ts`。先に build:webview が要る。 */
+/** Mac での大きさだけを、両対応と 1 種類で比べる: `bun bench/tauri/mac.ts`。AFTER に、測る @okeru/webview の dist/index.js を渡す。 */
 import { mkdir, readdir, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { makeInstaller, pack } from '../../packages/webview/dist/index';
+import type { makeInstaller as Installer, pack as Pack } from '../../packages/webview/src/index';
 
+const { makeInstaller, pack } = (await import(process.env['AFTER'] ?? '')) as {
+  makeInstaller: typeof Installer;
+  pack: typeof Pack;
+};
 const OWN = import.meta.dir;
 const OUT = join(OWN, 'out');
 const page = join(OUT, 'bare');
