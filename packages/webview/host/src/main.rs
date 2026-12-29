@@ -26,6 +26,7 @@ mod quit;
 #[cfg(target_os = "linux")]
 mod single;
 mod system;
+mod threads;
 #[cfg(target_os = "linux")]
 mod tray;
 mod window;
@@ -59,6 +60,9 @@ fn folder() -> Result<PathBuf, Box<dyn Error>> {
 fn run() -> Result<(), Box<dyn Error>> {
     let beside = folder()?;
     let about: About = serde_json::from_slice(&std::fs::read(beside.join("okeru.json"))?)?;
+    if about.allow.contains(&allowed::What::Threads) {
+        threads::allow();
+    }
     let page = Page::new(beside.join("page"));
     let added = std::fs::read_to_string(beside.join("page.js"))?;
     let is_hidden = std::env::args_os().any(|one| one == login::HIDDEN);

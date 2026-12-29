@@ -50,7 +50,11 @@ impl Host {
     ) -> Option<(Answer, RequestAsyncResponder)> {
         let path = request.uri().path();
         let Some(name) = path.strip_prefix(QUESTIONS) else {
-            return Some((self.file(path, request), responder));
+            let mut answer = self.file(path, request);
+            if self.allowed.has(What::Threads) {
+                crate::threads::mark(&mut answer);
+            }
+            return Some((answer, responder));
         };
         let empty = |status| answer(status, "text/plain", vec![]);
         if !self.pass.is_with(request) {

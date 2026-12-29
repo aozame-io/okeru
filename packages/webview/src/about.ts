@@ -10,6 +10,7 @@ export const ALLOWABLE = [
   'notifications',
   'screen',
   'shortcuts',
+  'threads',
   'tray',
 ] as const;
 type Allowable = (typeof ALLOWABLE)[number];

@@ -14,6 +14,8 @@ pub enum What {
     Notifications,
     Screen,
     Shortcuts,
+    /// `SharedArrayBuffer`, by which WebAssembly runs in several threads.
+    Threads,
     Tray,
 }
 

@@ -17,6 +17,7 @@
 - [メニュー](./menus.md)
 - [トレイ](./tray.md)
 - [グローバルショートカット](./shortcuts.md)
+- [WebAssembly と Worker](./wasm.md)
 - [ログイン時の自動起動](./login.md)
 - [対応していない機能と制限](./limits.md)
 
