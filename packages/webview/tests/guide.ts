@@ -80,9 +80,18 @@ if (process.platform === 'darwin') {
     await Bun.$`open ${URL}`;
     await Bun.sleep(2000);
     await look('back', isAround);
+    console.error('PERMIT', Date.now());
     await permit(true);
+    console.error('PERMITTED', Date.now());
     await found(file, (said): said is object => 'next' in said && said.next === 'end');
-    await Bun.sleep(500);
+    console.error('END', Date.now());
+    /* oxlint-disable no-restricted-syntax, no-await-in-loop -- 調べ用 */
+    for (let turn = 0; turn < 30; turn += 1) {
+      const at = Date.now();
+      const seen = (await Bun.$`${tool} ${id}`.json()) as Seen;
+      console.error('SEEN', at, Date.now(), seen.guide.length, seen.front);
+      await Bun.sleep(200);
+    }
     await look('allowed', isGone);
   } catch (error) {
     problems.push(error);

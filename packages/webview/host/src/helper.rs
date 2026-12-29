@@ -27,36 +27,16 @@ pub struct Help {
     files: Vec<FileNumber>,
 }
 impl Help {
-    /// The page never writes a path itself, so the helper can trust that the person has chosen these.
+    /// The page never writes a path itself. The person has chosen these, or the maker of the app has said that the page may use them
+    /// (`files`). What the page may only read is not kept from the helper: that is a program of the maker, and can do what the app can.
     pub fn with_paths(self, files: &Files) -> io::Result<Question> {
-        let path = |number: &FileNumber| {
-            let path = files.path(*number)?.into_os_string().into_string();
-            path.map(usual)
-                .map_err(|_| Error::other("the name of the file is no text"))
-        };
+        let path = |number: &FileNumber| files.usual_path(*number);
         Ok(Question {
             id: 0,
             name: self.name.as_ref().to_owned(),
             files: self.files.iter().map(path).collect::<Result<_, _>>()?,
             value: self.value,
         })
-    }
-}
-/// Windows writes a path that it has looked up as `\\?\C:\a.txt`, which many programs do not take. Only a long one needs it.
-fn usual(path: String) -> String {
-    const LONGEST: usize = 259;
-    let short = match path.strip_prefix(r"\\?\") {
-        Some(rest) if rest.as_bytes().get(1) == Some(&b':') => rest.to_owned(),
-        Some(rest) => match rest.strip_prefix(r"UNC\") {
-            Some(rest) => format!(r"\\{rest}"),
-            None => return path,
-        },
-        None => return path,
-    };
-    if short.encode_utf16().count() > LONGEST {
-        path
-    } else {
-        short
     }
 }
 /// As the helper reads it.
@@ -249,6 +229,7 @@ fn read_all(from: impl BufRead, waiting: &Waiting) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::files::usual;
     use serde_json::json;
 
     fn help(name: &str, value: &Value, files: &[usize]) -> Help {

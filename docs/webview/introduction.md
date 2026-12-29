@@ -6,7 +6,7 @@
 
 If your app is fine in a browser, you do not need this: [`@okeru/pwa`](../pwa/index.md) lets people install it from there, and updates reach them by themselves. A window of its own is for an app that you hand out as a file.
 
-The page has what an installed web app has in Chrome and Edge, under the same names. Beyond that there are menus, the tray, keys that work everywhere, and opening at login.
+The page has what an installed web app has in Chrome and Edge, under the same names. Beyond that there are menus, the tray, keys that work everywhere, opening at login, and [commands and terminals](commands.md).
 
 ## Where to go next
 
@@ -48,6 +48,7 @@ Before a version goes to npm, a small app is made on Windows and Linux (x64 and 
 - It reads the battery, the screens and for how long nobody has touched the computer. An app that did not ask for these is refused. On Linux it is also told of sleep, by a small program in the place of systemd
 - It puts a secret into the place of the system, and has it again after it was opened anew. An app that did not ask for this is refused, and so is every app on a Linux without a keyring
 - The page calls [a program](helper.md) that comes with the app
+- Speak to a server that allows no other site, with [`appFetch()`](fetch.md). Addresses that are not written down, a redirect to one, and a certificate that nobody has signed are refused
 - The [way to test an app](testing.md) is used on another small app
 - The start and a file of 64 MB are timed, and have a limit
 

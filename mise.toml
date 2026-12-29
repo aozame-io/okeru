@@ -223,6 +223,16 @@ description = "本物の窓で、フォルダー・クリップボード・通�
 depends = ["build:webview"]
 run = "bun packages/webview/tests/system.ts"
 
+[tasks."test:disk"]
+description = "本物の窓で、パスを指定してファイルとフォルダーを使い、変化に気づき、次に開いたときも選んだフォルダーを使う（Linux では xdotool・xclip も要る）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/disk.ts"
+
+[tasks."test:fetch"]
+description = "本物の窓のページから、CORS を許さないサーバーと appFetch() で話す。書いていないアドレスは断られるか"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/fetch.ts"
+
 [tasks."test:secrets"]
 description = "本物の窓で、パスワードなどを OS の保管庫（キーチェーン・資格情報・キーリング）に入れて、開き直して取り出す（Linux では dbus-daemon と gnome-keyring も要る）"
 depends = ["build:webview"]
@@ -253,6 +263,11 @@ description = "本物の窓から、ほかのアプリに貼り付け、OS の�
 depends = ["build:webview"]
 run = "bun packages/webview/tests/paste.ts"
 
+[tasks."test:recover"]
+description = "本物の窓で、画面のプロセスを終わらせたり固まらせたりして、元に戻るか試す（Linux では xdotool・ImageMagick が要る）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/recover.ts"
+
 [tasks."test:guide"]
 description = "Mac で、設定の横に出る案内を見る（自分の Mac では、許可を手で入れて、あとで外す）"
 depends = ["build:webview"]
@@ -282,6 +297,20 @@ run = "bun packages/webview/tests/makers.ts"
 description = "okeru-webview dev で、Vite の画面を本物の窓に出し、書き換えるとすぐ映ることを試す"
 depends = ["build:webview"]
 run = "bun packages/webview/tests/dev.ts"
+
+[tasks."test:programs"]
+description = "本物の窓で、コマンドとターミナルを動かす。別のサイトや、使うと言っていないアプリからは動かず、画面が無くなれば何も残らないか"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/programs.ts"
+
+[tasks."test:editor"]
+description = "サンプルのエディター（examples/editor）を作り、本物の窓で使う（画面と Rust が要る。CI では動かさない）"
+depends = ["build:webview"]
+run = [
+  "bun install --cwd examples --frozen-lockfile",
+  "bun run --cwd examples/editor app",
+  "bun run --cwd examples/editor test",
+]
 
 [tasks."test:helper"]
 description = "アプリに同梱したプログラムを、本物の窓の画面から呼ぶ"

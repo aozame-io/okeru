@@ -24,7 +24,7 @@ function packed(data: unknown): { data?: string; files: number[] } {
   const text = JSON.stringify(data, (_, value: unknown) => {
     if (value instanceof GivenFile || value instanceof GivenFolder)
       return { [MARK]: files.push(value.number) - 1 };
-    // On Windows a folder is one of the web view itself, and would arrive as nothing
+    // One of the storage of the web view itself would arrive as nothing
     if (typeof FileSystemHandle !== 'undefined' && value instanceof FileSystemHandle)
       throw new DOMException('this folder cannot be sent to another window', 'DataCloneError');
     return value;

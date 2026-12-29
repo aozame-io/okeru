@@ -66,6 +66,7 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
   const file = { number: 1 } as unknown as FileSystemHandle;
   expect(
     await asks(async () => {
+      await okeru.whyReloaded();
       await okeru.setMenu([{ label: 'All', items: [...items, line] }]);
       const click = { preventDefault: () => undefined, clientX: 12.5, clientY: 34 };
       const copy: MenuLine = { label: 'Copy', role: 'copy' };
@@ -103,6 +104,7 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.getSecret('token').catch(() => undefined);
       await okeru.setSecret('token', '秘密');
       await okeru.setSecret('token', null);
+      await okeru.setSecret('token', '秘密', { verify: 'open the diary' });
       expect(await okeru.systemInfo()).toEqual(messages.system as SystemInfo);
       expect(await okeru.deviceInfo()).toEqual(messages.device);
       expect(await countIn(Response.json(messages.load))).toEqual(messages.load);
@@ -125,6 +127,7 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
     }),
   ).toEqual(
     wanted(
+      'reloaded',
       'menu',
       'popup',
       'tray',
@@ -192,6 +195,37 @@ test('a notification says what it is', async () => {
   });
 });
 
+test('the page fetches as it is written', async () => {
+  const { appFetch } = await import('../src/page/fetch');
+  const stream = new Response('a piece').body;
+  const questions = await asks(async () => {
+    const answer = await appFetch('https://example.com/a?b=c#d');
+    expect(answer.status).toBe(200);
+    expect(await answer.text()).toBe('');
+    // An answer that nobody reads is given up some time later, and another test would hear of that
+    const small = await appFetch('http://127.0.0.1:1234/', { method: 'post', body: 'milk\nbread' });
+    await small.text();
+    const sent = await appFetch('https://a.example/', { method: 'PUT', body: stream });
+    await sent.text();
+  });
+  wanted('fetchhead', 'fetchmore', 'fetchsend', 'fetchsent', 'fetchstop').forEach((question) => {
+    expect(questions).toContainEqual(question);
+  });
+  const lines = questions.filter(({ name }) => name === 'fetch').map(({ body }) => body);
+  const load = String(performance.timeOrigin);
+  const [simple, small, , pieces] = messages.fetch.map((line) => ({
+    ...line,
+    load,
+    headers: expect.anything() as unknown,
+  }));
+  expect(lines[0]).toEqual(simple);
+  // The body stands behind the line
+  const [line = '', ...body] = String(lines[1]).split('\n');
+  expect(JSON.parse(line)).toEqual(small);
+  expect(body).toEqual(['milk', 'bread']);
+  expect(lines[2]).toEqual(pieces);
+});
+
 test('nothing is asked that is not written there', async () => {
   const src = join(import.meta.dir, '../src');
   const files = await Array.fromAsync(new Bun.Glob('page/*.ts').scan(src));
@@ -200,7 +234,9 @@ test('nothing is asked that is not written there', async () => {
   const names = code.flatMap((text) =>
     Array.from(text.matchAll(/\bask(?:AndWait)?\(['`]([a-z]+)/gu), ([, name = '']) => name),
   );
-  const written = messages.asked.map(({ name }) => name.replace(/\/\d+$/u, ''));
+  const written = messages.asked.map(({ name }) => name.replace(/\/.+$/u, ''));
+  // It has lines of its own
+  written.push('fetch');
   expect([...new Set(names)].toSorted()).toEqual([...new Set(written)].toSorted());
 });
 

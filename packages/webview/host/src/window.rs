@@ -4,20 +4,22 @@ use crate::allowed::{self, Allowed};
 use crate::asked::{Answer, Choice, Given, Pass, Saying, failed, json};
 use crate::badge::{Mark, Marks};
 use crate::bounds::{self, Change, Wanted};
+use crate::disk::{self, Disk};
 use crate::files::Files;
 use crate::guide::Look;
 #[cfg(target_os = "macos")]
 use crate::guide::{Begun, Guide};
 use crate::helper::Helper;
-use crate::host::{Host, Hosts};
+use crate::host::{Host, Hosts, Stands};
 use crate::icon;
 use crate::identity::{self, Verify};
-use crate::launch::{self, Begin, Launch};
+use crate::launch::{self, Begin, Launch, Launches};
 use crate::menus::{self, Chosen, Item, Popup, Role, Shared, Shortcut, Tray, What, WhenClosed};
 use crate::names::{AppName, Keys, Pasted, WindowName};
 use crate::page::Page;
 use crate::paste::Paster;
 use crate::placed::{Kind, Placed};
+use crate::programs::Programs;
 use crate::screens;
 use crate::system;
 use crate::title_bar::{self, Bar, Hold};
@@ -38,10 +40,14 @@ use tao::platform::windows::WindowBuilderExtWindows;
 use tao::window::{Fullscreen, Icon, Window, WindowBuilder, WindowId};
 #[cfg(target_os = "macos")]
 use wry::WebViewExtMacOS;
-use wry::{NewWindowResponse, RequestAsyncResponder, WebContext, WebView, WebViewBuilder};
+use wry::{
+    NewWindowResponse, PageLoadEvent, RequestAsyncResponder, WebContext, WebView, WebViewBuilder,
+};
 
 mod between;
+pub mod recover;
 pub use between::Between;
+use recover::{Health, Reloaded};
 
 /// What has to be done on the first thread, where the windows are.
 pub enum News {
@@ -93,6 +99,8 @@ pub enum News {
     Paste(WindowId, Option<Pasted>, RequestAsyncResponder),
     /// Whether the other app is in front by now.
     Pasting,
+    /// Something for the page to hear.
+    Run(WindowId, String),
     /// Whether the app may do that.
     MayPaste(RequestAsyncResponder),
     /// The same, and the person is asked.
@@ -120,6 +128,21 @@ pub enum News {
     /// The mouse is on the button that the page has painted, or has left it.
     #[cfg(windows)]
     Over(WindowId, bool),
+    /// The process of the page has ended, or all of the web view.
+    Crashed(WindowId, bool),
+    /// After too many crashes, the person wants the page once more.
+    OpenAgain(WindowId),
+    #[cfg(target_os = "macos")]
+    Beat,
+    /// The page seems to hang.
+    #[cfg(not(target_os = "macos"))]
+    Suspect(WindowId),
+    /// It has answered.
+    Alive(WindowId),
+    /// Whether it has. The number says which turn of looking it is.
+    Look(WindowId, u32),
+    /// The person was asked about a page that hangs, and wants it to be loaded anew or waits.
+    Unfreeze(WindowId, bool),
 }
 
 /// How far the closing of a window has come. It is asked for again and again when a key is held, or when the page is slow.
@@ -135,6 +158,9 @@ const SILENT: Duration = Duration::from_secs(3);
 /// one to hold it, the view would end in the middle of that, and macOS 15 then reads what is no longer there: the whole app crashes, with all
 /// its other windows (seen in about one of some hundred runs of `tests/makers.ts`). `WebKit` mended the same for iOS in 7069e61f5.
 /// The page goes on for as long, so it is not more than a moment. (To load `about:blank` instead does not end it: it then stayed for longer.)
+///
+/// The app does not end before that either. `WebKit` writes what the page put into `localStorage` to the disk half a second later
+/// (`transactionDuration` in its `SQLiteStorageArea.cpp`), from a process that a Mac ends together with the app: it would be lost.
 #[cfg(target_os = "macos")]
 const LINGERS: Duration = Duration::from_secs(1);
 
@@ -153,6 +179,7 @@ struct Shown {
     popup: Option<muda::Menu>,
     #[cfg(windows)]
     unseen: Option<title_bar::windows::Both>,
+    health: Health,
 }
 pub struct App {
     name: AppName,
@@ -161,6 +188,7 @@ pub struct App {
     page: Arc<Page>,
     added: String,
     allowed: Arc<Allowed>,
+    disk: Option<disk::Shared>,
     helper: Option<Arc<Helper>>,
     news: EventLoopProxy<News>,
     /// Where the web view keeps what the page stores.
@@ -194,7 +222,6 @@ pub struct App {
     /// The one that is there while no window has asked for another.
     #[cfg(target_os = "macos")]
     menu: muda::Menu,
-    background: Option<[u8; 3]>,
 }
 
 /// Where every web view finds the page.
@@ -275,6 +302,8 @@ impl App {
     ) -> Result<Self, Box<dyn Error>> {
         let folder = system::kept_in(&about.id)?;
         let about = Arc::new(about);
+        #[cfg(target_os = "macos")]
+        recover::beat(news.clone());
         Ok(Self {
             updates: Updates::new(&about, beside, &folder).map(Arc::new),
             is_updating: false,
@@ -283,10 +312,13 @@ impl App {
             icon: icon::beside(beside),
             beside: beside.to_owned(),
             name: about.name.clone(),
-            background: about.background,
             paster: Paster::new(about.allow.contains(&allowed::What::Paste)),
             page,
             added,
+            disk: about
+                .allow
+                .contains(&allowed::What::Files)
+                .then(|| Arc::new(Disk::new(about.files.clone(), beside, &folder))),
             allowed: Arc::new(Allowed::new(about.allow.clone())),
             helper: Helper::of(&about)?.map(Arc::new),
             news,
@@ -311,17 +343,32 @@ impl App {
     /// What runs in the page of a window before all else.
     fn added_for(&self, host: &Host) -> serde_json::Result<String> {
         Ok(of_page_itself(&format!(
-            "const PASS = \"{}\", WINDOW = {}, SYSTEM = \"{}\", ALLOWED = {}, OVERLAY = {};\n{}",
+            "const PASS = \"{}\", WINDOW = {}, SYSTEM = \"{}\", ALLOWED = {}, OVERLAY = {}, RUNS = {};\n{}",
             host.pass.word(),
             serde_json::to_string(&WindowName::from(host.id))?,
             std::env::consts::OS,
             self.allowed.names(),
             self.about.overlay,
+            self.allowed.has(allowed::What::AnyCommand) || !self.about.runs.is_empty(),
             self.added
         )))
     }
     pub fn is_done(&self) -> bool {
+        #[cfg(target_os = "macos")]
+        if !self.leaving.is_empty() {
+            return false;
+        }
         self.windows.is_empty()
+    }
+    /// The person clicks on the app in the Dock.
+    #[cfg(target_os = "macos")]
+    pub fn reopen(&mut self, events: &EventLoopWindowTarget<News>) -> Result<(), Box<dyn Error>> {
+        // It was closed a moment ago, and only waits for its end
+        if self.windows.is_empty() && !self.leaving.is_empty() {
+            return self.launch(events, Launch::default());
+        }
+        self.show_all();
+        Ok(())
     }
     /// The app ends now. No window is there any more, so nobody loses anything by a newer version.
     pub fn leave(&mut self) {
@@ -357,13 +404,16 @@ impl App {
     }
     /// What answers to the page of a window.
     fn host(&self, window: &Window, begin: Begin) -> Host {
-        Host {
+        let host = Host {
             id: window.id(),
             #[cfg(windows)]
             handle: tao::platform::windows::WindowExtWindows::hwnd(window),
             page: self.page.clone(),
-            files: Arc::new(Files::default()),
-            launches: begin.into(),
+            files: Arc::new(Files::new(self.disk.clone())),
+            disk: self.disk.clone(),
+            watching: disk::Watching::default(),
+            launches: Launches::default(),
+            fetches: Arc::default(),
             mail: Arc::default(),
             pass: Pass::new(),
             about: self.about.clone(),
@@ -372,12 +422,19 @@ impl App {
             news: self.news.clone(),
             awake: Mutex::default(),
             helper: self.helper.clone(),
-        }
+            programs: Programs::default(),
+            reloaded: Reloaded::default(),
+            stands: Stands::default(),
+        };
+        host.launch(begin);
+        host
     }
     /// The colour behind the page. It would lie before what is behind a window that is transparent.
     fn painted(&self) -> Option<[u8; 3]> {
         let is_clear = self.allowed.has(allowed::What::Transparent);
-        self.background.filter(|_| !is_clear)
+        self.about
+            .background(system::is_dark())
+            .filter(|_| !is_clear)
     }
     /// Without a page.
     fn frame(
@@ -405,7 +462,22 @@ impl App {
         // Windows has another one for the taskbar
         #[cfg(windows)]
         let window = window.with_taskbar_icon(self.icon.clone());
-        window.build(events)
+        // What lies behind is mixed with what the window has itself. That is white at first, and only black leaves it as it is
+        #[cfg(windows)]
+        let window = if self.allowed.has(allowed::What::Transparent) {
+            window.with_background_color((0, 0, 0, 255))
+        } else {
+            window
+        };
+        let window = window.build(events)?;
+        // On a Mac that was the place of the page in it, and the window would go up by its title bar each time that it opens
+        #[cfg(target_os = "macos")]
+        if let Some(at) = placed.position(events.available_monitors())
+            && !placed.is_maximized()
+        {
+            window.set_outer_position(at);
+        }
+        Ok(window)
     }
     pub fn open(
         &mut self,
@@ -423,15 +495,49 @@ impl App {
             None => placed,
         };
         let window = self.frame(events, &placed, is_hidden)?;
-        #[cfg(not(target_os = "macos"))]
-        let painted = self.painted();
         let id = window.id();
         let host = Arc::new(self.host(&window, begin));
-        let added = self.added_for(&host)?;
-        let (titled, opening) = (host.clone(), host.clone());
+        self.hosts.add(id.into(), host.clone());
+        let view = self.view(&window, &host, &address)?;
+        self.count += 1;
+        #[cfg(windows)]
+        let unseen = if self.about.overlay {
+            Some(self.unseen(&window)?)
+        } else {
+            None
+        };
+        let shown = Shown {
+            kind,
+            number: self.count,
+            window,
+            view,
+            host,
+            closing: Closing::No,
+            is_away: false,
+            menu: None,
+            popup: None,
+            #[cfg(windows)]
+            unseen,
+            health: Health::default(),
+        };
+        self.windows.insert(id, shown);
+        self.tell_of_windows();
+        Ok(id)
+    }
+    /// The web view that fills the window, with the page.
+    fn view(
+        &mut self,
+        window: &Window,
+        host: &Arc<Host>,
+        address: &str,
+    ) -> Result<WebView, Box<dyn Error>> {
+        #[cfg(not(target_os = "macos"))]
+        let painted = self.painted();
+        let id = host.id;
+        let added = self.added_for(host)?;
+        let (titled, opening, loaded) = (host.clone(), host.clone(), host.clone());
         let allowed = self.allowed.clone();
         let name = WindowName::from(id);
-        self.hosts.add(name.clone(), host.clone());
         // On Linux the first window takes the requests of all, for they share the context
         let is_taken = self.context.is_custom_protocol_registered("app");
         let mut builder =
@@ -458,9 +564,22 @@ impl App {
                 }
                 NewWindowResponse::Deny
             })
+            .with_on_page_load_handler(move |event, _| {
+                if matches!(event, PageLoadEvent::Started) {
+                    loaded.reloaded.page_begins();
+                }
+            })
             .with_hotkeys_zoom(true)
             .with_transparent(self.allowed.has(allowed::What::Transparent))
             .with_url(address);
+        #[cfg(target_os = "macos")]
+        let builder = {
+            use wry::WebViewBuilderExtDarwin;
+            let crashed = host.clone();
+            builder.with_on_web_content_process_terminate_handler(move || {
+                crashed.tell(News::Crashed(id, false));
+            })
+        };
         // On a Mac it would need what is not public there, and the window has it already
         #[cfg(not(target_os = "macos"))]
         let builder = match painted {
@@ -472,38 +591,18 @@ impl App {
             use tao::platform::unix::WindowExtUnix;
             use wry::WebViewBuilderExtUnix;
             let view = builder.build_gtk(window.default_vbox().ok_or("the window has no room")?)?;
-            system::as_elsewhere(&view, &window, &self.name, &self.allowed);
+            system::as_elsewhere(&view, window, &self.name, &self.allowed, host);
             view
         };
         #[cfg(not(target_os = "linux"))]
-        let view = builder.build(&window)?;
-        self.count += 1;
+        let view = builder.build(window)?;
         #[cfg(target_os = "macos")]
         if self.about.dev.is_some() {
             inspectable(&view);
         }
-        #[cfg(windows)]
-        let unseen = if self.about.overlay {
-            Some(self.unseen(&window)?)
-        } else {
-            None
-        };
-        let shown = Shown {
-            kind,
-            number: self.count,
-            window,
-            view,
-            host,
-            closing: Closing::No,
-            is_away: false,
-            menu: None,
-            popup: None,
-            #[cfg(windows)]
-            unseen,
-        };
-        self.windows.insert(id, shown);
-        self.tell_of_windows();
-        Ok(id)
+        #[cfg(not(target_os = "macos"))]
+        recover::watch(&view, id, &self.news);
+        Ok(view)
     }
     /// The app is opened, for the first time or again.
     pub fn launch(
@@ -512,6 +611,11 @@ impl App {
         launch: Launch,
     ) -> Result<(), Box<dyn Error>> {
         let is_there = !self.windows.is_empty();
+        if !is_there {
+            // On a Mac it may have been about to end
+            self.is_leaving = false;
+            self.is_updating = false;
+        }
         // The person only logs in, and it is open already
         if launch.is_hidden && is_there {
             return Ok(());
@@ -584,7 +688,7 @@ impl App {
         };
         self.show(id);
         if let Some(shown) = self.windows.get(&id) {
-            shown.host.launches.add(begin);
+            shown.host.launch(begin);
             // One that is still being loaded does not hear it, and asks by itself
             shown.view.evaluate_script("okeruLaunched()")?;
         }
@@ -642,7 +746,7 @@ impl App {
             return;
         }
         shown.closing = Closing::PageIsAsked(Instant::now());
-        if shown.view.evaluate_script("okeruMayClose()").is_err() {
+        if shown.health.is_gone || shown.view.evaluate_script("okeruMayClose()").is_err() {
             self.close(id);
         }
     }
@@ -652,7 +756,7 @@ impl App {
             return;
         };
         shown.closing = Closing::PageIsAsked(Instant::now());
-        if shown.view.evaluate_script("okeruLeave()").is_err() {
+        if shown.health.is_gone || shown.view.evaluate_script("okeruLeave()").is_err() {
             return self.close(id);
         }
         let news = self.news.clone();
@@ -665,6 +769,14 @@ impl App {
         let closing = self.windows.get(&id).map(|shown| &shown.closing);
         if matches!(closing, Some(Closing::PageIsAsked(since)) if since.elapsed() >= SILENT) {
             self.close(id);
+        }
+    }
+    /// The window does not close after all, and so neither does the app.
+    fn stay(&mut self, id: WindowId) {
+        self.is_leaving = false;
+        self.is_updating = false;
+        if let Some(shown) = self.windows.get_mut(&id) {
+            shown.closing = Closing::No;
         }
     }
     /// Asks the page of each window.
@@ -825,8 +937,15 @@ impl App {
     }
     #[cfg(target_os = "macos")]
     fn follow(&mut self) {
+        let begun = std::time::Instant::now();
         let may = self.paster.may();
+        let asked = begun.elapsed();
         self.guide.take_if(|guide| may || !guide.follow());
+        crate::note(&format!(
+            "follow may={may} asked={asked:?} all={:?} there={}",
+            begun.elapsed(),
+            self.guide.is_some()
+        ));
         if self.guide.is_some() {
             crate::guide::later(&self.news);
         }
@@ -947,15 +1066,19 @@ impl App {
         }
     }
     fn close(&mut self, id: WindowId) {
-        self.shared.forget(&id.into(), &self.news);
         if let Some(shown) = self.windows.remove(&id) {
-            shown.host.mail.refuse();
+            self.forget(id, &shown.host);
             if !self.is_leaving {
                 self.keep_place(&shown);
             }
             #[cfg(target_os = "macos")]
             self.linger(&shown.view);
         }
+    }
+    /// What the app has kept for a window that is gone.
+    fn forget(&mut self, id: WindowId, host: &Host) {
+        self.shared.forget(&id.into(), &self.news);
+        host.mail.refuse();
         self.hosts.remove(&id.into());
         if self.marks.forget(id) {
             self.show_marks();
@@ -1009,11 +1132,15 @@ impl App {
         let Some(shown) = self.windows.get(&id) else {
             return;
         };
-        let paths = system::choose(&shown.window, choice);
-        let files = shown.host.files.clone();
+        let paths = system::choose(&shown.window, choice, self.about.test);
+        let host = shown.host.clone();
         system::wait(paths, move |paths| {
-            let given = paths.iter().map(|path| Given::new(&files, path));
-            responder.respond(json(&given.collect::<Vec<_>>()));
+            // Nobody puts something else there before the page has it
+            let given = host.with_turn(|| {
+                let given = paths.iter().map(|path| Given::new(&host.files, path));
+                given.collect::<Vec<_>>()
+            });
+            responder.respond(json(&given));
         });
     }
     /// Only once, and only for an app that wants it.
@@ -1037,7 +1164,12 @@ impl App {
     fn say(&self, id: WindowId, saying: &Saying, responder: RequestAsyncResponder) {
         if let Some(shown) = self.windows.get(&id) {
             let said = system::say(&shown.window, &self.name, &saying.text, saying.asks);
-            system::wait(said, move |agreed| responder.respond(json(&agreed)));
+            let host = shown.host.clone();
+            host.stands.begin();
+            system::wait(said, move |agreed| {
+                host.stands.end();
+                responder.respond(json(&agreed));
+            });
         }
     }
     fn retitle(&self, id: WindowId, title: &str) {
@@ -1109,6 +1241,12 @@ impl App {
                 )?;
             }
             News::Chosen(chosen) => self.choose(chosen)?,
+            News::Run(id, script) => {
+                if let Some(shown) = self.windows.get(&id) {
+                    // The page may be on its way to another one
+                    let _ = shown.view.evaluate_script(&script);
+                }
+            }
             News::WatchSleep(responder) => {
                 let said = self.watch_sleep().map_err(|error| error.to_string());
                 responder.respond(answered(said));
@@ -1131,7 +1269,11 @@ impl App {
                 }
             }
             News::Pasting => self.paster.go_on(&self.news),
-            News::MayPaste(responder) => responder.respond(json(&self.paster.may())),
+            News::MayPaste(responder) => {
+                let may = self.paster.may();
+                crate::note(&format!("page may={may}"));
+                responder.respond(json(&may));
+            }
             News::AskToPaste(look, responder) => {
                 responder.respond(json(&self.ask_to_paste(look)));
             }
@@ -1196,19 +1338,12 @@ impl App {
                 self.is_updating = true;
                 self.quit();
             }
-            News::Stay(id) => {
-                self.is_leaving = false;
-                self.is_updating = false;
-                if let Some(shown) = self.windows.get_mut(&id) {
-                    shown.closing = Closing::No;
-                }
-            }
+            News::Stay(id) => self.stay(id),
             News::Closing(id, false) => self.close(id),
             News::Close(id) => self.let_go(id),
             News::Silent(id) => self.close_silent(id),
             News::Closing(id, true) => self.ask_to_leave(id),
-            // `hear` has done it
-            _ => {}
+            news => self.hear_of_health(&news)?,
         }
         Ok(())
     }

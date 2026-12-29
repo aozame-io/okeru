@@ -54,6 +54,7 @@ const manifest = withParts({
   display_override: one(array(Word)),
   background_color: one(Word),
   theme_color: one(Word),
+  color_scheme_dark: withParts({ background_color: one(Word), theme_color: one(Word) }),
   prefer_related_applications: one(boolean()),
   icons: listOf(image),
   screenshots: listOf(image),

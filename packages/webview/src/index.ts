@@ -21,6 +21,7 @@ import { packSettings, tell } from './model/options';
 import { orderedOf, updateFileFor } from './model/update';
 import type { PackOptions } from './options';
 import { smallerOnes } from './pictures';
+import { hasPolicy } from './policy';
 import { run } from './run';
 
 export { makeInstaller } from './installer/index';
@@ -60,6 +61,9 @@ export async function pack(options: PackOptions): Promise<string> {
     id,
     version,
     allow,
+    mayRun,
+    files,
+    fetch,
     command,
     services,
     fileMenu,
@@ -68,6 +72,10 @@ export async function pack(options: PackOptions): Promise<string> {
   } = packSettings(options);
   if (isIn(outdir, page) || isIn(page, outdir))
     throw new Error('the web app and what is made of it cannot lie in one another');
+  if (files !== undefined && allow.files === undefined)
+    throw new Error(
+      '`files` says which folders, and the app does not say that it uses any: add `files` to `allow`',
+    );
   if (update !== undefined) orderedOf(version);
   if ((allow.network === undefined) !== (services.length === 0))
     throw new Error(
@@ -81,20 +89,33 @@ export async function pack(options: PackOptions): Promise<string> {
     path === undefined ? undefined : helperFor(path),
   ]);
   said.notes.forEach((note) => tell(note));
+  if (allow['any-command'] !== undefined || mayRun !== undefined) {
+    const html = await readFile(join(page, 'index.html'), 'utf8');
+    if (html !== '' && !hasPolicy(html))
+      tell(
+        'the page may run commands, and index.html has no Content-Security-Policy. With one, code that gets into the page does not run: https://aozame-io.github.io/okeru/webview/commands#safety',
+      );
+  }
   const { name, short, icon, kinds, links, reuses, shortcuts } = said;
   const about = aboutOf({
     id,
     name,
-    program: command ?? programNameOf(short),
+    // On a Mac the command opens the app and not its program, whose name has to follow from that of the app (`programIn`)
+    program:
+      process.platform === 'darwin' ? programNameOf(short) : (command ?? programNameOf(short)),
     command,
     version,
     icon,
     background: colourOf(said.background),
     overlay: said.overlay || undefined,
+    backgroundDark: colourOf(said.backgroundDark),
     kinds,
     links,
     reuses,
     allow: Object.keys(allow),
+    runs: mayRun,
+    files,
+    fetch: fetch.length > 0 ? fetch : undefined,
     shortcuts,
     fileMenu,
     services,
@@ -163,7 +184,7 @@ export async function pack(options: PackOptions): Promise<string> {
       plistFor(about, {
         short,
         allow,
-        types: await typesOf(fileMenu.flatMap(({ files }) => files)),
+        types: await typesOf(fileMenu.flatMap((entry) => entry.files)),
       }),
     ),
     writeFile(join(inside, 'icon.icns'), icnsOf(await iconsOf(MAC_ICONS))),

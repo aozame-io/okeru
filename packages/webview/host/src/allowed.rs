@@ -4,8 +4,10 @@ use wry::{PermissionKind, PermissionResponse};
 
 /// The same words as `ALLOWABLE` in `src/about.ts`.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "kebab-case")]
 pub enum What {
+    /// Any program of the computer, and terminals (`programs/`).
+    AnyCommand,
     /// A number on the icon of the app, and how far something has come.
     Badge,
     Awake,
@@ -13,6 +15,7 @@ pub enum What {
     Bluetooth,
     Camera,
     Clipboard,
+    Files,
     Identity,
     Idle,
     Device,

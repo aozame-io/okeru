@@ -11,8 +11,11 @@ import { MARK } from '../about';
 import {
   AppId,
   AppName,
+  Command,
+  FetchRule,
   CommandName,
   FileEnding,
+  FolderName,
   LinkScheme,
   Maker,
   MediaType,
@@ -53,6 +56,7 @@ const About = object({
   command: optional(CommandName),
   /** The page paints the title bar itself. */
   overlay: optional(boolean()),
+  backgroundDark: optional(tuple([Shade, Shade, Shade])),
   /** The files that the app opens. */
   kinds: array(Kind),
   /** The links that open the app, such as `notes://item/3`. */
@@ -60,6 +64,12 @@ const About = object({
   /** What is opened comes to the window that is there, and no other one opens. */
   reuses: optional(boolean(), false),
   allow: array(What),
+  /** What the page may run without `any-command`. */
+  runs: optional(array(Command)),
+  /** What it may use of the disk besides what the person chooses. */
+  files: optional(object({ read: array(FolderName), write: array(FolderName) })),
+  /** Where the page may fetch from by way of the window. */
+  fetch: optional(array(FetchRule)),
   /** What the menu of its icon has. */
   shortcuts: optional(array(Shortcut), []),
   /** What the app has in the menu of a file. */
@@ -70,6 +80,8 @@ const About = object({
   update: optional(UpdateSource),
   /** The server that the page comes from while the app is being made (`dev.ts`). pack() never writes it. */
   dev: optional(Port),
+  /** A test chooses the files in place of a person. Only the copy of an app that `open()` makes for itself (`test/copy.ts`) has it. */
+  test: optional(boolean()),
   /** Whether a program of whoever makes the app lies beside the window (`helperOf`). */
   helper: optional(literal(true)),
 });

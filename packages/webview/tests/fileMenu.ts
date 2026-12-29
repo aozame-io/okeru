@@ -1,6 +1,4 @@
 /** Chooses the entry of the app in the menu that the system shows for a file. For install.ts: it is there once the app is installed. */
-import { mkdir } from 'node:fs/promises';
-import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 import { ENTRY, found, type Made } from './made';
@@ -16,14 +14,8 @@ async function fileFor({ folder }: Made): Promise<string> {
   return file;
 }
 
-/** The app is not open. The Mac opens it for the file, with no other window: else it would not end when this one is closed. */
+/** The app is where a person has it, the system knows of it, and it is not open. The Mac opens it for the file, with no other window: else it would not end when this one is closed. */
 export async function chosenOnMac(made: Made, app: string, check: Check): Promise<void> {
-  const own = join(homedir(), 'Applications/Sample.app');
-  await mkdir(join(homedir(), 'Applications'), { recursive: true });
-  await Bun.$`cp -R ${app} ${own}`;
-  const services =
-    '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework';
-  await Bun.$`${join(services, 'Support/lsregister')} -f ${own}`.quiet();
   await Bun.$`/System/Library/CoreServices/pbs -update`.nothrow().quiet();
   await Bun.sleep(3000);
   const { stdout, stderr } = await Bun.$`/System/Library/CoreServices/pbs -dump_pboard`
@@ -40,9 +32,8 @@ export async function chosenOnMac(made: Made, app: string, check: Check): Promis
   check('the menu of a file has the app', exitCode === 0);
   if (exitCode === 0) await found(file, isFromMenu);
   await Bun.sleep(3000);
-  const left = await Bun.$`pgrep -f ${own}`.nothrow().text();
+  const left = await Bun.$`pgrep -f ${app}`.nothrow().text();
   check(`it opened no other window: ${left.trim()}`, left.trim() === '');
-  await Bun.$`rm -rf ${own}`;
 }
 
 /** What Explorer shows for the file, and what it does when that is chosen. Gives back what looks whether it is gone. */

@@ -8,6 +8,7 @@ import { findDevices } from './devices';
  * A small app that does what an installed web app does with a file, and then tries what a page must not be able to do. It writes
  * what it found into the file that it was opened with (../window.ts reads it).
  */
+import { tryDisk, tryRemembered } from './disk';
 import { write, type Handle, pause, until } from './file';
 import { BEHIND, lies, showsGlass } from './glass';
 import { guided } from './guide';
@@ -16,6 +17,8 @@ import { showsLook, lookRefused } from './look';
 import { withMenus, withoutMenus, withKey } from './menus';
 import { pastes, pastesNot } from './paste';
 import { tryPower } from './power';
+import { runPrograms } from './programs';
+import { recover } from './recover';
 import { trySecrets } from './secrets';
 import { trySystem } from './system';
 import { TAB, takeTabs, withTabs } from './tabs';
@@ -226,6 +229,9 @@ else
           return;
         }
         const all: Record<string, (handle: Handle) => Promise<void>> = {
+          'disk.txt': tryDisk,
+          'again.txt': tryRemembered,
+          'closed.txt': tryRemembered,
           'again.okerusample': afterReload,
           'badge.txt': showsBadge,
           'command.txt': withCommand,
@@ -251,6 +257,7 @@ else
           'no-secrets.txt': trySecrets,
           'tabs.txt': withTabs,
           'system.txt': trySystem,
+          'programs.txt': runPrograms,
           'refused.txt': trySystem,
           'devices.txt': findDevices,
           'bluetooth.txt': findDevices,
@@ -258,7 +265,8 @@ else
           'through.txt': throughCommand,
           'upload.txt': upload,
         };
-        await (all[handle.name] ?? run)(handle);
+        const isRecovered = handle.name.startsWith('recover');
+        await (isRecovered ? recover : (all[handle.name] ?? run))(handle);
       } catch (error) {
         await write(handle, JSON.stringify({ error: String(error) }));
       }

@@ -116,7 +116,7 @@ async function madeForMac(made: Made): Promise<void> {
     await Bun.$`${[...by, 'installer', '-pkg', asks, '-target', target]}`.quiet();
     check(`it installs into ${target}`, await exists(app));
     await Bun.$`codesign --verify --deep --strict ${app}`;
-    const close = await opensFile(made, join(app, 'Contents/MacOS/notes'));
+    const close = await opensFile(made, join(app, 'Contents/MacOS/sample'));
     await close();
     await Bun.$`${[...by, 'rm', '-rf', app]}`;
   }, Promise.resolve());
@@ -124,7 +124,7 @@ async function madeForMac(made: Made): Promise<void> {
 
 /** Nothing for Intel is in it, and an app for Intel is not made. */
 async function madeForApple(made: Made): Promise<void> {
-  const program = join(made.folder, 'app/Sample.app/Contents/MacOS/notes');
+  const program = join(made.folder, 'app/Sample.app/Contents/MacOS/sample');
   const archs = await Bun.$`lipo -archs ${program}`.text();
   check(`it is only for Apple silicon: ${archs.trim()}`, archs.trim() === 'arm64');
 }
@@ -141,10 +141,10 @@ async function onMac(made: Made, installer: string): Promise<void> {
     await Bun.$`hdiutil detach -force ${disk}`.quiet();
   }
   await Bun.$`codesign --verify --deep --strict ${into}`;
-  const close = await opensFile(made, join(into, 'Contents/MacOS/notes'));
+  const close = await opensFile(made, join(into, 'Contents/MacOS/sample'));
   await close();
   await Bun.$`${SERVICES} -f ${into}`;
-  await opensFromOutside(made, check, join(into, 'Contents/MacOS/notes'), ['open', LINK]);
+  await opensFromOutside(made, check, join(into, 'Contents/MacOS/sample'), ['open', LINK]);
   await chosenOnMac(made, into, check);
   await Bun.$`${SERVICES} -u ${into} && rm -r ${into}`;
   await madeForMac(made);

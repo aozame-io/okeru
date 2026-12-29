@@ -7,6 +7,7 @@
     "version": "1.2.3-beta.4",
     "icon": "icons/large.png",
     "background": [255, 0, 170],
+    "backgroundDark": [17, 17, 17],
     "overlay": true,
     "kinds": [
       { "type": "text/plain", "endings": ["txt", "tar.gz"], "page": "/open" },
@@ -15,6 +16,7 @@
     "links": [{ "scheme": "web+memo", "page": "/open?link=%s" }],
     "reuses": true,
     "allow": [
+      "any-command",
       "apps",
       "awake",
       "badge",
@@ -22,6 +24,7 @@
       "camera",
       "clipboard",
       "device",
+      "files",
       "identity",
       "idle",
       "load",
@@ -41,6 +44,11 @@
       "tray",
       "usb"
     ],
+    "runs": [
+      ["git", "status"],
+      ["ffmpeg", "-i", "*"]
+    ],
+    "files": { "read": ["all"], "write": ["documents/Notes", "/srv/data"] },
     "shortcuts": [{ "name": "新しいメモ", "url": "/new?a=%20#b" }],
     "fileMenu": [{ "name": "開く", "url": "/open", "files": ["png"] }],
     "services": ["_ipp._tcp"],
@@ -49,11 +57,13 @@
       "from": "https://example.com/latest/download",
       "publicKey": "8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a",
       "file": "update-macos.json"
-    }
+    },
+    "fetch": ["https://api.example.com", "https://*", "local"]
   },
   "asked": [
     { "name": "launched", "body": true },
     { "name": "launched", "body": false },
+    { "name": "reloaded" },
     { "name": "read/1" },
     { "name": "write/1", "body": "any bytes" },
     { "name": "overwrite/1", "body": "any bytes" },
@@ -74,6 +84,28 @@
     { "name": "remove/2", "body": { "name": "sub", "recursive": true } },
     { "name": "way/2", "body": 1 },
     { "name": "list/2" },
+    { "name": "disk", "body": { "path": { "number": 0, "remember": true } } },
+    { "name": "disk", "body": { "remembered": {} } },
+    { "name": "disk", "body": { "forget": { "path": "/a" } } },
+    { "name": "disk", "body": { "place": { "name": "documents" } } },
+    { "name": "disk", "body": { "list": { "path": "/a", "deep": true, "skip": [".git"] } } },
+    { "name": "disk", "body": { "about": { "path": "/a" } } },
+    { "name": "disk", "body": { "read": { "path": "/a", "from": 0, "length": null } } },
+    { "name": "disk", "body": { "read": { "path": "/a", "from": 2, "length": 3 } } },
+    { "name": "disk", "body": { "readAll": { "paths": ["/a", "/b"] } } },
+    { "name": "disk", "body": { "makeFolder": { "path": "/a" } } },
+    { "name": "disk", "body": { "move": { "from": "/a", "to": "/b", "replace": false } } },
+    { "name": "disk", "body": { "copy": { "from": "/a", "to": "/b", "replace": true } } },
+    { "name": "disk", "body": { "throwAway": { "path": "/a" } } },
+    { "name": "disk", "body": { "delete": { "path": "/a" } } },
+    { "name": "disk", "body": { "show": { "path": "/a" } } },
+    { "name": "disk", "body": { "handle": { "path": "/a", "isFolder": true } } },
+    { "name": "disk", "body": { "watch": { "path": "/a", "skip": [".git"] } } },
+    { "name": "disk", "body": { "unwatch": { "number": 7 } } },
+    {
+      "name": "diskwrite/%7B%22path%22%3A%22%2F%E3%81%82%22%2C%22append%22%3Afalse%2C%22since%22%3A5%7D",
+      "body": "any bytes"
+    },
     {
       "name": "menu",
       "body": [
@@ -133,6 +165,40 @@
     { "name": "whenclosed", "body": "tray" },
     { "name": "login", "body": null },
     { "name": "login", "body": { "wanted": true, "hidden": false } },
+    { "name": "page", "body": "1-2-3-4" },
+    {
+      "name": "run",
+      "body": {
+        "program": "git",
+        "page": "1-2-3-4",
+        "args": ["log", { "file": 1 }],
+        "env": { "LANG": "C" },
+        "folder": "/tmp"
+      }
+    },
+    {
+      "name": "run",
+      "body": {
+        "args": [],
+        "terminal": { "columns": 80, "rows": 24 },
+        "page": "1-2-3-4",
+        "env": {},
+        "folder": { "file": 1 }
+      }
+    },
+    { "name": "run", "body": { "shell": "ls", "page": "1-2-3-4", "args": [], "env": {} } },
+    { "name": "output/7" },
+    { "name": "errors/7" },
+    { "name": "end/7" },
+    { "name": "type/7", "body": "any bytes" },
+    { "name": "finish/7" },
+    { "name": "terminal/7", "body": { "columns": 100, "rows": 30 } },
+    { "name": "stop/7" },
+    { "name": "fetchhead/3" },
+    { "name": "fetchmore/3" },
+    { "name": "fetchsend/3", "body": "a piece" },
+    { "name": "fetchsent/3" },
+    { "name": "fetchstop/3" },
     { "name": "paste", "body": "any text" },
     { "name": "paste", "body": null },
     { "name": "maypaste" },
@@ -152,6 +218,10 @@
     { "name": "secret", "body": { "name": "token" } },
     { "name": "setsecret", "body": { "name": "token", "text": "秘密" } },
     { "name": "setsecret", "body": { "name": "token", "text": null } },
+    {
+      "name": "setsecret",
+      "body": { "name": "token", "text": "秘密", "verify": "open the diary" }
+    },
     { "name": "system" },
     { "name": "device" },
     { "name": "load", "body": true },
@@ -220,6 +290,37 @@
     },
     { "name": "unnotify", "body": "tnew%20mail", "only": "macos" }
   ],
+  "fetch": [
+    {
+      "load": "1",
+      "url": "https://example.com/a?b=c",
+      "method": "GET",
+      "headers": [["accept", "*/*"]],
+      "body": "nothing"
+    },
+    {
+      "load": "1",
+      "url": "http://127.0.0.1:1234/",
+      "method": "POST",
+      "headers": [],
+      "body": "whole"
+    },
+    {
+      "load": "1",
+      "url": "https://a.example/",
+      "method": "PUT",
+      "headers": [],
+      "body": { "pieces": 3 }
+    },
+    {
+      "load": "1",
+      "url": "https://a.example/",
+      "method": "PUT",
+      "headers": [],
+      "body": { "pieces": null }
+    }
+  ],
+  "fetchHead": { "status": 200, "statusText": "OK", "headers": [["content-type", "text/plain"]] },
   "arrived": {
     "number": 3,
     "data": "{\"okeru:file\":0}",
