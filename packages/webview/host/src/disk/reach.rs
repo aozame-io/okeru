@@ -254,6 +254,12 @@ impl Reach {
         if server_of(path).is_some() {
             return refused(path, "read");
         }
+        // A disk that is not there any more has no folder to look at, but the person has chosen this
+        let named = written(path);
+        let mut chosen = self.remembered().into_iter();
+        if chosen.any(|one| Path::new(&named).starts_with(written(&one))) {
+            return error;
+        }
         let mut up = path.ancestors().skip(1);
         match up.find_map(|up| fs::canonicalize(up).ok()) {
             Some(there) if self.may_read(&there) => error,
@@ -307,9 +313,9 @@ impl Reach {
             && !self.roots().iter().any(|one| one.ancestors().any(is_it))
     }
     /// For a file or a folder that the page has as a handle.
-    pub fn is_touchable(&self, path: &Path) -> bool {
+    pub fn may_change(&self, path: &Path, is_going: bool) -> bool {
         let path = as_it_is(path.to_owned());
-        self.is_open(&path) && self.may_go(&path)
+        self.is_open(&path) && (!is_going || self.may_go(&path))
     }
 
     /// The person has chosen it. `remember`: also for the next time that the app is opened.
@@ -404,6 +410,12 @@ fn server_of(path: &Path) -> Option<String> {
             Prefix::UNC(server, _) | Prefix::VerbatimUNC(server, _) => {
                 Some(server.to_string_lossy().to_lowercase())
             }
+            // A disk without a letter
+            Prefix::Verbatim(name) if name.to_string_lossy().starts_with("Volume{") => None,
+            // There are more ways to say it, and nobody needs them
+            Prefix::DeviceNS(name) | Prefix::Verbatim(name) => {
+                Some(format!(r"\{}", name.to_string_lossy()))
+            }
             _ => None,
         },
         _ => None,
@@ -457,6 +469,17 @@ fn through(path: &Path) -> Option<PathBuf> {
         return Some(at);
     }
     None
+}
+/// Whether a link on the way does, without going there.
+pub fn leads_to_another_computer(path: &Path) -> bool {
+    let own = server_of(path);
+    cfg!(windows)
+        && std::iter::successors(through(path), |one| {
+            // No further, once it is there
+            (server_of(one) == own).then(|| through(one)).flatten()
+        })
+        .take(MOST_LINKS)
+        .any(|one| server_of(&one) != own)
 }
 /// The path, and all others that its links make of it.
 fn ways(path: &Path) -> Vec<PathBuf> {

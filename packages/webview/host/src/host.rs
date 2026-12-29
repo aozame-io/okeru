@@ -13,7 +13,6 @@ use crate::notified;
 use crate::page::Page;
 use crate::window::News;
 use std::collections::HashMap;
-use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use tao::event_loop::EventLoopProxy;
 use tao::window::WindowId;
@@ -30,7 +29,8 @@ pub struct Host {
     /// For an app that uses files by where they are.
     pub disk: Option<Arc<Disk>>,
     pub watching: Watching,
-    pub launched: Option<PathBuf>,
+    /// The file that the window was opened with. What comes to its place later is not that file.
+    pub launched: Option<Given>,
     pub pass: Pass,
     pub about: Arc<About>,
     pub allowed: Arc<Allowed>,
@@ -70,7 +70,7 @@ impl Host {
         }
         let answer = match Asked::read(name, request.body()) {
             Err(why) => answer(StatusCode::BAD_REQUEST, "text/plain", why.into_bytes()),
-            Ok(Asked::Launched) => self.give(Ok(self.launched.iter().cloned().collect())),
+            Ok(Asked::Launched) => json(&self.launched.iter().collect::<Vec<_>>()),
             Ok(Asked::Read(number)) => match self.with_turn(|| self.files.read(number)) {
                 Ok((body, at)) => {
                     let mut answer = answer(StatusCode::OK, "application/octet-stream", body);
@@ -256,15 +256,6 @@ impl Host {
         notified::Name::new(self.id.into(), id)
     }
     /// Lets the page touch these.
-    fn give(&self, paths: std::io::Result<Vec<PathBuf>>) -> Answer {
-        match paths {
-            Ok(paths) => {
-                let given = paths.iter().map(|path| Given::new(&self.files, path));
-                json(&given.collect::<Vec<_>>())
-            }
-            Err(error) => failed(&error),
-        }
-    }
     /// A file of the page, or the part of it that was asked for: a video is not read from its beginning each time.
     fn file(&self, path: &str, request: &Request<Vec<u8>>) -> Answer {
         if let Some(server) = self.about.dev {

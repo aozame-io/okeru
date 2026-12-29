@@ -99,9 +99,9 @@ impl Files {
     pub fn is_for_reading(&self, number: FileNumber) -> bool {
         self.list().for_reading.contains(&number)
     }
-    /// `path`: the one with this number, or what lies in it.
-    fn may_change(&self, number: FileNumber, path: &Path) -> io::Result<()> {
-        let is_closed = |disk: &disk::Shared| !disk.is_touchable(path);
+    /// `path`: the one with this number, or what lies in it. `is_going`: it is to be taken away.
+    fn may_change(&self, number: FileNumber, path: &Path, is_going: bool) -> io::Result<()> {
+        let is_closed = |disk: &disk::Shared| !disk.may_change(path, is_going);
         if self.is_for_reading(number) || self.disk.as_ref().is_some_and(is_closed) {
             let why = "the page may only read it";
             return Err(io::Error::new(io::ErrorKind::PermissionDenied, why));
@@ -124,7 +124,7 @@ impl Files {
     pub fn within(&self, number: FileNumber, what: &Inside) -> io::Result<PathBuf> {
         let path = in_folder(&self.path(number)?, &what.name)?;
         if what.create && !path.exists() {
-            self.may_change(number, &path)?;
+            self.may_change(number, &path, false)?;
             if what.is_folder {
                 fs::create_dir(&path)?;
             } else {
@@ -139,7 +139,7 @@ impl Files {
     }
     pub fn remove(&self, number: FileNumber, what: &Inside) -> io::Result<()> {
         let path = in_folder(&self.path(number)?, &what.name)?;
-        self.may_change(number, &path)?;
+        self.may_change(number, &path, true)?;
         match (fs::symlink_metadata(&path)?.is_dir(), what.recursive) {
             (true, true) => fs::remove_dir_all(path),
             (true, false) => fs::remove_dir(path),
@@ -159,18 +159,21 @@ impl Files {
         let path = self.path(number)?;
         // In this order: when it is written between the two, the page sees a file that has changed since
         let at = written_at(&path)?;
-        Ok((fs::read(&path)?, at))
+        Ok((disk::read(&path)?, at))
     }
     pub fn write(&self, number: FileNumber, bytes: &[u8]) -> io::Result<()> {
         let path = self.path(number)?;
-        self.may_change(number, &path)?;
+        self.may_change(number, &path, false)?;
         write_beside(&path, bytes)
     }
 }
 /// Also when it is a link: what it leads to has to lie there.
 fn lies_in(path: &Path, folder: &Path) -> bool {
-    path.canonicalize()
-        .is_ok_and(|path| path.starts_with(folder))
+    // To ask another computer where the link leads would already tell it who asks
+    !disk::leads_to_another_computer(path)
+        && path
+            .canonicalize()
+            .is_ok_and(|path| path.starts_with(folder))
 }
 fn in_folder(folder: &Path, name: &EntryName) -> io::Result<PathBuf> {
     let path = folder.join(name.as_ref());

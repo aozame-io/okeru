@@ -18,7 +18,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, RwLockReadGuard};
 use wry::http::StatusCode;
 
-pub use reach::{Rules, settled};
+pub use reach::{Rules, leads_to_another_computer, settled};
 
 /// What a page asks. `do` says which of them it is.
 #[derive(Deserialize)]
@@ -125,8 +125,8 @@ impl Disk {
         self.reach.together()
     }
     /// Whether a file or a folder may be changed that the page has as a handle.
-    pub fn is_touchable(&self, path: &Path) -> bool {
-        self.reach.is_touchable(path)
+    pub fn may_change(&self, path: &Path, is_going: bool) -> bool {
+        self.reach.may_change(path, is_going)
     }
     /// `tell`: runs this in the page.
     pub fn answer(
@@ -149,6 +149,7 @@ impl Disk {
             Question::List { path, deep, skip } => self.list(&path, deep, &skip),
             Question::Move { from, to, replace } => self.go(&from, &to, replace),
             Question::Copy { from, to, replace } => self.copy(&from, &to, replace),
+            Question::ThrowAway { path } => self.throw_away(&path),
             asked => self.say(asked, files),
         };
         done.unwrap_or_else(|error| failed(&error))
@@ -194,6 +195,18 @@ impl Disk {
         doing::copy(&self.reach, &from, &to, replace)?;
         Ok(json(&()))
     }
+    fn throw_away(&self, path: &DiskPath) -> io::Result<Answer> {
+        // The bin may be where the page can write, and a link goes there as it is. Windows gives it a name that nobody knows before, and
+        // may ask the person, for which nobody else should wait
+        let (_alone, _together);
+        if cfg!(windows) {
+            _together = self.reach.together();
+        } else {
+            _alone = self.reach.alone();
+        }
+        bin::throw_away(&self.reach.itself(path)?)?;
+        Ok(json(&()))
+    }
     fn open(&self, path: &DiskPath) -> io::Result<(fs::File, u64)> {
         let _turn = self.reach.together();
         doing::open(&self.reach.to_read(path)?)
@@ -208,7 +221,6 @@ impl Disk {
                 return Ok(json(&About::of(&fs::metadata(there)?, is_link)));
             }
             Question::MakeFolder { path } => fs::create_dir_all(reach.to_write(&path)?)?,
-            Question::ThrowAway { path } => bin::throw_away(&reach.itself(&path)?)?,
             Question::Delete { path } => doing::remove(&reach.itself(&path)?)?,
             Question::Show { path } => bin::show(&reach.to_read(&path)?)?,
             Question::Place { name } => {
@@ -242,6 +254,7 @@ impl Disk {
             Question::Forget { path } => reach.forget(&path)?,
             // The others were answered before
             Question::List { .. }
+            | Question::ThrowAway { .. }
             | Question::Move { .. }
             | Question::Copy { .. }
             | Question::Read { .. }
@@ -320,6 +333,10 @@ impl Disk {
         watching.all().insert(number, watched);
         Ok(json(&number))
     }
+}
+/// All of a file. It does not wait for ever for what is no file.
+pub fn read(path: &Path) -> io::Result<Vec<u8>> {
+    doing::read(doing::open(path)?, 0, None)
 }
 fn bytes(all: Vec<u8>) -> Answer {
     answer(StatusCode::OK, "application/octet-stream", all)

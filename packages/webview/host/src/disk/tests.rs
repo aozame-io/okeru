@@ -283,6 +283,47 @@ fn a_link_never_comes_between_the_look_and_the_use() {
     one.end();
 }
 
+#[cfg(unix)]
+#[test]
+fn a_link_that_is_copied_stays_a_link() {
+    let one = tried("relink");
+    std::os::unix::fs::symlink("a.txt", one.at("write/link")).unwrap();
+    fs::create_dir(one.at("write/sub")).unwrap();
+    fs::rename(one.at("write/link"), one.at("write/sub/link")).unwrap();
+    assert_eq!(one.go("copy", "write/sub", "write/two"), 200);
+    let leads = fs::read_link(one.at("write/two/link")).unwrap();
+    assert_eq!(leads, Path::new("a.txt"));
+    one.end();
+}
+
+/// Such as the folder of the person, when the app may write to one in it that is not there yet.
+#[test]
+fn a_folder_that_was_said_can_be_made_through_a_handle() {
+    let one = tried("made");
+    let both = tried_in(one.folder.clone(), &[], &["write", "write/new"]);
+    let new = json!({ "name": "new", "create": true, "isFolder": true });
+    let folder = both.number("write");
+    assert!(both.files.within(folder, &inside(new)).is_ok());
+    let gone = inside(json!({ "name": "new", "recursive": true }));
+    assert!(both.files.remove(folder, &gone).is_err());
+    one.end();
+}
+
+/// To read a pipe would wait for ever, and all others with it.
+#[cfg(unix)]
+#[test]
+fn a_pipe_is_no_file() {
+    let one = tried("pipe");
+    let made = std::process::Command::new("mkfifo")
+        .arg(one.at("write/pipe"))
+        .status();
+    assert!(made.unwrap().success());
+    let pipe = one.files.give(&one.folder.join("write/pipe"));
+    assert!(one.files.read(pipe).is_err());
+    assert_ne!(one.status("read", "write/pipe"), 200);
+    one.end();
+}
+
 /// With links on the way to what the app stores, the page must not put its own in the place of one of them.
 #[cfg(unix)]
 #[test]
@@ -390,7 +431,7 @@ fn the_app_itself_is_never_changed() {
     assert!(may_go(all.at("other")));
     for path in [all.at("app"), all.at("kept"), written(&all.folder)] {
         assert!(!may_go(path.clone()), "{path}");
-        assert!(!all.disk.is_touchable(Path::new(&path)), "{path}");
+        assert!(!all.disk.may_change(Path::new(&path), true), "{path}");
     }
     let disk = all.folder.ancestors().last().unwrap();
     assert!(!may_go(written(disk)));

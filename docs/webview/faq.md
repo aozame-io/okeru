@@ -34,7 +34,7 @@ Yes. Give the same folder to both. The service worker of [`@okeru/pwa`](../pwa/i
 
 ## Can it have a server or run commands?
 
-No. It shows files, and the page has only what the person chose. Why, and what else is left out, is in [What does not work](limits.md).
+No. It only shows the files of a folder. Why, and what else is left out, is in [What does not work](limits.md).
 
 ## Why no Electron or Tauri?
 

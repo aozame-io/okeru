@@ -13,6 +13,7 @@
 
 - [ウィンドウで使える機能](./in-the-window.md)
 - [ファイルの読み書き](./files.md)
+- [パスを指定したファイル操作](./disk.md)
 - [権限の指定](./permissions.md)
 - [メニュー](./menus.md)
 - [トレイ](./tray.md)
@@ -34,6 +35,7 @@
 - [okeru.config.ts](./api/config.md)
 - [コードからアプリを作成する](./api/pack.md)
 - [ページで使う関数](./api/page.md)
+- [ファイル操作の関数](./api/files.md)
 - [テストで使う関数](./api/test.md)
 
 ## その他

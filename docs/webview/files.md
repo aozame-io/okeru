@@ -1,6 +1,8 @@
 # Open and save files
 
-A page can touch only the files that the person chose, or opened the app with. It uses the functions that Chrome and Edge have, also on macOS and Linux, whose web views do not have them.
+A page can touch only the files that the person chose, or opened the app with. An app that works with whole folders, such as an editor, can also use [files and folders by path](disk.md).
+
+It uses the functions that Chrome and Edge have, also on macOS and Linux, whose web views do not have them.
 
 ## Open and save
 

@@ -287,18 +287,23 @@ pub fn moved() -> io::Error {
 }
 fn link(from: &Path, to: &Path) -> io::Result<()> {
     let leads = fs::read_link(from)?;
-    if fs::symlink_metadata(to).is_ok() {
-        fs::remove_file(to)?;
-    }
+    // What was there stays when no link can be made: not every disk has them
+    let beside = beside(to);
     #[cfg(unix)]
-    return std::os::unix::fs::symlink(leads, to);
+    std::os::unix::fs::symlink(leads, &beside)?;
     // Windows wants the person to be allowed to make them, and says so when they are not
     #[cfg(windows)]
-    return if fs::metadata(from).is_ok_and(|there| there.is_dir()) {
-        std::os::windows::fs::symlink_dir(leads, to)
-    } else {
-        std::os::windows::fs::symlink_file(leads, to)
-    };
+    {
+        use std::os::windows::fs::{FileTypeExt, symlink_dir, symlink_file};
+        if fs::symlink_metadata(from)?.file_type().is_symlink_dir() {
+            symlink_dir(leads, &beside)?;
+        } else {
+            symlink_file(leads, &beside)?;
+        }
+    }
+    fs::rename(&beside, to).inspect_err(|_| {
+        let _ = remove(&beside);
+    })
 }
 /// For good. Of a link only itself.
 pub fn remove(path: &Path) -> io::Result<()> {

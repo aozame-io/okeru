@@ -6,18 +6,19 @@
 bunx @okeru/webview dist --id io.example.app --allow notifications --allow "camera=To show you to the others"
 ```
 
-| `--allow` の値  | ページで使う API                                       | macOS                  | Windows            | Linux               |
-| --------------- | ------------------------------------------------------ | ---------------------- | ------------------ | ------------------- |
-| `notifications` | `Notification`                                         | 対応                   | 対応               | 対応                |
-| `clipboard`     | `navigator.clipboard.readText()`。確認なしで読み取れる | 対応                   | 対応               | 対応                |
-| `camera`        | `getUserMedia({ video: true })`                        | ユーザーに許可を求める | 対応               | 対応                |
-| `microphone`    | `getUserMedia({ audio: true })`                        | ユーザーに許可を求める | 対応               | 対応                |
-| `screen`        | `getDisplayMedia()`                                    | ユーザーが選択する     | ユーザーが選択する | ユーザーが選択する  |
-| `location`      | `navigator.geolocation`                                | 非対応                 | 対応               | GeoClue が必要      |
-| `tray`          | `setTray()`（[トレイ](tray.md)）                       | 対応                   | 対応               | AppIndicator が必要 |
-| `shortcuts`     | `setShortcuts()`                                       | 対応                   | 対応               | X11 のみ対応        |
-| `login`         | `setOpensAtLogin()`                                    | 対応                   | 対応               | 対応                |
+| `--allow` の値  | ページで使う API                                                | macOS                          | Windows            | Linux               |
+| --------------- | --------------------------------------------------------------- | ------------------------------ | ------------------ | ------------------- |
+| `notifications` | `Notification`                                                  | 対応                           | 対応               | 対応                |
+| `clipboard`     | `navigator.clipboard.readText()`。確認なしで読み取れる          | 対応                           | 対応               | 対応                |
+| `files`         | `@okeru/webview/files`（[パスを指定したファイル操作](disk.md)） | 一部のフォルダーで許可を求める | 対応               | 対応                |
+| `camera`        | `getUserMedia({ video: true })`                                 | ユーザーに許可を求める         | 対応               | 対応                |
+| `microphone`    | `getUserMedia({ audio: true })`                                 | ユーザーに許可を求める         | 対応               | 対応                |
+| `screen`        | `getDisplayMedia()`                                             | ユーザーが選択する             | ユーザーが選択する | ユーザーが選択する  |
+| `location`      | `navigator.geolocation`                                         | 非対応                         | 対応               | GeoClue が必要      |
+| `tray`          | `setTray()`（[トレイ](tray.md)）                                | 対応                           | 対応               | AppIndicator が必要 |
+| `shortcuts`     | `setShortcuts()`                                                | 対応                           | 対応               | X11 のみ対応        |
+| `login`         | `setOpensAtLogin()`                                             | 対応                           | 対応               | 対応                |
 
-`=` のあとの文は、macOS がカメラやマイクの許可を求めるときに表示されます。ほかの機能には必要ありません。[okeru.config.ts](api/config.md) やコードで指定する場合は、`allow: { camera: '会議で顔を映すため', notifications: '' }` のように書きます。
+`=` のあとの文は、macOS がカメラ、マイク、フォルダーへのアクセスの許可を求めるときに表示されます。ほかの機能には必要ありません。[okeru.config.ts](api/config.md) やコードで指定する場合は、`allow: { camera: '会議で顔を映すため', notifications: '' }` のように書きます。
 
 `--sign` を付けて[署名](signing.md)すると、カメラとマイクに必要な macOS のエンタイトルメントも追加されます。

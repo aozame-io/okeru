@@ -272,7 +272,7 @@ impl App {
             files: files.clone(),
             disk: self.disk.clone(),
             watching: disk::Watching::default(),
-            launched: file,
+            launched: file.map(|file| Given::new(&files, &file)),
             pass: Pass::new(),
             about: self.about.clone(),
             allowed: self.allowed.clone(),
@@ -652,7 +652,9 @@ impl App {
                 };
                 let paths = system::choose(&shown.window, &choice);
                 let files = shown.files.clone();
+                let disk = self.disk.clone();
                 system::wait(paths, move |paths| {
+                    let _turn = disk.as_ref().map(|disk| disk.together());
                     let given = paths.iter().map(|path| Given::new(&files, path));
                     responder.respond(json(&given.collect::<Vec<_>>()));
                 });
