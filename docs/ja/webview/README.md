@@ -7,6 +7,7 @@
 - [はじめに](./introduction.md)
 - [インストール](./install.md)
 - [最初のアプリ](./first-app.md)
+- [開発中にウィンドウで確認する](./developing.md)
 
 ## ウィンドウの機能
 

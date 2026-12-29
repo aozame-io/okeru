@@ -83,6 +83,16 @@ pub enum Begin {
     File(PathBuf),
     Address(String),
 }
+impl Begin {
+    /// The file that the page is given, and where it is.
+    fn parts(self) -> (Option<PathBuf>, String) {
+        match self {
+            Self::Page => (None, ADDRESS.to_owned()),
+            Self::File(path) => (Some(path), ADDRESS.to_owned()),
+            Self::Address(address) => (None, address),
+        }
+    }
+}
 impl From<Option<PathBuf>> for Begin {
     fn from(path: Option<PathBuf>) -> Self {
         path.map_or(Self::Page, Self::File)
@@ -155,6 +165,20 @@ fn is_own(address: &str) -> bool {
     [ADDRESS, ON_WINDOWS]
         .iter()
         .any(|own| address.starts_with(own))
+}
+
+/// Safari then has the page in its menu Develop. What would open it in the window itself is not public on a Mac.
+#[cfg(target_os = "macos")]
+fn inspectable(view: &WebView) {
+    let view: Retained<AnyObject> = view.webview().into();
+    // SAFETY: both take and give what is written here, and the second one is there only from macOS 13.3 on, which the first one tells.
+    unsafe {
+        let is_there: bool =
+            objc2::msg_send![&*view, respondsToSelector: objc2::sel!(setInspectable:)];
+        if is_there {
+            let () = objc2::msg_send![&*view, setInspectable: true];
+        }
+    }
 }
 
 /// The window shows its own page, and the browser all others.
@@ -242,11 +266,7 @@ impl App {
         let window = window.with_taskbar_icon(self.icon.clone());
         let window = window.build(events)?;
         let id = window.id();
-        let (file, address) = match begin {
-            Begin::Page => (None, ADDRESS.to_owned()),
-            Begin::File(path) => (Some(path), ADDRESS.to_owned()),
-            Begin::Address(address) => (None, address),
-        };
+        let (file, address) = begin.parts();
         let files = Arc::new(Files::default());
         let host = Arc::new(Host {
             id,
@@ -285,7 +305,7 @@ impl App {
             .with_initialization_script_for_main_only(added, true)
             .with_clipboard(true)
             .with_permission_handler(move |kind| allowed.answer(kind))
-            .with_devtools(cfg!(debug_assertions))
+            .with_devtools(cfg!(debug_assertions) || self.about.dev.is_some())
             .with_document_title_changed_handler(move |title| titled.tell(News::Title(id, title)))
             .with_navigation_handler(|address| stays(&address))
             .with_new_window_req_handler(move |address, _| {
@@ -314,6 +334,10 @@ impl App {
         };
         #[cfg(not(target_os = "linux"))]
         let view = builder.build(&window)?;
+        #[cfg(target_os = "macos")]
+        if self.about.dev.is_some() {
+            inspectable(&view);
+        }
         let shown = Shown {
             window,
             view,
@@ -409,17 +433,20 @@ impl App {
         let own = shown.and_then(|shown| shown.menu.as_ref());
         own.unwrap_or(&self.menu).init_for_nsapp();
     }
+    /// What the page would get there.
+    fn file(&self, address: &str) -> std::io::Result<Vec<u8>> {
+        if let Some(server) = self.about.dev {
+            return server.file(address);
+        }
+        self.page.read(address, None).map(|part| part.bytes)
+    }
     fn set_tray(&mut self, id: WindowId, tray: Option<Tray>) -> Result<(), Box<dyn Error>> {
         let Some(tray) = tray else {
             self.shared.remove_tray();
             return Ok(());
         };
         let file = match &tray.icon {
-            Some(address) => self
-                .page
-                .read(address.as_ref(), None)
-                .ok()
-                .map(|part| part.bytes),
+            Some(address) => self.file(address.as_ref()).ok(),
             None => icon::file_beside(&self.beside),
         };
         let picture = file.and_then(|file| icon::dots(&file));

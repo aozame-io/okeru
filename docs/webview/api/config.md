@@ -2,6 +2,8 @@
 
 What you say about your app can be in a file, in the folder of the app, beside its `package.json`. The commands then need nothing more. You do not need the file: all of it can be said on the [command line](cli.md) too.
 
+<SettingsFilm />
+
 ```ts
 // okeru.config.ts
 import { defineConfig } from '@okeru/webview/config';
