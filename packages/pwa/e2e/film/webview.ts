@@ -108,6 +108,7 @@ async function shoot(locale: Locale, apps: WindowApps): Promise<void> {
 
   // 残る
   await side(big({ ja: '閉じても残る', en: 'It remembers' }));
+  const dialog = { ja: '保存', en: 'Save' }[locale];
   const text = { ja: '牛乳を買う', en: 'Buy milk' }[locale];
   await say(
     {
@@ -153,7 +154,7 @@ async function shoot(locale: Locale, apps: WindowApps): Promise<void> {
       await press(MENU);
       await wait(600);
       await press(SAVE);
-      await desk.windowOf('Save File');
+      await desk.windowOf(dialog);
     },
   );
   await say(
@@ -168,7 +169,7 @@ async function shoot(locale: Locale, apps: WindowApps): Promise<void> {
       ),
   );
   await desk.key('Return');
-  await desk.gone('Save File');
+  await desk.gone(dialog);
   await wait(400);
   const written = await Bun.file(join(desk.documents, saved)).text();
   if (written !== text) throw new Error(`保存した中身が違う: ${written}`);

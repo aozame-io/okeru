@@ -197,6 +197,7 @@ fn say_as_app(view: &webkit2gtk::WebView, window: &Window, name: &AppName) {
             &text,
         );
         shown.set_title(name.as_ref());
+        shown.set_position(gtk::WindowPosition::CenterOnParent);
         shown.set_default_response(gtk::ResponseType::Ok);
         let (dialog, asks) = (dialog.clone(), buttons == gtk::ButtonsType::OkCancel);
         shown.connect_response(move |shown, said| {
