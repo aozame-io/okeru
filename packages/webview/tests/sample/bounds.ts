@@ -78,6 +78,18 @@ export async function withBounds(handle: Handle): Promise<void> {
   const maximized = await once(({ state }) => state === 'maximized');
   await setWindowState('normal');
   const back = await once(({ state, width }) => state === 'normal' && isNear(width, 650));
+  await setWindowState('maximized');
+  await once(({ state }) => state === 'maximized');
+  // Each of both ends that it fills the screen, and the second one must not bring it back
+  moveTo(150, 110);
+  resizeTo(650, 540);
+  await new Promise((resolve) => {
+    setTimeout(resolve, 1500);
+  });
+  const freed = await getWindowBounds();
+  // Some desktops leave out a part of the frame while it fills the screen, by which the size is wrong before
+  resizeTo(650, 540);
+  await once(({ width, height }) => isNear(width, 650) && isNear(height, 540));
   await setWindowState('fullscreen');
   const full = await once(({ state }) => state === 'fullscreen');
   await setWindowState('normal');
@@ -119,6 +131,7 @@ export async function withBounds(handle: Handle): Promise<void> {
     other,
     maximized,
     back,
+    freed,
     full,
     again,
     minimized,
