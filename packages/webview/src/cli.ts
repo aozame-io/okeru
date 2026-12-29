@@ -15,11 +15,11 @@ import { prepareKey } from './update/key';
 
 const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a window of its own
 
-  npx @okeru/webview [folder] [--id <id>] [options]
-  npx @okeru/webview dev [folder] [--id <id>] [--allow <what>]
-  npx @okeru/webview installer [app] [--out <folder>] [--maker <name>] [--sign]
-  npx @okeru/webview signing [file ...] [--github <owner/name>]
-  npx @okeru/webview update-key [--id <id>]
+  bunx @okeru/webview [folder] [--id <id>] [options]
+  bunx @okeru/webview dev [folder] [--id <id>] [--allow <what>]
+  bunx @okeru/webview installer [app] [--out <folder>] [--maker <name>] [--sign]
+  bunx @okeru/webview signing [file ...] [--github <owner/name>]
+  bunx @okeru/webview update-key [--id <id>]
 
   All of it can be in okeru.config.ts instead, in the folder this runs in. What is said here goes
   before it. https://aozame-io.github.io/okeru/webview/api/config
@@ -155,7 +155,7 @@ async function run(): Promise<void> {
   const page = folder ?? file.page;
   if (page === undefined || more.length > 0)
     throw new Error(
-      'name one folder: npx @okeru/webview dist --id io.example.app. Or say it as `page` in okeru.config.ts',
+      'name one folder: bunx @okeru/webview dist --id io.example.app. Or say it as `page` in okeru.config.ts',
     );
   const other = folder === undefined ? undefined : await passedOver(folder);
   if (other !== undefined) tell(other);

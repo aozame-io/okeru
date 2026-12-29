@@ -125,14 +125,10 @@ test('ガイドの書き方どおり、自分の API が答えたら読み直し
   await page.clock.runFor(61_000);
   await expect(page.locator('h1')).toHaveText('v1');
   answer = '{ "force": true }';
-  await page.clock.runFor(61_000);
-  // 進めた時計は、本物の答えが届くのを待たない。届く前に次へ進めると、読み直す機会を逃す
-  await page.waitForFunction(
-    () =>
-      Reflect.get(globalThis, 'forced') === true ||
-      document.querySelector('h1')?.textContent === 'v2',
-  );
-  await page.clock.runFor(6000);
-  await expect(page.locator('h1')).toHaveText('v2');
+  // API の答えは本物の時間で届く。時計を先に進めきると、答えのあとの確認が来ないので、少しずつ進める
+  await expect(async () => {
+    await page.clock.runFor(6000);
+    await expect(page.locator('h1')).toHaveText('v2', { timeout: 200 });
+  }).toPass({ intervals: [0], timeout: 20_000 });
   expect(await page.evaluate(() => localStorage.getItem('memo'))).toBe('書きかけ');
 });
