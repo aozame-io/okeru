@@ -56,12 +56,6 @@ jobs:
           path: ${{ runner.temp }}/pictures/
           retention-days: 7
           if-no-files-found: ignore
-      - name: 仮（画面の写しを記録に出す）
-        if: ${{ !cancelled() }}
-        shell: bash
-        run: |
-          cd "$RUNNER_TEMP/pictures" || exit 0
-          for f in *.png; do sips -Z 1100 -s format jpeg -s formatOptions 55 "$f" --out out.jpg >/dev/null; echo "PICTURE $f $(base64 < out.jpg | tr -d '\n')"; done
 
   android:
     name: android
@@ -112,9 +106,3 @@ jobs:
           path: ${{ runner.temp }}/pictures/
           retention-days: 7
           if-no-files-found: ignore
-      - name: 仮（画面の写しを記録に出す）
-        if: ${{ !cancelled() }}
-        shell: bash
-        run: |
-          cd "$RUNNER_TEMP/pictures" || exit 0
-          for f in *.png; do echo "PICTURE $f $(base64 -w0 "$f")"; done

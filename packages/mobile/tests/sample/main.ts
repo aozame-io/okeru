@@ -130,7 +130,6 @@ const next = async (): Promise<void> => {
   if (what === 'leave') location.href = 'https://example.com/';
   if (what === 'dark')
     void tell('dark', String(matchMedia('(prefers-color-scheme: dark)').matches));
-  if (what === 'page') location.href = '/about';
   if (what === 'here') void tell('here', location.pathname);
   setTimeout(() => void next(), 300);
 };

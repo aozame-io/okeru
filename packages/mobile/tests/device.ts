@@ -106,6 +106,13 @@ async function press(word: RegExp): Promise<void> {
   await Bun.$`${adb} shell input tap ${x} ${y}`;
 }
 
+/** Android で、別のアプリの画面が前に出ていれば、それ */
+async function outside(): Promise<string | undefined> {
+  const shown = await Bun.$`${adb} shell dumpsys activity activities`.quiet().text();
+  const top = /ResumedActivity[:=].*/u.exec(shown)?.[0] ?? '';
+  return top === '' || top.includes(ANDROID_ID) ? undefined : top;
+}
+
 async function change(path: string, from: string, to: string): Promise<void> {
   const file = join(folder, 'mobile', path);
   const text = await Bun.file(file).text();
@@ -227,7 +234,8 @@ export default defineConfig({ mobile: { page: 'page', id: '${ID}', allow: { came
     });
     expect(note).toBe('saved by the page');
 
-    next = 'page';
+    // 人が押さずに移ったページは、Chrome と同じく、戻るときに飛ばされる
+    await press(/^To the other page$/u);
     await said('results');
     next = 'here';
     expect(await said('here')).toBe('/about');
@@ -235,6 +243,11 @@ export default defineConfig({ mobile: { page: 'page', id: '${ID}', allow: { came
     await Bun.sleep(1500);
     next = 'here';
     expect(await said('here')).toBe('/');
+    // 最初のページで戻ると、アプリの外へ出る
+    await Bun.$`${adb} shell input keyevent BACK`;
+    await until('アプリの外', outside);
+    await Bun.$`${BUN} ${cli} run ${device}`.cwd(folder);
+    await said('results');
 
     await Bun.$`${adb} shell cmd uimode night yes`.quiet();
     await Bun.sleep(1000);
@@ -242,11 +255,7 @@ export default defineConfig({ mobile: { page: 'page', id: '${ID}', allow: { came
     expect(await said('dark')).toBe('true');
 
     next = 'leave';
-    await until('ブラウザー', async () => {
-      const shown = await Bun.$`${adb} shell dumpsys activity activities`.quiet().text();
-      const top = /ResumedActivity[:=].*/u.exec(shown)?.[0] ?? '';
-      return top === '' || top.includes(ANDROID_ID) ? undefined : top;
-    });
+    await until('ブラウザー', outside);
     await picture('browser');
 
     // ストアに出す形
