@@ -17,7 +17,8 @@ struct Inside {
     has_ended: bool,
     /// The page has come to know of the end.
     is_told: bool,
-    parts: u64,
+    /// Grows with each part that comes and with each that is taken: whoever waited for room needs a moment to put the next one in.
+    moves: u64,
 }
 #[derive(Default)]
 pub struct Said {
@@ -38,7 +39,7 @@ impl Said {
         if inside.has_ended {
             return false;
         }
-        inside.parts += 1;
+        inside.moves += 1;
         if let Some(then) = inside.waits.take() {
             drop(inside);
             then(bytes.to_vec());
@@ -51,6 +52,7 @@ impl Said {
         let mut inside = self.inside();
         if !inside.bytes.is_empty() {
             let bytes = std::mem::take(&mut inside.bytes);
+            inside.moves += 1;
             drop(inside);
             self.changed.notify_all();
             then(bytes);
@@ -95,17 +97,18 @@ impl Said {
     pub fn is_told(&self) -> bool {
         self.inside().is_told
     }
-    /// The program has ended. This waits until all that it wrote is here, and ends it.
+    /// The program has ended. This waits until all that it wrote is here, and ends it. While there is room nobody waits to put more in, so
+    /// a page that never takes any of it holds nothing up.
     pub fn settle(&self) {
         let mut inside = self.inside();
         while !inside.has_ended {
-            let parts = inside.parts;
+            let moves = inside.moves;
             let (after, _) = self
                 .changed
                 .wait_timeout_while(inside, QUIET, |one| !one.has_ended)
                 .unwrap_or_else(PoisonError::into_inner);
             inside = after;
-            if inside.parts == parts && inside.bytes.is_empty() {
+            if inside.moves == moves && inside.bytes.len() < MOST {
                 break;
             }
         }
@@ -170,13 +173,16 @@ mod tests {
     #[test]
     fn all_is_kept_for_a_page_that_is_slow_after_the_end() {
         let said = Arc::new(Said::default());
-        said.push(b"late");
+        let all = vec![7; MOST];
+        said.push(&all);
         let settles = said.clone();
         let settling = thread::spawn(move || settles.settle());
         thread::sleep(QUIET * 2);
         assert!(!said.has_ended());
-        assert_eq!(next(&said), b"late");
+        assert_eq!(next(&said), all);
+        said.push(b"late");
         settling.join().unwrap();
+        assert_eq!(next(&said), b"late");
         assert_eq!(next(&said), b"");
     }
 }

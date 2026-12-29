@@ -3,6 +3,8 @@
 //!
 //! They belong to the page that began them. When the window closes, or the page is loaded again, they are stopped with all that they have
 //! begun. On Windows and with terminals the system sees to that even when this app is killed.
+#[cfg(unix)]
+mod family;
 mod output;
 #[cfg(unix)]
 mod unix;
@@ -115,16 +117,23 @@ struct Started {
 
 /// Stands for one argument that the page chooses. An option it cannot be: that could make another command of it.
 const ANY: &str = "*";
+/// Stands for one file or folder that the person has chosen.
+const FILE: &str = "<file>";
 /// Whether the maker of the app has written this command.
-fn is_written(commands: &[Vec<Argument>], program: &str, args: &[String]) -> bool {
+fn is_written(commands: &[Vec<Argument>], program: &str, args: &[Part]) -> bool {
     commands.iter().any(|command| {
         let mut parts = command.iter().map(AsRef::as_ref);
         let is_program = parts.next() == Some(program);
         is_program
             && command.len() == args.len() + 1
-            && parts
-                .zip(args)
-                .all(|(part, arg)| part == arg || (part == ANY && !arg.starts_with('-')))
+            && parts.zip(args).all(|(part, arg)| match arg {
+                // Its path is whole, so it begins with no `-`
+                Part::File { .. } => part == ANY || part == FILE,
+                Part::Text(arg) => {
+                    let arg: &str = arg.as_ref();
+                    part != FILE && (part == arg || (part == ANY && !arg.starts_with('-')))
+                }
+            })
     })
 }
 fn refused(why: &str) -> Error {
@@ -138,26 +147,22 @@ impl Start {
             commands,
             files,
         } = may;
-        let args = self.args.iter().map(|part| part.text(files));
-        let args = args.collect::<io::Result<Vec<_>>>()?;
         if !allowed.has(What::AnyCommand) {
             let program = self.program.as_ref().map(AsRef::as_ref);
-            if self.shell.is_some() || !program.is_some_and(|one| is_written(commands, one, &args))
-            {
+            let is_fine = program.is_some_and(|one| is_written(commands, one, &self.args));
+            if self.shell.is_some() || !is_fine {
                 return Err(refused("the app does not say that it runs this command"));
             }
-            // Either could make another command of it, such as with PATH, or a folder with settings for git
-            if !self.env.is_empty() {
+            // Each could make another command of it: PATH, the settings that git and many others read in a folder, which the page may have
+            // written itself, and the `!` by which `less` begins a shell
+            if !self.env.is_empty() || self.folder.is_some() || self.terminal.is_some() {
                 return Err(refused(
-                    "variables are only for an app with --allow any-command",
-                ));
-            }
-            if matches!(self.folder, Some(Part::Text(_))) {
-                return Err(refused(
-                    "without --allow any-command, the folder has to be one that the person has chosen",
+                    "variables, a folder and a terminal are only for an app with --allow any-command",
                 ));
             }
         }
+        let args = self.args.iter().map(|part| part.text(files));
+        let args = args.collect::<io::Result<Vec<_>>>()?;
         let folder = match &self.folder {
             Some(part) => PathBuf::from(part.text(files)?),
             None => std::env::home_dir().unwrap_or_else(std::env::temp_dir),
@@ -225,10 +230,13 @@ impl Ready {
 }
 #[cfg(windows)]
 impl Ready {
-    /// 65001 is UTF-8, else it would write in the letters of an old Windows, such as `Shift_JIS`.
+    /// 65001 is UTF-8, else it would write in the letters of an old Windows, such as `Shift_JIS`. A `cmd.exe` keeps those that it began with, so
+    /// that a second one reads the line. The first one does not look into it, for `!` is filled in only after that (`/v:on`).
     fn in_shell(&mut self, line: &str) {
         self.shell();
-        self.as_it_is = Some(format!("/d /s /c \"chcp 65001>nul&{line}\""));
+        self.env.push(("OKERU_LINE".into(), line.into()));
+        let line = r#"/d /v:on /s /c "chcp 65001>nul&"%COMSPEC%" /d /v:off /s /c "!OKERU_LINE!"""#;
+        self.as_it_is = Some(line.into());
     }
     fn shell(&mut self) {
         self.program = std::env::var_os("COMSPEC").unwrap_or_else(|| "cmd.exe".into());
@@ -366,7 +374,10 @@ struct Program {
 impl Program {
     fn begin(ready: &Ready) -> io::Result<Self> {
         let is_terminal = ready.terminal.is_some();
+        // Before it is there, so that an app that ends right now waits for it
+        living(|count| *count += 1);
         let started = system::start(ready).map_err(|error| {
+            living(|count| *count -= 1);
             // Without this it says only that there is no such file
             let text = format!("{} does not run: {error}", ready.program.display());
             Error::new(error.kind(), text)
@@ -381,7 +392,6 @@ impl Program {
         let [output, end] = std::array::from_fn(|_| Arc::new(Said::default()));
         let input_now: Input = Arc::new(Mutex::new(Some(give)));
         let running = Arc::new(running);
-        living(|count| *count += 1);
         thread::spawn(move || write_all(&typed, input));
         let into = output.clone();
         thread::spawn(move || read_all(from, &into, is_terminal));
@@ -674,7 +684,12 @@ mod tests {
         serde_json::from_value(what).unwrap()
     }
     fn commands() -> Vec<Vec<Argument>> {
-        serde_json::from_value(json!([["git", "log", "-n", "*"], ["git", "status"]])).unwrap()
+        serde_json::from_value(json!([
+            ["git", "log", "-n", "*"],
+            ["git", "status"],
+            ["file", "<file>"]
+        ]))
+        .unwrap()
     }
     fn anything<T>(task: impl FnOnce(&May) -> T) -> T {
         task(&May {
@@ -701,8 +716,7 @@ mod tests {
             json!({ "program": "git", "args": ["status"] }),
             json!({ "program": "git", "args": ["log", "-n", "3"] }),
             json!({ "program": "git", "args": ["log", "-n", { "file": 0 }] }),
-            json!({ "program": "git", "args": ["status"], "folder": { "file": 0 } }),
-            json!({ "program": "git", "args": ["status"], "terminal": { "columns": 80, "rows": 24 } }),
+            json!({ "program": "file", "args": [{ "file": 0 }] }),
         ] {
             assert!(!is_refused(fine.clone()), "{fine}");
         }
@@ -714,6 +728,10 @@ mod tests {
             json!({ "program": "git", "args": ["log", "-n", "--output=/tmp/a"] }),
             json!({ "program": "git", "args": ["status"], "env": { "PATH": "/tmp" } }),
             json!({ "program": "git", "args": ["status"], "folder": "/tmp" }),
+            json!({ "program": "git", "args": ["status"], "folder": { "file": 0 } }),
+            json!({ "program": "git", "args": ["status"], "terminal": { "columns": 80, "rows": 24 } }),
+            json!({ "program": "file", "args": ["/etc/passwd"] }),
+            json!({ "program": "file", "args": ["<file>"] }),
             json!({ "program": "git", "args": ["status"], "shell": "git status" }),
             json!({ "shell": "git status" }),
             json!({ "terminal": { "columns": 80, "rows": 24 } }),
@@ -859,6 +877,50 @@ mod tests {
         assert_eq!(window.all(number, Which::End), "null");
         thread::sleep(Duration::from_millis(200));
         assert!(!runs(&inner));
+    }
+
+    /// Each says its number, and none ends by what it is told first.
+    #[cfg(unix)]
+    #[test]
+    fn nothing_hides_from_the_end() {
+        let window = window();
+        let stays = "sh -c 'trap \"\" HUP TERM; echo at $$.; while :; do sleep 0.1; done'";
+        let terminal = json!({ "columns": 200, "rows": 24 });
+        for (shell, line) in [
+            ("sh", format!("{stays} &")),
+            ("bash", format!("{stays} &")),
+            ("sh", stays.to_owned()),
+            ("bash", stays.to_owned()),
+            ("bash", format!("nohup {stays} | cat")),
+        ] {
+            let what = json!({ "program": shell, "terminal": terminal });
+            let number = window.begin(what).unwrap();
+            window.types(number, &format!("{line}\r"));
+            ends_all(&window, number, 1);
+        }
+        // In groups of their own, and one whose parent has ended
+        let line = format!("set -m; {stays} & ({stays} & ); wait");
+        let number = window.begin(json!({ "shell": line })).unwrap();
+        ends_all(&window, number, 2);
+    }
+    #[cfg(unix)]
+    fn ends_all(window: &Window, number: ProgramNumber, count: usize) {
+        let mut said = String::new();
+        let found = loop {
+            said += &String::from_utf8_lossy(&window.next(number, Which::Output).unwrap());
+            let parts = said.split("at ").skip(1);
+            let found =
+                parts.filter_map(|part| part.split_once('.').map(|(one, _)| one.to_owned()));
+            let found: Vec<_> = found.filter(|one| one.parse::<i32>().is_ok()).collect();
+            if found.len() == count {
+                break found;
+            }
+        };
+        assert!(found.iter().all(|one| runs(one)), "{found:?}");
+        window.0.stop(number).unwrap();
+        // It is said to have ended only when all have
+        assert_eq!(window.all(number, Which::End), "null");
+        assert!(!found.iter().any(|one| runs(one)), "{found:?} {said}");
     }
 
     #[cfg(unix)]

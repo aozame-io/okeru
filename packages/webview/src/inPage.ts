@@ -102,7 +102,7 @@ export const startCommand = (
 ): Promise<RunningCommand> => inWindow((window) => window.startCommand(program, args, options));
 /**
  * Opens a terminal with the shell of the person, or with `program`. Its output is for something that shows terminals, such as xterm.js.
- * It ends with the page. Needs `--allow any-command`, or for a `program` the command in `commands`.
+ * It ends with the page. Needs `--allow any-command`.
  */
 export const openTerminal = (options?: TerminalOptions): Promise<Terminal> =>
   inWindow((window) => window.openTerminal(options));

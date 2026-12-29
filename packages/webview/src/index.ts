@@ -70,11 +70,11 @@ export async function pack(options: PackOptions): Promise<string> {
     throw new Error('the web app and what is made of it cannot lie in one another');
   const [host, said] = await Promise.all([windowProgram(), manifestIn(page)]);
   said.notes.forEach((note) => tell(note));
-  if (allow['any-command'] !== undefined) {
+  if (allow['any-command'] !== undefined || commands !== undefined) {
     const html = await readFile(join(page, 'index.html'), 'utf8');
     if (html !== '' && !hasPolicy(html))
       tell(
-        'the page may run any command, and index.html has no Content-Security-Policy. With one, code that gets into the page does not run: https://aozame-io.github.io/okeru/webview/commands#safety',
+        'the page may run commands, and index.html has no Content-Security-Policy. With one, code that gets into the page does not run: https://aozame-io.github.io/okeru/webview/commands#safety',
       );
   }
   const { name, short, icon, kinds } = said;

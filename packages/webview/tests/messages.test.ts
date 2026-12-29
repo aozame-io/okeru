@@ -38,6 +38,7 @@ async function asks(task: () => Promise<unknown>): Promise<Asked[]> {
 beforeAll(() => {
   Object.assign(globalThis, {
     PASS: 'word',
+    location: { href: 'app://localhost/deep/page' },
     SYSTEM: 'linux',
     ALLOWED: ['tray'],
     RUNS: true,
@@ -49,7 +50,7 @@ beforeAll(() => {
   });
   globalThis.fetch = Object.assign(
     (path: string, { body }: { body: BodyInit }) => {
-      const name = path.replace('/~okeru/', '');
+      const name = path.replace('app://localhost/~okeru/', '');
       asked.push({ name, body: said(body) });
       if (name.endsWith('/7')) return Promise.resolve(new Response(name === 'end/7' ? '0' : ''));
       if (name === 'run') return Promise.resolve(Response.json(7));
@@ -65,6 +66,7 @@ afterAll(() => {
   mock.restore();
   Object.assign(globalThis, { ALLOWED: [] });
   Reflect.deleteProperty(globalThis, 'document');
+  Reflect.deleteProperty(globalThis, 'location');
 });
 
 test('the page asks for files and folders as it is written', async () => {

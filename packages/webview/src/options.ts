@@ -16,8 +16,9 @@ export type PackOptions = {
    */
   allow?: Allow;
   /**
-   * The only commands that the page may run, each in full: `[['git', 'status'], ['ffmpeg', '-i', '*', 'out.mp4']]`. `*` stands for one
-   * argument that the page chooses, and that does not begin with a `-`. With `any-command` in `allow`, it may run all others too.
+   * The only commands that the page may run, each in full: `[['sw_vers', '-productVersion'], ['ffprobe', '<file>']]`. `<file>` stands for one
+   * file or folder that the person has chosen, and `*` for any argument that does not begin with a `-`. They run in the home folder of the
+   * person. With `any-command` in `allow`, the page may run all others too.
    */
   commands?: readonly (readonly string[])[];
 };
