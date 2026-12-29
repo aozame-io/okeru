@@ -42,7 +42,8 @@ const expect = (said: Said, expected: Record<string, unknown>): void => {
   ]);
   made.open(file);
   const steps: Step[] = [
-    ['rich', () => hands.press('a')],
+    ['html', () => hands.press('a')],
+    ['picture', () => hands.press('a')],
     [
       'permission',
       async () => {
@@ -96,7 +97,8 @@ const expect = (said: Said, expected: Record<string, unknown>): void => {
   await Promise.all([Bun.write(file, 'first'), put('秘密')]);
   made.open(file);
   await goThrough(file, [
-    ['rich', () => hands.press('a')],
+    ['html', () => hands.press('a')],
+    ['picture', () => hands.press('a')],
     ['permission', () => hands.press('a')],
   ]);
   const said = await found(file, isEnd);

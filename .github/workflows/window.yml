@@ -226,6 +226,11 @@ jobs:
         run: ${{ matrix.screen }} bun packages/webview/tests/paste.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
+      - name: Mac の設定の横に、許可の手順を出す
+        if: ${{ !cancelled() && runner.os == 'macOS' }}
+        run: bun packages/webview/tests/guide.ts
+        env:
+          PICTURES: ${{ runner.temp }}/pictures
       - name: アプリを作る人の試験の道具で、アプリを試す
         if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/makers.ts
