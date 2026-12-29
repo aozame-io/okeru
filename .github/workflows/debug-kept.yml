@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        which: [before, after]
+        which: [after]
     runs-on: macos-15
     timeout-minutes: 30
     steps:
@@ -39,6 +39,6 @@ jobs:
         run: bun packages/webview/tests/update.ts
       - if: ${{ !cancelled() && matrix.which == 'after' }}
         run: |
-          for t in window closing launch makers keys menus tabs recover; do
+          for t in window closing launch makers keys menus tabs recover look dev helper install; do
             if bun "packages/webview/tests/$t.ts" > "$t.log" 2>&1; then echo "$t ok"; else echo "$t FAILED"; tail -40 "$t.log"; fi
           done
