@@ -1035,7 +1035,7 @@ impl App {
         let Some(shown) = self.windows.get(&id) else {
             return;
         };
-        let paths = system::choose(&shown.window, choice);
+        let paths = system::choose(&shown.window, choice, self.about.test);
         let host = shown.host.clone();
         system::wait(paths, move |paths| {
             // Nobody puts something else there before the page has it

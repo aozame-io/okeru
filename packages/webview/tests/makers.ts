@@ -203,6 +203,31 @@ const list = (): string[] => [...document.querySelectorAll('li')].map((one) => o
   same('each time it begins with nothing', await page.evaluate(list), []);
 }
 {
+  const own = join(folder, 'メモ');
+  await Bun.write(join(own, 'sub/in it.txt'), 'read');
+  await using opened = await open({ app });
+  const page = await opened.window();
+  opened.choose(own);
+  const read = await page.evaluate(async () => {
+    const { showDirectoryPicker } = globalThis as unknown as {
+      showDirectoryPicker: () => Promise<FileSystemDirectoryHandle>;
+    };
+    const given = await showDirectoryPicker();
+    const sub = await given.getDirectoryHandle('sub');
+    const inIt = await sub.getFileHandle('in it.txt');
+    const file = await inIt.getFile();
+    const fresh = await given.getFileHandle('new.txt', { create: true });
+    const into = await fresh.createWritable();
+    await into.write('written');
+    await into.close();
+    const way = await given.resolve(fresh);
+    const cancelled = await showDirectoryPicker().catch((error: unknown) => (error as Error).name);
+    return [given.name, await file.text(), way, cancelled];
+  });
+  same('it chooses a folder, or none', read, ['メモ', 'read', ['new.txt'], 'AbortError']);
+  same('it writes into the folder', await Bun.file(join(own, 'new.txt')).text(), 'written');
+}
+{
   const own = join(folder, 'a folder');
   await Bun.write(join(own, 'in it.txt'), 'read');
   await using opened = await open({ app, files: [own] });
