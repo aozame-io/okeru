@@ -25,7 +25,7 @@ jobs:
           install_args: bun
       - run: cargo build --manifest-path probe/Cargo.toml --target-dir probe/target
       - run: |
-          set +e
+          set +e -o pipefail
           sw_vers; ifconfig | grep -E '^[a-z]|inet '
           bun packages/webview/tests/say.ts 2> say.txt &
           sleep 3
