@@ -9,6 +9,9 @@ okeru does not build the helper, and it does not build the window again for it. 
 ```ts
 import { callHelper } from '@okeru/webview/page';
 
+// TypeScript does not know this function yet
+declare function showOpenFilePicker(): Promise<FileSystemFileHandle[]>;
+
 const [file] = await showOpenFilePicker();
 const lines = await callHelper('count', { empty: false }, [file]);
 ```
