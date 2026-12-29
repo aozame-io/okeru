@@ -7,6 +7,7 @@ import { read } from '../../pwa/src/model/read';
 import { version as own } from '../package.json';
 import { CPUS } from './about';
 import { versionIn, webviewConfigIn } from './configFile';
+import { develop } from './dev';
 import { makeInstaller, pack } from './index';
 import { Mac } from './model/names';
 import { tell } from './model/options';
@@ -15,6 +16,7 @@ import { prepare } from './signing/prepare';
 const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a window of its own
 
   npx @okeru/webview [folder] [--id <id>] [options]
+  npx @okeru/webview dev [folder] [--id <id>] [--allow <what>]
   npx @okeru/webview installer [app] [--out <folder>] [--maker <name>] [--sign]
   npx @okeru/webview signing [file ...] [--github <owner/name>]
 
@@ -34,6 +36,9 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
   --mac <kind>     arm64 (Apple silicon) or x64 (Intel): on macOS, an app for only that kind of
                    Mac, which is smaller. Without it, the app runs on both
   --help, --version
+
+  dev [folder]     while you make the app: runs the Vite of that folder (.) and shows its page in the
+                   window of the app, where it changes as you write
 
   installer <app>  makes of the app in that folder (native) what others install it with: a .dmg on
                    macOS, a -setup.exe on Windows (NSIS has to be there) and a .deb on Linux.
@@ -89,6 +94,22 @@ async function run(): Promise<void> {
     console.log(HELP);
     return;
   }
+  const allow =
+    values.allow === undefined
+      ? {}
+      : {
+          allow: Object.fromEntries(
+            values.allow.map((one) => {
+              const [name = '', ...reason] = one.split('=');
+              return [name, reason.join('=')];
+            }),
+          ),
+        };
+  if (positionals[0] === 'dev' && positionals.length <= 2) {
+    const { id } = values;
+    process.exitCode = await develop(positionals[1] ?? '.', { ...said({ id }), ...allow });
+    return;
+  }
   if (positionals[0] === 'signing') {
     console.log(await prepare(positionals.slice(1), said(values)));
     return;
@@ -132,16 +153,7 @@ async function run(): Promise<void> {
     page,
     outdir: values.out ?? file.outdir ?? 'native',
     id,
-    ...(values.allow === undefined
-      ? {}
-      : {
-          allow: Object.fromEntries(
-            values.allow.map((one) => {
-              const [name = '', ...reason] = one.split('=');
-              return [name, reason.join('=')];
-            }),
-          ),
-        }),
+    ...allow,
     ...(version === undefined ? {} : { version }),
     ...(mac === undefined ? {} : { mac }),
   });
