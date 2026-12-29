@@ -4,7 +4,7 @@ What changed for `@okeru/pwa`, newest first. Both packages get the same version 
 
 ## 0.1.0
 
-29 December 2026
+30 December 2026
 
 The first full release. Coming from 0.1.0-alpha.9, there is nothing you have to change. If you come from an older one, look at what changed since, above all in [0.1.0-alpha.8](#010-alpha8).
 
