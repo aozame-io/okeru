@@ -9,7 +9,7 @@
 この機能は、`files` を指定して作成したアプリでだけ使えます。
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow "files=フォルダーの中のファイルを編集するため"
+bunx @okeru/webview dist --id io.example.app --allow "files=To edit the files in your folders"
 ```
 
 `=` のあとの文は、アプリが「書類」や「ダウンロード」などのフォルダーに初めてアクセスするときに、macOS が表示します。
@@ -51,7 +51,7 @@ export default defineConfig({
   webview: {
     page: 'dist',
     id: 'io.example.app',
-    allow: { files: 'フォルダーの中のファイルを編集するため' },
+    allow: { files: 'To edit the files in your folders' },
     files: { read: ['pictures'], write: ['documents/Notes'] },
   },
 });
@@ -142,7 +142,7 @@ export async function save(path: string, text: string): Promise<void> {
     modified = await writeFile(path, text, { unlessChangedSince: modified });
   } catch (error) {
     if (!(error instanceof DOMException && error.name === 'VersionError')) throw error;
-    if (confirm('ほかのアプリがこのファイルを変更しました。上書きしますか？'))
+    if (confirm('Another app has changed this file. Write over it?'))
       modified = await writeFile(path, text);
   }
 }

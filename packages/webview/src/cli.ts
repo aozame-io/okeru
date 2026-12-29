@@ -3,22 +3,19 @@
 import { parseArgs } from 'node:util';
 
 import { passedOver, said } from '../../pwa/src/configFile';
-import { read } from '../../pwa/src/model/read';
 import { version as own } from '../package.json';
-import { CPUS } from './about';
 import { versionIn, webviewConfigIn } from './configFile';
 import { develop } from './dev';
 import { makeInstaller, pack } from './index';
-import { Mac } from './model/names';
 import { tell } from './model/options';
 import { prepare } from './signing/prepare';
 
 const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a window of its own
 
-  npx @okeru/webview [folder] [--id <id>] [options]
-  npx @okeru/webview dev [folder] [--id <id>] [--allow <what>]
-  npx @okeru/webview installer [app] [--out <folder>] [--maker <name>] [--sign]
-  npx @okeru/webview signing [file ...] [--github <owner/name>]
+  bunx @okeru/webview [folder] [--id <id>] [options]
+  bunx @okeru/webview dev [folder] [--id <id>] [--allow <what>]
+  bunx @okeru/webview installer [app] [--out <folder>] [--maker <name>] [--sign]
+  bunx @okeru/webview signing [file ...] [--github <owner/name>]
 
   All of it can be in okeru.config.ts instead, in the folder this runs in. What is said here goes
   before it. https://aozame-io.github.io/okeru/webview/api/config
@@ -33,11 +30,10 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
                    location, login, microphone, notifications, screen, shortcuts and tray, and it can be said
                    again for more. Macs ask with your words:
                    --allow "camera=To show you to the others"
-  --read <folder>, --write <folder>
-                   for --allow files: a folder that the page may use without the person choosing it,
+  --read <folder>  for --allow files: a folder that the page may read without the person choosing it,
                    such as documents or documents/Notes, or all. It can be said again for more
-  --mac <kind>     arm64 (Apple silicon) or x64 (Intel): on macOS, an app for only that kind of
-                   Mac, which is smaller. Without it, the app runs on both
+  --write <folder>
+                   the same, to read and to write
   --help, --version
 
   dev [folder]     while you make the app: runs the Vite of that folder (.) and shows its page in the
@@ -65,7 +61,7 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
   --github <owner/name>
                    puts all that --sign takes into the secrets of that repository, with gh
 
-The app is for the system that this runs on: macOS, Windows or Linux.`;
+The app is for the system that this runs on: macOS (Apple silicon), Windows or Linux.`;
 
 async function run(): Promise<void> {
   const { values, positionals } = parseArgs({
@@ -81,6 +77,7 @@ async function run(): Promise<void> {
       allow: { type: 'string', multiple: true },
       read: { type: 'string', multiple: true },
       write: { type: 'string', multiple: true },
+      // Until 0.1.0. pack() says what to do instead
       mac: { type: 'string' },
       choices: { type: 'boolean' },
       sign: { type: 'boolean' },
@@ -150,7 +147,7 @@ async function run(): Promise<void> {
   const page = folder ?? file.page;
   if (page === undefined || more.length > 0)
     throw new Error(
-      'name one folder: npx @okeru/webview dist --id io.example.app. Or say it as `page` in okeru.config.ts',
+      'name one folder: bunx @okeru/webview dist --id io.example.app. Or say it as `page` in okeru.config.ts',
     );
   const other = folder === undefined ? undefined : await passedOver(folder);
   if (other !== undefined) tell(other);
@@ -159,9 +156,6 @@ async function run(): Promise<void> {
     throw new Error(
       '--id is missing, and there is no `id` in okeru.config.ts: what the app is called among all apps, such as io.example.app',
     );
-  const mac = read(Mac, values.mac);
-  if (values.mac !== undefined && mac === undefined)
-    throw new Error(`--mac is ${CPUS.join(' or ')}, and not ${values.mac}`);
   const version = values['app-version'] ?? file.version ?? (await versionIn('.'));
   const made = await pack({
     ...file,
@@ -171,7 +165,7 @@ async function run(): Promise<void> {
     ...allow,
     ...files,
     ...(version === undefined ? {} : { version }),
-    ...(mac === undefined ? {} : { mac }),
+    ...said({ mac: values.mac }),
   });
   console.log(`${made} is ready to open`);
 }

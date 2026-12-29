@@ -1,5 +1,5 @@
 /** What is said to `pack` and to `makeInstaller`, for whoever writes it. It is checked in `model/options.ts`. */
-import type { Allow, Cpu } from './about';
+import type { Allow } from './about';
 
 export type PackOptions = {
   /** The folder with the built web app: `index.html` and `manifest.webmanifest` (or `manifest.json`) lie in it. */
@@ -20,8 +20,6 @@ export type PackOptions = {
    * `documents/Notes` (also `desktop`, `downloads`, `home`, `music`, `pictures`, `temp` and `videos`), a whole path, or `all`.
    */
   files?: FileRules;
-  /** `arm64` (Apple silicon) or `x64` (Intel): the app runs only on such Macs, and is smaller. Without it, it runs on both. */
-  mac?: Cpu;
 };
 
 type FileRules = {

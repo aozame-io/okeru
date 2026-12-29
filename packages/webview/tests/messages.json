@@ -19,8 +19,7 @@
       "shortcuts",
       "tray"
     ],
-    "files": { "read": ["all"], "write": ["documents/Notes", "/srv/data"] },
-    "mac": "arm64"
+    "files": { "read": ["all"], "write": ["documents/Notes", "/srv/data"] }
   },
   "asked": [
     { "name": "launched" },

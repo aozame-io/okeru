@@ -40,5 +40,6 @@
 
 ## その他
 
+- [Tauri・Electron との比較](./compare.md)
 - [よくある質問](./faq.md)
 - [新着情報](./whats-new.md)

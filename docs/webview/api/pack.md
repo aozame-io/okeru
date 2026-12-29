@@ -28,7 +28,6 @@ It gives the path of what is to be opened: the program, or on macOS the `.app`.
 | `version` | `0.0.0`  | the version that the systems show. Only the command line and the plugin of Vite take it from `package.json`                     |
 | `allow`   | `{}`     | [what the app uses](../permissions.md). The text is what macOS shows when it asks for the camera or microphone                  |
 | `files`   |          | For `files` in `allow`: the folders that [the app uses without asking](../disk.md#what-the-app-can-reach), as `{ read, write }` |
-| `mac`     | both     | `'arm64'` or `'x64'`                                                                                                            |
 
 A `version` begins with a digit, such as `1.2.3` or `1.2.3-beta.4`, without a `v` in front.
 

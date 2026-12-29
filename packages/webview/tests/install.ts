@@ -112,26 +112,11 @@ async function madeForMac(made: Made): Promise<void> {
   }, Promise.resolve());
 }
 
-/** Apps for one kind of Mac only. The one for this kind opens, and the other is made of the rest. */
-async function madeForOneKind(made: Made): Promise<void> {
-  const window = Bun.file(made.program).size;
-  const kinds = [
-    { mac: 'arm64', called: 'arm64' },
-    { mac: 'x64', called: 'x86_64' },
-  ];
-  await kinds.reduce(async (before, { mac, called }) => {
-    await before;
-    const app = await made.cli('page', '--id', ID, '--out', mac, '--mac', mac);
-    const program = join(app, 'Contents/MacOS/sample');
-    const archs = await Bun.$`lipo -archs ${program}`.text();
-    const { size } = Bun.file(program);
-    check(
-      `for ${mac}: ${archs.trim()}, ${String(size)} of ${String(window)} bytes`,
-      archs.trim() === called && size < window * 0.6,
-    );
-    await Bun.$`codesign --verify --deep --strict ${app}`;
-    if (mac === process.arch) await (await opensFile(made, program))();
-  }, Promise.resolve());
+/** Nothing for Intel is in it, and an app for Intel is not made. */
+async function madeForApple(made: Made): Promise<void> {
+  const program = join(made.folder, 'app/Sample.app/Contents/MacOS/sample');
+  const archs = await Bun.$`lipo -archs ${program}`.text();
+  check(`it is only for Apple silicon: ${archs.trim()}`, archs.trim() === 'arm64');
 }
 
 async function onMac(made: Made, installer: string): Promise<void> {
@@ -148,7 +133,7 @@ async function onMac(made: Made, installer: string): Promise<void> {
   const close = await opensFile(made, join(into, 'Contents/MacOS/sample'));
   await close();
   await madeForMac(made);
-  await madeForOneKind(made);
+  await madeForApple(made);
   await signedOnMac(made, check, async (program) => {
     await (
       await opensFile(made, program)

@@ -40,5 +40,6 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 
 ## More
 
+- [Compared with Tauri and Electron](./compare.md)
 - [Questions](./faq.md)
 - [What's new](./whats-new.md)
