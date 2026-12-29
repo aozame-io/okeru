@@ -271,7 +271,10 @@ run = ["bun install --cwd examples --frozen-lockfile", "bun packages/pwa/e2e/fil
 [tasks."site:film:webview:settings"]
 description = "@okeru/webview の設定のしかたの動画を撮り直す（Linux だけ）。台本は packages/pwa/e2e/film/settingsWebview.ts。`-- ja` か `-- en` で 1 言語だけ。要る物は site:film:webview と同じ"
 depends = ["build", "build:webview"]
-run = ["bun install --cwd examples --frozen-lockfile", "bun packages/pwa/e2e/film/settingsWebview.ts"]
+run = [
+  "bun install --cwd examples --frozen-lockfile",
+  "bun packages/pwa/e2e/film/settingsWebview.ts",
+]
 
 [tasks.audit]
 description = "依存に既知の脆弱性が無いか（ネットワークが要る）"
