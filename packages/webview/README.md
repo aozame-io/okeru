@@ -47,6 +47,7 @@ await makeInstaller({ app, outdir: 'release' });
 - **Sign it.** macOS and Windows warn about, or refuse, an app that was downloaded and is not signed. With a certificate of yours,
   `npx @okeru/webview installer --sign` does it, and has Apple notarize it. `npx @okeru/webview signing` helps you to get ready
 - **Keep `NOTICES.txt`** with the app. It has the licenses of what the window is made of
-- There are no updates by themselves
+- **Let it update itself**, if you like: [`update` and `startUpdates()`](https://aozame-io.github.io/okeru/webview/updates) get new
+  versions that you signed, and put them in
 
 The [guide](https://aozame-io.github.io/okeru/webview/) has what a page can do in the window, what it cannot, and what each system needs.

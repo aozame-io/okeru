@@ -12,7 +12,8 @@
 | `setOpensAtLogin(wanted, { hidden })` | `login`          | ログイン時の自動起動を設定する。`hidden` を指定すると、ウィンドウを表示せずに起動する |
 | `showWindow()`                        |                  | ウィンドウを最前面に表示する                                                          |
 | `hideWindow()`                        | `tray`           | ウィンドウを隠す。アプリは動作を続ける                                                |
+| `startUpdates(options)`               |                  | アプリの[新しいバージョン](../updates.md)を確認し、更新する                           |
 
-`isInWindow()` 以外の関数は Promise を返します。必要な権限を指定していない場合は、`NotAllowedError` で失敗します。
+`isInWindow()` と `startUpdates()` 以外の関数は Promise を返します。必要な権限を指定していない場合は、`NotAllowedError` で失敗します。
 
 ファイル、通知、クリップボード、カメラなどは、Web 標準と同じ名前の API で使えます。詳しくは[ウィンドウで使える機能](../in-the-window.md)と[権限の指定](../permissions.md)を参照してください。

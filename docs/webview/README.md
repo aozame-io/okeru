@@ -25,6 +25,7 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 - [Make an installer](./installer.md)
 - [Sign the app](./signing.md)
 - [Make it for three systems](./three-systems.md)
+- [Updates](./updates.md)
 
 ## API
 

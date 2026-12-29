@@ -25,6 +25,7 @@
 - [インストーラーの作成](./installer.md)
 - [署名](./signing.md)
 - [3 つの OS 向けに作成する](./three-systems.md)
+- [自動更新](./updates.md)
 
 ## API
 

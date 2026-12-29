@@ -12,7 +12,8 @@ All of these come from `@okeru/webview/page`. In a browser they do nothing, so t
 | `setOpensAtLogin(wanted, { hidden })` | `login`         | changes that. With `hidden`, the window is not shown                                 |
 | `showWindow()`                        |                 | brings the window to the front                                                       |
 | `hideWindow()`                        | `tray`          | hides it, and the app goes on                                                        |
+| `startUpdates(options)`               |                 | looks for [newer versions](../updates.md) of the app and puts them in                |
 
-All but `isInWindow()` give a promise. It fails with a `NotAllowedError` when the app did not say that it uses the thing.
+All but `isInWindow()` and `startUpdates()` give a promise. It fails with a `NotAllowedError` when the app did not say that it uses the thing.
 
 Files, notifications, the clipboard, the camera and the others have the names of the web: [In the window](../in-the-window.md) and [What the app has to ask for](../permissions.md).

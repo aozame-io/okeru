@@ -39,7 +39,7 @@ On macOS, Finder arranges the `.dmg`. The first time, macOS asks you to allow th
 
 On Windows, an installer with `--choices` also runs without its windows: `/S`, with `/ALLUSERS` or `/CURRENTUSER`, and `/D=C:\folder` at the end.
 
-With `--sign`, the app and the installer are [signed](signing.md) on the way. A new version is installed over the old one. Removing the app
+With `--sign`, the app and the installer are [signed](signing.md) on the way. A new version is installed over the old one, by hand or [by the app itself](updates.md). Removing the app
 leaves what it stored.
 
 From code, it is `makeInstaller({ app: 'native', outdir: 'release', choices: true })`.

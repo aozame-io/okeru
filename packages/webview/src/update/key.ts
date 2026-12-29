@@ -16,11 +16,16 @@ const generated = promisify(generateKeyPair);
 const KEY = 'OKERU_UPDATE_KEY';
 const PASSWORD = 'OKERU_UPDATE_KEY_PASSWORD';
 
+/** A secret that GitHub does not have is there, and empty. */
+const passwordOf = (): string | undefined => {
+  const password = process.env[PASSWORD];
+  return password === '' ? undefined : password;
+};
 /** Not in the folder of the app, where it would soon be in the repository, too. */
 const placeOf = (id: AppId): string => join(homedir(), '.okeru', `${id}.pem`);
 
 function read(pem: string, where: string): KeyObject {
-  const passphrase = process.env[PASSWORD];
+  const passphrase = passwordOf();
   let key: KeyObject;
   try {
     key = createPrivateKey({
@@ -73,7 +78,7 @@ export async function prepareKey(id: AppId): Promise<string> {
   const place = placeOf(id);
   let key = await find(id);
   if (key === undefined) {
-    const passphrase = process.env[PASSWORD];
+    const passphrase = passwordOf();
     const { privateKey: made } = await generated('ed25519');
     const pem = made.export({
       type: 'pkcs8',
