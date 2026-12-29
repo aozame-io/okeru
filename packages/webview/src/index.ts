@@ -85,7 +85,9 @@ export async function pack(options: PackOptions): Promise<string> {
   const about = aboutOf({
     id,
     name,
-    program: command ?? programNameOf(short),
+    // On a Mac the command opens the app and not its program, whose name has to follow from that of the app (`programIn`)
+    program:
+      process.platform === 'darwin' ? programNameOf(short) : (command ?? programNameOf(short)),
     command,
     version,
     icon,
