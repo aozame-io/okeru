@@ -11,8 +11,6 @@ type Words = {
   picture: { pwa: { alt: string; watch: string }; webview: { alt: string } };
   /** パッケージごとの説明 */
   descriptions: Record<Guide, string>;
-  /** `> [!IMPORTANT]` の箱の名前。ほかの箱の名前は @najimu/docs にある */
-  important: string;
   footer: string;
 };
 
@@ -30,7 +28,6 @@ export const ENGLISH: Words = {
     pwa: 'Makes a web app installable and usable offline, whatever it is built with.',
     webview: 'Makes a built web app a desktop app for macOS, Windows and Linux.',
   },
-  important: 'Important',
   footer: 'Released under the MIT License.',
 };
 
@@ -53,6 +50,5 @@ export const JAPANESE: Words = {
     pwa: 'どのフレームワークで作った Web アプリも、インストールできて、オフラインでも使えるようにします。',
     webview: 'ビルドした Web アプリを、macOS・Windows・Linux のデスクトップアプリにします。',
   },
-  important: '重要',
   footer: 'MIT ライセンスで公開しています。',
 };

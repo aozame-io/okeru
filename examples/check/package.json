@@ -7,7 +7,7 @@
     "build": "bun check && vite build"
   },
   "dependencies": {
-    "@najimu/ui": "0.2.0-alpha.6",
+    "@najimu/ui": "0.2.0-alpha.8",
     "hono": "5.0.5",
     "@okeru/pwa": "file:../../packages/pwa"
   },
