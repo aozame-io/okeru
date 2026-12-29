@@ -109,13 +109,11 @@ mod tests {
     use std::sync::mpsc::Receiver;
 
     fn place(name: &str) -> PathBuf {
-        let folder =
-            std::env::temp_dir().join(format!("okeru-webview-{name}-{}", std::process::id()));
+        // Linux may have one folder for the doors of all apps, so each test is an app of its own
+        let id = format!("io.example.{name}{}", std::process::id());
+        let folder = std::env::temp_dir().join(&id);
         std::fs::create_dir_all(&folder).unwrap();
-        door::place(
-            &AppId::try_from("io.example.single".to_owned()).unwrap(),
-            &folder,
-        )
+        door::place(&AppId::try_from(id).unwrap(), &folder)
     }
     fn with(paths: &[&str]) -> Launch {
         Launch {
