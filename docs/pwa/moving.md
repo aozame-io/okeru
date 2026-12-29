@@ -33,8 +33,8 @@ not tried there, and neither was Safari itself or an iPhone.
 Compared with version 2.0.0.
 
 ```sh
-npm uninstall vite-plugin-pwa workbox-window
-npm install -D @okeru/pwa
+bun remove vite-plugin-pwa workbox-window
+bun add -d @okeru/pwa
 ```
 
 In `vite.config.ts`, `okeru()` takes the place of `VitePWA()`:

@@ -5,7 +5,7 @@ okeru-webview [folder] [--id <id>] [options]
 okeru-webview installer [app] [options]
 ```
 
-`npx @okeru/webview` または `bunx @okeru/webview` で実行します。`package.json` の `scripts` の中では `okeru-webview` と書きます。
+`bunx @okeru/webview` で実行します（npm では `npx @okeru/webview`）。`package.json` の `scripts` の中では `okeru-webview` と書きます。
 
 フォルダーと識別子を含むすべてのオプションは、[okeru.config.ts](config.md) にも書けます。両方に指定したオプションは、コマンドラインの値が使われます。
 

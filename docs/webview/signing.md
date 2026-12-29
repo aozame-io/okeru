@@ -7,9 +7,9 @@ okeru does not sign anything. macOS and Windows warn about an app that was downl
 Making the app and making the installer are two steps, so that you can sign in between:
 
 ```sh
-npx @okeru/webview dist --id io.example.app        # 1. make the app
+bunx @okeru/webview dist --id io.example.app        # 1. make the app
 # 2. sign what is in native
-npx @okeru/webview installer native                # 3. make the installer
+bunx @okeru/webview installer native                # 3. make the installer
 # 4. sign what is in release. On macOS, notarize it
 ```
 

@@ -6,7 +6,7 @@ okeru clean [folder]
 okeru doctor [folder or address]
 ```
 
-Run it as `npx okeru`, `bunx okeru`, or by its name in the scripts of `package.json`. `npx okeru` needs `@okeru/pwa` in the project.
+Run it as `bunx okeru` (`npx okeru` with npm), or by its name in the scripts of `package.json`. `bunx okeru` needs `@okeru/pwa` in the project.
 
 | Command                            | What it does                                                                                                            |
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |

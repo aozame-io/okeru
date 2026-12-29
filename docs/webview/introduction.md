@@ -21,7 +21,7 @@ The page has what an installed web app has in Chrome and Edge, under the same na
 
 ## What you need
 
-- Node 22.12 or later, or Bun
+- Bun, or Node 22.12 or later
 - A build that writes a folder with an `index.html`, made to be served at `/`
 - For each system, a computer with that system, such as one [in CI](three-systems.md)
 

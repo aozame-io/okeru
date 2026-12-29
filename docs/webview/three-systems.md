@@ -17,16 +17,14 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-      - run: npm ci
-      - run: npm run build
-      - run: npx @okeru/webview dist --id io.example.app
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: bunx @okeru/webview dist --id io.example.app
       - name: NSIS, which makes the installer for Windows
         if: runner.os == 'Windows'
         run: choco install nsis --yes --no-progress
-      - run: npx @okeru/webview installer native --maker "Example <hello@example.com>"
+      - run: bunx @okeru/webview installer native --maker "Example <hello@example.com>"
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.os }}

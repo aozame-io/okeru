@@ -6,7 +6,7 @@ okeru clean [folder]
 okeru doctor [folder or address]
 ```
 
-`npx okeru` または `bunx okeru` で実行します。`package.json` の `scripts` の中では、`okeru` とだけ書いて実行できます。`npx okeru` を使うには、プロジェクトに `@okeru/pwa` がインストールされている必要があります。
+`bunx okeru` で実行します（npm では `npx okeru`）。`package.json` の `scripts` の中では、`okeru` とだけ書いて実行できます。`bunx okeru` を使うには、プロジェクトに `@okeru/pwa` がインストールされている必要があります。
 
 | コマンド                           | 説明                                                                                                                                         |
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
