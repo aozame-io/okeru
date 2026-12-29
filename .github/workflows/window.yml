@@ -1,6 +1,6 @@
 # 自分の窓（packages/webview）を組み立て、1 つのパッケージにして、本物の窓で動かす。
 # ふだんの CI は Linux（x64）だけ。全部の OS で試すのは、npm に出す前の Release だけ（every: true）。
-# Mac や Windows だけのコードを変えたときは、この画面か API から手で動かすと、そのブランチを全部の OS で試せる。
+# 手で全部の OS を試すのは window-every.yml。
 name: 窓
 
 on:
@@ -10,12 +10,6 @@ on:
         description: 全部の OS で試すか（false なら Linux の x64 だけ）
         type: boolean
         required: true
-  workflow_dispatch:
-    inputs:
-      every:
-        description: 全部の OS で試すか（false なら Linux の x64 だけ）
-        type: boolean
-        default: true
 
 permissions:
   contents: read
