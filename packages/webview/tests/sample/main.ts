@@ -1,9 +1,12 @@
+import { RUNS, runs, showsBadge } from './badge';
+import { OTHER, tellBounds, withBounds } from './bounds';
 /**
  * A small app that does what an installed web app does with a file, and then tries what a page must not be able to do. It writes
  * what it found into the file that it was opened with (../window.ts reads it).
  */
 import { write, type Handle } from './file';
 import { afterReload, came, type Launch, showLink, withLaunches, withLink } from './launch';
+import { showsLook, lookRefused } from './look';
 import { withMenus, withoutMenus, withKey } from './menus';
 import { trySystem } from './system';
 import { upload } from './upload';
@@ -203,6 +206,8 @@ if (location.hash === CHILD) {
   localStorage.setItem('child', 'open');
   window.close();
 } else if (location.search.startsWith('?link=')) showLink();
+else if (location.hash === OTHER) tellBounds();
+else if (location.hash === RUNS) void runs();
 else
   launchQueue.setConsumer((launch) => {
     const {
@@ -213,10 +218,14 @@ else
       try {
         const all: Record<string, (handle: Handle) => Promise<void>> = {
           'again.okerusample': afterReload,
+          'badge.txt': showsBadge,
           'keys.txt': withKeys,
           'launches.txt': withLaunches,
           'link.txt': withLink,
           'key.txt': withKey,
+          'bounds.txt': withBounds,
+          'look.txt': showsLook,
+          'no-look.txt': lookRefused,
           'menus.txt': withMenus,
           'no-menus.txt': withoutMenus,
           'system.txt': trySystem,

@@ -15,6 +15,10 @@
 | `verifyPerson(reason)`                | `identity`       | 本人確認を行い、`'verified'`、`'refused'`、`'unavailable'` のいずれかを返す                                                   |
 | `showWindow()`                        |                  | ウィンドウを最前面に表示する                                                                                                  |
 | `hideWindow()`                        | `tray`           | ウィンドウを隠す。アプリは動作を続ける                                                                                        |
+| `getWindowBounds()`                   |                  | ウィンドウの[状態、位置、大きさ](../window-and-icon.md#大きさと位置)を返す                                                    |
+| `setWindowState(state)`               |                  | ウィンドウを `maximized`、`minimized`、`fullscreen`、`normal` のいずれかにする                                                |
+| `setAlwaysOnTop(wanted)`              | `top`            | ウィンドウを[常に手前に表示する](../window-and-icon.md#常に手前に表示する)かどうかを設定する                                  |
+| `setProgress(part)`                   | `badge`          | アイコンに[進み具合](../window-and-icon.md#アイコンの数字と進み具合)を表示する。`null` を渡すと消す                           |
 
 `isInWindow()` 以外の関数は Promise を返します。必要な権限を指定していない場合は、`NotAllowedError` で失敗します。
 

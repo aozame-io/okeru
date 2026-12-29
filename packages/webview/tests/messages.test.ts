@@ -42,7 +42,8 @@ beforeAll(() => {
     PASS: 'word',
     SYSTEM: 'linux',
     ALLOWED: ['tray'],
-    document: { title: '' },
+    document: { title: '', fullscreenElement: null, baseURI: 'app://localhost/index.html' },
+    location: { protocol: 'app:', host: 'localhost' },
   });
   globalThis.fetch = Object.assign(
     (path: string, { body }: { body: BodyInit }) => {
@@ -62,6 +63,7 @@ afterAll(() => {
   globalThis.fetch = realFetch;
   Object.assign(globalThis, { ALLOWED: [] });
   Reflect.deleteProperty(globalThis, 'document');
+  Reflect.deleteProperty(globalThis, 'location');
 });
 
 test('the page asks for files and folders as it is written', async () => {
@@ -131,8 +133,11 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       expect(await okeru.verifyPerson('open the diary')).toBe('verified');
       await okeru.showWindow();
       await okeru.hideWindow();
+      await okeru.setAlwaysOnTop(true);
     }),
-  ).toEqual(wanted('menu', 'tray', 'shortcuts', 'shortcut', 'login', 'identity', 'show', 'hide'));
+  ).toEqual(
+    wanted('menu', 'tray', 'shortcuts', 'shortcut', 'login', 'identity', 'show', 'hide', 'top'),
+  );
 });
 
 test('an answer about a key that the page does not know is refused', async () => {
@@ -143,6 +148,41 @@ test('an answer about a key that the page does not know is refused', async () =>
     (error: unknown) => expect(error).toBeInstanceOf(TypeError),
   );
   keyState = 'free';
+});
+
+test('the page asks for the size and the place of its window as it is written', async () => {
+  const { okeru } = await import('../src/page/system');
+  const { opening, sized } = await import('../src/page/bounds');
+  expect(
+    await asks(async () => {
+      // The answer here is one of a file
+      await okeru.getWindowBounds().catch(() => undefined);
+      await okeru.setWindowState('maximized');
+      await okeru.setWindowState('minimized');
+      await okeru.setWindowState('fullscreen');
+      await okeru.setWindowState('normal');
+      const open = opening(() => null);
+      open('notes.html', '', 'popup,Width=400,height=300, screenY=20,left=x');
+      open('notes.html', '_self', 'width=400');
+      open('https://example.com', '', 'width=400');
+      sized.resizeTo(640, 480.5);
+      sized.moveTo(-20, 40);
+    }),
+  ).toEqual(wanted('state', 'open', 'resize', 'move'));
+});
+
+test('the page asks for a mark on the icon as it is written', async () => {
+  const { okeru } = await import('../src/page/system');
+  const { badge } = await import('../src/page/badge');
+  expect(
+    await asks(async () => {
+      await badge.setAppBadge(5);
+      await badge.clearAppBadge();
+      await okeru.setProgress(0.4);
+    }),
+  ).toEqual(wanted('badge', 'progress'));
+  await expect(badge.setAppBadge(-1)).rejects.toThrow(TypeError);
+  await expect(okeru.setProgress(Number.NaN)).rejects.toThrow(TypeError);
 });
 
 test('a notification says what it is', async () => {

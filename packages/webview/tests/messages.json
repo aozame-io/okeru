@@ -13,6 +13,7 @@
     "links": [{ "scheme": "web+memo", "page": "/open?link=%s" }],
     "reuses": true,
     "allow": [
+      "badge",
       "camera",
       "clipboard",
       "identity",
@@ -22,6 +23,7 @@
       "notifications",
       "screen",
       "shortcuts",
+      "top",
       "tray"
     ]
   },
@@ -100,6 +102,24 @@
     { "name": "identity", "body": { "reason": "open the diary" } },
     { "name": "show" },
     { "name": "hide" },
+    { "name": "state", "body": null },
+    { "name": "state", "body": "maximized" },
+    { "name": "state", "body": "minimized" },
+    { "name": "state", "body": "fullscreen" },
+    { "name": "state", "body": "normal" },
+    {
+      "name": "open",
+      "body": {
+        "address": "app://localhost/notes.html",
+        "place": { "width": 400, "height": 300, "top": 20 }
+      }
+    },
+    { "name": "resize", "body": [640, 480.5] },
+    { "name": "move", "body": [-20, 40] },
+    { "name": "top", "body": true },
+    { "name": "badge", "body": { "count": 5 } },
+    { "name": "badge", "body": null },
+    { "name": "progress", "body": 0.4 },
     { "name": "close" },
     { "name": "closing", "body": true },
     { "name": "say", "body": { "text": "Really?", "asks": true } },

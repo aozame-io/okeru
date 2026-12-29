@@ -2,6 +2,7 @@
 
 /** What an app can say that it uses. The page gets nothing else. */
 export const ALLOWABLE = [
+  'badge',
   'camera',
   'clipboard',
   'identity',
@@ -11,6 +12,7 @@ export const ALLOWABLE = [
   'notifications',
   'screen',
   'shortcuts',
+  'top',
   'tray',
 ] as const;
 type Allowable = (typeof ALLOWABLE)[number];

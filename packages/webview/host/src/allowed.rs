@@ -6,6 +6,8 @@ use wry::{PermissionKind, PermissionResponse};
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum What {
+    /// A number on the icon of the app, and how far something has come.
+    Badge,
     Camera,
     Clipboard,
     Identity,
@@ -15,6 +17,8 @@ pub enum What {
     Notifications,
     Screen,
     Shortcuts,
+    /// To stay in front of the windows of other apps.
+    Top,
     Tray,
 }
 

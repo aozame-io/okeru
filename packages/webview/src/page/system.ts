@@ -1,6 +1,14 @@
 /** What the web has no name for: the functions of `@okeru/webview/page` (`../inPage.ts`) come here through `okeruWindow`. */
 import { ask, isAllowed, system } from './ask';
-import { isYes, textsIn, verdictIn, type Verdict, keyStateIn, type KeyState } from './given';
+import {
+  isYes,
+  textsIn,
+  verdictIn,
+  type Verdict,
+  keyStateIn,
+  type KeyState,
+  boundsIn,
+} from './given';
 import { isPressed } from './keys';
 
 export type MenuLine = {
@@ -40,6 +48,16 @@ export type Tray = {
   staysOpen?: boolean;
   /** The window comes to the front, too. Not on Linux, where a click opens the menu. */
   onClick?: () => void;
+};
+/** How a window fills the screen. */
+export type WindowState = 'fullscreen' | 'maximized' | 'minimized' | 'normal';
+/** In the dots of the page, and with the frame of the window. */
+export type WindowBounds = {
+  state: WindowState;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 };
 type Sent = Omit<MenuLine, 'items' | 'onClick'> & { id: string; items?: Sent[] };
 
@@ -119,6 +137,23 @@ export const okeru = {
     if (!isAllowed('tray'))
       throw new DOMException('the app does not use the tray', 'NotAllowedError');
     await ask('hide');
+  },
+  async getWindowBounds(): Promise<WindowBounds> {
+    const bounds = await boundsIn(await ask('state', 'null'));
+    // A part of the page that fills the screen does so without the window, which does not hear of it everywhere
+    return document.fullscreenElement === null ? bounds : { ...bounds, state: 'fullscreen' };
+  },
+  async setWindowState(state: WindowState): Promise<void> {
+    if (state !== 'fullscreen' && document.fullscreenElement !== null)
+      await document.exitFullscreen();
+    await ask('state', JSON.stringify(state));
+  },
+  async setProgress(part: number | null): Promise<void> {
+    if (part !== null && !Number.isFinite(part)) throw new TypeError('a part is from 0 to 1');
+    await ask('progress', JSON.stringify(part));
+  },
+  async setAlwaysOnTop(isWanted: boolean): Promise<void> {
+    await ask('top', JSON.stringify(isWanted));
   },
 };
 

@@ -37,6 +37,7 @@ export async function make(
   const folder = await mkdtemp(join(tmpdir(), 'okeru-webview-'));
   const page = join(folder, 'page');
   await Bun.build({ entrypoints: [join(SAMPLE, 'index.html')], outdir: page });
+  await Bun.write(join(page, 'other.html'), Bun.file(join(page, 'index.html')));
   await Promise.all([
     Bun.write(join(page, 'icon.png'), Bun.file(join(SAMPLE, 'icon.png'))),
     Bun.write(

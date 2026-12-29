@@ -2,6 +2,7 @@
 use crate::about::About;
 use crate::allowed::{Allowed, What};
 use crate::asked::{Answer, Asked, Given, Launched, Pass, answer, failed, json};
+use crate::bounds::{Change, Opening};
 use crate::files::Files;
 use crate::identity;
 use crate::launch::Launches;
@@ -12,7 +13,7 @@ use crate::names::WindowName;
 #[cfg(target_os = "macos")]
 use crate::notified;
 use crate::page::Page;
-use crate::window::News;
+use crate::window::{News, is_own};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -164,6 +165,10 @@ impl Host {
             }
             Asked::Login(_) if !self.allowed.has(What::Login) => empty(StatusCode::FORBIDDEN),
             Asked::Identity(_) if !self.allowed.has(What::Identity) => empty(StatusCode::FORBIDDEN),
+            Asked::Change(Change::Top(_)) if !self.allowed.has(What::Top) => {
+                empty(StatusCode::FORBIDDEN)
+            }
+            Asked::Mark(_) if !self.allowed.has(What::Badge) => empty(StatusCode::FORBIDDEN),
             Asked::Menu(items) => {
                 self.tell(News::SetMenu(self.id, items, responder));
                 return None;
@@ -199,6 +204,26 @@ impl Host {
             }
             Asked::Hide => {
                 self.tell(News::Hide(self.id));
+                empty(StatusCode::OK)
+            }
+            Asked::Bounds => {
+                self.tell(News::Bounds(self.id, responder));
+                return None;
+            }
+            Asked::Open(Opening { address, place }) => {
+                if is_own(address.as_ref()) {
+                    self.tell(News::Open(self.id, address.as_ref().to_owned(), place));
+                    empty(StatusCode::OK)
+                } else {
+                    empty(StatusCode::BAD_REQUEST)
+                }
+            }
+            Asked::Change(change) => {
+                self.tell(News::Change(self.id, change));
+                empty(StatusCode::OK)
+            }
+            Asked::Mark(mark) => {
+                self.tell(News::Mark(self.id, mark));
                 empty(StatusCode::OK)
             }
             Asked::Print => {

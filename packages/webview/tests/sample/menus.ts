@@ -13,7 +13,7 @@ import {
 } from '../../src/inPage';
 import { write, type Handle } from './file';
 
-async function refusal(task: () => Promise<unknown>): Promise<unknown> {
+export async function refusal(task: () => Promise<unknown>): Promise<unknown> {
   try {
     return await task();
   } catch (error) {

@@ -2,6 +2,8 @@
 use crate::about::About;
 use crate::allowed::Allowed;
 use crate::asked::{Answer, Choice, Given, Pass, Saying, failed, json};
+use crate::badge::{Mark, Marks};
+use crate::bounds::{self, Change, Wanted};
 use crate::files::Files;
 use crate::host::{Host, Hosts};
 use crate::icon;
@@ -10,7 +12,7 @@ use crate::launch::{self, Begin, Launch};
 use crate::menus::{self, Chosen, Item, Role, Shared, Shortcut, Tray, What};
 use crate::names::{AppName, Keys, WindowName};
 use crate::page::Page;
-use crate::placed::Placed;
+use crate::placed::{Kind, Placed};
 use crate::system;
 #[cfg(target_os = "macos")]
 use objc2::{rc::Retained, runtime::AnyObject};
@@ -50,8 +52,8 @@ pub enum News {
     Copied(RequestAsyncResponder),
     #[cfg(not(windows))]
     Copy(String),
-    /// Another window for a page of the app.
-    Open(String),
+    /// The page of this window opens another one for a page of the app.
+    Open(WindowId, String, Wanted),
     /// The app was opened again.
     #[cfg(not(target_os = "macos"))]
     Launch(Launch),
@@ -74,6 +76,9 @@ pub enum News {
     Chosen(Chosen),
     Show(WindowId),
     Hide(WindowId),
+    Bounds(WindowId, RequestAsyncResponder),
+    Change(WindowId, Change),
+    Mark(WindowId, Mark),
 }
 
 /// How far the closing of a window has come. It is asked for again and again when a key is held, or when the page is slow.
@@ -93,6 +98,9 @@ const SILENT: Duration = Duration::from_secs(3);
 const LINGERS: Duration = Duration::from_secs(1);
 
 struct Shown {
+    kind: Kind,
+    /// The windows are counted: one with a lower number was there before.
+    number: u64,
     window: Window,
     view: WebView,
     host: Arc<Host>,
@@ -114,14 +122,17 @@ pub struct App {
     windows: HashMap<WindowId, Shown>,
     /// The one that the person used last.
     pub front: Option<WindowId>,
+    count: u64,
+    /// All windows are to close, and where they are is kept already.
+    is_leaving: bool,
     /// The web views of windows that have just closed.
     #[cfg(target_os = "macos")]
     leaving: VecDeque<Retained<AnyObject>>,
     /// Where the app stores things.
     folder: PathBuf,
-    placed: Placed,
     about: Arc<About>,
     shared: Shared,
+    marks: Marks,
     /// The one that is there while no window has asked for another.
     #[cfg(target_os = "macos")]
     menu: muda::Menu,
@@ -136,10 +147,19 @@ const ON_WINDOWS: &str = "http://app.localhost/";
 fn of_page_itself(script: &str) -> String {
     format!("if (window === window.top) {{ (() => {{ {script}\n}})(); }}")
 }
-fn is_own(address: &str) -> bool {
+/// Whether it is a page of the app.
+pub fn is_own(address: &str) -> bool {
     [ADDRESS, ON_WINDOWS]
         .iter()
         .any(|own| address.starts_with(own))
+}
+
+fn kind_of(address: &str) -> Kind {
+    let mut own = [ADDRESS, ON_WINDOWS].into_iter();
+    Kind::of(
+        own.find_map(|own| address.strip_prefix(own))
+            .unwrap_or_default(),
+    )
 }
 
 /// Safari then has the page in its menu Develop. What would open it in the window itself is not public on a Mac.
@@ -195,12 +215,14 @@ impl App {
             hosts: Hosts::default(),
             windows: HashMap::new(),
             front: None,
+            count: 0,
+            is_leaving: false,
             #[cfg(target_os = "macos")]
             leaving: VecDeque::new(),
-            placed: Placed::read(&folder),
             folder,
             about: Arc::new(about),
             shared: Shared::default(),
+            marks: Marks::default(),
             #[cfg(target_os = "macos")]
             menu: menus::menu(&[], &WindowName::given(""))?,
         })
@@ -208,17 +230,45 @@ impl App {
     pub fn is_done(&self) -> bool {
         self.windows.is_empty()
     }
+    /// Beside the last window of this kind, or where one was closed.
+    fn place_for(&self, kind: &Kind) -> Placed {
+        let last_of = |is_it: &dyn Fn(&Shown) -> bool| {
+            let all = self.windows.values().filter(|shown| is_it(shown));
+            all.max_by_key(|shown| shown.number)
+        };
+        let beside = |shown: &Shown| self.place_of(shown).beside();
+        last_of(&|shown| shown.kind == *kind)
+            .map(beside)
+            .or_else(|| Placed::read(&self.folder, kind))
+            .or_else(|| last_of(&|_| true).map(beside))
+            .unwrap_or_default()
+    }
+    fn place_of(&self, shown: &Shown) -> Placed {
+        let before = Placed::read(&self.folder, &shown.kind).unwrap_or_default();
+        Placed::of(&shown.window, &before)
+    }
+    /// The oldest window of each kind says where the next one opens. The others were only put beside it.
+    fn keep_place(&self, shown: &Shown) {
+        let is_before = |other: &Shown| other.kind == shown.kind && other.number < shown.number;
+        if !self.windows.values().any(is_before) {
+            self.place_of(shown).keep(&self.folder, &shown.kind);
+        }
+    }
     pub fn open(
         &mut self,
         events: &EventLoopWindowTarget<News>,
         begin: Begin,
+        // What the page said of it, and how many dots of the screen one of that page has
+        wanted: Option<(Wanted, f64)>,
         is_hidden: bool,
     ) -> Result<(), Box<dyn Error>> {
-        let other = self.windows.values().next();
-        let placed = other.map_or_else(
-            || self.placed.clone(),
-            |other| Placed::of(&other.window, &self.placed).beside(),
-        );
+        let address = begin.address();
+        let kind = kind_of(&address);
+        let placed = self.place_for(&kind);
+        let placed = match wanted {
+            Some((wanted, scale)) => placed.with(wanted, scale),
+            None => placed,
+        };
         let mut window = WindowBuilder::new()
             .with_title(self.name.as_ref())
             .with_window_icon(self.icon.clone())
@@ -236,7 +286,6 @@ impl App {
         let window = window.with_taskbar_icon(self.icon.clone());
         let window = window.build(events)?;
         let id = window.id();
-        let address = begin.address();
         let host = Arc::new(Host {
             id,
             page: self.page.clone(),
@@ -277,9 +326,9 @@ impl App {
             .with_devtools(cfg!(debug_assertions) || self.about.dev.is_some())
             .with_document_title_changed_handler(move |title| titled.tell(News::Title(id, title)))
             .with_navigation_handler(|address| stays(&address))
-            .with_new_window_req_handler(move |address, _| {
+            .with_new_window_req_handler(move |address, said| {
                 if is_own(&address) {
-                    opening.tell(News::Open(address));
+                    opening.tell(News::Open(id, address, Wanted::from(&said)));
                 } else {
                     system::visit(&address);
                 }
@@ -303,11 +352,14 @@ impl App {
         };
         #[cfg(not(target_os = "linux"))]
         let view = builder.build(&window)?;
+        self.count += 1;
         #[cfg(target_os = "macos")]
         if self.about.dev.is_some() {
             inspectable(&view);
         }
         let shown = Shown {
+            kind,
+            number: self.count,
             window,
             view,
             host,
@@ -338,7 +390,7 @@ impl App {
             if self.about.reuses && is_there {
                 self.hand_in(begin)?;
             } else {
-                self.open(events, begin, launch.is_hidden)?;
+                self.open(events, begin, None, launch.is_hidden)?;
             }
         }
         Ok(())
@@ -409,6 +461,11 @@ impl App {
     }
     /// Asks the page of each window.
     fn quit(&mut self) {
+        // They close in any order
+        for shown in self.windows.values() {
+            self.keep_place(shown);
+        }
+        self.is_leaving = true;
         let all: Vec<_> = self.windows.keys().copied().collect();
         for id in all {
             self.ask_to_close(id);
@@ -545,15 +602,38 @@ impl App {
         }
         Ok(())
     }
+    /// On the icon of the app, as the windows want it.
+    pub fn show_marks(&self) {
+        #[cfg(target_os = "linux")]
+        self.marks.show(&self.about.id);
+        #[cfg(target_os = "macos")]
+        if let Some(shown) = self.windows.values().next() {
+            self.marks.show(&shown.window);
+        }
+        #[cfg(windows)]
+        for shown in self.windows.values() {
+            self.marks.show(&shown.window);
+        }
+    }
+    fn mark(&mut self, id: WindowId, mark: Mark) {
+        if self.windows.contains_key(&id) {
+            self.marks.hear(id, mark);
+            self.show_marks();
+        }
+    }
     fn close(&mut self, id: WindowId) {
         self.shared.forget(&id.into(), &self.news);
         if let Some(shown) = self.windows.remove(&id) {
-            self.placed = Placed::of(&shown.window, &self.placed);
-            self.placed.keep(&self.folder);
+            if !self.is_leaving {
+                self.keep_place(&shown);
+            }
             #[cfg(target_os = "macos")]
             self.linger(&shown.view);
         }
         self.hosts.remove(&id.into());
+        if self.marks.forget(id) {
+            self.show_marks();
+        }
     }
     #[cfg(target_os = "macos")]
     fn linger(&mut self, view: &WebView) {
@@ -593,13 +673,28 @@ impl App {
         }
         Ok(())
     }
+    fn choose_files(&self, id: WindowId, choice: &Choice, responder: RequestAsyncResponder) {
+        let Some(shown) = self.windows.get(&id) else {
+            return;
+        };
+        let paths = system::choose(&shown.window, choice);
+        let files = shown.host.files.clone();
+        system::wait(paths, move |paths| {
+            let given = paths.iter().map(|path| Given::new(&files, path));
+            responder.respond(json(&given.collect::<Vec<_>>()));
+        });
+    }
     pub fn hear(
         &mut self,
         events: &EventLoopWindowTarget<News>,
         news: News,
     ) -> Result<(), Box<dyn Error>> {
         match news {
-            News::Open(address) => self.open(events, Begin::at(address), false)?,
+            News::Open(from, address, wanted) => {
+                let from = self.windows.get(&from);
+                let scale = from.map_or(1.0, |shown| shown.window.scale_factor());
+                self.open(events, Begin::at(address), Some((wanted, scale)), false)?;
+            }
             #[cfg(not(target_os = "macos"))]
             News::Launch(launch) => self.launch(events, launch)?,
             #[cfg(target_os = "macos")]
@@ -638,6 +733,17 @@ impl App {
                     shown.window.set_visible(false);
                 }
             }
+            News::Bounds(id, responder) => {
+                if let Some(shown) = self.windows.get(&id) {
+                    responder.respond(json(&bounds::of(&shown.window)));
+                }
+            }
+            News::Change(id, change) => {
+                if let Some(shown) = self.windows.get(&id) {
+                    change.apply(&shown.window);
+                }
+            }
+            News::Mark(id, mark) => self.mark(id, mark),
             News::AskToClose(id) => self.ask_to_close(id),
             #[cfg(target_os = "macos")]
             News::Notified(name) => self.notified(&name)?,
@@ -665,18 +771,9 @@ impl App {
                     shown.window.set_title(title);
                 }
             }
-            News::Choose(id, choice, responder) => {
-                let Some(shown) = self.windows.get(&id) else {
-                    return Ok(());
-                };
-                let paths = system::choose(&shown.window, &choice);
-                let files = shown.host.files.clone();
-                system::wait(paths, move |paths| {
-                    let given = paths.iter().map(|path| Given::new(&files, path));
-                    responder.respond(json(&given.collect::<Vec<_>>()));
-                });
-            }
+            News::Choose(id, choice, responder) => self.choose_files(id, &choice, responder),
             News::Stay(id) => {
+                self.is_leaving = false;
                 if let Some(shown) = self.windows.get_mut(&id) {
                     shown.closing = Closing::No;
                 }

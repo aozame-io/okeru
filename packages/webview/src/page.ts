@@ -5,6 +5,8 @@
  * The window puts the word that only this page knows before it, as `PASS` (`page/ask.ts`).
  */
 import { ask, askAndWait, isAllowed, system } from './page/ask';
+import { badge } from './page/badge';
+import { opening, sized } from './page/bounds';
 import { okeruDrag } from './page/drop';
 import { choose, type Choice, type GivenFile } from './page/files';
 import { showDirectoryPicker } from './page/folder';
@@ -75,9 +77,11 @@ const addedOnMac = {
 };
 Object.entries({
   ...added,
+  ...sized,
   // The web view of Windows is that of Edge, which has it
   ...(system === 'windows' ? {} : { showDirectoryPicker }),
   ...(system === 'macos' ? addedOnMac : {}),
+  ...(system === 'linux' ? { open: opening(open.bind(globalThis)) } : {}),
 }).forEach(([name, value]) => {
   Object.defineProperty(globalThis, name, { value, configurable: true });
 });
@@ -95,5 +99,9 @@ if (system !== 'windows' && isAllowed('clipboard')) {
     Object.defineProperty(navigator.clipboard, name, { value, configurable: true });
   });
 }
+if (isAllowed('badge'))
+  Object.entries(badge).forEach(([name, value]) => {
+    Object.defineProperty(navigator, name, { value, configurable: true });
+  });
 // There is nothing to keep for when there is no network: the page is on the computer
 Reflect.deleteProperty(Navigator.prototype, 'serviceWorker');

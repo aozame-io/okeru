@@ -2,6 +2,7 @@
 import type { Brand } from 'valibot';
 
 import { isText, isTexts, jsonIn, tableOf } from '../../../pwa/src/shape';
+import type { WindowBounds } from './system';
 
 /** By which the window knows a file or a folder that the person has given to the page. */
 export type FileNumber = number & Brand<'FileNumber'>;
@@ -60,6 +61,15 @@ export async function verdictIn(answer: Response): Promise<Verdict> {
   const verdict = VERDICTS.find((word) => word === said);
   if (verdict === undefined) throw wrong();
   return verdict;
+}
+const STATES = ['fullscreen', 'maximized', 'minimized', 'normal'] as const;
+const isLength = (value: unknown): value is number => Number.isFinite(value);
+export async function boundsIn(answer: Response): Promise<WindowBounds> {
+  const { state, x, y, width, height } = tableOf(await jsonIn(answer));
+  const known = STATES.find((word) => word === state);
+  if (known === undefined || !isLength(x) || !isLength(y) || !isLength(width) || !isLength(height))
+    throw wrong();
+  return { state: known, x, y, width, height };
 }
 const PERMISSIONS = ['denied', 'granted'] as const;
 const KEY_STATES = ['free', 'taken', 'unknown', 'unusable'] as const;
