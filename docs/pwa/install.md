@@ -37,7 +37,7 @@ npx okeru doctor
 
 ## What it writes
 
-These files are added to the folder of your build. A file you made yourself stays as it is.
+These files are added to the folder of your build. An icon you made yourself stays as it is, and a manifest only gets what it lacks. `sw.js` is always the one of okeru.
 
 | File                                  | What it is                                                                   |
 | ------------------------------------- | ---------------------------------------------------------------------------- |

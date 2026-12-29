@@ -1,8 +1,8 @@
 # 最初のアプリ
 
-小さなメモのアプリを作り、自分の窓で開き、インストーラーにします。数分で終わります。
+小さなメモアプリを作り、専用のウィンドウで開いて、インストーラーを作成します。所要時間は数分です。
 
-## 1. Web アプリを作る
+## 1. Web アプリを作成する
 
 ```sh
 npm create vite@latest notes -- --template vanilla-ts
@@ -11,9 +11,9 @@ npm install
 npm install -D @okeru/webview
 ```
 
-## 2. 名前とアイコンを付ける
+## 2. 名前とアイコンを設定する
 
-512x512 の正方形の PNG を、`icon.png` という名前で `public` に置きます。その隣に、これを `manifest.webmanifest` という名前で置きます。
+512x512 の正方形の PNG 画像を、`icon.png` という名前で `public` に置きます。同じ場所に、次の内容で `manifest.webmanifest` を作成します。
 
 ```json
 {
@@ -23,9 +23,9 @@ npm install -D @okeru/webview
 }
 ```
 
-## 3. 画面を書く
+## 3. ページを作成する
 
-`src/main.ts` を、これに置き換えます。
+`src/main.ts` を次の内容に置き換えます。
 
 ```ts
 // src/main.ts
@@ -55,27 +55,27 @@ app.querySelector('form')!.addEventListener('submit', (event) => {
 });
 ```
 
-ふつうの Web ページです。書いている間は、`npm run dev` でブラウザに出せます。`document.title` は窓の名前になります。
+コードは通常の Web ページと同じです。開発中は、`npm run dev` を使ってブラウザで表示できます。`document.title` の値がウィンドウのタイトルになります。
 
-## 4. 自分の窓で開く
+## 4. 専用のウィンドウで開く
 
 ```sh
 npm run build
 npx @okeru/webview dist --id io.example.notes
 ```
 
-`native` の中のものを開きます。Mac では `Notes.app`、Windows では `notes.exe`、Linux ではプログラムの `notes` です。メモを書いて Enter を押し、窓を閉じてください。もう一度開くと、メモは残っていて、窓も前と同じ所に出ます。
+`native` に出力されたアプリを開きます。macOS では `Notes.app`、Windows では `notes.exe`、Linux では実行ファイルの `notes` です。メモを入力して Enter を押し、ウィンドウを閉じてください。もう一度アプリを開くと、メモが残っており、ウィンドウも閉じたときと同じ位置に表示されます。
 
-画面を書き換えたら、2 つのコマンドをもう一度動かします。`native` は、そのたびに作り直されます。
+ページを変更したら、2 つのコマンドをもう一度実行します。`native` の内容は毎回作り直されます。
 
-## 5. インストーラーを作る
+## 5. インストーラーを作成する
 
 ```sh
 npx @okeru/webview installer native
 ```
 
-Windows では [NSIS](https://nsis.sourceforge.io) 3 が要ります。`release` に、`.dmg`・`-setup.exe`・`.deb` のどれかができます。
+Windows では [NSIS](https://nsis.sourceforge.io) 3 が必要です。OS に応じて、`.dmg`、`-setup.exe`、`.deb` のいずれかが `release` に出力されます。
 
-[署名](signing.md)をするまでは、ほかの人が開くと警告が出るか、開けません。
+[署名](signing.md)していないアプリをほかの人が macOS や Windows で開くと、警告が表示されるか、開くことができません。
 
-次は、[ファイルを開いて保存する](files.md)、[メニューを付ける](menus.md)、[アプリの試験をする](testing.md)のどれかへ。
+次は、[ファイルの読み書き](files.md)、[メニュー](menus.md)、[アプリのテスト](testing.md)に進んでください。

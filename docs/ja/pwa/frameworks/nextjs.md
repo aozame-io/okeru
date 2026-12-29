@@ -1,21 +1,21 @@
 # Next.js
 
-okeru は `next build` のあとに動くので、Turbopack でも webpack でも使えます。ファイルに書き出すのか（`output: 'export'`）、サーバーを動かすのかは、okeru が自分で見分けます。
+okeru は `next build` のあとに実行するため、Turbopack と webpack のどちらでも使えます。静的エクスポート（`output: 'export'`）かサーバーかは自動で判別します。
 
-## 用意する
+## セットアップ
 
-`package.json` の隣に、1024x1024 の正方形の `icon.png` を置き、scripts に `okeru` を足します。
+先に[パッケージをインストール](../install.md)してください。`package.json` と同じ場所に 1024x1024 の正方形の `icon.png` を置き、`scripts` に `okeru` を追加します。
 
 ```json
 { "scripts": { "dev": "okeru clean && next dev", "build": "next build && okeru" } }
 ```
 
-- `okeru clean` は、`localhost` でビルドを試したときに残ったサービスワーカーを片づけます。残っていると、古いアプリが出続けます
-- サーバーを動かすときは、サービスワーカーが `public` に書き出されます。`.gitignore` に `public/sw.js` を足してください
+- `okeru clean` は、`localhost` で試したビルドのサービスワーカーを削除します。実行しないと、古いアプリが表示され続けます
+- サーバーを使う場合、サービスワーカーは `public` に出力されます。`.gitignore` に `public/sw.js` を追加してください
 
-## 状態を見せる
+## アプリの状態を表示する
 
-`startPwa()` は、ブラウザで動く部品（`'use client'`）の中で呼びます。
+`startPwa()` は、クライアントコンポーネント（`'use client'`）の中で呼び出します。
 
 ```jsx
 // app/pwa-notice.jsx
@@ -38,7 +38,7 @@ export function PwaNotice() {
 }
 ```
 
-これを layout に置くと、どのページにも付きます。manifest も layout に書きます。
+このコンポーネントをレイアウトに置くと、すべてのページに表示されます。マニフェストもレイアウトで指定します。
 
 ```jsx
 // app/layout.jsx
@@ -58,10 +58,10 @@ export default function Layout({ children }) {
 }
 ```
 
-## サーバーを動かすとき
+## サーバーを使う場合
 
-- `public/offline.html` を作ります。つながらず、残してもいないページの代わりに出ます。Next.js のページではなく、独立したファイルです
-- 一度見たらまた開けるページを書きます: `okeru --visited '/articles/*'`。Next.js がリクエストごとに描くページには `no-store` が付き、これは決して残りません（[サーバーが描くページ](../server-pages.md)）
-- `days` や `entries` などは、[自分のスクリプト](../api/options.md#コマンドで書けない設定)で書きます
+- `public/offline.html` を用意します。オフラインのとき、キャッシュされていないページの代わりに表示されます。Next.js のページとしてではなく、独立した HTML ファイルとして作ってください
+- 一度表示したページをオフラインでも開けるようにするには、`okeru --visited '/articles/*'` のように指定します。Next.js がリクエストごとにレンダリングするページには `no-store` が付くため、キャッシュされません（[サーバーがレンダリングするページ](../server-pages.md)）
+- `days` や `entries` などを指定するには、[スクリプトを自分で書く](../api/options.md#コマンドラインで指定できない設定)必要があります
 
-next-pwa を使っていたなら、先に[ほかのライブラリから乗り換える](../moving.md#next-pwa-から)を読んでください。
+next-pwa を使っていたアプリの場合は、先に[ほかのライブラリからの移行](../moving.md#next-pwa-からの移行)を読んでください。

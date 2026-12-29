@@ -1,18 +1,18 @@
 # 新着情報
 
-`@okeru/webview` の変更を、新しい順に並べています。2 つのパッケージは、いつも同じ版で同時に出ます。もう 1 つのほうは [@okeru/pwa の新着情報](../pwa/whats-new.md)にあります。入っている版は `npx @okeru/webview --version` で分かります。
+`@okeru/webview` の変更点を新しい順にまとめています。2 つのパッケージは、常に同じバージョン番号で同時にリリースします。もう一方のパッケージについては [@okeru/pwa の新着情報](../pwa/whats-new.md)を参照してください。インストールされているバージョンは `npx @okeru/webview --version` で確認できます。
 
 ## 0.1.0-alpha.7
 
 2026 年 12 月 29 日
 
-`@okeru/webview` に変更はありません。`@okeru/pwa` のための版です。
+`@okeru/webview` に変更はありません。`@okeru/pwa` を変更したバージョンです。
 
 ## 0.1.0-alpha.6
 
 2026 年 12 月 27 日
 
-`@okeru/webview` に変更はありません。`@okeru/pwa` のための版です。
+`@okeru/webview` に変更はありません。`@okeru/pwa` を変更したバージョンです。
 
 ## 0.1.0-alpha.5
 
@@ -20,20 +20,20 @@
 
 **修正:**
 
-- Mac で窓を 1 つ閉じると、まれにアプリごと終わってしまうことがありました
-- Mac で `.dmg` を作るのに失敗することがありました
+- macOS で、ウィンドウを 1 つ閉じるとアプリ全体がまれに終了する問題を修正しました
+- macOS で、`.dmg` の作成に失敗することがある問題を修正しました
 
 ## 0.1.0-alpha.4
 
 2026 年 12 月 27 日
 
-`@okeru/webview` の最初の版です。
+`@okeru/webview` の最初のバージョンです。
 
 **追加:**
 
-- ビルドした Web アプリから、Mac・Windows・Linux の[アプリを作る](install.md)
-- `.dmg`・`.pkg`・`-setup.exe`・`.deb` の[インストーラー](installer.md)
-- 本人が選んだ[ファイルとフォルダー](files.md)
-- [使うと言っておくもの](permissions.md): 通知、クリップボード、カメラ、マイク、画面、場所
-- [メニュー](menus.md)、[トレイ](tray.md)、[どこでも効くキー](shortcuts.md)、[ログインしたときに開く](login.md)
-- 本物の窓で動かす[試験](testing.md)
+- ビルドした Web アプリから、macOS、Windows、Linux 用の[アプリを作成](install.md)できます
+- [インストーラー](installer.md)（`.dmg`、`.pkg`、`-setup.exe`、`.deb`）を作成できます
+- ユーザーが選択した[ファイルやフォルダー](files.md)を読み書きできます
+- [権限の指定](permissions.md)により、通知、クリップボード、カメラ、マイク、画面共有、位置情報を使えます
+- [メニュー](menus.md)、[トレイ](tray.md)、[グローバルショートカット](shortcuts.md)、[ログイン時の自動起動](login.md)に対応しました
+- 実際のウィンドウでアプリを操作する[テスト](testing.md)を書けます

@@ -12,7 +12,7 @@ features:
     link: /ja/pwa/
     linkText: '@okeru/pwa を見る'
   - title: '@okeru/webview'
-    details: ファイルとして配布するデスクトップアプリにします。macOS、Windows、Linux で、専用のウィンドウに開きます。
+    details: ファイルとして配布するデスクトップアプリにします。macOS、Windows、Linux で、専用のウィンドウで開きます。
     link: /ja/webview/
     linkText: '@okeru/webview を見る'
 ---
