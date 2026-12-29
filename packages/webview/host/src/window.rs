@@ -595,7 +595,8 @@ impl App {
         #[cfg(windows)]
         let builder = {
             use wry::WebViewBuilderExtWindows;
-            builder.with_additional_browser_args(ARGUMENTS)
+            let given = std::env::var("OKERU_ARGS");
+            builder.with_additional_browser_args(given.unwrap_or_else(|_| ARGUMENTS.to_owned()))
         };
         #[cfg(target_os = "linux")]
         let view = {
