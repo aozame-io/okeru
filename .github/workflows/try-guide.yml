@@ -1,0 +1,46 @@
+# ガイドの three-systems.md と publish.md の手順を、Bun で一度だけ動かす。マージの前に消す
+name: ガイドの手順を試す
+on:
+  push:
+    branches: [site-latest]
+permissions: {}
+concurrency:
+  group: try-guide
+  cancel-in-progress: true
+jobs:
+  app:
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: notes
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+      - name: アプリを作る
+        working-directory: .
+        run: |
+          bun create vite notes --template vanilla-ts --no-interactive
+          cp docs/images/icon.png notes/public/icon.png
+          cd notes
+          echo '{"name":"Notes","icons":[{"src":"icon.png","sizes":"1024x1024","type":"image/png"}]}' > public/manifest.webmanifest
+          bun -e 'const f = Bun.file("package.json"); const p = await f.json(); p.devDependencies["@okeru/webview"] = "0.1.0"; await f.write(JSON.stringify(p))'
+          bun install --lockfile-only
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: bunx @okeru/webview dist --id io.example.app
+      - name: NSIS, which makes the installer for Windows
+        if: runner.os == 'Windows'
+        run: choco install nsis --yes --no-progress
+      - run: bunx @okeru/webview installer native --maker "Example <hello@example.com>"
+      - run: ls -la native release
+      - run: bunx vite build --base "/repo/"
