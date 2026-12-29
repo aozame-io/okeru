@@ -43,7 +43,7 @@ export function App() {
       title="アルバム"
       width="m"
       actions={
-        <Button tone="primary" onClick={() => input.current?.click()}>
+        <Button emphasis="strong" onClick={() => input.current?.click()}>
           写真を足す
         </Button>
       }
@@ -70,7 +70,7 @@ export function App() {
             <figure key={id}>
               <img src={src} alt={file.name} />
               <Button
-                quiet
+                emphasis="quiet"
                 onClick={async () => {
                   await remove(id);
                   await show();

@@ -92,7 +92,7 @@ export function Month({ data, onChange }: Props) {
             <FormField label="日付">
               {(control) => <DateField {...control} native value={day} onChange={setDay} />}
             </FormField>
-            <Button type="submit" tone="primary">
+            <Button type="submit" emphasis="strong">
               付ける
             </Button>
           </Stack>
@@ -107,7 +107,7 @@ export function Month({ data, onChange }: Props) {
             <>
               <strong>{yen(entry.yen)}</strong>
               <Button
-                quiet
+                emphasis="quiet"
                 aria-label={`${entry.kind} ${yen(entry.yen)} を消す`}
                 onClick={() => remove(entry.id)}
               >

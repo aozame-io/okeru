@@ -58,7 +58,7 @@ export function App() {
       title="予定表"
       width="m"
       actions={
-        <Button tone="primary" opens={NEW}>
+        <Button emphasis="strong" opens={NEW}>
           <PlusIcon /> 足す
         </Button>
       }
@@ -83,7 +83,7 @@ export function App() {
             empty={<Empty title="予定は無いよ" />}
             actions={(plan) => (
               <Button
-                quiet
+                emphasis="quiet"
                 aria-label={`「${plan.title}」を消す`}
                 onClick={() => setPlans(plans.filter(({ id }) => id !== plan.id))}
               >
@@ -111,7 +111,7 @@ export function App() {
             <FormField label="時刻">
               {(control) => <TimeField {...control} native value={time} onChange={setTime} />}
             </FormField>
-            <Button type="submit" tone="primary">
+            <Button type="submit" emphasis="strong">
               足す
             </Button>
           </Stack>
