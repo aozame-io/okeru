@@ -114,7 +114,7 @@ jobs:
   # 始まらなかったジョブは、画面と API では cancelled なのに、needs の結果では abandoned になる（GitHub の説明には無い。2026-12-27 に記録で確かめた）。
   # always() にすると、新しい push で取り消した CI まで動き続けるので、!cancelled() にする
   # 1 台が落ちて 1 台が空かなかったときに落ちたほうを見逃さないよう、Mac は種類ごとにジョブを分ける
-  # 両方の Mac で動く窓は、どちらの Mac でも組み立てられるので、2 回目は別の種類で試す
+  # 窓は Apple シリコンの分だけだが、Intel の Mac でも組み立てられる。そちらのほうが早く空くので先に使い、2 回目は別の種類で試す
   build-mac:
     name: darwin を組み立てる
     if: inputs.every && inputs.base == ''
@@ -254,7 +254,7 @@ jobs:
           - { window: linux-arm64, os: ubuntu-24.04-arm, screen: xvfb-run --auto-servernum }
     steps: *try
 
-  # 空かなかったときの試し方は build-mac と同じ。Intel の Mac では動かさない（あおきさんの決定、2026-12-29）
+  # 空かなかったときの試し方は build-mac と同じ。Intel の Mac には対応しない（あおきさんの決定、2026-12-30）
   mac:
     name: darwin で動かす
     needs: built

@@ -56,6 +56,10 @@ class App {
 }
 export type { App };
 
+/** What macOS answers on a Mac with Intel: EBADARCH, which Node has no name for. */
+const WRONG_MAC = -86;
+const FOR_APPLE = 'this app opens only on Macs with Apple silicon, and this one has Intel';
+
 /** Opens a copy of the app in its real window. A Linux without a screen needs `xvfb-run -a` before the test. */
 export async function open({ app, files = [], env = {}, timeout = 30_000 }: Options): Promise<App> {
   const folder = await mkdtemp(join(tmpdir(), 'okeru-test-'));
@@ -84,7 +88,9 @@ export async function open({ app, files = [], env = {}, timeout = 30_000 }: Opti
       },
     });
     const { promise, resolve, reject } = Promise.withResolvers<unknown>();
-    child.once('spawn', resolve).once('error', reject);
+    child.once('spawn', resolve).once('error', (error: NodeJS.ErrnoException) => {
+      reject(error.errno === WRONG_MAC ? new Error(FOR_APPLE, { cause: error }) : error);
+    });
     await promise;
     const opened = new App(child, link, clear);
     // Whoever waits for the page would wait for ever

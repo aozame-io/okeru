@@ -3,12 +3,9 @@
 import { parseArgs } from 'node:util';
 
 import { passedOver, said } from '../../pwa/src/configFile';
-import { read } from '../../pwa/src/model/read';
 import { version as own } from '../package.json';
-import { CPUS } from './about';
 import { versionIn, webviewConfigIn } from './configFile';
 import { makeInstaller, pack } from './index';
-import { Mac } from './model/names';
 import { tell } from './model/options';
 import { prepare } from './signing/prepare';
 
@@ -31,8 +28,6 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
                    login, microphone, notifications, screen, shortcuts and tray, and it can be said
                    again for more. Macs ask with your words:
                    --allow "camera=To show you to the others"
-  --mac <kind>     arm64 (Apple silicon) or x64 (Intel): on macOS, an app for only that kind of
-                   Mac, which is smaller. Without it, the app runs on both
   --help, --version
 
   installer <app>  makes of the app in that folder (native) what others install it with: a .dmg on
@@ -57,7 +52,7 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
   --github <owner/name>
                    puts all that --sign takes into the secrets of that repository, with gh
 
-The app is for the system that this runs on: macOS, Windows or Linux.`;
+The app is for the system that this runs on: macOS (Apple silicon), Windows or Linux.`;
 
 async function run(): Promise<void> {
   const { values, positionals } = parseArgs({
@@ -71,6 +66,7 @@ async function run(): Promise<void> {
       welcome: { type: 'string' },
       picture: { type: 'string' },
       allow: { type: 'string', multiple: true },
+      // Until 0.1.0. pack() says what to do instead
       mac: { type: 'string' },
       choices: { type: 'boolean' },
       sign: { type: 'boolean' },
@@ -123,9 +119,6 @@ async function run(): Promise<void> {
     throw new Error(
       '--id is missing, and there is no `id` in okeru.config.ts: what the app is called among all apps, such as io.example.app',
     );
-  const mac = read(Mac, values.mac);
-  if (values.mac !== undefined && mac === undefined)
-    throw new Error(`--mac is ${CPUS.join(' or ')}, and not ${values.mac}`);
   const version = values['app-version'] ?? file.version ?? (await versionIn('.'));
   const made = await pack({
     ...file,
@@ -143,7 +136,7 @@ async function run(): Promise<void> {
           ),
         }),
     ...(version === undefined ? {} : { version }),
-    ...(mac === undefined ? {} : { mac }),
+    ...said({ mac: values.mac }),
   });
   console.log(`${made} is ready to open`);
 }

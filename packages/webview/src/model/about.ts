@@ -12,7 +12,6 @@ import {
   AppId,
   AppName,
   FileEnding,
-  Mac,
   Maker,
   MediaType,
   PagePath,
@@ -37,8 +36,6 @@ const About = object({
   /** The files that the app opens. */
   kinds: array(Kind),
   allow: array(What),
-  /** The only kind of Mac that the app runs on, when it does not run on both. */
-  mac: optional(Mac),
 });
 export type About = InferOutput<typeof About>;
 

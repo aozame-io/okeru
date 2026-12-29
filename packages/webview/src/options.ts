@@ -1,5 +1,5 @@
 /** What is said to `pack` and to `makeInstaller`, for whoever writes it. It is checked in `model/options.ts`. */
-import type { Allow, Cpu } from './about';
+import type { Allow } from './about';
 
 export type PackOptions = {
   /** The folder with the built web app: `index.html` and `manifest.webmanifest` (or `manifest.json`) lie in it. */
@@ -15,8 +15,6 @@ export type PackOptions = {
    * `microphone`, `notifications`, `screen`, `shortcuts` and `tray`. Macs show the text when they ask for the camera or the microphone. The page gets nothing else.
    */
   allow?: Allow;
-  /** `arm64` (Apple silicon) or `x64` (Intel): the app runs only on such Macs, and is smaller. Without it, it runs on both. */
-  mac?: Cpu;
 };
 
 export type InstallerOptions = {

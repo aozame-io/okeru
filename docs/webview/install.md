@@ -30,7 +30,7 @@ bunx @okeru/webview dist --id io.example.app
 
 | System  | What is in `native`                                                    |
 | ------- | ---------------------------------------------------------------------- |
-| macOS   | `<name>.app`, for Apple silicon and Intel                              |
+| macOS   | `<name>.app`, for Macs with Apple silicon                              |
 | Windows | `<name>.exe` and what belongs to it. Hand out the whole folder         |
 | Linux   | the program `<name>` and what belongs to it. Hand out the whole folder |
 
