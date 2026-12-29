@@ -28,7 +28,6 @@ export default {
         'tests/sample/{,makers/,dev/,updates/}main.ts',
         'tests/sample/helper/helper.ts',
         'tests/sample/fetch.ts',
-        'tests/say.ts',
       ],
       project: ['src/**', '*.ts', 'tests/**'],
     },
