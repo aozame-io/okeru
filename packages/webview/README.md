@@ -44,8 +44,8 @@ await makeInstaller({ app, outdir: 'release' });
 
 ## Before you give it to others
 
-- **It is not signed.** macOS and Windows warn about, or refuse, an app that was downloaded and is not signed. Signing it,
-  and having Apple notarize it, takes a certificate of yours
+- **Sign it.** macOS and Windows warn about, or refuse, an app that was downloaded and is not signed. With a certificate of yours,
+  `npx @okeru/webview installer --sign` does it, and has Apple notarize it. `npx @okeru/webview signing` helps you to get ready
 - **Keep `NOTICES.txt`** with the app. It has the licenses of what the window is made of
 - There are no updates by themselves
 

@@ -175,6 +175,14 @@ test('what this version did not write is not read', async () => {
   expect(await aboutIn(join(folder, 'nowhere'))).toBeUndefined();
 });
 
+test('an app that is still being made is not handed out', async () => {
+  const making = join(folder, 'making');
+  const inside = process.platform === 'darwin' ? join(making, 'Contents/Resources') : making;
+  await Bun.write(join(inside, 'okeru.json'), JSON.stringify({ ...about, dev: 5173 }));
+  const wrong = makeInstaller({ app: making, outdir: folder });
+  await expect(wrong).rejects.toThrow('is one of `okeru-webview dev`');
+});
+
 test('where there is no app is said', async () => {
   const wrong = makeInstaller({ app: join(folder, 'nowhere'), outdir: folder });
   await expect(wrong).rejects.toThrow('there is no app');

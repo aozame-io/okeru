@@ -2,22 +2,10 @@
 import { copyFile, mkdir, mkdtemp, readFile, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
-import { setTimeout as pause } from 'node:timers/promises';
 
 import { readPng } from '../../../pwa/src/png';
 import type { Installer } from '../model/about';
-import { run } from '../run';
-
-/** The system looks into a disk that is being made, and then it is busy for a moment. */
-async function again<T>(left: number, task: () => Promise<T>): Promise<T> {
-  try {
-    return await task();
-  } catch (error) {
-    if (left === 0) throw error;
-    await pause(2000);
-    return again(left - 1, task);
-  }
-}
+import { again, run } from '../run';
 
 /** A disk that is gone from the desktop may still be held for a while, and until then nothing can be made of its file. */
 async function letGo(device: string, draft: string): Promise<void> {
@@ -97,6 +85,7 @@ export async function makeDmg(
     const draft = join(folder, 'draft.dmg');
     const volume = name.replaceAll(/[/:]/gu, '-');
     const making = ['-volname', volume, '-srcfolder', disk, '-fs', 'HFS+', '-format', 'UDRW'];
+    // The system looks into a disk that is being made, and then it is busy for a moment
     await again(4, () => run('hdiutil', 'create', ...making, '-ov', draft));
     const said = await run('hdiutil', 'attach', '-readwrite', '-noverify', '-noautoopen', draft);
     const place = /\/Volumes\/.*$/mu.exec(said)?.[0];

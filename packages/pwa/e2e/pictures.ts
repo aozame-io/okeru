@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { chromium } from '@playwright/test';
 
-import { loadFonts, watchFonts } from './film/fonts';
+import { loadFonts } from './film/fonts';
 import { serve } from './site';
 
 const ROOT = join(import.meta.dir, '../../..');
@@ -76,11 +76,10 @@ async function shoot(app: string, colorScheme: 'light' | 'dark'): Promise<string
       localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
     });
   }, APPS[app] ?? {});
-  await loadFonts(context, texts);
+  const fonts = await loadFonts(context, texts);
   const page = await context.newPage();
   await page.goto(new URL(`${BASE}${app}/`, site.url).href, { waitUntil: 'networkidle' });
-  const checkFonts = await watchFonts(page);
-  await checkFonts();
+  await fonts.check(page);
   const picture = await page.screenshot();
   await context.close();
   return picture.toString('base64');
