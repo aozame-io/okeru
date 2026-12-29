@@ -2,6 +2,28 @@
 
 What changed for `@okeru/pwa`, newest first. Both packages get the same version at the same time. For the window, see [What's new in @okeru/webview](../webview/whats-new.md). `npx okeru --version` says which one you have.
 
+## 0.1.0-alpha.8
+
+29 December 2026
+
+**Added:**
+
+- `every()` takes [`first`](always-open.md), the time until it is done for the first time, for when what was kept is still new
+- `retry` of `every()` can be [a function](always-open.md) that gets how many tries failed in a row
+
+**Changed:**
+
+- An option that is wrong stops the build, and the message says which one and why. Before, some of them did nothing. A name that okeru does not know, such as a typing mistake, is only pointed out
+- What is wrong in the manifest is left out, and the message says so. A `display` that does not exist stopped the build before, and is `standalone` now. `okeru doctor` finds such mistakes in a published manifest too
+- A push whose `title` is not text, or whose `navigate` cannot be opened, is not shown, and the console says why. Before, browsers other than Safari showed it. If notifications stop coming, look at [what your server sends](notifications.md)
+- `keepAwake()` asks again [when somebody touches the page or presses a key](keep-awake.md#know-whether-it-worked). Safari allows it for the first time only then
+
+**Fixed:**
+
+- `keep` with `days: Infinity` took every copy for an old one. It is refused now: 36,500 days is the most
+- One entry that cannot be read no longer empties the whole [outbox](sending.md). The others are listed and sent
+- A button of a push without an `action` or a `title` is left out. Before, the whole notification was missing
+
 ## 0.1.0-alpha.7
 
 29 December 2026

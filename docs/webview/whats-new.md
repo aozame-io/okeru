@@ -2,6 +2,25 @@
 
 What changed for `@okeru/webview`, newest first. Both packages get the same version at the same time. For the other one, see [What's new in @okeru/pwa](../pwa/whats-new.md). `npx @okeru/webview --version` says which one you have.
 
+## 0.1.0-alpha.8
+
+29 December 2026
+
+**You may have to change:**
+
+- The version has to begin with a number. If yours is `v1.2.3`, in `--app-version`, `version` or `package.json`, write `1.2.3`. The app is not made otherwise
+
+**Changed:**
+
+- An option that is wrong stops the app from being made, before anything is written, and the message says which one and why. A name that is not known is only pointed out
+- What is wrong in the manifest, such as an impossible file extension, is left out, and the message says so
+- `setMenu()` and `setTray()` throw a `TypeError` for a `role` that does not exist. Before, the entry was there and could not be clicked
+- An `okeru.json` of another form is refused, and you are told to make the app again
+
+**Fixed:**
+
+- On Windows, a window that was closed while it was minimized opens at the place and in the size it had before
+
 ## 0.1.0-alpha.7
 
 29 December 2026
