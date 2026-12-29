@@ -94,6 +94,16 @@ export async function withBounds(handle: Handle): Promise<void> {
   const full = await once(({ state }) => state === 'fullscreen');
   await setWindowState('normal');
   const again = await once(({ state, width }) => state === 'normal' && isNear(width, 650));
+  // From the whole screen to its old size, though it was large before
+  await setWindowState('maximized');
+  await once(({ state }) => state === 'maximized');
+  await setWindowState('fullscreen');
+  await once(({ state }) => state === 'fullscreen');
+  await setWindowState('normal');
+  await new Promise((resolve) => {
+    setTimeout(resolve, 3000);
+  });
+  const lowered = await once(({ state, width }) => state === 'normal' && isNear(width, 650));
   await setWindowState('minimized');
   const minimized = await once(({ state }) => state === 'minimized');
   await setWindowState('normal');
@@ -134,6 +144,7 @@ export async function withBounds(handle: Handle): Promise<void> {
     freed,
     full,
     again,
+    lowered,
     minimized,
     filled,
     left,
