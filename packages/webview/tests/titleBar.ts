@@ -33,8 +33,8 @@ async function press(mouse: readonly number[], scale: number, times: number): Pr
 }
 
 /** What was not as it should be. */
-export async function barProblems(): Promise<unknown[]> {
-  await using made = await make([], {}, { display_override: ['window-controls-overlay'] });
+export async function barProblems(env: Record<string, string> = {}): Promise<unknown[]> {
+  await using made = await make([], env, { display_override: ['window-controls-overlay'] });
   const file = join(made.folder, 'bar.txt');
   await Bun.write(file, 'first');
   const app = made.open(file);

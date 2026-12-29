@@ -387,9 +387,41 @@ impl App {
         if self.about.overlay {
             window = title_bar::without(window);
         }
-        // Windows has another one for the taskbar
         #[cfg(windows)]
         let window = window.with_taskbar_icon(self.icon.clone());
+        #[cfg(windows)]
+        let window = {
+            let asked = |what: &str| std::env::var_os(what).is_some();
+            let mut window = window;
+            if asked("PROBE_BARE") {
+                window = window.with_decorations(false);
+            }
+            if asked("PROBE_NRB") {
+                window = window.with_no_redirection_bitmap(true);
+            }
+            if asked("PROBE_BLUE") {
+                window = window.with_background_color((0, 0, 200, 255));
+            }
+            let window = window.build(events)?;
+            if asked("PROBE_FRAME") {
+                use tao::platform::windows::WindowExtWindows;
+                let all = windows_sys::Win32::UI::Controls::MARGINS {
+                    cxLeftWidth: -1,
+                    cxRightWidth: -1,
+                    cyTopHeight: -1,
+                    cyBottomHeight: -1,
+                };
+                let said = unsafe {
+                    windows_sys::Win32::Graphics::Dwm::DwmExtendFrameIntoClientArea(
+                        window.hwnd() as _,
+                        &all,
+                    )
+                };
+                eprintln!("frame {said}");
+            }
+            return Ok(window);
+        };
+        #[cfg(not(windows))]
         window.build(events)
     }
     pub fn open(
@@ -468,7 +500,7 @@ impl App {
             inspectable(&view);
         }
         #[cfg(windows)]
-        let unseen = if self.about.overlay {
+        let unseen = if self.about.overlay && std::env::var_os("PROBE_NOUNSEEN").is_none() {
             Some(self.unseen(&window)?)
         } else {
             None

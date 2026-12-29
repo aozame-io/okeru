@@ -157,5 +157,6 @@ export async function ends(app: Bun.Subprocess): Promise<boolean> {
   const timer = setTimeout(() => app.kill(), LONGEST);
   const code = await app.exited;
   clearTimeout(timer);
+  console.error('PROBE exit', code, code.toString(16), app.signalCode);
   return code === 0;
 }

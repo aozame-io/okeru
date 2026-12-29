@@ -31,7 +31,7 @@ async function colour([x, y]: Dot, scale: number, folder: string): Promise<numbe
 }
 
 /** What was not as it should be. */
-export async function glassProblems(): Promise<unknown[]> {
+export async function glassProblems(env: Record<string, string> = {}): Promise<unknown[]> {
   // Without it, a desktop of Linux cannot show one window through another
   await using mixes =
     platform === 'linux'
@@ -40,7 +40,7 @@ export async function glassProblems(): Promise<unknown[]> {
         })
       : null;
   if (mixes !== null) await Bun.sleep(1000);
-  await using made = await make(['transparent']);
+  await using made = await make(['transparent'], env);
   const file = join(made.folder, 'glass.txt');
   await Bun.write(file, 'first');
   made.open(file);
@@ -51,6 +51,20 @@ export async function glassProblems(): Promise<unknown[]> {
     await colour(dots.clear, scale, made.folder),
   ] as const;
   console.error(dots, scale, seen);
+  const more = await [
+    [80, 331],
+    [300, 400],
+    [500, 440],
+    [650, 540],
+    [900, 700],
+  ].reduce<Promise<unknown[]>>(
+    async (all, dot) => [
+      ...(await all),
+      [dot, await colour(dot as unknown as Dot, scale, made.folder)],
+    ],
+    Promise.resolve([]),
+  );
+  console.error('PROBE glass', JSON.stringify(env), JSON.stringify(seen), JSON.stringify(more));
   // A screen has its own colours, so they are only about right
   const isOnly = (rgb: readonly number[], at: number): boolean =>
     rgb.every((part, index) => (index === at ? part > 140 : part < 110));
