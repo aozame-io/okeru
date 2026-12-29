@@ -42,6 +42,15 @@ export async function textIn(answer: Response): Promise<string> {
   if (!isText(text)) throw wrong();
   return text;
 }
+/** The same words as `Verdict` in `host/src/identity.rs`. */
+const VERDICTS = ['verified', 'refused', 'unavailable'] as const;
+export type Verdict = (typeof VERDICTS)[number];
+export async function verdictIn(answer: Response): Promise<Verdict> {
+  const said = await jsonIn(answer);
+  const verdict = VERDICTS.find((word) => word === said);
+  if (verdict === undefined) throw wrong();
+  return verdict;
+}
 const PERMISSIONS = ['denied', 'granted'] as const;
 /** Anything else is as if the person had not been asked yet. */
 export const permissionIn = (answer: string): NotificationPermission =>

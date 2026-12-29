@@ -1,5 +1,6 @@
 //! What a page asks of its window (`src/page.ts`). There are only these few things, and none of them takes a path.
 use crate::files::{FileNumber, Files};
+use crate::identity::Verify;
 use crate::menus::{Item, Shortcut, Tray};
 #[cfg(target_os = "macos")]
 use crate::names::NoticeId;
@@ -104,6 +105,8 @@ pub enum Asked {
     Shortcuts(Vec<Shortcut>),
     /// Whether the app opens when the person logs in, or that it is to.
     Login(Option<Login>),
+    /// Whether the system can say who the person is, or that it is to ask.
+    Identity(Option<Verify>),
     Show,
     Hide,
     #[cfg(target_os = "macos")]
@@ -147,6 +150,7 @@ impl Asked {
             "tray" => Self::Tray(said(body)?),
             "shortcuts" => Self::Shortcuts(said(body)?),
             "login" => Self::Login(said(body)?),
+            "identity" => Self::Identity(said(body)?),
             "show" => Self::Show,
             "hide" => Self::Hide,
             "print" => Self::Print,

@@ -11,6 +11,7 @@ mod drag;
 mod files;
 mod host;
 mod icon;
+mod identity;
 mod login;
 mod menus;
 #[cfg(test)]
