@@ -12,19 +12,19 @@ Tauri is a tool of the same kind as `@okeru/webview`: it makes desktop apps that
 
 ## The time to build
 
-From the folder with the pages to the finished installer, after one line of a page has changed. The app is almost empty.
+From the folder with the pages to the finished installer, after one line of a page has changed. The app is almost empty. Tauri has its settings for the smallest app, here and in the other tables.
 
 | System  | `@okeru/webview` | Tauri | Electron |
 | ------- | ---------------- | ----- | -------- |
-| macOS   | 9.1 s            | 57 s  | —        |
-| Windows | 1.2 s            | 52 s  | 43 s     |
-| Linux   | 0.2 s            | 24 s  | 62 s     |
+| macOS   | 9.1 s            | 41 s  | —        |
+| Windows | 1.2 s            | 31 s  | 43 s     |
+| Linux   | 0.2 s            | 21 s  | 62 s     |
 
 Electron has not been measured on macOS yet, except for the start and the memory.
 
 okeru is fast here because it builds no Rust. The window is finished already, and your pages are put next to it. Tauri builds Rust for each app, and that is why it can take Rust code of your own into the app. okeru cannot. Electron builds no Rust either, but packs its browser into the installer every time.
 
-The first build takes Tauri longer: 95 seconds on Linux and 208 on Windows, against 0.2 and 3.9 with okeru, on an app with 8.8 MB of pages. On macOS, most of the time of okeru goes into laying out the window of the `.dmg`.
+The first build takes Tauri longer: 114 seconds on Linux and 148 on Windows, against 0.2 and 3.9 with okeru, on an app with 8.8 MB of pages. On macOS, most of the time of okeru goes into laying out the window of the `.dmg`.
 
 This is the time for the files that you hand out. While you work on the pages, all three show a change without a new build. With okeru, that is [the development mode](developing.md).
 
@@ -34,16 +34,16 @@ In MB, for the same almost empty app.
 
 | System             | `@okeru/webview` | Tauri | Electron |
 | ------------------ | ---------------- | ----- | -------- |
-| macOS, installer   | 0.94             | 1.15  | —        |
-| macOS, installed   | 2.07             | 2.50  | —        |
-| Windows, installer | 0.66             | 0.97  | 121      |
-| Windows, installed | 2.01             | 2.57  | 375      |
-| Linux, installer   | 0.87             | 1.34  | 101      |
-| Linux, installed   | 2.08             | 3.05  | 288      |
+| macOS, installer   | 0.94             | 0.98  | —        |
+| macOS, installed   | 2.07             | 2.12  | —        |
+| Windows, installer | 0.66             | 0.83  | 121      |
+| Windows, installed | 2.01             | 2.01  | 375      |
+| Linux, installer   | 0.87             | 1.12  | 101      |
+| Linux, installed   | 2.08             | 2.47  | 288      |
 
-**With large pages, the installed app is larger than one made with Tauri.** Tauri compresses the pages, and okeru leaves them as files. With 8.8 MB of pages, the app takes 10.9 MB on Linux, and 7.4 MB with Tauri. The installer is still the smaller one there: 5.3 and 5.7 MB.
+**With large pages, the installed app is larger than one made with Tauri.** Tauri compresses the pages, and okeru leaves them as files. With 8.8 MB of pages, the app takes 10.9 MB on Linux, and 6.9 MB with Tauri. The installer is still the smaller one there: 5.3 and 5.5 MB.
 
-Tauri can be set up for a smaller app. The installer is then 0.98 MB on macOS, 0.83 MB on Windows and 1.12 MB on Linux.
+With the settings that `create-tauri-app` writes, Tauri makes larger installers: 1.15 MB on macOS, 0.97 MB on Windows and 1.34 MB on Linux. Building again then takes 57, 52 and 24 seconds.
 
 ## Start and memory
 
@@ -55,6 +55,6 @@ The computers of this test have no graphics card, so the difference may be anoth
 
 - On 30 December 2026, in GitHub Actions: `macos-15` (Apple silicon), `windows-2025` and `ubuntu-24.04`
 - `@okeru/webview` 0.1.0, Tauri 2.13.1, and Electron 45.8.2 with electron-builder 26.18.0
-- Tauri has the settings that `create-tauri-app` writes, and electron-builder its defaults. For the start and the memory, Tauri has its settings for the smallest app
+- Tauri has the settings that [its guide](https://v2.tauri.app/concept/size/) gives for a small app, and electron-builder its defaults
 - On macOS, the sizes are those of apps for Apple silicon only. From the version after 0.1.0 on, okeru makes only such apps. Without further options, 0.1.0 makes one that also runs on Intel, with an installer of 1.8 MB, and the time to build is of that one
 - Each number is the middle one of 5 builds, of 3 first builds, or of at least 15 starts
