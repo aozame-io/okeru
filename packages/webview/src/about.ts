@@ -2,17 +2,33 @@
 
 /** What an app can say that it uses. The page gets nothing else. */
 export const ALLOWABLE = [
+  'apps',
+  'awake',
+  'badge',
+  'bluetooth',
   'camera',
   'clipboard',
+  'device',
+  'identity',
+  'idle',
+  'load',
   'location',
   'login',
   'microphone',
+  'network',
   'notifications',
+  'paste',
+  'power',
   'screen',
+  'secrets',
   'shortcuts',
+  'threads',
+  'top',
+  'transparent',
   'tray',
+  'usb',
 ] as const;
-type Allowable = (typeof ALLOWABLE)[number];
+export type Allowable = (typeof ALLOWABLE)[number];
 /** Why the app uses what it uses, in the words of its maker. */
 export type Allow = Readonly<Partial<Record<Allowable, string>>>;
 
@@ -20,6 +36,8 @@ export type Allow = Readonly<Partial<Record<Allowable, string>>>;
 export const ICON = 'icon.png';
 /** Only this tells what was made here from what somebody else has put there. */
 export const MARK = 'okeru.json';
+/** The program that comes with the app, beside its window. `host/src/helper.rs` looks for this name. */
+export const helperOf = (program: string): string => `${program}-helper`;
 
 /** Where the file goes in a command that signs it. */
 export const FILE = '{file}';

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import type { Config } from '../src/config';
-import { webviewConfigIn } from '../src/configFile';
+import { toldIn, webviewConfigIn } from '../src/configFile';
 import type { webview as Webview } from '../src/vite';
 
 const isMac = process.platform === 'darwin';
@@ -75,15 +75,19 @@ test('the paths are counted from the folder of the file', async () => {
     webview: {
       page: 'dist',
       outdir: join(folder, 'elsewhere'),
+      helper: 'target/works',
       installer: { license: 'terms.txt', choices: true },
     },
   });
   expect(await webviewConfigIn(root)).toEqual({
     page: join(root, 'dist'),
     outdir: join(folder, 'elsewhere'),
+    helper: join(root, 'target/works'),
     installer: { license: join(root, 'terms.txt'), choices: true },
   });
   expect(await webviewConfigIn(folder)).toEqual({});
+  const told = await toldIn(root, { id: 'io.example.app', helper: 'other/works' });
+  expect(told.helper).toBe(join(root, 'other/works'));
 });
 
 test.skipIf(isMac)('the command needs nothing more, and what it is told goes first', async () => {
