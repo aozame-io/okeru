@@ -159,8 +159,12 @@ fn pieces_go_and_come_one_by_one() {
     assert!(asked.contains("one") && asked.contains("two"), "{asked}");
 }
 
+/// On a Mac so many may wait at once for all of the window (`HELD`), and one test here uses them all up.
+static WAITING: Mutex<()> = Mutex::new(());
+
 #[test]
 fn the_server_waits_for_a_page_that_reads_nothing() {
+    let _alone = WAITING.lock().unwrap_or_else(PoisonError::into_inner);
     const ALL: usize = 1024 * 1024 * 1024;
     let (address, thread) = server(|mut stream| {
         heard(&mut stream, b"\r\n\r\n");
@@ -193,6 +197,7 @@ fn the_server_waits_for_a_page_that_reads_nothing() {
 
 #[test]
 fn a_page_that_reads_late_gets_all_of_it_and_holds_up_nobody() {
+    let _alone = WAITING.lock().unwrap_or_else(PoisonError::into_inner);
     // More than may wait at once on a Mac
     const MANY: usize = 40;
     let whole: Vec<u8> = (0..800_000_u32).flat_map(u32::to_le_bytes).collect();
