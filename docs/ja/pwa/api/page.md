@@ -14,12 +14,17 @@
 
 `online` はブラウザの `navigator.onLine` の値です。実際にはつながらないのに `true` のことがあります。
 
-| 関数                   | 働き                                                                                   |
-| ---------------------- | -------------------------------------------------------------------------------------- |
-| `outbox()`             | [送り待ち](../sending.md#送り待ちを見せる): `get`・`subscribe`・`read`・`send`・`drop` |
-| `onChanged(listener)`  | 残した返事が[変わった](../api-answers.md)ことを知らせる                                |
-| `onReceived(listener)` | [共有されたもの](../sharing.md)と、開いたファイルを渡す                                |
-| `canPush()`            | このブラウザで[通知](../notifications.md)が使えるか                                    |
-| `startPush(publicKey)` | 許可をもらい、サーバーに要るものを返す                                                 |
-| `stopPush()`           | 通知を止める                                                                           |
-| `keepAwake()`          | 画面を点けたままにする                                                                 |
+| 関数                                     | 働き                                                                                   |
+| ---------------------------------------- | -------------------------------------------------------------------------------------- |
+| `outbox()`                               | [送り待ち](../sending.md#送り待ちを見せる): `get`・`subscribe`・`read`・`send`・`drop` |
+| `onChanged(listener)`                    | 残した返事が[変わった](../api-answers.md)ことを知らせる                                |
+| `onReceived(listener)`                   | [共有されたもの](../sharing.md)と、開いたファイルを渡す                                |
+| `canPush()`                              | このブラウザで[通知](../notifications.md)が使えるか                                    |
+| `startPush(publicKey)`                   | 許可をもらい、サーバーに要るものを返す                                                 |
+| `stopPush()`                             | 通知を止める                                                                           |
+| `keepAwake({ onChange })`                | [画面を点けたままにする](../keep-awake.md)                                             |
+| `every(pause, task, { retry, timeout })` | 時計で決めて[くり返す](../always-open.md): `now`・`stop`                               |
+| `toggleFullscreen()`                     | [全画面](../always-open.md#全画面にする)にする、または戻す                             |
+| `openedAsApp()`                          | [アイコンから開いた](../always-open.md#アプリとして開いているか)か                     |
+| `storageState()`                         | [置いてある量](../always-open.md#端末の空き): `usage`・`quota`・`persisted`            |
+| `askPersist()`                           | 消さないようにブラウザに頼む                                                           |

@@ -36,7 +36,15 @@ export const GUIDES = {
     },
     {
       title: { en: 'Features', ja: '機能を足す' },
-      pages: ['signing-in', 'sending', 'notifications', 'sharing', 'keep-awake', 'worker-code'],
+      pages: [
+        'signing-in',
+        'sending',
+        'notifications',
+        'sharing',
+        'keep-awake',
+        'always-open',
+        'worker-code',
+      ],
     },
     {
       title: { en: 'Test and publish', ja: '試して公開する' },

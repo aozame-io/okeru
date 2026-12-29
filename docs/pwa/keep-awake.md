@@ -10,4 +10,25 @@ setTimeout(stop, 10 * 60_000);
 ```
 
 The browser lets go of the screen whenever the page is hidden. `keepAwake()` asks again when it is back, until
-you call what it returned. With a low battery the browser may refuse, and nothing happens.
+you call what it returned.
+
+## Know whether it worked
+
+With a low battery the browser may refuse, and old browsers cannot do it. `onChange` tells you, so that you can say so on the page:
+
+```ts
+import { keepAwake } from '@okeru/pwa';
+
+keepAwake({
+  onChange: (state) => {
+    if (state === 'refused') console.log('The screen may go off. Is the battery low?');
+  },
+});
+```
+
+| `state`         | What it means                                                                                  |
+| --------------- | ---------------------------------------------------------------------------------------------- |
+| `'on'`          | the screen stays on                                                                            |
+| `'off'`         | the browser let go, mostly because the page is hidden. It is asked again when the page is back |
+| `'refused'`     | the browser did not allow it. It is asked again when somebody leaves the page and comes back   |
+| `'unsupported'` | this browser cannot do it                                                                      |

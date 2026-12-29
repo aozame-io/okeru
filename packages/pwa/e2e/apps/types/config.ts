@@ -1,4 +1,13 @@
-import { keepAwake, onReceived, outbox, startPwa } from '@okeru/pwa';
+import {
+  every,
+  keepAwake,
+  onReceived,
+  openedAsApp,
+  outbox,
+  startPwa,
+  storageState,
+  toggleFullscreen,
+} from '@okeru/pwa';
 import { finish } from '@okeru/pwa/finish';
 import nuxt from '@okeru/pwa/nuxt';
 import { okeru as sveltekit } from '@okeru/pwa/sveltekit';
@@ -15,7 +24,11 @@ export const adapter: Adapter = sveltekit(node(), { offline: 'offline.html' });
 export const way: 'prompt' | 'ios' | 'mac' | 'browser' | undefined = startPwa({ every: 5 }).get()
   .way;
 export const waiting: number = outbox().get()[0]?.since ?? 0;
-export const stop: () => void = keepAwake();
+export const stop: () => void = keepAwake({ onChange: (state) => state === 'refused' });
+export const asApp: boolean = openedAsApp();
+export const shown: 'on' | 'off' | 'refused' | 'unsupported' = await toggleFullscreen();
+export const used: number | undefined = (await storageState()).usage;
+export const worked: boolean = await every(60_000, (signal) => signal.aborted).now();
 onReceived(({ files }) => files.map((file): string => file.name));
 export const { warnings } = await finish('dist', { needs: ['/*.wasm'] });
 
@@ -37,3 +50,5 @@ sveltekit(node(), { offline: 1 });
 void finish('dist', { offline: 1 });
 // @ts-expect-error -- offline は文字
 nuxt({ offline: 1 }, undefined as never);
+// @ts-expect-error -- 状態に無い言葉
+keepAwake({ onChange: (state) => state === 'no' });
