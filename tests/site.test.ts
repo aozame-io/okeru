@@ -105,5 +105,8 @@ test('トップページに絵がある。動画は、押すまで読まない',
       }),
     ),
   );
-  expect(names.has('images/demo/about.mp4') && names.has('images/ja/demo/about.mp4')).toBeTrue();
+  const films = ['', 'ja/'].flatMap((folder) =>
+    ['about', 'webview'].map((film) => `images/${folder}demo/${film}.mp4`),
+  );
+  expect(films.filter((film) => !names.has(film))).toEqual([]);
 });
