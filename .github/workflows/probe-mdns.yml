@@ -41,6 +41,8 @@ jobs:
           codesign --force --sign - "$app"
           echo '=== in an app, by itself'; "$app/Contents/MacOS/probe"
           echo '=== in an app, opened'; open -W -n "$app" --args "$RUNNER_TEMP/opened.txt"; cat "$RUNNER_TEMP/opened.txt"
+          echo '=== bare, as root'; sudo $probe
+          echo '=== in an app, as root'; sudo "$app/Contents/MacOS/probe"
           echo '=== the system has it'
           dns-sd -P system _okeru-test._tcp local 4321 okeru-test-system.local 192.168.64.1 a=b & sleep 2
           $probe; "$app/Contents/MacOS/probe"
