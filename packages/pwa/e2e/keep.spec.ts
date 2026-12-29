@@ -64,9 +64,11 @@ test('先に来た返事の本文が遅れても、新しい返事を古い返�
   let count = 0;
   site.api = () => {
     count += 1;
-    return count === 1 ? { body: '古い', until } : { body: '新しい' };
+    // 種類を書かないと、Firefox は本文を見て決めるまで渡さない
+    const headers = { 'content-type': 'text/plain; charset=utf-8' };
+    return count === 1 ? { body: '古い', headers, until } : { body: '新しい', headers };
   };
-  // ヘッダーが届いたところで先へ進む。本文はまだ届いていない
+  // 返事が始まったところで先へ進む。本文はまだ終わっていない
   await page.evaluate(async () => {
     Object.assign(globalThis, { first: await fetch('/api/a') });
   });

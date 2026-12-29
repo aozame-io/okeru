@@ -23,7 +23,7 @@ type Call = { method: string; path: string; body: string; headers: IncomingHttpH
 type Reply = {
   status?: number;
   body: string;
-  /** これが済むまで、ヘッダーだけを送って本文を待たせる */
+  /** 本文を送ったあと、これが済むまで終わりにしない */
   until?: Promise<unknown>;
   headers?: Record<string, string>;
 };
@@ -75,11 +75,9 @@ export async function serve(folder: string, base = '/'): Promise<Site> {
       });
       if (reply !== undefined) {
         response.writeHead(reply.status ?? 200, reply.headers);
-        if (reply.until !== undefined) {
-          response.flushHeaders();
-          await reply.until;
-        }
-        response.end(reply.body);
+        response.write(reply.body);
+        await reply.until;
+        response.end();
         return;
       }
       const inside = path.startsWith(base) ? path.slice(base.length - 1) : '/not-here';
