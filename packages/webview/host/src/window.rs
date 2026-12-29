@@ -333,7 +333,8 @@ impl App {
             self.show_all();
             return Ok(());
         }
-        self.used(&launch.paths);
+        // Only once the app runs: a Mac does not take them before
+        let _ = self.news.send_event(News::Used(launch.paths.clone()));
         for begin in self.begins(launch.paths, &launch.links) {
             if self.about.reuses && is_there {
                 self.hand_in(begin)?;
