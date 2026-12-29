@@ -205,9 +205,12 @@ fn is_for_browser(address: &str) -> bool {
     })
 }
 pub fn visit(address: &str) {
-    if !is_for_browser(address) {
-        return;
+    if is_for_browser(address) {
+        open(address);
     }
+}
+/// Only for an address that is known to be harmless.
+pub fn open(address: &str) {
     let mut command = if cfg!(target_os = "macos") {
         Command::new("open")
     } else if cfg!(windows) {

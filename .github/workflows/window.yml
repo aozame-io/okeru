@@ -240,6 +240,11 @@ jobs:
         run: ${{ matrix.screen }} bun packages/webview/tests/recover.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
+      - name: ほかのアプリに貼り付けて、OS の設定の画面を開く
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/paste.ts
+        env:
+          PICTURES: ${{ runner.temp }}/pictures
       - name: ウィンドウの見せ方とアイコンを変える
         if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/look.ts

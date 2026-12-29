@@ -88,6 +88,11 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.setWhenClosed('tray');
       await okeru.opensAtLogin();
       await okeru.setOpensAtLogin(true);
+      await okeru.pasteIntoOtherApp('any text');
+      await okeru.pasteIntoOtherApp();
+      await okeru.mayPaste();
+      await okeru.askToPaste();
+      await okeru.openSettings('camera');
       expect(await okeru.canVerifyPerson()).toBe(true);
       expect(await okeru.verifyPerson('open the diary')).toBe('verified');
       const lets = await okeru.preventSleep();
@@ -128,6 +133,10 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       'shortcut',
       'whenclosed',
       'login',
+      'paste',
+      'maypaste',
+      'asktopaste',
+      'settings',
       'awake',
       'secret',
       'setsecret',

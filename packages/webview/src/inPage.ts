@@ -33,6 +33,7 @@ export {
   usbDevices,
   bluetoothDevices,
 } from './inPage/computer';
+export { pasteIntoOtherApp, mayPaste, askToPaste, openSettings } from './inPage/paste';
 export {
   showWindow,
   hideWindow,
