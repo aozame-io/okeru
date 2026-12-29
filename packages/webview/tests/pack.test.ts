@@ -117,6 +117,16 @@ test('what cannot be right is said', async () => {
   );
 });
 
+test('no app that is made knows of a server', async () => {
+  const options = await app('server', { name: 'Server' });
+  const more: object = { dev: 5173 };
+  const made = await pack({ ...options, ...more });
+  const home = isMac ? join(made, 'Contents/Resources') : options.outdir;
+  expect(await Bun.file(join(home, 'okeru.json')).json()).not.toHaveProperty('dev');
+  if (isMac)
+    expect(await Bun.file(join(made, 'Contents/Info.plist')).text()).not.toContain('Transport');
+});
+
 test('a part of the manifest that is wrong is left out, and the version is one', async () => {
   const options = await app('parts', {
     name: 'Parts',
@@ -170,6 +180,7 @@ test('an app says for what it looks on the network, and why', async () => {
     '<key>NSLocalNetworkUsageDescription</key><string>To find your printer</string>',
   );
   expect(plist).toContain('<key>NSBonjourServices</key><array><string>_ipp._tcp</string></array>');
+  expect(plist).toContain('<key>NSAllowsLocalNetworking</key><true/>');
   // One without the other would do nothing on a Mac, and say nothing
   await expect(pack({ ...options, allow })).rejects.toThrow('says both');
   await expect(pack({ ...options, services })).rejects.toThrow('says both');

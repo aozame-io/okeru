@@ -80,6 +80,10 @@ export const ServiceType = pipe(
   ),
 );
 
+/** Where a server on this computer listens. */
+export const Port = amount('Port', { min: 1, max: 65_535, whole: true });
+export type Port = InferOutput<typeof Port>;
+
 export const What = picklist(ALLOWABLE);
 export const Mac = picklist(CPUS);
 

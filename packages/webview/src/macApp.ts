@@ -69,7 +69,13 @@ export function plistFor(
     NSHighResolutionCapable: true,
     LSMinimumSystemVersion: '11.0',
     ...Object.fromEntries(reasons),
-    ...(services.length === 0 ? {} : { NSBonjourServices: services }),
+    ...(services.length === 0
+      ? {}
+      : {
+          NSBonjourServices: services,
+          // Without it a Mac lets the page speak to no device whose answers are not encrypted, and few devices can do that
+          NSAppTransportSecurity: { NSAllowsLocalNetworking: true },
+        }),
   };
   return plistOf(info);
 }

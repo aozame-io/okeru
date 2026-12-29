@@ -36,8 +36,8 @@ async function usedCharacters(root: string): Promise<Set<number>> {
 
 type Face = { font: Buffer; range: string };
 
-/** `used` の字だけを抜き出した書体（太さは 400〜700）。紹介の動画（packages/pwa/e2e/film/fonts.ts）も使う */
-export async function japaneseFaces(used: ReadonlySet<number>): Promise<Face[]> {
+/** `used` の字だけを抜き出した書体（太さは 400〜700） */
+async function japaneseFaces(used: ReadonlySet<number>): Promise<Face[]> {
   // 元の CSS は、受け持つ字ごとにファイルが分かれている
   const css = await Bun.file(SOURCE).text();
   const pieces = css.matchAll(
