@@ -19,6 +19,7 @@ use std::error::Error;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
+use tao::error::OsError;
 use tao::event_loop::{EventLoopProxy, EventLoopWindowTarget};
 #[cfg(windows)]
 use tao::platform::windows::WindowBuilderExtWindows;
@@ -165,6 +166,20 @@ fn is_own(address: &str) -> bool {
         .any(|own| address.starts_with(own))
 }
 
+/// Safari then has the page in its menu Develop. What would open it in the window itself is not public on a Mac.
+#[cfg(target_os = "macos")]
+fn inspectable(view: &WebView) {
+    let view: Retained<AnyObject> = view.webview().into();
+    // SAFETY: both take and give what is written here, and the second one is there only from macOS 13.3 on, which the first one tells.
+    unsafe {
+        let is_there: bool =
+            objc2::msg_send![&*view, respondsToSelector: objc2::sel!(setInspectable:)];
+        if is_there {
+            let () = objc2::msg_send![&*view, setInspectable: true];
+        }
+    }
+}
+
 /// The window shows its own page, and the browser all others.
 fn stays(address: &str) -> bool {
     let stays = is_own(address) || address == "about:blank" || address == "about:srcdoc";
@@ -217,11 +232,8 @@ impl App {
     pub fn is_done(&self) -> bool {
         self.windows.is_empty()
     }
-    pub fn open(
-        &mut self,
-        events: &EventLoopWindowTarget<News>,
-        begin: Begin,
-    ) -> Result<(), Box<dyn Error>> {
+    /// Without a page. Beside one that is open, or where the last one was.
+    fn frame(&mut self, events: &EventLoopWindowTarget<News>) -> Result<Window, OsError> {
         let other = self.windows.values().next();
         let placed = other.map_or_else(
             || self.placed.clone(),
@@ -242,7 +254,14 @@ impl App {
         // Windows has another one for the taskbar
         #[cfg(windows)]
         let window = window.with_taskbar_icon(self.icon.clone());
-        let window = window.build(events)?;
+        window.build(events)
+    }
+    pub fn open(
+        &mut self,
+        events: &EventLoopWindowTarget<News>,
+        begin: Begin,
+    ) -> Result<(), Box<dyn Error>> {
+        let window = self.frame(events)?;
         let id = window.id();
         let (file, address) = begin.parts();
         let files = Arc::new(Files::default());
@@ -283,7 +302,7 @@ impl App {
             .with_initialization_script_for_main_only(added, true)
             .with_clipboard(true)
             .with_permission_handler(move |kind| allowed.answer(kind))
-            .with_devtools(cfg!(debug_assertions))
+            .with_devtools(cfg!(debug_assertions) || self.about.dev.is_some())
             .with_document_title_changed_handler(move |title| titled.tell(News::Title(id, title)))
             .with_navigation_handler(|address| stays(&address))
             .with_new_window_req_handler(move |address, _| {
@@ -312,6 +331,10 @@ impl App {
         };
         #[cfg(not(target_os = "linux"))]
         let view = builder.build(&window)?;
+        #[cfg(target_os = "macos")]
+        if self.about.dev.is_some() {
+            inspectable(&view);
+        }
         let shown = Shown {
             window,
             view,
@@ -472,6 +495,13 @@ impl App {
         let own = shown.and_then(|shown| shown.menu.as_ref());
         own.unwrap_or(&self.menu).init_for_nsapp();
     }
+    /// What the page would get there.
+    fn file(&self, address: &str) -> std::io::Result<Vec<u8>> {
+        if let Some(server) = self.about.dev {
+            return server.file(address);
+        }
+        self.page.read(address, None).map(|part| part.bytes)
+    }
     fn set_tray(&mut self, id: WindowId, tray: Option<Tray>) -> Result<(), Box<dyn Error>> {
         let Some(tray) = tray else {
             self.shared.remove_tray();
@@ -481,11 +511,7 @@ impl App {
             return Ok(());
         };
         let file = match &tray.icon {
-            Some(address) => self
-                .page
-                .read(address.as_ref(), None)
-                .ok()
-                .map(|part| part.bytes),
+            Some(address) => self.file(address.as_ref()).ok(),
             None => icon::file_beside(&self.beside),
         };
         let picture = file.and_then(|file| icon::dots(&file));
