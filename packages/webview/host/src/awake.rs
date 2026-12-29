@@ -192,13 +192,14 @@ mod system {
                 Awake::System => (NO_SUSPEND, &[&POWER][..]),
                 Awake::Screen => (NO_SUSPEND | NO_IDLE, &[&POWER, &SCREEN][..]),
             };
-            let at = match SESSION.hold(&bus, &(app, 0u32, why, flags).to_variant()) {
-                Some(held) => vec![held],
-                None => {
+            let session = SESSION.hold(&bus, &(app, 0u32, why, flags).to_variant());
+            let at = session.map_or_else(
+                || {
                     let ask = |place: &&'static Place| place.hold(&bus, &(app, why).to_variant());
                     wanted.iter().filter_map(ask).collect()
-                }
-            };
+                },
+                |held| vec![held],
+            );
             let is_all = at
                 .first()
                 .is_some_and(|(place, _)| place.name == SESSION.name)

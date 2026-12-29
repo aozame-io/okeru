@@ -71,15 +71,17 @@ export function okeruChosen(id: string, isTray: boolean): void {
 
 /** Why the computer is to stay awake, one for each that asked. */
 const reasons = new Set<{ readonly screen: boolean }>();
-let told: Promise<unknown> = Promise.resolve();
+let turn: Promise<unknown> = Promise.resolve();
 /** One after the other: the window answers two questions at once in any order. */
 async function tellAwake(): Promise<void> {
-  const telling = told.then(async () => {
-    const [all, screen] = [[...reasons], 'screen'];
-    const wanted = all.some((one) => one.screen) ? screen : 'system';
-    await ask('awake', JSON.stringify(all.length === 0 ? null : wanted));
-  });
-  told = telling.catch(() => undefined);
+  const before = turn;
+  const telling = (async () => {
+    await before;
+    const all = [...reasons];
+    const kind = all.some(({ screen }) => screen) ? 'screen' : 'system';
+    await ask('awake', JSON.stringify(all.length === 0 ? null : kind));
+  })();
+  turn = Promise.allSettled([telling]);
   await telling;
 }
 // The page before this one in the window may have asked for it

@@ -272,9 +272,8 @@ impl App {
             self.allowed.names(),
             self.added
         ));
-        let titled = host.clone();
+        let (titled, opening) = (host.clone(), host.clone());
         let allowed = self.allowed.clone();
-        let opening = host.clone();
         let name = WindowName::from(id);
         self.hosts.add(name.clone(), host);
         // On Linux the first window takes the requests of all, for they share the context

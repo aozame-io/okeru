@@ -2,7 +2,7 @@
  * Keeps the computer awake from the page of an app, and looks at the system for who does so: `mise run test:awake`. In the end the app is
  * killed, and then nobody may do so any more.
  */
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 import { busAlone, desktop } from './desktop';
 import { found, ID, make } from './made';
@@ -23,7 +23,7 @@ const onMac: Look = async () => {
 const onWindows: Look = async (program) => {
   // DISPLAY:, SYSTEM: and others, each with the programs under it by the path from the disk on
   const said = await Bun.$`powercfg /requests`.text();
-  const parts = said.split(/^(?=[A-Z]+:)/mu).filter((part) => part.includes(program.slice(3)));
+  const parts = said.split(/^(?=[A-Z]+:)/mu).filter((part) => part.includes(basename(program)));
   return parts.map((part) => (part.startsWith('DISPLAY') ? 'screen' : 'system'));
 };
 

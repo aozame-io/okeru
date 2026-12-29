@@ -125,7 +125,9 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.showWindow();
       await okeru.hideWindow();
     }),
-  ).toEqual(wanted('menu', 'tray', 'shortcuts', 'login', 'awake', 'secret', 'setsecret', 'show', 'hide'));
+  ).toEqual(
+    wanted('menu', 'tray', 'shortcuts', 'login', 'awake', 'secret', 'setsecret', 'show', 'hide'),
+  );
 });
 
 test('a notification says what it is', async () => {
