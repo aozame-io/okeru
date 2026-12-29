@@ -276,8 +276,8 @@ async function shoot(locale: Locale, apps: Apps): Promise<void> {
   );
   await film('set', 'end', 'gone', false);
   await say({
-    ja: 'okeru は、いま、アルファ版です。サンプルアプリは、スマートフォンですぐに試せます。',
-    en: 'okeru is in alpha. The sample apps are ready to try on your phone.',
+    ja: 'サンプルアプリは、スマートフォンですぐに試せます。',
+    en: 'The sample apps are ready to try on your phone.',
   });
   await wait(1200);
 
