@@ -4,19 +4,32 @@ use crate::allowed::What;
 use crate::asked::Answer;
 
 /// `WebKit` does not look at the headers below for an address of an app (`WebKitGTK` 2.52 and macOS 15). Its `JavaScript` engine reads
-/// this from its environment: that of the program on Linux, and on a Mac what `launchd` hands on to the helpers of the program.
-#[cfg(not(windows))]
+/// this from its environment, which is that of the program.
+#[cfg(target_os = "linux")]
 pub fn allow(what: &[What]) {
-    if !what.contains(&What::Threads) {
+    if what.contains(&What::Threads) {
+        // SAFETY: the program has only just begun, and has no other thread that could read the environment.
+        unsafe { std::env::set_var("JSC_useSharedArrayBuffer", "1") };
+    }
+}
+/// `launchd` hands on what begins with `__XPC_` to the helpers of the program, where the engine is. It has to be there when the program
+/// begins, for the system reads it before `main()`: so the program begins again, as the same process.
+#[cfg(target_os = "macos")]
+pub fn allow(what: &[What]) {
+    use std::os::unix::process::CommandExt;
+    const NAME: &str = "__XPC_JSC_useSharedArrayBuffer";
+    if !what.contains(&What::Threads) || std::env::var_os(NAME).is_some() {
         return;
     }
-    let name = if cfg!(target_os = "macos") {
-        "__XPC_JSC_useSharedArrayBuffer"
-    } else {
-        "JSC_useSharedArrayBuffer"
+    let error = match std::env::current_exe() {
+        Ok(own) => std::process::Command::new(own)
+            .args(std::env::args_os().skip(1))
+            .env(NAME, "1")
+            .exec(),
+        Err(error) => error,
     };
-    // SAFETY: the program has only just begun, and has no other thread that could read the environment.
-    unsafe { std::env::set_var(name, "1") };
+    // It still opens, and the page has one thread
+    eprintln!("okeru-webview: no memory for several threads: {error}");
 }
 /// The web view of Windows reads the headers.
 #[cfg(windows)]
