@@ -1,0 +1,20 @@
+name: 調べもの（Mac のショートカットキー。すぐ消す）
+
+on:
+  push:
+    branches: [claude/probe-mac-keys]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: 調べる
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: swiftc -o /tmp/probe probe.swift
+      - run: /tmp/probe
