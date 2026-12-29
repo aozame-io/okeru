@@ -132,9 +132,9 @@ depends = ["build"]
 run = "bunx --bun playwright test -c packages/pwa/e2e/playwright.config.ts --project worker"
 
 [tasks."test:browsers"]
-description = "test:e2e と同じ試験を、WebKit と Firefox で動かす"
+description = "test:e2e と乗り換え（moving.spec.ts）の試験を、WebKit と Firefox で動かす"
 depends = ["build"]
-run = "bunx --bun playwright test -c packages/pwa/e2e/playwright.config.ts --project webkit --project firefox"
+run = "bunx --bun playwright test -c packages/pwa/e2e/playwright.config.ts --project webkit --project firefox --project moving-webkit --project moving-firefox"
 
 [tasks."test:browsers:install"]
 description = "test:browsers の WebKit と Firefox を入れる"
@@ -144,7 +144,7 @@ run = "bunx --bun playwright install --with-deps webkit firefox"
 [tasks."test:apps"]
 description = "本物のアプリ（packages/pwa/e2e/apps。Vite・hono・Next.js・Astro・SvelteKit・Nuxt）を npm から入れてビルドし、Chromium で動かす"
 depends = ["build"]
-run = "bunx --bun playwright test -c packages/pwa/e2e/playwright.config.ts --project apps"
+run = "bunx --bun playwright test -c packages/pwa/e2e/playwright.config.ts --project apps --project moving"
 
 [tasks.examples]
 description = "サンプルのアプリ（examples）を全部ビルドして examples/.site にまとめる。置く場所は BASE（既定は /okeru/demo/）"

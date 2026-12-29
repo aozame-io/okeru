@@ -15,7 +15,7 @@ export default {
         'src/{page,finish,vite,nuxt,sveltekit,cli,worker}.ts',
         // pack.ts が more.ts と差し替える
         'src/worker/less.ts',
-        'e2e/*.{spec,test}.ts',
+        'e2e/*.{setup,spec,test}.ts',
       ],
       project: ['src/**', 'e2e/*.ts', 'tests/**'],
     },
