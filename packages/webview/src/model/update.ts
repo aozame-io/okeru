@@ -1,5 +1,5 @@
 /** What an app says of its newer versions, and what is told of the newest one. The window reads both (`host/src/update.rs`). */
-import { type InferOutput, object, pipe, regex, transform } from 'valibot';
+import { type InferOutput, object, pipe, regex, strictObject, transform } from 'valibot';
 
 import { checked } from '../../../pwa/src/model/read';
 import { amount, text } from '../../../pwa/src/model/text';
@@ -35,8 +35,8 @@ export const UpdateFile = pipe(
 );
 export type UpdateFile = InferOutput<typeof UpdateFile>;
 
-/** What `pack` is told. */
-export const UpdateSettings = object({ from: UpdateFolder, publicKey: PublicKey });
+/** What `pack` is told. Strict: whoever writes the secret key into it is to hear that it does not belong there. */
+export const UpdateSettings = strictObject({ from: UpdateFolder, publicKey: PublicKey });
 /** What the app has of it. `file` tells of the newest version for this kind of computer. */
 export const UpdateSource = object({ ...UpdateSettings.entries, file: UpdateFile });
 

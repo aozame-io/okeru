@@ -1,20 +1,38 @@
 /** What `pack` and `makeInstaller` are told, checked before anything is written. It also comes from code that has no types. */
 import {
+  array,
   boolean,
+  check,
   type GenericSchema,
   type InferOutput,
+  lazy,
   object,
   type ObjectEntries,
   omit,
   optional,
   partial,
+  pipe,
   record,
+  strictObject,
 } from 'valibot';
 
 import { DiskPath } from '../../../pwa/src/model/names';
 import { checked, type Checked } from '../../../pwa/src/model/read';
+import { FILE } from '../about';
 import type { InstallerOptions, PackOptions, WebviewConfig } from '../options';
-import { AppId, Mac, Maker, Reason, Version, What } from './names';
+import {
+  AppId,
+  CertificateName,
+  CommandPart,
+  Mac,
+  Maker,
+  ProfileName,
+  Reason,
+  TeamId,
+  TimestampAddress,
+  Version,
+  What,
+} from './names';
 import { UpdateSettings } from './update';
 
 const Pack = object({
@@ -26,6 +44,32 @@ const Pack = object({
   mac: optional(Mac),
   update: optional(UpdateSettings),
 });
+/** Strict: whoever writes a password into it is to hear that this does nothing. */
+const SignOptions = strictObject({
+  mac: optional(
+    strictObject({
+      team: optional(TeamId),
+      profile: optional(ProfileName),
+      notarize: optional(boolean()),
+    }),
+  ),
+  windows: optional(
+    strictObject({
+      certificate: optional(CertificateName),
+      timestamp: optional(TimestampAddress),
+      command: optional(
+        pipe(
+          array(CommandPart),
+          check(
+            (parts) => parts.slice(1).some((part) => part.includes(FILE)),
+            `it has to have ${FILE} where the file goes that is to be signed`,
+          ),
+        ),
+      ),
+    }),
+  ),
+});
+export type SignSettings = InferOutput<typeof SignOptions>;
 const Install = object({
   app: DiskPath,
   outdir: DiskPath,
@@ -34,6 +78,10 @@ const Install = object({
   license: optional(DiskPath),
   welcome: optional(DiskPath),
   picture: optional(DiskPath),
+  sign: optional(
+    lazy((value) => (typeof value === 'object' ? SignOptions : boolean())),
+    false,
+  ),
 });
 
 const Config = object({

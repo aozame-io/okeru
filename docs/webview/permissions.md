@@ -21,5 +21,4 @@ bunx @okeru/webview dist --id io.example.app --allow notifications --allow "came
 The text after `=` is what macOS shows when it asks for the camera or the microphone. In [okeru.config.ts](api/config.md) and from code, it is
 `allow: { camera: 'To show you to the others', notifications: '' }`.
 
-When you sign the app for macOS with the hardened runtime, the camera and the microphone need the entitlements
-`com.apple.security.device.camera` and `com.apple.security.device.audio-input` too.
+When you [sign the app](signing.md) with `--sign`, it gets the entitlements for the camera and the microphone that macOS wants besides.

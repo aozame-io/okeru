@@ -24,3 +24,6 @@ export type Cpu = (typeof CPUS)[number];
 export const ICON = 'icon.png';
 /** Only this tells what was made here from what somebody else has put there. */
 export const MARK = 'okeru.json';
+
+/** Where the file goes in a command that signs it. */
+export const FILE = '{file}';
