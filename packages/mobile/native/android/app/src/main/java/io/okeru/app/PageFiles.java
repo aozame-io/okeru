@@ -49,7 +49,7 @@ final class PageFiles {
         headers.put("Cache-Control", "no-cache");
         try {
             long whole = found.stream.available();
-            long[] part = partOf(request.getRequestHeaders().get("Range"), whole);
+            long[] part = partOf(rangeOf(request.getRequestHeaders()), whole);
             if (part == null) {
                 return new WebResourceResponse(type, encoding, 200, "OK", headers, found.stream);
             }
@@ -90,6 +90,14 @@ final class PageFiles {
         } catch (IOException error) {
             return null;
         }
+    }
+
+    /** The name comes as the page has written it: `fetch()` may say `range`, a video says `Range`. */
+    private static String rangeOf(Map<String, String> headers) {
+        for (Map.Entry<String, String> one : headers.entrySet()) {
+            if (one.getKey().equalsIgnoreCase("Range")) return one.getValue();
+        }
+        return null;
     }
 
     /** `bytes=0-99`, `bytes=100-` or `bytes=-50`, as where it begins and ends. Nothing for what is to be answered with the whole file. */
