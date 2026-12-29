@@ -2,8 +2,8 @@
 # packages/* のうち private でないものを、同じ版で一緒に出す。
 # 中身は scripts/release.ts。**版を上げた PR を main に入れることが、公開のスイッチ。** 版が npm にもうあれば何もしない。
 #
-# 公開するのは、CI が通った commit が main の先頭のときだけ。CI の間に main が進んでいたら、進んだ先の CI が通ったときに出す。
-# soroe は CI が通った commit を指定して取り出すが、取り出す先を外から受け取る形は危ないと CodeQL が止めるので、main だけを取り出す。
+# 出すのは、版を上げた commit そのもの。あとから main に入ったものは待たず、混ざりもしない（GITHUB_SHA は起動したときの commit のまま）。
+# CI の終わりに起こす形（workflow_run）は使わない。動く commit が main の先頭になり、CI の間に main が進むと出せないため。
 # 認証は Trusted Publishing（OIDC）。npmjs.com の設定がこのファイル名（release.yml）と環境 npm を見る。
 # npm が GitHub ホストのランナーにしか対応していないので、publish の runs-on は変えない。
 #
@@ -11,10 +11,9 @@
 name: Release
 
 on:
-  # CI が終わったら（通ったかは version ジョブの最初の手順で見る）。branches は CI を起こした側のブランチ
-  workflow_run: # zizmor: ignore[dangerous-triggers] main への push の CI だけを対象にし、PR（フォーク含む）の CI では動かない（version の if）
-    workflows: [CI]
-    types: [completed]
+  # 版が npm にもうあれば、version ジョブが何もせずに終わる。package.json が変わったときだけにはしない。
+  # 公開の途中で落ちた不具合の直し（版は同じまま）が main に入ったときも、出し直すため
+  push:
     branches: [main]
   workflow_dispatch:
 
@@ -28,15 +27,10 @@ concurrency:
 jobs:
   version:
     name: 版を確かめる（npm にまだ無いか）
-    # main への push で走った CI だけ（PR の CI や、フォークの main という名前のブランチでは動かない）。通ったかは、最初の手順で見る
-    if: >-
-      github.ref == 'refs/heads/main'
-      && (github.event_name == 'workflow_dispatch'
-        || (github.event.workflow_run.event == 'push'
-          && github.event.workflow_run.head_repository.full_name == github.repository
-          && github.event.workflow_run.head_sha == github.sha))
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    # この commit の CI が終わるのを、この中で待つ
+    timeout-minutes: 90
     permissions:
       contents: read
       # その commit で CI が通ったかを見る
@@ -48,25 +42,6 @@ jobs:
       base: ${{ steps.window.outputs.base }}
       tested: ${{ steps.window.outputs.tested }}
     steps:
-      # CI 全体の結果では見ない。Mac の機械が 1 回でも空かないと、試し直して全部通っても success にならない。
-      # all-green は、ほかのジョブが全部通ったときだけ通る
-      - id: ci
-        name: CI（all-green）が通っていなければ出さない
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RUN: ${{ github.event.workflow_run.id }}
-        run: |
-          # 手で起動したときは、この commit の CI のうち一番新しいもの
-          run=${RUN:-$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&per_page=1" --jq '.workflow_runs[0].id // empty')}
-          passed=false
-          if [[ -n $run ]]; then
-            passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/jobs?per_page=100" --jq 'any(.jobs[]; .name == "all-green" and .conclusion == "success")')
-          fi
-          echo "passed=$passed" | tee -a "$GITHUB_OUTPUT"
-          if [[ $passed != true && -z $RUN ]]; then
-            echo "::error::$GITHUB_SHA では main への push の CI が通っていない"
-            exit 1
-          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -84,10 +59,30 @@ jobs:
           # 公開の流れではキャッシュを読まない（ほかのジョブが書いたキャッシュを信じない）
           cache: false
       - id: plan
-        if: steps.ci.outputs.passed == 'true'
         run: bun scripts/release.ts plan
+      # CI 全体の結果では見ない。Mac の機械が 1 回でも空かないと、試し直して全部通っても success にならない。
+      # all-green は、ほかのジョブが全部通ったときだけ通る
+      - name: この commit の CI（all-green）が通るまで待つ。通らなければ出さない
+        if: steps.plan.outputs.publish == 'true' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          api="repos/$GITHUB_REPOSITORY/actions"
+          while true; do
+            # GitHub の API が一時的に答えないときは、次の回で聞き直す
+            read -r run status < <(gh api "$api/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&branch=main&per_page=1" --jq '.workflow_runs[0] | select(.) | "\(.id) \(.status)"') || true
+            if [[ -n ${run:-} ]]; then
+              green=$(gh api "$api/runs/$run/jobs?per_page=100" --jq '[.jobs[] | select(.name == "all-green") | .conclusion][0] // empty') || green=unknown
+              echo "CI $run: ${status:-}、all-green: ${green:-まだ}"
+              [[ $green == success ]] && exit 0
+              if [[ ${status:-} == completed && $green != unknown ]]; then
+                echo "::error::$GITHUB_SHA の CI が通っていない。CI を回し直して通ったら、この Release も回し直す"
+                exit 1
+              fi
+            fi
+            sleep 20
+          done
       - id: window
-        if: steps.ci.outputs.passed == 'true'
         run: bun scripts/window.ts compare
 
   window:

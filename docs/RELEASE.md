@@ -2,13 +2,13 @@
 
 運用は [soroe](https://github.com/aozame-io/soroe/blob/main/docs/RELEASE.md) に合わせる（あおきさんの決定、2026-12-25）。
 
-公開するパッケージは `packages/` に置き、**全部同じ版で、毎回一緒に出す**（変わっていないものも新しい版で出る）。`private: true` のものは出さない。版の元は根元の `package.json` の `version`。**版を上げて main に入れると公開される。** main への push の CI（`ci.yml`）が通ったら、Release（`.github/workflows/release.yml`。中身は `scripts/release.ts`）が、その commit について（CI の間に main が進んでいたら、進んだ先の CI が通ったときに）
+公開するパッケージは `packages/` に置き、**全部同じ版で、毎回一緒に出す**（変わっていないものも新しい版で出る）。`private: true` のものは出さない。版の元は根元の `package.json` の `version`。**版を上げて main に入れると公開される。** main に入ると Release（`.github/workflows/release.yml`。中身は `scripts/release.ts`）が始まり、その commit の CI（`ci.yml`）が通るのを待ってから、その commit について
 
 1. 版が npm にまだ無いことと、数字が飛んでいないことを確かめ
 2. GitHub の環境 `npm` で全パッケージを npm に公開し（provenance つき）、dist-tag を寄せ
 3. タグ `v<版>` と GitHub のリリース（ノートは自動生成）を作る
 
-CI が落ちた commit では動かない。版を上げていない push では、1 で何もせずに終わる。
+出るのは版を上げた commit の中身だけで、公開の間も main にほかの PR を入れてよい（あとから入ったものは次の版で出る）。CI が落ちたら何も出さずに止まり、次に main に入った commit で、もう一度同じ版を出そうとする。版を上げていない push では、1 で何もせずに終わる。
 
 ## パッケージの名前
 
