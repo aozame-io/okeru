@@ -2,6 +2,7 @@
  * Tests a small app as whoever made it would, with `@okeru/webview/test` as it is published: `mise run test:makers`. Its window is
  * the real one.
  */
+import { cp, readdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 import type { open as Open } from '../src/test';
@@ -10,18 +11,34 @@ import { make } from './made';
 const SAMPLE = join(import.meta.dir, 'sample');
 await using made = await make();
 const { folder } = made;
-const notes = join(folder, 'notes');
-const built = await Bun.build({
-  entrypoints: [join(SAMPLE, 'makers/index.html')],
-  outdir: notes,
-});
-if (!built.success) throw new Error('the page was not built');
-await Bun.write(
-  join(notes, 'manifest.webmanifest'),
-  JSON.stringify({ name: 'Notes', icons: [{ src: 'icon.png', sizes: '512x512' }] }),
+// Built with Vite, as it is written in the guide
+await cp(join(SAMPLE, 'makers'), join(folder, 'notes-app'), { recursive: true });
+await Promise.all([
+  Bun.write(
+    join(folder, 'notes-app/public/manifest.webmanifest'),
+    JSON.stringify({ name: 'Notes', icons: [{ src: 'icon.png', sizes: '512x512' }] }),
+  ),
+  Bun.write(join(folder, 'notes-app/public/icon.png'), Bun.file(join(SAMPLE, 'icon.png'))),
+  Bun.write(
+    join(folder, 'notes-app/okeru.config.ts'),
+    `import { defineConfig } from '@okeru/webview/config';
+    export default defineConfig({ webview: { id: 'io.example.notes', outdir: '../native-notes' } });`,
+  ),
+  Bun.write(
+    join(folder, 'notes-app/vite.config.ts'),
+    `import { webview } from '@okeru/webview/vite';
+    export default { build: { target: 'esnext' }, plugins: [webview()] };`,
+  ),
+]);
+await Bun.$`${process.execPath} add vite@8.4.4`.cwd(folder).quiet();
+await Bun.$`${process.execPath} --bun x --no-install vite build`.cwd(join(folder, 'notes-app'));
+const native = join(folder, 'native-notes');
+const inside = await readdir(native);
+const app = join(
+  native,
+  inside.find((name) => name.endsWith('.app')) ??
+    (process.platform === 'win32' ? 'notes.exe' : 'notes'),
 );
-await Bun.write(join(notes, 'icon.png'), Bun.file(join(SAMPLE, 'icon.png')));
-const app = await made.cli('notes', '--id', 'io.example.notes', '--out', 'native-notes');
 const { open } = (await import(join(folder, 'node_modules/@okeru/webview/dist/test.js'))) as {
   open: typeof Open;
 };

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { buildApp, output, start, type App } from './apps';
+import { buildApp, LEFT_ALONE, output, start, type App } from './apps';
 
 const BUN = process.execPath;
 /** コマンドを Bun で動かす。--bun が無いと、中の「node で動かす」という指定に従って Node を探す */
@@ -152,6 +152,8 @@ apps.forEach((app) => {
           expect(said).toContain('okeru: nothing wrong was found');
         }),
       );
+      const worker = await page.request.get(new URL('sw.js', url).href);
+      expect(await worker.text()).toContain(JSON.stringify(LEFT_ALONE));
       await page.goto(url);
       await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
       await expect(page.locator('#s')).toContainText('"ready":false');

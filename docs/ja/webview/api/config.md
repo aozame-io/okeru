@@ -1,0 +1,78 @@
+# okeru.config.ts
+
+アプリの設定は、ファイルにまとめて書けます。ファイルは、アプリのフォルダーの `package.json` と同じ場所に置きます。設定ファイルがあれば、コマンドにオプションを付ける必要はありません。設定ファイルは必須ではなく、すべて[コマンドライン](cli.md)でも指定できます。
+
+```ts
+// okeru.config.ts
+import { defineConfig } from '@okeru/webview/config';
+
+export default defineConfig({
+  webview: {
+    page: 'dist',
+    id: 'io.example.app',
+    allow: { camera: 'To show you to the others', notifications: '' },
+    installer: { maker: 'Example <hello@example.com>', choices: true },
+  },
+});
+```
+
+```json
+{
+  "scripts": {
+    "app": "vite build && okeru-webview",
+    "installer": "okeru-webview installer"
+  }
+}
+```
+
+## `webview`
+
+| オプション  | 省略時の値                                                                  | 説明                                                                                                                                                                          |
+| ----------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `page`      | コマンドで指定したフォルダー。Vite のプラグインでは、ビルドの出力フォルダー | ビルドした Web アプリのフォルダー                                                                                                                                             |
+| `outdir`    | `native`                                                                    | アプリの出力先のフォルダー                                                                                                                                                    |
+| `id`        | `--id` の値                                                                 | ほかのアプリと重複しない識別子。配布後は変更しない                                                                                                                            |
+| `version`   | `package.json` のバージョン                                                 | OS に表示されるバージョン                                                                                                                                                     |
+| `allow`     | `{}`                                                                        | アプリで使う機能の[権限](../permissions.md)と、macOS で表示する文                                                                                                             |
+| `mac`       | 両方に対応                                                                  | `'arm64'` または `'x64'`                                                                                                                                                      |
+| `installer` |                                                                             | `okeru-webview installer` の設定。`outdir`（`release`）、`maker`、`choices`、`license`、`welcome`、`picture`。内容は [`makeInstaller()`](pack.md#makeinstalleroptions) と同じ |
+
+同じファイルの `pwa` には、[`@okeru/pwa`](../../pwa/api/config.md) の設定を書けます。片方のパッケージしかインストールしていなくても、エディターの補完は `pwa` と `webview` の両方で効きます。
+
+## Vite で使う
+
+プラグインを追加すると、`vite build` のたびに、最後にアプリが作成されます。
+
+```ts
+// vite.config.ts
+import { okeru } from '@okeru/pwa/vite';
+import { webview } from '@okeru/webview/vite';
+
+export default { plugins: [okeru(), webview({ id: 'io.example.app' })] };
+```
+
+`webview()` には、表のオプションのうち `installer` 以外を指定できます。設定ファイルも読み込みます。`okeru()` と一緒に使う場合は、`okeru()` のあとに書いてください。インストーラーは、作成する前にアプリへの[署名](../signing.md)が必要な場合があるため、別のコマンドで作成します。
+
+次のように書くと、`vite build --mode app` を実行したときだけアプリを作成します。
+
+```ts
+// vite.config.ts
+import { webview } from '@okeru/webview/vite';
+import { defineConfig } from 'vite';
+
+export default defineConfig(({ mode }) => ({
+  plugins: [mode === 'app' && webview({ id: 'io.example.app' })],
+}));
+```
+
+Vite の `base` が `/` と `./` 以外の場合は、エラーになります。サブパスで公開するアプリでは、上のように `vite build --mode app` のときだけプラグインを使い、`base` を `/` にしてください。
+
+このプラグインは、Vite だけでビルドするアプリ用です。SvelteKit や Astro などでは、ビルドのあとに `okeru-webview` を実行してください。
+
+## 設定ファイルが読み込まれる場所
+
+コマンドは実行したフォルダー、プラグインは `vite.config.ts` のフォルダーにある設定ファイルを読み込みます。ほかのフォルダーは探しません。モノレポでは、アプリごとのフォルダーに設定ファイルを置き、そのフォルダーでコマンドを実行してください。`pack()` と `makeInstaller()` は、設定ファイルを読み込みません。
+
+同じオプションをコマンドやプラグインにも指定した場合は、コマンドやプラグインの値が優先されます。たとえば、コマンドラインで `--allow` を指定すると、設定ファイルの `allow` はすべて無視されます。設定ファイルに書いたパスは、設定ファイルのあるフォルダーが基準になります。
+
+ファイル名は `okeru.config.ts` のほか、拡張子が `.mts`、`.js`、`.mjs` のものも使えます。`.ts` と `.mts` は、Node 22.18 以降または Bun で読み込めます（[詳細](../../pwa/api/config.md#ファイル名)）。

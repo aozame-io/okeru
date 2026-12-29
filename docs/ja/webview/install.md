@@ -36,6 +36,8 @@ npx @okeru/webview dist --id io.example.app
 
 `native` と `release` を `.gitignore` に追加してください。
 
+オプションが多い場合は、[okeru.config.ts](api/config.md) にまとめて書けます。Vite を使っている場合は、[プラグイン](api/config.md#vite-で使う)を追加すると、ビルドの最後にアプリが作成されます。
+
 > [!IMPORTANT]
 > `--id` には、`io.example.app` のように、ほかのアプリと重複しない識別子を指定します。アプリを配布したあとは、絶対に変更しないでください。アプリが保存したデータはこの識別子で管理されるため、変更すると、ユーザーがそれまでに作成したデータが見えなくなります。
 

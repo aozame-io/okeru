@@ -34,6 +34,10 @@
       "types": "./dist/finish.d.ts",
       "default": "./dist/finish.js"
     },
+    "./config": {
+      "types": "./dist/config.d.ts",
+      "default": "./dist/config.js"
+    },
     "./vite": {
       "types": "./dist/vite.d.ts",
       "default": "./dist/vite.js"

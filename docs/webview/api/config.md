@@ -1,0 +1,78 @@
+# okeru.config.ts
+
+What you say about your app can be in a file, in the folder of the app, beside its `package.json`. The commands then need nothing more. You do not need the file: all of it can be said on the [command line](cli.md) too.
+
+```ts
+// okeru.config.ts
+import { defineConfig } from '@okeru/webview/config';
+
+export default defineConfig({
+  webview: {
+    page: 'dist',
+    id: 'io.example.app',
+    allow: { camera: 'To show you to the others', notifications: '' },
+    installer: { maker: 'Example <hello@example.com>', choices: true },
+  },
+});
+```
+
+```json
+{
+  "scripts": {
+    "app": "vite build && okeru-webview",
+    "installer": "okeru-webview installer"
+  }
+}
+```
+
+## `webview`
+
+| Option      | Left out                                                       | What it is                                                                                                                                                           |
+| ----------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `page`      | what the command names. With the plugin of Vite, what it built | the folder with the built web app                                                                                                                                    |
+| `outdir`    | `native`                                                       | the folder to write the app into                                                                                                                                     |
+| `id`        | what `--id` says                                               | what the app is called among all apps. Do not change it later                                                                                                        |
+| `version`   | the version in `package.json`                                  | the version that the systems show                                                                                                                                    |
+| `allow`     | `{}`                                                           | [what the app uses](../permissions.md), with the text that macOS shows                                                                                               |
+| `mac`       | both                                                           | `'arm64'` or `'x64'`                                                                                                                                                 |
+| `installer` |                                                                | for `okeru-webview installer`: `outdir` (`release`), `maker`, `choices`, `license`, `welcome` and `picture`, as in [`makeInstaller()`](pack.md#makeinstalleroptions) |
+
+In the same file, `pwa` is for [`@okeru/pwa`](../../pwa/api/config.md). The editor knows both parts, whichever of the two packages you installed.
+
+## With Vite
+
+The plugin makes the app at the end of every `vite build`:
+
+```ts
+// vite.config.ts
+import { okeru } from '@okeru/pwa/vite';
+import { webview } from '@okeru/webview/vite';
+
+export default { plugins: [okeru(), webview({ id: 'io.example.app' })] };
+```
+
+`webview()` takes the options in the table, all but `installer`, and reads the file too. Put it after `okeru()`, if you use that. The installer is a command of its own, since the app may have to be [signed](../signing.md) before.
+
+To make the app only when you ask for it, with `vite build --mode app`:
+
+```ts
+// vite.config.ts
+import { webview } from '@okeru/webview/vite';
+import { defineConfig } from 'vite';
+
+export default defineConfig(({ mode }) => ({
+  plugins: [mode === 'app' && webview({ id: 'io.example.app' })],
+}));
+```
+
+The build stops if `base` of Vite is anything but `/` or `./`. If you publish the app under a path, use the plugin only in `vite build --mode app`, as above, with `/` as `base`.
+
+The plugin is for apps that Vite builds alone. With SvelteKit, Astro and others, run `okeru-webview` after the build.
+
+## Where the file is looked for
+
+The commands look in the folder that they run in, and the plugin in the folder of `vite.config.ts`. No other folder is looked at. In a monorepo, put a file into the folder of each app, and run the command there. `pack()` and `makeInstaller()` do not read it.
+
+What is said to the command or to the plugin replaces the option of the same name in the file. With `--allow` on the command line, nothing of `allow` in the file is left. The paths in the file are counted from the folder that it is in.
+
+The file can be called `okeru.config.ts`, `.mts`, `.js` or `.mjs`. Node reads the first two from 22.18 on, and Bun always. See [what the file can be called](../../pwa/api/config.md#what-the-file-can-be-called).

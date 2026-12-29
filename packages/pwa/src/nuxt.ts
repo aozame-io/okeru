@@ -6,6 +6,7 @@ import { extname, resolve } from 'node:path';
 
 import { makeApp, TYPES } from './app';
 import { cleanupSource } from './cleanup';
+import { pwaConfigIn, said } from './configFile';
 import { finish, type FinishOptions } from './finish';
 import { kindOf } from './head';
 import { baseOf, INDEX } from './model/names';
@@ -19,6 +20,8 @@ type Nuxt = {
   options: {
     dev: boolean;
     rootDir: string;
+    /** Nuxt starts again when one of these changes. */
+    watch?: unknown[];
     dir: { public: string };
     app: { baseURL: string; head: { link?: Attributes[]; meta?: Attributes[] } };
     devServerHandlers: { route?: string; handler: (event: DevEvent) => string | Uint8Array }[];
@@ -29,8 +32,11 @@ type Nuxt = {
   ) => unknown;
 };
 
-export default async function okeru(options: FinishOptions, nuxt: Nuxt): Promise<void> {
+export default async function okeru(given: FinishOptions, nuxt: Nuxt): Promise<void> {
   const { rootDir, dev, app: site, devServerHandlers } = nuxt.options;
+  const file = await pwaConfigIn(given.root ?? rootDir);
+  if (file !== undefined) nuxt.options.watch?.push(file.path);
+  const options = { ...file?.value, ...said(given) };
   const settings = { root: rootDir, ...options };
   const serve = (name: string, type: string, body: () => string | Uint8Array): void => {
     devServerHandlers.push({

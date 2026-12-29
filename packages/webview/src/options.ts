@@ -38,3 +38,9 @@ export type InstallerOptions = {
   /** The path of a PNG picture: on Windows at the side (164 by 314), in a `.dmg` (640 by 400) and in a `.pkg` behind it. */
   picture?: string;
 };
+
+/** The part `webview` of `okeru.config.ts`. What the command is told goes before it. */
+export type WebviewConfig = Partial<PackOptions> & {
+  /** For `okeru-webview installer`. */
+  installer?: Omit<InstallerOptions, 'app' | 'outdir'> & { outdir?: string };
+};

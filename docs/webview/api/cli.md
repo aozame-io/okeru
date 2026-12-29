@@ -1,27 +1,29 @@
 # Command line
 
 ```text
-okeru-webview <folder> --id <id> [options]
-okeru-webview installer <app> [options]
+okeru-webview [folder] [--id <id>] [options]
+okeru-webview installer [app] [options]
 ```
 
 Run it as `npx @okeru/webview`, `bunx @okeru/webview`, or as `okeru-webview` in the scripts of `package.json`.
 
+All of it can be in [okeru.config.ts](config.md) instead, also the folder and the id. What is said here goes before it.
+
 ## Make the app
 
-`<folder>` is the built web app, with `index.html` and `manifest.webmanifest` in it.
+`[folder]` is the built web app, with `index.html` and `manifest.webmanifest` in it.
 
-| Option                    | What it is                                                                                                  |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `--id <id>`               | what the app is called among all apps, such as `io.example.app`. It has to be there. Do not change it later |
-| `--out <folder>`          | the folder to write into (`native`). A folder with other things in it is left alone, and is an error        |
-| `--app-version <version>` | the version that the systems show (the one in `package.json`)                                               |
-| `--allow <what>`          | what the app uses of the computer ([list](../permissions.md)). Say it again for more                        |
-| `--mac <kind>`            | `arm64` (Apple silicon) or `x64` (Intel): on macOS, a smaller app for only that kind of Mac                 |
+| Option                    | What it is                                                                                                                |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `--id <id>`               | what the app is called among all apps, such as `io.example.app`. It has to be here or in the file. Do not change it later |
+| `--out <folder>`          | the folder to write into (`native`). A folder with other things in it is left alone, and is an error                      |
+| `--app-version <version>` | the version that the systems show (the one in `package.json`)                                                             |
+| `--allow <what>`          | what the app uses of the computer ([list](../permissions.md)). Say it again for more                                      |
+| `--mac <kind>`            | `arm64` (Apple silicon) or `x64` (Intel): on macOS, a smaller app for only that kind of Mac                               |
 
 ## Make an installer
 
-`<app>` is the folder with the app (`native`).
+`[app]` is the folder with the app (`native`).
 
 | Option             | What it is                                                                       |
 | ------------------ | -------------------------------------------------------------------------------- |
