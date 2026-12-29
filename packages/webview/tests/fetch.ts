@@ -100,18 +100,27 @@ const at = `http://127.0.0.1:${port}`;
       const told = await appFetch(new Request(`${url}/told`, { method: 'PUT', body: 'milk' }));
       const { method, body } = (await told.json()) as { method: string; body: string };
       const missing = await appFetch(new URL(`${url}/missing`));
+      const secret = await appFetch(`${url}/secret`);
       const nothing = await appFetch(`${url}/nothing`);
       const head = await appFetch(`${url}/told`, { method: 'HEAD' });
       const own = await appFetch('/manifest.json');
       return [
         [method, body],
         [missing.ok, missing.status, await missing.text()],
+        [secret.status, await secret.text()],
         [nothing.status, nothing.body],
         [head.status, await head.text()],
         (await own.json()) as unknown,
       ];
     }, at),
-    [['PUT', 'milk'], [false, 404, 'not there'], [204, null], [200, ''], { name: 'Talks' }],
+    [
+      ['PUT', 'milk'],
+      [false, 404, 'not there'],
+      [401, 'who are you?'],
+      [204, null],
+      [200, ''],
+      { name: 'Talks' },
+    ],
   );
   same(
     'much goes both ways',
@@ -151,6 +160,21 @@ const at = `http://127.0.0.1:${port}`;
         [TEN, hash, null],
       ];
     })(),
+  );
+  same(
+    'nothing is lost while the web view tidies up its memory',
+    await page.evaluate(async (url: string) => {
+      const lengths = Array.from({ length: 3 }, async () =>
+        Array.from({ length: 15 }).reduce<Promise<number>>(async (before) => {
+          const length = await before;
+          const much = await appFetch(url);
+          const { byteLength } = await much.arrayBuffer();
+          return length + byteLength;
+        }, Promise.resolve(0)),
+      );
+      return Promise.all(lengths);
+    }, `${at}/much`),
+    [15 * TEN, 15 * TEN, 15 * TEN],
   );
   same(
     'what is packed comes unpacked',
