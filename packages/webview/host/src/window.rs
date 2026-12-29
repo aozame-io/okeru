@@ -451,6 +451,13 @@ impl App {
             .with_transparent(self.allowed.has(allowed::What::Transparent))
             .with_visible(!is_hidden);
         if let Some(at) = placed.position(events.available_monitors()) {
+            // There it is the place of the page in the window. A Mac may put a window back to where it was at first, so that has to be right
+            #[cfg(target_os = "macos")]
+            let at = if self.about.overlay {
+                at
+            } else {
+                title_bar::mac::below(at, events.available_monitors())
+            };
             window = window.with_position(at);
         }
         if let Some([red, green, blue]) = self.painted() {
@@ -469,15 +476,7 @@ impl App {
         } else {
             window
         };
-        let window = window.build(events)?;
-        // On a Mac that was the place of the page in it, and the window would go up by its title bar each time that it opens
-        #[cfg(target_os = "macos")]
-        if let Some(at) = placed.position(events.available_monitors())
-            && !placed.is_maximized()
-        {
-            window.set_outer_position(at);
-        }
-        Ok(window)
+        window.build(events)
     }
     pub fn open(
         &mut self,

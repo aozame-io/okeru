@@ -155,7 +155,7 @@ impl Placed {
                 ..before.clone()
             };
         }
-        let size: LogicalSize<f64> = window.inner_size().to_logical(window.scale_factor());
+        let size = crate::bounds::inside(window);
         let (Ok(width), Ok(height)) = (size.width.try_into(), size.height.try_into()) else {
             return before.clone();
         };
