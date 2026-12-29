@@ -426,6 +426,10 @@ impl App {
             return Ok(());
         }
         if reloads {
+            // Only the page that goes was asked whether the window may close
+            if matches!(shown.closing, Closing::PageIsAsked(_)) {
+                self.stay(id);
+            }
             return self.renew(id, Why::Frozen);
         }
         let turn = shown.health.wait(LOOKS_LATER);

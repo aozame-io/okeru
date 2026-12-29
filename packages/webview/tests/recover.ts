@@ -4,6 +4,7 @@
  */
 import { join } from 'node:path';
 
+import { closeWindow } from './frame';
 import { events, hands, picture } from './hands';
 import { found, make } from './made';
 
@@ -144,9 +145,10 @@ try {
   same('a page that asks does not hang', asked.said, true);
 
   /** Someone who uses it: some systems see only then that it hangs. */
-  const hang = async (long: number): Promise<void> => {
+  const hang = async (long: number, meanwhile?: () => Promise<void>): Promise<void> => {
     await Bun.write(path, `hang ${String(long)}`);
     await Bun.sleep(1500);
+    await meanwhile?.();
     await hands.press('a');
     await Bun.sleep(ASKED_AFTER);
   };
@@ -156,13 +158,22 @@ try {
   const patient = await answered(path);
   same('one that is waited for goes on', [patient.said, patient.load], ['went on', own.load]);
 
-  await hang(1_000_000);
+  const close = (): Promise<void> => closeWindow(String(app.pid));
+  await hang(1_000_000, close);
   await reload();
   const thawed = await next(path, own.load);
   same('one that hangs is loaded anew', thawed.why, 'frozen');
   await Bun.sleep(3000);
   const left = await pages();
   if (platform === 'linux') same('its process has ended', left.length, 1);
+
+  // The other page was to close, and this one has something to lose
+  await Bun.write(path, 'keep');
+  await answered(path);
+  await close();
+  await Bun.sleep(4000);
+  same('the next page is asked before it closes', app.exitCode, null);
+  await hands.press('Escape');
 
   const crashed = async (from: string): Promise<Page> => {
     await crash(async () => {
