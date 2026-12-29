@@ -3,8 +3,10 @@
  * can be used in both.
  */
 import type { MenuLine, okeru, Tray } from './page/system';
+import { start, type UpdateOptions, type Updates } from './updates';
 
 export type { MenuLine, Tray } from './page/system';
+export type { UpdateOptions, Updates, UpdateState } from './updates';
 
 /** The window puts it there (`page.ts`). A browser has none. */
 const own = (): typeof okeru | undefined =>
@@ -49,3 +51,8 @@ export async function showWindow(): Promise<void> {
 export async function hideWindow(): Promise<void> {
   await own()?.hideWindow();
 }
+/**
+ * Looks for newer versions of the app, and says when one is ready. Call it once, early; every call returns the same thing. Needs
+ * `update` in `okeru.config.ts`.
+ */
+export const startUpdates = (options: UpdateOptions = {}): Updates => start(own(), options);

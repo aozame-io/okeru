@@ -21,6 +21,7 @@ import {
   Version,
   What,
 } from './names';
+import { UpdateSource } from './update';
 
 const Kind = object({ type: MediaType, endings: array(FileEnding) });
 export type Kind = InferOutput<typeof Kind>;
@@ -39,6 +40,8 @@ const About = object({
   allow: array(What),
   /** The only kind of Mac that the app runs on, when it does not run on both. */
   mac: optional(Mac),
+  /** Where newer versions are, for an app that looks for them. */
+  update: optional(UpdateSource),
 });
 export type About = InferOutput<typeof About>;
 

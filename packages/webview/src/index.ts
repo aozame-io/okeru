@@ -15,13 +15,14 @@ import { icnsOf, plistFor } from './macApp';
 import { aboutOf } from './model/about';
 import { exists, manifestIn } from './model/manifest';
 import { packSettings, tell } from './model/options';
+import { orderedOf, updateFileFor } from './model/update';
 import type { PackOptions } from './options';
 import { smallerOnes } from './pictures';
 import { run } from './run';
 import { thin } from './thin';
 
 export { makeInstaller } from './installer/index';
-export type { InstallerOptions, PackOptions } from './options';
+export type { InstallerOptions, PackOptions, UpdateSource } from './options';
 
 /** What this package has beside its code: `page.js`, `NOTICES.txt` and `bin/`. */
 const OWN = import.meta.dirname;
@@ -65,9 +66,10 @@ const MAC_ICONS = [32, 64, 128, 256, 512, 1024];
 
 /** Gives the path of what is to be opened: the program, or on a Mac the app with it. */
 export async function pack(options: PackOptions): Promise<string> {
-  const { page, outdir, id, version, allow, mac } = packSettings(options);
+  const { page, outdir, id, version, allow, mac, update } = packSettings(options);
   if (isIn(outdir, page) || isIn(page, outdir))
     throw new Error('the web app and what is made of it cannot lie in one another');
+  if (update !== undefined) orderedOf(version);
   const [host, said] = await Promise.all([windowProgram(), manifestIn(page)]);
   said.notes.forEach((note) => tell(note));
   const { name, short, icon, kinds } = said;
@@ -81,6 +83,7 @@ export async function pack(options: PackOptions): Promise<string> {
     kinds,
     allow: Object.keys(allow),
     mac: process.platform === 'darwin' ? mac : undefined,
+    ...(update === undefined ? {} : { update: { ...update, file: updateFileFor(mac) } }),
   });
   const { program } = about;
   const iconsOf = async (sizes: readonly number[]): Promise<ReadonlyMap<number, Uint8Array>> =>

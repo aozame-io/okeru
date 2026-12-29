@@ -3,18 +3,20 @@
 import { parseArgs } from 'node:util';
 
 import { passedOver, said } from '../../pwa/src/configFile';
-import { read } from '../../pwa/src/model/read';
+import { checked, read } from '../../pwa/src/model/read';
 import { version as own } from '../package.json';
 import { CPUS } from './about';
 import { versionIn, webviewConfigIn } from './configFile';
 import { makeInstaller, pack } from './index';
-import { Mac } from './model/names';
+import { AppId, Mac } from './model/names';
 import { tell } from './model/options';
+import { prepareKey } from './update/key';
 
 const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a window of its own
 
   npx @okeru/webview [folder] [--id <id>] [options]
   npx @okeru/webview installer [app] [--out <folder>] [--maker <name>]
+  npx @okeru/webview update-key [--id <id>]
 
   All of it can be in okeru.config.ts instead, in the folder this runs in. What is said here goes
   before it. https://aozame-io.github.io/okeru/webview/api/config
@@ -31,6 +33,9 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
                    --allow "camera=To show you to the others"
   --mac <kind>     arm64 (Apple silicon) or x64 (Intel): on macOS, an app for only that kind of
                    Mac, which is smaller. Without it, the app runs on both
+  --update <url>   the folder on a server where the app finds newer versions of itself, with https
+  --public-key <key>
+                   for --update: what update-key says
   --help, --version
 
   installer <app>  makes of the app in that folder (native) what others install it with: a .dmg on
@@ -43,7 +48,13 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
   --picture <file> a PNG to show: 164x314 at the side on Windows, 640x400 behind a .dmg
   --maker <name>   who makes the app, such as "Example <hello@example.com>" (the name of the app)
 
+  update-key       makes the key that newer versions are signed with, once for each app, and says
+                   what to write into okeru.config.ts. The installer is signed with it then
+
 The app is for the system that this runs on: macOS, Windows or Linux.`;
+
+const NO_ID =
+  '--id is missing, and there is no `id` in okeru.config.ts: what the app is called among all apps, such as io.example.app';
 
 async function run(): Promise<void> {
   const { values, positionals } = parseArgs({
@@ -57,6 +68,8 @@ async function run(): Promise<void> {
       picture: { type: 'string' },
       allow: { type: 'string', multiple: true },
       mac: { type: 'string' },
+      update: { type: 'string' },
+      'public-key': { type: 'string' },
       choices: { type: 'boolean' },
       'app-version': { type: 'string' },
       help: { type: 'boolean', short: 'h' },
@@ -83,6 +96,15 @@ async function run(): Promise<void> {
     console.log(`${installer} is ready to hand out`);
     return;
   }
+  if (positionals[0] === 'update-key' && positionals.length === 1) {
+    const file = await webviewConfigIn('.');
+    const id = values.id ?? file.id;
+    if (id === undefined) throw new Error(NO_ID);
+    const found = checked(AppId, id);
+    if ('wrong' in found) throw new Error(found.wrong);
+    console.log(await prepareKey(found.value));
+    return;
+  }
   const [folder, ...more] = positionals;
   const { installer: _installer, ...file } = await webviewConfigIn('.');
   const page = folder ?? file.page;
@@ -93,13 +115,11 @@ async function run(): Promise<void> {
   const other = folder === undefined ? undefined : await passedOver(folder);
   if (other !== undefined) tell(other);
   const id = values.id ?? file.id;
-  if (id === undefined)
-    throw new Error(
-      '--id is missing, and there is no `id` in okeru.config.ts: what the app is called among all apps, such as io.example.app',
-    );
+  if (id === undefined) throw new Error(NO_ID);
   const mac = read(Mac, values.mac);
   if (values.mac !== undefined && mac === undefined)
     throw new Error(`--mac is ${CPUS.join(' or ')}, and not ${values.mac}`);
+  const { update: from, 'public-key': publicKey } = values;
   const version = values['app-version'] ?? file.version ?? (await versionIn('.'));
   const made = await pack({
     ...file,
@@ -118,6 +138,9 @@ async function run(): Promise<void> {
         }),
     ...(version === undefined ? {} : { version }),
     ...(mac === undefined ? {} : { mac }),
+    ...(from === undefined && publicKey === undefined
+      ? {}
+      : { update: { from: '', publicKey: '', ...file.update, ...said({ from, publicKey }) } }),
   });
   console.log(`${made} is ready to open`);
 }

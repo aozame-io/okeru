@@ -15,6 +15,7 @@ import { DiskPath } from '../../../pwa/src/model/names';
 import { checked, type Checked } from '../../../pwa/src/model/read';
 import type { InstallerOptions, PackOptions, WebviewConfig } from '../options';
 import { AppId, Mac, Maker, Reason, Version, What } from './names';
+import { UpdateSettings } from './update';
 
 const Pack = object({
   page: DiskPath,
@@ -23,6 +24,7 @@ const Pack = object({
   version: optional(Version, '0.0.0'),
   allow: optional(record(What, Reason), {}),
   mac: optional(Mac),
+  update: optional(UpdateSettings),
 });
 const Install = object({
   app: DiskPath,

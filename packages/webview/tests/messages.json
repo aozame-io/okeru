@@ -18,7 +18,12 @@
       "shortcuts",
       "tray"
     ],
-    "mac": "arm64"
+    "mac": "arm64",
+    "update": {
+      "from": "https://example.com/latest/download",
+      "publicKey": "8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a",
+      "file": "update-macos-arm64.json"
+    }
   },
   "asked": [
     { "name": "launched" },
@@ -92,6 +97,8 @@
     { "name": "hide" },
     { "name": "close" },
     { "name": "closing", "body": true },
+    { "name": "newer" },
+    { "name": "update" },
     { "name": "say", "body": { "text": "Really?", "asks": true } },
     { "name": "print" },
     { "name": "copied", "not": "windows" },

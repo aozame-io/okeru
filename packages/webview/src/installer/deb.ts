@@ -85,7 +85,7 @@ const inFront = (entries: readonly Entry[]): Entry[] =>
   [{ name: '' }, ...entries].map(({ name, ...rest }) => Object.assign(rest, { name: `./${name}` }));
 
 export async function makeDeb({ about, home, maker, license, outdir }: Installer): Promise<string> {
-  const { id, name, program, version, icon, kinds, allow } = about;
+  const { id, name, program, version, icon, kinds, allow, update } = about;
   const own = id.toLowerCase();
   const folder = `opt/${own}`;
   const arch = { x64: 'amd64', arm64: 'arm64' }[process.arch as string] ?? process.arch;
@@ -124,14 +124,19 @@ export async function makeDeb({ about, home, maker, license, outdir }: Installer
       : [{ name: `usr/share/doc/${own}/copyright`, bytes: await readFile(license) }]),
   ];
   const size = files.reduce((sum, { bytes }) => sum + (bytes?.length ?? 0), 0);
+  const recommended = [
+    ...(allow.includes('tray') ? ['libayatana-appindicator3-1'] : []),
+    ...(update === undefined ? [] : ['pkexec | policykit-1']),
+  ];
   const control = [
     `Package: ${own}`,
     `Version: ${debVersion(version)}`,
     `Architecture: ${arch}`,
     `Maintainer: ${line(maker)}`,
     `Installed-Size: ${String(Math.ceil(size / 1024))}`,
-    'Depends: libwebkit2gtk-4.1-0, libgtk-3-0',
-    ...(allow.includes('tray') ? ['Recommends: libayatana-appindicator3-1'] : []),
+    // The window gets a newer version with `curl`, and asks for the password with `pkexec`
+    `Depends: libwebkit2gtk-4.1-0, libgtk-3-0${update === undefined ? '' : ', curl, ca-certificates'}`,
+    ...(recommended.length === 0 ? [] : [`Recommends: ${recommended.join(', ')}`]),
     'Section: utils',
     'Priority: optional',
     `Description: ${line(name)}`,

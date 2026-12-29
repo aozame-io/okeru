@@ -5,9 +5,10 @@
 import { mkdir, readdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
-import { aboutIn, installerOf } from '../model/about';
+import { aboutIn, type Installer, installerOf } from '../model/about';
 import { installerSettings } from '../model/options';
 import type { InstallerOptions } from '../options';
+import { updateKeyOf, writeUpdate } from '../update/sign';
 import { makeDeb } from './deb';
 import { makeDmg } from './dmg';
 import { makePkg } from './pkg';
@@ -24,6 +25,7 @@ export async function makeInstaller(options: InstallerOptions): Promise<string> 
   const home = process.platform === 'darwin' ? join(bundle, 'Contents/Resources') : beside;
   const about = await aboutIn(home);
   if (about === undefined) throw new Error(`there is no app in ${app}. Make it first`);
+  const key = await updateKeyOf(about);
   await mkdir(outdir, { recursive: true });
   const installer = installerOf({
     about,
@@ -35,7 +37,13 @@ export async function makeInstaller(options: InstallerOptions): Promise<string> 
     welcome: welcome === undefined ? undefined : await readFile(welcome, 'utf8'),
     picture,
   });
-  if (process.platform === 'darwin')
-    return choices ? makePkg(installer, bundle) : makeDmg(installer, bundle);
-  return process.platform === 'win32' ? makeSetup(installer) : makeDeb(installer);
+  const isMac = process.platform === 'darwin';
+  const path = await (isMac ? forMac(installer, bundle) : forOthers(installer));
+  if (key !== undefined) await writeUpdate(about, key, path, isMac ? bundle : undefined);
+  return path;
 }
+
+const forMac = (installer: Installer, app: string): Promise<string> =>
+  installer.choices ? makePkg(installer, app) : makeDmg(installer, app);
+const forOthers = (installer: Installer): Promise<string> =>
+  process.platform === 'win32' ? makeSetup(installer) : makeDeb(installer);

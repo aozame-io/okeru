@@ -233,6 +233,11 @@ description = "インストーラーを作り、このパソコンに入れ、�
 depends = ["build:webview"]
 run = "bun packages/webview/tests/install.ts"
 
+[tasks."test:update"]
+description = "古い版のアプリをこのパソコンに入れ、新しい版に入れ替わるかを見る（管理者の権限を使うことがあるので、ふだんは CI だけで）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/update.ts"
+
 [tasks."site:dev"]
 description = "ガイドのサイト（site/。docs/pwa・docs/webview と docs/ja）を開く"
 depends = ["setup"]

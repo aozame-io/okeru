@@ -10,6 +10,7 @@ use crate::names::{AppName, WindowName};
 use crate::page::Page;
 use crate::placed::Placed;
 use crate::system;
+use crate::update::Updates;
 #[cfg(target_os = "macos")]
 use objc2::{rc::Retained, runtime::AnyObject};
 use std::collections::HashMap;
@@ -69,6 +70,8 @@ pub enum News {
     Chosen(Chosen),
     Show(WindowId),
     Hide(WindowId),
+    /// The page wants the app to go on as the newer version.
+    Update,
 }
 
 /// What a new window begins with.
@@ -76,6 +79,16 @@ pub enum Begin {
     Page,
     File(PathBuf),
     Address(String),
+}
+impl Begin {
+    /// The file that the page is given, and the address of the page.
+    fn parts(self) -> (Option<PathBuf>, String) {
+        match self {
+            Self::Page => (None, ADDRESS.to_owned()),
+            Self::File(path) => (Some(path), ADDRESS.to_owned()),
+            Self::Address(address) => (None, address),
+        }
+    }
 }
 impl From<Option<PathBuf>> for Begin {
     fn from(path: Option<PathBuf>) -> Self {
@@ -126,6 +139,9 @@ pub struct App {
     folder: PathBuf,
     placed: Placed,
     about: Arc<About>,
+    updates: Option<Arc<Updates>>,
+    /// The app is to open again as the newer version, once all windows have closed.
+    is_updating: bool,
     /// The first window is not shown: the person has only logged in.
     pub is_hidden: bool,
     shared: Shared,
@@ -174,7 +190,10 @@ impl App {
         news: EventLoopProxy<News>,
     ) -> Result<Self, Box<dyn Error>> {
         let folder = system::kept_in(&about.id)?;
+        let about = Arc::new(about);
         Ok(Self {
+            updates: Updates::new(&about, beside, &folder).map(Arc::new),
+            is_updating: false,
             context: WebContext::new(Some(folder.clone())),
             language: system::language(),
             icon: icon::beside(beside),
@@ -191,7 +210,7 @@ impl App {
             leaving: VecDeque::new(),
             placed: Placed::read(&folder),
             folder,
-            about: Arc::new(about),
+            about,
             is_hidden: false,
             shared: Shared::default(),
             #[cfg(target_os = "macos")]
@@ -200,6 +219,14 @@ impl App {
     }
     pub fn is_done(&self) -> bool {
         self.windows.is_empty()
+    }
+    /// The app ends now. No window is there any more, so nobody loses anything by a newer version.
+    pub fn leave(&mut self) {
+        if let Some(updates) = self.updates.take()
+            && let Err(error) = updates.install(self.is_updating)
+        {
+            eprintln!("okeru-webview: {error}");
+        }
     }
     pub fn open(
         &mut self,
@@ -228,11 +255,7 @@ impl App {
         let window = window.with_taskbar_icon(self.icon.clone());
         let window = window.build(events)?;
         let id = window.id();
-        let (file, address) = match begin {
-            Begin::Page => (None, ADDRESS.to_owned()),
-            Begin::File(path) => (Some(path), ADDRESS.to_owned()),
-            Begin::Address(address) => (None, address),
-        };
+        let (file, address) = begin.parts();
         let files = Arc::new(Files::default());
         let host = Arc::new(Host {
             id,
@@ -242,6 +265,7 @@ impl App {
             pass: Pass::new(),
             about: self.about.clone(),
             allowed: self.allowed.clone(),
+            updates: self.updates.clone(),
             news: self.news.clone(),
         });
         let added = of_page_itself(&format!(
@@ -610,7 +634,12 @@ impl App {
                     responder.respond(json(&given.collect::<Vec<_>>()));
                 });
             }
+            News::Update => {
+                self.is_updating = true;
+                self.quit();
+            }
             News::Stay(id) => {
+                self.is_updating = false;
                 if let Some(shown) = self.windows.get_mut(&id) {
                     shown.closing = Closing::No;
                 }

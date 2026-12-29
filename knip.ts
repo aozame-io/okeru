@@ -22,10 +22,10 @@ export default {
     'packages/webview': {
       entry: [
         // page.ts と driver.ts は pack.ts がそれだけの JavaScript にする
-        'src/{index,cli,config,vite,page,test}.ts',
+        'src/{index,inPage,cli,config,vite,page,test}.ts',
         'src/test/driver.ts',
         '{host,pack}.ts',
-        'tests/sample/{,makers/}main.ts',
+        'tests/sample/{,makers/,updates/}main.ts',
       ],
       project: ['src/**', '*.ts', 'tests/**'],
     },

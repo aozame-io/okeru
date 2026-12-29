@@ -10,6 +10,7 @@ use crate::names::WindowName;
 #[cfg(target_os = "macos")]
 use crate::notified;
 use crate::page::Page;
+use crate::update::Updates;
 use crate::window::News;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -30,6 +31,7 @@ pub struct Host {
     pub pass: Pass,
     pub about: Arc<About>,
     pub allowed: Arc<Allowed>,
+    pub updates: Option<Arc<Updates>>,
     pub news: EventLoopProxy<News>,
 }
 impl Host {
@@ -196,6 +198,27 @@ impl Host {
                 self.tell(News::Closing(self.id, loses));
                 empty(StatusCode::OK)
             }
+            Asked::Newer => {
+                let Some(updates) = self.updates.clone() else {
+                    return Some((empty(StatusCode::FORBIDDEN), responder));
+                };
+                // It may take minutes, and the few threads for the files of the page are not to wait for it
+                std::thread::spawn(move || {
+                    responder.respond(match updates.look() {
+                        Ok(newer) => json(&newer),
+                        Err(error) => failed(&error),
+                    });
+                });
+                return None;
+            }
+            Asked::Update => match &self.updates {
+                None => empty(StatusCode::FORBIDDEN),
+                Some(updates) if !updates.is_ready() => empty(StatusCode::NOT_FOUND),
+                Some(_) => {
+                    self.tell(News::Update);
+                    empty(StatusCode::OK)
+                }
+            },
             _ => empty(StatusCode::BAD_REQUEST),
         };
         Some((answer, responder))

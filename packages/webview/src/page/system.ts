@@ -1,6 +1,6 @@
 /** What the web has no name for: the functions of `@okeru/webview/page` (`../inPage.ts`) come here through `okeruWindow`. */
 import { ask, isAllowed, system } from './ask';
-import { isYes, textsIn } from './given';
+import { isYes, type Newer, newerIn, textsIn } from './given';
 import { isPressed } from './keys';
 
 export type MenuLine = {
@@ -104,6 +104,13 @@ export const okeru = {
   },
   async showWindow(): Promise<void> {
     await ask('show');
+  },
+  /** The newer version that is on this computer now. */
+  async newer(): Promise<Newer | undefined> {
+    return newerIn(await ask('newer'));
+  },
+  async update(): Promise<void> {
+    await ask('update');
   },
   async hideWindow(): Promise<void> {
     // Without the picture there would be no way back

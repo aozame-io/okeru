@@ -116,6 +116,10 @@ pub enum Asked {
     #[cfg(target_os = "macos")]
     Unnotify(NoticeId),
     Close,
+    /// Whether there is a newer version. It is on this computer by the time that the page is told.
+    Newer,
+    /// The app is to end, and to open again as that version.
+    Update,
 }
 impl Asked {
     /// `name`: what comes after the place for questions in the address. What is wrong is for whoever wrote the page.
@@ -151,6 +155,8 @@ impl Asked {
             "hide" => Self::Hide,
             "print" => Self::Print,
             "close" => Self::Close,
+            "newer" => Self::Newer,
+            "update" => Self::Update,
             "closing" => Self::Closing(said(body)?),
             _ => return Err("there is no such question".into()),
         })

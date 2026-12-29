@@ -17,6 +17,14 @@ export type PackOptions = {
   allow?: Allow;
   /** `arm64` (Apple silicon) or `x64` (Intel): the app runs only on such Macs, and is smaller. Without it, it runs on both. */
   mac?: Cpu;
+  /** Where the app finds newer versions of itself, once its page calls `startUpdates()`. Without it, it never looks for one. */
+  update?: UpdateSource;
+};
+export type UpdateSource = {
+  /** The folder on a server that you put newer versions into, such as `https://example.com/app`. It has to be https. */
+  from: string;
+  /** What `okeru-webview update-key` says. The app takes only what was signed with the secret key that belongs to it. */
+  publicKey: string;
 };
 
 export type InstallerOptions = {

@@ -42,6 +42,14 @@ export async function textIn(answer: Response): Promise<string> {
   if (!isText(text)) throw wrong();
   return text;
 }
+export type Newer = { readonly version: string; readonly tried: boolean };
+export async function newerIn(answer: Response): Promise<Newer | undefined> {
+  const newer = await jsonIn(answer);
+  if (newer === null) return undefined;
+  const { version, tried } = tableOf(newer);
+  if (!isText(version)) throw wrong();
+  return { version, tried: tried === true };
+}
 const PERMISSIONS = ['denied', 'granted'] as const;
 /** Anything else is as if the person had not been asked yet. */
 export const permissionIn = (answer: string): NotificationPermission =>
