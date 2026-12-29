@@ -1,0 +1,6 @@
+{
+  "name": "Editor",
+  "description": "フォルダーを開いて、コードを書く小さなエディター",
+  "lang": "ja",
+  "background_color": "#1b1b1f"
+}

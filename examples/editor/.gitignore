@@ -1,0 +1,4 @@
+native
+release
+search/target
+src/search/search.wasm
