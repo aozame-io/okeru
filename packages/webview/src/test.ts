@@ -7,6 +7,7 @@ import { mkdtemp } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve as absolute } from 'node:path';
 
+import { notOpened } from './run';
 import { copyOf, isMac, removed, whole } from './test/copy';
 import { Link } from './test/link';
 import type { Page } from './test/page';
@@ -84,7 +85,9 @@ export async function open({ app, files = [], env = {}, timeout = 30_000 }: Opti
       },
     });
     const { promise, resolve, reject } = Promise.withResolvers<unknown>();
-    child.once('spawn', resolve).once('error', reject);
+    child.once('spawn', resolve).once('error', (error) => {
+      reject(notOpened(error));
+    });
     await promise;
     const opened = new App(child, link, clear);
     // Whoever waits for the page would wait for ever

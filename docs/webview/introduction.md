@@ -29,13 +29,13 @@ The people who use the app need this:
 
 | System  | Needs                                                                                               |
 | ------- | --------------------------------------------------------------------------------------------------- |
-| macOS   | 11 or later                                                                                         |
+| macOS   | 11 or later, on a Mac with Apple silicon (M1 or later). Macs with Intel are not supported           |
 | Windows | the [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Windows 11 has it |
 | Linux   | WebKitGTK 4.1 (`libwebkit2gtk-4.1-0` on Ubuntu and Debian), and glibc 2.35 or later                 |
 
 ## What has been tried
 
-Before a version goes to npm, a small app is made on Windows and Linux (x64 and arm64), and these things are done with it. On macOS (Apple silicon), this is done from the first beta on: for an alpha, the window is only built there. It is not tried on Macs with Intel. When the window is the same as in the version before, this is not repeated. On Linux, this happens on every change to the window too.
+Before a version goes to npm, a small app is made on Windows and Linux (x64 and arm64), and these things are done with it. On macOS (Apple silicon), this is done from the first beta on: for an alpha, the window is only built there. When the window is the same as in the version before, this is not repeated. On Linux, this happens on every change to the window too.
 
 - It reads and writes files, and is used with the keys: the file dialogs, `confirm()`, closing with something unsaved
 - Files are chosen, or dropped with the mouse, and sent to a server

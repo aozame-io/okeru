@@ -160,9 +160,7 @@ test('an installer for a Mac asks for whom the app is, and shows only what there
   expect(plain).toContain('enable_currentUserHome="true"');
   expect(plain).toContain('<title>メモ &amp; "$HOME"</title>');
   expect(plain).not.toContain('license');
-  expect(plain).toContain('hostArchitectures="arm64,x86_64"');
-  const intel = distributionFor({ ...installer, about: { ...about, mac: 'x64' } });
-  expect(intel).toContain('hostArchitectures="x86_64"');
+  expect(plain).toContain('hostArchitectures="arm64"');
   expect(distributionFor(installerOf({ ...installer, license: 'a.txt' }))).toContain(
     '<license file=',
   );

@@ -1,6 +1,6 @@
 /**
  * 窓に入る Rust の部品のライセンスを 1 つの文にする。窓を配る人は、部品の著作権の表示も一緒に配る約束になっている。
- * 5 つの組み立て先のどれかに入るものを全部載せる。ビルドのときだけ使うものは入らないので載せない。
+ * 4 つの組み立て先のどれかに入るものを全部載せる。ビルドのときだけ使うものは入らないので載せない。
  */
 import { readdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -11,7 +11,6 @@ const HOST = join(import.meta.dir, 'host/Cargo.toml');
 const OWN = join(import.meta.dir, 'licenses');
 const TARGETS = [
   'aarch64-apple-darwin',
-  'x86_64-apple-darwin',
   'x86_64-pc-windows-msvc',
   'x86_64-unknown-linux-gnu',
   'aarch64-unknown-linux-gnu',
