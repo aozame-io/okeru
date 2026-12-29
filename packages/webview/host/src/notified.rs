@@ -1,4 +1,5 @@
 //! Notifications on a Mac. Its web view has none, while the others only have to be allowed to show them.
+use crate::names::{NoticeId, NoticeText, WindowName};
 use crate::window::News;
 use block2::{DynBlock, RcBlock};
 use objc2::rc::Retained;
@@ -20,10 +21,31 @@ use wry::RequestAsyncResponder;
 
 #[derive(Deserialize)]
 pub struct Notice {
-    pub id: String,
-    pub title: String,
-    pub body: String,
+    pub id: NoticeId,
+    pub title: NoticeText,
+    pub body: NoticeText,
     pub silent: bool,
+}
+
+/// What the system calls a notification: the name of the window, and what the page knows it by.
+pub struct Name {
+    pub of: WindowName,
+    pub id: NoticeId,
+}
+impl Name {
+    pub fn new(of: WindowName, id: NoticeId) -> Self {
+        Self { of, id }
+    }
+    fn read(name: &str) -> Option<Self> {
+        let (of, id) = name.split_once(' ')?;
+        Some(Self::new(
+            WindowName::given(of),
+            id.to_owned().try_into().ok()?,
+        ))
+    }
+    fn written(&self) -> Retained<NSString> {
+        NSString::from_str(&format!("{} {}", self.of, self.id.as_ref()))
+    }
 }
 
 define_class!(
@@ -55,8 +77,10 @@ define_class!(
             then: &DynBlock<dyn Fn()>,
         ) {
             let id = response.notification().request().identifier().to_string();
-            let news = self.ivars().lock().unwrap_or_else(PoisonError::into_inner);
-            let _ = news.send_event(News::Notified(id));
+            if let Some(name) = Name::read(&id) {
+                let news = self.ivars().lock().unwrap_or_else(PoisonError::into_inner);
+                let _ = news.send_event(News::Notified(name));
+            }
             then.call(());
         }
     }
@@ -125,19 +149,24 @@ pub fn ask(news: &EventLoopProxy<News>, then: RequestAsyncResponder) {
         &block,
     );
 }
-/// `id`: also says which window it is of. One with the same id takes the place of the one before. The answer is whether it is shown.
-pub fn show(news: &EventLoopProxy<News>, id: &str, notice: &Notice, then: RequestAsyncResponder) {
+/// `name`: also says which window it is of. One with the same id takes the place of the one before. The answer is whether it is shown.
+pub fn show(
+    news: &EventLoopProxy<News>,
+    name: &Name,
+    notice: &Notice,
+    then: RequestAsyncResponder,
+) {
     let Some(center) = center(news) else {
         return then.respond(crate::asked::json(&false));
     };
     let content = UNMutableNotificationContent::new();
-    content.setTitle(&NSString::from_str(&notice.title));
-    content.setBody(&NSString::from_str(&notice.body));
+    content.setTitle(&NSString::from_str(notice.title.as_ref()));
+    content.setBody(&NSString::from_str(notice.body.as_ref()));
     if !notice.silent {
         content.setSound(Some(&UNNotificationSound::defaultSound()));
     }
     let request = UNNotificationRequest::requestWithIdentifier_content_trigger(
-        &NSString::from_str(id),
+        &name.written(),
         &content,
         None,
     );
@@ -149,9 +178,9 @@ pub fn show(news: &EventLoopProxy<News>, id: &str, notice: &Notice, then: Reques
     });
     center.addNotificationRequest_withCompletionHandler(&request, Some(&block));
 }
-pub fn take_back(news: &EventLoopProxy<News>, id: &str) {
+pub fn take_back(news: &EventLoopProxy<News>, name: &Name) {
     if let Some(center) = center(news) {
-        let ids = NSArray::from_retained_slice(&[NSString::from_str(id)]);
+        let ids = NSArray::from_retained_slice(&[name.written()]);
         center.removeDeliveredNotificationsWithIdentifiers(&ids);
     }
 }

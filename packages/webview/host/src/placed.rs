@@ -6,24 +6,62 @@ use tao::dpi::{LogicalSize, PhysicalPosition};
 use tao::monitor::MonitorHandle;
 use tao::window::Window;
 
-/// Larger than any screen, and still no trouble to count with.
-const MOST: f64 = 20_000.0;
-/// Smaller than this, nobody could take hold of it.
-const LEAST: f64 = 120.0;
+/// How wide or high a window is.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(try_from = "f64", into = "f64")]
+struct Length(f64);
+impl Length {
+    /// Larger than any screen, and still no trouble to count with.
+    const MOST: f64 = 20_000.0;
+    /// Smaller than this, nobody could take hold of it.
+    const LEAST: f64 = 120.0;
+}
+impl TryFrom<f64> for Length {
+    type Error = &'static str;
+    fn try_from(length: f64) -> Result<Self, Self::Error> {
+        let fits = (Self::LEAST..=Self::MOST).contains(&length);
+        fits.then_some(Self(length))
+            .ok_or("no window has this size")
+    }
+}
+impl From<Length> for f64 {
+    fn from(length: Length) -> Self {
+        length.0
+    }
+}
+/// A place on the screens. It may lie before the first of them.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
+#[serde(try_from = "i32", into = "i32")]
+struct Spot(i32);
+impl Spot {
+    const MOST: i32 = 1_000_000;
+}
+impl TryFrom<i32> for Spot {
+    type Error = &'static str;
+    fn try_from(spot: i32) -> Result<Self, Self::Error> {
+        let fits = (-Self::MOST..=Self::MOST).contains(&spot);
+        fits.then_some(Self(spot)).ok_or("no screen is there")
+    }
+}
+impl From<Spot> for i32 {
+    fn from(spot: Spot) -> Self {
+        spot.0
+    }
+}
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 pub struct Placed {
-    width: f64,
-    height: f64,
+    width: Length,
+    height: Length,
     /// Nothing where the system does not tell (Wayland).
-    at: Option<(i32, i32)>,
+    at: Option<(Spot, Spot)>,
     maximized: bool,
 }
 impl Default for Placed {
     fn default() -> Self {
         Self {
-            width: 1280.0,
-            height: 800.0,
+            width: Length(1280.0),
+            height: Length(800.0),
             at: None,
             maximized: false,
         }
@@ -36,13 +74,7 @@ impl Placed {
     /// What was kept, or the size of a first window when there is nothing of use.
     pub fn read(folder: &Path) -> Self {
         let text = std::fs::read(Self::file(folder)).unwrap_or_default();
-        let kept: Self = serde_json::from_slice(&text).unwrap_or_default();
-        let fits = |length: f64| (LEAST..=MOST).contains(&length);
-        if fits(kept.width) && fits(kept.height) {
-            kept
-        } else {
-            Self::default()
-        }
+        serde_json::from_slice(&text).unwrap_or_default()
     }
     /// It is no loss worth a word when this fails.
     pub fn keep(&self, folder: &Path) {
@@ -51,7 +83,7 @@ impl Placed {
             let _ = write_beside(&Self::file(folder), &text);
         }
     }
-    /// `before`: a window that fills the screen goes back to this size.
+    /// `before`: a window that fills the screen goes back to this size, and one that is only in the bar of Windows to this place.
     pub fn of(window: &Window, before: &Self) -> Self {
         if window.is_maximized() || window.fullscreen().is_some() {
             return Self {
@@ -60,15 +92,19 @@ impl Placed {
             };
         }
         let size: LogicalSize<f64> = window.inner_size().to_logical(window.scale_factor());
+        let (Ok(width), Ok(height)) = (size.width.try_into(), size.height.try_into()) else {
+            return before.clone();
+        };
+        let at = window.outer_position().ok();
         Self {
-            width: size.width,
-            height: size.height,
-            at: window.outer_position().ok().map(|at| (at.x, at.y)),
+            width,
+            height,
+            at: at.and_then(|at| Some((at.x.try_into().ok()?, at.y.try_into().ok()?))),
             maximized: false,
         }
     }
     pub fn size(&self) -> LogicalSize<f64> {
-        LogicalSize::new(self.width, self.height)
+        LogicalSize::new(self.width.0, self.height.0)
     }
     pub fn is_maximized(&self) -> bool {
         self.maximized
@@ -78,7 +114,7 @@ impl Placed {
         &self,
         mut screens: impl Iterator<Item = MonitorHandle>,
     ) -> Option<PhysicalPosition<i32>> {
-        let at = self.at?;
+        let at = self.at.map(|(x, y)| (x.0, y.0))?;
         screens
             .any(|screen| {
                 let (from, size) = (screen.position(), screen.size());
@@ -89,7 +125,7 @@ impl Placed {
     /// Another window is not to hide the one that is there.
     pub fn beside(&self) -> Self {
         Self {
-            at: self.at.map(|(x, y)| (x + 32, y + 32)),
+            at: self.at.map(|(x, y)| (Spot(x.0 + 32), Spot(y.0 + 32))),
             maximized: false,
             ..self.clone()
         }
@@ -114,9 +150,9 @@ mod tests {
             std::env::temp_dir().join(format!("okeru-webview-placed-{}", std::process::id()));
         assert_eq!(Placed::read(&folder), Placed::default());
         let placed = Placed {
-            width: 640.0,
-            height: 480.0,
-            at: Some((-20, 40)),
+            width: Length(640.0),
+            height: Length(480.0),
+            at: Some((Spot(-20), Spot(40))),
             maximized: true,
         };
         placed.keep(&folder);
@@ -125,6 +161,7 @@ mod tests {
             "",
             "{}",
             r#"{"width":0,"height":480,"at":null,"maximized":false}"#,
+            r#"{"width":640,"height":480,"at":[2147483647,0],"maximized":false}"#,
         ] {
             std::fs::write(Placed::file(&folder), text).unwrap();
             assert_eq!(Placed::read(&folder), Placed::default(), "{text}");

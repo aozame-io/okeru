@@ -1,4 +1,5 @@
 //! Opens the app when the person logs in: an entry in the place that each system has for it. It is of this person only.
+use crate::names::{AppId, AppName};
 use std::error::Error;
 use std::path::PathBuf;
 
@@ -7,16 +8,16 @@ type Outcome<T> = Result<T, Box<dyn Error>>;
 pub const HIDDEN: &str = "--hidden";
 
 #[cfg(not(windows))]
-fn place(id: &str) -> Outcome<PathBuf> {
+fn place(id: &AppId) -> Outcome<PathBuf> {
     let home = std::env::var_os("HOME")
         .map(PathBuf::from)
         .ok_or("there is no home")?;
     if cfg!(target_os = "macos") {
-        return Ok(home.join(format!("Library/LaunchAgents/{id}.plist")));
+        return Ok(home.join(format!("Library/LaunchAgents/{}.plist", id.as_str())));
     }
     let settings = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from);
     let settings = settings.unwrap_or_else(|| home.join(".config"));
-    Ok(settings.join(format!("autostart/{id}.desktop")))
+    Ok(settings.join(format!("autostart/{}.desktop", id.as_str())))
 }
 
 /// For the entry of a Mac, which is XML.
@@ -67,11 +68,11 @@ fn entry(_: &str, name: &str, program: &str, hidden: bool) -> String {
 }
 
 #[cfg(not(windows))]
-pub fn is_set(id: &str) -> bool {
+pub fn is_set(id: &AppId) -> bool {
     place(id).is_ok_and(|place| place.exists())
 }
 #[cfg(not(windows))]
-pub fn set(id: &str, name: &str, wanted: bool, hidden: bool) -> Outcome<()> {
+pub fn set(id: &AppId, name: &AppName, wanted: bool, hidden: bool) -> Outcome<()> {
     let place = place(id)?;
     if !wanted {
         return match std::fs::remove_file(place) {
@@ -84,27 +85,27 @@ pub fn set(id: &str, name: &str, wanted: bool, hidden: bool) -> Outcome<()> {
     }
     let program = std::env::current_exe()?;
     let program = program.to_str().ok_or("the program has no name in text")?;
-    std::fs::write(place, entry(id, name, program, hidden))?;
+    std::fs::write(place, entry(id.as_str(), name.as_ref(), program, hidden))?;
     Ok(())
 }
 
 #[cfg(windows)]
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 #[cfg(windows)]
-pub fn is_set(id: &str) -> bool {
+pub fn is_set(id: &AppId) -> bool {
     let run = windows_registry::CURRENT_USER.open(RUN);
-    run.is_ok_and(|run| run.get_string(id).is_ok())
+    run.is_ok_and(|run| run.get_string(id.as_str()).is_ok())
 }
 #[cfg(windows)]
-pub fn set(id: &str, _: &str, wanted: bool, hidden: bool) -> Outcome<()> {
+pub fn set(id: &AppId, _: &AppName, wanted: bool, hidden: bool) -> Outcome<()> {
     let run = windows_registry::CURRENT_USER.create(RUN)?;
     if wanted {
         let program: PathBuf = std::env::current_exe()?;
         let hidden = if hidden { HIDDEN } else { "" };
         let command = format!("\"{}\" {hidden}", program.display());
-        run.set_string(id, command.trim_end())?;
+        run.set_string(id.as_str(), command.trim_end())?;
     } else if is_set(id) {
-        run.remove_value(id)?;
+        run.remove_value(id.as_str())?;
     }
     Ok(())
 }

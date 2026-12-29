@@ -45,6 +45,16 @@ okeru が外から受け取るデータは、入ってくる所で確かめ、**
 
 上限は、あふれた入力を止めるためのもの。いま使われている長さより十分に大きくする。
 
+## 窓（Rust）
+
+`packages/webview/host` では、serde で読むときに確かめる。合わないものは型にならないので、中のコードはもう確かめない。
+
+- **文字列は `src/names.rs` の `named!` で、名前と長さの上限を付ける。** 形の決まり（`AppId`、フォルダーの外に出ない `EntryName` など）もここに書く … レビュー
+- **決まった言葉は enum にする**（`What`、`Role`）。数は、使う所の横に型を置く（`FileNumber`、`Length`） … レビュー
+- 画面からの問い合わせが合わなければ、訳を付けて 400 を返す。画面では `TypeError` になる
+- OS から文字列で戻ってくるもの（メニューの id、通知の名前）は、作る所と読む所を並べて置き、読んだらすぐ型に戻す（`Chosen`、`notified::Name`）
+- **画面と窓のやりとりと `okeru.json` は、TypeScript と Rust の両方に書いてある。** 全部の形を `packages/webview/tests/messages.json` に 1 つずつ置き、`tests/messages.test.ts` と `host/src/messages.rs` が両側から確かめる。片方だけ変えると落ちる … **試験**
+
 ## 使う人に見せない
 
 配る型（`dist/*.d.ts`）には、ブランドも Valibot の型も出さない。設定の型は、どちらのパッケージも `src/options.ts` に手で書いたふつうの型で、モデルは別のファイルにある。

@@ -1,12 +1,27 @@
 //! The files that a page may touch: those that the person chose for it or opened it with, and no others. The page knows them by
 //! a number and a name, never by where they are.
 use crate::asked::Inside;
+use crate::names::EntryName;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
 use std::io::{self, Write};
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
+use std::str::FromStr;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::UNIX_EPOCH;
+
+/// What the page knows a file by. Only `Files::give` makes one that stands for a file.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(transparent)]
+pub struct FileNumber(usize);
+impl FromStr for FileNumber {
+    type Err = String;
+    fn from_str(text: &str) -> Result<Self, String> {
+        let number = text.parse().map(Self);
+        number.map_err(|_| "it has no number of a file".into())
+    }
+}
 
 /// Of one window.
 #[derive(Default)]
@@ -17,7 +32,7 @@ pub struct Files {
 #[derive(Default)]
 struct List {
     paths: Vec<PathBuf>,
-    numbers: HashMap<PathBuf, usize>,
+    numbers: HashMap<PathBuf, FileNumber>,
 }
 
 /// When the file was last written, in milliseconds as a page counts them.
@@ -29,14 +44,14 @@ fn written_at(path: &Path) -> io::Result<u64> {
 
 impl Files {
     /// Lets the page touch the file from now on. The same file has the same number.
-    pub fn give(&self, path: &Path) -> usize {
+    pub fn give(&self, path: &Path) -> FileNumber {
         // One that is not there yet has no other name than this
         let path = path.canonicalize().unwrap_or_else(|_| path.to_owned());
         let mut given = self.list();
         if let Some(number) = given.numbers.get(&path) {
             return *number;
         }
-        let number = given.paths.len();
+        let number = FileNumber(given.paths.len());
         given.paths.push(path.clone());
         given.numbers.insert(path, number);
         number
@@ -44,12 +59,12 @@ impl Files {
     fn list(&self) -> MutexGuard<'_, List> {
         self.given.lock().unwrap_or_else(PoisonError::into_inner)
     }
-    fn path(&self, number: usize) -> io::Result<PathBuf> {
-        let path = self.list().paths.get(number).cloned();
+    fn path(&self, number: FileNumber) -> io::Result<PathBuf> {
+        let path = self.list().paths.get(number.0).cloned();
         path.ok_or_else(|| io::Error::new(io::ErrorKind::PermissionDenied, "not given to the page"))
     }
     /// What is in a folder. A link to somewhere else is left out: the person has not chosen that.
-    pub fn inside(&self, number: usize) -> io::Result<Vec<PathBuf>> {
+    pub fn inside(&self, number: FileNumber) -> io::Result<Vec<PathBuf>> {
         let folder = self.path(number)?;
         let mut paths = vec![];
         for one in fs::read_dir(&folder)? {
@@ -61,7 +76,7 @@ impl Files {
         Ok(paths)
     }
     /// A file or a folder right in a folder.
-    pub fn within(&self, number: usize, what: &Inside) -> io::Result<PathBuf> {
+    pub fn within(&self, number: FileNumber, what: &Inside) -> io::Result<PathBuf> {
         let path = in_folder(&self.path(number)?, &what.name)?;
         if what.create && !path.exists() {
             if what.is_folder {
@@ -76,7 +91,7 @@ impl Files {
             _ => Ok(path),
         }
     }
-    pub fn remove(&self, number: usize, what: &Inside) -> io::Result<()> {
+    pub fn remove(&self, number: FileNumber, what: &Inside) -> io::Result<()> {
         let path = in_folder(&self.path(number)?, &what.name)?;
         match (fs::symlink_metadata(&path)?.is_dir(), what.recursive) {
             (true, true) => fs::remove_dir_all(path),
@@ -85,7 +100,7 @@ impl Files {
         }
     }
     /// The names on the way from a folder to what lies in it, or nothing when it lies elsewhere.
-    pub fn way(&self, folder: usize, to: usize) -> io::Result<Option<Vec<String>>> {
+    pub fn way(&self, folder: FileNumber, to: FileNumber) -> io::Result<Option<Vec<String>>> {
         let (folder, to) = (self.path(folder)?, self.path(to)?);
         Ok(to.strip_prefix(folder).ok().map(|way| {
             let names = way.iter().map(|name| name.to_string_lossy().into_owned());
@@ -93,13 +108,13 @@ impl Files {
         }))
     }
     /// What is in the file, and when it was written.
-    pub fn read(&self, number: usize) -> io::Result<(Vec<u8>, u64)> {
+    pub fn read(&self, number: FileNumber) -> io::Result<(Vec<u8>, u64)> {
         let path = self.path(number)?;
         // In this order: when it is written between the two, the page sees a file that has changed since
         let at = written_at(&path)?;
         Ok((fs::read(&path)?, at))
     }
-    pub fn write(&self, number: usize, bytes: &[u8]) -> io::Result<()> {
+    pub fn write(&self, number: FileNumber, bytes: &[u8]) -> io::Result<()> {
         write_beside(&self.path(number)?, bytes)
     }
 }
@@ -108,15 +123,8 @@ fn lies_in(path: &Path, folder: &Path) -> bool {
     path.canonicalize()
         .is_ok_and(|path| path.starts_with(folder))
 }
-/// `name` is that of something right in the folder, and never a way out of it.
-fn in_folder(folder: &Path, name: &str) -> io::Result<PathBuf> {
-    let mut parts = Path::new(name).components();
-    let is_name = matches!((parts.next(), parts.next()), (Some(Component::Normal(part)), None) if part == name);
-    // On Windows a name with a colon is a part of a file that nobody sees
-    if !is_name || (cfg!(windows) && name.contains(':')) {
-        return Err(io::Error::new(io::ErrorKind::InvalidInput, "not a name"));
-    }
-    let path = folder.join(name);
+fn in_folder(folder: &Path, name: &EntryName) -> io::Result<PathBuf> {
+    let path = folder.join(name.as_ref());
     if fs::symlink_metadata(&path).is_ok() && !lies_in(&path, folder) {
         return Err(io::ErrorKind::PermissionDenied.into());
     }
@@ -180,9 +188,9 @@ mod tests {
     #[test]
     fn what_was_not_given_is_not_touched() {
         let files = Files::default();
-        let error = files.read(0).unwrap_err();
+        let error = files.read(FileNumber(0)).unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::PermissionDenied);
-        assert!(files.write(3, b"").is_err());
+        assert!(files.write(FileNumber(3), b"").is_err());
     }
 
     fn named(name: &str) -> Inside {
@@ -195,10 +203,6 @@ mod tests {
         fs::write(own.join("a.txt"), "a").unwrap();
         let files = Files::default();
         let number = files.give(&own);
-        for wrong in ["", ".", "..", "../a", "a/b", "/etc", "a.txt/"] {
-            let error = files.within(number, &named(wrong)).unwrap_err();
-            assert_eq!(error.kind(), io::ErrorKind::InvalidInput, "{wrong}");
-        }
         assert_eq!(
             files.within(number, &named("b")).unwrap_err().kind(),
             io::ErrorKind::NotFound

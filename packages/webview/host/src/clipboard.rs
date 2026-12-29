@@ -18,16 +18,17 @@ pub fn write(text: &str) {
 
 /// What the menus of the other systems do by themselves.
 #[cfg(target_os = "linux")]
-pub fn edit(view: &wry::WebView, role: &str) {
+pub fn edit(view: &wry::WebView, role: crate::menus::Role) {
+    use crate::menus::Role;
     use webkit2gtk::WebViewExt;
     use wry::WebViewExtUnix;
     let command = match role {
-        "copy" => "Copy",
-        "cut" => "Cut",
-        "paste" => "Paste",
-        "redo" => "Redo",
-        "selectAll" => "SelectAll",
-        "undo" => "Undo",
+        Role::Copy => "Copy",
+        Role::Cut => "Cut",
+        Role::Paste => "Paste",
+        Role::Redo => "Redo",
+        Role::SelectAll => "SelectAll",
+        Role::Undo => "Undo",
         _ => return,
     };
     view.webview().execute_editing_command(command);

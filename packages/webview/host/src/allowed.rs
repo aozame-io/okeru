@@ -1,13 +1,29 @@
 //! What the maker of the app has said that it uses (`--allow`). The page gets nothing else, whoever wrote what runs in it.
+use serde::{Deserialize, Serialize};
 use wry::{PermissionKind, PermissionResponse};
 
-pub struct Allowed(Vec<String>);
+/// The same words as `ALLOWABLE` in `src/about.ts`.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum What {
+    Camera,
+    Clipboard,
+    Location,
+    Login,
+    Microphone,
+    Notifications,
+    Screen,
+    Shortcuts,
+    Tray,
+}
+
+pub struct Allowed(Vec<What>);
 impl Allowed {
-    pub fn new(names: Vec<String>) -> Self {
-        Self(names)
+    pub fn new(what: Vec<What>) -> Self {
+        Self(what)
     }
-    pub fn has(&self, name: &str) -> bool {
-        self.0.iter().any(|one| one == name)
+    pub fn has(&self, what: What) -> bool {
+        self.0.contains(&what)
     }
     /// As a page can read it.
     pub fn names(&self) -> String {
@@ -18,7 +34,7 @@ impl Allowed {
     pub fn tell(&self, view: &wry::WebView) {
         use webkit2gtk::{SecurityOrigin, WebContextExt, WebViewExt};
         use wry::WebViewExtUnix;
-        if self.has("notifications")
+        if self.has(What::Notifications)
             && let Some(context) = view.webview().context()
         {
             context.connect_initialize_notification_permissions(|context| {
@@ -30,18 +46,18 @@ impl Allowed {
     /// The web view asks when a page wants to use one. The person is asked by a Mac itself, and can take it back in the settings of
     /// each system, as for any app.
     pub fn answer(&self, kind: PermissionKind) -> PermissionResponse {
-        let name = match kind {
-            PermissionKind::Camera => "camera",
-            PermissionKind::Microphone => "microphone",
-            PermissionKind::DisplayCapture => "screen",
-            PermissionKind::Geolocation => "location",
-            PermissionKind::Notifications => "notifications",
-            PermissionKind::ClipboardRead => "clipboard",
+        let what = match kind {
+            PermissionKind::Camera => What::Camera,
+            PermissionKind::Microphone => What::Microphone,
+            PermissionKind::DisplayCapture => What::Screen,
+            PermissionKind::Geolocation => What::Location,
+            PermissionKind::Notifications => What::Notifications,
+            PermissionKind::ClipboardRead => What::Clipboard,
             // The person has chosen the file or the folder
             PermissionKind::FileSystemAccess => return PermissionResponse::Allow,
             _ => return PermissionResponse::Default,
         };
-        if self.has(name) {
+        if self.has(what) {
             PermissionResponse::Allow
         } else {
             PermissionResponse::Deny
@@ -55,7 +71,7 @@ mod tests {
 
     #[test]
     fn only_what_was_said_is_allowed() {
-        let allowed = Allowed::new(vec!["camera".into()]);
+        let allowed = Allowed::new(vec![What::Camera]);
         assert!(matches!(
             allowed.answer(PermissionKind::Camera),
             PermissionResponse::Allow

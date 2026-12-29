@@ -1,0 +1,109 @@
+{
+  "about": {
+    "id": "io.example.App-1",
+    "name": "メモ",
+    "program": "メモ",
+    "version": "1.2.3-beta.4",
+    "icon": "icons/large.png",
+    "background": [255, 0, 170],
+    "kinds": [{ "type": "text/plain", "endings": ["txt", "tar.gz"] }],
+    "allow": [
+      "camera",
+      "clipboard",
+      "location",
+      "login",
+      "microphone",
+      "notifications",
+      "screen",
+      "shortcuts",
+      "tray"
+    ],
+    "mac": "arm64"
+  },
+  "asked": [
+    { "name": "launched" },
+    { "name": "read/1" },
+    { "name": "write/1", "body": "any bytes" },
+    {
+      "name": "choose",
+      "body": {
+        "saves": true,
+        "several": false,
+        "name": "a.txt",
+        "kinds": [{ "name": "Text", "endings": ["txt", "md"] }]
+      }
+    },
+    {
+      "name": "choose",
+      "body": { "saves": false, "several": false, "folder": true, "name": "", "kinds": [] }
+    },
+    { "name": "within/2", "body": { "name": "a.txt", "isFolder": false, "create": true } },
+    { "name": "remove/2", "body": { "name": "sub", "recursive": true } },
+    { "name": "way/2", "body": 1 },
+    { "name": "list/2" },
+    {
+      "name": "menu",
+      "body": [
+        {
+          "label": "All",
+          "id": "menu-0",
+          "items": [
+            { "role": "close", "id": "menu-1" },
+            { "role": "copy", "id": "menu-2" },
+            { "role": "cut", "id": "menu-3" },
+            { "role": "fullscreen", "id": "menu-4" },
+            { "role": "minimize", "id": "menu-5" },
+            { "role": "paste", "id": "menu-6" },
+            { "role": "quit", "id": "menu-7" },
+            { "role": "redo", "id": "menu-8" },
+            { "role": "selectAll", "id": "menu-9" },
+            { "role": "separator", "id": "menu-10" },
+            { "role": "undo", "id": "menu-11" },
+            {
+              "label": "New",
+              "key": "CmdOrCtrl+N",
+              "checked": true,
+              "disabled": false,
+              "id": "menu-12"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "tray",
+      "body": {
+        "tooltip": "Memo",
+        "icon": "/tray.png",
+        "isTemplate": true,
+        "stays": true,
+        "items": [{ "label": "Open", "id": "tray-0" }]
+      }
+    },
+    {
+      "name": "tray",
+      "body": { "tooltip": "", "icon": null, "isTemplate": false, "stays": false, "items": [] }
+    },
+    { "name": "tray", "body": null },
+    { "name": "shortcuts", "body": [{ "id": "key-Ctrl+K", "key": "Ctrl+K" }] },
+    { "name": "login", "body": null },
+    { "name": "login", "body": { "wanted": true, "hidden": false } },
+    { "name": "show" },
+    { "name": "hide" },
+    { "name": "close" },
+    { "name": "closing", "body": true },
+    { "name": "say", "body": { "text": "Really?", "asks": true } },
+    { "name": "print" },
+    { "name": "copied", "not": "windows" },
+    { "name": "copy", "body": "any text", "not": "windows" },
+    { "name": "maynotify", "only": "macos" },
+    { "name": "asktonotify", "only": "macos" },
+    {
+      "name": "notify",
+      "body": { "id": "tnew%20mail", "title": "Mail", "body": "One", "silent": false },
+      "only": "macos"
+    },
+    { "name": "unnotify", "body": "tnew%20mail", "only": "macos" }
+  ],
+  "given": { "number": 0, "name": "メモ.txt", "isFolder": false }
+}

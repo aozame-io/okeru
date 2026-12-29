@@ -1,5 +1,6 @@
 //! On Linux, an app that is opened again opens another window of the one that runs: two programs cannot use what the web view
 //! stores at the same time. A Mac does this itself, and the web view of Windows shares what it stores.
+use crate::names::AppId;
 use std::fs;
 use std::io::{self, Read, Write};
 use std::net::Shutdown;
@@ -10,11 +11,11 @@ use std::time::Duration;
 const DONE: &[u8] = b"done";
 
 /// Only this person can reach it. `folder`: where the app stores things, for a system without a folder for this.
-pub fn place(id: &str, folder: &Path) -> PathBuf {
+pub fn place(id: &AppId, folder: &Path) -> PathBuf {
     let own = std::env::var_os("XDG_RUNTIME_DIR").map(PathBuf::from);
     own.filter(|own| own.is_dir()).map_or_else(
         || folder.join("open.sock"),
-        |own| own.join(format!("{id}.sock")),
+        |own| own.join(format!("{}.sock", id.as_str())),
     )
 }
 /// Whether the one that runs has taken the files.
