@@ -8,17 +8,17 @@ use crate::asked::{Answer, Given, answer, failed, json};
 use crate::files::{FileNumber, Files, write_beside};
 use crate::names::{DiskPath, EntryName};
 use doing::About;
-use reach::{Place, Reach, written};
+use reach::{Place, Reach, is_still, written};
 use serde::Deserialize;
 use std::collections::HashMap;
 use std::fs;
 use std::io::{self, ErrorKind};
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError, RwLockReadGuard};
 use wry::http::StatusCode;
 
-pub use reach::Rules;
+pub use reach::{Rules, settled};
 
 /// What a page asks. `do` says which of them it is.
 #[derive(Deserialize)]
@@ -102,9 +102,12 @@ pub struct Writing {
     since: Option<u64>,
 }
 
+/// A page has no use for more at once, and each takes some of what the system has for all apps.
+const MOST_WATCHED: usize = 64;
+
 /// The same for all windows of the app.
 pub struct Disk {
-    reach: Reach,
+    reach: Arc<Reach>,
 }
 /// Of one window. It ends with it.
 #[derive(Default)]
@@ -114,8 +117,12 @@ impl Disk {
     /// `beside`: what belongs to the program. `kept`: where the app stores things.
     pub fn new(rules: Rules, beside: &Path, kept: &Path) -> Self {
         Self {
-            reach: Reach::new(rules, beside, kept),
+            reach: Arc::new(Reach::new(rules, beside, kept)),
         }
+    }
+    /// To be held from the look at a handle until it has been used.
+    pub fn together(&self) -> RwLockReadGuard<'_, ()> {
+        self.reach.together()
     }
     /// Whether a file or a folder may be changed that the page has as a handle.
     pub fn is_touchable(&self, path: &Path) -> bool {
@@ -137,36 +144,70 @@ impl Disk {
             }
             Question::Read { path, from, length } => self.read(&path, from, length),
             Question::ReadAll { paths } => {
-                doing::read_all(paths.iter().map(|path| self.reach.to_read(path))).map(bytes)
+                doing::read_all(paths.iter().map(|path| self.open(path))).map(bytes)
             }
+            Question::List { path, deep, skip } => self.list(&path, deep, &skip),
+            Question::Move { from, to, replace } => self.go(&from, &to, replace),
+            Question::Copy { from, to, replace } => self.copy(&from, &to, replace),
             asked => self.say(asked, files),
         };
         done.unwrap_or_else(|error| failed(&error))
     }
+    fn list(&self, path: &DiskPath, deep: bool, skip: &[EntryName]) -> io::Result<Answer> {
+        let reach = &self.reach;
+        let turn = reach.together();
+        let folder = reach.to_read(path)?;
+        drop(turn);
+        let open = |folder: &Path| {
+            let _turn = reach.together();
+            if !is_still(folder) {
+                return Err(doing::moved());
+            }
+            fs::read_dir(folder)
+        };
+        let follow = |path: &Path| {
+            let _turn = reach.together();
+            let path = DiskPath::try_from(written(path)).ok()?;
+            fs::metadata(reach.to_read(&path).ok()?).ok()
+        };
+        doing::list(&folder, deep, skip, open, follow).map(|rows| json(&rows))
+    }
+    fn go(&self, from: &DiskPath, to: &DiskPath, replace: bool) -> io::Result<Answer> {
+        let turn = self.reach.alone();
+        let (there, here) = (self.reach.itself(to)?, self.reach.itself(from)?);
+        let is_done = doing::rename(&here, &there, Path::new(to.as_ref()), replace)?;
+        drop(turn);
+        if !is_done {
+            doing::copy(&self.reach, &here, &there, replace)?;
+            let _turn = self.reach.together();
+            if !here.parent().is_some_and(is_still) {
+                return Err(doing::moved());
+            }
+            doing::remove(&here)?;
+        }
+        Ok(json(&()))
+    }
+    fn copy(&self, from: &DiskPath, to: &DiskPath, replace: bool) -> io::Result<Answer> {
+        let turn = self.reach.together();
+        let (from, to) = (self.reach.to_read(from)?, self.reach.itself(to)?);
+        drop(turn);
+        doing::copy(&self.reach, &from, &to, replace)?;
+        Ok(json(&()))
+    }
+    fn open(&self, path: &DiskPath) -> io::Result<(fs::File, u64)> {
+        let _turn = self.reach.together();
+        doing::open(&self.reach.to_read(path)?)
+    }
     fn say(&self, asked: Question, files: &Files) -> io::Result<Answer> {
         let reach = &self.reach;
+        let _turn = reach.together();
         match asked {
-            Question::List { path, deep, skip } => {
-                let folder = reach.to_read(&path)?;
-                let follow = |path: &Path| {
-                    let path = DiskPath::try_from(written(path)).ok()?;
-                    fs::metadata(reach.to_read(&path).ok()?).ok()
-                };
-                return doing::list(&folder, deep, &skip, follow).map(|rows| json(&rows));
-            }
             Question::About { path } => {
                 let there = reach.to_read(&path)?;
                 let is_link = fs::symlink_metadata(path.as_ref()).is_ok_and(|it| it.is_symlink());
                 return Ok(json(&About::of(&fs::metadata(there)?, is_link)));
             }
             Question::MakeFolder { path } => fs::create_dir_all(reach.to_write(&path)?)?,
-            Question::Move { from, to, replace } => {
-                let (from, there) = (reach.itself(&from)?, reach.itself(&to)?);
-                doing::rename(&from, &there, Path::new(to.as_ref()), replace)?;
-            }
-            Question::Copy { from, to, replace } => {
-                doing::copy(&reach.to_read(&from)?, &reach.itself(&to)?, replace)?;
-            }
             Question::ThrowAway { path } => bin::throw_away(&reach.itself(&path)?)?,
             Question::Delete { path } => doing::remove(&reach.itself(&path)?)?,
             Question::Show { path } => bin::show(&reach.to_read(&path)?)?,
@@ -200,7 +241,10 @@ impl Disk {
             }
             Question::Forget { path } => reach.forget(&path)?,
             // The others were answered before
-            Question::Read { .. }
+            Question::List { .. }
+            | Question::Move { .. }
+            | Question::Copy { .. }
+            | Question::Read { .. }
             | Question::ReadAll { .. }
             | Question::Watch { .. }
             | Question::Unwatch { .. } => {}
@@ -208,10 +252,17 @@ impl Disk {
         Ok(json(&()))
     }
     fn read(&self, path: &DiskPath, from: u64, length: Option<u64>) -> io::Result<Answer> {
-        doing::read(&self.reach.to_read(path)?, from, length).map(bytes)
+        doing::read(self.open(path)?, from, length).map(bytes)
     }
     /// Gives when it was written, for the next time.
     pub fn write(&self, how: &Writing, all: &[u8]) -> Answer {
+        // With `since`, two that have read the same must not both write
+        let (_alone, _together);
+        if how.since.is_some() {
+            _alone = self.reach.alone();
+        } else {
+            _together = self.reach.together();
+        }
         let write = || {
             let path = self.reach.to_write(&how.path)?;
             let before = fs::metadata(&path);
@@ -252,9 +303,16 @@ impl Disk {
     ) -> io::Result<Answer> {
         /// A page that has been loaded again must not take the changes of the one before for its own.
         static NEXT: AtomicUsize = AtomicUsize::new(0);
+        if watching.all().len() >= MOST_WATCHED {
+            return Err(io::Error::other(format!(
+                "the page watches {MOST_WATCHED} folders already. End some first"
+            )));
+        }
+        let turn = self.reach.together();
         let folder = self.reach.to_read(path)?;
+        drop(turn);
         let number = NEXT.fetch_add(1, Ordering::Relaxed);
-        let watched = watch::watch(&folder, skip, move |news| {
+        let watched = watch::watch(self.reach.clone(), &folder, skip, move |news| {
             if let Ok(news) = serde_json::to_string(&news) {
                 tell(format!("okeruDisk({number}, {news})"));
             }

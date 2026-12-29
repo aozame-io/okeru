@@ -1,4 +1,6 @@
 //! Tells the page what changes in a folder and in all folders in it.
+use super::reach::{Reach, is_still};
+use crate::files::BESIDE;
 use crate::names::EntryName;
 use notify::event::{EventKind, ModifyKind};
 use notify::{Config, Event, RecommendedWatcher, RecursiveMode, Watcher};
@@ -7,6 +9,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
@@ -46,7 +49,7 @@ fn way<'a>(path: &'a Path, folder: &Path, skip: &[EntryName]) -> Option<&'a Path
         .any(|part| skip.iter().any(|skip| part == skip.as_ref()));
     // Of the window itself, which writes beside a file and then takes its place
     let name = way.file_name().unwrap_or_default().to_string_lossy();
-    let is_own = name.ends_with(".part") && name.contains(&format!(".{}", std::process::id()));
+    let is_own = name.ends_with(".part") && name.starts_with(BESIDE);
     (!is_skipped && !is_own).then_some(way)
 }
 /// All folders in it that are to be watched, for Linux watches only one at a time.
@@ -77,6 +80,7 @@ fn wrong(error: notify::Error) -> io::Error {
 
 /// `tell` gets what has changed.
 pub fn watch(
+    reach: Arc<Reach>,
     folder: &Path,
     skip: Vec<EntryName>,
     tell: impl Fn(News) + Send + 'static,
@@ -95,6 +99,10 @@ pub fn watch(
             let Some(watcher) = watcher.upgrade() else {
                 return Ok(());
             };
+            let _turn = reach.together();
+            if !is_still(folder) {
+                return Ok(());
+            }
             let mut watcher = watcher
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);

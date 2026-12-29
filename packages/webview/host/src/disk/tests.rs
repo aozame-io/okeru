@@ -8,7 +8,7 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 struct Tried {
-    disk: Disk,
+    disk: Arc<Disk>,
     files: Files,
     watching: Watching,
     folder: PathBuf,
@@ -39,10 +39,10 @@ fn tried_in(folder: PathBuf, read: &[&str], write: &[&str]) -> Tried {
         read: all(read),
         write: all(write),
     };
-    let disk = Disk::new(rules, &folder.join("app"), &folder.join("kept"));
+    let disk = Arc::new(Disk::new(rules, &folder.join("app"), &folder.join("kept")));
     Tried {
+        files: Files::new(Some(disk.clone())),
         disk,
-        files: Files::default(),
         watching: Watching::default(),
         folder,
     }
@@ -192,18 +192,186 @@ fn a_link_leads_nowhere_else() {
     one.end();
 }
 
-/// A page that may write to one folder must not put a link in its place that leads out.
+/// A page that may write to one folder must not put a link in its place that leads out: the next time, that would be the folder.
 #[cfg(unix)]
 #[test]
 fn a_link_in_the_place_of_a_folder_is_not_that_folder() {
     let one = tried("place");
     std::os::unix::fs::symlink(one.at("other"), one.at("write/out")).unwrap();
-    let both = tried_in(one.folder.clone(), &[], &["write", "read"]);
-    assert_eq!(both.status("read", "read/a.txt"), 200);
-    assert_eq!(both.status("delete", "read"), 200);
-    assert_eq!(both.go("move", "write/out", "read"), 200);
-    assert_eq!(both.status("read", "read/a.txt"), 403);
-    assert_eq!(both.write("read/a.txt", None).0, 403);
+    fs::create_dir(one.at("write/sub")).unwrap();
+    fs::write(one.at("write/sub/a.txt"), "sub").unwrap();
+    for root in ["write", "read"] {
+        assert_eq!(one.status("delete", root), 403, "{root}");
+        assert_eq!(one.go("move", root, "write/x"), 403, "{root}");
+    }
+    let (_, own) = one.ask(json!({ "do": "place", "name": "data" }));
+    assert_eq!(own, one.at("kept/files"));
+    assert_eq!(one.status("delete", "kept/files"), 403);
+
+    // A handle is of the place, and not of what comes there
+    let folder = one.number("write/sub");
+    let file = one
+        .files
+        .within(folder, &inside(json!({ "name": "a.txt" })))
+        .unwrap();
+    let file = one.files.give(&file);
+    let stays = one.files.give(&one.folder.join("write/a.txt"));
+    assert_eq!(one.status("delete", "write/sub"), 200);
+    assert_eq!(one.go("move", "write/out", "write/sub"), 200);
+    assert_eq!(one.status("read", "write/sub/a.txt"), 403);
+    let new = inside(json!({ "name": "new", "create": true }));
+    assert!(one.files.within(folder, &new).is_err());
+    assert!(one.files.inside(folder).is_err());
+    assert!(one.files.read(file).is_err());
+    assert!(one.files.write(file, b"bad").is_err());
+    let question = json!({ "do": "path", "number": folder, "remember": true });
+    assert_eq!(one.ask(question).0, 403);
+    assert_eq!(one.status("list", "other"), 403);
+    assert!(one.files.read(stays).is_ok());
+
+    // The folder of the app is no link either
+    fs::remove_dir(one.at("kept/files")).unwrap();
+    std::os::unix::fs::symlink(one.at("other"), one.at("kept/files")).unwrap();
+    let again = tried_in(one.folder.clone(), &[], &[]);
+    assert_eq!(again.write("kept/files/a.txt", None).0, 403);
+    assert_eq!(again.write("other/a.txt", None).0, 403);
+    assert_eq!(fs::read(one.at("other/a.txt")).unwrap(), b"other");
+    one.end();
+}
+
+/// While one thread changes a folder for a link and back, no other gets through it.
+#[cfg(unix)]
+#[test]
+fn a_link_never_comes_between_the_look_and_the_use() {
+    let one = tried("race");
+    std::os::unix::fs::symlink(one.at("other"), one.at("write/link")).unwrap();
+    fs::create_dir(one.at("write/folder")).unwrap();
+    fs::write(one.at("write/folder/a.txt"), "own").unwrap();
+    let is_over = std::sync::atomic::AtomicBool::new(false);
+    std::thread::scope(|threads| {
+        threads.spawn(|| {
+            while !is_over.load(Ordering::Relaxed) {
+                one.go("move", "write/folder", "write/d");
+                one.go("move", "write/d", "write/folder");
+                one.go("move", "write/link", "write/d");
+                one.go("move", "write/d", "write/link");
+            }
+        });
+        // It would make the folder where the link is to come, so all of these need one that is there
+        threads.spawn(|| {
+            while !is_over.load(Ordering::Relaxed) {
+                one.write("write/d/a.txt", None);
+                one.go("copy", "write/d", "write/copied");
+                one.status("delete", "write/copied");
+                one.status("delete", "write/d/a.txt");
+            }
+        });
+        let ask = json!({ "do": "readAll", "paths": [one.at("write/d/a.txt")] });
+        let begun = std::time::Instant::now();
+        while begun.elapsed() < Duration::from_secs(2) {
+            let question = serde_json::from_value(ask.clone()).unwrap();
+            let answer = one.disk.answer(question, &one.files, &one.watching, |_| {});
+            if answer.body().ends_with(b"other") {
+                is_over.store(true, Ordering::Relaxed);
+                panic!("it was read through the link");
+            }
+        }
+        is_over.store(true, Ordering::Relaxed);
+    });
+    assert_eq!(fs::read_dir(one.at("other")).unwrap().count(), 1);
+    assert_eq!(fs::read(one.at("other/a.txt")).unwrap(), b"other");
+    one.end();
+}
+
+/// With links on the way to what the app stores, the page must not put its own in the place of one of them.
+#[cfg(unix)]
+#[test]
+fn links_to_what_is_closed_stay() {
+    use std::os::unix::fs::symlink;
+    let one = tried("ways");
+    fs::create_dir_all(one.at("dots/config/app")).unwrap();
+    symlink("dots/config", one.at("middle")).unwrap();
+    symlink(one.at("middle"), one.at("config")).unwrap();
+    let rules = Rules {
+        read: vec![],
+        write: vec![Said::All],
+    };
+    let disk = Disk::new(
+        rules,
+        &one.folder.join("app"),
+        &one.folder.join("config/app"),
+    );
+    for name in ["config", "middle", "dots", "dots/config", "dots/config/app"] {
+        let path = DiskPath::try_from(one.at(name)).unwrap();
+        assert!(disk.reach.itself(&path).is_err(), "{name}");
+    }
+    one.end();
+}
+
+#[test]
+fn many_who_write_one_file_do_not_mix_it() {
+    let one = tried("many");
+    let path = one.at("write/a.txt");
+    let how = json!({ "path": path, "append": false, "since": null });
+    std::thread::scope(|threads| {
+        for letter in b"abcd" {
+            let (one, how) = (&one, how.clone());
+            threads.spawn(move || {
+                let how: Writing = serde_json::from_value(how).unwrap();
+                for _ in 0..10 {
+                    let status = one.disk.write(&how, &vec![*letter; 300_000]).status();
+                    // Windows may not let two take its place at the same time
+                    assert!(cfg!(windows) || status == 200, "{status}");
+                }
+            });
+        }
+    });
+    let all = fs::read(&path).unwrap();
+    assert_eq!(all.len(), 300_000);
+    assert!(all.iter().all(|letter| *letter == all[0]));
+    // Nothing is left beside it
+    assert_eq!(fs::read_dir(one.at("write")).unwrap().count(), 1);
+    // A name may be as long as the system lets it be
+    if cfg!(unix) {
+        assert_eq!(
+            one.write(&format!("write/{}", "n".repeat(250)), None).0,
+            200
+        );
+    }
+    one.end();
+}
+
+#[test]
+fn a_copy_takes_the_place_only_when_it_is_whole() {
+    let one = tried("copies");
+    let (from, to) = (one.at("write/a.txt"), one.at("write/same.txt"));
+    fs::hard_link(&from, &to).unwrap();
+    let question = json!({ "do": "copy", "from": from, "to": to, "replace": true });
+    assert_eq!(one.ask(question).0, 200);
+    assert_eq!(fs::read(&from).unwrap(), b"write");
+    assert_eq!(fs::read(&to).unwrap(), b"write");
+    assert_eq!(one.go("copy", "read/a.txt", "write/same.txt"), 422);
+    one.end();
+}
+
+#[cfg(windows)]
+#[test]
+fn names_that_windows_reads_in_another_way_are_refused() {
+    let one = tried("names");
+    for name in [
+        r"write\*",
+        r"write\a.txt.",
+        r"write\a.txt ",
+        "kept.",
+        r"write\?.txt",
+    ] {
+        for what in ["throwAway", "delete"] {
+            assert_eq!(one.status(what, name), 400, "{what} {name}");
+        }
+    }
+    assert_eq!(one.status("throwAway", r"write\none.txt"), 404);
+    let question = json!({ "do": "forget", "path": r"\\okeru.invalid\a\b" });
+    assert_eq!(one.ask(question).0, 200);
     one.end();
 }
 
@@ -343,7 +511,8 @@ fn files_are_read_in_parts_and_together() {
     let one = tried("parts");
     fs::write(one.at("read/long"), "0123456789").unwrap();
     let part = |from: u64, length: Option<u64>| {
-        doing::read(&one.folder.join("read/long"), from, length).unwrap()
+        let file = doing::open(&one.folder.join("read/long")).unwrap();
+        doing::read(file, from, length).unwrap()
     };
     assert_eq!(part(2, Some(3)), b"234");
     assert_eq!(part(8, None), b"89");
@@ -362,7 +531,8 @@ fn changes_in_a_folder_are_told() {
     fs::create_dir_all(folder.join("skipped")).unwrap();
     let (give, take) = mpsc::channel();
     let skip = vec![EntryName::try_from("skipped".to_owned()).unwrap()];
-    let watched = watch::watch(&folder.canonicalize().unwrap(), skip, move |news| {
+    let reach = one.disk.reach.clone();
+    let watched = watch::watch(reach, &folder.canonicalize().unwrap(), skip, move |news| {
         let _ = give.send(serde_json::to_value(news).unwrap());
     });
     let watched = watched.unwrap();

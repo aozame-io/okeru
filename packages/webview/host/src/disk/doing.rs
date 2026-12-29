@@ -1,4 +1,6 @@
 //! What is done to files and folders, once `reach.rs` has said that it may be.
+use super::reach::{Reach, is_still};
+use crate::files::beside;
 use crate::names::EntryName;
 use serde::Serialize;
 use std::fs::{self, Metadata};
@@ -55,18 +57,20 @@ impl About {
 pub struct Row(String, Kind, u64, u64, bool, bool);
 
 /// What is in a folder, and when `deep` in all folders in it. What has a name in `skip` is left out, with all that is in it. `follow` gives
-/// what a link leads to, if the page may see that. A folder behind a link is not gone into: it might lead back.
+/// what a link leads to, if the page may see that. A folder behind a link is not gone into: it might lead back. `open`: `fs::read_dir`, once
+/// it is sure that the folder is still the same.
 pub fn list(
     folder: &Path,
     deep: bool,
     skip: &[EntryName],
+    open: impl Fn(&Path) -> io::Result<fs::ReadDir>,
     follow: impl Fn(&Path) -> Option<Metadata>,
 ) -> io::Result<Vec<Row>> {
     let mut rows: Vec<Row> = vec![];
     // The number of its own row, and none for the first
     let mut left: Vec<(PathBuf, Option<usize>)> = vec![(folder.to_owned(), None)];
     while let Some((at, own)) = left.pop() {
-        let inside = match (fs::read_dir(&at), own) {
+        let inside = match (open(&at), own) {
             (Ok(inside), _) => inside,
             (Err(error), None) => return Err(error),
             (Err(_), Some(own)) => {
@@ -119,8 +123,8 @@ pub fn list(
     Ok(rows)
 }
 
-/// All of a file, or `length` bytes `from` there on.
-pub fn read(path: &Path, from: u64, length: Option<u64>) -> io::Result<Vec<u8>> {
+/// To read it, with how long it is.
+pub fn open(path: &Path) -> io::Result<(fs::File, u64)> {
     // First, for to open a pipe would wait for ever
     let about = fs::metadata(path)?;
     if about.is_dir() {
@@ -132,7 +136,15 @@ pub fn read(path: &Path, from: u64, length: Option<u64>) -> io::Result<Vec<u8>> 
             "it is no file but a device",
         ));
     }
-    let there = about.len().saturating_sub(from);
+    Ok((fs::File::open(path)?, about.len()))
+}
+/// All of a file, or `length` bytes `from` there on.
+pub fn read(
+    (mut file, size): (fs::File, u64),
+    from: u64,
+    length: Option<u64>,
+) -> io::Result<Vec<u8>> {
+    let there = size.saturating_sub(from);
     let length = length.unwrap_or(u64::MAX);
     if there.min(length) > LARGEST {
         return Err(io::Error::new(
@@ -140,7 +152,6 @@ pub fn read(path: &Path, from: u64, length: Option<u64>) -> io::Result<Vec<u8>> 
             "it is too large to be read at once. Read it in parts",
         ));
     }
-    let mut file = fs::File::open(path)?;
     if from > 0 {
         file.seek(SeekFrom::Start(from))?;
     }
@@ -151,11 +162,11 @@ pub fn read(path: &Path, from: u64, length: Option<u64>) -> io::Result<Vec<u8>> 
     Ok(bytes)
 }
 /// Several at once: a line with how long each is, and then all of them. One that cannot be read is `null`.
-pub fn read_all(paths: impl Iterator<Item = io::Result<PathBuf>>) -> io::Result<Vec<u8>> {
+pub fn read_all(files: impl Iterator<Item = io::Result<(fs::File, u64)>>) -> io::Result<Vec<u8>> {
     let mut all = vec![];
     let mut lengths = vec![];
-    for path in paths {
-        let bytes = path.and_then(|path| read(&path, 0, None)).ok();
+    for file in files {
+        let bytes = file.and_then(|file| read(file, 0, None)).ok();
         lengths.push(bytes.as_ref().map(Vec::len));
         all.extend(bytes.unwrap_or_default());
         if all.len() as u64 > LARGEST {
@@ -206,33 +217,45 @@ fn is_not_in(from: &Path, to: &Path) -> io::Result<()> {
     Ok(())
 }
 /// `as_named`: `to` as it was written. For a disk that takes `A` and `a` for one, `to` is the file that is there: that is only another name.
-pub fn rename(from: &Path, to: &Path, as_named: &Path, replace: bool) -> io::Result<()> {
+/// `false`: it is on another disk, and has to be copied.
+pub fn rename(from: &Path, to: &Path, as_named: &Path, replace: bool) -> io::Result<bool> {
     is_not_in(from, to)?;
     if from == to {
         let name = as_named.file_name().unwrap_or_default();
-        return fs::rename(from, from.with_file_name(name));
+        return fs::rename(from, from.with_file_name(name)).map(|()| true);
     }
     is_free(from, to, replace)?;
     match fs::rename(from, to) {
-        // Onto another disk
-        Err(error) if error.kind() == ErrorKind::CrossesDevices => {
-            copy(from, to, replace)?;
-            remove(from)
-        }
-        done => done,
+        Err(error) if error.kind() == ErrorKind::CrossesDevices => Ok(false),
+        done => done.map(|()| true),
     }
 }
-/// A folder with all that is in it. Links stay links.
-pub fn copy(from: &Path, to: &Path, replace: bool) -> io::Result<()> {
+/// A folder with all that is in it. Links stay links. It may take long, so others have their turn after each file, and it is sure again
+/// each time that both places are still the same.
+pub fn copy(reach: &Reach, from: &Path, to: &Path, replace: bool) -> io::Result<()> {
     is_not_in(from, to)?;
     if from == to {
         return Err(ErrorKind::AlreadyExists.into());
     }
-    is_free(from, to, replace)?;
+    let are_still = |from: &Path, to: &Path| {
+        let up = [from, to].map(|path| path.parent().is_some_and(is_still));
+        if up == [true, true] {
+            Ok(())
+        } else {
+            Err(moved())
+        }
+    };
     let mut left = vec![(from.to_owned(), to.to_owned())];
     while let Some((from, to)) = left.pop() {
+        let turn = reach.together();
+        are_still(&from, &to)?;
+        is_free(&from, &to, replace)?;
         let kind = fs::symlink_metadata(&from)?.file_type();
         if kind.is_symlink() {
+            drop(turn);
+            let _turn = reach.alone();
+            are_still(&from, &to)?;
+            is_free(&from, &to, replace)?;
             link(&from, &to)?;
         } else if kind.is_dir() {
             fs::create_dir(&to)?;
@@ -241,11 +264,13 @@ pub fn copy(from: &Path, to: &Path, replace: bool) -> io::Result<()> {
                 left.push((one.path(), to.join(one.file_name())));
             }
         } else if kind.is_file() {
-            // Were it a link, the copy would go to where it leads
-            if fs::symlink_metadata(&to).is_ok_and(|there| there.is_symlink()) {
-                fs::remove_file(&to)?;
+            // What was there stays until all of it has been copied
+            let beside = beside(&to);
+            let done = fs::copy(&from, &beside).and_then(|_| fs::rename(&beside, &to));
+            if done.is_err() {
+                let _ = fs::remove_file(&beside);
             }
-            fs::copy(&from, &to)?;
+            done?;
         } else {
             return Err(io::Error::new(
                 ErrorKind::Unsupported,
@@ -254,6 +279,11 @@ pub fn copy(from: &Path, to: &Path, replace: bool) -> io::Result<()> {
         }
     }
     Ok(())
+}
+/// Something else has come to where a folder was.
+pub fn moved() -> io::Error {
+    let why = "the folder was moved in the meantime";
+    io::Error::new(ErrorKind::PermissionDenied, why)
 }
 fn link(from: &Path, to: &Path) -> io::Result<()> {
     let leads = fs::read_link(from)?;

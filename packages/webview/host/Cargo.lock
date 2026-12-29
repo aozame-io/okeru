@@ -1682,6 +1682,7 @@ dependencies = [
  "png",
  "pollster",
  "rfd",
+ "same-file",
  "serde",
  "serde_json",
  "sys-locale",

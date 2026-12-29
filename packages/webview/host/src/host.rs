@@ -71,7 +71,7 @@ impl Host {
         let answer = match Asked::read(name, request.body()) {
             Err(why) => answer(StatusCode::BAD_REQUEST, "text/plain", why.into_bytes()),
             Ok(Asked::Launched) => self.give(Ok(self.launched.iter().cloned().collect())),
-            Ok(Asked::Read(number)) => match self.files.read(number) {
+            Ok(Asked::Read(number)) => match self.with_turn(|| self.files.read(number)) {
                 Ok((body, at)) => {
                     let mut answer = answer(StatusCode::OK, "application/octet-stream", body);
                     answer.headers_mut().insert("x-written", at.into());
@@ -79,17 +79,19 @@ impl Host {
                 }
                 Err(error) => failed(&error),
             },
-            Ok(Asked::Write(number)) => match self.files.write(number, request.body()) {
-                Ok(()) => empty(StatusCode::OK),
-                Err(error) => failed(&error),
-            },
+            Ok(Asked::Write(number)) => {
+                match self.with_turn(|| self.files.write(number, request.body())) {
+                    Ok(()) => empty(StatusCode::OK),
+                    Err(error) => failed(&error),
+                }
+            }
             Ok(asked @ (Asked::Disk(_) | Asked::DiskWrite(_))) => {
                 self.of_the_disk(asked, request.body())
             }
             Ok(
                 asked @ (Asked::List(_) | Asked::Within(..) | Asked::Remove(..) | Asked::Way(..)),
             ) => self
-                .of_a_folder(asked)
+                .with_turn(|| self.of_a_folder(asked))
                 .unwrap_or_else(|error| failed(&error)),
             #[cfg(not(windows))]
             Ok(Asked::Copied | Asked::Copy(_)) if !self.allowed.has(What::Clipboard) => {
@@ -147,6 +149,11 @@ impl Host {
             Ok(asked) => return self.of_the_window(asked, responder),
         };
         Some((answer, responder))
+    }
+    /// With what the page has as a handle, while nobody puts something else in its place.
+    fn with_turn<T>(&self, task: impl FnOnce() -> T) -> T {
+        let _turn = self.disk.as_ref().map(|disk| disk.together());
+        task()
     }
     /// What lies in a folder that the person has chosen.
     fn of_a_folder(&self, asked: Asked) -> std::io::Result<Answer> {

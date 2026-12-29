@@ -65,8 +65,7 @@ impl Files {
         self.number(path, true)
     }
     fn number(&self, path: &Path, is_for_reading: bool) -> FileNumber {
-        // One that is not there yet has no other name than this
-        let path = path.canonicalize().unwrap_or_else(|_| path.to_owned());
+        let path = disk::settled(path).unwrap_or_else(|_| path.to_owned());
         let mut given = self.list();
         if let Some(number) = given.numbers.get(&path) {
             return *number;
@@ -84,7 +83,13 @@ impl Files {
     }
     fn path(&self, number: FileNumber) -> io::Result<PathBuf> {
         let path = self.list().paths.get(number.0).cloned();
-        path.ok_or_else(|| io::Error::new(io::ErrorKind::PermissionDenied, "not given to the page"))
+        let no = |why| io::Error::new(io::ErrorKind::PermissionDenied, why);
+        let path = path.ok_or_else(|| no("not given to the page"))?;
+        // Such a page can move things. A link in the place of what it was given would lead somewhere else
+        if self.disk.is_some() && disk::settled(&path)? != path {
+            return Err(no("something else has come to where it was"));
+        }
+        Ok(path)
     }
     /// Where it is, and whether the page may only read it.
     pub fn place(&self, number: FileNumber) -> io::Result<(PathBuf, bool)> {
@@ -174,13 +179,20 @@ fn in_folder(folder: &Path, name: &EntryName) -> io::Result<PathBuf> {
     }
     Ok(path)
 }
+/// How what is only there for a moment begins.
+pub const BESIDE: &str = ".okeru-";
+/// A new name in the same folder. Nobody can know it before, and two that write the same file do not meet.
+pub fn beside(path: &Path) -> PathBuf {
+    use std::hash::{BuildHasher, RandomState};
+    let word = RandomState::new().hash_one(std::process::id());
+    path.with_file_name(format!("{BESIDE}{word:016x}.part"))
+}
 /// Writes beside the file and takes its place, so that a half-written file is never left.
 pub fn write_beside(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    let mut name = path.file_name().unwrap_or_default().to_owned();
-    name.push(format!(".{}.part", std::process::id()));
-    let beside = path.with_file_name(name);
+    let beside = beside(path);
     let done = (|| {
-        let mut file = fs::File::create(&beside)?;
+        // Never through a link that somebody has put there
+        let mut file = fs::File::create_new(&beside)?;
         file.write_all(bytes)?;
         file.sync_all()?;
         if let Ok(before) = fs::metadata(path) {

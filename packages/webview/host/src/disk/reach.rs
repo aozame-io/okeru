@@ -6,7 +6,9 @@ use serde::Deserialize;
 use std::fs;
 use std::io::{self, ErrorKind};
 use std::path::{Component, Path, PathBuf};
-use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
+use std::sync::{
+    Mutex, MutexGuard, OnceLock, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard,
+};
 
 /// The folders that each system has a place for.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
@@ -78,9 +80,16 @@ pub struct Reach {
     kept: PathBuf,
     /// Never written: the app itself, and what it stores. Else a page could give itself more than it was given.
     closed: Vec<PathBuf>,
+    /// By every name that leads there. A link on the way must not be taken away either, for the page could put its own folder there.
+    closed_ways: Vec<PathBuf>,
+    /// A link that comes to a place after it was looked at, and before it is used, would lead the page out. So whatever may put a link
+    /// somewhere has this alone, and all else has it together with others from the look until the use.
+    turn: RwLock<()>,
     /// Looked up only once, and not before the app uses a file: a Mac may ask the person then. A folder that is put in the place of one of
     /// them later is not one of them.
     scopes: OnceLock<(Scope, Scope)>,
+    /// The folders of the scopes, by every name. They stay: the next time, a link in the place of one would be taken for it.
+    roots: OnceLock<Vec<PathBuf>>,
     /// What the person has chosen, in every window of the app.
     chosen: Mutex<Vec<PathBuf>>,
 }
@@ -101,11 +110,15 @@ impl Reach {
     pub fn new(rules: Rules, beside: &Path, kept: &Path) -> Self {
         let remembered = fs::read(kept.join(REMEMBERED)).unwrap_or_default();
         let remembered: Vec<PathBuf> = serde_json::from_slice(&remembered).unwrap_or_default();
+        let closed = [app_with(beside), kept.to_owned()];
         Self {
             rules,
             kept: as_it_is(kept.to_owned()),
-            closed: vec![as_it_is(app_with(beside)), as_it_is(kept.to_owned())],
+            closed_ways: closed.iter().flat_map(|one| ways(one)).collect(),
+            closed: closed.map(as_it_is).into(),
+            turn: RwLock::default(),
             scopes: OnceLock::new(),
+            roots: OnceLock::new(),
             chosen: Mutex::new(remembered),
         }
     }
@@ -114,7 +127,8 @@ impl Reach {
             Place::Data => {
                 let own = self.kept.join("files");
                 fs::create_dir_all(&own).ok()?;
-                Some(own)
+                // A link in its place would open what it leads to
+                is_still(&own).then_some(own)
             }
             Place::Desktop => dirs::desktop_dir(),
             Place::Documents => dirs::document_dir(),
@@ -126,17 +140,35 @@ impl Reach {
             Place::Videos => dirs::video_dir(),
         }
     }
-    fn scope(&self, said: &[Said]) -> Scope {
-        let folders = said.iter().filter_map(|one| match one {
+    fn folders<'a>(&'a self, said: &'a [Said]) -> impl Iterator<Item = PathBuf> + 'a {
+        said.iter().filter_map(|one| match one {
             Said::All => None,
             Said::In(place, rest) if rest.as_os_str().is_empty() => self.place(*place),
             Said::In(place, rest) => self.place(*place).map(|place| place.join(rest)),
             Said::At(path) => Some(path.clone()),
-        });
+        })
+    }
+    fn scope(&self, said: &[Said]) -> Scope {
         Scope {
             is_all: said.contains(&Said::All),
-            folders: folders.map(as_it_is).collect(),
+            folders: self.folders(said).map(as_it_is).collect(),
         }
+    }
+    fn roots(&self) -> &[PathBuf] {
+        self.roots.get_or_init(|| {
+            let all = self.folders(&self.rules.read);
+            let all = all.chain(self.folders(&self.rules.write));
+            let own = self.kept.join("files");
+            all.chain([own]).flat_map(|one| ways(&one)).collect()
+        })
+    }
+    /// From the look at a path until it has been used.
+    pub fn together(&self) -> RwLockReadGuard<'_, ()> {
+        self.turn.read().unwrap_or_else(PoisonError::into_inner)
+    }
+    /// For what may put a link somewhere.
+    pub fn alone(&self) -> RwLockWriteGuard<'_, ()> {
+        self.turn.write().unwrap_or_else(PoisonError::into_inner)
     }
     /// To read, and to write.
     fn scopes(&self) -> &(Scope, Scope) {
@@ -156,8 +188,24 @@ impl Reach {
         self.scopes().1.has(path) || self.chosen().iter().any(|one| path.starts_with(one))
     }
     fn is_open(&self, path: &Path) -> bool {
-        path.starts_with(self.kept.join("files"))
-            || !self.closed.iter().any(|closed| path.starts_with(closed))
+        let own = self.kept.join("files");
+        if path.starts_with(&own) {
+            return true;
+        }
+        if self.closed.iter().any(|closed| path.starts_with(closed)) {
+            return false;
+        }
+        // A disk may be there a second time, by another name
+        let closed: Vec<_> = self.closed.iter().filter_map(|one| Id::of(one)).collect();
+        let own = Id::of(&own);
+        let mut ups = path.ancestors().filter_map(Id::of);
+        ups.find_map(|up| {
+            if own.as_ref() == Some(&up) {
+                return Some(true);
+            }
+            closed.contains(&up).then_some(false)
+        })
+        .unwrap_or(true)
     }
     fn may_write(&self, path: &Path) -> bool {
         self.is_open(path) && self.has_to_write(path)
@@ -166,24 +214,38 @@ impl Reach {
     /// The real place of a path that the page has written, if it may be looked at. The path itself is not touched before it is known that
     /// it is on this computer: Windows would log in to another one, for whoever has that to see.
     fn found(&self, path: &Path) -> io::Result<PathBuf> {
-        if let Some(server) = server_of(path) {
-            let (read, write) = self.scopes();
-            let known = |one: &PathBuf| server_of(one).as_ref() == Some(&server);
-            let is_known = read.is_all
-                || write.is_all
-                || read.folders.iter().chain(&write.folders).any(known)
-                || self.chosen().iter().any(known);
-            if !is_known {
-                return Err(refused(path, "read"));
+        if cfg!(windows) {
+            // Nor where a link on the way leads
+            let mut at = Some(path.to_owned());
+            let mut left = MOST_LINKS;
+            while let Some(one) = at {
+                if left == 0 || !self.is_known(&one) {
+                    return Err(refused(path, "read"));
+                }
+                left -= 1;
+                at = through(&one);
             }
         }
         settled(path)
+    }
+    /// Whether it is on this computer, or on one that has something that the page may use.
+    fn is_known(&self, path: &Path) -> bool {
+        let Some(server) = server_of(path) else {
+            return true;
+        };
+        let (read, write) = self.scopes();
+        let known = |one: &PathBuf| server_of(one).as_ref() == Some(&server);
+        read.is_all
+            || write.is_all
+            || read.folders.iter().chain(&write.folders).any(known)
+            || self.chosen().iter().any(known)
     }
     pub fn to_read(&self, path: &DiskPath) -> io::Result<PathBuf> {
         let path = plain(path)?;
         match self.found(path) {
             Ok(real) if self.may_read(&real) => Ok(real),
             Ok(_) => Err(refused(path, "read")),
+            Err(error) if error.kind() == ErrorKind::PermissionDenied => Err(refused(path, "read")),
             Err(error) => Err(self.told(path, error)),
         }
     }
@@ -214,9 +276,13 @@ impl Reach {
         let (Some(folder), Some(name)) = (given.parent(), given.file_name()) else {
             return Err(no());
         };
-        let folder = self
-            .found(folder)
-            .map_err(|error| self.told(given, error))?;
+        let folder = self.found(folder).map_err(|error| {
+            if error.kind() == ErrorKind::PermissionDenied {
+                no()
+            } else {
+                self.told(given, error)
+            }
+        })?;
         let path = folder.join(name);
         // It may have a second name, such as a short one on Windows, or one in other letters
         let path = match fs::symlink_metadata(&path) {
@@ -229,9 +295,16 @@ impl Reach {
             Err(no())
         }
     }
-    /// Whether nothing goes with it that is closed, such as with the folder of the person.
+    /// Whether nothing goes with it that is to stay where it is, such as with the folder of the person.
     fn may_go(&self, path: &Path) -> bool {
-        path.parent().is_some() && !self.closed.iter().any(|closed| closed.starts_with(path))
+        let id = Id::of(path);
+        // Some disks take `A` and `a` for one
+        let named = lower(path);
+        let is_it = |up: &Path| lower(up) == named || (id.is_some() && Id::of(up) == id);
+        let mut stay = self.closed.iter().chain(&self.closed_ways);
+        path.parent().is_some()
+            && !stay.any(|one| one.ancestors().any(is_it))
+            && !self.roots().iter().any(|one| one.ancestors().any(is_it))
     }
     /// For a file or a folder that the page has as a handle.
     pub fn is_touchable(&self, path: &Path) -> bool {
@@ -242,11 +315,11 @@ impl Reach {
     /// The person has chosen it. `remember`: also for the next time that the app is opened.
     pub fn choose(&self, path: &Path, remember: bool) -> io::Result<()> {
         let path = settled(path)?;
+        // Until all is written down, for another window may do the same
         let mut chosen = self.chosen();
         if !chosen.contains(&path) {
             chosen.push(path.clone());
         }
-        drop(chosen);
         if remember {
             let mut all = self.remembered();
             all.retain(|one| *one != path);
@@ -266,10 +339,14 @@ impl Reach {
         write_beside(&self.kept.join(REMEMBERED), &serde_json::to_vec(all)?)
     }
     pub fn forget(&self, path: &DiskPath) -> io::Result<()> {
-        let path = as_it_is(plain(path)?.to_owned());
-        self.chosen().retain(|one| *one != path);
+        let path = plain(path)?;
+        let real = self.found(path).unwrap_or_else(|_| path.to_owned());
+        let named = written(path);
+        let stays = |one: &PathBuf| *one != real && written(one) != named;
+        let mut chosen = self.chosen();
+        chosen.retain(stays);
         let mut all = self.remembered();
-        all.retain(|one| *one != path);
+        all.retain(stays);
         self.remember(&all)
     }
 }
@@ -305,7 +382,11 @@ fn plain(path: &DiskPath) -> io::Result<&Path> {
                 matches!(prefix.kind(), Prefix::DeviceNS(_) | Prefix::Verbatim(_))
             }
             // A part of a file that nobody sees
-            Component::Normal(name) => name.to_string_lossy().contains(':'),
+            Component::Normal(name) => {
+                let name = name.to_string_lossy();
+                // Or several at once, or another name than it seems: Windows leaves out what is at the end
+                name.contains([':', '*', '?', '"', '<', '>', '|']) || name.ends_with(['.', ' '])
+            }
             _ => false,
         });
         if is_strange {
@@ -346,6 +427,70 @@ pub fn settled(path: &Path) -> io::Result<PathBuf> {
             }
         }
         found => found,
+    }
+}
+
+/// Whether the folder that it is in is still where it was, and no link has come into the way.
+pub fn is_still(path: &Path) -> bool {
+    settled(path).is_ok_and(|now| now == path)
+}
+/// More links than that lead round and round.
+const MOST_LINKS: usize = 40;
+/// The same place, by where the first link on the way leads. Nothing behind the link is touched.
+fn through(path: &Path) -> Option<PathBuf> {
+    let mut at = PathBuf::new();
+    let mut parts = path.components();
+    while let Some(part) = parts.next() {
+        at.push(part);
+        if !matches!(part, Component::Normal(_)) || !fs::symlink_metadata(&at).ok()?.is_symlink() {
+            continue;
+        }
+        let leads = fs::read_link(&at).ok()?;
+        at.pop();
+        let mut leads = leads.as_path();
+        while let Ok(rest) = leads.strip_prefix("..") {
+            at.pop();
+            leads = rest;
+        }
+        at.push(leads);
+        at.push(parts.as_path());
+        return Some(at);
+    }
+    None
+}
+/// The path, and all others that its links make of it.
+fn ways(path: &Path) -> Vec<PathBuf> {
+    let next = |path: &PathBuf| through(path);
+    let all = std::iter::successors(Some(path.to_owned()), next);
+    let mut all: Vec<_> = all.take(MOST_LINKS).collect();
+    all.extend(settled(path));
+    all
+}
+fn lower(path: &Path) -> String {
+    path.to_string_lossy().to_lowercase()
+}
+/// What tells a file or a folder from all others, whatever it is called.
+#[cfg(unix)]
+#[derive(PartialEq)]
+struct Id(u64, u64);
+#[cfg(unix)]
+impl Id {
+    fn of(path: &Path) -> Option<Self> {
+        use std::os::unix::fs::MetadataExt;
+        let about = fs::symlink_metadata(path).ok()?;
+        Some(Self(about.dev(), about.ino()))
+    }
+}
+#[cfg(windows)]
+#[derive(PartialEq)]
+struct Id(same_file::Handle);
+#[cfg(windows)]
+impl Id {
+    fn of(path: &Path) -> Option<Self> {
+        let about = fs::symlink_metadata(path).ok()?;
+        // It would be of what the link leads to
+        let handle = || same_file::Handle::from_path(path).ok();
+        (!about.is_symlink()).then(handle)?.map(Self)
     }
 }
 
