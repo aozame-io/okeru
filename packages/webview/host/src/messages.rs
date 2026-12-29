@@ -53,12 +53,16 @@ fn what_is_wrong_is_refused_with_a_reason() {
 fn the_app_is_read_as_it_was_written() {
     let written = &messages()["about"];
     let about: About = serde_json::from_value(written.clone()).unwrap();
-    assert_eq!(about.background, Some([255, 0, 170]));
+    assert_eq!(about.background(false), Some([255, 0, 170]));
+    assert_eq!(about.background(true), Some([17, 17, 17]));
     assert_eq!(
         serde_json::from_str::<Value>(&Allowed::new(about.allow).names()).unwrap(),
         written["allow"]
     );
     let mut other = written.clone();
+    other["backgroundDark"] = Value::Null;
+    let light: About = serde_json::from_value(other.clone()).unwrap();
+    assert_eq!(light.background(true), Some([255, 0, 170]));
     other["id"] = "../app".into();
     assert!(serde_json::from_value::<About>(other).is_err());
 }

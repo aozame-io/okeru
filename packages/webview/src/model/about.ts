@@ -34,6 +34,7 @@ const About = object({
   icon: optional(PagePath),
   /** Red, green and blue. */
   background: optional(tuple([Shade, Shade, Shade])),
+  backgroundDark: optional(tuple([Shade, Shade, Shade])),
   /** The files that the app opens. */
   kinds: array(Kind),
   allow: array(What),

@@ -22,6 +22,8 @@ type Said = {
   /** Where there is little room. */
   readonly short: AppName;
   readonly background: string | undefined;
+  /** Where the system is dark. */
+  readonly backgroundDark: string | undefined;
   readonly lang: string | undefined;
   readonly orientation: Manifest['orientation'];
   readonly kinds: readonly Kind[];
@@ -89,6 +91,7 @@ export async function manifestIn(page: string): Promise<Said> {
     name,
     short: read(AppName, manifest.short_name) ?? name,
     background: manifest.background_color,
+    backgroundDark: manifest.color_scheme_dark?.background_color,
     lang: manifest.lang,
     orientation: manifest.orientation,
     kinds: kindsOf(manifest, notes),

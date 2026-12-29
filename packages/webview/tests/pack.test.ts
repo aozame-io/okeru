@@ -51,6 +51,7 @@ test.skipIf(isMac)('the app lies beside its window, with the largest icon', asyn
   const options = await app('whole', {
     name: 'A / B',
     background_color: '#f0a',
+    color_scheme_dark: { background_color: '#111' },
     file_handlers: [{ action: './', accept: { 'text/plain': ['.txt', 'text'] } }],
     icons: [
       { src: './icons/small.png', sizes: '192x192' },
@@ -80,6 +81,7 @@ test.skipIf(isMac)('the app lies beside its window, with the largest icon', asyn
     version: '0.0.0',
     icon: 'icons/large.png',
     background: [255, 0, 170],
+    backgroundDark: [17, 17, 17],
     allow: [],
     kinds: [{ type: 'text/plain', endings: ['txt', 'text'] }],
   });

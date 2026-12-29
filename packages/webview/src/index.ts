@@ -64,6 +64,7 @@ export async function pack(options: PackOptions): Promise<string> {
     version,
     icon,
     background: colourOf(said.background),
+    backgroundDark: colourOf(said.backgroundDark),
     kinds,
     allow: Object.keys(allow),
   });

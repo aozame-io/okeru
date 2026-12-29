@@ -17,6 +17,15 @@ It has the windows for all systems in it, about 8 MB together. Your app gets onl
 
 An icon has to be a PNG. If the project uses [`@okeru/pwa`](../pwa/index.md), all of this is there already, made from one picture.
 
+For a page that is dark where the system is, say the other colour in `color_scheme_dark`, as the [web app manifest](https://www.w3.org/TR/appmanifest/) has it. The window looks at the system each time it opens:
+
+```json
+{
+  "background_color": "#ffffff",
+  "color_scheme_dark": { "background_color": "#1b1b1f" }
+}
+```
+
 Build for `/`, not for a folder such as `/my-app/`.
 
 ## Make the app

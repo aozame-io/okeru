@@ -142,7 +142,6 @@ pub struct App {
     /// The one that is there while no window has asked for another.
     #[cfg(target_os = "macos")]
     menu: muda::Menu,
-    background: Option<[u8; 3]>,
 }
 
 /// The page has this address in every web view; `app.localhost` is how Windows writes it.
@@ -204,7 +203,6 @@ impl App {
             icon: icon::beside(beside),
             beside: beside.to_owned(),
             name: about.name.clone(),
-            background: about.background,
             page,
             added,
             allowed: Arc::new(Allowed::new(about.allow.clone())),
@@ -230,11 +228,11 @@ impl App {
         events: &EventLoopWindowTarget<News>,
         begin: Begin,
     ) -> Result<(), Box<dyn Error>> {
-        let other = self.windows.values().next();
-        let placed = other.map_or_else(
+        let placed = self.windows.values().next().map_or_else(
             || self.placed.clone(),
             |other| Placed::of(&other.window, &self.placed).beside(),
         );
+        let background = self.about.background(system::is_dark());
         let mut window = WindowBuilder::new()
             .with_title(self.name.as_ref())
             .with_window_icon(self.icon.clone())
@@ -244,7 +242,7 @@ impl App {
         if let Some(at) = placed.position(events.available_monitors()) {
             window = window.with_position(at);
         }
-        if let Some([red, green, blue]) = self.background {
+        if let Some([red, green, blue]) = background {
             window = window.with_background_color((red, green, blue, 255));
         }
         // Windows has another one for the taskbar
@@ -306,7 +304,7 @@ impl App {
             .with_url(address);
         // On a Mac it would need what is not public there, and the window has it already
         #[cfg(not(target_os = "macos"))]
-        let builder = match self.background {
+        let builder = match background {
             Some([red, green, blue]) => builder.with_background_color((red, green, blue, 255)),
             None => builder,
         };
