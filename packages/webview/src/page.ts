@@ -48,6 +48,28 @@ addEventListener('click', (event) => {
   void download(link);
 });
 
+let isLeft = false;
+// Nobody is to hear of it twice, should the web view still tell of it by itself. These stand before all that the app adds
+const hearOnce = (event: Event): void => {
+  if (isLeft && event.isTrusted) event.stopImmediatePropagation();
+};
+addEventListener('pagehide', hearOnce, true);
+addEventListener('visibilitychange', hearOnce, true);
+/**
+ * Tells the page that it goes, for many keep something only now. The program ends as soon as its windows are gone, and by itself the web
+ * view would often not come to it any more. What is in `localStorage` before the window hears the answer is kept.
+ */
+function leave(): void {
+  dispatchEvent(new PageTransitionEvent('pagehide'));
+  Object.defineProperties(document, {
+    visibilityState: { value: 'hidden', configurable: true },
+    hidden: { value: true, configurable: true },
+  });
+  isLeft = true;
+  document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+  void ask('closing', 'false');
+}
+
 const added = {
   okeruWindow: { ...okeru, ...windows, ...(isAllowed('files') ? { disk } : {}) },
   okeruDisk,
@@ -70,9 +92,11 @@ const added = {
   /** The window asks before it closes, as a browser does. */
   okeruMayClose(): void {
     const event = new Event('beforeunload', { cancelable: true });
-    const isFree = dispatchEvent(event);
-    void ask('closing', JSON.stringify(!isFree));
+    if (dispatchEvent(event)) leave();
+    else void ask('closing', 'true');
   },
+  /** The person has said that the window may close all the same. */
+  okeruLeave: leave,
 };
 const say = (text: unknown, asks: boolean): string =>
   askAndWait('say', JSON.stringify({ text: String(text), asks }));

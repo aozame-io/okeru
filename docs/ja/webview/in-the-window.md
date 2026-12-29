@@ -9,6 +9,7 @@
 | `showDirectoryPicker()`                                                         | ユーザーが選択したフォルダーを返す。フォルダー内のすべてのファイルを読み書きできる                                 |
 | `launchQueue`                                                                   | ユーザーがこのアプリで開いたファイルや[リンク](links.md)を渡す                                                     |
 | `beforeunload`                                                                  | 失われる内容がある場合に、閉じる前に確認する                                                                       |
+| `pagehide`                                                                      | ウィンドウを閉じる直前に発生する。ここで `localStorage` に書き込んだ内容は保存される                               |
 | `download` 属性の付いた、`blob:` または `data:` の URL へのリンク               | 保存先を選ぶダイアログを表示する                                                                                   |
 | `document.title`                                                                | ウィンドウのタイトルとして表示する                                                                                 |
 | クリックで実行される、アプリ内のページへの `window.open()` と `target="_blank"` | 別のウィンドウで開く                                                                                               |
