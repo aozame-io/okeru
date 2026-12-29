@@ -87,6 +87,7 @@ const settingsOf = ({ id, devices, team }: Said): Readonly<Record<string, string
   SWIFT_VERSION: '5.0',
   SUPPORTS_MACCATALYST: 'NO',
   ENABLE_USER_SCRIPT_SANDBOXING: 'YES',
+  ALWAYS_SEARCH_USER_PATHS: 'NO',
 });
 
 type Said = Pick<App, 'id' | 'devices' | 'team'>;

@@ -166,13 +166,26 @@ extension PageController: WKScriptMessageHandlerWithReply {
   ) {
     // The word is there for the pages of other sites that are shown inside the page, too
     guard message.frameInfo.isMainFrame, isOwn(message.frameInfo.securityOrigin),
-      let said = message.body as? [String: Any], said["name"] as? String == "save",
-      let name = said["file"] as? String, let data = said["data"] as? String,
-      let bytes = Data(base64Encoded: data)
+      let said = message.body as? [String: Any]
     else {
-      replyHandler(nil, "the app does not know this")
+      replyHandler(nil, "this page cannot ask for anything")
       return
     }
+    if said["name"] as? String == "awake", let isOn = said["on"] as? Bool {
+      UIApplication.shared.isIdleTimerDisabled = isOn
+      replyHandler(true, nil)
+    } else if said["name"] as? String == "save", let name = said["file"] as? String,
+      let data = said["data"] as? String, let bytes = Data(base64Encoded: data)
+    {
+      save(bytes, name, replyHandler)
+    } else {
+      replyHandler(nil, "the app does not know this")
+    }
+  }
+
+  private func save(
+    _ bytes: Data, _ name: String, _ replyHandler: @escaping (Any?, String?) -> Void
+  ) {
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     let last = name.split(separator: "/").last.map(String.init) ?? ""
     let file = folder.appendingPathComponent(["", ".", ".."].contains(last) ? "download" : last)

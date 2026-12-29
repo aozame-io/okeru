@@ -56,11 +56,20 @@ jobs:
           path: ${{ runner.temp }}/pictures/
           retention-days: 7
           if-no-files-found: ignore
+      - name: 仮（画面の写しを記録に出す）
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/pictures" || exit 0
+          for f in *.png; do sips -Z 1100 -s format jpeg -s formatOptions 55 "$f" --out out.jpg >/dev/null; echo "PICTURE $f $(base64 < out.jpg | tr -d '\n')"; done
 
   android:
     name: android
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      # 書かないと、作る道具と起動する道具が別の場所を見る（GitHub の Linux には XDG_CONFIG_HOME があるため）
+      ANDROID_AVD_HOME: /home/runner/.android/avd
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -73,7 +82,7 @@ jobs:
           cache: false
       - run: bun install --frozen-lockfile
       - run: bun packages/mobile/pack.ts
-      - name: エミュレーターを起動する
+      - name: エミュレーターを入れる
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules
@@ -81,9 +90,12 @@ jobs:
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
           image="system-images;android-36;google_apis;x86_64"
           yes | "$tools/sdkmanager" --install emulator platform-tools "platforms;android-36" "$image" >/dev/null
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$tools/avdmanager" create avd --name phone --package "$image" --device pixel_7
+      - name: エミュレーターを起動する
+        run: |
           nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >"$RUNNER_TEMP/emulator.log" 2>&1 &
-          timeout 600 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell "until getprop sys.boot_completed | grep -q 1; do sleep 1; done"
+          timeout 300 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell "until getprop sys.boot_completed | grep -q 1; do sleep 1; done"
       - run: bun packages/mobile/tests/device.ts android
         env:
           PICTURES: ${{ runner.temp }}/pictures
@@ -100,3 +112,9 @@ jobs:
           path: ${{ runner.temp }}/pictures/
           retention-days: 7
           if-no-files-found: ignore
+      - name: 仮（画面の写しを記録に出す）
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/pictures" || exit 0
+          for f in *.png; do convert "$f" -resize 540x -quality 55 out.jpg; echo "PICTURE $f $(base64 -w0 out.jpg)"; done

@@ -140,12 +140,13 @@ if (!('share' in navigator)) {
   add(navigator, 'share', share);
   add(navigator, 'canShare', ({ files }: ShareData = {}) => (files?.length ?? 0) === 0);
 }
-if (!('wakeLock' in navigator)) {
-  add(navigator, 'wakeLock', { request: () => Lock.request() });
-  // The browsers let go of it when the page is not seen, and pages ask again
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') Lock.held.forEach((lock) => void lock.release());
-  });
-}
+// Android has none. That of an iPhone refuses until the person has touched the page, which a page on a wall never is
+add(navigator, 'wakeLock', { request: () => Lock.request() });
+// The page before this one may have left it on
+void ask({ name: 'awake', on: false });
+// The browsers let go of it when the page is not seen, and pages ask again
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') Lock.held.forEach((lock) => void lock.release());
+});
 // There is nothing to keep for when there is no network: the page is on the device
 Reflect.deleteProperty(Navigator.prototype, 'serviceWorker');
