@@ -42,6 +42,13 @@ export type Tray = {
   /** The window comes to the front, too. Not on Linux, where a click opens the menu. */
   onClick?: () => void;
 };
+/** What stands beside the settings of the system while the person is there to allow something. */
+export type Guide = {
+  /** Such as `#d92d20`, which it is without one. */
+  color?: string;
+  /** What the app needs it for, in the language of the person. The steps come after it. */
+  text?: string;
+};
 type Sent = Omit<MenuLine, 'items' | 'onClick'> & { id: string; items?: Sent[] };
 
 /** By who asked for them, so that new ones take the place of the old ones. */
@@ -109,8 +116,9 @@ export const okeru = {
   async mayPaste(): Promise<boolean> {
     return isYes(await ask('maypaste'));
   },
-  async askToPaste(): Promise<boolean> {
-    return isYes(await ask('asktopaste'));
+  async askToPaste(guide: Guide | false = {}): Promise<boolean> {
+    const { color, text } = guide === false ? {} : guide;
+    return isYes(await ask('asktopaste', JSON.stringify(guide === false ? null : { color, text })));
   },
   async openSettings(what: Allowable): Promise<boolean> {
     return isYes(await ask('settings', JSON.stringify(what)));

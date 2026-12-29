@@ -71,6 +71,13 @@ named! {
     Keys: 0..=1000, |_| Ok(());
     /// What is pasted into another app.
     Pasted: 1..=10_000_000, |_| Ok(());
+    /// `#d92d20`, as the web writes it.
+    Color: 7..=7, |color| {
+        let is_one = color.strip_prefix('#').is_some_and(|dots| dots.bytes().all(|dot| dot.is_ascii_hexdigit()));
+        is_one.then_some(()).ok_or("a color is to be like #d92d20")
+    };
+    /// Why the app wants what the person is to allow.
+    Reason: 0..=300, |_| Ok(());
     /// Of a file in the page.
     PageAddress: 0..=10_000, |_| Ok(());
 }

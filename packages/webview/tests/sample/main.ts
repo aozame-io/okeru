@@ -3,6 +3,7 @@
  * what it found into the file that it was opened with (../window.ts reads it).
  */
 import { write, type Handle } from './file';
+import { guided } from './guide';
 import { withMenus, withoutMenus } from './menus';
 import { pastes, pastesNot } from './paste';
 import { trySystem } from './system';
@@ -211,6 +212,7 @@ if (location.hash === CHILD) {
           'keys.txt': withKeys,
           'menus.txt': withMenus,
           'no-menus.txt': withoutMenus,
+          'guide.txt': guided,
           'paste.txt': pastes,
           'no-paste.txt': pastesNot,
           'system.txt': trySystem,
