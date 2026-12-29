@@ -130,7 +130,7 @@ async function shoot(locale: Locale, apps: WindowApps): Promise<void> {
     },
     async () => {
       await press(CLOSE);
-      await desk.gone(app);
+      await desk.waitForClose(app);
       await leave();
     },
   );
@@ -161,7 +161,7 @@ async function shoot(locale: Locale, apps: WindowApps): Promise<void> {
       await press(MENU);
       await wait(600);
       await press(SAVE);
-      await desk.windowOf(dialog);
+      await desk.waitForWindow(dialog);
     },
   );
   await say(
@@ -176,9 +176,9 @@ async function shoot(locale: Locale, apps: WindowApps): Promise<void> {
       ),
   );
   await desk.key('Return');
-  await desk.gone(dialog);
+  await desk.waitForClose(dialog);
   await wait(400);
-  const written = await Bun.file(join(desk.documents, saved)).text();
+  const written = await Bun.file(join(desk.folder, saved)).text();
   if (written !== text) throw new Error(`保存した中身が違う: ${written}`);
   await more('side', chip({ ja: `${saved} に保存した`, en: `Saved to ${saved}` }[locale]));
   await wait(1300);
@@ -186,7 +186,7 @@ async function shoot(locale: Locale, apps: WindowApps): Promise<void> {
   // どこでも効くキー
   await side(big({ ja: 'どこからでも呼び出す', en: 'Call it from anywhere' }));
   desk.start(apps.other);
-  await desk.windowOf(other);
+  await desk.waitForWindow(other);
   await leave();
   await say(
     {

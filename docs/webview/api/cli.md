@@ -2,6 +2,7 @@
 
 ```text
 okeru-webview [folder] [--id <id>] [options]
+okeru-webview dev [folder] [--id <id>] [--allow <what>] [--service <type>]
 okeru-webview installer [app] [options]
 okeru-webview signing [file ...] [options]
 ```
@@ -22,6 +23,10 @@ All of it can be in [okeru.config.ts](config.md) instead, also the folder and th
 | `--allow <what>`          | what the app uses of the computer ([list](../permissions.md)). Say it again for more                                            |
 | `--service <type>`        | with `--allow network`: the kind of [devices](../devices.md) that the app looks for, such as `_ipp._tcp`. Say it again for more |
 | `--mac <kind>`            | `arm64` (Apple silicon) or `x64` (Intel): on macOS, a smaller app for only that kind of Mac                                     |
+
+## See it while you make it
+
+`dev` runs the Vite of `[folder]` (`.`), and shows its page in the window of the app. `--id`, `--allow` and `--service` are those above. More in [While you make the app](../developing.md).
 
 ## Make an installer
 

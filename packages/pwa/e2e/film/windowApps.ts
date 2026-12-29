@@ -45,6 +45,8 @@ await out.close();`,
 });
 
 export type WindowApps = {
+  /** 作ったアプリの元があるフォルダ。`dist`・`native`・`release` がある */
+  folder: string;
   /** ビルドした Web アプリ */
   page: string;
   program: string;
@@ -116,6 +118,7 @@ ${code.keys}
   const [installer = ''] = await readdir(join(work, 'release'));
   const program = join(work, 'native', words.name.toLowerCase());
   return {
+    folder: work,
     page: join(work, 'dist'),
     program,
     other: join(work, 'other-native', words.other.toLowerCase()),
