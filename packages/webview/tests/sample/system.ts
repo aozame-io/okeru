@@ -51,12 +51,17 @@ async function tryRich(): Promise<unknown> {
   canvas.getContext('2d')?.fillRect(0, 0, 2, 2);
   const picture = await canvas.convertToBlob({ type: 'image/png' });
   const text = (kind: string, said: string): Blob => new Blob([said], { type: kind });
-  const kinds = async (item: Record<string, Blob>): Promise<unknown> =>
-    outcome(async () => {
+  const kinds = async (item: Record<string, Blob>): Promise<unknown> => ({
+    // A Mac may take it and still not let the page read it again
+    written: await outcome(async () => {
       await navigator.clipboard.write([new ClipboardItem(item)]);
+      return true;
+    }),
+    there: await outcome(async () => {
       const there = await navigator.clipboard.read();
       return there.flatMap(({ types }) => types).toSorted();
-    });
+    }),
+  });
   return {
     html: await kinds({
       'text/html': text('text/html', '<b>太字</b>'),
