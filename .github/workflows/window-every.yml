@@ -4,29 +4,22 @@ on:
 permissions:
   contents: read
 jobs:
-  mac:
-    runs-on: macos-15
-    timeout-minutes: 25
-    env:
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      PICTURES: /tmp/pictures
+  windows:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2025, windows-11-arm]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
-        with:
-          version: 2026.12.13
-          install_args: bun
-          cache: false
-      - run: bun install --frozen-lockfile
-      - run: bun packages/webview/host.ts
-      - run: bun packages/webview/pack.ts
-      - run: bun packages/webview/tests/guide.ts
-      - if: ${{ !cancelled() }}
+      - shell: pwsh
         run: |
-          cd "$PICTURES"
-          for one in guide-settings guide-moved guide-allowed; do
-            sips -Z 1000 -s format jpeg -s formatOptions 45 "$one.png" --out "$one.jpg" > /dev/null
-            echo "=== $one"; base64 -i "$one.jpg"; echo "=== end"
-          done
+          foreach ($page in 'privacy-webcam', 'startupapps', 'startupapps', 'privacy-microphone', 'startupapps') {
+            rundll32 url.dll,FileProtocolHandler "ms-settings:$page"
+            1..4 | ForEach-Object {
+              Start-Sleep 2
+              $all = Get-Process SystemSettings -ErrorAction SilentlyContinue
+              "$page after $($_ * 2) s: $(($all | ForEach-Object { "$($_.Id) $($_.StartTime)" }) -join ', ')"
+            }
+          }
+          Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 1, 2 } -MaxEvents 8 -ErrorAction SilentlyContinue | Format-List TimeCreated, ProviderName, Message
