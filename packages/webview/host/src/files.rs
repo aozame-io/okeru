@@ -73,7 +73,8 @@ impl Files {
     pub fn paths(&self, numbers: &[FileNumber]) -> io::Result<Vec<PathBuf>> {
         numbers.iter().map(|number| self.path(*number)).collect()
     }
-    fn path(&self, number: FileNumber) -> io::Result<PathBuf> {
+    /// Where it is. The page never comes to know it, but the helper of the app does.
+    pub fn path(&self, number: FileNumber) -> io::Result<PathBuf> {
         let path = self.list().paths.get(number.0).cloned();
         path.ok_or_else(|| io::Error::new(io::ErrorKind::PermissionDenied, "not given to the page"))
     }

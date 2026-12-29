@@ -59,6 +59,12 @@ fn what_is_wrong_is_refused_with_a_reason() {
         ),
         ("list/x", json!(null), "no number"),
         ("launched", json!(null), "invalid type"),
+        ("help", json!({ "name": "", "files": [] }), "letters"),
+        (
+            "help",
+            json!({ "name": "a", "files": ["/etc/passwd"] }),
+            "invalid type",
+        ),
         ("run", json!(null), "no such question"),
     ] {
         let error = Asked::read(name, body.to_string().as_bytes()).err();

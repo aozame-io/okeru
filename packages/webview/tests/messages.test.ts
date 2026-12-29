@@ -63,6 +63,7 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
   };
   const items = Object.keys(roles).map((role) => ({ role }) as MenuLine);
   const line = { label: 'New', key: 'CmdOrCtrl+N', checked: true, disabled: false };
+  const file = { number: 1 } as unknown as FileSystemHandle;
   expect(
     await asks(async () => {
       await okeru.setMenu([{ label: 'All', items: [...items, line] }]);
@@ -108,6 +109,8 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.bluetoothDevices();
       await okeru.hasCommand();
       await okeru.setCommand(true);
+      await okeru.callHelper('count', { to: [3, null] }, [file]);
+      await okeru.callHelper('stop');
       await okeru.showWindow();
       await okeru.hideWindow();
       await okeru.setAlwaysOnTop(true);
@@ -132,6 +135,7 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       'usb',
       'bluetooth',
       'command',
+      'help',
       'identity',
       'show',
       'hide',

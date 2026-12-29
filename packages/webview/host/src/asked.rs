@@ -3,6 +3,7 @@ use crate::awake::Awake;
 use crate::badge::Mark;
 use crate::bounds::{Change, State, Wanted};
 use crate::files::{FileNumber, Files};
+use crate::helper::Help;
 use crate::identity::Verify;
 use crate::mail::Handed;
 use crate::menus::{Item, Popup, Shortcut, Tray, WhenClosed};
@@ -202,6 +203,8 @@ pub enum Asked {
     Bluetooth,
     /// Whether a terminal finds the app, or that it is to.
     Command(Option<bool>),
+    /// Something that the helper of the app does.
+    Help(Help),
     Show,
     Hide,
     /// How the window is, and how large.
@@ -280,6 +283,7 @@ impl Asked {
             "usb" => Self::Usb,
             "bluetooth" => Self::Bluetooth,
             "command" => Self::Command(said(body)?),
+            "help" => Self::Help(said(body)?),
             "show" => Self::Show,
             "hide" => Self::Hide,
             "state" => said::<Option<State>>(body)?

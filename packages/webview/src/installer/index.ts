@@ -5,6 +5,7 @@
 import { mkdir, readdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
+import { helperOf } from '../about';
 import { aboutIn, type Installer, installerOf } from '../model/about';
 import { installerSettings, type SignSettings } from '../model/options';
 import type { InstallerOptions } from '../options';
@@ -67,7 +68,10 @@ function forMac(installer: Installer, app: string, how: How): Promise<string> {
 function forWindows(installer: Installer, how: How): Promise<string> {
   if (how === false) return makeSetup(installer);
   return withWindowsSigner(how.windows, async (command) => {
-    await signWith(command, join(installer.home, `${installer.about.program}.exe`));
+    const { home, about } = installer;
+    await signWith(command, join(home, `${about.program}.exe`));
+    if (about.helper === true)
+      await signWith(command, join(home, `${helperOf(about.program)}.exe`));
     const path = await makeSetup(installer, command);
     await signWith(command, path);
     return path;

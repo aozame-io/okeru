@@ -40,13 +40,11 @@ export {
   droppedAt,
 } from './inPage/windows';
 export type { MenuLine, Tray, WindowBounds, WindowState, WhenClosed } from './page/system';
+export type { BluetoothDevice, NetworkDevice, UsbDevice } from './page/devices';
 export type { SleepState } from './page/power';
 export type { SystemLoad } from './page/load';
 export type {
   DroppedAt,
-  BluetoothDevice,
-  NetworkDevice,
-  UsbDevice,
   Verdict,
   KeyState,
   PowerInfo,
@@ -142,4 +140,21 @@ export async function hasCommand(): Promise<boolean> {
  */
 export async function setCommand(isWanted: boolean): Promise<void> {
   await own()?.setCommand(isWanted);
+}
+/**
+ * Has the helper of the app do something, and gives what it answers: `await callHelper('resize', { width: 100 }, [file])`. `value` is
+ * anything that JSON can have. `files` are those that the person has chosen, and the helper comes to know where they are. Fails with the
+ * words of the helper, and in a browser, where there is none. Needs `--helper`.
+ */
+export function callHelper(
+  name: string,
+  value?: unknown,
+  files: readonly FileSystemHandle[] = [],
+): Promise<unknown> {
+  const window = own();
+  if (window === undefined)
+    return Promise.reject(
+      new DOMException('a browser has no helper. Ask isInWindow() first', 'NotSupportedError'),
+    );
+  return window.callHelper(name, value, files);
 }

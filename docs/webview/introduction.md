@@ -45,6 +45,7 @@ Before a version goes to npm, a small app is made on Windows and Linux (x64 and 
 - It keeps the computer awake, and the system is asked whether it does so, also after the app was killed. On Linux, small programs stand in for GNOME and KDE
 - It reads the battery, the screens and for how long nobody has touched the computer. An app that did not ask for these is refused. On Linux it is also told of sleep, by a small program in the place of systemd
 - It puts a secret into the place of the system, and has it again after it was opened anew. An app that did not ask for this is refused, and so is every app on a Linux without a keyring
+- The page calls [a program](helper.md) that comes with the app
 - The [way to test an app](testing.md) is used on another small app
 - The start and a file of 64 MB are timed, and have a limit
 

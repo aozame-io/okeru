@@ -21,12 +21,13 @@ All of it can be in [okeru.config.ts](config.md) instead, also the folder and th
 | `--out <folder>`          | the folder to write into (`native`). A folder with other things in it is left alone, and is an error                            |
 | `--app-version <version>` | the version that the systems show (the one in `package.json`)                                                                   |
 | `--allow <what>`          | what the app uses of the computer ([list](../permissions.md)). Say it again for more                                            |
+| `--helper <file>`         | a [program of your own](../helper.md) that goes into the app, already built                                                     |
 | `--command <name>`        | [what opens the app in a terminal](../command.md), such as `notes`                                                              |
 | `--service <type>`        | with `--allow network`: the kind of [devices](../devices.md) that the app looks for, such as `_ipp._tcp`. Say it again for more |
 
 ## See it while you make it
 
-`dev` runs the Vite of `[folder]` (`.`), and shows its page in the window of the app. `--id`, `--allow` and `--service` are those above. More in [While you make the app](../developing.md).
+`dev` runs the Vite of `[folder]` (`.`), and shows its page in the window of the app. `--id`, `--allow`, `--service` and `--helper` are those above. More in [While you make the app](../developing.md).
 
 ## Make an installer
 

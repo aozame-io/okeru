@@ -1,6 +1,6 @@
 # In the page
 
-All of these come from `@okeru/webview/page`. In a browser they do nothing, so that one build is enough for both. Only `sendToWindow()` fails there, so that nobody takes away what was not sent.
+All of these come from `@okeru/webview/page`. In a browser they do nothing, so that one build is enough for both. Only two fail there: `sendToWindow()`, so that nobody takes away what was not sent, and `callHelper()`, for its answer would be missed.
 
 | Function                              | Needs `--allow`     | What it does                                                                                                                                           |
 | ------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -35,6 +35,7 @@ All of these come from `@okeru/webview/page`. In a browser they do nothing, so t
 | `verifyPerson(reason)`                | `identity`          | asks, and gives `'verified'`, `'refused'` or `'unavailable'`                                                                                           |
 | `showWindow()`                        |                     | brings the window to the front                                                                                                                         |
 | `hideWindow()`                        | `tray`              | hides it, and the app goes on                                                                                                                          |
+| `callHelper(name, value, files)`      |                     | calls a [program of your own](../helper.md) that you put into the app with `--helper`, and gives its answer                                            |
 | `getWindowBounds()`                   |                     | gives [the state, the place and the size](../window-and-icon.md#how-large-it-is-and-where) of the window                                               |
 | `setWindowState(state)`               |                     | makes it `maximized`, `minimized`, `fullscreen` or `normal`                                                                                            |
 | `setAlwaysOnTop(wanted)`              | `top`               | keeps the window [in front of all others](../window-and-icon.md#in-front-of-all-others)                                                                |

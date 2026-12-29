@@ -1,14 +1,6 @@
 /** What a page can know of the computer, and what it can have from it. */
-import type {
-  BluetoothDevice,
-  NetworkDevice,
-  UsbDevice,
-  PowerInfo,
-  ScreenInfo,
-  DeviceInfo,
-  OpenApp,
-  SystemInfo,
-} from '../page/given';
+import type { BluetoothDevice, NetworkDevice, UsbDevice } from '../page/devices';
+import type { PowerInfo, ScreenInfo, DeviceInfo, OpenApp, SystemInfo } from '../page/given';
 import type { SystemLoad } from '../page/load';
 import type { SleepState } from '../page/power';
 import { own } from './own';

@@ -14,7 +14,8 @@ export type Given = {
 };
 
 const isNumber = (value: unknown): value is FileNumber => Number.isSafeInteger(value);
-const wrong = (): TypeError => new TypeError('the window has given an answer of another form');
+export const wrong = (): TypeError =>
+  new TypeError('the window has given an answer of another form');
 
 function givenOf(value: unknown): Given {
   const { number, name, isFolder } = tableOf(value);
@@ -198,68 +199,6 @@ export async function countIn(answer: Response): Promise<Count | undefined> {
   const { cpu, memory, disk } = tableOf(said);
   return { cpu: partOf(cpu), memory: partOf(memory), disk: partOf(disk) };
 }
-/** Something on the network that says that it is there. */
-export type NetworkDevice = {
-  /** What people call it. */
-  readonly name: string;
-  /** Such as `printer.local`. */
-  readonly host: string;
-  /** Its number on the network, such as `192.168.1.20`. */
-  readonly address: string;
-  readonly port: number;
-  /** What else it says of itself. What there is depends on the kind. */
-  readonly details: Readonly<Record<string, string>>;
-};
-function deviceOf(value: unknown): NetworkDevice {
-  const { name, host, address, port, details } = tableOf(value);
-  if (!isText(name) || !isText(host) || !isText(address) || !Number.isSafeInteger(port))
-    throw wrong();
-  const said = Object.entries(tableOf(details)).filter((one): one is [string, string] =>
-    isText(one[1]),
-  );
-  return { name, host, address, port: Number(port), details: Object.fromEntries(said) };
-}
-export async function devicesIn(answer: Response): Promise<NetworkDevice[]> {
-  const all = await jsonIn(answer);
-  if (!Array.isArray(all)) throw wrong();
-  return all.map(deviceOf);
-}
-/** Something that is plugged into the computer. */
-export type UsbDevice = {
-  /** What the device calls itself. Empty when it does not say. */
-  readonly name: string;
-  /** Who has made it. Empty when it does not say, and always on Windows. */
-  readonly maker: string;
-  /** The number of the maker, and that of the product. Together they say which device it is. */
-  readonly vendorId: number;
-  readonly productId: number;
-};
-export async function usbIn(answer: Response): Promise<UsbDevice[]> {
-  const all = await jsonIn(answer);
-  if (!Array.isArray(all)) throw wrong();
-  return all.map((one: unknown) => {
-    const { name, maker, vendorId, productId } = tableOf(one);
-    if (!isText(name) || !isText(maker)) throw wrong();
-    if (!Number.isSafeInteger(vendorId) || !Number.isSafeInteger(productId)) throw wrong();
-    return { name, maker, vendorId: Number(vendorId), productId: Number(productId) };
-  });
-}
-/** Something that is paired with the computer. */
-export type BluetoothDevice = {
-  /** What the settings of the system call it. */
-  readonly name: string;
-  /** Whether it is connected now. */
-  readonly connected: boolean;
-};
-export async function bluetoothIn(answer: Response): Promise<BluetoothDevice[]> {
-  const all = await jsonIn(answer);
-  if (!Array.isArray(all)) throw wrong();
-  return all.map((one: unknown) => {
-    const { name, connected } = tableOf(one);
-    if (!isText(name) || typeof connected !== 'boolean') throw wrong();
-    return { name, connected };
-  });
-}
 export async function listIn(answer: Response): Promise<AppWindow[]> {
   const all = await jsonIn(answer);
   if (!Array.isArray(all)) throw wrong();
@@ -277,7 +216,6 @@ export async function arrivedIn(answer: Response): Promise<Arrived | null> {
   if (!Number.isSafeInteger(number) || !isText(data) || !Array.isArray(files)) throw wrong();
   return { number: Number(number), data, files: files.map(givenOf) };
 }
-/** For `openWindow()`. */
 /** Where it was let go. Nothing in it where the system does not say, and null when it is not to become a window. */
 export async function dropIn(answer: Response): Promise<DroppedAt | null> {
   const at = await jsonIn(answer);
@@ -298,3 +236,16 @@ export async function keyStateIn(answer: Response): Promise<KeyState> {
 /** Anything else is as if the person had not been asked yet. */
 export const permissionIn = (answer: string): NotificationPermission =>
   PERMISSIONS.find((word) => answer === JSON.stringify(word)) ?? 'default';
+/** Only what the window has given has one. The folders of Windows come from its web view, which does not tell where they are. */
+export function numberOf(file: object): FileNumber {
+  const number: unknown = 'number' in file ? file.number : undefined;
+  if (!isNumber(number)) throw new TypeError('the window does not know this file');
+  return number;
+}
+/** What the helper of the app has answered: a value, or why it could not. */
+export async function helpIn(answer: Response): Promise<unknown> {
+  const { value, error } = tableOf(await jsonIn(answer));
+  if (error === undefined) return value;
+  if (!isText(error)) throw wrong();
+  throw new Error(error);
+}

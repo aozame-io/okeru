@@ -30,6 +30,9 @@ pub struct About {
     /// What the app has in the menu of a file.
     #[serde(default, rename = "fileMenu")]
     pub file_menu: Vec<FileMenu>,
+    /// Whether a program of whoever makes the app lies beside this one (`helper.rs`).
+    #[serde(default)]
+    pub helper: bool,
 }
 #[derive(Clone, Deserialize)]
 pub struct Shortcut {

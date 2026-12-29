@@ -7,6 +7,7 @@ use crate::bluetooth;
 use crate::bounds::Change;
 use crate::command;
 use crate::files::Files;
+use crate::helper::Helper;
 use crate::identity;
 use crate::launch::Launches;
 use crate::login;
@@ -45,6 +46,8 @@ pub struct Host {
     pub pass: Pass,
     pub about: Arc<About>,
     pub allowed: Arc<Allowed>,
+    /// Nothing where the app has none.
+    pub helper: Option<Arc<Helper>>,
     pub news: EventLoopProxy<News>,
     /// The computer stays awake as long as this is there, and at most as long as the window.
     pub awake: Mutex<Option<Held>>,
@@ -195,6 +198,14 @@ impl Host {
                 std::thread::spawn(move || responder.respond(said(bluetooth::list())));
                 return None;
             }
+            Asked::Help(help) => match (&self.helper, help.with_paths(&self.files)) {
+                (None, _) => return Some((empty(StatusCode::FORBIDDEN), responder)),
+                (_, Err(error)) => return Some((failed(&error), responder)),
+                (Some(helper), Ok(help)) => {
+                    helper.ask(help, move |answer| responder.respond(said(answer)));
+                    return None;
+                }
+            },
             asked => return Some((self.at_once(asked), responder)),
         };
         self.tell(news);

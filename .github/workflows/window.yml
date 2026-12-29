@@ -261,6 +261,9 @@ jobs:
         run: ${{ matrix.screen }} bun packages/webview/tests/dev.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
+      - name: アプリに同梱したプログラムを、画面から呼ぶ
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/helper.ts
       - name: 落ちたときの画面
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

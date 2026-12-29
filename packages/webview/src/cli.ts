@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 /** The command line: `okeru-webview <folder> --id io.example.app`, or only `okeru-webview` where okeru.config.ts says the rest. */
+import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { passedOver, said } from '../../pwa/src/configFile';
@@ -35,6 +36,8 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
                    for printers. It can be said again for more
   --command <name> what opens the app in a terminal, such as notes for: notes ./folder
                    The page puts it there with setCommand() when the person wants it
+  --helper <file>  a program of your own that comes with the app, already built. The page talks to it
+                   with callHelper(), and can run no other one
   --help, --version
 
   dev [folder]     while you make the app: runs the Vite of that folder (.) and shows its page in the
@@ -80,6 +83,7 @@ async function run(): Promise<void> {
       service: { type: 'string', multiple: true },
       command: { type: 'string' },
       mac: { type: 'string' },
+      helper: { type: 'string' },
       choices: { type: 'boolean' },
       sign: { type: 'boolean' },
       github: { type: 'string' },
@@ -112,8 +116,9 @@ async function run(): Promise<void> {
   };
   if (positionals[0] === 'dev' && positionals.length <= 2) {
     const { id } = values;
+    const helper = values.helper === undefined ? undefined : resolve(values.helper);
     process.exitCode = await develop(positionals[1] ?? '.', {
-      ...said({ id, command: values.command }),
+      ...said({ id, command: values.command, helper }),
       ...uses,
     });
     return;
@@ -160,6 +165,7 @@ async function run(): Promise<void> {
     id,
     ...uses,
     ...said({ command: values.command }),
+    ...said({ helper: values.helper }),
     ...(version === undefined ? {} : { version }),
     ...said({ mac: values.mac }),
   });

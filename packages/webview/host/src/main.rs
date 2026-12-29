@@ -20,6 +20,7 @@ mod dock;
 mod drag;
 mod dropped;
 mod files;
+mod helper;
 mod host;
 mod icon;
 mod identity;

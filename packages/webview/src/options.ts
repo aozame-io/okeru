@@ -24,6 +24,11 @@ export type PackOptions = {
   services?: readonly string[];
   /** Entries of the app in the menu that Explorer and the Finder show for a file. They are there once the app is installed. */
   fileMenu?: readonly FileMenu[];
+  /**
+   * The path of a program of your own, already built, that comes with the app. The page talks to it with `callHelper()`, and can run
+   * no other one. On Windows `.exe` can be left out.
+   */
+  helper?: string;
 };
 
 type FileMenu = {

@@ -27,6 +27,7 @@ It gives the path of what is to be opened: the program, or on macOS the `.app`.
 | `id`       |          | what the app is called among all apps, such as `io.example.app`. Do not change it later                         |
 | `version`  | `0.0.0`  | the version that the systems show. Only the command line and the plugin of Vite take it from `package.json`     |
 | `allow`    | `{}`     | [what the app uses](../permissions.md). The text is what macOS shows when it asks for the camera or microphone  |
+| `helper`   |          | the path of a [program of your own](../helper.md) that goes into the app, already built                         |
 | `command`  | none     | [what opens the app in a terminal](../command.md), such as `notes`                                              |
 | `services` | `[]`     | the kinds of [devices on the network](../devices.md) that the app looks for. It takes `network` in `allow`, too |
 | `fileMenu` | `[]`     | [entries in the menu of a file](../files.md#in-the-menu-of-a-file): `name`, `url` and `files`                   |

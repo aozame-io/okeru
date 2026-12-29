@@ -40,7 +40,8 @@
     ],
     "shortcuts": [{ "name": "新しいメモ", "url": "/new?a=%20#b" }],
     "fileMenu": [{ "name": "開く", "url": "/open", "files": ["png"] }],
-    "services": ["_ipp._tcp"]
+    "services": ["_ipp._tcp"],
+    "helper": true
   },
   "asked": [
     { "name": "launched", "body": true },
@@ -147,6 +148,8 @@
     { "name": "bluetooth" },
     { "name": "command", "body": null },
     { "name": "command", "body": true },
+    { "name": "help", "body": { "name": "count", "value": { "to": [3, null] }, "files": [1] } },
+    { "name": "help", "body": { "name": "stop", "files": [] } },
     { "name": "show" },
     { "name": "hide" },
     { "name": "state", "body": null },

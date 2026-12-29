@@ -1,5 +1,5 @@
 ; The installer for Windows. setup.ts writes in front of it what differs from app to app:
-;   NAME, ID, VERSION, NUMBERS, MAKER, PROGRAM (its file), LINK (a file name), OUT
+;   NAME, ID, VERSION, NUMBERS, MAKER, PROGRAM and HELPER (its files), LINK (a file name), OUT
 ;   ICON, LICENSE, PICTURE, WELCOME, CHOICES: only where the app has them
 ;   PUT_FILES, REMOVE_FILES, ADD_KINDS, ADD_FILE_MENU, REMOVE_KINDS, ADD_LINKS and FORGET, which are macros
 Unicode true
@@ -387,6 +387,7 @@ Section
   ${EndIf}
   !insertmacro FREE $program
   !insertmacro FREE "$INSTDIR\${PROGRAM}"
+  !insertmacro FREE "$INSTDIR\${HELPER}"
   ${If} $before != ""
   ${AndIf} $before != $INSTDIR
     ; Another place was chosen than the one it had
@@ -477,6 +478,7 @@ Section Uninstall
   !insertmacro USE_SCOPE
   !insertmacro FORGET
   !insertmacro FREE "$INSTDIR\${PROGRAM}"
+  !insertmacro FREE "$INSTDIR\${HELPER}"
   ; What the app stored is elsewhere, and stays
   !insertmacro REMOVE
   Delete "$SMPROGRAMS\${LINK}"

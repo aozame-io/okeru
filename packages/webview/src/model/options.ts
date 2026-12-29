@@ -73,6 +73,7 @@ const Pack = object({
   mac: optional(Mac),
   // As many as `setup.nsi` removes again
   fileMenu: optional(pipe(array(FileMenu), maxLength(16, 'there can be 16 entries at most')), []),
+  helper: optional(DiskPath),
 });
 /** Strict: whoever writes a password into it is to hear that this does nothing. */
 const SignOptions = strictObject({

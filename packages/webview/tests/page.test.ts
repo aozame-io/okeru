@@ -4,6 +4,7 @@ import {
   checkShortcut,
   deviceInfo,
   hasCommand,
+  callHelper,
   hideWindow,
   isInWindow,
   openApps,
@@ -56,4 +57,6 @@ test('in a browser the functions of the window do nothing', async () => {
   expect(await hasCommand()).toBe(false);
   expect(await setShortcuts({ 'Ctrl+K': () => undefined })).toEqual(['Ctrl+K']);
   expect(await checkShortcut('Ctrl+K')).toBe('unusable');
+  // Its answer would be missed
+  await expect(callHelper('resize')).rejects.toThrow('isInWindow()');
 });

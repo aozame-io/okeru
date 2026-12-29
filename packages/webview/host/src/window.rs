@@ -5,6 +5,7 @@ use crate::asked::{Answer, Choice, Given, Pass, Saying, failed, json};
 use crate::badge::{Mark, Marks};
 use crate::bounds::{self, Change, Wanted};
 use crate::files::Files;
+use crate::helper::Helper;
 use crate::host::{Host, Hosts};
 use crate::icon;
 use crate::identity::{self, Verify};
@@ -131,6 +132,7 @@ pub struct App {
     page: Arc<Page>,
     added: String,
     allowed: Arc<Allowed>,
+    helper: Option<Arc<Helper>>,
     news: EventLoopProxy<News>,
     /// Where the web view keeps what the page stores.
     context: WebContext,
@@ -230,6 +232,7 @@ impl App {
             page,
             added,
             allowed: Arc::new(Allowed::new(about.allow.clone())),
+            helper: Helper::of(&about)?.map(Arc::new),
             news,
             hosts: Hosts::default(),
             windows: HashMap::new(),
@@ -246,6 +249,17 @@ impl App {
             #[cfg(target_os = "macos")]
             menu: menus::menu(&[], &WindowName::given(""))?,
         })
+    }
+    /// What runs in the page of a window before all else.
+    fn added_for(&self, host: &Host) -> serde_json::Result<String> {
+        Ok(of_page_itself(&format!(
+            "const PASS = \"{}\", WINDOW = {}, SYSTEM = \"{}\", ALLOWED = {};\n{}",
+            host.pass.word(),
+            serde_json::to_string(&WindowName::from(host.id))?,
+            std::env::consts::OS,
+            self.allowed.names(),
+            self.added
+        )))
     }
     pub fn is_done(&self) -> bool {
         self.windows.is_empty()
@@ -289,6 +303,7 @@ impl App {
             allowed: self.allowed.clone(),
             news: self.news.clone(),
             awake: Mutex::default(),
+            helper: self.helper.clone(),
         }
     }
     /// Without a page.
@@ -333,14 +348,7 @@ impl App {
         let window = self.frame(events, &placed, is_hidden)?;
         let id = window.id();
         let host = Arc::new(self.host(&window, begin));
-        let added = of_page_itself(&format!(
-            "const PASS = \"{}\", WINDOW = {}, SYSTEM = \"{}\", ALLOWED = {};\n{}",
-            host.pass.word(),
-            serde_json::to_string(&WindowName::from(id))?,
-            std::env::consts::OS,
-            self.allowed.names(),
-            self.added
-        ));
+        let added = self.added_for(&host)?;
         let (titled, opening) = (host.clone(), host.clone());
         let allowed = self.allowed.clone();
         let name = WindowName::from(id);

@@ -1,12 +1,22 @@
 /** What the web has no name for: the functions of `@okeru/webview/page` (`../inPage.ts`) come here through `okeruWindow`. */
 import { ask, isAllowed, system } from './ask';
 import {
-  amountIn,
+  type BluetoothDevice,
+  bluetoothIn,
+  devicesIn,
+  type NetworkDevice,
+  type UsbDevice,
+  usbIn,
+} from './devices';
+import {
+  helpIn,
   isYes,
+  numberOf,
+  textsIn,
+  amountIn,
   type ScreenInfo,
   screensIn,
   secretIn,
-  textsIn,
   verdictIn,
   type Verdict,
   keyStateIn,
@@ -18,12 +28,6 @@ import {
   type OpenApp,
   type SystemInfo,
   systemIn,
-  type BluetoothDevice,
-  bluetoothIn,
-  devicesIn,
-  type NetworkDevice,
-  type UsbDevice,
-  usbIn,
 } from './given';
 import { isPressed } from './keys';
 import { loadNow, type SystemLoad, watchLoad } from './load';
@@ -239,6 +243,14 @@ export const okeru = {
   },
   async setCommand(isWanted: boolean): Promise<void> {
     await ask('command', JSON.stringify(isWanted));
+  },
+  async callHelper(
+    name: string,
+    value?: unknown,
+    files: readonly FileSystemHandle[] = [],
+  ): Promise<unknown> {
+    const sent = { name, value, files: files.map((file) => numberOf(file)) };
+    return helpIn(await ask('help', JSON.stringify(sent)));
   },
   async showWindow(): Promise<void> {
     await ask('show');
