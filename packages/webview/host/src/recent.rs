@@ -37,18 +37,30 @@ pub fn add(path: &Path) {
 pub fn add(path: &Path) {
     let path = path.to_owned();
     // Windows writes a file for it
-    std::thread::spawn(move || {
-        use windows::Win32::System::Com::{
-            COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize,
-        };
-        // SAFETY: what is begun here is ended here, on the same thread, after all that was made in between is gone.
-        unsafe {
-            if CoInitializeEx(None, COINIT_APARTMENTTHREADED).is_ok() {
-                let _ = add_link(&path);
-                CoUninitialize();
-            }
-        }
+    std::thread::spawn(move || on_this_thread(|| add_link(&path)));
+}
+/// The app is being removed. Windows would keep the names of the files for good.
+#[cfg(windows)]
+pub fn forget() {
+    use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance};
+    use windows::Win32::UI::Shell::{ApplicationDestinations, IApplicationDestinations};
+    // SAFETY: the first makes the list of this program, and the second takes nothing.
+    on_this_thread(|| unsafe {
+        let list: IApplicationDestinations =
+            CoCreateInstance(&ApplicationDestinations, None, CLSCTX_INPROC_SERVER)?;
+        list.RemoveAllDestinations()
     });
+}
+#[cfg(windows)]
+fn on_this_thread(task: impl FnOnce() -> windows::core::Result<()>) {
+    use windows::Win32::System::Com::{COINIT_APARTMENTTHREADED, CoInitializeEx, CoUninitialize};
+    // SAFETY: what is begun here is ended here, on the same thread, after all that the task has made is gone.
+    unsafe {
+        if CoInitializeEx(None, COINIT_APARTMENTTHREADED).is_ok() {
+            let _ = task();
+            CoUninitialize();
+        }
+    }
 }
 #[cfg(windows)]
 fn add_link(path: &Path) -> windows::core::Result<()> {

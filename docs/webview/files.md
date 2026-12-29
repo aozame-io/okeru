@@ -72,6 +72,12 @@ onReceived(async ({ files }) => {
 
 `handles` has what you need to [save into the opened file](../pwa/sharing.md#save-into-an-opened-file).
 
+### Files that were opened last
+
+An app with `file_handlers` needs nothing more for this: the files and folders that the person opened or saved with it are in the menu of its icon, in the taskbar of Windows and the Dock of macOS. On Linux they are among the recent files of the desktop. The app opens what the person chooses there as above.
+
+The operating system keeps this list, not your app. People clear it or turn it off in the settings of their system. Files that your page finds in a folder on its own are not in it.
+
 ## The same file in two windows
 
 People can open one file in several windows, and change it in another app at the same time. When `close()` finds that the file has changed since your page last read or wrote it, the window asks whether to replace it. If the person says no, `close()` fails with an `AbortError`, and the file stays as the other one left it.

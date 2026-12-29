@@ -97,10 +97,12 @@ export function scriptFor(options: Script): string {
       ...scripts.map((file) => `Delete "$INSTDIR\\bin\\${file}"`),
       String.raw`RMDir "$INSTDIR\bin"`,
     ]),
-    // The app takes itself out of the Path: a text there may be longer than NSIS can read, and would be cut off
+    // The app takes itself out of the Path, where a text may be longer than NSIS can read, and clears the files that it had opened
     macro(
       'FORGET',
-      scripts.length === 0 ? [] : [String.raw`ExecWait '"$INSTDIR\${PROGRAM}" --forget'`],
+      scripts.length + kinds.length === 0
+        ? []
+        : [String.raw`ExecWait '"$INSTDIR\${PROGRAM}" --forget'`],
     ),
     macro(
       'ADD_KINDS',

@@ -67,6 +67,7 @@ fn run() -> Result<(), Box<dyn Error>> {
     let about: About = serde_json::from_slice(&std::fs::read(beside.join("okeru.json"))?)?;
     #[cfg(windows)]
     if command::forget(about.command.as_ref()) {
+        recent::forget();
         return Ok(());
     }
     let page = Page::new(beside.join("page"));
