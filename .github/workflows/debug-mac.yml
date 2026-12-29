@@ -9,8 +9,12 @@ concurrency:
   cancel-in-progress: true
 jobs:
   look:
-    name: Mac で見る
+    name: Mac で見る ${{ matrix.one }}
     runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        one: [1, 2, 3, 4]
     timeout-minutes: 25
     env:
       PICTURES: ${{ github.workspace }}/../pictures
