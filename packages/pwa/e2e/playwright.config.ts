@@ -11,6 +11,14 @@ const chromium = {
     : { launchOptions: { executablePath } }),
 } as const;
 
+/** 乗り換えの試験（moving.spec.ts）。アプリのビルドは 1 回だけで、どのブラウザも同じものを使う */
+const moving = {
+  testMatch: 'moving.spec.ts',
+  dependencies: ['moving-build'],
+  timeout: 30_000,
+  expect: { timeout: 10_000 },
+};
+
 export default defineConfig({
   testDir: '.',
   // install.test.ts は bun test で動かす
@@ -36,11 +44,15 @@ export default defineConfig({
     // 依存を入れてビルドするので長い
     {
       name: 'apps',
-      testMatch: ['apps.spec.ts', 'moving.spec.ts'],
+      testMatch: 'apps.spec.ts',
       timeout: 120_000,
       expect: { timeout: 10_000 },
       use: chromium,
     },
+    { name: 'moving-build', testMatch: 'moving.setup.ts', timeout: 120_000 },
+    { ...moving, name: 'moving', use: chromium },
+    { ...moving, name: 'moving-webkit', use: { browserName: 'webkit' } },
+    { ...moving, name: 'moving-firefox', use: { browserName: 'firefox' } },
     // `mise run examples` が先にビルドしておく
     { name: 'examples', testMatch: 'examples.spec.ts', timeout: 30_000, use: chromium },
   ],

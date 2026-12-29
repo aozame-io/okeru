@@ -1,7 +1,7 @@
 import { okeru } from '@okeru/pwa/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-const { OLD, WORKER: worker } = process.env;
+const { OLD, SCOPE: scope, WORKER: worker } = process.env;
 const manifest = { name: 'Test' };
 export default {
   define: { OLD: JSON.stringify(OLD ?? ''), WORKER: JSON.stringify(worker ?? 'sw.js') },
@@ -11,6 +11,7 @@ export default {
           registerType: 'autoUpdate',
           filename: worker ?? 'sw.js',
           manifest,
+          ...(scope === undefined ? {} : { scope }),
           workbox: {
             runtimeCaching: [
               { urlPattern: /\/api\//, handler: 'NetworkFirst', options: { cacheName: 'apis' } },

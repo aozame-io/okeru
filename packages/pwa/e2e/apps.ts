@@ -75,9 +75,12 @@ export async function output(
   return out;
 }
 
+/** アプリを写す先 */
+export const folderOf = ({ name }: App): string => join(OUT, name.replaceAll(/\W+/gu, '-'));
+
 /** アプリを写し、依存と okeru を入れてビルドする。返すのは写した先 */
 export async function buildApp(app: App): Promise<string> {
-  const cwd = join(OUT, app.name.replaceAll(/\W+/gu, '-'));
+  const cwd = folderOf(app);
   await rm(cwd, { recursive: true, force: true });
   await cp(join(import.meta.dir, 'apps', app.from), cwd, { recursive: true });
   const assets = join(cwd, app.assets);
