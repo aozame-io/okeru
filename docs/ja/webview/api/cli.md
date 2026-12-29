@@ -21,7 +21,6 @@ okeru-webview signing [file ...] [options]
 | `--out <folder>`          | 出力先のフォルダー（`native`）。関係のないファイルがあるフォルダーを指定すると、何も変更せずにエラーになる                     |
 | `--app-version <version>` | OS に表示されるバージョン（`package.json` のバージョン）                                                                       |
 | `--allow <what>`          | アプリで使う機能の[権限](../permissions.md)。複数ある場合は繰り返し指定する                                                    |
-| `--mac <kind>`            | `arm64`（Apple シリコン）または `x64`（Intel）。macOS で、指定した種類の Mac 専用の、サイズの小さいアプリを作成する            |
 
 ## 開発中のページを表示する
 
