@@ -117,7 +117,8 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.pasteIntoOtherApp('any text');
       await okeru.pasteIntoOtherApp();
       await okeru.mayPaste();
-      await okeru.askToPaste();
+      await okeru.askToPaste(false);
+      await okeru.askToPaste({ color: '#d92d20', text: 'any text' });
       await okeru.openSettings('camera');
       await okeru.showWindow();
       await okeru.hideWindow();

@@ -228,6 +228,11 @@ description = "本物の窓から、ほかのアプリに貼り付け、OS の�
 depends = ["build:webview"]
 run = "bun packages/webview/tests/paste.ts"
 
+[tasks."test:guide"]
+description = "Mac で、設定の横に出る案内を見る（自分の Mac では、許可を手で入れて、あとで外す）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/guide.ts"
+
 [tasks."test:makers"]
 description = "アプリを作る人が使う試験の道具（@okeru/webview/test）で、小さなアプリを本物の窓で試す"
 depends = ["build:webview"]

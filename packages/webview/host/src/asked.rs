@@ -1,6 +1,7 @@
 //! What a page asks of its window (`src/page.ts`). There are only these few things, and none of them takes a path.
 use crate::allowed::What;
 use crate::files::{FileNumber, Files};
+use crate::guide::Look;
 use crate::menus::{Item, Shortcut, Tray};
 #[cfg(target_os = "macos")]
 use crate::names::NoticeId;
@@ -108,7 +109,8 @@ pub enum Asked {
     /// Into the app that was in front before: this, or what is in the clipboard already.
     Paste(Option<Pasted>),
     MayPaste,
-    AskToPaste,
+    /// With what stands beside the settings meanwhile, if the app wants that.
+    AskToPaste(Option<Look>),
     /// Where the person allows this in the settings of the system.
     Settings(What),
     Show,
@@ -156,7 +158,7 @@ impl Asked {
             "login" => Self::Login(said(body)?),
             "paste" => Self::Paste(said(body)?),
             "maypaste" => Self::MayPaste,
-            "asktopaste" => Self::AskToPaste,
+            "asktopaste" => Self::AskToPaste(said(body)?),
             "settings" => Self::Settings(said(body)?),
             "show" => Self::Show,
             "hide" => Self::Hide,

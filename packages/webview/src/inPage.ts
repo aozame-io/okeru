@@ -3,9 +3,9 @@
  * can be used in both.
  */
 import type { Allowable } from './about';
-import type { MenuLine, okeru, Tray } from './page/system';
+import type { Guide, MenuLine, okeru, Tray } from './page/system';
 
-export type { MenuLine, Tray } from './page/system';
+export type { Guide, MenuLine, Tray } from './page/system';
 
 /** The window puts it there (`page.ts`). A browser has none. */
 const own = (): typeof okeru | undefined =>
@@ -57,9 +57,12 @@ export async function pasteIntoOtherApp(text?: string): Promise<boolean> {
 export async function mayPaste(): Promise<boolean> {
   return (await own()?.mayPaste()) ?? false;
 }
-/** Shows the person where to allow it, unless they have. Gives what `mayPaste` gives, at once. Needs `--allow paste`. */
-export async function askToPaste(): Promise<boolean> {
-  return (await own()?.askToPaste()) ?? false;
+/**
+ * Shows the person where to allow it, unless they have. Gives what `mayPaste` gives, at once. On a Mac a frame stands around the settings
+ * until then, with the steps beside it: `guide` changes its look, and `false` leaves it away. Needs `--allow paste`.
+ */
+export async function askToPaste(guide: Guide | false = {}): Promise<boolean> {
+  return (await own()?.askToPaste(guide)) ?? false;
 }
 /**
  * Opens the page of the system's settings where the person allows something that the app uses, by the name that it has in `--allow`.

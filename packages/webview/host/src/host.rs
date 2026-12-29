@@ -157,7 +157,7 @@ impl Host {
                 empty(StatusCode::FORBIDDEN)
             }
             Asked::Login(_) if !self.allowed.has(What::Login) => empty(StatusCode::FORBIDDEN),
-            Asked::Paste(_) | Asked::MayPaste | Asked::AskToPaste
+            Asked::Paste(_) | Asked::MayPaste | Asked::AskToPaste(_)
                 if !self.allowed.has(What::Paste) =>
             {
                 empty(StatusCode::FORBIDDEN)
@@ -167,11 +167,11 @@ impl Host {
                 return None;
             }
             Asked::MayPaste => {
-                self.tell(News::MayPaste(false, responder));
+                self.tell(News::MayPaste(responder));
                 return None;
             }
-            Asked::AskToPaste => {
-                self.tell(News::MayPaste(true, responder));
+            Asked::AskToPaste(look) => {
+                self.tell(News::AskToPaste(look, responder));
                 return None;
             }
             Asked::Settings(what) if !self.allowed.has(what) => empty(StatusCode::FORBIDDEN),

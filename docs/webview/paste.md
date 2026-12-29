@@ -59,7 +59,7 @@ async function setUp(question: HTMLElement, button: HTMLButtonElement) {
   const look = async () => {
     question.hidden = await mayPaste();
   };
-  button.onclick = askToPaste;
+  button.onclick = () => askToPaste();
   addEventListener('focus', look); // The person comes back from the settings
   await look();
 }
@@ -75,6 +75,22 @@ async function setUp(question: HTMLElement, button: HTMLButtonElement) {
 With **Choose Apps**, `mayPaste()` gives `true`, and `pasteIntoOtherApp()` gives `false` for the apps that were not chosen. It also gives `false` while macOS asks the person whether your app may use one of them.
 
 On Windows and on Linux with X11, nobody has to be asked, and both functions give `true`. On Wayland and in a browser they give `false`.
+
+## The steps beside the settings
+
+While the person is in System Settings, a frame stands around its window, with the name and the icon of your app and the steps beside it. The steps fit the version of macOS, in English, Japanese or Chinese. It goes with the window, takes no clicks, covers nothing of the settings, and goes away once the person has allowed your app.
+
+```ts
+import { askToPaste } from '@okeru/webview/page';
+
+await askToPaste({ color: '#0b57d0', text: 'Memo pastes the phrase that you choose.' });
+```
+
+- `color`: of the frame and the text beside it, as `#rrggbb`. Red without one
+- `text`: what your app needs it for, before the steps, with up to 300 letters
+- `askToPaste(false)` shows neither the frame nor the steps
+
+The frame is around the whole window, and not around the switch: where that is, macOS tells only apps that have this permission already. When there is no room beside the window, only the frame is shown. On macOS 12 and older, and on versions that came after this version of okeru, nothing is shown, as the steps may be others there.
 
 ## Where it does not work
 

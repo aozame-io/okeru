@@ -3,6 +3,9 @@ use crate::about::About;
 use crate::allowed::{self, Allowed};
 use crate::asked::{Answer, Choice, Given, Pass, Saying, failed, json};
 use crate::files::Files;
+use crate::guide::Look;
+#[cfg(target_os = "macos")]
+use crate::guide::{Begun, Guide};
 use crate::host::{Host, Hosts};
 use crate::icon;
 use crate::menus::{self, Chosen, Item, Role, Shared, Shortcut, Tray, What};
@@ -71,8 +74,13 @@ pub enum News {
     /// Into the app that was in front before.
     Paste(Option<Pasted>, RequestAsyncResponder),
     Pasting(Pasting),
-    /// Whether the app may do that. `true`: the person is to be asked.
-    MayPaste(bool, RequestAsyncResponder),
+    /// Whether the app may do that.
+    MayPaste(RequestAsyncResponder),
+    /// The same, and the person is asked.
+    AskToPaste(Option<Look>, RequestAsyncResponder),
+    /// The settings may have moved, or the person has allowed it.
+    #[cfg(target_os = "macos")]
+    Guide,
     Show(WindowId),
     Hide(WindowId),
 }
@@ -147,6 +155,9 @@ pub struct App {
     shared: Shared,
     /// Where to paste. Nobody looks when the app does not paste.
     others: Option<Others>,
+    /// Beside the settings, until the person has allowed it.
+    #[cfg(target_os = "macos")]
+    guide: Option<Guide>,
     /// The one that is there while no window has asked for another.
     #[cfg(target_os = "macos")]
     menu: muda::Menu,
@@ -232,6 +243,8 @@ impl App {
             is_hidden: false,
             shared: Shared::default(),
             others,
+            #[cfg(target_os = "macos")]
+            guide: None,
             #[cfg(target_os = "macos")]
             menu: menus::menu(&[], &WindowName::given(""))?,
         })
@@ -464,6 +477,42 @@ impl App {
             shown.window.set_focus();
         }
     }
+    /// Whether the app may paste already.
+    #[cfg(not(target_os = "macos"))]
+    fn ask_to_paste(&self, _: Option<Look>) -> bool {
+        self.others.as_ref().is_some_and(Others::ask)
+    }
+    #[cfg(target_os = "macos")]
+    fn follow(&mut self) {
+        let may = self.others.as_ref().is_some_and(Others::may);
+        self.guide.take_if(|guide| may || !guide.follow());
+        if self.guide.is_some() {
+            crate::guide::later(&self.news);
+        }
+    }
+    #[cfg(target_os = "macos")]
+    fn ask_to_paste(&mut self, look: Option<Look>) -> bool {
+        let may = self.others.as_ref().is_some_and(Others::ask);
+        let is_followed = self.guide.is_some();
+        self.guide = look.filter(|_| !may).and_then(|look| {
+            Guide::new(&Begun {
+                name: &self.name,
+                language: &self.language,
+                look,
+            })
+        });
+        if self.guide.is_some() && !is_followed {
+            crate::guide::later(&self.news);
+        }
+        may
+    }
+    fn set_title(&self, id: WindowId, title: &str) {
+        if let Some(shown) = self.windows.get(&id) {
+            let own = self.name.as_ref();
+            let title = if title.is_empty() { own } else { title };
+            shown.window.set_title(title);
+        }
+    }
     fn named(&self, name: &WindowName) -> Option<WindowId> {
         let mut all = self.windows.keys().copied();
         all.find(|id| WindowName::from(*id) == *name)
@@ -611,10 +660,14 @@ impl App {
                 paste::begin(self.others.as_ref(), text.as_ref(), responder, &self.news);
             }
             News::Pasting(pasting) => paste::go_on(self.others.as_ref(), pasting, &self.news),
-            News::MayPaste(asks, responder) => {
-                let may = |others: &Others| if asks { others.ask() } else { others.may() };
-                responder.respond(json(&self.others.as_ref().is_some_and(may)));
+            News::MayPaste(responder) => {
+                responder.respond(json(&self.others.as_ref().is_some_and(Others::may)));
             }
+            News::AskToPaste(look, responder) => {
+                responder.respond(json(&self.ask_to_paste(look)));
+            }
+            #[cfg(target_os = "macos")]
+            News::Guide => self.follow(),
             News::Show(id) => self.show(id),
             News::Hide(id) => {
                 if let Some(shown) = self.windows.get(&id) {
@@ -641,13 +694,7 @@ impl App {
                     system::wait(said, move |agreed| responder.respond(json(&agreed)));
                 }
             }
-            News::Title(id, title) => {
-                if let Some(shown) = self.windows.get(&id) {
-                    let own = self.name.as_ref();
-                    let title = if title.is_empty() { own } else { &title };
-                    shown.window.set_title(title);
-                }
-            }
+            News::Title(id, title) => self.set_title(id, &title),
             News::Choose(id, choice, responder) => {
                 let Some(shown) = self.windows.get(&id) else {
                     return Ok(());

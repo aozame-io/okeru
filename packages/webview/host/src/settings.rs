@@ -29,7 +29,7 @@ unsafe extern "C" {
 /// The version of what a Mac is built on, which counts as macOS does: 26.3 is that of macOS 27.3. An app may be told an older version of
 /// macOS itself, by how it was made.
 #[cfg(target_os = "macos")]
-fn darwin() -> (u32, u32) {
+pub fn darwin() -> (u32, u32) {
     let mut text = [0_u8; 64];
     let mut length = text.len();
     // SAFETY: it writes no more than there is room for, and says how much it was.

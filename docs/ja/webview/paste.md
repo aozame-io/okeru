@@ -59,7 +59,7 @@ async function setUp(question: HTMLElement, button: HTMLButtonElement) {
   const look = async () => {
     question.hidden = await mayPaste();
   };
-  button.onclick = askToPaste;
+  button.onclick = () => askToPaste();
   addEventListener('focus', look); // The person comes back from the settings
   await look();
 }
@@ -75,6 +75,22 @@ async function setUp(question: HTMLElement, button: HTMLButtonElement) {
 **アプリを選択**で許可した場合も、`mayPaste()` は `true` を返します。ただし、ユーザーが選んでいないアプリに貼り付けようとすると、`pasteIntoOtherApp()` は `false` を返します。選んだアプリでも、初めて貼り付けるときなどに macOS の確認画面が表示されることがあり、ユーザーが許可するまでは `false` を返します。
 
 Windows と、X11 を使う Linux では許可が必要ないため、`askToPaste()` と `mayPaste()` は `true` を返します。Wayland とブラウザでは `false` を返します。
+
+## 設定画面の横に出る案内
+
+ユーザーがシステム設定を開いている間、設定のウィンドウを枠で囲み、その横にアプリの名前とアイコン、操作の手順を表示します。手順は macOS のバージョンに合わせて、日本語、英語、中国語のいずれかで表示します。案内は設定のウィンドウと一緒に動きます。クリックを妨げたり、設定の内容を隠したりすることはなく、許可されると自動で消えます。
+
+```ts
+import { askToPaste } from '@okeru/webview/page';
+
+await askToPaste({ color: '#0b57d0', text: 'Memo pastes the phrase that you choose.' });
+```
+
+- `color`: 枠と案内の色。`#rrggbb` の形式で指定します。省略すると赤になります
+- `text`: 許可が必要な理由。手順の前に表示します。300 文字まで指定できます
+- `askToPaste(false)` とすると、枠も手順も表示しません
+
+枠で囲むのはウィンドウ全体で、スイッチだけを囲むことはできません。macOS がスイッチの位置を教えるのは、すでにこの許可を得ているアプリだけだからです。ウィンドウの横に空きがないときは、枠だけを表示します。macOS 12 以前と、お使いの okeru より後に出た macOS では、手順が異なる可能性があるため、案内を表示しません。
 
 ## 制限事項
 
