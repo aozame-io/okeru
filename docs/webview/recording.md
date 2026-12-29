@@ -48,6 +48,8 @@ button.addEventListener('click', async () => {
 
 `video/mp4` and `audio/mp4` are the types to use for all three systems. If you want another one, ask `MediaRecorder.isTypeSupported()` first.
 
+What is inside of a `video/mp4` depends on the system. In our tests it was H.264 with AAC on macOS, and VP9 with Opus on Windows. If the file goes to another app or to a server, check that it can read an MP4 with VP9 and Opus too. `film.mimeType` says after the recording what was used.
+
 ## When it does not work
 
 `getUserMedia()` and `getDisplayMedia()` say why with the `name` of the error:
@@ -80,6 +82,6 @@ A test records with the window itself, saves the file, and compares what is in i
 | System         | What has been tried                                                                                                                                                                                                                |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Linux (x64)    | The camera and the microphone, with stand-ins from the system. Picture and sound, recording, saving, being refused without `--allow`, a computer without devices. Of the screen, only that it is given or refused, not its picture |
-| macOS, Windows | Nothing yet                                                                                                                                                                                                                        |
+| macOS, Windows | The camera and the microphone that the web view has for tests. Picture and sound, recording, saving, recording the screen, being refused without `--allow`. On Windows also a computer without devices                             |
 
-**Not tried yet:** a real camera, a real microphone, and the question that macOS asks the person.
+**Not tried yet:** a real camera, a real microphone, what macOS and Windows ask the person, and the person choosing the screen to share.
