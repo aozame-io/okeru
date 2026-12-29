@@ -9,6 +9,8 @@ type Words = {
   nav: { guide: string; api: string; examples: string; whatsNew: string };
   /** パッケージのトップページの絵。`watch` を押すと、紹介の動画になる */
   picture: { pwa: { alt: string; watch: string }; webview: { alt: string; watch: string } };
+  /** okeru.config.ts のページの動画。読み上げソフトが読む名前 */
+  settingsFilm: Record<Guide, string>;
   /** パッケージごとの説明 */
   descriptions: Record<Guide, string>;
   footer: string;
@@ -26,6 +28,10 @@ export const ENGLISH: Words = {
       alt: 'A household budget made with okeru, in a window of its own on Linux',
       watch: 'Watch the overview (1 min)',
     },
+  },
+  settingsFilm: {
+    pwa: 'Video: the settings of @okeru/pwa',
+    webview: 'Video: the settings of @okeru/webview',
   },
   descriptions: {
     pwa: 'Makes a web app installable and usable offline, whatever it is built with.',
@@ -51,6 +57,10 @@ export const JAPANESE: Words = {
       alt: 'okeru で作った家計簿アプリを、Linux の専用ウィンドウで開いた画像',
       watch: '動画で見る（2 分弱）',
     },
+  },
+  settingsFilm: {
+    pwa: '動画: @okeru/pwa の設定のしかた',
+    webview: '動画: @okeru/webview の設定のしかた',
   },
   descriptions: {
     pwa: 'どのフレームワークで作った Web アプリも、インストールできて、オフラインでも使えるようにします。',

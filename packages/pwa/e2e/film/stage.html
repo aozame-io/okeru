@@ -363,6 +363,74 @@
     min-height: 190px;
     font-size: 27px;
   }
+  #wide .low pre {
+    min-height: 0;
+  }
+
+  #wide .long pre {
+    font-size: 23px;
+  }
+
+  /* 設定の動画（settings.ts・settingsWebview.ts）の札 */
+  .places {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 34px;
+    width: 1240px;
+    min-height: 290px;
+  }
+  .place {
+    display: grid;
+    gap: 16px;
+    align-content: center;
+    padding: 34px 40px;
+    background: #fff;
+    border: 1px solid #e3dcda;
+    border-radius: 16px;
+    animation: rise 0.45s ease-out both;
+  }
+  .place code {
+    justify-self: start;
+    padding: 4px 18px;
+    color: #712802;
+    background: #fee7df;
+    border-radius: 10px;
+    font-size: 28px;
+    font-weight: 700;
+  }
+  .place b {
+    font-size: 38px;
+  }
+  .place span {
+    color: #645853;
+    font-size: 27px;
+  }
+  .rows {
+    display: grid;
+    gap: 18px;
+    align-content: start;
+    width: 1240px;
+    min-height: 300px;
+  }
+  .rows div {
+    display: grid;
+    grid-template-columns: 480px 1fr;
+    gap: 30px;
+    align-items: center;
+    padding: 16px 32px;
+    background: #fff;
+    border: 1px solid #e3dcda;
+    border-radius: 16px;
+    animation: rise 0.45s ease-out both;
+  }
+  .rows code {
+    color: #712802;
+    font-size: 28px;
+    font-weight: 700;
+  }
+  .rows span {
+    font-size: 30px;
+  }
   .grid small {
     display: block;
     color: #645853;
