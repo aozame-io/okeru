@@ -5,6 +5,7 @@ import { OTHER, tellBounds, withBounds } from './bounds';
  * what it found into the file that it was opened with (../window.ts reads it).
  */
 import { write, type Handle } from './file';
+import { BEHIND, lies, showsGlass } from './glass';
 import { showsLook, lookRefused } from './look';
 import { withMenus, withoutMenus } from './menus';
 import { trySystem } from './system';
@@ -205,6 +206,7 @@ if (location.hash === CHILD) {
   localStorage.setItem('child', 'open');
   window.close();
 } else if (location.hash === OTHER) tellBounds();
+else if (location.hash === BEHIND) lies();
 else if (location.hash === RUNS) void runs();
 else
   launchQueue.setConsumer(({ files: [handle] }) => {
@@ -213,6 +215,7 @@ else
       try {
         const all: Record<string, (handle: Handle) => Promise<void>> = {
           'badge.txt': showsBadge,
+          'glass.txt': showsGlass,
           'keys.txt': withKeys,
           'bounds.txt': withBounds,
           'look.txt': showsLook,

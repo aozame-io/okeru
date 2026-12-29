@@ -18,6 +18,7 @@ bunx @okeru/webview dist --id io.example.app --allow notifications --allow "came
 | `shortcuts`     | `setShortcuts()`                                                                                                        | 対応                   | 対応               | X11 のみ対応        |
 | `top`           | `setAlwaysOnTop()`（[ウィンドウとアイコンの表示](window-and-icon.md)）                                                  | 対応                   | 対応               | X11 のみ対応        |
 | `badge`         | `navigator.setAppBadge()`、`setProgress()`（[ウィンドウとアイコンの表示](window-and-icon.md#アイコンの数字と進み具合)） | 対応                   | 対応               | Ubuntu、Plasma など |
+| `transparent`   | CSS の透明な背景（[ウィンドウとアイコンの表示](window-and-icon.md#透明なウィンドウ)）                                   | 対応                   | 対応               | コンポジターが必要  |
 | `login`         | `setOpensAtLogin()`                                                                                                     | 対応                   | 対応               | 対応                |
 
 `=` のあとの文は、macOS がカメラやマイクの許可を求めるときに表示されます。ほかの機能には必要ありません。[okeru.config.ts](api/config.md) やコードで指定する場合は、`allow: { camera: '会議で顔を映すため', notifications: '' }` のように書きます。

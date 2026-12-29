@@ -18,6 +18,8 @@ pub enum What {
     Shortcuts,
     /// To stay in front of the windows of other apps.
     Top,
+    /// What lies behind the window is seen where the page paints nothing.
+    Transparent,
     Tray,
 }
 

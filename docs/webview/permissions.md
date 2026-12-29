@@ -18,6 +18,7 @@ bunx @okeru/webview dist --id io.example.app --allow notifications --allow "came
 | `shortcuts`     | `setShortcuts()`                                                                                                          | yes                 | yes                | on X11                       |
 | `top`           | `setAlwaysOnTop()` ([The window and its icon](window-and-icon.md))                                                        | yes                 | yes                | on X11                       |
 | `badge`         | `navigator.setAppBadge()`, `setProgress()` ([The window and its icon](window-and-icon.md#a-number-and-a-bar-on-the-icon)) | yes                 | yes                | on Ubuntu, Plasma and others |
+| `transparent`   | a transparent background in CSS ([The window and its icon](window-and-icon.md#a-window-to-see-through))                   | yes                 | yes                | with a compositor            |
 | `login`         | `setOpensAtLogin()`                                                                                                       | yes                 | yes                | yes                          |
 
 The text after `=` is what macOS shows when it asks for the camera or the microphone. In [okeru.config.ts](api/config.md) and from code, it is

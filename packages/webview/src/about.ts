@@ -12,6 +12,7 @@ export const ALLOWABLE = [
   'screen',
   'shortcuts',
   'top',
+  'transparent',
   'tray',
 ] as const;
 type Allowable = (typeof ALLOWABLE)[number];

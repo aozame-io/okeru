@@ -18,6 +18,7 @@
       "screen",
       "shortcuts",
       "top",
+      "transparent",
       "tray"
     ],
     "mac": "arm64"

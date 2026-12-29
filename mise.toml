@@ -224,7 +224,7 @@ depends = ["build:webview"]
 run = "bun packages/webview/tests/menus.ts"
 
 [tasks."test:look"]
-description = "本物のウィンドウの大きさ・位置・最大化などを変え、一番前に出す。もう 1 つのウィンドウは変わらないか（Linux では openbox と x11-utils も要る）"
+description = "本物のウィンドウの大きさ・位置・最大化などを変え、一番前に出す。もう 1 つのウィンドウは変わらないか（Linux では openbox・picom・x11-utils も要る）"
 depends = ["build:webview"]
 run = "bun packages/webview/tests/look.ts"
 

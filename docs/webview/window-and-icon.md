@@ -107,3 +107,25 @@ The app has to say that it does so, with `--allow badge`. Without it, there is n
 - Each window has a bar of its own. macOS and Linux show that of the window that has called last. When it closes or sets `null`, they go back to that of another window
 - On Linux, only an app that was installed with the [installer](installer.md) has them: the desktop finds the icon by the `.desktop` file that is installed. On a desktop that does not know them, such as plain GNOME, nothing happens
 - The badge is gone when the app ends. In a browser, `setProgress()` does nothing
+
+## A window to see through
+
+In an app that was made with `--allow transparent`, what lies behind the window is seen wherever the page paints nothing. That suits a clock or a little figure that floats on the screen.
+
+```sh
+bunx @okeru/webview dist --id io.example.app --allow transparent
+```
+
+```css
+html {
+  background: rgb(20 20 30 / 60%);
+}
+```
+
+- CSS says what is seen through, and how much. Without a background of `html` or `body`, all of it is
+- It holds for all windows of the app. Give `html` a solid background in those that are not to be transparent
+- A click on a transparent part does not reach the app behind it, and what is behind is not blurred
+- The window is transparent while the page loads, too, so the `background_color` of the manifest is not used
+- On Linux the desktop needs a compositor. GNOME and KDE Plasma have one. Without it, those parts are black
+- On macOS it needs something of the web view that is not public. Leave it out of apps for the App Store
+- In a browser nothing is transparent

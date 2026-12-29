@@ -1,6 +1,6 @@
 //! The windows of the app, each with a web view that fills it.
 use crate::about::About;
-use crate::allowed::Allowed;
+use crate::allowed::{self, Allowed};
 use crate::asked::{Answer, Choice, Given, Pass, Saying, failed, json};
 use crate::badge::{Mark, Marks};
 use crate::bounds::{self, Change, Wanted};
@@ -280,16 +280,20 @@ impl App {
         let (file, address, wanted, scale) = begin.parts();
         let kind = kind_of(&address);
         let placed = self.place_for(&kind).with(wanted, scale);
+        let is_clear = self.allowed.has(allowed::What::Transparent);
+        // It would lie before what is behind the window
+        let background = self.background.filter(|_| !is_clear);
         let mut window = WindowBuilder::new()
             .with_title(self.name.as_ref())
             .with_window_icon(self.icon.clone())
             .with_inner_size(placed.size())
             .with_maximized(placed.is_maximized())
+            .with_transparent(is_clear)
             .with_visible(!std::mem::take(&mut self.is_hidden));
         if let Some(at) = placed.position(events.available_monitors()) {
             window = window.with_position(at);
         }
-        if let Some([red, green, blue]) = self.background {
+        if let Some([red, green, blue]) = background {
             window = window.with_background_color((red, green, blue, 255));
         }
         // Windows has another one for the taskbar
@@ -347,10 +351,11 @@ impl App {
                 NewWindowResponse::Deny
             })
             .with_hotkeys_zoom(true)
+            .with_transparent(is_clear)
             .with_url(address);
         // On a Mac it would need what is not public there, and the window has it already
         #[cfg(not(target_os = "macos"))]
-        let builder = match self.background {
+        let builder = match background {
             Some([red, green, blue]) => builder.with_background_color((red, green, blue, 255)),
             None => builder,
         };
