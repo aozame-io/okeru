@@ -1,6 +1,6 @@
 {
   "name": "@okeru/pwa",
-  "version": "0.1.0-alpha.4",
+  "version": "0.1.0-alpha.9",
   "description": "Makes a web app installable and usable offline, whatever it is built with. No dependencies.",
   "keywords": [
     "pwa",
@@ -52,10 +52,16 @@
   "files": [
     "dist"
   ],
+  "sideEffects": [
+    "./dist/cli.js",
+    "./dist/cleanup-sw.js"
+  ],
   "engines": {
     "node": ">=22.12"
   },
   "devDependencies": {
-    "@playwright/test": "1.66.1"
+    "@playwright/test": "1.66.1",
+    "chibi-runtime": "0.6.0",
+    "valibot": "1.6.0"
   }
 }

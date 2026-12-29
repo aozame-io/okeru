@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { cp, mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
+import { join, relative } from 'node:path';
 
 import { writeTypes } from '../../webview/types';
 import { exports as entries, name as packageName, version } from '../package.json';
@@ -10,7 +10,7 @@ import { codeIn } from './guide';
 import { manifest, png } from './site';
 
 const PACKAGE = join(import.meta.dir, '..');
-const DOCS = join(PACKAGE, '../../docs/guide');
+const DOCS = join(PACKAGE, '../../docs');
 const BUN = process.execPath;
 const CLI = 'node_modules/@okeru/pwa/dist/cli.js';
 let app = '';
@@ -84,6 +84,17 @@ test('CLI がフォルダを仕上げ、使い方と間違いを短く言う', a
   expect(await run([BUN, CLI, 'clean', 'dist'])).toMatchObject({ code: 0 });
   expect(await readFile(join(dist, 'sw.js'), 'utf8')).toContain('unregister');
 
+  const right = await run([BUN, CLI, 'doctor', 'dist', '--worker', 'sw.js']);
+  expect(right.code).toBe(0);
+  expect(right.out).toContain('! sw.js is the one of `okeru clean`');
+  await rm(join(dist, 'sw.js'));
+  const wrong = await run([BUN, CLI, 'doctor']);
+  expect(wrong).toMatchObject({ code: 1, error: '' });
+  expect(wrong.out).toContain('✗ ');
+  const other = await run([BUN, CLI, 'doctor', '--splash']);
+  expect(other).toMatchObject({ code: 1, out: '' });
+  expect(other.error).toContain('not --splash');
+
   expect(await run([BUN, CLI, '--version'])).toEqual({
     code: 0,
     out: `${version}\n`,
@@ -137,14 +148,25 @@ test('bunx で okeru として動く', async () => {
 });
 
 test('ガイドと README に載せたコードが、固めた物の型に通る', async () => {
-  const pages = await readdir(DOCS);
+  // 訳のコードは原文と同じ（tests/guide.test.ts）なので、英語だけを見る
+  const folders = await Promise.all(
+    ['pwa', 'webview'].map(async (guide) => {
+      const names = await readdir(join(DOCS, guide), { recursive: true });
+      return names.filter((name) => name.endsWith('.md')).map((name) => join(DOCS, guide, name));
+    }),
+  );
+  const pages = [
+    join(PACKAGE, 'README.md'),
+    join(PACKAGE, '../webview/README.md'),
+    ...folders.flat(),
+  ];
   const written = await Promise.all(
-    [join(PACKAGE, 'README.md'), ...pages.map((name) => join(DOCS, name))].map(async (page) => {
+    pages.map(async (page) => {
       const names = codeIn(await readFile(page, 'utf8')).map(async ({ language, code }, at) => {
         // ワーカーに足すコードはモジュールではなく、画面の型とも合わない
         if (!['ts', 'tsx', 'js'].includes(language) || code.startsWith('// my-worker.js'))
           return [];
-        const name = `guide-${basename(page, '.md')}-${String(at)}.${language === 'tsx' ? 'tsx' : 'ts'}`;
+        const name = `guide-${relative(PACKAGE, page).replaceAll(/\W+/gu, '-')}-${String(at)}.${language === 'tsx' ? 'tsx' : 'ts'}`;
         await Bun.write(join(app, name), code);
         return [name];
       });
@@ -174,6 +196,22 @@ test('ガイドと README に載せたコードが、固めた物の型に通る
       export const expect: (value: unknown) => { toBe: (wanted: unknown) => void };
     }`,
   );
+  // オフラインの試験の書き方のページ。@playwright/test を入れて確かめる代わりに、使う所だけを書く
+  await Bun.write(
+    join(app, 'guide-playwright.d.ts'),
+    `declare module '@playwright/test' {
+      type Page = {
+        goto: (url: string) => Promise<void>;
+        reload: () => Promise<void>;
+        evaluate: (task: () => Promise<void>) => Promise<void>;
+        locator: (selector: string) => object;
+      };
+      type Given = { page: Page; context: { setOffline: (is: boolean) => Promise<void> } };
+      export const defineConfig: (config: object) => object;
+      export const test: (name: string, task: (given: Given) => Promise<void>) => void;
+      export const expect: (value: object) => { toBeVisible: () => Promise<void> };
+    }`,
+  );
   const result = await run([
     BUN,
     'check',
@@ -184,7 +222,7 @@ test('ガイドと README に載せたコードが、固めた物の型に通る
     '--target',
     'es2024',
     '--lib',
-    'es2024,dom,dom.iterable',
+    'es2024,dom,dom.iterable,dom.asynciterable',
     '--module',
     'preserve',
     '--moduleResolution',
@@ -195,6 +233,7 @@ test('ガイドと README に載せたコードが、固めた物の型に通る
     'node,react',
     'guide-nuxt.d.ts',
     'guide-bun.d.ts',
+    'guide-playwright.d.ts',
     ...files,
   ]);
   expect(result).toMatchObject({ code: 0, out: '' });

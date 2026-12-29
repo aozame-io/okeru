@@ -5,6 +5,8 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
+import { type Crate, type CrateId, metadataIn } from './cargo';
+
 const HOST = join(import.meta.dir, 'host/Cargo.toml');
 const OWN = join(import.meta.dir, 'licenses');
 const TARGETS = [
@@ -29,23 +31,6 @@ const FINE = new Set([
   'BSL-1.0',
 ]);
 
-type Crate = {
-  id: string;
-  name: string;
-  version: string;
-  license: string | null;
-  authors: string[];
-  repository: string | null;
-  manifest_path: string;
-};
-type Metadata = {
-  packages: Crate[];
-  resolve: {
-    root: string;
-    nodes: { id: string; deps: { pkg: string; dep_kinds: { kind: string | null }[] }[] }[];
-  };
-};
-
 /**
  * MPL-2.0 は、その部品のソースがどこで手に入るかを伝えれば、ほかの部分と一緒に配ってよい（3.2）。一覧の先頭に書く。
  * 部品を書き換えて使うときは、書き換えたソースも出すことになるので、名前で決めておく
@@ -66,11 +51,10 @@ async function cratesFor(target: string): Promise<Crate[]> {
       .cwd(import.meta.dir)
       .quiet()
       .text();
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- cargo が決めている形（--format-version 1）
-  const { packages, resolve } = JSON.parse(text) as Metadata;
+  const { packages, resolve } = metadataIn(text);
   const byId = new Map(resolve.nodes.map((node) => [node.id, node]));
-  const seen = new Set<string>();
-  const visit = (id: string): void => {
+  const seen = new Set<CrateId>();
+  const visit = (id: CrateId): void => {
     if (seen.has(id)) return;
     seen.add(id);
     byId

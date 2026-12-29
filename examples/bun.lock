@@ -8,7 +8,7 @@
     "album": {
       "name": "album",
       "dependencies": {
-        "@najimu/ui": "0.1.4",
+        "@najimu/ui": "0.2.0-alpha.8",
         "@okeru/pwa": "file:../../packages/pwa",
         "react": "19.3.1",
         "react-dom": "19.3.1",
@@ -23,8 +23,8 @@
     "budget": {
       "name": "budget",
       "dependencies": {
-        "@najimu/icons": "0.1.4",
-        "@najimu/ui": "0.1.4",
+        "@najimu/icons": "0.2.0-alpha.8",
+        "@najimu/ui": "0.2.0-alpha.8",
         "@okeru/pwa": "file:../../packages/pwa",
         "hono": "5.0.5",
       },
@@ -35,8 +35,8 @@
     "calendar": {
       "name": "calendar",
       "dependencies": {
-        "@najimu/icons": "0.1.4",
-        "@najimu/ui": "0.1.4",
+        "@najimu/icons": "0.2.0-alpha.8",
+        "@najimu/ui": "0.2.0-alpha.8",
         "@okeru/pwa": "file:../../packages/pwa",
         "preact": "11.3.0",
       },
@@ -47,7 +47,7 @@
     "check": {
       "name": "check",
       "dependencies": {
-        "@najimu/ui": "0.1.4",
+        "@najimu/ui": "0.2.0-alpha.8",
         "@okeru/pwa": "file:../../packages/pwa",
         "hono": "5.0.5",
       },
@@ -87,8 +87,8 @@
     "todo": {
       "name": "todo",
       "dependencies": {
-        "@najimu/icons": "0.1.4",
-        "@najimu/ui": "0.1.4",
+        "@najimu/icons": "0.2.0-alpha.8",
+        "@najimu/ui": "0.2.0-alpha.8",
         "@okeru/pwa": "file:../../packages/pwa",
         "react": "19.3.1",
         "react-dom": "19.3.1",
@@ -249,13 +249,13 @@
 
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
-    "@najimu/core": ["@najimu/core@0.1.4", "", { "dependencies": { "@najimu/theme": "0.1.4" }, "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-ixP/7sYpza8qIWKTfwmqiGaIXj2tsTxQ2SuTvVM2OXFwXIJhC6AG9SdfDxi9oDPPSRLeeSx9ueEU3ikIX3u1lA=="],
+    "@najimu/core": ["@najimu/core@0.2.0-alpha.8", "", { "dependencies": { "@najimu/theme": "0.2.0-alpha.8" }, "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-6bYRWr0sERFwpstHbhI5Y4Qqq0K+cCl4IvyJmhnv1W/57QgTfZ2PBbOOpD53ZaGjoWe7/A6e9cro6O3bqcluVQ=="],
 
-    "@najimu/icons": ["@najimu/icons@0.1.4", "", { "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-SgOZl4N4IYYB6oT6n0mLqZthZYp99d56eTwOgUFzzAzFOnHtgGflGiGChfFSgEpkj9BqXZar9lGDbRlp4ltCyA=="],
+    "@najimu/icons": ["@najimu/icons@0.2.0-alpha.8", "", { "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-SPClH+qX/TSYbyUA6ofzptAt4tpzechSBpKSu1nni/7Uj9tbIiNhodbzBwWGVnOt8ytejnVqgqkFI7FfBZ3bOg=="],
 
-    "@najimu/theme": ["@najimu/theme@0.1.4", "", {}, "sha512-1hbUnWhm5/Q5taWjO8nSN35xpNfOr7Rc6qQhTeyLYQb+j+l3fMQJn/w3JnjSbmrnIO5gmTb0Ys45ZweQU0MsJw=="],
+    "@najimu/theme": ["@najimu/theme@0.2.0-alpha.8", "", {}, "sha512-VW1bcf9PiuZ+/GfVazf4/x5HQ+sLva/mJfxolbofjve1xrQh+SwwgTcFufNY9nQ6G95FSilyJN2g8yduSxx4FA=="],
 
-    "@najimu/ui": ["@najimu/ui@0.1.4", "", { "dependencies": { "@najimu/core": "0.1.4", "@najimu/theme": "0.1.4" }, "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-62VXT6c9idk8gIYmo6lyuTZnNkp7O8iNvegZr5cxd3Ae8/GRfitAGd/JTECjeoHA7/Mo0SbByDkv3sdvlVPsiA=="],
+    "@najimu/ui": ["@najimu/ui@0.2.0-alpha.8", "", { "dependencies": { "@najimu/core": "0.2.0-alpha.8", "@najimu/theme": "0.2.0-alpha.8" }, "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-D1cDoO9vYjiPBV4fYvxROXpJuEt9wySkVfZqYN5MEp43TomVHtOKzbVy7ExZa0XACHKY8FQDdNxmx9QXPOASpw=="],
 
     "@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.3.1", "", { "dependencies": { "@tybys/wasm-util": "^0.11.0" }, "peerDependencies": { "@emnapi/core": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3 || 2.0.0-beta.4 || 2.0.0-beta.5 || 2.0.0-beta.6 || 2.0.0-rc.1", "@emnapi/runtime": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3 || 2.0.0-beta.4 || 2.0.0-beta.5 || 2.0.0-beta.6 || 2.0.0-rc.1" } }, "sha512-HwDMQm8QfcE7bkg1ufyYB6N+cQ6weleHcU7WDwqviUmO5NLdxQCVd+TSXuLuor5moiGiH74mYsJUNhyI21wjzQ=="],
 
@@ -390,6 +390,8 @@
     "character-entities-legacy": ["character-entities-legacy@3.0.0", "", {}, "sha512-RpPp0asT/6ufRm//AJVwpViZbGM/MkjQFxJccQRHmISF/22NBtsHqAWmL+/pmkPWoIUJdWyeVleTl1wydHATVQ=="],
 
     "check": ["check@workspace:check"],
+
+    "chibi-runtime": ["chibi-runtime@0.6.0", "", {}, "sha512-Y7bPuyvwW4ReMxMNdWCyQKnn+fEHuL43Sl+W5zuDqS4ImLdBP82xIVmSVvuURmpD+TANBw1+ijMLc8T5NgClaQ=="],
 
     "chokidar": ["chokidar@5.0.0", "", { "dependencies": { "readdirp": "^5.0.0" } }, "sha512-TQMmc3w+5AxjpL8iIiwebF73dRDF4fBIieAqGn9RGCWaEVwQ6Fb2cGe31Yns0RRIzii5goJ1Y7xbMwo1TxMplw=="],
 
@@ -695,6 +697,8 @@
 
     "unstorage": ["unstorage@1.17.6", "", { "dependencies": { "anymatch": "^3.1.3", "chokidar": "^5.0.0", "destr": "^2.0.5", "h3": "^1.15.11", "lru-cache": "^11.5.3", "node-fetch-native": "^1.6.7", "ofetch": "^1.5.1", "ufo": "^1.6.4" }, "peerDependencies": { "@azure/app-configuration": "^1.8.0", "@azure/cosmos": "^4.2.0", "@azure/data-tables": "^13.3.0", "@azure/identity": "^4.6.0", "@azure/keyvault-secrets": "^4.9.0", "@azure/storage-blob": "^12.26.0", "@capacitor/preferences": "^6 || ^7 || ^8", "@deno/kv": ">=0.9.0", "@netlify/blobs": "^6.5.0 || ^7.0.0 || ^8.1.0 || ^9.0.0 || ^10.0.0 || ^11.0.0", "@planetscale/database": "^1.19.0", "@upstash/redis": "^1.34.3", "@vercel/blob": ">=0.27.1", "@vercel/functions": "^2.2.12 || ^3.0.0", "@vercel/kv": "^1 || ^2 || ^3", "aws4fetch": "^1.0.20", "db0": ">=0.2.1", "idb-keyval": "^6.2.1", "ioredis": "^5.4.2", "uploadthing": "^7.4.4" }, "optionalPeers": ["@azure/app-configuration", "@azure/cosmos", "@azure/data-tables", "@azure/identity", "@azure/keyvault-secrets", "@azure/storage-blob", "@capacitor/preferences", "@deno/kv", "@netlify/blobs", "@planetscale/database", "@upstash/redis", "@vercel/blob", "@vercel/functions", "@vercel/kv", "aws4fetch", "db0", "idb-keyval", "ioredis", "uploadthing"] }, "sha512-gjKtcmn/KwZuJZO9o2sc0esAQnhmTw0LviDHwevTXbJMYs0dRTp8ZEEWXHU0vTpzbN3cA0yxlTeyXssMp3zDqw=="],
 
+    "valibot": ["valibot@1.6.0", "", { "peerDependencies": { "typescript": ">=5" }, "optionalPeers": ["typescript"] }, "sha512-r8Cpu38zehdfONp8KbtWDDAFR3S3sklmSm0hAn61yC5WUKJvMr4LTds+c3kQqkjw4bKliHlo29doqZk0mbiTXQ=="],
+
     "verkit": ["verkit@0.5.0", "", {}, "sha512-u4J1hr6Y+C/hit34GwL3eIcUf3wngT8TlYUjK7tk0jxydKLAq3sYvifjdTDA6U3KCKRcQCQDGf/srjxfZF3l7g=="],
 
     "vfile": ["vfile@6.0.3", "", { "dependencies": { "@types/unist": "^3.0.0", "vfile-message": "^4.0.0" } }, "sha512-KzIbH/9tXat2u30jf+smMwFCsno4wHVdNmzFyL+T/L3UGqqk6JKfVqOFOZEpZSHADH1k40ab6NUIXZq422ov3Q=="],
@@ -729,7 +733,7 @@
 
     "@bruits/satteri-wasm32-wasi/@emnapi/runtime": ["@emnapi/runtime@1.11.1", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-vgj7R3y3Wgx24IQaGPA/R6YFXLHVMOZ0uVEyIQPaWs+rd1AzfEMXlAC22FYwO1XkKR6NPsq7mUandH8oIRdZFw=="],
 
-    "album/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@playwright/test": "1.66.1" }, "bin": { "okeru": "dist/cli.js" } }],
+    "album/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@playwright/test": "1.66.1", "chibi-runtime": "0.6.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
 
     "anymatch/picomatch": ["picomatch@2.3.2", "", {}, "sha512-V7+vQEJ06Z+c5tSye8S+nHUfI51xoXIXjHQ99cQtKUkQqqO1kO/KCJUfZXuB47h/YBlDhah2H3hdUGXn8ie0oA=="],
 
@@ -739,23 +743,23 @@
 
     "astro/rolldown": ["rolldown@1.5.1", "", { "dependencies": { "@oxc-project/types": "=0.163.0", "@rolldown/pluginutils": "^1.0.0" }, "optionalDependencies": { "@rolldown/binding-android-arm-eabi": "1.5.1", "@rolldown/binding-android-arm64": "1.5.1", "@rolldown/binding-darwin-arm64": "1.5.1", "@rolldown/binding-darwin-x64": "1.5.1", "@rolldown/binding-freebsd-x64": "1.5.1", "@rolldown/binding-linux-arm-gnueabihf": "1.5.1", "@rolldown/binding-linux-arm64-gnu": "1.5.1", "@rolldown/binding-linux-arm64-musl": "1.5.1", "@rolldown/binding-linux-ppc64-gnu": "1.5.1", "@rolldown/binding-linux-s390x-gnu": "1.5.1", "@rolldown/binding-linux-x64-gnu": "1.5.1", "@rolldown/binding-linux-x64-musl": "1.5.1", "@rolldown/binding-openharmony-arm64": "1.5.1", "@rolldown/binding-wasm32-wasi": "1.5.1", "@rolldown/binding-win32-arm64-msvc": "1.5.1", "@rolldown/binding-win32-x64-msvc": "1.5.1" }, "bin": { "rolldown": "./bin/cli.mjs" } }, "sha512-KWyt0TfYKmhdnGQk1+fXT2KWrH6bwdBL3hbUk4or2hA5NO3pVaKSY4905CwzntZi1pXIp9tcKNazviqlm0JAwQ=="],
 
-    "budget/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@playwright/test": "1.66.1" }, "bin": { "okeru": "dist/cli.js" } }],
+    "budget/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@playwright/test": "1.66.1", "chibi-runtime": "0.6.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
 
-    "calendar/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@playwright/test": "1.66.1" }, "bin": { "okeru": "dist/cli.js" } }],
+    "calendar/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@playwright/test": "1.66.1", "chibi-runtime": "0.6.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
 
-    "check/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@playwright/test": "1.66.1" }, "bin": { "okeru": "dist/cli.js" } }],
+    "check/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@playwright/test": "1.66.1", "chibi-runtime": "0.6.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
 
     "csso/css-tree": ["css-tree@2.2.1", "", { "dependencies": { "mdn-data": "2.0.28", "source-map-js": "^1.0.1" } }, "sha512-OA0mILzGc1kCOCSJerOeqDxDQ4HOh+G8NbOJFOTgOCzpw7fCBubk0fEyxp8AgOL/jvLgYA/uV0cMbe43ElF1JA=="],
 
     "dom-serializer/entities": ["entities@9.0.0", "", {}, "sha512-oJFNDJg3kTPwAD1cNn2+WmUq4wFoo09npc3Ydf1D7ED4smRiWrsKnaLxykrTWgyGEcusc87P5dxlAleol9kpkg=="],
 
-    "memo/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@playwright/test": "1.66.1" }, "bin": { "okeru": "dist/cli.js" } }],
+    "memo/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@playwright/test": "1.66.1", "chibi-runtime": "0.6.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
 
-    "reader/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@playwright/test": "1.66.1" }, "bin": { "okeru": "dist/cli.js" } }],
+    "reader/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@playwright/test": "1.66.1", "chibi-runtime": "0.6.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
 
-    "timer/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@playwright/test": "1.66.1" }, "bin": { "okeru": "dist/cli.js" } }],
+    "timer/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@playwright/test": "1.66.1", "chibi-runtime": "0.6.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
 
-    "todo/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@playwright/test": "1.66.1" }, "bin": { "okeru": "dist/cli.js" } }],
+    "todo/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@playwright/test": "1.66.1", "chibi-runtime": "0.6.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
 
     "@astrojs/vite-plugin-astro/rolldown/@oxc-project/types": ["@oxc-project/types@0.163.0", "", {}, "sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w=="],
 

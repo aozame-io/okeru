@@ -116,6 +116,8 @@ const list = (): string[] => [...document.querySelectorAll('li')].map((one) => o
   await other.click('#quit');
   await page.click('#quit');
   same('the app ends by itself', await opened.ended, 0);
+  const late = await failure(() => page.text('h1'));
+  same('it says that nobody is there any more', late, 'Error: the app has ended');
 }
 {
   await using opened = await open({ app });

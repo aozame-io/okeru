@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { isFine } from '../notices';
 import type { pack as Pack, PackOptions } from '../src/index';
 import { plistFor } from '../src/macApp';
+import { aboutOf } from '../src/model/about';
 
 const isMac = process.platform === 'darwin';
 const id = 'io.example.app';
@@ -103,7 +104,9 @@ test('what cannot be right is said', async () => {
   await expect(pack(options)).rejects.toThrow('has no name');
   await expect(pack({ ...options, id: '../app' })).rejects.toThrow('io.example.app');
   const [mac] = ['ppc'] as string[] as 'x64'[];
-  await expect(pack({ ...options, ...(mac && { mac }) })).rejects.toThrow('arm64 or x64');
+  await expect(pack({ ...options, ...(mac && { mac }) })).rejects.toThrow(
+    "it is 'ppc', which is none of arm64, x64",
+  );
   await expect(pack({ ...options, page: join(folder, 'empty') })).rejects.toThrow('index.html');
   await expect(pack({ ...options, outdir: join(options.page, 'native') })).rejects.toThrow(
     'one another',
@@ -111,6 +114,26 @@ test('what cannot be right is said', async () => {
   await expect(pack({ ...options, outdir: join(options.page, '..') })).rejects.toThrow(
     'one another',
   );
+});
+
+test('a part of the manifest that is wrong is left out, and the version is one', async () => {
+  const options = await app('parts', {
+    name: 'Parts',
+    short_name: 7,
+    icons: [{ src: '../small.png', sizes: '1024x1024' }, { src: 'icons/small.png' }],
+    file_handlers: [{ action: './', accept: { 'text/plain': ['.txt', '.a/b'], plain: '.b' } }],
+  });
+  await Bun.write(join(options.page, '../small.png'), 'of somebody else');
+  const made = await pack({ ...options, version: '1.2.3-beta.4' });
+  const home = isMac ? join(made, 'Contents/Resources') : join(made, '..');
+  expect(await Bun.file(join(home, 'okeru.json')).json()).toMatchObject({
+    program: 'parts',
+    version: '1.2.3-beta.4',
+    icon: 'icons/small.png',
+    kinds: [{ type: 'text/plain', endings: ['txt'] }],
+  });
+  await expect(pack({ ...options, version: 'v1.2.3' })).rejects.toThrow('such as 1.2.3');
+  await expect(pack({ ...options, version: '1/2' })).rejects.toThrow('such as 1.2.3');
 });
 
 test('an app says what it uses, and only that which there is', async () => {
@@ -122,8 +145,13 @@ test('an app says what it uses, and only that which there is', async () => {
     allow: ['camera', 'notifications'],
   });
   const wrong = Object.fromEntries([['commands', '']]);
-  await expect(pack({ ...options, allow: wrong })).rejects.toThrow('and not commands');
-  const plist = plistFor({ name: 'Uses' }, { id: 'a.b', version: '1', program: 'uses', allow });
+  await expect(pack({ ...options, allow: wrong })).rejects.toThrow(
+    "it is 'commands', which is none of camera, clipboard",
+  );
+  const plist = plistFor(
+    aboutOf({ id: 'a.b', name: 'Uses', program: 'uses', version: '1', kinds: [], allow: [] }),
+    { short: 'Uses', allow },
+  );
   expect(plist).toContain('<key>NSCameraUsageDescription</key><string>to &lt;see&gt;</string>');
   expect(plist).not.toContain('NSMicrophone');
 });

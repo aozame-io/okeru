@@ -1,0 +1,44 @@
+# Install
+
+Add the package to the project as a development dependency.
+
+```sh
+npm install -D @okeru/webview
+```
+
+It has the windows for all systems in it, about 8 MB together. Your app gets only the one for the system you make it on.
+
+## What the build has to have
+
+| In the folder                             | What it is for                                                                                                                                                                                                                     |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.html`                              | the page the window opens                                                                                                                                                                                                          |
+| `manifest.webmanifest` or `manifest.json` | `name` for the name, which has to be there, `short_name` for the names of files, if there is one, `icons` for the icon, `background_color` for the window until the page is there, `file_handlers` for the kinds of files it opens |
+
+An icon has to be a PNG. If the project uses [`@okeru/pwa`](../pwa/index.md), all of this is there already, made from one picture.
+
+Build for `/`, not for a folder such as `/my-app/`.
+
+## Make the app
+
+```sh
+npm run build
+npx @okeru/webview dist --id io.example.app
+```
+
+`dist` is the folder of your build. The app is written into `native`, for the system that you run this on:
+
+| System  | What is in `native`                                                    |
+| ------- | ---------------------------------------------------------------------- |
+| macOS   | `<name>.app`, for Apple silicon and Intel                              |
+| Windows | `<name>.exe` and what belongs to it. Hand out the whole folder         |
+| Linux   | the program `<name>` and what belongs to it. Hand out the whole folder |
+
+Add `native` and `release` to `.gitignore`.
+
+> [!IMPORTANT]
+> `--id` is what the app is called among all apps, such as `io.example.app`. Never change it after you handed the app out: what the app stores is found by it, and people would lose sight of what they made.
+
+## The version
+
+`@okeru/webview` and [`@okeru/pwa`](../pwa/install.md#packages) are released at the same time under the same version, and you can use one without the other. Names may still change from one version to the next. [What's new](whats-new.md) lists what came with each version.

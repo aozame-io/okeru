@@ -1,23 +1,21 @@
 /** `Notification` for a Mac, whose web view has none (`host/src/notified.rs`). */
 import { ask, askAndWait } from './ask';
+import { isYes, permissionIn } from './given';
 
 type Options = { body?: string; tag?: string; data?: unknown; silent?: boolean | null };
 type Listener = ((event: Event) => void) | null;
 const shown = new Map<string, Notice>();
 let count = 0;
-const has = (text: string): NotificationPermission =>
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 同じ版の窓が書いた答え
-  JSON.parse(text) as NotificationPermission;
 
 export class Notice extends EventTarget {
   static get permission(): NotificationPermission {
-    return has(askAndWait('maynotify', ''));
+    return permissionIn(askAndWait('maynotify', ''));
   }
   static async requestPermission(
     then?: (permission: NotificationPermission) => void,
   ): Promise<NotificationPermission> {
     const answer = await ask('asktonotify');
-    const permission = has(await answer.text());
+    const permission = permissionIn(await answer.text());
     then?.(permission);
     return permission;
   }
@@ -46,8 +44,9 @@ export class Notice extends EventTarget {
     const { title, body } = this;
     let isShown = false;
     try {
-      const answer = await ask('notify', JSON.stringify({ id: this.#id, title, body, silent }));
-      isShown = (await answer.json()) === true;
+      isShown = await isYes(
+        await ask('notify', JSON.stringify({ id: this.#id, title, body, silent })),
+      );
     } finally {
       this.tell(isShown ? 'show' : 'error');
     }

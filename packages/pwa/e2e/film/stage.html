@@ -1,0 +1,655 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>okeru</title>
+<style>
+  * {
+    box-sizing: border-box;
+  }
+  html,
+  body {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+  }
+  body {
+    color: #261d1a;
+    background: #fef5f1;
+    /* 書体は fonts.ts が付ける */
+    font: 400 26px/1.5 sans-serif;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  #scene {
+    position: absolute;
+    inset: 0 0 116px;
+  }
+  #caption {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 5;
+    display: grid;
+    place-items: center;
+    height: 116px;
+    padding: 0 150px;
+    color: #fff;
+    text-align: center;
+    text-wrap: balance;
+    word-break: auto-phrase;
+    background: #17110f;
+    font-weight: 700;
+    font-size: 35px;
+    line-height: 1.35;
+  }
+
+  /* 題と終わり */
+  .full {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: grid;
+    gap: 14px;
+    place-content: center;
+    justify-items: center;
+    color: #fff;
+    text-align: center;
+    background: #17110f;
+    transition: opacity 0.45s;
+  }
+  .full img {
+    width: 190px;
+    margin-bottom: 14px;
+  }
+  .full small {
+    color: #b2a8a5;
+    font-size: 34px;
+  }
+  .full b {
+    font-size: 76px;
+    line-height: 1.3;
+  }
+  .full.gone {
+    opacity: 0;
+    pointer-events: none;
+  }
+  #end {
+    bottom: 116px;
+  }
+  #end b {
+    font-size: 64px;
+  }
+  #end code {
+    padding: 10px 28px;
+    color: #fecfbd;
+    background: #39312d;
+    border-radius: 14px;
+    font-size: 30px;
+  }
+
+  /* 端末 */
+  #phone {
+    position: absolute;
+    top: 28px;
+    left: 150px;
+    display: flex;
+    flex-direction: column;
+    width: 420px;
+    height: 728px;
+    overflow: hidden;
+    background: #fff;
+    border: 11px solid #261d1a;
+    border-radius: 48px;
+    box-shadow: 0 18px 44px #511f0933;
+    transition: left 0.7s cubic-bezier(0.3, 0, 0.1, 1);
+  }
+  #phone.center {
+    left: 590px;
+  }
+  #status {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    height: 40px;
+    padding: 0 24px;
+    background: #faf9f7;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  #signal {
+    position: relative;
+    display: flex;
+    gap: 3px;
+    align-items: end;
+    height: 16px;
+  }
+  #signal i {
+    width: 5px;
+    background: #261d1a;
+    border-radius: 1px;
+    transition: background 0.3s;
+  }
+  #signal i:nth-child(1) {
+    height: 6px;
+  }
+  #signal i:nth-child(2) {
+    height: 9px;
+  }
+  #signal i:nth-child(3) {
+    height: 12px;
+  }
+  #signal i:nth-child(4) {
+    height: 16px;
+  }
+  .cut #signal i {
+    background: #cfc6c2;
+  }
+  .cut #signal::after {
+    position: absolute;
+    top: -3px;
+    left: 10px;
+    width: 3px;
+    height: 23px;
+    content: '';
+    background: #b3261e;
+    transform: rotate(-45deg);
+  }
+  #bar {
+    display: flex;
+    flex: none;
+    gap: 10px;
+    align-items: center;
+    height: 50px;
+    padding: 0 12px;
+    background: #faf9f7;
+    border-bottom: 1px solid #e3dcda;
+    font-size: 16px;
+  }
+  #bar span {
+    flex: 1;
+    padding: 4px 16px;
+    color: #645853;
+    background: #efe9e6;
+    border-radius: 20px;
+  }
+  #reload {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+  }
+  #reload svg {
+    width: 24px;
+  }
+  #glass {
+    position: relative;
+    flex: 1;
+    isolation: isolate;
+  }
+  #failed {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    gap: 10px;
+    align-content: center;
+    justify-items: center;
+    padding: 0 30px 90px;
+    color: #645853;
+    text-align: center;
+    background: #fff;
+    font-size: 19px;
+    word-break: auto-phrase;
+  }
+  #failed svg {
+    width: 70px;
+  }
+  #glass iframe {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: #faf9f7;
+    border: 0;
+  }
+  #home {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    padding: 74px 26px 0;
+    background: linear-gradient(160deg, #ffa887, #b54302 60%, #712802);
+  }
+  .apps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 26px 18px;
+  }
+  .apps div {
+    color: #fff;
+    font-size: 14px;
+    text-align: center;
+  }
+  .apps i {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    background: #ffffff3d;
+    border-radius: 16px;
+  }
+  .apps img {
+    display: block;
+    width: 100%;
+    border-radius: 16px;
+    box-shadow: 0 5px 14px #0004;
+  }
+  #app.drop {
+    animation: drop 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  }
+  @keyframes drop {
+    from {
+      opacity: 0;
+      transform: translateY(-120px) scale(1.7);
+    }
+  }
+  #glass iframe.open {
+    z-index: 3;
+    animation: open 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  @keyframes open {
+    from {
+      opacity: 0;
+      transform: translate(-32%, -30%) scale(0.16);
+      border-radius: 80px;
+    }
+  }
+
+  /* パソコン。中は、本物のデスクトップを撮った絵（desk.ts） */
+  #laptop {
+    position: absolute;
+    top: 48px;
+    left: 306px;
+    width: 988px;
+    height: 628px;
+    overflow: hidden;
+    background: #261d1a;
+    border: 14px solid #261d1a;
+    border-radius: 24px;
+    box-shadow: 0 18px 44px #511f0933;
+    transition: left 0.7s cubic-bezier(0.3, 0, 0.1, 1);
+  }
+  #foot {
+    position: absolute;
+    top: 676px;
+    left: 276px;
+    width: 1048px;
+    height: 20px;
+    background: #645853;
+    border-radius: 4px 4px 20px 20px;
+    transition: left 0.7s cubic-bezier(0.3, 0, 0.1, 1);
+  }
+  #laptop.left {
+    left: 44px;
+  }
+  .left + #foot {
+    left: 14px;
+  }
+  #live {
+    display: block;
+    width: 960px;
+    height: 600px;
+  }
+  #browser {
+    position: absolute;
+    top: 40px;
+    left: 130px;
+    display: flex;
+    flex-direction: column;
+    width: 700px;
+    height: 520px;
+    overflow: hidden;
+    background: #faf9f7;
+    border-radius: 12px;
+    box-shadow: 0 14px 34px #0005;
+  }
+  #browser header {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    height: 52px;
+    padding: 0 18px;
+    color: #645853;
+    background: #efe9e6;
+    font-size: 24px;
+  }
+  #browser span {
+    flex: 1;
+    padding: 4px 18px;
+    background: #fff;
+    border-radius: 20px;
+    font-size: 17px;
+  }
+  #browser iframe {
+    flex: 1;
+    border: 0;
+  }
+  #side.narrow {
+    inset: 0 36px 0 1090px;
+  }
+  .narrow .big {
+    font-size: 38px;
+  }
+  .narrow pre {
+    padding: 14px 18px;
+    font-size: 17px;
+  }
+  .narrow .chip {
+    font-size: 22px;
+  }
+  kbd {
+    display: inline-block;
+    padding: 4px 16px;
+    background: #fff;
+    border: 2px solid #b2a8a5;
+    border-bottom-width: 5px;
+    border-radius: 10px;
+    font: inherit;
+    font-weight: 700;
+  }
+  #wide .card {
+    width: 1120px;
+  }
+  #wide pre {
+    min-height: 190px;
+    font-size: 27px;
+  }
+  .grid small {
+    display: block;
+    color: #645853;
+    font-size: 24px;
+    font-weight: 400;
+  }
+
+  /* 右の札 */
+  #side {
+    position: absolute;
+    inset: 0 90px 0 680px;
+    display: grid;
+    gap: 22px;
+    align-content: center;
+  }
+  #side > * {
+    animation: rise 0.45s ease-out both;
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+  }
+  .big {
+    font-size: 46px;
+    font-weight: 700;
+    line-height: 1.4;
+    word-break: auto-phrase;
+  }
+  .note {
+    color: #645853;
+    font-size: 21px;
+  }
+  .card {
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid #e3dcda;
+    border-radius: 16px;
+    box-shadow: 0 8px 24px #511f0914;
+  }
+  .card header {
+    padding: 9px 22px;
+    color: #645853;
+    background: #f9f6f5;
+    border-bottom: 1px solid #e3dcda;
+    font-size: 19px;
+  }
+  pre {
+    margin: 0;
+    padding: 16px 22px;
+    font: 22px/1.65 monospace;
+    white-space: pre-wrap;
+  }
+  mark {
+    padding: 3px 7px;
+    margin: 0 -7px;
+    color: #712802;
+    background: #fee7df;
+    border-radius: 6px;
+    font-weight: 700;
+  }
+  .dark {
+    color: #ece7e5;
+    background: #211a17;
+    border-color: #211a17;
+  }
+  .dark header {
+    color: #b2a8a5;
+    background: #39312d;
+    border-color: #39312d;
+  }
+  .icon {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    padding: 16px 22px;
+  }
+  .icon img {
+    width: 84px;
+    border-radius: 18px;
+  }
+  .chip {
+    justify-self: start;
+    padding: 8px 24px;
+    color: #712802;
+    background: #fee7df;
+    border-radius: 40px;
+    font-weight: 700;
+  }
+  .chip.off {
+    color: #fff;
+    background: #645853;
+  }
+
+  /* 画面いっぱいの札 */
+  #wide {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    display: grid;
+    gap: 34px;
+    align-content: center;
+    justify-items: center;
+    background: #fef5f1;
+    padding: 0 130px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+    width: 100%;
+  }
+  .grid div {
+    padding: 24px;
+    text-align: center;
+    background: #fff;
+    border: 1px solid #e3dcda;
+    border-radius: 16px;
+    font-size: 32px;
+    font-weight: 700;
+    animation: rise 0.4s ease-out both;
+  }
+  .window {
+    height: 560px;
+    border-radius: 6px;
+    box-shadow: 0 18px 44px #511f0933;
+    animation: rise 0.5s ease-out both;
+  }
+
+  /* 指 */
+  #finger {
+    position: absolute;
+    top: -24px;
+    left: -24px;
+    z-index: 20;
+    width: 48px;
+    height: 48px;
+    pointer-events: none;
+    background: #b5430240;
+    border: 4px solid #b54302;
+    border-radius: 50%;
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+  #finger.on {
+    opacity: 1;
+  }
+  .ring {
+    position: absolute;
+    z-index: 19;
+    width: 100px;
+    height: 100px;
+    margin: -50px;
+    border: 7px solid #d65b23;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+</style>
+<div id="scene">
+  <div id="phone" class="center">
+    <div id="status">
+      <span>9:41</span>
+      <div id="signal"><i></i><i></i><i></i><i></i></div>
+    </div>
+    <div id="bar">
+      <span>memo.example.com</span>
+      <div id="reload">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+        >
+          <path d="M19 12a7 7 0 1 1-2.1-5M19 3.5V8h-4.5" />
+        </svg>
+      </div>
+    </div>
+    <div id="glass">
+      <div id="failed" hidden>
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="1.4"
+        >
+          <path d="M12 4 2.8 20h18.4zM12 10v5M12 17.5v.1" />
+        </svg>
+        <span id="failure"></span>
+      </div>
+      <div id="home" hidden>
+        <div class="apps">
+          <i></i><i></i><i></i><i></i><i></i><i></i>
+          <div id="app" hidden><img alt="" /><span></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="laptop" hidden>
+    <img id="live" alt="" />
+    <div id="browser" hidden>
+      <header>‹ ›<span>memo.example.com</span></header>
+    </div>
+  </div>
+  <div id="foot" hidden></div>
+  <div id="side"></div>
+  <div id="wide" hidden></div>
+</div>
+<div id="caption"></div>
+<div id="end" class="full gone"></div>
+<div id="title" class="full"></div>
+<div id="finger"></div>
+<script>
+  const at = (id) => document.getElementById(id);
+  const make = (html) => {
+    const holder = document.createElement('template');
+    holder.innerHTML = html;
+    return holder.content;
+  };
+  let finger = { x: 1100, y: 820 };
+  /** 台本（film.ts）から呼ぶ */
+  window.film = {
+    html(id, html) {
+      at(id).replaceChildren(make(html));
+    },
+    add(id, html) {
+      at(id).append(make(html));
+    },
+    set(id, name, on) {
+      at(id).classList.toggle(name, on);
+    },
+    show(id, on) {
+      at(id).hidden = !on;
+    },
+    lang(lang) {
+      document.documentElement.lang = lang;
+    },
+    src(id, address) {
+      at(id).src = address;
+    },
+    /** 端末の中でアプリを開く */
+    open(src, grow) {
+      document.querySelector('#glass iframe')?.remove();
+      const frame = document.createElement('iframe');
+      frame.src = src;
+      if (grow) frame.className = 'open';
+      at('glass').append(frame);
+    },
+    close() {
+      document.querySelector('#glass iframe')?.remove();
+    },
+    async move(x, y, ms) {
+      at('finger').classList.add('on');
+      await at('finger').animate(
+        [
+          { transform: `translate(${finger.x}px, ${finger.y}px)` },
+          { transform: `translate(${x}px, ${y}px)` },
+        ],
+        { duration: ms, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' },
+      ).finished;
+      finger = { x, y };
+    },
+    lift() {
+      at('finger').classList.remove('on');
+    },
+    tap() {
+      window.film.ring(finger.x, finger.y);
+    },
+    ring(x, y) {
+      const ring = document.createElement('div');
+      ring.className = 'ring';
+      ring.style.left = `${x}px`;
+      ring.style.top = `${y}px`;
+      document.body.append(ring);
+      ring
+        .animate(
+          [
+            { transform: 'scale(.3)', opacity: 1 },
+            { transform: 'scale(1.4)', opacity: 0 },
+          ],
+          { duration: 600, easing: 'ease-out' },
+        )
+        .finished.then(() => ring.remove());
+    },
+  };
+</script>

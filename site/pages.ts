@@ -1,30 +1,35 @@
-/** ガイドの目次。順番はここで決める。名前は Markdown の題名なので、ここには書かない */
-import { readFileSync } from 'node:fs';
+/** サイトのページの一覧。目次（docs/pwa/README.md と docs/webview/README.md、訳は docs/ja の同じ場所）から読む */
 import { join } from 'node:path';
 
-export const DOCS = join(import.meta.dirname, '../docs');
-/** README.md は入口なので、目次の外 */
-export const PAGES = [
-  'first-app',
-  'frameworks',
-  'offline',
-  'updates',
-  'installing',
-  'signing-in',
-  'sending',
-  'notifications',
-  'sharing',
-  'window',
-  'troubleshooting',
-  'reference',
-];
+import { readSidebar } from '@najimu/docs';
 
-/** 言語ごとの、docs/ の中のフォルダと、サイトでの場所 */
+import config from './docs.config';
+import { NAMES } from './locales';
+
+/** 見出しの id。GitHub と同じ作り方 */
+export { slugify } from '@najimu/docs';
+
+export const DOCS = join(import.meta.dirname, '../docs');
+
+/** 言語ごとの、docs/ の中のフォルダ */
 export const LANGUAGES = [
-  { folder: 'guide', at: '/' },
-  { folder: 'ja/guide', at: '/ja/' },
+  { code: undefined, folder: '' },
+  { code: 'ja', folder: 'ja/' },
 ] as const;
 
-export const titleOf = (folder: string, page: string): string =>
-  // oxlint-disable-next-line node/no-sync -- VitePress の設定を読むときに 1 回だけ
-  /^# (.+)$/mu.exec(readFileSync(join(DOCS, folder, `${page}.md`), 'utf8'))?.[1] ?? page;
+/** パッケージごとのトップページ。目次には無い */
+export const HOMES: readonly string[] = NAMES.map((name) => `${name}/index.md`);
+
+/** 目次にあるページ。`pwa/offline.md` など */
+export const listed = async (code?: string): Promise<{ text: string; file: string }[]> => {
+  const sections = await Promise.all(NAMES.map((name) => readSidebar(config, DOCS, code, name)));
+  return sections.flat().flatMap(({ items }) =>
+    items.map(({ text, link }) => ({
+      text,
+      file: link.slice(code === undefined ? 1 : code.length + 2),
+    })),
+  );
+};
+
+/** サイトでの場所。フォルダの入口は / で終わる */
+export const addressOf = (file: string): string => file.replace(/(?:(^|\/)index)?\.md$/u, '$1');

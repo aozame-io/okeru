@@ -5,6 +5,7 @@
 import { chmod, cp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { valibotNotice } from '../pwa/publishedTypes';
 import { notices } from './notices';
 import { writeTypes } from './types';
 
@@ -49,6 +50,8 @@ await bundle({
   outdir: DIST,
 });
 await writeTypes(DIST);
+// 作るときに動く所の分。アプリに入る NOTICES.txt とは別
+await Bun.write(join(DIST, 'THIRD_PARTY_NOTICES.md'), await valibotNotice('@okeru/webview'));
 await Bun.write(join(DIST, 'NOTICES.txt'), await notices());
 await cp(join(OWN, 'bin'), join(DIST, 'bin'), { recursive: true });
 // Actions の受け渡しでは、動かしてよいという印が落ちる

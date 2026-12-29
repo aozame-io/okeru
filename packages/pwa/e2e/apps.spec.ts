@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { buildApp, start, type App } from './apps';
+import { buildApp, output, start, type App } from './apps';
 
 const BUN = process.execPath;
 /** コマンドを Bun で動かす。--bun が無いと、中の「node で動かす」という指定に従って Node を探す */
@@ -14,7 +14,7 @@ const vite = (name: string, base?: string): App => ({
   name: `vite ${name}`,
   from: 'vite',
   assets: `${name}/public`,
-  ...(name === 'react' || name === 'svelte' ? { icon: name } : {}),
+  ...(name === 'react' || name === 'svelte' ? { icon: true as const } : {}),
   build: [[...bin('vite'), 'build']],
   env: { APP: name, BASE: base ?? '/' },
   folder: `${name}/dist`,
@@ -32,7 +32,7 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     name: 'big wasm in a worker',
     from: 'wasm',
     assets: 'public',
-    icon: '.',
+    icon: true,
     build: [[...bin('vite'), 'build']],
     folder: 'dist',
   },
@@ -40,7 +40,7 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     name: 'hono-jsx',
     from: 'hono',
     assets: 'public',
-    icon: '.',
+    icon: true,
     build: [[BUN, 'build.ts'], okeru()],
     folder: 'dist',
   },
@@ -95,7 +95,7 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     name: 'nuxt',
     from: 'nuxt',
     assets: 'public',
-    icon: '.',
+    icon: true,
     build: [[...bin('nuxi'), 'generate']],
     folder: '.output/public',
     pages: true,
@@ -113,7 +113,7 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     name: 'sveltekit server',
     from: 'sveltekit',
     assets: 'static',
-    icon: '.',
+    icon: true,
     named: true,
     build: [[...bin('vite'), 'build']],
     env: { SERVER: '1', VITE_SERVER: '1' },
@@ -124,7 +124,7 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     name: 'nuxt server',
     from: 'nuxt',
     assets: 'public',
-    icon: '.',
+    icon: true,
     build: [[...bin('nuxi'), 'build']],
     server: [BUN, '.output/server/index.mjs'],
     offline: true,
@@ -136,10 +136,22 @@ apps.forEach((app) => {
     page,
     context,
   }) => {
-    const { url, stop } = await start(app, await buildApp(app));
+    const cwd = await buildApp(app);
+    const { url, stop } = await start(app, cwd);
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     try {
+      // 正しく作ったアプリに、doctor がまちがいを言わない
+      const built = app.folder ?? (app.from === 'hono' ? app.assets : undefined);
+      await Promise.all(
+        [built, url].map(async (target) => {
+          const said = await output(
+            okeru('doctor', ...(target === undefined ? [] : [target])),
+            cwd,
+          );
+          expect(said).toContain('okeru: nothing wrong was found');
+        }),
+      );
       await page.goto(url);
       await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
       await expect(page.locator('#s')).toContainText('"ready":false');

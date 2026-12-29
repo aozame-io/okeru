@@ -1,0 +1,33 @@
+# In the page
+
+All of these come from `@okeru/pwa`, and do nothing while a server draws the page.
+
+`startPwa({ every, reload, worker })` starts the service worker. Every call returns the same thing. `every` and `reload` are
+in [Updates](../updates.md). If you changed
+the name with the option `worker`, say its address here too, such as `startPwa({ worker: '/worker.js' })`. Never change
+that name after you published: people who have been there keep the old one.
+
+| Of `startPwa()`       | What it is                                                                         |
+| --------------------- | ---------------------------------------------------------------------------------- |
+| `get()`               | `{ way, installed, ready, online, copied }`                                        |
+| `subscribe(listener)` | calls the listener now and on every change, and returns the way to stop            |
+| `install()`           | asks the person to [install](../install-button.md) the app. Gives whether they did |
+| `update()`            | reloads into the [new version](../updates.md)                                      |
+| `forget()`            | removes what is kept [about a person](../signing-in.md)                            |
+
+`online` is what the browser says in `navigator.onLine`, which can be `true` without a working network.
+
+| Function                                        | What it does                                                                                       |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `outbox()`                                      | [what waits to be sent](../sending.md#show-what-waits): `get`, `subscribe`, `read`, `send`, `drop` |
+| `onChanged(listener)`                           | tells that a kept answer [has changed](../api-answers.md)                                          |
+| `onReceived(listener)`                          | gives [what other apps share](../sharing.md), and opened files                                     |
+| `canPush()`                                     | whether this browser can get [notifications](../notifications.md)                                  |
+| `startPush(publicKey)`                          | asks for them, and gives what the server needs                                                     |
+| `stopPush()`                                    | ends them                                                                                          |
+| `keepAwake({ onChange })`                       | [keeps the screen on](../keep-awake.md)                                                            |
+| `every(pause, task, { first, retry, timeout })` | does something [again and again](../always-open.md), by the clock: `now`, `stop`                   |
+| `toggleFullscreen()`                            | shows the page [over the whole screen](../always-open.md#over-the-whole-screen), or ends that      |
+| `openedAsApp()`                                 | whether the page was [opened from its icon](../always-open.md#opened-as-an-app-or-in-a-browser)    |
+| `storageState()`                                | [how much is stored](../always-open.md#room-on-the-device): `usage`, `quota`, `persisted`          |
+| `askPersist()`                                  | asks the browser not to clear it                                                                   |

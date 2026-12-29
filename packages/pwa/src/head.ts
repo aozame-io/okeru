@@ -1,4 +1,5 @@
 /** What a page says in its head about the app it belongs to. */
+import type { Base, FilePath } from './model/names';
 
 export type Tag = { tag: 'link' | 'meta'; attributes: Readonly<Record<string, string>> };
 
@@ -6,7 +7,7 @@ const escaped = (text: string): string =>
   text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 
 /** The address of a file from a page. A relative base is counted from where the page is. */
-export const addressFrom = (page: string, base: string, path: string): string =>
+export const addressFrom = (page: FilePath, base: Base, path: FilePath): string =>
   /^(?:\/|[a-z]+:)/iu.test(base)
     ? base + path
     : page.replaceAll(/[^/]+\//gu, '../').replace(/[^/]+$/u, path);

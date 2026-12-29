@@ -5,7 +5,6 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 import { manifest, png } from '../e2e/site';
-import type { Build } from '../src/build';
 import { detect } from '../src/detect';
 import { finish, type FinishOptions } from '../src/finish';
 import type { Manifest } from '../src/manifest';
@@ -31,9 +30,10 @@ const icons = { 'icon-192.png': png(192), 'icon-512.png': png(512) };
 const app = { 'app.js': 'okeru:build' };
 const page = '<html><head></head><body></body></html>';
 
-async function buildIn(folder: string): Promise<Build> {
+type Written = { files: { path: string; asked?: string[]; later?: true }[] };
+async function buildIn(folder: string): Promise<Written> {
   const text = await readFile(join(folder, 'sw.js'), 'utf8');
-  return JSON.parse(text.slice('const BUILD = '.length, text.indexOf(';\n'))) as Build;
+  return JSON.parse(text.slice('const BUILD = '.length, text.indexOf(';\n'))) as Written;
 }
 
 describe('finish', () => {
@@ -91,18 +91,21 @@ describe('finish', () => {
     };
     const plain = await size({});
     // 超えたら、足したコードが全部のアプリに要るものかを見直してから上げる
-    expect(plain).toBeLessThan(5100);
+    expect(plain).toBeLessThan(5300);
     const others: FinishOptions[] = [
       { keep: { '/api/*': 'network-first' } },
       { resend: ['/api/messages'] },
       { visited: ['/articles/*'] },
+      { pages: { '/boards/*': 'index.html' } },
+      { offline: { '/boards/*': 'index.html' } },
+      { ignore: ['/api/*'] },
     ];
     // oxlint-disable-next-line no-restricted-syntax -- 同じフォルダに順に書く
     for (const options of others) {
       // oxlint-disable-next-line no-await-in-loop -- 同じフォルダに順に書く
       const more = await size(options);
       expect(more).toBeGreaterThan(plain + 1500);
-      expect(more).toBeLessThan(7600);
+      expect(more).toBeLessThan(7900);
     }
   });
 

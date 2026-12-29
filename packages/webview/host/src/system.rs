@@ -1,5 +1,6 @@
 //! What the system shows for a page: windows to choose a file and to ask, and the browser.
 use crate::asked::Choice;
+use crate::names::{AppId, AppName, Ending, Said};
 use rfd::{AsyncFileDialog, AsyncMessageDialog, FileHandle, MessageButtons, MessageDialogResult};
 use std::error::Error;
 use std::future::Future;
@@ -14,10 +15,16 @@ pub type Later<T> = Pin<Box<dyn Future<Output = T> + Send>>;
 pub fn choose(window: &Window, choice: &Choice) -> Later<Vec<PathBuf>> {
     let mut dialog = AsyncFileDialog::new().set_parent(window);
     for kind in &choice.kinds {
-        dialog = dialog.add_filter(&kind.name, &kind.endings);
+        let endings: Vec<_> = kind.endings.iter().map(Ending::as_ref).collect();
+        dialog = dialog.add_filter(kind.name.as_ref(), &endings);
     }
-    if !choice.name.is_empty() {
-        dialog = dialog.set_file_name(&choice.name);
+    if !choice.name.as_ref().is_empty() {
+        dialog = dialog.set_file_name(choice.name.as_ref());
+    }
+    // Without a title there would be an English one. Windows and a Mac have their own
+    #[cfg(target_os = "linux")]
+    {
+        dialog = dialog.set_title(title(choice));
     }
     let paths = |files: Vec<FileHandle>| files.iter().map(|file| file.path().into()).collect();
     if choice.folder {
@@ -39,6 +46,19 @@ pub fn choose(window: &Window, choice: &Choice) -> Later<Vec<PathBuf>> {
     }
 }
 
+/// The word on the button that agrees, which GTK has in every language.
+#[cfg(target_os = "linux")]
+fn title(choice: &Choice) -> String {
+    let word = if choice.saves { "_Save" } else { "_Open" };
+    without_key(&gtk::glib::dgettext(Some("gtk30"), word))
+}
+/// The label of a button without the letter that presses it: `_Save`, and `保存(_S)` where the letter is not in the word.
+#[cfg(target_os = "linux")]
+fn without_key(label: &str) -> String {
+    let word = label.split_once("(_").map_or(label, |(word, _)| word);
+    word.trim().replace('_', "")
+}
+
 /// Waits on a thread of its own: the windows go on.
 pub fn wait<T: 'static>(later: Later<T>, then: impl FnOnce(T) + Send + 'static) {
     std::thread::spawn(move || then(pollster::block_on(later)));
@@ -48,7 +68,7 @@ pub fn language() -> String {
 }
 
 /// The folder for what the page stores, by the id of the app: two apps may have one name.
-pub fn kept_in(id: &str) -> Result<PathBuf, Box<dyn Error>> {
+pub fn kept_in(id: &AppId) -> Result<PathBuf, Box<dyn Error>> {
     let from = |name: &str| std::env::var_os(name).map(PathBuf::from);
     let folder = if cfg!(windows) {
         from("LOCALAPPDATA")
@@ -59,11 +79,11 @@ pub fn kept_in(id: &str) -> Result<PathBuf, Box<dyn Error>> {
     };
     Ok(folder
         .ok_or("there is no folder for what the app stores")?
-        .join(id))
+        .join(id.as_str()))
 }
 
 /// Asks before what is not saved is lost, in the words of `language`.
-pub fn may_leave(window: &Window, name: &str, language: &str) -> Later<bool> {
+pub fn may_leave(window: &Window, name: &AppName, language: &str) -> Later<bool> {
     let (text, leave, stay) = match language.get(..2) {
         Some("ja") => ("保存していない変更は失われます。", "閉じる", "キャンセル"),
         Some("zh") => ("未保存的更改将会丢失。", "关闭", "取消"),
@@ -76,7 +96,7 @@ pub fn may_leave(window: &Window, name: &str, language: &str) -> Later<bool> {
     let buttons = MessageButtons::OkCancelCustom(leave.into(), stay.into());
     let shown = AsyncMessageDialog::new()
         .set_parent(window)
-        .set_title(name)
+        .set_title(name.as_ref())
         .set_description(text)
         .set_buttons(buttons)
         .show();
@@ -90,7 +110,7 @@ pub fn may_leave(window: &Window, name: &str, language: &str) -> Later<bool> {
 }
 
 /// `alert`, or `confirm` when it `asks`. The answer is whether the person agreed.
-pub fn say(window: &Window, name: &str, text: &str, asks: bool) -> Later<bool> {
+pub fn say(window: &Window, name: &AppName, text: &Said, asks: bool) -> Later<bool> {
     let buttons = if asks {
         MessageButtons::OkCancel
     } else {
@@ -98,8 +118,8 @@ pub fn say(window: &Window, name: &str, text: &str, asks: bool) -> Later<bool> {
     };
     let shown = AsyncMessageDialog::new()
         .set_parent(window)
-        .set_title(name)
-        .set_description(text)
+        .set_title(name.as_ref())
+        .set_description(text.as_ref())
         .set_buttons(buttons)
         .show();
     Box::pin(async move { shown.await == MessageDialogResult::Ok })
@@ -136,20 +156,80 @@ pub fn visit(address: &str) {
 
 /// What is different in the web view of Linux.
 #[cfg(target_os = "linux")]
-pub fn as_elsewhere(view: &wry::WebView, allowed: &crate::allowed::Allowed) {
+pub fn as_elsewhere(
+    view: &wry::WebView,
+    window: &Window,
+    name: &AppName,
+    allowed: &crate::allowed::Allowed,
+) {
     use webkit2gtk::{SettingsExt, WebViewExt};
     use wry::WebViewExtUnix;
     crate::drag::tell(view);
     allowed.tell(view);
+    say_as_app(&view.webview(), window, name);
     // A page of the app opens another window also when it was not a click that made it do so
     if let Some(settings) = WebViewExt::settings(&view.webview()) {
         settings.set_javascript_can_open_windows_automatically(true);
     }
 }
 
+/// `alert` and `confirm` in the words of GTK. The web view would give the address of the page as a title, and often English buttons: its
+/// own words are a package that Ubuntu does not have for this version.
+#[cfg(target_os = "linux")]
+fn say_as_app(view: &webkit2gtk::WebView, window: &Window, name: &AppName) {
+    use gtk::prelude::*;
+    use tao::platform::unix::WindowExtUnix;
+    use webkit2gtk::{ScriptDialogType, WebViewExt};
+    let above = window.gtk_window().downgrade();
+    let name = name.clone();
+    view.connect_script_dialog(move |_, dialog| {
+        let buttons = match dialog.dialog_type() {
+            ScriptDialogType::Alert => gtk::ButtonsType::Ok,
+            ScriptDialogType::Confirm => gtk::ButtonsType::OkCancel,
+            _ => return false,
+        };
+        let text = dialog.message().unwrap_or_default();
+        let shown = gtk::MessageDialog::new(
+            above.upgrade().as_ref(),
+            gtk::DialogFlags::MODAL | gtk::DialogFlags::DESTROY_WITH_PARENT,
+            gtk::MessageType::Other,
+            buttons,
+            &text,
+        );
+        shown.set_title(name.as_ref());
+        shown.set_position(gtk::WindowPosition::CenterOnParent);
+        shown.set_default_response(gtk::ResponseType::Ok);
+        let (dialog, asks) = (dialog.clone(), buttons == gtk::ButtonsType::OkCancel);
+        shown.connect_response(move |shown, said| {
+            if asks {
+                dialog.confirm_set_confirmed(said == gtk::ResponseType::Ok);
+            }
+            // The page goes on
+            dialog.close();
+            // SAFETY: nothing else has this window
+            unsafe { shown.destroy() };
+        });
+        shown.present();
+        true
+    });
+}
+
 #[cfg(test)]
 mod tests {
-    use super::is_for_browser;
+    use super::*;
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn a_title_has_no_letter_to_press() {
+        for (label, word) in [
+            ("_Save", "Save"),
+            ("Ö_ffnen", "Öffnen"),
+            ("保存(_S)", "保存"),
+            ("저장 (_S)", "저장"),
+        ] {
+            assert_eq!(without_key(label), word);
+        }
+    }
 
     #[test]
     fn only_addresses_of_a_browser_are_opened() {

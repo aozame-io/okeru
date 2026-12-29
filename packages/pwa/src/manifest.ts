@@ -75,11 +75,6 @@ type Place = { folder: string; files: ReadonlySet<string>; base: string };
 type Size = { width: number; height: number };
 
 const text = ({ width, height }: Size): string => `${String(width)}x${String(height)}`;
-/** What somebody wrote as a list, which may be anything. */
-export const listOf = <T>(value: readonly T[] | undefined): readonly T[] => {
-  const given: unknown = value;
-  return Array.isArray(given) && value !== undefined ? value : [];
-};
 /** The schemes a web app may open without `web+` in front. */
 const SCHEMES =
   /^(?:web\+[a-z]+|bitcoin|ethereum|ftps?|geo|im|ircs?|magnet|mailto|matrix|mms|news|nntp|openpgp4fpr|sftp|sips?|sms(?:to)?|ssh|tel|urn|webcal|wtai|xmpp)$/u;
@@ -150,7 +145,7 @@ export async function checkManifest(
     Promise.all(images.map(async (image) => ({ image, ...(await look(image, what)) })));
 
   const real: { size: number; purpose: string }[] = [];
-  const icons = await lookAt(listOf(manifest.icons), 'the icon');
+  const icons = await lookAt(manifest.icons ?? [], 'the icon');
   icons.forEach(({ image: icon, size, wrong }) => {
     if (wrong !== undefined) errors.push(wrong);
     if (size === undefined) return;
@@ -170,8 +165,8 @@ export async function checkManifest(
   const how = 'Name a picture as `icon` and okeru makes it';
   if (!has(192, 'any')) {
     errors.push(
-      listOf(manifest.icons).length === 0
-        ? 'there are no icons. Put a square PNG of 1024x1024 named icon.png beside package.json, or name it as `icon`'
+      (manifest.icons ?? []).length === 0
+        ? 'there are no icons. Put a square PNG of 1024x1024 named icon.png into public (static in SvelteKit), or name it as `icon`'
         : `there is no square icon of 192x192 or more. ${how}`,
     );
   }
@@ -184,7 +179,7 @@ export async function checkManifest(
   }
 
   const shapes = new Map<string, Size>();
-  const shots = await lookAt(listOf(manifest.screenshots), 'the screenshot');
+  const shots = await lookAt(manifest.screenshots ?? [], 'the screenshot');
   shots.forEach(({ image: shot, size, wrong }) => {
     if (wrong !== undefined) warnings.push(wrong);
     if (size === undefined || size.width === Infinity) return;
@@ -214,10 +209,10 @@ export async function checkManifest(
     }
   };
   const shortcuts = await Promise.all(
-    listOf(manifest.shortcuts).map(async ({ name, url, icons: images }) => ({
+    (manifest.shortcuts ?? []).map(async ({ name, url, icons: images }) => ({
       name,
       url,
-      looked: await lookAt(listOf(images), 'the shortcut icon'),
+      looked: await lookAt(images ?? [], 'the shortcut icon'),
     })),
   );
   shortcuts.forEach(({ name, url, looked }) => {
@@ -236,7 +231,7 @@ export async function checkManifest(
       );
     }
   }
-  listOf(manifest.file_handlers).forEach(({ action, accept }) => {
+  (manifest.file_handlers ?? []).forEach(({ action, accept }) => {
     inside(action, '`file_handlers`');
     const wrong = Object.values(accept)
       .flat()
@@ -247,7 +242,7 @@ export async function checkManifest(
       ),
     );
   });
-  listOf(manifest.protocol_handlers).forEach(({ protocol, url }) => {
+  (manifest.protocol_handlers ?? []).forEach(({ protocol, url }) => {
     inside(url, '`protocol_handlers`');
     if (!SCHEMES.test(protocol)) {
       warnings.push(`the protocol '${protocol}' is not allowed. Call it 'web+${protocol}'`);

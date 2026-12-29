@@ -1,13 +1,27 @@
-# 自分の窓（packages/webview）を、それぞれの OS で組み立て、1 つのパッケージにして、また 3 つの OS で動かす。
-# CI と Release の両方が呼ぶ。Release は、ここで動かした物と同じ組み立て方の窓を npm に出す。
+# 自分の窓（packages/webview）を組み立て、1 つのパッケージにして、本物の窓で動かす。
+# ふだんの CI は Linux（x64）だけ。全部の OS で試すのは、npm に出す前の Release だけ（every: true）。alpha では Mac を除く。
+# 手で全部の OS を試すのは window-every.yml。
 name: 窓
 
 on:
   workflow_call:
-    outputs:
-      passed:
-        description: どの OS でも組み立てて動かせたときだけ true
-        value: ${{ jobs.passed.outputs.passed }}
+    inputs:
+      every:
+        description: 全部の OS で試すか（false なら Linux の x64 だけ）
+        type: boolean
+        required: true
+      mac:
+        description: every のとき、Mac でも動かすか（false でも、Mac の窓は組み立てる）
+        type: boolean
+        required: true
+      base:
+        description: 組み立てずに、この版（v0.1.0 など）で公開した窓を使う。空なら組み立てる。決めるのは scripts/window.ts
+        type: string
+        required: true
+      tested:
+        description: その版と、窓の試験に関わる所も同じか。true なら動かさない
+        type: boolean
+        required: true
 
 permissions:
   contents: read
@@ -16,22 +30,46 @@ env:
   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
 jobs:
+  before:
+    name: 前に公開した窓を取ってくる
+    if: inputs.base != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # 版のタグの commit から作った物かを確かめる
+          fetch-depth: 0
+      - name: bun（依存は入れない）
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        env:
+          SKIP_DEPS: '1'
+        with:
+          version: 2026.12.13
+          install_args: bun
+          cache: false
+      - run: bun scripts/window.ts fetch "$BASE"
+        env:
+          BASE: ${{ inputs.base }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: window-before
+          path: packages/webview/bin/
+          retention-days: 1
+          if-no-files-found: error
+
   build:
     name: ${{ matrix.window }} を組み立てる
+    if: inputs.base == ''
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
-      # 1 つの OS で落ちても、ほかの結果は見たい
-      fail-fast: false
       matrix:
         include:
-          # 両方の Mac で動く物は、どちらの Mac でも組み立てられる。Apple シリコンのほうは空きを長く待つことがある
-          - { window: darwin, os: macos-15-intel }
-          - { window: win32-x64, os: windows-2025 }
           # 組み立てた所より古い Linux では動かない（glibc）ので、使える中で古いものを使う
           - { window: linux-x64, os: ubuntu-22.04 }
-          - { window: linux-arm64, os: ubuntu-22.04-arm }
-    steps:
+    steps: &build
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -57,22 +95,89 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  test:
-    name: ${{ matrix.window }} で動かす
-    needs: build
+  build-others:
+    name: ${{ matrix.window }} を組み立てる
+    if: inputs.every && inputs.base == ''
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 20
     strategy:
+      # 1 つの OS で落ちても、ほかの結果は見たい
       fail-fast: false
       matrix:
         include:
-          - { window: darwin, os: macos-15 }
-          # Intel の Mac でも開くか
-          - { window: darwin-x64, os: macos-15-intel }
           - { window: win32-x64, os: windows-2025 }
-          - { window: linux-x64, os: ubuntu-24.04, screen: xvfb-run --auto-servernum }
-          - { window: linux-arm64, os: ubuntu-24.04-arm, screen: xvfb-run --auto-servernum }
+          - { window: linux-arm64, os: ubuntu-22.04-arm }
+    steps: *build
+
+  # Mac の機械は GitHub 全体で足りず、15 分待っても空かないと、始まらないまま取り消される（2026-12-27 は Apple シリコンも Intel も）。
+  # そのときだけ、3 回まで試す。始まってから落ちたものと、人や新しい push が取り消したものは、やり直さない。
+  # 始まらなかったジョブは、画面と API では cancelled なのに、needs の結果では abandoned になる（GitHub の説明には無い。2026-12-27 に記録で確かめた）。
+  # always() にすると、新しい push で取り消した CI まで動き続けるので、!cancelled() にする
+  # 1 台が落ちて 1 台が空かなかったときに落ちたほうを見逃さないよう、Mac は種類ごとにジョブを分ける
+  # 両方の Mac で動く窓は、どちらの Mac でも組み立てられるので、2 回目は別の種類で試す
+  build-mac:
+    name: darwin を組み立てる
+    if: inputs.every && inputs.base == ''
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        include:
+          - { window: darwin, os: macos-15-intel }
+    steps: *build
+
+  build-mac-second:
+    name: darwin を組み立てる（2 回目）
+    needs: build-mac
+    if: ${{ !cancelled() && needs.build-mac.result == 'abandoned' }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        include:
+          - { window: darwin, os: macos-15 }
+    steps: *build
+
+  build-mac-third:
+    name: darwin を組み立てる（3 回目）
+    needs: build-mac-second
+    if: ${{ !cancelled() && needs.build-mac-second.result == 'abandoned' }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      matrix:
+        include:
+          - { window: darwin, os: macos-15-intel }
+    steps: *build
+
+  built:
+    name: 試す OS の窓が全部組み立てられた
+    needs: [before, build, build-others, build-mac, build-mac-second, build-mac-third]
+    # 前に公開した窓には、全部の OS の分がある。組み立てるときの Mac は、どれか 1 回が通ればよい。
+    # ふだんの CI（every: false）では、機械を待つ回数を減らすため、このジョブと最後の passed を動かさない
+    if: >-
+      !cancelled() && inputs.every && (needs.before.result == 'success' || (needs.build.result == 'success' && needs.build-others.result == 'success'
+        && (needs.build-mac.result == 'success' || needs.build-mac-second.result == 'success' || needs.build-mac-third.result == 'success')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
     steps:
+      - run: echo "試す OS の窓が全部組み立てられた"
+
+  # ci.yml は、このジョブが通ったかを API に聞く（名前を変えたら、ci.yml も変える）
+  test:
+    name: ${{ matrix.window }} で動かす
+    needs: [before, build, built]
+    if: >-
+      !cancelled() && !inputs.tested
+      && (needs.built.result == 'success' || (!inputs.every && (needs.before.result == 'success' || needs.build.result == 'success')))
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      matrix:
+        include:
+          - { window: linux-x64, os: ubuntu-24.04, screen: xvfb-run --auto-servernum }
+    steps: &try
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -91,7 +196,8 @@ jobs:
           pattern: window-*
           path: packages/webview/bin/
           merge-multiple: true
-      - run: bun packages/webview/pack.ts --all
+      # --all は、4 つの窓が全部そろっていなければ落とす
+      - run: bun packages/webview/pack.ts ${{ inputs.every && '--all' || '' }}
       - name: 窓を開いて、読み書きする（速さも測る）
         run: ${{ matrix.screen }} bun packages/webview/tests/window.ts
       # 1 つ落ちても、ほかの結果は見たい
@@ -134,14 +240,69 @@ jobs:
         if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/install.ts
 
+  test-others:
+    name: ${{ matrix.window }} で動かす
+    needs: built
+    if: ${{ !cancelled() && !inputs.tested && inputs.every && needs.built.result == 'success' }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { window: win32-x64, os: windows-2025 }
+          - { window: linux-arm64, os: ubuntu-24.04-arm, screen: xvfb-run --auto-servernum }
+    steps: *try
+
+  # 空かなかったときの試し方は build-mac と同じ。Intel の Mac では動かさない（あおきさんの決定、2026-12-29）
+  mac:
+    name: darwin で動かす
+    needs: built
+    if: ${{ !cancelled() && !inputs.tested && inputs.every && inputs.mac && needs.built.result == 'success' }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      matrix:
+        include:
+          - { window: darwin, os: macos-15, screen: '' }
+    steps: *try
+
+  mac-second:
+    name: darwin で動かす（2 回目）
+    needs: [built, mac]
+    if: ${{ !cancelled() && needs.built.result == 'success' && needs.mac.result == 'abandoned' }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      matrix:
+        include:
+          - { window: darwin, os: macos-15, screen: '' }
+    steps: *try
+
+  mac-third:
+    name: darwin で動かす（3 回目）
+    needs: [built, mac-second]
+    if: ${{ !cancelled() && needs.built.result == 'success' && needs.mac-second.result == 'abandoned' }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      matrix:
+        include:
+          - { window: darwin, os: macos-15, screen: '' }
+    steps: *try
+
+  # release.yml は、このジョブが通ったかを API に聞く（名前を変えたら、release.yml も変える）。
+  # Mac が 1 回でも空かないと、全部通っても、呼んだ側の needs には結果も outputs も届かない（2026-12-27）
   passed:
-    name: どの OS でも動いた
-    needs: [build, test]
+    name: 試す OS の全部で動いた
+    needs: [built, test, test-others, mac, mac-second, mac-third]
+    # 前の版で試してあれば（tested）、窓を取ってこられればよい。Mac はどれか 1 回が通ればよい
+    if: >-
+      !cancelled() && inputs.every && needs.built.result == 'success'
+      && (inputs.tested || (needs.test.result == 'success' && needs.test-others.result == 'success'
+        && (!inputs.mac || needs.mac.result == 'success' || needs.mac-second.result == 'success' || needs.mac-third.result == 'success')))
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
-    outputs:
-      passed: ${{ steps.passed.outputs.passed }}
     steps:
-      - id: passed
-        run: echo "passed=true" >> "$GITHUB_OUTPUT"
+      - run: echo "試す OS の全部で動いた"

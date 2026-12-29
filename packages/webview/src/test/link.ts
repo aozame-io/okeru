@@ -2,30 +2,32 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-import { Chosen, json } from './chosen';
-import type { Command, Outcome } from './commands';
+import { Acts, Done, heardIn, type LoadId, Next, type WindowId } from '../model/heard';
+import { Chosen } from './chosen';
+import type { Command } from './commands';
 import { Page } from './page';
 
 type Waiting = {
-  readonly window: string;
+  readonly window: WindowId;
   readonly command: Command;
   readonly resolve: (value: unknown) => void;
   readonly reject: (error: Error) => void;
   /** It has found what it was to click, so that the page may well go away because of it. */
   acts: boolean;
 };
-type Loaded = { load: string; response: ServerResponse | undefined };
+type Loaded = { load: LoadId; response: ServerResponse | undefined };
 
 /** Where the pages ask what they are to do. */
 export class Link {
   readonly chosen = new Chosen();
   readonly #timeout: number;
-  readonly #loaded = new Map<string, Loaded>();
-  readonly #queued = new Map<string, Command[]>();
+  readonly #loaded = new Map<WindowId, Loaded>();
+  readonly #queued = new Map<WindowId, Command[]>();
   readonly #waiting = new Map<number, Waiting>();
   readonly #fresh: Page[] = [];
   readonly #wanted: ((page: Page) => void)[] = [];
   #number = 0;
+  #hasEnded = false;
   readonly server = createServer((request, response) => {
     void this.#try(request, response);
   });
@@ -41,6 +43,7 @@ export class Link {
     return `http://127.0.0.1:${String((this.server.address() as AddressInfo).port)}/${this.#word}`;
   }
   end(): void {
+    this.#hasEnded = true;
     this.server.closeAllConnections();
     this.server.close();
     [...this.#waiting.keys()].forEach((number) => this.#leave(number, 'the app has ended'));
@@ -60,7 +63,9 @@ export class Link {
       clearTimeout(timer);
     }
   }
-  #send(window: string, name: Command['name'], given: readonly unknown[]): Promise<unknown> {
+  #send(window: WindowId, name: Command['name'], given: readonly unknown[]): Promise<unknown> {
+    // Nobody is there any more to answer
+    if (this.#hasEnded) return Promise.reject(new Error('the app has ended'));
     this.#number += 1;
     const command = { number: this.#number, name, given };
     const { promise, resolve, reject } = Promise.withResolvers<unknown>();
@@ -77,7 +82,7 @@ export class Link {
     else waiting?.reject(new Error(why));
   }
   /** Gives the page what it is to do, when it has asked and there is something. */
-  #hand(window: string): void {
+  #hand(window: WindowId): void {
     const loaded = this.#loaded.get(window);
     const queue = this.#queued.get(window);
     if (loaded?.response === undefined || queue === undefined) return;
@@ -86,7 +91,7 @@ export class Link {
     loaded.response.writeHead(200).end(JSON.stringify(command));
     loaded.response = undefined;
   }
-  #next({ id, load }: { id: string; load: string }, response: ServerResponse): void {
+  #next({ id, load }: Next, response: ServerResponse): void {
     const before = this.#loaded.get(id);
     if (before === undefined) {
       this.#queued.set(id, []);
@@ -139,18 +144,18 @@ export class Link {
       return;
     }
     if (what === 'next') {
-      this.#next(await json<{ id: string; load: string }>(request), response);
+      this.#next(await heardIn(Next, request), response);
       return;
     }
     if (what === 'acts') {
-      const { number } = await json<{ number: number }>(request);
+      const { number } = await heardIn(Acts, request);
       const waiting = this.#waiting.get(number);
       if (waiting !== undefined) waiting.acts = true;
       response.end();
       return;
     }
     if (what === 'done') {
-      const { number, value, error } = await json<Outcome & { number: number }>(request);
+      const { number, value, error } = await heardIn(Done, request);
       const waiting = this.#waiting.get(number);
       this.#waiting.delete(number);
       if (error === undefined) waiting?.resolve(value);

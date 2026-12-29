@@ -1,0 +1,24 @@
+# 自分の窓（packages/webview）を、手で、全部の OS で試す。ふだんの CI は Linux しか試さないので、
+# Mac や Windows だけのコードを変えたブランチで、マージの前に動かす:
+#   gh api -X POST repos/aozame-io/okeru/actions/workflows/window-every.yml/dispatches -f ref=<ブランチ>
+name: 窓を全部の OS で試す
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: window-every-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  window:
+    name: 自分の窓（@okeru/webview）
+    uses: $/.github/workflows/window.yml
+    with:
+      every: true
+      mac: true
+      base: ''
+      tested: false

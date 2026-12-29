@@ -7,8 +7,9 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 import { readPng, writeIco, type Picture } from '../../../pwa/src/png';
-import { ICON, type Installer } from '../about';
+import { ICON } from '../about';
 import { numbersOf } from '../exe';
+import type { Installer } from '../model/about';
 import { smallerOnes } from '../pictures';
 import { run } from '../run';
 import script from './setup.nsi' with { type: 'text' };
@@ -31,11 +32,12 @@ const paragraphs = (text: string): string =>
 const macro = (what: string, lines: readonly string[]): string =>
   [`!macro ${what}`, ...lines, '!macroend'].join('\n');
 
-export type Script = Pick<Installer, 'about' | 'home' | 'maker' | 'choices' | 'welcome'> & {
+export type Script = Pick<Installer, 'about' | 'maker' | 'choices' | 'welcome'> & {
+  readonly home: string;
   /** Files as NSIS wants them. */
-  readonly icon?: string;
-  readonly license?: string;
-  readonly picture?: string;
+  readonly icon?: string | undefined;
+  readonly license?: string | undefined;
+  readonly picture?: string | undefined;
   /** Where the installer is written. */
   readonly path: string;
 };

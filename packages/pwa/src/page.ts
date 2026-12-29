@@ -1,13 +1,20 @@
 /** The page's side: starts the service worker, and says whether the app can be installed or updated. */
 import { ask } from './page/ask';
 import { sendWhenBack } from './page/data';
+import { openedAsApp } from './page/opened';
+import { reloadWhen } from './page/reload';
 import { tellUsed } from './page/used';
 import { tellPages } from './page/visited';
+import { isMoment } from './shape';
 
-export { keepAwake } from './page/awake';
+export { type AwakeOptions, type AwakeState, keepAwake } from './page/awake';
 export { onChanged, outbox, type Outbox } from './page/data';
+export { every, type EveryOptions, type Job } from './page/every';
+export { toggleFullscreen } from './page/fullscreen';
+export { openedAsApp } from './page/opened';
 export { canPush, startPush, stopPush } from './page/push';
 export { onReceived, type Received } from './page/receive';
+export { askPersist, storageState, type StorageState } from './page/storage';
 export type { WaitingRequest } from './waiting';
 
 export type PwaState = {
@@ -45,6 +52,12 @@ export type PwaOptions = {
   worker?: string;
   /** Minutes between looks for a newer build while the page is open. With 0 it only looks when somebody opens or returns to it. */
   every?: number;
+  /**
+   * For a screen nobody reloads, such as one on a wall. Once a newer build is here, this is asked every few seconds,
+   * and the page is reloaded when it says true. What is not saved is lost then, so say false while somebody uses the
+   * page, and save before you say true. Left out, the page is never reloaded by itself.
+   */
+  reload?: () => boolean | Promise<boolean>;
 };
 
 type InstallPrompt = Event & { prompt: () => Promise<{ outcome: 'accepted' | 'dismissed' }> };
@@ -89,11 +102,7 @@ function stay(): void {
 
 function create(options: PwaOptions): Pwa {
   const listeners = new Set<(state: PwaState) => void>();
-  const inWindow =
-    matchMedia(
-      '(display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)',
-    ).matches ||
-    ('standalone' in navigator && navigator.standalone === true);
+  const inWindow = openedAsApp();
   let prompt: InstallPrompt | undefined;
   let state: PwaState = {
     way: inWindow ? undefined : byHand(),
@@ -130,11 +139,14 @@ function create(options: PwaOptions): Pwa {
 
   if ('serviceWorker' in navigator) {
     void watch(options, () => {
+      // A page that stays open sees many builds come, and asks once
+      const first = !state.ready;
       set({ ready: true });
+      if (first && options.reload !== undefined) void reloadWhen(options.reload);
     });
     const askCopied = async (): Promise<void> => {
       const at = await ask(navigator.serviceWorker.controller, 'okeru:copied');
-      if (typeof at === 'number') set({ copied: new Date(at) });
+      if (isMoment(at)) set({ copied: new Date(at) });
     };
     void askCopied();
   }

@@ -4,18 +4,43 @@
   "extends": ["./node_modules/@aozame/dev-tools/oxlint.json"],
   // 要らなくなった無効化コメントを見つける。extends では引き継がれないので、ここに書く
   "options": { "reportUnusedDisableDirectives": "error" },
+  // 外から来たデータの決まり（docs/DATA.md）
+  "jsPlugins": ["./scripts/lint/outsideData.ts"],
   "ignorePatterns": [
     "**/node_modules",
     "**/dist",
     "packages/pwa/e2e/.out",
     "packages/pwa/e2e/apps",
-    "site/.vitepress/cache",
-    "site/.vitepress/dist",
     "examples",
     "**/test-results",
     "packages/pwa/src/workerSource.ts"
   ],
   "overrides": [
+    {
+      // Preact の onChange は、文字の欄では欄を離れたときにだけ動く
+      "files": ["site/**/*.tsx"],
+      "rules": { "jsx-safety/text-field-on-input": "error" }
+    },
+    {
+      "files": ["packages/*/src/**", "packages/*/*.ts"],
+      "rules": {
+        "outside-data/read-with-model": "error",
+        "outside-data/named-values": "error"
+      }
+    },
+    {
+      // 読むのと、ブランドを付けるのは、ここだけ
+      "files": ["packages/pwa/src/model/{read,text}.ts"],
+      "rules": {
+        "outside-data/read-with-model": "off",
+        "outside-data/named-values": "off"
+      }
+    },
+    {
+      // ブラウザで動く所。手書きの検証は、この 1 つのファイルを通す（docs/DATA.md）
+      "files": ["packages/pwa/src/shape.ts"],
+      "rules": { "outside-data/read-with-model": "off" }
+    },
     {
       // 端末で動く CLI
       "files": ["packages/*/src/cli.ts"],

@@ -4,6 +4,7 @@
  * A page keeps the files of the build it was opened with, also after a newer build has arrived, so that a part of it
  * that is loaded late is still there. Reloading the page brings the newest build.
  */
+import { type ClientId, isText, isTexts, tableOf } from './shape';
 import {
   anywhere,
   fill,
@@ -24,8 +25,11 @@ import {
   answerShared,
   copyOf,
   fileOfCopy,
+  isIgnored,
   isVisited,
   keepPage,
+  offlineAt,
+  pageAt,
   seen,
   tidyData,
 } from './worker/more';
@@ -41,14 +45,15 @@ const pages = new Map(
   ),
 );
 
-async function opened(client: string): Promise<void> {
+async function opened(client: ClientId): Promise<void> {
   await pin(client, own.id);
   await tidy();
 }
 
 async function answerPage(event: Asked): Promise<Response> {
   const url = spelled(event.request.url);
-  const page = pages.get(url);
+  // A file at the address, such as a PDF, comes before the page for all of them
+  const page = pages.get(url) ?? (listed.has(url) ? undefined : pageAt(url));
   if (page !== undefined) {
     const found = await kept(own.id, page);
     if (found !== undefined) {
@@ -58,7 +63,10 @@ async function answerPage(event: Asked): Promise<Response> {
   }
   try {
     const keeping = stillKeeping();
-    const answer = (await event.preloadResponse) ?? (await fetch(event.request));
+    const early = await event.preloadResponse;
+    // Without a network Firefox gives an answer that is an error here, where the others throw
+    const answer =
+      early === undefined || early.type === 'error' ? await fetch(event.request) : early;
     event.waitUntil(pin(event.resultingClientId, SERVER));
     if (isVisited(event.request.url))
       event.waitUntil(keepPage(event.request, answer.clone(), keeping));
@@ -73,8 +81,8 @@ async function answerPage(event: Asked): Promise<Response> {
     const file = listed.has(url) ? await kept(own.id, url) : undefined;
     if (file !== undefined) return file;
     // Without a network, a page of the app that is not a file (a route) is opened by the page that stands in for it
-    const standIn =
-      own.offline === undefined ? undefined : await kept(own.id, absolute(own.offline));
+    const name = offlineAt(url) ?? (own.offline === undefined ? undefined : absolute(own.offline));
+    const standIn = name === undefined ? undefined : await kept(own.id, name);
     if (standIn === undefined) throw error;
     event.waitUntil(pin(event.resultingClientId, own.id));
     return standIn;
@@ -116,10 +124,15 @@ async function install(): Promise<void> {
   await worker.skipWaiting();
 }
 
-/** A page of the server is asked for while the worker starts, which is not worth it for pages that are here. */
+/**
+ * A page of the server is asked for while the worker starts, which is not worth it for pages that are here. The browser
+ * asks a second time for a page the worker leaves alone, and a link to sign in may work only once.
+ */
 async function preload(): Promise<void> {
   const { navigationPreload } = worker.registration;
-  await (pages.has(scope) ? navigationPreload?.disable() : navigationPreload?.enable());
+  await (pages.has(scope) || own.ignore !== undefined
+    ? navigationPreload?.disable()
+    : navigationPreload?.enable());
 }
 
 async function activate(): Promise<void> {
@@ -143,6 +156,10 @@ worker.addEventListener('activate', (event) => {
 /** What each part answers. The first that takes a request has it, and what nobody takes goes past the worker. */
 function take(event: Asked): Promise<Response> | undefined {
   const { request } = event;
+  if (isIgnored(request.url)) {
+    if (request.mode === 'navigate') event.waitUntil(pin(event.resultingClientId, SERVER));
+    return undefined;
+  }
   const { origin } = new URL(request.url);
   const here = origin === location.origin;
   if (request.method !== 'GET') return answerShared(event) ?? answerSent(event);
@@ -170,7 +187,7 @@ worker.addEventListener('sync', (event) => {
 });
 
 /** What a page says, and what it is told. */
-async function hear(client: string, data: unknown): Promise<unknown> {
+async function hear(client: ClientId, data: unknown): Promise<unknown> {
   if (data === 'okeru:build') {
     const { build } = await pinOf(client);
     return build === own.id ? 'new' : build === SERVER ? 'server' : 'old';
@@ -180,21 +197,11 @@ async function hear(client: string, data: unknown): Promise<unknown> {
     return copied;
   }
   if (data === 'okeru:forget') return forget();
-  if (typeof data === 'object' && data !== null && 'okeruSeen' in data) {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the page's side of okeru wrote it
-    const { okeruSeen, files } = data as { okeruSeen: string; files: string[] };
-    await seen(okeruSeen, files);
-  }
-  if (typeof data === 'object' && data !== null && 'okeruUsed' in data) {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the page's side of okeru wrote it
-    await keepUsed((data as { okeruUsed: string[] }).okeruUsed);
-  }
-  if (typeof data === 'object' && data !== null && 'okeru' in data) {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the page's side of okeru wrote it
-    const { okeru, id } = data as { okeru: string; id?: string };
-    if (okeru === 'send') await sendWaiting(id);
-    if (okeru === 'drop' && id !== undefined) await dropWaiting(id);
-  }
+  const { okeru, id, okeruSeen, files, okeruUsed } = tableOf(data);
+  if (isText(okeruSeen) && isTexts(files)) await seen(okeruSeen, files);
+  if (isTexts(okeruUsed)) await keepUsed(okeruUsed);
+  if (okeru === 'send') await sendWaiting(isText(id) ? id : undefined);
+  if (okeru === 'drop' && isText(id)) await dropWaiting(id);
   return undefined;
 }
 

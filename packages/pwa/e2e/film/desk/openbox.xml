@@ -1,0 +1,5 @@
+<?xml version="1.0"?><openbox_config xmlns="http://openbox.org/3.4/rc">
+<theme><name>Film</name><titleLayout>LC</titleLayout><font place="ActiveWindow"><name>Noto Sans JP</name><size>11</size><weight>Bold</weight></font><font place="InactiveWindow"><name>Noto Sans JP</name><size>11</size></font></theme>
+<applications><application type="dialog"><size><width>780</width><height>470</height></size><position force="yes"><x>center</x><y>center</y></position></application></applications>
+<mouse><context name="Client"><mousebind button="Left" action="Press"><action name="Focus"/><action name="Raise"/></mousebind></context><context name="Close"><mousebind button="Left" action="Click"><action name="Close"/></mousebind></context></mouse>
+</openbox_config>

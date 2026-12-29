@@ -39,7 +39,7 @@ export function App() {
         </Card>
         <Stack row>
           <Button
-            tone="primary"
+            emphasis="strong"
             onClick={async () => {
               await navigator.clipboard.writeText(resultsAsText());
               setCopied(true);

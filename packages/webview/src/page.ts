@@ -6,8 +6,9 @@
  */
 import { ask, askAndWait, isAllowed, system } from './page/ask';
 import { okeruDrag } from './page/drop';
-import { choose, GivenFile, type Choice, type Given } from './page/files';
+import { choose, GivenFile, type Choice } from './page/files';
 import { showDirectoryPicker } from './page/folder';
+import { allGivenIn, textIn } from './page/given';
 import { Notice, okeruNotified } from './page/notification';
 import { okeru, okeruChosen } from './page/system';
 
@@ -45,9 +46,7 @@ addEventListener('click', (event) => {
 const launchQueue = {
   setConsumer(consumer: (launch: Launch) => void): void {
     void (async () => {
-      const answer = await ask('launched');
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 同じ版の窓が書いた答え
-      const files = (await answer.json()) as Given[];
+      const files = await allGivenIn(await ask('launched'));
       consumer({ files: files.map((file) => new GivenFile(file)) });
     })();
   },
@@ -94,9 +93,8 @@ Object.entries({
 // The others ask each time, or say no when nothing was pressed. The one of Windows only has to be allowed to
 if (system !== 'windows' && isAllowed('clipboard')) {
   const clipboard = {
-    async readText(): Promise<unknown> {
-      const answer = await ask('copied');
-      return answer.json();
+    async readText(): Promise<string> {
+      return textIn(await ask('copied'));
     },
     async writeText(text: unknown): Promise<void> {
       await ask('copy', String(text));

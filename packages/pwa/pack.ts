@@ -2,6 +2,8 @@
 import { rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
+import { valibotNotice, writePublishedTypes } from './publishedTypes';
+
 async function bundle(config: Bun.BuildConfig): Promise<Bun.BuildArtifact[]> {
   const built = await Bun.build(config);
   if (!built.success) throw new Error('okeru was not built');
@@ -42,16 +44,14 @@ await bundle({
   splitting: true,
   outdir: 'dist',
 });
+await Bun.write('dist/THIRD_PARTY_NOTICES.md', await valibotNotice('@okeru/pwa'));
 const { cleanupSource } = await import('./src/cleanup');
 await Bun.write('dist/cleanup-sw.js', cleanupSource);
 // With the settings for what is published, which know nothing of Bun, so that a Bun.* in src is an error
 await Bun.$`bun check --no-script -p tsconfig.build.json`;
-// Only the types are taken from this build. With `dts` the JavaScript would be put together in another way
-const typed = await bundle({
-  entrypoints: ['src/page.ts', 'src/finish.ts', 'src/vite.ts', 'src/nuxt.ts', 'src/sveltekit.ts'],
-  target: 'node',
-  dts: true,
+const typed = ['page', 'finish', 'vite', 'nuxt', 'sveltekit'];
+await writePublishedTypes({
+  entrypoints: typed.map((name) => `src/${name}.ts`),
+  names: typed,
+  folder: 'dist',
 });
-const types = typed.filter(({ kind }) => kind === 'declaration');
-if (types.length === 0) throw new Error('the types were not built');
-await Promise.all(types.map((file) => Bun.write(`dist/${file.path}`, file)));

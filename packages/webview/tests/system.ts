@@ -7,7 +7,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 import { desktop } from './desktop';
-import { goThrough, hands, picture, type Step } from './hands';
+import { goThrough, hands, hasTitle, picture, type Step } from './hands';
 import { found, make } from './made';
 
 const { platform } = process;
@@ -82,10 +82,11 @@ const expect = (said: Said, expected: Record<string, unknown>): void => {
     ],
     [
       'folder',
-      async () => {
+      async (isWaiting) => {
         await hands.press('a');
         await Bun.sleep(3000);
-        await hands.chooseFolder(folder);
+        await hasTitle('open');
+        await hands.chooseFolder(folder, isWaiting);
       },
     ],
   ];

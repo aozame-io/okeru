@@ -1,0 +1,48 @@
+# From code
+
+```ts
+import { makeInstaller, pack } from '@okeru/webview';
+
+const app = await pack({
+  page: 'dist',
+  outdir: 'native',
+  id: 'io.example.app',
+  version: '1.2.3',
+  allow: { notifications: '', camera: 'To show you to the others' },
+});
+const installer = await makeInstaller({ app, outdir: 'release', choices: true });
+console.log(installer);
+```
+
+It runs on Node and on Bun, and makes the app for the system it runs on.
+
+## `pack(options)`
+
+It gives the path of what is to be opened: the program, or on macOS the `.app`.
+
+| Option    | Left out | What it is                                                                                                     |
+| --------- | -------- | -------------------------------------------------------------------------------------------------------------- |
+| `page`    |          | the folder with the built web app                                                                              |
+| `outdir`  |          | the folder to write into. It is written anew each time. One with other things in it is an error                |
+| `id`      |          | what the app is called among all apps, such as `io.example.app`. Do not change it later                        |
+| `version` | `0.0.0`  | the version that the systems show. Only the command line takes it from `package.json`                          |
+| `allow`   | `{}`     | [what the app uses](../permissions.md). The text is what macOS shows when it asks for the camera or microphone |
+| `mac`     | both     | `'arm64'` or `'x64'`                                                                                           |
+
+A `version` begins with a digit, such as `1.2.3` or `1.2.3-beta.4`, without a `v` in front.
+
+An option that is wrong stops it before anything is written, and the message says which one and why. What is wrong in the manifest is left out, as a browser leaves it out, and `pack()` says so.
+
+## `makeInstaller(options)`
+
+It gives the path of the installer.
+
+| Option    | Left out            | What it is                                                               |
+| --------- | ------------------- | ------------------------------------------------------------------------ |
+| `app`     |                     | what `pack()` gave, or the folder that it wrote                          |
+| `outdir`  |                     | the folder to write into                                                 |
+| `maker`   | the name of the app | who makes the app                                                        |
+| `choices` | `false`             | whoever installs the app can [choose](../installer.md#let-people-choose) |
+| `license` |                     | the path of the terms                                                    |
+| `welcome` |                     | the path of a text that is shown first                                   |
+| `picture` |                     | the path of a PNG ([sizes](../installer.md#make-it-yours))               |

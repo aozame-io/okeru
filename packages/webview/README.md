@@ -5,9 +5,7 @@ Makes a web app an app that opens in a window of its own, on macOS, Windows and 
 The app stays as it is. Its pages are shown by the web view that the system already has, so no browser is packed with
 it, and the window itself is 1 to 3 MB. You need neither Rust nor a settings file.
 
-**[Guide](https://github.com/aozame-io/okeru/blob/main/docs/guide/window.md)** · **[ガイド（日本語）](https://github.com/aozame-io/okeru/blob/main/docs/ja/guide/window.md)**
-
-> This is an early version (alpha), and the names here may still change.
+**[Guide](https://aozame-io.github.io/okeru/webview/)** · **[ガイド（日本語）](https://aozame-io.github.io/okeru/ja/webview/)**
 
 ## Start
 
@@ -41,4 +39,4 @@ await makeInstaller({ app, outdir: 'release' });
 - **Keep `NOTICES.txt`** with the app. It has the licenses of what the window is made of
 - There are no updates by themselves
 
-The [guide](https://github.com/aozame-io/okeru/blob/main/docs/guide/window.md) has what a page can do in the window, what it cannot, and what each system needs.
+The [guide](https://aozame-io.github.io/okeru/webview/) has what a page can do in the window, what it cannot, and what each system needs.

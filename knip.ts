@@ -6,7 +6,7 @@ export default {
   workspaces: {
     '.': {
       // sodatsu.config.ts は開発レポートの設定。pages.yml が、別に取ってくる Sodatsu に読ませる
-      entry: ['scripts/*.ts', 'sodatsu.config.ts'],
+      entry: ['scripts/*.ts', 'scripts/lint/*.ts', 'sodatsu.config.ts'],
       project: ['scripts/**', 'tests/**'],
     },
     'packages/pwa': {
@@ -15,9 +15,9 @@ export default {
         'src/{page,finish,vite,nuxt,sveltekit,cli,worker}.ts',
         // pack.ts が more.ts と差し替える
         'src/worker/less.ts',
-        'e2e/*.{spec,test}.ts',
+        'e2e/*.{setup,spec,test}.ts',
       ],
-      project: ['src/**', 'e2e/*.ts', 'tests/**'],
+      project: ['src/**', 'e2e/*.ts', 'e2e/film/*.ts', 'tests/**'],
     },
     'packages/webview': {
       entry: [
@@ -29,6 +29,7 @@ export default {
       ],
       project: ['src/**', '*.ts', 'tests/**'],
     },
-    site: { project: ['*.ts', '.vitepress/*.ts'] },
+    // Film.tsx は、設定（docs.config.ts）が場所で指す
+    site: { entry: ['Film.tsx'], project: ['*.{ts,tsx}'] },
   },
 } satisfies KnipConfig;

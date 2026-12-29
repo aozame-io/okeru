@@ -7,7 +7,7 @@
  *   bun scripts/release.ts check              version の形とそろい方、一般公開の前に出してよい版かを見る（lint:deps）
  *   bun scripts/release.ts step <前の版>      前の版と npm に出ている版の次に出してよい版か（数字が飛んだら落とす）
  *   bun scripts/release.ts step-main          origin/main の版と比べて step する（lint:deps。比べられなければ飛ばす）
- *   bun scripts/release.ts plan               npm にまだ無い版かを見る（GITHUB_OUTPUT に publish・url）
+ *   bun scripts/release.ts plan               npm にまだ無い版かを見る（GITHUB_OUTPUT に publish・url・tag）
  *   bun scripts/release.ts publish            まだ出ていないパッケージを npm に出す
  *   bun scripts/release.ts retag              古い版を指す dist-tag を、この版に寄せる
  *   bun scripts/release.ts release            タグ v<版> と GitHub のリリースを作る（無ければ）
@@ -18,6 +18,13 @@
 import { appendFile, readdir, stat } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
+import {
+  type Manifest,
+  manifestFrom,
+  type PackageName,
+  tagsFrom,
+  versionsFrom,
+} from './releaseRead';
 import {
   allowedBeforePublic,
   allowedNext,
@@ -34,16 +41,13 @@ const PUBLIC_RELEASE = false;
 process.chdir(resolve(import.meta.dir, '..'));
 
 /** リリースの顔になるパッケージ。版の進み方はこれで見て、環境の URL もこれのページにする */
-const MAIN = '@okeru/pwa';
-/** MAIN の改名の前の名前（0.1.0-alpha.2 まで）。版はその続きから数える */
-const OLD_NAME = '@okeru/okeru';
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- ここで決めている名前
+const MAIN = '@okeru/pwa' as PackageName;
 
-type Manifest = { name: string; version: string; private?: boolean; files?: string[] };
 type Package = Manifest & { folder: string };
 
 const read = async (folder: string): Promise<Package> => ({
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 自分の package.json
-  ...((await Bun.file(join(folder, 'package.json')).json()) as Manifest),
+  ...manifestFrom(await Bun.file(join(folder, 'package.json')).json(), folder),
   folder,
 });
 const { version } = await read('.');
@@ -61,7 +65,7 @@ function registry(path: string): Promise<Response> {
   return fetch(`https://registry.npmjs.org/${path}`, { headers: { 'Cache-Control': 'no-cache' } });
 }
 
-async function isPublished(name: string): Promise<boolean> {
+async function isPublished(name: PackageName): Promise<boolean> {
   const response = await registry(`${name}/${version}`);
   await response.body?.cancel();
   if (response.status !== 200 && response.status !== 404)
@@ -88,24 +92,20 @@ async function waitUntilPublished(): Promise<void> {
 }
 
 /** npm に出ている版。名前がまだ無ければ undefined。読めないときは止める（空として扱うと、版の検査が別の答えになる） */
-async function versionsOf(name: string): Promise<string[] | undefined> {
+async function versionsOf(name: PackageName): Promise<string[] | undefined> {
   const response = await registry(name);
   if (response.status === 404) return undefined;
   if (!response.ok) throw new Error(`npm が ${String(response.status)} を返した`);
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- npm の API が決めている形
-  const { versions } = (await response.json()) as { versions: Record<string, unknown> };
-  return Object.keys(versions);
+  return versionsFrom(await response.json());
 }
 
 async function publishedVersions(): Promise<string[]> {
-  const found = await Promise.all([MAIN, OLD_NAME].map((name) => versionsOf(name)));
-  return found.flatMap((versions) => versions ?? []);
+  return (await versionsOf(MAIN)) ?? [];
 }
 
 async function mainVersion(): Promise<string | undefined> {
   const shown = await Bun.$`git show origin/main:package.json`.quiet().nothrow();
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 自分の package.json
-  return shown.exitCode === 0 ? (shown.json() as Manifest).version : undefined;
+  return shown.exitCode === 0 ? manifestFrom(shown.json(), 'origin/main').version : undefined;
 }
 
 function check(): void {
@@ -182,7 +182,10 @@ async function plan(): Promise<void> {
   const url = `https://www.npmjs.com/package/${MAIN}/v/${version}`;
   const output = process.env['GITHUB_OUTPUT'];
   if (output !== undefined)
-    await appendFile(output, `publish=${String(left.length > 0)}\nurl=${url}\n`);
+    await appendFile(
+      output,
+      `publish=${String(left.length > 0)}\nurl=${url}\ntag=${distTag(version)}\n`,
+    );
   console.log(`${version}: これから出すのは ${left.map(({ name }) => name).join('・') || '無し'}`);
 }
 
@@ -212,9 +215,7 @@ async function retag(): Promise<void> {
     released.map(async ({ name }) => {
       const response = await registry(`-/package/${name}/dist-tags`);
       if (!response.ok) throw new Error(`npm が ${String(response.status)} を返した`);
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- npm の API が決めている形
-      const tags = (await response.json()) as Record<string, string>;
-      return tagsToMove(tags, version).map((tag) => ({ name, tag }));
+      return tagsToMove(tagsFrom(await response.json()), version).map((tag) => ({ name, tag }));
     }),
   );
   if (moves.flat().length === 0) return;

@@ -1,0 +1,40 @@
+/** What is said to `pack` and to `makeInstaller`, for whoever writes it. It is checked in `model/options.ts`. */
+import type { Allow, Cpu } from './about';
+
+export type PackOptions = {
+  /** The folder with the built web app: `index.html` and `manifest.webmanifest` (or `manifest.json`) lie in it. */
+  page: string;
+  /** Written anew each time. A folder with other things in it is left alone, and is an error. */
+  outdir: string;
+  /** What the app is called among all apps, such as `io.example.app`. Keep it: what the app stores is found by it. */
+  id: string;
+  /** Such as `1.2.3`. The systems show it. */
+  version?: string;
+  /**
+   * What the app uses, such as `{ camera: 'To show you to the others' }`: `camera`, `clipboard`, `location`, `login`,
+   * `microphone`, `notifications`, `screen`, `shortcuts` and `tray`. Macs show the text when they ask for the camera or the microphone. The page gets nothing else.
+   */
+  allow?: Allow;
+  /** `arm64` (Apple silicon) or `x64` (Intel): the app runs only on such Macs, and is smaller. Without it, it runs on both. */
+  mac?: Cpu;
+};
+
+export type InstallerOptions = {
+  /** What `pack` gave, or the folder that it wrote. */
+  app: string;
+  /** Where the installer is written. */
+  outdir: string;
+  /** Who makes the app, such as `Example <hello@example.com>`. The systems show it. */
+  maker?: string;
+  /**
+   * Whoever installs the app can choose: only for oneself or for everyone, and on Windows the folder. On a Mac this makes a `.pkg`
+   * instead of a `.dmg`. Without it, Windows asks nothing and installs the app at once.
+   */
+  choices?: boolean;
+  /** The path of the terms of the app, a text. One has to agree to them, except in a `.dmg` and on Linux, where they lie beside the app. */
+  license?: string;
+  /** The path of a text that is shown first, on Windows and in a `.pkg`. */
+  welcome?: string;
+  /** The path of a PNG picture: on Windows at the side (164 by 314), in a `.dmg` (640 by 400) and in a `.pkg` behind it. */
+  picture?: string;
+};

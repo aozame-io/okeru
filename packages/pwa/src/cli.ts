@@ -5,22 +5,32 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { version } from '../package.json';
-import type { How } from './build';
 import { cleanupSource } from './cleanup';
 import { detect, exists } from './detect';
+import { diagnose, textOf } from './doctor';
 import { finish } from './finish';
+import { How } from './model/options';
+import { read as readAs } from './model/read';
 import { report } from './report';
 
 const HELP = `okeru ${version}: makes a built web app installable and usable offline
 
   okeru [folder] [options]  finishes a build. Left out, the folder is found
   okeru clean [folder]      for development: removes the worker a build left behind in the browser
+  okeru doctor [folder or address]  looks for mistakes, and says what to do about them. Changes nothing. Left
+                            out, it looks at the project here. With the address of a published app, such as
+                            https://example.com, at what the host makes of it. Takes --also and --worker
 
   --offline <page>          the page shown without a network for an address that is not a file.
-                            Left out: offline.html, 200.html, or index.html where it is the only page
+                            Left out: offline.html, 200.html, or index.html where it is the only page.
+                            '/settings/*=settings.html' is for some addresses only. Can be given more than once
+  --pages <address=page>    the page that is shown at addresses that are not files, without asking the
+                            server, such as '/boards/*=index.html'. Can be given more than once
+  --ignore <address>        what the service worker leaves alone, such as '/api/*'. Can be given more than once
   --needs <files>           files the app does not work without, such as '/*.wasm'. They are kept from the
                             first visit on, also those of more than 5 MB. Can be given more than once
-  --icon <picture>          the square picture every icon is made of (icon.png, where there is one)
+  --icon <picture>          the square picture every icon is made of (public/icon.png, or
+                            static/icon.png)
   --splash                  makes the screens iPhones and iPads show while the app opens
   --base <address>          the address the folder is served at (/)
   --worker <file>           the name of the service worker in the folder (sw.js)
@@ -43,7 +53,9 @@ const read = () =>
       base: { type: 'string' },
       icon: { type: 'string' },
       splash: { type: 'boolean' },
-      offline: { type: 'string' },
+      offline: { type: 'string', multiple: true },
+      pages: { type: 'string', multiple: true },
+      ignore: { type: 'string', multiple: true },
       needs: { type: 'string', multiple: true },
       worker: { type: 'string' },
       also: { type: 'string', multiple: true },
@@ -62,6 +74,25 @@ const pair = (text: string): [string, string] => {
   if (other === undefined) throw new Error(`okeru: ${text} needs an = between its two parts`);
   return [address, other];
 };
+const keepOf = (text: string): [string, How] => {
+  const [address, word] = pair(text);
+  const how = readAs(How, word);
+  if (how === undefined) {
+    throw new Error(
+      `okeru: ${address} is kept '${word}', which is none of ${How.options.join(', ')}`,
+    );
+  }
+  return [address, how];
+};
+/** `page.html` is for every address, and `/settings/*=settings.html` for some. */
+function offlineOf(all: readonly string[]): Record<string, string> {
+  const names = all.filter((text) => !text.startsWith('/'));
+  if (names.length > 1) {
+    throw new Error(`okeru: one page for offline use, not ${names.join(' and ')}`);
+  }
+  const some = all.filter((text) => text.startsWith('/')).map(pair);
+  return Object.fromEntries([...some, ...names.map((name): [string, string] => ['/*', name])]);
+}
 /** These servers have the sizes of the files in them, and serve what is changed after the build cut off. */
 async function refuseBuiltServer(at: string): Promise<void> {
   const servers = [
@@ -84,6 +115,26 @@ async function cleanIn(folder: string | undefined, worker = 'sw.js'): Promise<vo
   await writeFile(join(into, worker), cleanupSource);
 }
 
+/** Prints what is wrong. A mistake makes the command fail, so that CI can run it. */
+async function doctor(
+  targets: readonly string[],
+  { also, worker, ...others }: ReturnType<typeof read>['values'],
+): Promise<void> {
+  const [other] = Object.keys(others);
+  if (other !== undefined) {
+    throw new Error(`okeru: doctor takes only --also and --worker, not --${other}`);
+  }
+  if (targets.length > 1) {
+    throw new Error(`okeru: one folder or address at a time, not ${targets.join(' and ')}`);
+  }
+  const diagnosis = await diagnose(targets[0], {
+    ...(also === undefined ? {} : { also: Object.fromEntries(also.map(pair)) }),
+    ...(worker === undefined ? {} : { worker }),
+  });
+  console.log(textOf(diagnosis));
+  if (diagnosis.findings.some(({ kind }) => kind === 'mistake')) process.exitCode = 1;
+}
+
 async function run(): Promise<void> {
   const { values, positionals } = read();
   const {
@@ -91,6 +142,8 @@ async function run(): Promise<void> {
     visited = [],
     'visited-signed-in': signedIn = [],
     keep,
+    offline,
+    pages,
     'add-to-worker': addToWorker,
     help,
     version: asked,
@@ -98,6 +151,10 @@ async function run(): Promise<void> {
   } = values;
   if (help === true || asked === true) {
     console.log(help === true ? HELP : version);
+    return;
+  }
+  if (positionals[0] === 'doctor') {
+    await doctor(positionals.slice(1), values);
     return;
   }
   const clean = positionals[0] === 'clean';
@@ -109,19 +166,18 @@ async function run(): Promise<void> {
     await cleanIn(folder, rest.worker);
     return;
   }
-  const found = folder === undefined ? await detect() : { folder };
-  await refuseBuiltServer(found.folder);
-  if (folder === undefined) console.warn(`okeru: finishing ${found.folder}`);
+  const { folder: built, ...found } = folder === undefined ? await detect() : { folder };
+  await refuseBuiltServer(built);
+  if (folder === undefined) console.warn(`okeru: finishing ${built}`);
   report(
-    await finish(found.folder, {
+    await finish(built, {
       ...found,
       ...rest,
       visited: [...visited, ...signedIn.map((path) => ({ path, signedIn: true }))],
       ...(also === undefined ? {} : { also: Object.fromEntries(also.map(pair)) }),
-      ...(keep === undefined
-        ? {}
-        : // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- finish() says so when it is another word
-          { keep: Object.fromEntries(keep.map(pair)) as Record<string, How> }),
+      ...(offline === undefined ? {} : { offline: offlineOf(offline) }),
+      ...(pages === undefined ? {} : { pages: Object.fromEntries(pages.map(pair)) }),
+      ...(keep === undefined ? {} : { keep: Object.fromEntries(keep.map(keepOf)) }),
       ...(addToWorker === undefined ? {} : { addToWorker }),
     }),
   );

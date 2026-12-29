@@ -1,11 +1,11 @@
 /** A disk for a Mac, with the app and the folder that it is dragged to. */
-import { copyFile, mkdir, mkdtemp, readdir, readFile, rm, symlink } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 
 import { readPng } from '../../../pwa/src/png';
-import type { Installer } from '../about';
+import type { Installer } from '../model/about';
 import { run } from '../run';
 
 /** The system looks into a disk that is being made, and then it is busy for a moment. */
@@ -17,6 +17,21 @@ async function again<T>(left: number, task: () => Promise<T>): Promise<T> {
     await pause(2000);
     return again(left - 1, task);
   }
+}
+
+/** A disk that is gone from the desktop may still be held for a while, and until then nothing can be made of its file. */
+async function letGo(device: string, draft: string): Promise<void> {
+  // The folder has a name of its own. The path before it may be written in another way
+  const file = join(basename(dirname(draft)), basename(draft));
+  const isHeld = async (): Promise<boolean> => {
+    const held = await run('hdiutil', 'info');
+    return held.includes(file);
+  };
+  await again(15, async () => {
+    if (!(await isHeld())) return;
+    await run('hdiutil', 'detach', device);
+    if (await isHeld()) throw new Error(`macOS does not let go of ${draft}`);
+  });
 }
 
 const quoted = (text: string): string =>
@@ -85,7 +100,9 @@ export async function makeDmg(
     await again(4, () => run('hdiutil', 'create', ...making, '-ov', draft));
     const said = await run('hdiutil', 'attach', '-readwrite', '-noverify', '-noautoopen', draft);
     const place = /\/Volumes\/.*$/mu.exec(said)?.[0];
-    if (place === undefined) throw new Error(`the disk is nowhere:\n${said}`);
+    const device = /^\/dev\/disk\d+/mu.exec(said)?.[0];
+    if (place === undefined || device === undefined)
+      throw new Error(`the disk is nowhere:\n${said}`);
     try {
       const script = layout(
         basename(place),
@@ -102,15 +119,10 @@ export async function makeDmg(
       // It works all the same, and only looks plain
       console.error(`okeru-webview: ${why}`);
     } finally {
-      await again(4, async () => {
-        // It may say that the disk is busy, and let go of it a moment later all the same
-        const mounted = await readdir(dirname(place));
-        const isThere = mounted.some((one) => one.normalize() === basename(place).normalize());
-        if (isThere) await run('hdiutil', 'detach', place);
-      });
+      await letGo(device, draft);
     }
     const path = join(outdir, `${program}-${version}.dmg`);
-    await again(4, () => run('hdiutil', 'convert', draft, '-format', 'UDZO', '-ov', '-o', path));
+    await again(15, () => run('hdiutil', 'convert', draft, '-format', 'UDZO', '-ov', '-o', path));
     return path;
   } finally {
     await rm(folder, { recursive: true, force: true });

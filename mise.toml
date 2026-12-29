@@ -131,20 +131,30 @@ description = "Chromium で、オフライン・更新・片づけを動かす"
 depends = ["build"]
 run = "bunx --bun playwright test -c packages/pwa/e2e/playwright.config.ts --project worker"
 
-[tasks."test:browsers"]
-description = "test:e2e と同じ試験を、WebKit と Firefox で動かす"
+[tasks."test:webkit"]
+description = "test:e2e と乗り換え（moving.spec.ts）の試験を、WebKit で動かす"
 depends = ["build"]
-run = "bunx --bun playwright test -c packages/pwa/e2e/playwright.config.ts --project webkit --project firefox"
+run = "bunx --bun playwright test -c packages/pwa/e2e/playwright.config.ts --project webkit --project moving-webkit"
 
-[tasks."test:browsers:install"]
-description = "test:browsers の WebKit と Firefox を入れる"
+[tasks."test:webkit:install"]
+description = "test:webkit の WebKit を入れる"
 depends = ["setup"]
-run = "bunx --bun playwright install --with-deps webkit firefox"
+run = "bunx --bun playwright install --with-deps webkit"
+
+[tasks."test:firefox"]
+description = "test:e2e と乗り換え（moving.spec.ts）の試験を、Firefox で動かす"
+depends = ["build"]
+run = "bunx --bun playwright test -c packages/pwa/e2e/playwright.config.ts --project firefox --project moving-firefox"
+
+[tasks."test:firefox:install"]
+description = "test:firefox の Firefox を入れる"
+depends = ["setup"]
+run = "bunx --bun playwright install --with-deps firefox"
 
 [tasks."test:apps"]
 description = "本物のアプリ（packages/pwa/e2e/apps。Vite・hono・Next.js・Astro・SvelteKit・Nuxt）を npm から入れてビルドし、Chromium で動かす"
 depends = ["build"]
-run = "bunx --bun playwright test -c packages/pwa/e2e/playwright.config.ts --project apps"
+run = "bunx --bun playwright test -c packages/pwa/e2e/playwright.config.ts --project apps --project moving"
 
 [tasks.examples]
 description = "サンプルのアプリ（examples）を全部ビルドして examples/.site にまとめる。置く場所は BASE（既定は /okeru/demo/）"
@@ -224,14 +234,34 @@ depends = ["build:webview"]
 run = "bun packages/webview/tests/install.ts"
 
 [tasks."site:dev"]
-description = "ガイドのサイト（site/。docs/guide と docs/ja/guide を VitePress で表示）を開く"
+description = "ガイドのサイト（site/。docs/pwa・docs/webview と docs/ja）を開く"
 depends = ["setup"]
-run = "bunx --bun vitepress dev site"
+run = "bun --watch scripts/siteDev.ts"
 
 [tasks."site:build"]
-description = "ガイドのサイトを site/.vitepress/packages/pwa/dist に書き出す。examples/.site があれば demo/ に置く"
+description = "ガイドのサイトを site/dist に書き出す。examples/.site があれば demo/ に置く"
 depends = ["setup"]
 run = "bun scripts/site.ts"
+
+[tasks."site:pictures"]
+description = "サイトのトップページの絵（docs/images）を、サンプルのアプリから撮り直す"
+depends = ["examples"]
+run = "bun packages/pwa/e2e/pictures.ts"
+
+[tasks."site:film"]
+description = "サイトに載せる紹介の動画（docs/images/demo/ と docs/images/ja/demo/）を撮り直す。台本は packages/pwa/e2e/film/film.ts。`-- ja` か `-- en` で 1 言語だけ。ffmpeg が要る（フォントは読み込ませるので要らない）"
+depends = ["build"]
+run = ["bun install --cwd examples --frozen-lockfile", "bun packages/pwa/e2e/film/film.ts"]
+
+[tasks."site:picture:window"]
+description = "@okeru/webview の窓の絵（docs/images/window.png）を、家計簿のサンプルから撮り直す（Linux だけ。要る物は site:film:webview と同じ）"
+depends = ["examples", "build:webview"]
+run = "bun packages/pwa/e2e/windowPicture.ts"
+
+[tasks."site:film:webview"]
+description = "@okeru/webview の紹介の動画を撮り直す（Linux だけ）。台本は packages/pwa/e2e/film/webview.ts。`-- ja` か `-- en` で 1 言語だけ。site:film の物のほかに、Xvfb・openbox・xdotool・ImageMagick・日本語の言語パック（language-pack-gnome-ja）が要る"
+depends = ["build", "build:webview"]
+run = ["bun install --cwd examples --frozen-lockfile", "bun packages/pwa/e2e/film/webview.ts"]
 
 [tasks.audit]
 description = "依存に既知の脆弱性が無いか（ネットワークが要る）"

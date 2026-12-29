@@ -1,4 +1,4 @@
-/** ガイド（docs/guide と docs/ja/guide）が、中身とも訳とも食い違わないこと。コードの型は packages/pwa/e2e/install.test.ts が見る */
+/** ガイド（docs/pwa・docs/webview と、docs/ja の訳）が、中身とも訳とも食い違わないこと。コードの型は packages/pwa/e2e/install.test.ts が見る */
 import { describe, expect, test } from 'bun:test';
 import { mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -8,17 +8,35 @@ import { codeIn } from '../packages/pwa/e2e/guide';
 import { png } from '../packages/pwa/e2e/site';
 import { finish } from '../packages/pwa/src/finish';
 import type { Manifest } from '../packages/pwa/src/manifest';
-import { DOCS, LANGUAGES, PAGES } from '../site/pages';
-import { slugify } from '../site/slugify';
+import { NAMES } from '../site/locales';
+import { DEMO_DIR } from '../site/meta';
+import { MOVED } from '../site/moved';
+import { addressOf, DOCS, HOMES, LANGUAGES, listed, slugify } from '../site/pages';
 
 const read = (folder: string, page: string): Promise<string> =>
   readFile(join(DOCS, folder, page), 'utf8');
-const files = ['README.md', ...PAGES.map((page) => `${page}.md`)];
+const contents = await listed();
+const files = [...HOMES, ...contents.map(({ file }) => file)];
+const addresses = new Set(files.map(addressOf));
 
-LANGUAGES.forEach(({ folder }) => {
-  test(`${folder}: 目次に無いページも、ページの無い目次も無い`, async () => {
-    const there = await readdir(join(DOCS, folder));
-    expect(there.toSorted()).toEqual(files.toSorted());
+LANGUAGES.forEach(({ code, folder }) => {
+  test(`${code ?? 'en'}: 目次（README.md）に全部のページが、題名のとおりにある`, async () => {
+    const there = await Promise.all(
+      NAMES.map(async (guide) => {
+        const names = await readdir(join(DOCS, folder, guide), { recursive: true });
+        return names
+          .filter((name) => name.endsWith('.md') && name !== 'README.md')
+          .map((name) => `${guide}/${name}`);
+      }),
+    );
+    expect(there.flat().toSorted()).toEqual(files.toSorted());
+    const own = await listed(code);
+    // 前と次のページは目次の順なので、言語で順番が違わないことも見る
+    expect(own.map(({ file }) => file)).toEqual(contents.map(({ file }) => file));
+    const titles = await Promise.all(
+      own.map(async ({ file }) => /^# (.+)$/mu.exec(await read(folder, file))?.[1]),
+    );
+    expect(own.map(({ text }) => text)).toEqual(titles.map((title = '') => title));
   });
 });
 
@@ -37,6 +55,26 @@ files.forEach((file) => {
   });
 });
 
+test.each(['index.md', ...HOMES])(
+  '%s: 行き先が、どちらの言語も同じで、ページがある',
+  async (home) => {
+    const [english = [], japanese = []] = await Promise.all(
+      [home, `ja/${home}`].map(async (file) => {
+        const text = await readFile(join(DOCS, file), 'utf8');
+        return Array.from(text.matchAll(/^ +link: (.+)$/gmu), ([, link = '']) => link);
+      }),
+    );
+    expect(japanese.map((link) => link.replace(/^\/ja\//u, '/'))).toEqual(english);
+    const pages = english.filter((link) => link !== `/${DEMO_DIR}/`);
+    expect(pages.filter((link) => !addresses.has(link.slice(1)))).toEqual([]);
+    expect(japanese.filter((link) => link.startsWith('/ja/'))).toHaveLength(pages.length);
+  },
+);
+
+test('前のアドレスから送る先に、ページがある', () => {
+  expect(Object.values(MOVED).filter((to) => !addresses.has(to))).toEqual([]);
+});
+
 const withoutCode = (text: string): string => text.replaceAll(/^[> ]*```.*?^[> ]*```$/gmsu, '');
 const anchorsIn = (text: string): Set<string> =>
   new Set(Array.from(withoutCode(text).matchAll(/^#+ (.+)$/gmu), ([, name = '']) => slugify(name)));
@@ -45,6 +83,7 @@ test('リンクの先のファイルと見出しがある', async () => {
   const all = [
     '../README.md',
     '../packages/pwa/README.md',
+    '../packages/webview/README.md',
     ...LANGUAGES.flatMap(({ folder }) => files.map((file) => join(folder, file))),
   ];
   const looked = all.map(async (page) => {
@@ -57,6 +96,12 @@ test('リンクの先のファイルと見出しがある', async () => {
         return found === undefined ? [`${page}: ${to}`] : [];
       },
     );
+    // サイトを指すアドレスは、目次にあるページで確かめる
+    const onSite = Array.from(
+      text.matchAll(/\(https:\/\/aozame-io\.github\.io\/okeru\/(?:ja\/)?([^)#]*)[^)]*\)/gu),
+      ([, to = '']) =>
+        to.startsWith(`${DEMO_DIR}/`) || addresses.has(to) ? [] : [`${page}: ${to}`],
+    );
     const links = Array.from(text.matchAll(/\]\((?!https?:)([^)]+)\)/gu), async ([, to = '']) => {
       const [path = '', anchor] = to.split('#');
       const target = path === '' ? join(DOCS, page) : join(DOCS, dirname(page), path);
@@ -66,7 +111,7 @@ test('リンクの先のファイルと見出しがある', async () => {
         : [];
     });
     const found = await Promise.all([...here, ...links]);
-    return found.flat();
+    return [...found, ...onSite].flat();
   });
   const dead = await Promise.all(looked);
   expect(dead.flat()).toEqual([]);
@@ -81,11 +126,9 @@ describe('書いてある設定が、本当にある', () => {
     );
     const help = commands.join('\n');
     const texts = await Promise.all(
-      [
-        '../packages/pwa/README.md',
-        '../packages/webview/README.md',
-        ...files.map((name) => join('guide', name)),
-      ].map((file) => readFile(join(DOCS, file), 'utf8')),
+      ['../packages/pwa/README.md', '../packages/webview/README.md', ...files].map((file) =>
+        readFile(join(DOCS, file), 'utf8'),
+      ),
     );
     texts.forEach((text) => {
       const used = Array.from(
@@ -93,13 +136,15 @@ describe('書いてある設定が、本当にある', () => {
         ([, name = '']) => name,
       );
       used.forEach((name) => {
-        expect(help).toContain(`  ${name} `);
+        expect(help).toMatch(new RegExp(`^ {2}(?:--help, )?${name}[ ,\`]`, 'mu'));
       });
     });
   });
 
   test('manifest は、そのまま置いて警告なしで仕上がる', async () => {
-    const pages = await Promise.all(files.map((file) => read('guide', file)));
+    // 窓の manifest は、窓が読むものだけを書いた短い形
+    const ofPwa = files.filter((file) => file.startsWith('pwa/'));
+    const pages = await Promise.all(ofPwa.map((file) => read('', file)));
     const written = pages
       .flatMap((page) => codeIn(page))
       .filter(({ language }) => language === 'json')

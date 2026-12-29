@@ -32,8 +32,8 @@ export type App = {
   from: string;
   /** アイコンと manifest を置くフォルダ */
   assets: string;
-  /** 画像 1 枚だけを置くフォルダ。manifest とアイコンは okeru が作る */
-  icon?: string;
+  /** 画像 1 枚だけを assets に置く。manifest とアイコンは okeru が作る */
+  icon?: true;
   /** 名前だけの manifest は自分で置く。SvelteKit は、つながっているファイルがビルドの途中で無いと止まる */
   named?: true;
   /** ビルドの命令。順に走る */
@@ -47,12 +47,19 @@ export type App = {
   server?: readonly string[];
   /** ほかのアプリからの共有を受け取るもの */
   share?: true;
+  /** ほかに書き足すファイル */
+  files?: Readonly<Record<string, string>>;
   /** つながらないときに専用のページ（offline.html）が出るもの */
   offline?: true;
 };
 export type Running = { url: string; stop: () => Promise<void> };
 
-async function run(command: readonly string[], cwd: string, env: Env = {}): Promise<void> {
+/** コマンドを動かし、書いたものを返す */
+export async function output(
+  command: readonly string[],
+  cwd: string,
+  env: Env = {},
+): Promise<string> {
   const child = Bun.spawn([...command], {
     cwd,
     env: { ...ENV, ...env },
@@ -65,18 +72,23 @@ async function run(command: readonly string[], cwd: string, env: Env = {}): Prom
     child.exited,
   ]);
   if (code !== 0) throw new Error(`${command.join(' ')} (${cwd}) failed\n${out}\n${error}`);
+  return out;
 }
+
+/** アプリを写す先 */
+export const folderOf = ({ name }: App): string => join(OUT, name.replaceAll(/\W+/gu, '-'));
 
 /** アプリを写し、依存と okeru を入れてビルドする。返すのは写した先 */
 export async function buildApp(app: App): Promise<string> {
-  const cwd = join(OUT, app.name.replaceAll(/\W+/gu, '-'));
+  const cwd = folderOf(app);
   await rm(cwd, { recursive: true, force: true });
   await cp(join(import.meta.dir, 'apps', app.from), cwd, { recursive: true });
   const assets = join(cwd, app.assets);
   await mkdir(assets, { recursive: true });
   await Promise.all([
-    ...(app.icon === undefined
-      ? [
+    ...(app.icon === true
+      ? [Bun.write(join(assets, 'icon.png'), png(1024))]
+      : [
           ...[192, 512].map((size) =>
             Bun.write(join(assets, `icon-${String(size)}.png`), png(size)),
           ),
@@ -84,26 +96,26 @@ export async function buildApp(app: App): Promise<string> {
             join(assets, 'manifest.webmanifest'),
             JSON.stringify(app.share === true ? { ...manifest, share_target } : manifest),
           ),
-        ]
-      : [Bun.write(join(cwd, app.icon, 'icon.png'), png(1024))]),
+        ]),
     ...(app.named === true
       ? [Bun.write(join(assets, 'manifest.webmanifest'), JSON.stringify({ name: 'Test' }))]
       : []),
+    ...Object.entries(app.files ?? {}).map(([name, body]) => Bun.write(join(cwd, name), body)),
     ...(app.offline === true ? [Bun.write(join(assets, 'offline.html'), OFFLINE)] : []),
   ]);
   // 上のフォルダの bunfig.toml と workspace に引きずられないよう、ここだけの依存として入れる
-  await run([process.execPath, 'install', '--no-save'], cwd);
+  await output([process.execPath, 'install', '--no-save'], cwd);
   await cp(join(ROOT, 'dist'), join(cwd, 'node_modules/@okeru/pwa/dist'), { recursive: true });
   await cp(join(ROOT, 'package.json'), join(cwd, 'node_modules/@okeru/pwa/package.json'));
   // oxlint-disable-next-line no-restricted-syntax -- 前のコマンドが終わってから、次を動かす
-  for (const command of app.build) await run(command, cwd, app.env);
+  for (const command of app.build) await output(command, cwd, app.env);
   return cwd;
 }
 
 async function freePort(): Promise<number> {
   const socket = createServer();
   await new Promise<void>((resolve) => {
-    socket.listen(0, resolve);
+    socket.listen(0, '127.0.0.1', resolve);
   });
   const address = socket.address();
   await new Promise((resolve) => {
@@ -113,8 +125,8 @@ async function freePort(): Promise<number> {
   return address.port;
 }
 
-/** ビルドしたアプリを配る。stop() のあとは、つながらない */
-export async function start(app: App, cwd: string): Promise<Running> {
+/** ビルドしたアプリを配る。stop() のあとは、つながらない。`at` は、前のものと同じポートで配り直すとき */
+export async function start(app: App, cwd: string, at?: string): Promise<Running> {
   if (app.server === undefined) {
     const site = await serve(join(cwd, app.folder ?? 'dist'), app.base);
     return {
@@ -125,7 +137,7 @@ export async function start(app: App, cwd: string): Promise<Running> {
       },
     };
   }
-  const port = String(await freePort());
+  const port = at ?? String(await freePort());
   const child = Bun.spawn([...app.server], {
     cwd,
     env: { ...ENV, PORT: port },

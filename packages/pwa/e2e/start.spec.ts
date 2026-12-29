@@ -64,6 +64,28 @@ test('リンクから開くファイルも、つながらないときに代わ�
   }
 });
 
+test('サーバーが描くアプリは、サーバーが止まると代わりのページが出る', async ({ page }) => {
+  // 最初のページがファイルに無いと、ワーカーはページをブラウザに先に取らせる
+  const folder = await build('v1', {
+    offline: 'about/index.html',
+    leaveOut: (path) => path === 'index.html',
+  });
+  const site = await serve(folder);
+  try {
+    await page.goto(site.url);
+    await controlled(page);
+    const early = await page.evaluate(async () => {
+      const { navigationPreload } = await navigator.serviceWorker.ready;
+      return navigationPreload.getState();
+    });
+    expect(early.enabled).toBe(true);
+  } finally {
+    site.close();
+  }
+  await page.goto(`${site.url}never-seen`);
+  await expect(page.locator('h1')).toHaveText('about v1');
+});
+
 test('every: 0 と Infinity は「見に行かない」で、休みなく見に行くことにはならない', async ({
   page,
 }) => {

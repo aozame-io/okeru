@@ -2,13 +2,13 @@
 
 運用は [soroe](https://github.com/aozame-io/soroe/blob/main/docs/RELEASE.md) に合わせる（あおきさんの決定、2026-12-25）。
 
-公開するパッケージは `packages/` に置き、**全部同じ版で、毎回一緒に出す**（変わっていないものも新しい版で出る）。`private: true` のものは出さない。版の元は根元の `package.json` の `version`。**版を上げて main に入れると公開される。** main への push の CI（`ci.yml`）が通ったら、Release（`.github/workflows/release.yml`。中身は `scripts/release.ts`）が、その commit について（CI の間に main が進んでいたら、進んだ先の CI が通ったときに）
+公開するパッケージは `packages/` に置き、**全部同じ版で、毎回一緒に出す**（変わっていないものも新しい版で出る）。`private: true` のものは出さない。版の元は根元の `package.json` の `version`。**版を上げて main に入れると公開される。** main に入ると Release（`.github/workflows/release.yml`。中身は `scripts/release.ts`）が始まり、その commit の CI（`ci.yml`）が通るのを待ってから、その commit について
 
 1. 版が npm にまだ無いことと、数字が飛んでいないことを確かめ
 2. GitHub の環境 `npm` で全パッケージを npm に公開し（provenance つき）、dist-tag を寄せ
 3. タグ `v<版>` と GitHub のリリース（ノートは自動生成）を作る
 
-CI が落ちた commit では動かない。版を上げていない push では、1 で何もせずに終わる。
+出るのは版を上げた commit の中身だけで、公開の間も main にほかの PR を入れてよい（あとから入ったものは次の版で出る）。CI が落ちたら何も出さずに止まり、次に main に入った commit で、もう一度同じ版を出そうとする。版を上げていない push では、1 で何もせずに終わる。
 
 ## パッケージの名前
 
@@ -19,9 +19,9 @@ npm の組織 `okeru` の下に、全部 `@okeru/…` で出す（あおきさ�
 | `@okeru/pwa`     | `packages/pwa`     | Web アプリを、ブラウザから入れられるようにする。コマンド名は `okeru`   |
 | `@okeru/webview` | `packages/webview` | Web アプリを、自分の窓で開くアプリにする。コマンド名は `okeru-webview` |
 
-`@okeru/webview` には、4 つの窓（Mac は Apple シリコンと Intel で 1 つ、Windows、Linux の x64 と arm64）を全部入れる。合わせても数 MB で、OS ごとにパッケージを分けると npm の名前と登録が 5 つに増えるため。窓は Release の中で `window.yml` が組み立て、3 つの OS で動かしてから出す。中で使う部品のライセンスの文（`NOTICES.txt`）も `packages/webview/notices.ts` が作って入れる。
+`@okeru/webview` には、4 つの窓（Mac は Apple シリコンと Intel で 1 つ、Windows、Linux の x64 と arm64）を全部入れる。合わせても数 MB で、OS ごとにパッケージを分けると npm の名前と登録が 5 つに増えるため。窓に関わる所が前に公開した版と同じなら、その版の窓をそのまま使い、組み立てと、済んでいる試験を省く（決めるのは `scripts/window.ts`）。使うのは、`release.yml` がその版のタグの commit から作ったと、npm の来歴の証明で確かめられた物だけ。違うときは、窓は Release の中で `window.yml` が組み立て、動かしてから出す。alpha では、Mac は組み立てるだけで動かさない（機械の空きを長く待つため。あおきさんの決定、2026-12-29）。beta からは Apple シリコンの Mac で動かす。Intel の Mac では、どの版でも動かさない（同日の決定）。窓は両方の Mac で動くように 1 つのファイルに組み立てるが、Intel だけの不具合は見つからない。ふだんの CI は Linux でしか試さないので、Mac と Windows の不具合はここで初めて見つかることがある。そのときは何も公開されない。直しを main に入れると、同じ版のまま出し直す。中で使う部品のライセンスの文（`NOTICES.txt`）も `packages/webview/notices.ts` が作って入れる。
 
-`@okeru/pwa` は 0.1.0-alpha.2 まで `@okeru/okeru` だった（改名はあおきさんの決定、2026-12-26）。古い名前は消さず、`npm deprecate` で移り先を案内する。`native`・`desktop`・`mobile` は、あとで使うかもしれないので空けておく。
+`@okeru/pwa` は 0.1.0-alpha.2 まで `@okeru/okeru` だった（改名はあおきさんの決定、2026-12-26）。古い名前は npm から消す（あおきさんの決定、2026-12-29）。公開から 72 時間を過ぎたパッケージは、直近 1 週間のダウンロードが 300 未満などの[条件](https://docs.npmjs.com/policies/unpublish/)がそろうまで消せない。`native`・`desktop`・`mobile` は、あとで使うかもしれないので空けておく。
 
 組織を取っても、組織の付かない `okeru` という名前は守られない（[npm の説明](https://docs.npmjs.com/about-scopes/)）。まだ入れていない人が `npx okeru` と打つと、npm はその名前のパッケージを動かそうとする。他人に取られないよう、案内だけのパッケージを置いておく。
 

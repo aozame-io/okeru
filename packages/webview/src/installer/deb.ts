@@ -9,7 +9,8 @@ import { join, relative, sep } from 'node:path';
 import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
 
-import type { About, Installer } from '../about';
+import type { About, Installer } from '../model/about';
+import type { Version } from '../model/names';
 import { smallerOnes } from '../pictures';
 import { tarOf, type Entry } from './tar';
 
@@ -49,13 +50,8 @@ const xml = (text: string): string =>
 /** One line: a new one would be the next field. */
 const line = (text: string): string => text.replaceAll(/\s+/gu, ' ').trim();
 
-export const debVersion = (version: string): string => {
-  // A version with a tilde comes before the same one without
-  const said = version.replace('-', '~');
-  if (!/^\d[\d.+~A-Za-z-]*$/u.test(said))
-    throw new Error(`a package cannot have the version ${version}. Take one such as 1.2.3`);
-  return said;
-};
+/** A version with a tilde comes before the same one without. */
+export const debVersion = (version: Version): string => version.replace('-', '~');
 
 const desktopOf = ({ id, name, program, kinds }: About, folder: string): string =>
   [

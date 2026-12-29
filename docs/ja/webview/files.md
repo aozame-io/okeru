@@ -1,0 +1,89 @@
+# ファイルの読み書き
+
+ページがアクセスできるのは、ユーザーが選択したファイルやフォルダーと、ユーザーがこのアプリで開いたファイルだけです。使用するのは Chrome や Edge と同じ API です。macOS と Linux の WebView はこの API に対応していませんが、okeru が補うため、どの OS でも使えます。
+
+## ファイルを開いて保存する
+
+```ts
+// TypeScript does not know these functions yet
+declare function showOpenFilePicker(): Promise<FileSystemFileHandle[]>;
+declare function showSaveFilePicker(options?: {
+  suggestedName?: string;
+}): Promise<FileSystemFileHandle>;
+
+let file: FileSystemFileHandle | undefined;
+
+export async function open(): Promise<string> {
+  [file] = await showOpenFilePicker();
+  const chosen = await file!.getFile();
+  return chosen.text();
+}
+
+export async function save(text: string): Promise<void> {
+  file ??= await showSaveFilePicker({ suggestedName: 'notes.txt' });
+  const writing = await file.createWritable();
+  await writing.write(text);
+  await writing.close();
+}
+```
+
+最初の `save()` では保存先を選ぶダイアログを表示し、2 回目以降は同じファイルに書き込みます。ユーザーが「キャンセル」を押すと、これらの関数は `AbortError` で失敗します。エラーを捕捉し、何も処理しないようにしてください。
+
+これらの API は Chrome と Edge でも使えますが、Safari と Firefox は対応していません。Safari や Firefox でも動かすアプリでは、先に `showOpenFilePicker` があるかどうかを確認し、ない場合は `<input type="file">` と `download` 属性の付いたリンクを使ってください。
+
+## フォルダー全体を開く
+
+```ts
+declare function showDirectoryPicker(options?: {
+  mode?: 'read' | 'readwrite';
+}): Promise<FileSystemDirectoryHandle>;
+
+export async function filesInFolder(): Promise<string[]> {
+  const folder = await showDirectoryPicker();
+  const names: string[] = [];
+  for await (const [name] of folder.entries()) names.push(name);
+  return names;
+}
+```
+
+ページから、フォルダー内のすべてのファイルを読み書きできます。
+
+## アプリで開くファイルを登録する
+
+アプリで開くファイルの種類をマニフェストに指定します。アプリを[インストール](installer.md)すると、ファイルマネージャーで、その種類のファイルを開くアプリの候補として表示されます。
+
+```json
+{
+  "name": "Notes",
+  "file_handlers": [{ "action": "/", "accept": { "text/plain": [".txt"] } }]
+}
+```
+
+ページは `launchQueue` を通じてファイルを受け取ります。`@okeru/pwa` の `onReceived()` を使うと、ウィンドウでもブラウザでも同じコードで受け取れます。
+
+```ts
+import { onReceived } from '@okeru/pwa';
+
+onReceived(async ({ files }) => {
+  const [file] = files;
+  if (file !== undefined) document.querySelector('textarea')!.value = await file.text();
+});
+```
+
+[開いたファイルに上書き保存する](../pwa/sharing.md#開いたファイルに上書き保存する)には、`handles` を使います。
+
+## 未保存の内容があるときに確認する
+
+```ts
+let isSaved = true;
+document.querySelector('textarea')!.addEventListener('input', () => {
+  isSaved = false;
+});
+addEventListener('beforeunload', (event) => {
+  if (!isSaved) event.preventDefault();
+});
+```
+
+このコードを追加すると、ウィンドウを閉じる前に確認が表示されます。保存が終わったら、`isSaved` を `true` に戻してください。
+
+ウィンドウにドロップされたファイルや、サーバーへのファイル送信については、[ウィンドウで使える機能](in-the-window.md)を参照してください。

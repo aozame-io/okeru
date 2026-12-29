@@ -3,6 +3,7 @@
  * `AT` stands before it: where the test listens.
  */
 /* oxlint-disable unicorn/prefer-dom-node-text-content -- 人に見えている文だけを読む */
+import { isText, jsonIn, tableOf } from '../../../pwa/src/shape';
 import type { Command, Outcome } from './commands';
 
 declare const AT: string;
@@ -53,7 +54,7 @@ Object.entries({
 });
 
 /** The files are those that the test has chosen. All else goes to the window as before. */
-const FILES = /^\/~okeru\/(?:choose|(?:read|write)\/test-)/u;
+const FILES = /^\/~okeru\/(?:choose|(?:read|write)\/-)/u;
 globalThis.fetch = Object.assign(
   (to: RequestInfo | URL, how?: RequestInit): Promise<Response> =>
     typeof to === 'string' && FILES.test(to)
@@ -150,6 +151,16 @@ const commands = {
 /** Those that may take the page away. */
 const ACTS = new Set<Command['name']>(['click', 'fill', 'press']);
 
+const isCommand = (value: unknown): value is Command => {
+  const { number, name, given } = tableOf(value);
+  return (
+    Number.isSafeInteger(number) &&
+    isText(name) &&
+    Object.hasOwn(commands, name) &&
+    Array.isArray(given)
+  );
+};
+
 async function outcome({ number, name, given }: Command): Promise<Outcome> {
   try {
     const command: (acts: Acts, ...all: never[]) => unknown = commands[name];
@@ -166,8 +177,8 @@ const tell = (what: string, body: unknown): Promise<Response> =>
 async function listen(): Promise<void> {
   const next = await tell('next', { id, load });
   if (next.status === 200) {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 同じ版の ../test.ts が書いた
-    const command = (await next.json()) as Command;
+    const command = await jsonIn(next);
+    if (!isCommand(command)) throw new TypeError('the test has sent a command of another form');
     // One that waits does not hold up the others
     void finish(command);
   }
