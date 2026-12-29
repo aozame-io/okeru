@@ -16,7 +16,22 @@ import { loadFonts } from './fonts';
 
 /** そのままだと読み間違える言葉。`'` は声が下がる所 */
 const READINGS: Readings = [
+  ['okeru.config.ts', "オケルコンフィグティーエ'ス"],
   ['okeru', "オケ'ル"],
+  ['package.json', "パッケージジェ'イソン"],
+  ['defineConfig', "ディファインコンフィ'グ"],
+  ['startPwa', "スタートピーダブリューエ'ー"],
+  ['page', "ペ'ージ"],
+  ['allow', "アラ'ウ"],
+  ['id', "アイディ'ー"],
+  ['maker', "メ'イカー"],
+  ['choices', "チョ'イシズ"],
+  ['every', "エ'ブリー"],
+  ['reload', "リロ'ード"],
+  ['ready', "レ'ディ"],
+  ['update', "アップデ'ート"],
+  ['true', "トゥ'ルー"],
+  ['false', "フォ'ルス"],
   ['webview', "ウェブビュ'ー"],
   ['WebView', "ウェブビュ'ー"],
   ['Tauri', "タ'ウリ"],
@@ -96,6 +111,10 @@ export async function openStage(locale: Locale, address: string, files: string[]
     tap,
     type,
     say,
+    /** いまの画面を、再生する前に見せる絵にする */
+    async poster(file: string) {
+      await page.screenshot({ path: file, type: 'jpeg', quality: 85 });
+    },
     async start() {
       recording = await startRecording(page);
     },

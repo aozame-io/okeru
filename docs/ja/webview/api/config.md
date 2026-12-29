@@ -2,6 +2,8 @@
 
 アプリの設定は、ファイルにまとめて書けます。ファイルは、アプリのフォルダーの `package.json` と同じ場所に置きます。設定ファイルがあれば、コマンドにオプションを付ける必要はありません。設定ファイルは必須ではなく、すべて[コマンドライン](cli.md)でも指定できます。
 
+<SettingsFilm />
+
 ```ts
 // okeru.config.ts
 import { defineConfig } from '@okeru/webview/config';

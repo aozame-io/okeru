@@ -2,6 +2,8 @@
 
 アプリの設定は、1 つのファイルにまとめて書けます。ファイルは、アプリのフォルダーの `package.json` と同じ場所に置きます。必須ではなく、ファイルがなくても okeru は動作します。
 
+<SettingsFilm />
+
 ```ts
 // okeru.config.ts
 import { defineConfig } from '@okeru/pwa/config';

@@ -78,6 +78,8 @@ When a page opens, every 60 minutes while it is open, and when someone comes bac
 10 minutes or more ago. `startPwa({ every: 10 })` looks every 10 minutes, and
 `every: 0` only when a page opens or somebody comes back to it.
 
+The [video about the settings](api/config.md) shows `every`, `reload` and `update()` at work.
+
 ## Pages your server draws
 
 They always come from the server while there is a network, so they are as new as the server is. `ready` is
