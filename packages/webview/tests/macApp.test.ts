@@ -14,6 +14,7 @@ test('the app says its name, and which files it opens', () => {
       { type: 'text/x-a', endings: ['a', 'b'] },
       { type: 'text/x-c', endings: ['c'] },
     ],
+    links: [{ scheme: 'notes', page: '/%s' }],
     allow: [],
   });
   const text = plistFor(about, { short: 'A & B' });
@@ -22,6 +23,7 @@ test('the app says its name, and which files it opens', () => {
   expect(text).toContain(
     '<key>CFBundleTypeExtensions</key><array><string>a</string><string>b</string></array>',
   );
+  expect(text).toContain('<key>CFBundleURLSchemes</key><array><string>notes</string></array>');
   expect(text).toContain('<key>CFBundleTypeExtensions</key><array><string>c</string></array>');
 });
 

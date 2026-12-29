@@ -1,7 +1,7 @@
 ; The installer for Windows. setup.ts writes in front of it what differs from app to app:
 ;   NAME, ID, VERSION, NUMBERS, MAKER, PROGRAM (its file), LINK (a file name), OUT
 ;   ICON, LICENSE, PICTURE, WELCOME, CHOICES: only where the app has them
-;   PUT_FILES, REMOVE_FILES, ADD_KINDS and REMOVE_KINDS, which are macros
+;   PUT_FILES, REMOVE_FILES, ADD_KINDS, REMOVE_KINDS and ADD_LINKS, which are macros
 Unicode true
 ManifestDPIAware true
 !include MUI2.nsh
@@ -327,6 +327,34 @@ FunctionEnd
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 !macroend
 
+; Its links are opened with the app, and it is written down which they are
+!macro ADD_LINK scheme
+  WriteRegStr SHCTX "Software\Classes\${scheme}" "" "URL:${NAME}"
+  WriteRegStr SHCTX "Software\Classes\${scheme}" "URL Protocol" ""
+  WriteRegStr SHCTX "Software\Classes\${scheme}\shell\open\command" "" '"$INSTDIR\${PROGRAM}" --link "%1"'
+  WriteRegStr SHCTX "${OWN}\Links" "${scheme}" ""
+!macroend
+; Also those that only the version before had. What another app has taken since stays with that one
+!macro REMOVE_LINKS opener
+  ${Do}
+    ClearErrors
+    EnumRegValue $0 SHCTX "${OWN}\Links" 0
+    ${If} ${Errors}
+    ${OrIf} $0 == ""
+      ${ExitDo}
+    ${EndIf}
+    ReadRegStr $1 SHCTX "Software\Classes\$0\shell\open\command" ""
+    ${If} $1 == '"${opener}" --link "%1"'
+      DeleteRegKey SHCTX "Software\Classes\$0"
+    ${EndIf}
+    ClearErrors
+    DeleteRegValue SHCTX "${OWN}\Links" $0
+    ${If} ${Errors}
+      ${ExitDo}
+    ${EndIf}
+  ${Loop}
+!macroend
+
 Section
   !insertmacro USE_SCOPE
   Call settle
@@ -378,6 +406,8 @@ Section
   WriteRegStr SHCTX "${OWN}\DefaultIcon" "" "$INSTDIR\${PROGRAM},0"
   WriteRegStr SHCTX "${OWN}\shell\open\command" "" '"$INSTDIR\${PROGRAM}" "%1"'
   !insertmacro ADD_KINDS
+  !insertmacro REMOVE_LINKS $program
+  !insertmacro ADD_LINKS
   !insertmacro TELL
 SectionEnd
 
@@ -432,6 +462,7 @@ Section Uninstall
   ; The app may have put itself there, to open at the login
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${ID}"
   !insertmacro REMOVE_KINDS
+  !insertmacro REMOVE_LINKS "$INSTDIR\${PROGRAM}"
   DeleteRegKey SHCTX "${OWN}"
   DeleteRegKey SHCTX "${LISTED}"
   !insertmacro TELL

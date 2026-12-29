@@ -80,6 +80,7 @@ const manifest = withParts({
   protocol_handlers: listOf(
     withParts({ protocol: one(Word), url: one(Address) }, ['protocol', 'url']),
   ),
+  launch_handler: withParts({ client_mode: one(Words) }, ['client_mode']),
 });
 
 /** The manifest without what is wrong in it, and what that was. `undefined` for what is no object at all. */

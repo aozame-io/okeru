@@ -6,7 +6,12 @@
     "version": "1.2.3-beta.4",
     "icon": "icons/large.png",
     "background": [255, 0, 170],
-    "kinds": [{ "type": "text/plain", "endings": ["txt", "tar.gz"] }],
+    "kinds": [
+      { "type": "text/plain", "endings": ["txt", "tar.gz"], "page": "/open" },
+      { "type": "text/markdown", "endings": ["md"] }
+    ],
+    "links": [{ "scheme": "web+memo", "page": "/open?link=%s" }],
+    "reuses": true,
     "allow": [
       "camera",
       "clipboard",
@@ -21,7 +26,8 @@
     "mac": "arm64"
   },
   "asked": [
-    { "name": "launched" },
+    { "name": "launched", "body": true },
+    { "name": "launched", "body": false },
     { "name": "read/1" },
     { "name": "write/1", "body": "any bytes" },
     {
@@ -105,5 +111,11 @@
     },
     { "name": "unnotify", "body": "tnew%20mail", "only": "macos" }
   ],
-  "given": { "number": 0, "name": "メモ.txt", "isFolder": false }
+  "given": { "number": 0, "name": "メモ.txt", "isFolder": false },
+  "launched": [
+    {
+      "target": "/open?link=web%2Bmemo%3A1",
+      "files": [{ "number": 0, "name": "メモ.txt", "isFolder": false }]
+    }
+  ]
 }

@@ -12,18 +12,24 @@ import {
   AppId,
   AppName,
   FileEnding,
+  LinkScheme,
   Mac,
   Maker,
   MediaType,
   PagePath,
+  Place,
   ProgramName,
   Shade,
   Version,
   What,
 } from './names';
 
-const Kind = object({ type: MediaType, endings: array(FileEnding) });
+/** `page`: the one that gets such files, when it is not the first one. */
+const Kind = object({ type: MediaType, endings: array(FileEnding), page: optional(Place) });
 export type Kind = InferOutput<typeof Kind>;
+
+const Links = object({ scheme: LinkScheme, page: Place });
+export type Links = InferOutput<typeof Links>;
 
 const About = object({
   id: AppId,
@@ -36,6 +42,10 @@ const About = object({
   background: optional(tuple([Shade, Shade, Shade])),
   /** The files that the app opens. */
   kinds: array(Kind),
+  /** The links that open the app, such as `notes://item/3`. */
+  links: optional(array(Links), []),
+  /** What is opened comes to the window that is there, and no other one opens. */
+  reuses: optional(boolean(), false),
   allow: array(What),
   /** The only kind of Mac that the app runs on, when it does not run on both. */
   mac: optional(Mac),

@@ -39,7 +39,7 @@ const REASONS = {
 
 /** `short`: what the app is called where there is little room. The Mac tells apps apart by their `id`. */
 export function plistFor(
-  { id, name, version, program, kinds }: About,
+  { id, name, version, program, kinds, links }: About,
   { short, allow = {} }: { short: string; allow?: Allow },
 ): string {
   const types = kinds.map(({ type, endings }) => ({
@@ -49,6 +49,7 @@ export function plistFor(
     // The app is offered for the files, and takes none away from another one
     LSHandlerRank: 'Alternate',
   }));
+  const schemes = links.map(({ scheme }) => scheme);
   // What the Mac says when it asks the person. Without it, it ends an app that wants to use one
   const reasons = Object.entries(REASONS).flatMap(([what, key]) =>
     Object.entries(allow)
@@ -65,6 +66,9 @@ export function plistFor(
     CFBundleShortVersionString: version,
     CFBundleVersion: version,
     CFBundleDocumentTypes: types,
+    ...(schemes.length === 0
+      ? {}
+      : { CFBundleURLTypes: [{ CFBundleURLName: id, CFBundleURLSchemes: schemes }] }),
     NSHighResolutionCapable: true,
     LSMinimumSystemVersion: '11.0',
     ...Object.fromEntries(reasons),

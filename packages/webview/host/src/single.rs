@@ -1,9 +1,9 @@
 //! An app that is opened again hands over to the one that runs, which then opens another window. On Linux two programs cannot use what the
 //! web view stores at the same time, and everywhere two of them would each have a picture beside the clock. A Mac does this itself.
+use crate::launch::Launch;
 use crate::names::AppId;
-use serde::{Deserialize, Serialize};
 use std::io::{self, BufRead, BufReader, ErrorKind, Read, Write};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
@@ -11,14 +11,6 @@ use std::time::{Duration, Instant};
 #[cfg_attr(windows, path = "single/windows.rs")]
 mod door;
 pub use door::Door;
-
-/// What the app is opened with.
-#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
-pub struct Launch {
-    pub paths: Vec<PathBuf>,
-    /// The person has only logged in.
-    pub is_hidden: bool,
-}
 
 pub enum Begun {
     /// Nobody else runs, and those that come later find this one at its door.
@@ -106,6 +98,7 @@ fn answer(mut from: impl Read + Write, open: impl Fn(Launch) -> bool) -> io::Res
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::path::PathBuf;
     use std::sync::mpsc::Receiver;
 
     fn place(name: &str) -> PathBuf {
@@ -120,7 +113,7 @@ mod tests {
     fn with(paths: &[&str]) -> Launch {
         Launch {
             paths: paths.iter().map(PathBuf::from).collect(),
-            is_hidden: false,
+            ..Launch::default()
         }
     }
     fn first(place: &Path) -> Receiver<Launch> {

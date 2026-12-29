@@ -31,6 +31,13 @@ impl Given {
         }
     }
 }
+/// What the app was opened with, as the page knows it.
+#[derive(Serialize)]
+pub struct Launched {
+    /// The page that is to show it.
+    pub target: String,
+    pub files: Vec<Given>,
+}
 #[derive(Deserialize)]
 pub struct Kind {
     pub name: KindName,
@@ -77,8 +84,8 @@ pub struct Login {
 
 /// What a page may ask for.
 pub enum Asked {
-    /// The files that the window was opened with.
-    Launched,
+    /// What the window was opened with. `true` from a page that has just been loaded.
+    Launched(bool),
     Read(FileNumber),
     Write(FileNumber),
     Choose(Choice),
@@ -122,7 +129,7 @@ impl Asked {
     pub fn read(name: &str, body: &[u8]) -> Result<Self, String> {
         let (name, number) = name.split_once('/').unwrap_or((name, ""));
         Ok(match name {
-            "launched" => Self::Launched,
+            "launched" => Self::Launched(said(body)?),
             "read" => Self::Read(number.parse()?),
             "write" => Self::Write(number.parse()?),
             "choose" => Self::Choose(said(body)?),
