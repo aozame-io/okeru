@@ -2,17 +2,17 @@
 //! 1 つの Worker に 1 つずつ動くので、同時に 2 か所から触られることは無い。
 use std::cell::RefCell;
 
-/// 見つけた場所。`src/search/worker.ts` が、この順に u32 で読む。
+/// 見つけた場所。`src/search/worker.ts` が、この順に u32 で読む（WASM の usize は 32 ビット）。
 #[repr(C)]
 struct Found {
-    file: u32,
+    file: usize,
     /// 1 から数える。
-    line: u32,
+    line: usize,
     /// 行の頭から、JavaScript の文字数（UTF-16）で。
-    column: u32,
+    column: usize,
     /// 行の中身が、ファイルの何バイト目からどこまでか。
-    from: u32,
-    to: u32,
+    from: usize,
+    to: usize,
 }
 
 #[derive(Default)]
@@ -67,7 +67,7 @@ pub extern "C" fn find(ignores_case: bool, most: usize) -> usize {
         found.clear();
         for (file, text) in files.iter().enumerate() {
             if let Some(text) = text {
-                look(file as u32, text, words, ignores_case, most, found);
+                look(file, text, words, ignores_case, most, found);
             }
         }
         found.len()
@@ -85,8 +85,12 @@ pub extern "C" fn text(file: u32) -> *const u8 {
     })
 }
 
+#[expect(
+    clippy::naive_bytecount,
+    reason = "数えるのは見つけた場所の間だけ。クレートを足すほどではない"
+)]
 fn look(
-    file: u32,
+    file: usize,
     text: &[u8],
     words: &[u8],
     ignores_case: bool,
@@ -145,16 +149,16 @@ fn look(
             .map_or(text.len(), |at| start + at);
         found.push(Found {
             file,
-            line: line as u32,
+            line,
             column: units(&text[from..start]),
-            from: from as u32,
-            to: to as u32,
+            from,
+            to,
         });
         at = end;
     }
 }
 /// UTF-8 のバイトが、JavaScript では何文字か。4 バイトの文字（絵文字など）は 2 つに数える。
-fn units(text: &[u8]) -> u32 {
+fn units(text: &[u8]) -> usize {
     text.iter()
         .map(|byte| match byte {
             0x80..=0xbf => 0,
@@ -168,7 +172,7 @@ fn units(text: &[u8]) -> u32 {
 mod tests {
     use super::*;
 
-    fn all(text: &str, words: &str, ignores_case: bool) -> Vec<(u32, u32, String)> {
+    fn all(text: &str, words: &str, ignores_case: bool) -> Vec<(usize, usize, String)> {
         let mut found = vec![];
         look(
             0,
@@ -178,7 +182,7 @@ mod tests {
             100,
             &mut found,
         );
-        let line = |one: &Found| text[one.from as usize..one.to as usize].to_owned();
+        let line = |one: &Found| text[one.from..one.to].to_owned();
         found
             .iter()
             .map(|one| (one.line, one.column, line(one)))
@@ -199,7 +203,7 @@ mod tests {
         );
         assert_eq!(all(text, "milk", false).len(), 2);
         assert_eq!(all(text, "メモ", true), [(3, 0, "メモ milky".into())]);
-        assert!(all(text, "", true).is_empty());
-        assert!(all("mil", "milk", true).is_empty());
+        assert_eq!(all(text, "", true), []);
+        assert_eq!(all("mil", "milk", true), []);
     }
 }
