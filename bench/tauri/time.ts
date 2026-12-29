@@ -48,11 +48,13 @@ async function several(times: number, task: (at: number) => Promise<number>): Pr
   return found;
 }
 
+/** CI では、Tauri は Finder での .dmg の配置を飛ばす。okeru は飛ばさないので、手元のパソコンと同じ形にそろえる */
+const DISK = { TAURI_BUNDLER_DMG_IGNORE_CI: 'true' };
 const target = join(OUT, 'time-target');
 const bundles =
   { darwin: 'app,dmg', win32: 'nsis', linux: 'deb' }[process.platform as string] ?? '';
 const tauri = (from: string): Promise<number> =>
-  timed(OWN, { CARGO_TARGET_DIR: target, RUSTUP_TOOLCHAIN: RUST, ...profile }, [
+  timed(OWN, { ...DISK, CARGO_TARGET_DIR: target, RUSTUP_TOOLCHAIN: RUST, ...profile }, [
     process.execPath,
     join(MODULES, '@tauri-apps/cli/tauri.js'),
     'build',
@@ -62,14 +64,14 @@ const tauri = (from: string): Promise<number> =>
     JSON.stringify({ build: { frontendDist: `../out/${basename(from)}` } }),
   ]);
 const app = join(OUT, 'time-okeru');
-const okeru = (from: string): Promise<number> => {
+/** インストーラーの前の、アプリができるまで */
+const apps: number[] = [];
+const okeru = async (from: string): Promise<number> => {
   const cli = [process.execPath, join(MODULES, '@okeru/webview/dist/cli.js')];
-  return timed(
-    OWN,
-    {},
-    [...cli, from, '--id', 'io.example.time', '--app-version', '1.0.0', '--out', app],
-    [...cli, 'installer', app, '--out', `${app}-installer`],
-  );
+  const args = ['--id', 'io.example.time', '--app-version', '1.0.0', '--out', app];
+  const ms = await timed(OWN, {}, [...cli, from, ...args]);
+  apps.push(ms);
+  return ms + (await timed(OWN, {}, [...cli, 'installer', app, '--out', `${app}-installer`]));
 };
 const forget = async (): Promise<void> => {
   await Promise.all(
@@ -203,4 +205,5 @@ for (const [name, from] of [
   say(`again ${name}`, both);
   say(`sizes ${name}`, await installed());
 }
+say('okeru apps', apps);
 await Bun.write(join(OUT, `time-${kind}.json`), JSON.stringify(result, null, 2));

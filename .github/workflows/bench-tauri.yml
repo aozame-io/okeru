@@ -23,9 +23,11 @@ jobs:
     timeout-minutes: 90
     strategy:
       fail-fast: false
+      # Mac の機械は少ないので、ほかの試験の分を空けておく
+      max-parallel: 1
       matrix:
-        os: [macos-15, windows-2025, ubuntu-24.04]
-        kind: [template]
+        os: [macos-15]
+        kind: [template, small, cargo]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
