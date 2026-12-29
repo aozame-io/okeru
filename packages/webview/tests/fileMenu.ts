@@ -1,6 +1,7 @@
 /** Chooses the entry of the app in the menu that the system shows for a file. For install.ts: it is there once the app is installed. */
 import { join } from 'node:path';
 
+import { picture } from './hands';
 import { ENTRY, found, type Made } from './made';
 
 export type Check = (what: string, isRight: boolean) => void;
@@ -12,6 +13,21 @@ async function fileFor({ folder }: Made): Promise<string> {
   const file = join(folder, `menu${ENDING}`);
   await Bun.write(file, 'first');
   return file;
+}
+
+/** For whoever looks for what is still open. */
+async function state(when: string): Promise<void> {
+  console.error(`STATE ${when}`);
+  const all = await Bun.$`ps -axo pid,ppid,lstart,command`.text();
+  const own = all
+    .split('\n')
+    .filter((one) => one.includes('Applications/') && !one.includes('/System/'));
+  console.error(own.join('\n'));
+  const script =
+    'tell application "System Events" to get {name, title of windows, size of windows} of (processes whose bundle identifier is "io.example.sample")';
+  const said = await Bun.$`osascript -e ${script}`.nothrow().quiet();
+  console.error(said.stdout.toString(), said.stderr.toString());
+  await picture(`menu-${when}`);
 }
 
 /** The app is where a person has it, the system knows of it, and it is not open. The Mac opens it for the file, with no other window: else it would not end when this one is closed. */
@@ -26,12 +42,15 @@ export async function chosenOnMac(made: Made, app: string, check: Check): Promis
   console.error(
     at === -1 ? 'the Mac does not list it' : listed.slice(Math.max(0, at - 600), at + 900),
   );
+  await state('before');
   const file = await fileFor(made);
   const script = join(import.meta.dir, 'service.swift');
   const { exitCode } = await Bun.$`swift ${script} ${ENTRY} ${file}`.nothrow();
   check('the menu of a file has the app', exitCode === 0);
   if (exitCode === 0) await found(file, isFromMenu);
+  await state('soon');
   await Bun.sleep(3000);
+  await state('later');
   const left = await Bun.$`pgrep -f ${app}`.nothrow().text();
   check(`it opened no other window: ${left.trim()}`, left.trim() === '');
 }
