@@ -42,7 +42,8 @@ const RULE = '/etc/polkit-1/rules.d/49-okeru-test.rules';
 /** Whether only an administrator can put in a newer version. */
 export const asksForPassword = platform === 'linux' && root.length > 0;
 if (asksForPassword) {
-  const rule = `polkit.addRule((action) => action.id === 'org.freedesktop.policykit.exec' ? polkit.Result.YES : undefined);`;
+  // polkit knows no arrow functions
+  const rule = `polkit.addRule(function (action) { if (action.id === 'org.freedesktop.policykit.exec') return polkit.Result.YES; });`;
   await Bun.$`echo ${rule} | sudo tee ${RULE}`.quiet();
 }
 export async function end(): Promise<void> {
