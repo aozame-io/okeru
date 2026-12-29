@@ -67,6 +67,13 @@ export async function setProgress(part: number | null): Promise<void> {
 export async function setWindowState(state: WindowState): Promise<void> {
   await own()?.setWindowState(state);
 }
+/**
+ * How high the title bar is that the page paints itself, in pixels (32 at first). The buttons to close the window and the others lie in its
+ * middle. 0 takes them away. Needs `window-controls-overlay` in the `display_override` of the manifest.
+ */
+export async function setTitleBarHeight(height: number): Promise<void> {
+  await own()?.setTitleBarHeight(height);
+}
 /** How large the window is, where it is, and whether it fills the screen. In a browser, what the browser says of itself. */
 export async function getWindowBounds(): Promise<WindowBounds> {
   return (

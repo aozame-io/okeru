@@ -13,6 +13,7 @@ import { showDirectoryPicker } from './page/folder';
 import { allGivenIn, textIn } from './page/given';
 import { Notice, okeruNotified } from './page/notification';
 import { okeru, okeruChosen } from './page/system';
+import { overlay } from './page/titleBar';
 
 type Launch = { readonly files: readonly GivenFile[] };
 
@@ -112,5 +113,7 @@ if (isAllowed('badge'))
   Object.entries(badge).forEach(([name, value]) => {
     Object.defineProperty(navigator, name, { value, configurable: true });
   });
+if (overlay !== undefined)
+  Object.defineProperty(navigator, 'windowControlsOverlay', { value: overlay, configurable: true });
 // There is nothing to keep for when there is no network: the page is on the computer
 Reflect.deleteProperty(Navigator.prototype, 'serviceWorker');

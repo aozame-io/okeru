@@ -43,8 +43,13 @@ export async function textIn(answer: Response): Promise<string> {
   if (!isText(text)) throw wrong();
   return text;
 }
-const STATES = ['fullscreen', 'maximized', 'minimized', 'normal'] as const;
 const isLength = (value: unknown): value is number => Number.isFinite(value);
+export async function numberIn(answer: Response): Promise<number> {
+  const number = await jsonIn(answer);
+  if (!isLength(number)) throw wrong();
+  return number;
+}
+const STATES = ['fullscreen', 'maximized', 'minimized', 'normal'] as const;
 export async function boundsIn(answer: Response): Promise<WindowBounds> {
   const { state, x, y, width, height } = tableOf(await jsonIn(answer));
   const known = STATES.find((word) => word === state);

@@ -6,6 +6,7 @@ use crate::menus::{Item, Shortcut, Tray};
 #[cfg(target_os = "macos")]
 use crate::names::NoticeId;
 use crate::names::{Ending, EntryName, KindName, Said, Suggested};
+use crate::title_bar::{Bar, Hold};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
@@ -112,6 +113,11 @@ pub enum Asked {
     Bounds,
     Change(Change),
     Open(Opening),
+    /// The title bar that the page paints. The answer is how far from the left the buttons of a Mac reach.
+    Bar(Bar),
+    Hold(Hold),
+    /// As two clicks on a title bar do.
+    Zoom,
     /// On the icon of the app.
     Mark(Mark),
     #[cfg(target_os = "macos")]
@@ -163,6 +169,9 @@ impl Asked {
             "resize" => Self::Change(Change::Size(said(body)?)),
             "move" => Self::Change(Change::Place(said(body)?)),
             "top" => Self::Change(Change::Top(said(body)?)),
+            "titlebar" => Self::Bar(said(body)?),
+            "hold" => Self::Hold(said(body)?),
+            "zoom" => Self::Zoom,
             "badge" => Self::Mark(Mark::Badge(said(body)?)),
             "progress" => Self::Mark(Mark::Progress(said(body)?)),
             "print" => Self::Print,

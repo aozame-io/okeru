@@ -54,6 +54,7 @@ fn the_app_is_read_as_it_was_written() {
     let written = &messages()["about"];
     let about: About = serde_json::from_value(written.clone()).unwrap();
     assert_eq!(about.background, Some([255, 0, 170]));
+    assert!(about.overlay);
     assert_eq!(
         serde_json::from_str::<Value>(&Allowed::new(about.allow).names()).unwrap(),
         written["allow"]

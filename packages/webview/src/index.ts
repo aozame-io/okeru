@@ -78,6 +78,7 @@ export async function pack(options: PackOptions): Promise<string> {
     version,
     icon,
     background: colourOf(said.background),
+    overlay: said.overlay || undefined,
     kinds,
     allow: Object.keys(allow),
     mac: process.platform === 'darwin' ? mac : undefined,

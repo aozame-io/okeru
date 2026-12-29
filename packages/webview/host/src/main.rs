@@ -28,6 +28,7 @@ mod quit;
 #[cfg(target_os = "linux")]
 mod single;
 mod system;
+mod title_bar;
 #[cfg(target_os = "linux")]
 mod tray;
 mod window;

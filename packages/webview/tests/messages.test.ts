@@ -40,6 +40,7 @@ beforeAll(() => {
     PASS: 'word',
     SYSTEM: 'linux',
     ALLOWED: ['tray'],
+    OVERLAY: false,
     document: { title: '', fullscreenElement: null, baseURI: 'app://localhost/index.html' },
     location: { protocol: 'app:', host: 'localhost' },
   });

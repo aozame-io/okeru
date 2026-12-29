@@ -9,6 +9,7 @@ import { BEHIND, lies, showsGlass } from './glass';
 import { showsLook, lookRefused } from './look';
 import { withMenus, withoutMenus } from './menus';
 import { trySystem } from './system';
+import { showsBar } from './titleBar';
 import { upload } from './upload';
 
 type Choice = { suggestedName?: string; types?: readonly object[] };
@@ -215,6 +216,7 @@ else
       try {
         const all: Record<string, (handle: Handle) => Promise<void>> = {
           'badge.txt': showsBadge,
+          'bar.txt': showsBar,
           'glass.txt': showsGlass,
           'keys.txt': withKeys,
           'bounds.txt': withBounds,

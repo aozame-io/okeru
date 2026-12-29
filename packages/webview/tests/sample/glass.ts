@@ -1,6 +1,6 @@
 import { showWindow } from '../../src/inPage';
 import { write, type Handle } from './file';
-import { seen } from './look';
+import { onScreen, seen } from './look';
 
 /** The address of the window that lies behind the other one, and is green. */
 export const BEHIND = '#behind';
@@ -36,12 +36,7 @@ export async function showsGlass(handle: Handle): Promise<void> {
   await new Promise((resolve) => {
     setTimeout(resolve, 1500);
   });
-  /** Where a dot of the page is on the screen. The frame is as wide on the left as on the right, and what is left is above. */
-  const at = (x: number, y: number): number[] => {
-    const side = (outerWidth - innerWidth) / 2;
-    return [screenX + side + x, screenY + outerHeight - innerHeight - side + y];
-  };
-  const dots = { red: at(50, 50), clear: at(250, 200) };
+  const dots = { red: await onScreen(50, 50), clear: await onScreen(250, 200) };
   await write(handle, JSON.stringify({ next: 'glass', dots, scale: devicePixelRatio }));
   await seen(handle);
   // oxlint-disable-next-line unicorn/require-post-message-target-origin -- 同上

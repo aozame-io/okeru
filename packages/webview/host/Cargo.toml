@@ -32,7 +32,17 @@ objc2 = "0.6"
 [target.'cfg(target_os = "macos")'.dependencies.objc2-foundation]
 version = "0.3"
 default-features = false
-features = ["NSArray", "NSBundle", "NSError", "NSObject", "NSString", "std"]
+features = [
+  "NSArray",
+  "NSBundle",
+  "NSError",
+  "NSGeometry",
+  "NSObject",
+  "NSString",
+  "NSUserDefaults",
+  "objc2-core-foundation",
+  "std",
+]
 
 [target.'cfg(target_os = "macos")'.dependencies.objc2-user-notifications]
 version = "0.3"
@@ -53,6 +63,17 @@ features = [
 
 [target."cfg(windows)".dependencies]
 windows-registry = "0.6"
+
+[target."cfg(windows)".dependencies.windows]
+version = "0.62"
+default-features = false
+features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_WindowsAndMessaging",
+  "std",
+]
 
 [profile.release]
 # 大きさを先に。窓は WebView に渡すだけなので、速さは 3 と変わらない（bench/tauri で測った）

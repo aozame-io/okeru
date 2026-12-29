@@ -12,6 +12,7 @@ use crate::names::{AppName, WindowName};
 use crate::page::Page;
 use crate::placed::{Kind, Placed};
 use crate::system;
+use crate::title_bar::{self, Bar, Hold};
 #[cfg(target_os = "macos")]
 use objc2::{rc::Retained, runtime::AnyObject};
 use std::collections::HashMap;
@@ -74,6 +75,12 @@ pub enum News {
     Bounds(WindowId, RequestAsyncResponder),
     Change(WindowId, Change),
     Mark(WindowId, Mark),
+    Bar(WindowId, Bar, RequestAsyncResponder),
+    Hold(WindowId, Hold),
+    Zoom(WindowId),
+    /// The mouse is on the button that the page has painted, or has left it.
+    #[cfg(windows)]
+    Over(WindowId, bool),
 }
 
 /// What a new window begins with.
@@ -124,6 +131,8 @@ struct Shown {
     files: Arc<Files>,
     closing: Closing,
     menu: Option<muda::Menu>,
+    #[cfg(windows)]
+    unseen: Option<title_bar::windows::Both>,
 }
 pub struct App {
     name: AppName,
@@ -296,6 +305,9 @@ impl App {
         if let Some([red, green, blue]) = background {
             window = window.with_background_color((red, green, blue, 255));
         }
+        if self.about.overlay {
+            window = title_bar::without(window);
+        }
         // Windows has another one for the taskbar
         #[cfg(windows)]
         let window = window.with_taskbar_icon(self.icon.clone());
@@ -313,10 +325,11 @@ impl App {
             news: self.news.clone(),
         });
         let added = of_page_itself(&format!(
-            "const PASS = \"{}\", SYSTEM = \"{}\", ALLOWED = {};\n{}",
+            "const PASS = \"{}\", SYSTEM = \"{}\", ALLOWED = {}, OVERLAY = {};\n{}",
             host.pass.word(),
             std::env::consts::OS,
             self.allowed.names(),
+            self.about.overlay,
             self.added
         ));
         let titled = host.clone();
@@ -374,6 +387,12 @@ impl App {
         if self.about.dev.is_some() {
             inspectable(&view);
         }
+        #[cfg(windows)]
+        let unseen = if self.about.overlay {
+            Some(self.unseen(&window)?)
+        } else {
+            None
+        };
         let shown = Shown {
             kind,
             number: self.count,
@@ -382,6 +401,8 @@ impl App {
             files,
             closing: Closing::No,
             menu: None,
+            #[cfg(windows)]
+            unseen,
         };
         self.windows.insert(id, shown);
         Ok(())
@@ -442,6 +463,10 @@ impl App {
             }
             if !items.is_empty() {
                 made.init_for_gtk_window(window, shown.window.default_vbox())?;
+                // Its place is that of the title bar, which the page paints. The keys go on
+                if self.about.overlay {
+                    made.hide_for_gtk_window(window)?;
+                }
             }
         }
         #[cfg(windows)]
@@ -455,6 +480,9 @@ impl App {
                 }
                 if !items.is_empty() {
                     made.init_for_hwnd(window)?;
+                    if self.about.overlay {
+                        made.hide_for_hwnd(window)?;
+                    }
                 }
             }
         }
@@ -557,6 +585,35 @@ impl App {
             shown.view.evaluate_script(&script)?;
         }
         Ok(())
+    }
+    /// Gives the page how far from the left the buttons of the system reach.
+    fn lay_bar(&self, id: WindowId, bar: Bar, responder: RequestAsyncResponder) {
+        let Some(shown) = self.windows.get(&id) else {
+            return;
+        };
+        #[cfg(target_os = "macos")]
+        let reach = title_bar::mac::place(&shown.window, &shown.view, bar.height);
+        #[cfg(windows)]
+        if let Some(unseen) = &shown.unseen {
+            unseen.place(&shown.window, bar.button);
+        }
+        #[cfg(target_os = "linux")]
+        let _ = (shown, bar);
+        #[cfg(not(target_os = "macos"))]
+        let reach = 0.0;
+        responder.respond(json(&reach));
+    }
+    #[cfg(windows)]
+    fn unseen(&self, window: &Window) -> Result<title_bar::windows::Both, Box<dyn Error>> {
+        use title_bar::windows::{Both, Over};
+        let (id, news) = (window.id(), self.news.clone());
+        Both::new(window, move |over| {
+            let _ = news.send_event(match over {
+                Over::Comes => News::Over(id, true),
+                Over::Goes => News::Over(id, false),
+                Over::Clicks => News::Zoom(id),
+            });
+        })
     }
     /// On the icon of the app, as the windows want it.
     pub fn show_marks(&self) {
@@ -702,6 +759,25 @@ impl App {
             News::Change(id, change) => {
                 if let Some(shown) = self.windows.get(&id) {
                     change.apply(&shown.window);
+                }
+            }
+            News::Bar(id, bar, responder) => self.lay_bar(id, bar, responder),
+            News::Hold(id, hold) => {
+                if let Some(shown) = self.windows.get(&id) {
+                    hold.drag(&shown.window);
+                }
+            }
+            News::Zoom(id) => {
+                if let Some(shown) = self.windows.get(&id) {
+                    title_bar::zoom(&shown.window);
+                }
+            }
+            #[cfg(windows)]
+            News::Over(id, is_over) => {
+                if let Some(shown) = self.windows.get(&id) {
+                    shown
+                        .view
+                        .evaluate_script(&format!("okeruOver({is_over})"))?;
                 }
             }
             News::Mark(id, mark) => self.mark(id, mark),

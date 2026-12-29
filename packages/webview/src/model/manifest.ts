@@ -23,6 +23,8 @@ type Said = {
   readonly short: AppName;
   readonly background: string | undefined;
   readonly kinds: readonly Kind[];
+  /** Whether the page wants to paint the title bar itself. */
+  readonly overlay: boolean;
   /** The path of the largest PNG picture. */
   readonly icon: PagePath | undefined;
   /** What was left out. */
@@ -88,6 +90,8 @@ export async function manifestIn(page: string): Promise<Said> {
     short: read(AppName, manifest.short_name) ?? name,
     background: manifest.background_color,
     kinds: kindsOf(manifest, notes),
+    overlay:
+      manifest.display_override?.find((one) => one !== 'tabbed') === 'window-controls-overlay',
     icon: await iconOf(page, manifest),
     notes,
   };

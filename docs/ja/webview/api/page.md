@@ -14,6 +14,7 @@
 | `hideWindow()`                        | `tray`           | ウィンドウを隠す。アプリは動作を続ける                                                              |
 | `getWindowBounds()`                   |                  | ウィンドウの[状態、位置、大きさ](../window-and-icon.md#大きさと位置)を返す                          |
 | `setWindowState(state)`               |                  | ウィンドウを `maximized`、`minimized`、`fullscreen`、`normal` のいずれかにする                      |
+| `setTitleBarHeight(height)`           |                  | [自分で描画するタイトルバー](../title-bar.md)の高さを設定する。`0` を渡すとボタンも消す             |
 | `setAlwaysOnTop(wanted)`              | `top`            | ウィンドウを[常に手前に表示する](../window-and-icon.md#常に手前に表示する)かどうかを設定する        |
 | `setProgress(part)`                   | `badge`          | アイコンに[進み具合](../window-and-icon.md#アイコンの数字と進み具合)を表示する。`null` を渡すと消す |
 

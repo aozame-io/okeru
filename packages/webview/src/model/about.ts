@@ -35,6 +35,8 @@ const About = object({
   icon: optional(PagePath),
   /** Red, green and blue. */
   background: optional(tuple([Shade, Shade, Shade])),
+  /** The page paints the title bar itself. */
+  overlay: optional(boolean()),
   /** The files that the app opens. */
   kinds: array(Kind),
   allow: array(What),

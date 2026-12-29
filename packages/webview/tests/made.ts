@@ -26,18 +26,24 @@ export type Made = {
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 };
 
-/** `allow`: what the app says that it uses. `env`: what the app is opened with besides. */
+/** `allow`: what the app says that it uses. `env`: what the app is opened with besides. `manifest`: what else its manifest says. */
 export async function make(
   allow: readonly string[] = [],
   env: Readonly<Record<string, string>> = {},
+  manifest: object = {},
 ): Promise<Made> {
   const folder = await mkdtemp(join(tmpdir(), 'okeru-webview-'));
   const page = join(folder, 'page');
   await Bun.build({ entrypoints: [join(SAMPLE, 'index.html')], outdir: page });
   await Bun.write(join(page, 'other.html'), Bun.file(join(page, 'index.html')));
   await Promise.all([
-    ...['manifest.webmanifest', 'icon.png'].map((name) =>
-      Bun.write(join(page, name), Bun.file(join(SAMPLE, name))),
+    Bun.write(join(page, 'icon.png'), Bun.file(join(SAMPLE, 'icon.png'))),
+    Bun.write(
+      join(page, 'manifest.webmanifest'),
+      JSON.stringify({
+        ...((await Bun.file(join(SAMPLE, 'manifest.webmanifest')).json()) as object),
+        ...manifest,
+      }),
     ),
     Bun.write(join(page, 'letters.txt'), 'abcdefghijklmnopqrstuvwxyz'),
     Bun.write(join(folder, 'package.json'), '{ "private": true, "version": "1.2.3" }'),

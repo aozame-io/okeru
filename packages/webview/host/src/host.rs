@@ -205,6 +205,21 @@ impl Host {
                 self.tell(News::Change(self.id, change));
                 empty(StatusCode::OK)
             }
+            Asked::Bar(_) | Asked::Hold(_) | Asked::Zoom if !self.about.overlay => {
+                empty(StatusCode::FORBIDDEN)
+            }
+            Asked::Bar(bar) => {
+                self.tell(News::Bar(self.id, bar, responder));
+                return None;
+            }
+            Asked::Hold(hold) => {
+                self.tell(News::Hold(self.id, hold));
+                empty(StatusCode::OK)
+            }
+            Asked::Zoom => {
+                self.tell(News::Zoom(self.id));
+                empty(StatusCode::OK)
+            }
             Asked::Mark(mark) => {
                 self.tell(News::Mark(self.id, mark));
                 empty(StatusCode::OK)

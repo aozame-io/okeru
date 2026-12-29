@@ -221,7 +221,7 @@ jobs:
         run: ${{ matrix.screen }} bun packages/webview/tests/menus.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
-      - name: ウィンドウを一番前に出す
+      - name: ウィンドウの見せ方とアイコンを変える
         if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/look.ts
         env:

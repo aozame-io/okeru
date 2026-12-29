@@ -14,6 +14,7 @@ All of these come from `@okeru/webview/page`. In a browser they do nothing, so t
 | `hideWindow()`                        | `tray`          | hides it, and the app goes on                                                                                              |
 | `getWindowBounds()`                   |                 | gives [the state, the place and the size](../window-and-icon.md#how-large-it-is-and-where) of the window                   |
 | `setWindowState(state)`               |                 | makes it `maximized`, `minimized`, `fullscreen` or `normal`                                                                |
+| `setTitleBarHeight(height)`           |                 | how high [the bar that the page paints](../title-bar.md) is. `0` takes the buttons away, too                               |
 | `setAlwaysOnTop(wanted)`              | `top`           | keeps the window [in front of all others](../window-and-icon.md#in-front-of-all-others)                                    |
 | `setProgress(part)`                   | `badge`         | shows [how far something has come](../window-and-icon.md#a-number-and-a-bar-on-the-icon) on the icon. `null` takes it away |
 

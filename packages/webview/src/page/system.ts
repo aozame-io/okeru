@@ -2,6 +2,7 @@
 import { ask, isAllowed, system } from './ask';
 import { boundsIn, isYes, textsIn } from './given';
 import { isPressed } from './keys';
+import { setTitleBarHeight } from './titleBar';
 
 export type MenuLine = {
   /** What it says. */
@@ -135,6 +136,7 @@ export const okeru = {
     if (part !== null && !Number.isFinite(part)) throw new TypeError('a part is from 0 to 1');
     await ask('progress', JSON.stringify(part));
   },
+  setTitleBarHeight,
   async setAlwaysOnTop(isWanted: boolean): Promise<void> {
     await ask('top', JSON.stringify(isWanted));
   },
