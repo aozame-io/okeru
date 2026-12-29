@@ -70,9 +70,6 @@ impl About {
             .iter()
             .any(|shortcut| shortcut.url.as_ref() == address)
     }
-}
-
-impl About {
     pub fn background(&self, is_dark: bool) -> Option<[u8; 3]> {
         self.background_dark.filter(|_| is_dark).or(self.background)
     }
