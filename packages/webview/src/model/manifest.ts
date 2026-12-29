@@ -5,8 +5,8 @@ import { join } from 'node:path';
 import type { Manifest } from '../../../pwa/src/manifest';
 import { manifestFrom } from '../../../pwa/src/model/manifest';
 import { checked, type Checked, jsonIn, read } from '../../../pwa/src/model/read';
-import type { Kind, Links } from './about';
-import { AppName, FileEnding, LinkScheme, MediaType, PagePath, Place } from './names';
+import type { Kind, Links, Shortcut } from './about';
+import { AppName, FileEnding, LinkScheme, MediaType, PagePath, Place, PageAddress } from './names';
 
 export async function exists(path: string): Promise<boolean> {
   try {
@@ -22,9 +22,14 @@ type Said = {
   /** Where there is little room. */
   readonly short: AppName;
   readonly background: string | undefined;
+  readonly lang: string | undefined;
+  readonly orientation: Manifest['orientation'];
   readonly kinds: readonly Kind[];
   readonly links: readonly Links[];
   readonly reuses: boolean;
+  readonly shortcuts: readonly Shortcut[];
+  /** Whether the page wants to paint the title bar itself. */
+  readonly overlay: boolean;
   /** The path of the largest PNG picture. */
   readonly icon: PagePath | undefined;
   /** What was left out. */
@@ -113,6 +118,24 @@ function reusesIn({ launch_handler: handler }: Manifest, notes: string[]): boole
   return mode === 'focus-existing';
 }
 
+const ROOT = 'http://app.localhost/';
+/** From the root of the app, as in `/new`, where it is a page of the app. */
+export function pageOf(url: string): string {
+  const full = URL.parse(url, ROOT);
+  return full?.href.startsWith(ROOT) === true ? full.href.slice(ROOT.length - 1) : url;
+}
+function shortcutsOf({ shortcuts = [] }: Manifest, notes: string[]): Shortcut[] {
+  return shortcuts.flatMap(({ name: called, url }) => {
+    const name = read(AppName, called);
+    const found = checked(PageAddress, pageOf(url));
+    if (name !== undefined && 'value' in found) return [{ name, url: found.value }];
+    notes.push(
+      `a part of \`shortcuts\` in the manifest is left out: ${'wrong' in found ? found.wrong : 'it has no name'}`,
+    );
+    return [];
+  });
+}
+
 export async function manifestIn(page: string): Promise<Said> {
   if (!(await exists(join(page, 'index.html')))) throw new Error(`${page} has no index.html`);
   const names = ['manifest.webmanifest', 'manifest.json'];
@@ -126,9 +149,14 @@ export async function manifestIn(page: string): Promise<Said> {
     name,
     short: read(AppName, manifest.short_name) ?? name,
     background: manifest.background_color,
+    lang: manifest.lang,
+    orientation: manifest.orientation,
     kinds: kindsOf(manifest, rightIn(notes)),
     links: linksOf(manifest, rightIn(notes)),
     reuses: reusesIn(manifest, notes),
+    shortcuts: shortcutsOf(manifest, notes),
+    overlay:
+      manifest.display_override?.find((one) => one !== 'tabbed') === 'window-controls-overlay',
     icon: await iconOf(page, manifest),
     notes,
   };

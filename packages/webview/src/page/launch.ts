@@ -1,12 +1,12 @@
 /** What the app was opened with, as Chrome and Edge give it to an installed app: `launchQueue`. */
 import { ask } from './ask';
-import { GivenFile } from './files';
+import { type Entry, entryOf } from './folder';
 import { launchedIn } from './given';
 
 type Launch = {
   /** The page that is to show it. With `focus-existing` in the manifest, the window has another one, and this is all that tells of it. */
   readonly targetURL: string;
-  readonly files: readonly GivenFile[];
+  readonly files: readonly Entry[];
 };
 type Consumer = (launch: Launch) => void;
 
@@ -22,7 +22,7 @@ async function take(): Promise<void> {
   launches.forEach(({ target, files }) => {
     const { href } = new URL(target, location.origin);
     try {
-      consumer?.({ targetURL: href, files: files.map((file) => new GivenFile(file)) });
+      consumer?.({ targetURL: href, files: files.map(entryOf) });
     } catch (error) {
       // Its own mistake must not keep the next one away
       reportError(error);

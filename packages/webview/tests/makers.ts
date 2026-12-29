@@ -20,9 +20,16 @@ await Promise.all([
   ),
   Bun.write(join(folder, 'notes-app/public/icon.png'), Bun.file(join(SAMPLE, 'icon.png'))),
   Bun.write(
+    join(folder, 'notes-app/public/adds.js'),
+    `onmessage = ({ data }) => {
+      Atomics.add(new Int32Array(data.buffer), 0, 7);
+      postMessage('done');
+    };`,
+  ),
+  Bun.write(
     join(folder, 'notes-app/okeru.config.ts'),
     `import { defineConfig } from '@okeru/webview/config';
-    export default defineConfig({ webview: { id: 'io.example.notes', outdir: '../native-notes' } });`,
+    export default defineConfig({ webview: { id: 'io.example.notes', allow: { threads: '' }, outdir: '../native-notes' } });`,
   ),
   Bun.write(
     join(folder, 'notes-app/vite.config.ts'),
@@ -91,6 +98,20 @@ const list = (): string[] => [...document.querySelectorAll('li')].map((one) => o
     await page.evaluate((one: { a: number }, two: number) => one.a + two, { a: 1 }, 2),
     3,
   );
+
+  const shared = await page.evaluate(async () => {
+    const worker = new Worker('/adds.js');
+    const memory = new WebAssembly.Memory({ initial: 1, maximum: 2, shared: true });
+    const { promise, resolve } = Promise.withResolvers<unknown>();
+    worker.addEventListener('message', resolve);
+    worker.addEventListener('error', resolve);
+    // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a worker takes no origin
+    worker.postMessage(memory);
+    await promise;
+    worker.terminate();
+    return [typeof SharedArrayBuffer, new Int32Array(memory.buffer)[0]];
+  });
+  same('threads share their memory', shared, ['function', 7]);
 
   const file = join(folder, 'mine.txt');
   await Bun.write(file, 'one\ntwo');
@@ -180,6 +201,26 @@ const list = (): string[] => [...document.querySelectorAll('li')].map((one) => o
   await using opened = await open({ app });
   const page = await opened.window();
   same('each time it begins with nothing', await page.evaluate(list), []);
+}
+{
+  const own = join(folder, 'a folder');
+  await Bun.write(join(own, 'in it.txt'), 'read');
+  await using opened = await open({ app, files: [own] });
+  const page = await opened.window();
+  const read = await page.evaluate(async () => {
+    const { launchQueue } = globalThis as unknown as {
+      launchQueue: {
+        setConsumer: (hear: (one: { files: FileSystemDirectoryHandle[] }) => void) => void;
+      };
+    };
+    const { promise, resolve } = Promise.withResolvers<FileSystemDirectoryHandle | undefined>();
+    launchQueue.setConsumer(({ files: [first] }) => resolve(first));
+    const given = await promise;
+    const file = await given?.getFileHandle('in it.txt');
+    const inIt = await file?.getFile();
+    return [given?.kind, given?.name, await inIt?.text()];
+  });
+  same('it opens a folder that the app is opened with', read, ['directory', 'a folder', 'read']);
 }
 same('what is handed out is as it was', await print(), before);
 if (problems.length === 0) console.error('okeru-webview: an app can be tested by who makes it');

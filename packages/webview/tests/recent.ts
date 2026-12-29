@@ -1,4 +1,4 @@
-/** What the system shows as opened last with the app. Each system keeps it in a file of its own. */
+/** What the system shows as opened last with the app. Each system keeps it in a file of its own. The window to choose a file does not write there. */
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -12,9 +12,9 @@ function place({ env }: Made): [folder: string, files: string, written: (path: s
   if (process.platform === 'win32') {
     const folder = join(
       process.env['APPDATA'] ?? '',
-      'Microsoft/Windows/Recent/AutomaticDestinations',
+      'Microsoft/Windows/Recent/CustomDestinations',
     );
-    return [folder, '*.automaticDestinations-ms', (path) => Buffer.from(basename(path), 'utf16le')];
+    return [folder, '*.customDestinations-ms', (path) => Buffer.from(basename(path), 'utf16le')];
   }
   if (process.platform === 'darwin') {
     const lists = 'Library/Application Support/com.apple.sharedfilelist';

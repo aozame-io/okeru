@@ -1,7 +1,7 @@
 ; The installer for Windows. setup.ts writes in front of it what differs from app to app:
-;   NAME, ID, VERSION, NUMBERS, MAKER, PROGRAM (its file), LINK (a file name), OUT
+;   NAME, ID, VERSION, NUMBERS, MAKER, PROGRAM and HELPER (its files), LINK (a file name), OUT
 ;   ICON, LICENSE, PICTURE, WELCOME, CHOICES: only where the app has them
-;   PUT_FILES, REMOVE_FILES, ADD_KINDS, REMOVE_KINDS, ADD_LINKS and FORGET, which are macros
+;   PUT_FILES, REMOVE_FILES, ADD_KINDS, ADD_FILE_MENU, REMOVE_KINDS, ADD_LINKS and FORGET, which are macros
 Unicode true
 ManifestDPIAware true
 !include MUI2.nsh
@@ -22,6 +22,8 @@ VIAddVersionKey CompanyName "${MAKER}"
 VIAddVersionKey LegalCopyright "${MAKER}"
 !define LISTED "Software\Microsoft\Windows\CurrentVersion\Uninstall\${ID}"
 !define OWN "Software\Classes\${ID}"
+; What is written there comes into the menu of all such files, whichever app opens them
+!define FILE_MENU "Software\Classes\SystemFileAssociations"
 
 ; "me" or "all": for whom it is installed
 Var scope
@@ -34,6 +36,9 @@ Var program
 ; Where it goes when nobody chooses
 Var usual
 Var wrong
+; Begun by the app itself, which ends (/UPDATE), and is to open again (/REOPEN)
+Var isUpdate
+Var reopens
 !ifdef CHOICES
   Var forMe
   Var forAll
@@ -126,6 +131,19 @@ Function place
   ${EndIf}
 FunctionEnd
 
+; Opens the app again after an update, the old one too when the new one could not be put in
+Function reopen
+  ${If} $reopens == "yes"
+  ${AndIf} ${FileExists} "$program"
+    ${If} $scope == "all"
+      ; By the desktop, for the app is not to be an administrator when this is
+      Exec '"$WINDIR\explorer.exe" "$program"'
+    ${Else}
+      Exec '"$program"'
+    ${EndIf}
+  ${EndIf}
+FunctionEnd
+
 ; Begins anew as an administrator. It comes back only when nobody allowed that
 !macro ELEVATE file arguments
   UserInfo::GetAccountType
@@ -134,6 +152,12 @@ FunctionEnd
     StrCpy $1 "${arguments}"
     ${If} ${Silent}
       StrCpy $1 "/S $1"
+    ${EndIf}
+    ${If} $isUpdate == "yes"
+      StrCpy $1 "/UPDATE $1"
+    ${EndIf}
+    ${If} $reopens == "yes"
+      StrCpy $1 "/REOPEN $1"
     ${EndIf}
     ClearErrors
     ExecShell "runas" "${file}" $1
@@ -157,6 +181,17 @@ Function .onInit
     ; From /D=, which is for whoever installs without the windows
     StrCpy $given $INSTDIR
   !endif
+  ${GetParameters} $0
+  ClearErrors
+  ${GetOptions} $0 "/UPDATE" $1
+  ${IfNot} ${Errors}
+    StrCpy $isUpdate "yes"
+  ${EndIf}
+  ClearErrors
+  ${GetOptions} $0 "/REOPEN" $1
+  ${IfNot} ${Errors}
+    StrCpy $reopens "yes"
+  ${EndIf}
   StrCpy $scope "me"
   ReadRegStr $1 HKCU "${LISTED}" InstallLocation
   ReadRegStr $2 HKLM "${LISTED}" InstallLocation
@@ -192,6 +227,7 @@ Function .onInit
     UserInfo::GetAccountType
     Pop $0
     ${If} $0 != "Admin"
+      Call reopen
       SetErrorLevel 4
       Quit
     ${EndIf}
@@ -310,6 +346,9 @@ FunctionEnd
     Delete "${file}"
     ${If} ${Errors}
       MessageBox MB_OK|MB_ICONSTOP "$(isOpen)" /SD IDOK
+      !ifndef __UNINSTALL__
+        Call reopen
+      !endif
       SetErrorLevel 2
       Quit
     ${EndIf}
@@ -321,6 +360,26 @@ FunctionEnd
   !insertmacro REMOVE_FILES
   Delete "$INSTDIR\uninstall.exe"
   RMDir $INSTDIR
+!macroend
+; Takes the app out of the menu of all files. An older version may have had other entries, so this looks at every kind
+!macro REMOVE_FILE_MENU
+  StrCpy $0 0
+  ${Do}
+    EnumRegKey $1 SHCTX "${FILE_MENU}" $0
+    ${If} $1 == ""
+      ${ExitDo}
+    ${EndIf}
+    ${For} $2 0 15
+      DeleteRegKey SHCTX "${FILE_MENU}\$1\shell\${ID}.$2"
+    ${Next}
+    DeleteRegKey /ifempty SHCTX "${FILE_MENU}\$1\shell"
+    DeleteRegKey /ifempty SHCTX "${FILE_MENU}\$1"
+    ; Another one is in its place when it is gone
+    EnumRegKey $2 SHCTX "${FILE_MENU}" $0
+    ${If} $1 == $2
+      IntOp $0 $0 + 1
+    ${EndIf}
+  ${Loop}
 !macroend
 ; Windows is told that the kinds of files have changed
 !macro TELL
@@ -355,16 +414,40 @@ FunctionEnd
   ${Loop}
 !macroend
 
+; The app that began this one still ends. It goes on when that takes too long, as after another window that stays open, and then finds the
+; program in use
+Function waitUntilFree
+  ${If} $isUpdate != "yes"
+  ${OrIfNot} ${FileExists} "$program"
+    Return
+  ${EndIf}
+  StrCpy $R2 0
+  ${Do}
+    ClearErrors
+    ; Windows lets nobody write to a program that runs
+    FileOpen $R3 "$program" a
+    ${IfNot} ${Errors}
+      FileClose $R3
+      Return
+    ${EndIf}
+    Sleep 250
+    IntOp $R2 $R2 + 1
+  ${LoopUntil} $R2 >= 120
+FunctionEnd
+
 Section
   !insertmacro USE_SCOPE
   Call settle
   ${If} $wrong != ""
     MessageBox MB_OK|MB_ICONSTOP "$(isWrong)" /SD IDOK
+    Call reopen
     SetErrorLevel 3
     Quit
   ${EndIf}
+  Call waitUntilFree
   !insertmacro FREE $program
   !insertmacro FREE "$INSTDIR\${PROGRAM}"
+  !insertmacro FREE "$INSTDIR\${HELPER}"
   ${If} $before != ""
   ${AndIf} $before != $INSTDIR
     ; Another place was chosen than the one it had
@@ -408,7 +491,11 @@ Section
   !insertmacro ADD_KINDS
   !insertmacro REMOVE_LINKS $program
   !insertmacro ADD_LINKS
+  !insertmacro REMOVE_FILE_MENU
+  !insertmacro ADD_FILE_MENU
   !insertmacro TELL
+  StrCpy $program "$INSTDIR\${PROGRAM}"
+  Call reopen
 SectionEnd
 
 Function putOnDesktop
@@ -453,6 +540,7 @@ Section Uninstall
   !insertmacro USE_SCOPE
   !insertmacro FORGET
   !insertmacro FREE "$INSTDIR\${PROGRAM}"
+  !insertmacro FREE "$INSTDIR\${HELPER}"
   ; What the app stored is elsewhere, and stays
   !insertmacro REMOVE
   Delete "$SMPROGRAMS\${LINK}"
@@ -464,6 +552,7 @@ Section Uninstall
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${ID}"
   !insertmacro REMOVE_KINDS
   !insertmacro REMOVE_LINKS "$INSTDIR\${PROGRAM}"
+  !insertmacro REMOVE_FILE_MENU
   DeleteRegKey SHCTX "${OWN}"
   DeleteRegKey SHCTX "${LISTED}"
   !insertmacro TELL

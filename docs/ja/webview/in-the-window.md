@@ -14,6 +14,7 @@
 | クリックで実行される、アプリ内のページへの `window.open()` と `target="_blank"` | 別のウィンドウで開く                                                                                               |
 | `window.close()`                                                                | ウィンドウを閉じる。`beforeunload` と同じように、閉じる前に確認する                                                |
 | `alert()`、`confirm()`、`print()`                                               | macOS の WebView は対応していないが、okeru が補うため使える                                                        |
+| `resizeTo()`、`moveTo()`、`requestFullscreen()`                                 | [ウィンドウの大きさと位置](window-and-icon.md)を変更する                                                           |
 | ほかのサイトへのリンク                                                          | ブラウザで開く                                                                                                     |
 | アプリに含まれる動画や音声                                                      | 再生する部分だけを読み込む                                                                                         |
 

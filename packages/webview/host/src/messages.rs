@@ -2,9 +2,14 @@
 //! it. This looks at the side of the window, and `tests/messages.test.ts` at the side of the page.
 use crate::about::About;
 use crate::allowed::Allowed;
-use crate::asked::{Asked, Given, Launched};
+use crate::asked::{Arrived, Asked, Given, Launched, Listed};
+use crate::bluetooth;
 use crate::files::Files;
 use crate::launch::{page_for_file, page_for_link};
+use crate::mail::Handed;
+use crate::names::WindowName;
+use crate::network::Device;
+use crate::usb;
 use serde_json::{Value, json};
 use std::env::consts::OS;
 use std::path::Path;
@@ -41,8 +46,25 @@ fn what_is_wrong_is_refused_with_a_reason() {
         ("within/2", json!({ "name": "../a" }), "not a name"),
         ("say", json!({ "text": 1, "asks": true }), "invalid type"),
         ("way/2", json!(-1), "invalid value"),
+        ("identity", json!({ "reason": "" }), "has 0 letters"),
+        (
+            "find",
+            json!({ "service": "_services._dns-sd._udp", "wait": 3000 }),
+            "has to have",
+        ),
+        (
+            "find",
+            json!({ "service": "_ipp._tcp", "wait": 0 }),
+            "it can wait",
+        ),
         ("list/x", json!(null), "no number"),
         ("launched", json!(null), "invalid type"),
+        ("help", json!({ "name": "", "files": [] }), "letters"),
+        (
+            "help",
+            json!({ "name": "a", "files": ["/etc/passwd"] }),
+            "invalid type",
+        ),
         ("run", json!(null), "no such question"),
     ] {
         let error = Asked::read(name, body.to_string().as_bytes()).err();
@@ -60,6 +82,11 @@ fn the_app_is_read_as_it_was_written() {
     let link = page_for_link(&about.links, "web+memo:1");
     assert_eq!(link.unwrap(), "/open?link=web%2Bmemo%3A1");
     assert_eq!(page_for_file(&about.kinds, Path::new("a.txt")), "/open");
+    assert!(about.has_page("/new?a=%20#b"));
+    assert_eq!(about.file_menu[0].url.as_ref(), "/open");
+    // Any program can open the app with an address
+    assert!(!about.has_page("/new?a=%20#c") && !about.has_page("https://example.com/"));
+    assert!(about.overlay);
     assert_eq!(
         serde_json::from_str::<Value>(&Allowed::new(about.allow).names()).unwrap(),
         written["allow"]
@@ -67,6 +94,64 @@ fn the_app_is_read_as_it_was_written() {
     let mut other = written.clone();
     other["id"] = "../app".into();
     assert!(serde_json::from_value::<About>(other).is_err());
+}
+
+#[test]
+fn the_power_is_told_as_it_is_written() {
+    let told = serde_json::to_value(crate::power::read()).unwrap();
+    let names = |value: &Value| {
+        value
+            .as_object()
+            .unwrap()
+            .keys()
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(names(&told), names(&messages()["power"]));
+}
+
+#[test]
+fn the_computer_is_told_as_it_is_written() {
+    fn names(value: &Value) -> Vec<&String> {
+        value.as_object().unwrap().keys().collect()
+    }
+    let messages = messages();
+    let told = json!({
+        "system": crate::os::read(),
+        "device": crate::device::read().unwrap(),
+        "load": crate::load::read().unwrap(),
+    });
+    for name in names(&told) {
+        assert_eq!(names(&told[name]), names(&messages[name]), "{name}");
+    }
+    let part = |all: &Value| {
+        names(&all["load"]["cpu"])
+            .into_iter()
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(part(&told), part(&messages));
+}
+
+#[test]
+fn a_device_is_given_as_it_is_written() {
+    let written = &messages()["networkDevice"];
+    let device: Device = serde_json::from_value(written.clone()).unwrap();
+    assert_eq!(&serde_json::to_value(device).unwrap(), written);
+}
+
+#[test]
+fn a_usb_device_is_given_as_it_is_written() {
+    let written = &messages()["usb"];
+    let device: usb::Device = serde_json::from_value(written.clone()).unwrap();
+    assert_eq!(&serde_json::to_value(device).unwrap(), written);
+}
+
+#[test]
+fn a_bluetooth_device_is_given_as_it_is_written() {
+    let written = &messages()["bluetooth"];
+    let device: bluetooth::Device = serde_json::from_value(written.clone()).unwrap();
+    assert_eq!(&serde_json::to_value(device).unwrap(), written);
 }
 
 #[test]
@@ -84,4 +169,22 @@ fn a_launch_is_given_as_it_is_written() {
     };
     let launched = serde_json::to_value([launched]).unwrap();
     assert_eq!(launched, messages()["launched"]);
+}
+
+#[test]
+fn what_another_window_has_sent_is_given_as_it_is_written() {
+    let written = &messages()["arrived"];
+    let handed = Handed {
+        number: 3,
+        text: written["data"].as_str().unwrap().to_owned(),
+        files: vec!["/none/メモ.txt".into()],
+    };
+    let arrived = Arrived::new(&Files::default(), handed);
+    assert_eq!(serde_json::to_value(arrived).unwrap(), *written);
+    let listed = Listed {
+        id: WindowName::given("WindowId(1)"),
+        title: "メモ".into(),
+        is_own: true,
+    };
+    assert_eq!(serde_json::to_value(listed).unwrap(), messages()["listed"]);
 }

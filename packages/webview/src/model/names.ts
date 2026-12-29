@@ -1,9 +1,9 @@
 /** What an app and its parts are called. The window reads the same names again, as `host/src/about.rs` has them. */
-import { check, type InferOutput, object, picklist, pipe, regex } from 'valibot';
+import { check, type InferOutput, object, picklist, pipe, regex, unknown } from 'valibot';
 
 import { FilePath } from '../../../pwa/src/model/names';
 import { amount, text } from '../../../pwa/src/model/text';
-import { ALLOWABLE, CPUS } from '../about';
+import { ALLOWABLE } from '../about';
 
 /** What the app is called among all apps. What it stores is found by it. */
 export const AppId = pipe(
@@ -78,8 +78,8 @@ export const PagePath = pipe(
 );
 export type PagePath = InferOutput<typeof PagePath>;
 
-/** Where a page of the app is, from the first one on: `/open`. It has `%s` where a link goes. */
 export const Place = pipe(text('Place', { min: 1, max: 10_000 }), regex(/^\//u));
+/** Where a page of the app is, from the first one on: `/open`. It has `%s` where a link goes. */
 export type Place = InferOutput<typeof Place>;
 
 /** Of the system, of browsers, and of kinds of apps of which there are many. An app is not to take them away from the others. */
@@ -98,15 +98,37 @@ export const LinkScheme = pipe(
   ),
 );
 
+/** A page of the app, from its root. It is written into a command, so there are no spaces and no quotes in it: an address has `%20`. */
+export const PageAddress = pipe(
+  text('PageAddress', { min: 1, max: 2000 }),
+  regex(/^\/[^\s"'`\\]*$/u, ({ input }) => `${input} is no page of the app, such as /new`),
+);
+
 /** How much of a colour there is. */
 export const Shade = amount('Shade', { min: 0, max: 255, whole: true });
+
+/** A kind of things that say on the network that they are there, such as `_ipp._tcp` for printers (RFC 6763). */
+export const ServiceType = pipe(
+  text('ServiceType', { min: 1, max: 21 }),
+  regex(
+    /^_(?=[\da-z-]*[a-z])[\da-z](?:-?[\da-z]){0,14}\._(?:tcp|udp)$/u,
+    ({ input }) => `a service is called like _ipp._tcp, and not ${input}`,
+  ),
+);
 
 /** Where a server on this computer listens. */
 export const Port = amount('Port', { min: 1, max: 65_535, whole: true });
 export type Port = InferOutput<typeof Port>;
 
 export const What = picklist(ALLOWABLE);
-export const Mac = picklist(CPUS);
+/** Which Macs an app is for. It was an option until 0.1.0, so some still say it. */
+export const Mac = pipe(
+  unknown(),
+  check(
+    (kind) => kind === 'arm64',
+    'an app runs only on Macs with Apple silicon now. Leave out `mac`, or stay with version 0.1.0 of okeru for Macs with Intel',
+  ),
+);
 
 /** Why the app uses something. Without one, the Mac says only what it is. */
 export const Reason = text('Reason', { min: 0, max: 1000 });

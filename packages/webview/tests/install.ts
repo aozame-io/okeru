@@ -7,12 +7,13 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 import { writePng } from '../../pwa/src/png';
+import { chosenOnMac, chosenOnWindows, ENDING } from './fileMenu';
+import { jumpLists } from './frame';
 import { ends, found, ID, make, type Made } from './made';
 import { hasNoCommand, opensFromOutside, SERVICES } from './openCommand';
 import { LINK } from './openLink';
 import { signedOnMac, signedOnWindows } from './signing';
 
-const ENDING = '.okerusample';
 const problems: string[] = [];
 const check = (what: string, isRight: boolean): void => {
   console.error(`okeru-webview: ${isRight ? 'yes' : 'NO'}: ${what}`);
@@ -52,6 +53,10 @@ async function onLinux(made: Made, installer: string): Promise<void> {
   const first = await Bun.$`xdg-mime query default ${type}`.text();
   check(`the app is offered for it: ${first.trim()}`, first.trim() === entry);
   await Bun.$`desktop-file-validate /usr/share/applications/${entry}`;
+  const read = `from gi.repository import Gio; app = Gio.DesktopAppInfo.new('${entry}'); print(*[app.get_action_name(one) for one in app.list_actions()])`;
+  const python = process.env['PYTHON'] ?? '/usr/bin/python3';
+  const actions = await Bun.$`${python} -c ${read}`.text();
+  check(`its icon has a menu: ${actions.trim()}`, actions.trim() === 'Another window');
   const close = await opensFile(made, `/opt/${ID}/sample`);
   await close();
   await Bun.$`desktop-file-validate /usr/share/applications/${ID}-link.desktop`;
@@ -117,26 +122,11 @@ async function madeForMac(made: Made): Promise<void> {
   }, Promise.resolve());
 }
 
-/** Apps for one kind of Mac only. The one for this kind opens, and the other is made of the rest. */
-async function madeForOneKind(made: Made): Promise<void> {
-  const window = Bun.file(made.program).size;
-  const kinds = [
-    { mac: 'arm64', called: 'arm64' },
-    { mac: 'x64', called: 'x86_64' },
-  ];
-  await kinds.reduce(async (before, { mac, called }) => {
-    await before;
-    const app = await made.cli('page', '--id', ID, '--out', mac, '--mac', mac);
-    const program = join(app, 'Contents/MacOS/sample');
-    const archs = await Bun.$`lipo -archs ${program}`.text();
-    const { size } = Bun.file(program);
-    check(
-      `for ${mac}: ${archs.trim()}, ${String(size)} of ${String(window)} bytes`,
-      archs.trim() === called && size < window * 0.6,
-    );
-    await Bun.$`codesign --verify --deep --strict ${app}`;
-    if (mac === process.arch) await (await opensFile(made, program))();
-  }, Promise.resolve());
+/** Nothing for Intel is in it, and an app for Intel is not made. */
+async function madeForApple(made: Made): Promise<void> {
+  const program = join(made.folder, 'app/Sample.app/Contents/MacOS/sample');
+  const archs = await Bun.$`lipo -archs ${program}`.text();
+  check(`it is only for Apple silicon: ${archs.trim()}`, archs.trim() === 'arm64');
 }
 
 async function onMac(made: Made, installer: string): Promise<void> {
@@ -154,8 +144,9 @@ async function onMac(made: Made, installer: string): Promise<void> {
   await close();
   await Bun.$`${SERVICES} -f ${into}`;
   await opensFromOutside(made, check, join(into, 'Contents/MacOS/sample'), ['open', LINK]);
+  await chosenOnMac(made, into, check);
   await madeForMac(made);
-  await madeForOneKind(made);
+  await madeForApple(made);
   await signedOnMac(made, check, async (program) => {
     await (
       await opensFile(made, program)
@@ -199,7 +190,12 @@ async function onWindows(made: Made, installer: string): Promise<void> {
   const link = `Test-Path ([Environment]::GetFolderPath('Programs') + '\\Sample.lnk')`;
   check('it is in the start menu', (await shell(link)) === 'True');
 
+  // The app writes its own when it is opened
+  const lists = await jumpLists();
+  const isGone = await chosenOnWindows(made, shell, check);
   const close = await opensFile(made, program);
+  const withOwn = await jumpLists();
+  check(`its icon has a menu: ${String(lists)}, ${String(withOwn)}`, withOwn === lists + 1);
   check('nothing is replaced while it is open', (await install()) === 2);
   await close();
   check('it installs again over itself', (await install()) === 0);
@@ -220,6 +216,8 @@ async function onWindows(made: Made, installer: string): Promise<void> {
   await hasNoCommand(made, check);
   check('it is gone from the list of apps', (await shell(listed)) === 'False');
   check('it is gone from the start menu', (await shell(link)) === 'False');
+  await isGone();
+  check('the menu of its icon is gone', (await jumpLists()) === lists);
   check('it is gone from its files', (await shell(offered)) === '');
   const has = `(Test-Path '${classes}\\okerusample').ToString() + (Test-Path '${taken}')`;
   check('its links are gone, and only its own', (await shell(has)) === 'FalseTrue');

@@ -9,6 +9,7 @@ import { join, relative, sep } from 'node:path';
 import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
 
+import { helperOf } from '../about';
 import type { About, Installer } from '../model/about';
 import type { Version } from '../model/names';
 import { smallerOnes } from '../pictures';
@@ -53,12 +54,19 @@ const line = (text: string): string => text.replaceAll(/\s+/gu, ' ').trim();
 /** A version with a tilde comes before the same one without. */
 export const debVersion = (version: Version): string => version.replace('-', '~');
 
-type Entries = Readonly<Record<'exec' | 'more', readonly string[]>>;
-const entryOf = ({ id, name, program }: About, folder: string, { exec, more }: Entries): string =>
+/** In a file for the menu a backslash has a meaning. */
+const called = (text: string): string => line(text).replaceAll('\\', String.raw`\\`);
+/** `after`: what comes behind the entry itself, which are the entries in the menu of its icon. */
+type Entries = Readonly<Record<'exec' | 'more' | 'after', readonly string[]>>;
+const entryOf = (
+  { id, name, program }: About,
+  folder: string,
+  { exec, more, after }: Entries,
+): string =>
   [
     '[Desktop Entry]',
     'Type=Application',
-    `Name=${line(name).replaceAll('\\', String.raw`\\`)}`,
+    `Name=${called(name)}`,
     `Exec="/${folder}/${program}" ${exec.join(' ')}`,
     `Icon=${id}`,
     'Terminal=false',
@@ -66,13 +74,28 @@ const entryOf = ({ id, name, program }: About, folder: string, { exec, more }: E
     `StartupWMClass=${program}`,
     ...more,
     '',
+    ...after,
   ].join('\n');
 const typesOf = (types: readonly string[]): string[] =>
   types.length === 0 ? [] : [`MimeType=${types.map((type) => `${type};`).join('')}`];
 const desktopOf = (about: About, folder: string): string =>
   entryOf(about, folder, {
     exec: ['%F'],
-    more: ['Categories=Utility;', ...typesOf(about.kinds.map(({ type }) => type))],
+    more: [
+      'Categories=Utility;',
+      ...typesOf(about.kinds.map(({ type }) => type)),
+      ...(about.shortcuts.length === 0
+        ? []
+        : [`Actions=${about.shortcuts.map((_, at) => `page-${String(at)};`).join('')}`]),
+    ],
+    // What the menu of its icon has
+    after: about.shortcuts.flatMap((shortcut, at) => [
+      `[Desktop Action page-${String(at)}]`,
+      `Name=${called(shortcut.name)}`,
+      // Within quotes a dollar has a meaning, and `%` has one everywhere
+      `Exec="/${folder}/${about.program}" "--open=${shortcut.url.replaceAll('%', '%%').replaceAll('$', String.raw`\\$`)}"`,
+      '',
+    ]),
   });
 /** One of its own, which no menu shows, so that the app is told that what comes is a link and no file. */
 const linkDesktopOf = (about: About, folder: string): string =>
@@ -82,6 +105,7 @@ const linkDesktopOf = (about: About, folder: string): string =>
       'NoDisplay=true',
       ...typesOf(about.links.map(({ scheme }) => `x-scheme-handler/${scheme}`)),
     ],
+    after: [],
   });
 
 /**
@@ -117,12 +141,18 @@ const inFront = (entries: readonly Entry[]): Entry[] =>
   [{ name: '' }, ...entries].map(({ name, ...rest }) => Object.assign(rest, { name: `./${name}` }));
 
 export async function makeDeb({ about, home, maker, license, outdir }: Installer): Promise<string> {
-  const { id, name, program, version, icon, kinds, links, allow, command } = about;
+  const { id, name, program, version, icon, kinds, links, allow, command, update } = about;
+  const recommended = [
+    ...(allow.includes('tray') ? ['libayatana-appindicator3-1'] : []),
+    ...(allow.includes('network') ? ['avahi-daemon'] : []),
+    ...(update === undefined ? [] : ['pkexec | policykit-1']),
+  ];
   const own = id.toLowerCase();
   const folder = `opt/${own}`;
   const arch = { x64: 'amd64', arm64: 'arm64' }[process.arch as string] ?? process.arch;
   const seconds = Math.floor(Date.now() / 1000);
 
+  const programs = new Set<string>([program, helperOf(program)]);
   const found = await readdir(home, { recursive: true, withFileTypes: true });
   const paths = found
     .filter((entry) => entry.isFile())
@@ -133,7 +163,7 @@ export async function makeDeb({ about, home, maker, license, outdir }: Installer
       return {
         name: `${folder}/${inside}`,
         bytes: await readFile(path),
-        runs: inside === program || inside.startsWith('bin/'),
+        runs: programs.has(inside) || inside.startsWith('bin/'),
       };
     }),
   );
@@ -174,8 +204,9 @@ export async function makeDeb({ about, home, maker, license, outdir }: Installer
     `Architecture: ${arch}`,
     `Maintainer: ${line(maker)}`,
     `Installed-Size: ${String(Math.ceil(size / 1024))}`,
-    'Depends: libwebkit2gtk-4.1-0, libgtk-3-0',
-    ...(allow.includes('tray') ? ['Recommends: libayatana-appindicator3-1'] : []),
+    // The window gets a newer version with `curl`, and asks for the password with `pkexec`
+    `Depends: libwebkit2gtk-4.1-0, libgtk-3-0${update === undefined ? '' : ', curl, ca-certificates'}`,
+    ...(recommended.length === 0 ? [] : [`Recommends: ${recommended.join(', ')}`]),
     'Section: utils',
     'Priority: optional',
     `Description: ${line(name)}`,

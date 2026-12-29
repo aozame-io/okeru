@@ -70,7 +70,7 @@ function solid(dots: Float32Array): Uint8Array {
 }
 
 /** How far the drawing reaches from the middle, where 1 is the edge: to its corners, and to its sides. */
-function reach({ width, dots }: Picture): { round: number; square: number; clear: boolean } {
+export function reach({ width, dots }: Picture): { round: number; square: number; clear: boolean } {
   const middle = width / 2;
   let round = 0;
   let square = 0;
@@ -90,7 +90,7 @@ function reach({ width, dots }: Picture): { round: number; square: number; clear
  * Puts the picture in the middle of a full sheet. Around it is `ground`, and without one the picture's own edge goes on,
  * so that a picture that fills its square still does.
  */
-function plate(
+export function plate(
   small: Picture,
   [width, height]: readonly [number, number],
   ground: readonly number[] | undefined,

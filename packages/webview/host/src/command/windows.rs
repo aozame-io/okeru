@@ -11,8 +11,6 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::w;
 use windows_registry::{CURRENT_USER, Type};
 
-/// The installer says it before the app is removed.
-const FORGET: &str = "--forget";
 const PATH: &str = "Path";
 
 fn wrong(error: windows::core::Error) -> io::Error {
@@ -117,13 +115,11 @@ pub fn remove(_: &CommandName, own: &Path) -> io::Result<()> {
     let (path, has_names) = read()?;
     write(&without(&path, &folder_of(own)?), has_names)
 }
-/// Whether the app was only opened to be forgotten. It has to be the first word: a link could have others in it.
-pub fn forget(name: Option<&CommandName>) -> bool {
-    let is_wanted = std::env::args_os().nth(1).is_some_and(|one| one == FORGET);
-    if let Some(name) = name.filter(|_| is_wanted) {
+/// Before the app is removed.
+pub fn forget(name: Option<&CommandName>) {
+    if let Some(name) = name {
         let _ = super::set(name, false);
     }
-    is_wanted
 }
 
 #[cfg(test)]
