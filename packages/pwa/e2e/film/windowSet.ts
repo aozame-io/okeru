@@ -10,6 +10,8 @@ import type { WindowApps } from './windowApps';
 /** 動画に出る字が書いてあるファイル */
 const TEXTS = [
   'webview.ts',
+  'settingsWebview.ts',
+  'settingsWebviewApps.ts',
   'versus.ts',
   'windowApps.ts',
   'apps.ts',

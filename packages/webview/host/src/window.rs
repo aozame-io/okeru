@@ -87,6 +87,16 @@ pub enum Begin {
     /// And how many dots of the screen one of the page has that opened it.
     Address(String, Wanted, f64),
 }
+impl Begin {
+    /// The file that the page is given, where it is, and what is said of its window.
+    fn parts(self) -> (Option<PathBuf>, String, Wanted, f64) {
+        match self {
+            Self::Page => (None, ADDRESS.to_owned(), Wanted::default(), 1.0),
+            Self::File(path) => (Some(path), ADDRESS.to_owned(), Wanted::default(), 1.0),
+            Self::Address(address, wanted, scale) => (None, address, wanted, scale),
+        }
+    }
+}
 impl From<Option<PathBuf>> for Begin {
     fn from(path: Option<PathBuf>) -> Self {
         path.map_or(Self::Page, Self::File)
@@ -172,6 +182,20 @@ fn kind_of(address: &str) -> Kind {
         own.find_map(|own| address.strip_prefix(own))
             .unwrap_or_default(),
     )
+}
+
+/// Safari then has the page in its menu Develop. What would open it in the window itself is not public on a Mac.
+#[cfg(target_os = "macos")]
+fn inspectable(view: &WebView) {
+    let view: Retained<AnyObject> = view.webview().into();
+    // SAFETY: both take and give what is written here, and the second one is there only from macOS 13.3 on, which the first one tells.
+    unsafe {
+        let is_there: bool =
+            objc2::msg_send![&*view, respondsToSelector: objc2::sel!(setInspectable:)];
+        if is_there {
+            let () = objc2::msg_send![&*view, setInspectable: true];
+        }
+    }
 }
 
 /// The window shows its own page, and the browser all others.
@@ -279,11 +303,7 @@ impl App {
         events: &EventLoopWindowTarget<News>,
         begin: Begin,
     ) -> Result<WindowId, Box<dyn Error>> {
-        let (file, address, wanted, scale) = match begin {
-            Begin::Page => (None, ADDRESS.to_owned(), Wanted::default(), 1.0),
-            Begin::File(path) => (Some(path), ADDRESS.to_owned(), Wanted::default(), 1.0),
-            Begin::Address(address, wanted, scale) => (None, address, wanted, scale),
-        };
+        let (file, address, wanted, scale) = begin.parts();
         let kind = kind_of(&address);
         let placed = self.place_for(&kind).with(wanted, scale);
         let window = self.build(events, &placed)?;
@@ -329,7 +349,7 @@ impl App {
             .with_initialization_script_for_main_only(added, true)
             .with_clipboard(true)
             .with_permission_handler(move |kind| allowed.answer(kind))
-            .with_devtools(cfg!(debug_assertions))
+            .with_devtools(cfg!(debug_assertions) || self.about.dev.is_some())
             .with_document_title_changed_handler(move |title| titled.tell(News::Title(id, title)))
             .with_navigation_handler(|address| stays(&address))
             .with_new_window_req_handler(move |address, said| {
@@ -359,6 +379,10 @@ impl App {
         #[cfg(not(target_os = "linux"))]
         let view = builder.build(&window)?;
         self.count += 1;
+        #[cfg(target_os = "macos")]
+        if self.about.dev.is_some() {
+            inspectable(&view);
+        }
         let shown = Shown {
             kind,
             number: self.count,
@@ -463,17 +487,20 @@ impl App {
         let own = shown.and_then(|shown| shown.menu.as_ref());
         own.unwrap_or(&self.menu).init_for_nsapp();
     }
+    /// What the page would get there.
+    fn file(&self, address: &str) -> std::io::Result<Vec<u8>> {
+        if let Some(server) = self.about.dev {
+            return server.file(address);
+        }
+        self.page.read(address, None).map(|part| part.bytes)
+    }
     fn set_tray(&mut self, id: WindowId, tray: Option<Tray>) -> Result<(), Box<dyn Error>> {
         let Some(tray) = tray else {
             self.shared.remove_tray();
             return Ok(());
         };
         let file = match &tray.icon {
-            Some(address) => self
-                .page
-                .read(address.as_ref(), None)
-                .ok()
-                .map(|part| part.bytes),
+            Some(address) => self.file(address.as_ref()).ok(),
             None => icon::file_beside(&self.beside),
         };
         let picture = file.and_then(|file| icon::dots(&file));

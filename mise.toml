@@ -238,6 +238,11 @@ description = "アプリを作る人が使う試験の道具（@okeru/webview/te
 depends = ["build:webview"]
 run = "bun packages/webview/tests/makers.ts"
 
+[tasks."test:dev"]
+description = "okeru-webview dev で、Vite の画面を本物の窓に出し、書き換えるとすぐ映ることを試す"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/dev.ts"
+
 [tasks."test:installer"]
 description = "インストーラーを作り、このパソコンに入れ、使って、消す（管理者の権限を使うことがあるので、ふだんは CI だけで）"
 depends = ["build:webview"]
@@ -263,6 +268,11 @@ description = "サイトに載せる紹介の動画（docs/images/demo/ と docs
 depends = ["build"]
 run = ["bun install --cwd examples --frozen-lockfile", "bun packages/pwa/e2e/film/film.ts"]
 
+[tasks."site:film:settings"]
+description = "設定のしかたの動画（docs/images/demo/settings.mp4 と docs/images/ja/demo/settings.mp4）を撮り直す。台本は packages/pwa/e2e/film/settings.ts。`-- ja` か `-- en` で 1 言語だけ。要る物は site:film と同じ"
+depends = ["build"]
+run = ["bun install --cwd examples --frozen-lockfile", "bun packages/pwa/e2e/film/settings.ts"]
+
 [tasks."site:picture:window"]
 description = "@okeru/webview の窓の絵（docs/images/window.png）を、家計簿のサンプルから撮り直す（Linux だけ。要る物は site:film:webview と同じ）"
 depends = ["examples", "build:webview"]
@@ -272,6 +282,14 @@ run = "bun packages/pwa/e2e/windowPicture.ts"
 description = "@okeru/webview の紹介の動画を撮り直す（Linux だけ）。台本は packages/pwa/e2e/film/webview.ts。`-- ja` か `-- en` で 1 言語だけ。site:film の物のほかに、Xvfb・openbox・xdotool・ImageMagick・日本語の言語パック（language-pack-ja と language-pack-gnome-ja）が要る"
 depends = ["build", "build:webview"]
 run = ["bun install --cwd examples --frozen-lockfile", "bun packages/pwa/e2e/film/webview.ts"]
+
+[tasks."site:film:webview:settings"]
+description = "@okeru/webview の設定のしかたの動画を撮り直す（Linux だけ）。台本は packages/pwa/e2e/film/settingsWebview.ts。`-- ja` か `-- en` で 1 言語だけ。要る物は site:film:webview と同じ"
+depends = ["build", "build:webview"]
+run = [
+  "bun install --cwd examples --frozen-lockfile",
+  "bun packages/pwa/e2e/film/settingsWebview.ts",
+]
 
 [tasks.audit]
 description = "依存に既知の脆弱性が無いか（ネットワークが要る）"
