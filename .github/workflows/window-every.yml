@@ -34,6 +34,10 @@ jobs:
         run: bun packages/webview/tests/losses.ts
         env:
           OKERU_B: 'at once'
+      - if: ${{ !cancelled() }}
+        run: bun packages/webview/tests/losses.ts
+        env:
+          OKERU_D: 'none created'
       - if: ${{ !cancelled() && runner.os == 'Windows' }}
         shell: pwsh
         run: Get-WinEvent -LogName Application -MaxEvents 300 | Where-Object { $_.ProviderName -match 'Application Error|Windows Error' } | Select-Object -First 6 | Format-List TimeCreated, Message

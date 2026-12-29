@@ -11,18 +11,30 @@ export async function lost(handle: Handle): Promise<void> {
   const how = await file.text();
   const failed: string[] = [];
   let count = 0;
+  let opened = 0;
+  let returned = 0;
   const one = async (late: number): Promise<void> => {
     await pause(late);
     count += 1;
     const from = performance.now();
+    const say = (what: string): void => {
+      const parts = [from - opened, from - returned, performance.now() - from].map(Math.round);
+      failed.push(`${what} ${parts.join('/')}`);
+    };
     try {
-      await fetch(`/lost-${String(count)}`, { method: 'POST', body: 'x' });
+      const answer = await fetch(`/index.html?${String(count)}`, { cache: 'no-store' });
+      const text = await answer.text();
+      if (!answer.ok || !text.includes('script')) {
+        const server = answer.headers.get('server') ?? 'none';
+        say(`${String(answer.status)} by ${server}`);
+      }
     } catch (error) {
-      failed.push(`${String(late)}: ${String(error)} after ${String(performance.now() - from)}`);
+      say(String(error));
     }
   };
   const open = async (): Promise<void> => {
     await pause(20);
+    opened = performance.now();
     if (how === 'open') window.open('./index.html#child');
     if (how === 'link') {
       const link = document.createElement('a');
@@ -30,10 +42,11 @@ export async function lost(handle: Handle): Promise<void> {
       link.target = '_blank';
       link.click();
     }
+    returned = performance.now();
   };
   const round = async (left: number): Promise<void> => {
     if (left === 0) return;
-    await Promise.all([open(), ...Array.from({ length: 16 }, (_, at) => one(at * 3))]);
+    await Promise.all([open(), ...Array.from({ length: 40 }, (_, at) => one(at * 5))]);
     await pause(900);
     await round(left - 1);
   };
