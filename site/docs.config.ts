@@ -6,6 +6,7 @@ import webview from '../packages/webview/package.json';
 import { drawPackageHome } from './home';
 import { ENGLISH, JAPANESE, NAMES, type Guide } from './locales';
 import { DEMO_DIR, FONT_CSS, REPO, REPORT_DIR, SITE } from './meta';
+import { drawSettingsFilm } from './settingsFilm';
 
 const VERSIONS: Record<Guide, string> = { pwa: pwa.version, webview: webview.version };
 
@@ -61,7 +62,7 @@ export default defineDocs({
     ]),
   ),
   pages: { 'pwa/index': drawPackageHome, 'webview/index': drawPackageHome },
-  blocks: { Film: './site/Film.tsx' },
+  blocks: { Film: './site/Film.tsx', SettingsFilm: drawSettingsFilm },
   styles: ['./site/style.css'],
   // 日本語の書体。scripts/site.ts がビルドの最後に作る（site:dev には無く、端末のフォントになる）
   head: ({ base }) => [`<link rel="stylesheet" href="${base}${FONT_CSS}">`],
