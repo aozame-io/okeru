@@ -1,6 +1,6 @@
 # ページで使う関数
 
-すべて `@okeru/webview/page` から import します。ブラウザでは何も起こらないので、同じビルドをウィンドウとブラウザの両方で使えます。ただし、次の2つはブラウザではエラーになります。`sendToWindow()` は送れていない内容を消してしまわないため、`callHelper()` は結果を返す必要があるためです。
+すべて `@okeru/webview/page` から import します。ブラウザでは、`pasteIntoOtherApp()` がコピーだけをするほかは何も起こらないので、同じビルドをウィンドウとブラウザの両方で使えます。ただし、次の2つはブラウザではエラーになります。`sendToWindow()` は送れていない内容を消してしまわないため、`callHelper()` は結果を返す必要があるためです。
 
 | 関数                                  | 必要な `--allow`       | 説明                                                                                                                                                         |
 | ------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -13,6 +13,10 @@
 | `checkShortcut(key)`                  | `shortcuts`            | [キーが空いているか](../shortcuts.md#キーが空いているか調べる)を調べ、`free`、`taken`、`unknown`、`unusable` のいずれかを返す                                |
 | `opensAtLogin()`                      | `login`                | [ログイン時の自動起動](../login.md)が有効かどうかを返す                                                                                                      |
 | `setOpensAtLogin(wanted, { hidden })` | `login`                | ログイン時の自動起動を設定する。`hidden` を指定すると、ウィンドウを表示せずに起動する                                                                        |
+| `pasteIntoOtherApp(text)`             | `paste`                | 直前に使っていたアプリに[貼り付ける](../paste.md)。貼り付けたかどうかを返す                                                                                  |
+| `mayPaste()`                          | `paste`                | ほかのアプリへの貼り付けが、OS で許可されているかどうかを返す                                                                                                |
+| `askToPaste()`                        | `paste`                | ユーザーに許可を求める。その時点の `mayPaste()` と同じ値を返す                                                                                               |
+| `openSettings(what)`                  | `what` と同じ値        | [OS の設定画面](../permissions.md#os-の設定画面を開く)を開く。開ける画面があるかどうかを返す                                                                 |
 | `hasCommand()`                        |                        | [ターミナルからアプリを開く](../command.md)コマンドが有効かどうかを返す                                                                                      |
 | `setCommand(wanted)`                  |                        | コマンドを有効または無効にする。`command` オプションの指定が必要                                                                                             |
 | `networkDevices(service, { wait })`   | `network`              | 同じネットワークにある、指定した種類の[機器](../devices.md)を返す                                                                                            |
@@ -30,11 +34,12 @@
 | `idleTime()`                          | `idle`                 | [操作されていない時間](../power.md#離席)を秒数で返す                                                                                                         |
 | `screens()`                           |                        | [すべての画面](../display.md)のサイズと位置を返す                                                                                                            |
 | `getSecret(name)`                     | `secrets`              | [保存したパスワードやトークン](../secrets.md)を返す。なければ `null` を返す                                                                                  |
-| `setSecret(name, text)`               | `secrets`              | パスワードやトークンを OS の保管場所に保存する。`null` を渡すと削除する                                                                                      |
+| `setSecret(name, text, { verify }?)`  | `secrets`              | パスワードやトークンを OS の保管場所に保存する。`null` を渡すと削除する。`verify` で[本人だけが取り出せる](../secrets.md)                                    |
 | `canVerifyPerson()`                   | `identity`             | [本人確認](../verify.md)を使えるかどうかを返す                                                                                                               |
 | `verifyPerson(reason)`                | `identity`             | 本人確認を行い、`'verified'`、`'refused'`、`'unavailable'` のいずれかを返す                                                                                  |
 | `showWindow()`                        |                        | ウィンドウを最前面に表示する                                                                                                                                 |
 | `hideWindow()`                        | `tray`                 | ウィンドウを隠す。アプリは動作を続ける                                                                                                                       |
+| `whyReloaded()`                       |                        | [クラッシュやフリーズ](../recovery.md)のあとに再読み込みされた理由（`'crashed'`、`'frozen'`）を返す。それ以外は `null`                                       |
 | `startUpdates(options)`               |                        | アプリの[新しいバージョン](../updates.md)を確認し、更新する                                                                                                  |
 | `callHelper(name, value, files)`      |                        | `--helper` でアプリに同梱した[独自のプログラム](../helper.md)を呼び出し、その結果を返す                                                                      |
 | `getWindowBounds()`                   |                        | ウィンドウの[状態、位置、大きさ](../window-and-icon.md#大きさと位置)を返す                                                                                   |

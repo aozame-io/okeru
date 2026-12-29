@@ -7,6 +7,7 @@
     "version": "1.2.3-beta.4",
     "icon": "icons/large.png",
     "background": [255, 0, 170],
+    "backgroundDark": [17, 17, 17],
     "overlay": true,
     "kinds": [
       { "type": "text/plain", "endings": ["txt", "tar.gz"], "page": "/open" },
@@ -31,6 +32,7 @@
       "microphone",
       "network",
       "notifications",
+      "paste",
       "power",
       "screen",
       "secrets",
@@ -55,6 +57,7 @@
   "asked": [
     { "name": "launched", "body": true },
     { "name": "launched", "body": false },
+    { "name": "reloaded" },
     { "name": "read/1" },
     { "name": "write/1", "body": "any bytes" },
     { "name": "overwrite/1", "body": "any bytes" },
@@ -156,6 +159,11 @@
     { "name": "whenclosed", "body": "tray" },
     { "name": "login", "body": null },
     { "name": "login", "body": { "wanted": true, "hidden": false } },
+    { "name": "paste", "body": "any text" },
+    { "name": "paste", "body": null },
+    { "name": "maypaste" },
+    { "name": "asktopaste" },
+    { "name": "settings", "body": "camera" },
     { "name": "identity", "body": null },
     { "name": "identity", "body": { "reason": "open the diary" } },
     { "name": "awake", "body": "system" },
@@ -169,6 +177,10 @@
     { "name": "secret", "body": { "name": "token" } },
     { "name": "setsecret", "body": { "name": "token", "text": "秘密" } },
     { "name": "setsecret", "body": { "name": "token", "text": null } },
+    {
+      "name": "setsecret",
+      "body": { "name": "token", "text": "秘密", "verify": "open the diary" }
+    },
     { "name": "system" },
     { "name": "device" },
     { "name": "load", "body": true },

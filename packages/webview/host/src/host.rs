@@ -22,10 +22,13 @@ use crate::network;
 use crate::notified;
 use crate::page::Page;
 use crate::secrets;
+use crate::settings;
 use crate::update::Updates;
 use crate::usb;
+use crate::window::recover::Reloaded;
 use crate::window::{Between, News, WRITTEN};
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use tao::event_loop::EventLoopProxy;
 use tao::window::WindowId;
@@ -62,6 +65,22 @@ pub struct Host {
     pub news: EventLoopProxy<News>,
     /// The computer stays awake as long as this is there, and at most as long as the window.
     pub awake: Mutex<Option<Held>>,
+    pub reloaded: Reloaded,
+    pub stands: Stands,
+}
+/// How many questions to the person, such as `confirm`, the page waits for. It does nothing else in the meantime, and does not hang.
+#[derive(Default)]
+pub struct Stands(AtomicUsize);
+impl Stands {
+    pub fn begin(&self) {
+        self.0.fetch_add(1, Ordering::Relaxed);
+    }
+    pub fn end(&self) {
+        self.0.fetch_sub(1, Ordering::Relaxed);
+    }
+    pub fn is_there(&self) -> bool {
+        self.0.load(Ordering::Relaxed) > 0
+    }
 }
 impl Host {
     fn answer(self: &Arc<Self>, request: Request<Vec<u8>>, responder: RequestAsyncResponder) {
@@ -101,9 +120,7 @@ impl Host {
         let answer =
             match Asked::read(name, request.body()) {
                 Err(why) => answer(StatusCode::BAD_REQUEST, "text/plain", why.into_bytes()),
-                Ok(asked) if needed(&asked).is_some_and(|what| !self.allowed.has(what)) => {
-                    empty(StatusCode::FORBIDDEN)
-                }
+                Ok(asked) if !self.may(&asked) => empty(StatusCode::FORBIDDEN),
                 Ok(Asked::Launched(is_new)) => json(&self.launches.take(is_new)),
                 Ok(
                     asked @ (Asked::Read(_)
@@ -174,6 +191,12 @@ impl Host {
             };
         Some((answer, responder))
     }
+    /// Whether the maker of the app has said all that this needs.
+    fn may(&self, asked: &Asked) -> bool {
+        let verifies = matches!(asked, Asked::SetSecret(secret) if secret.verify.is_some());
+        needed(asked).is_none_or(|what| self.allowed.has(what))
+            && (!verifies || self.allowed.has(What::Identity))
+    }
     /// With what the page has as a handle, while nobody puts something else in its place.
     pub fn with_turn<T>(&self, task: impl FnOnce() -> T) -> T {
         let _turn = self.disk.as_ref().map(|disk| disk.together());
@@ -235,6 +258,9 @@ impl Host {
             Asked::Bar(bar) if self.about.overlay => News::Bar(self.id, bar, responder),
             Asked::Bounds => News::Bounds(self.id, responder),
             Asked::Screens => News::Screens(self.id, responder),
+            Asked::Paste(text) => News::Paste(self.id, text, responder),
+            Asked::MayPaste => News::MayPaste(false, responder),
+            Asked::AskToPaste => News::MayPaste(true, responder),
             Asked::WatchSleep => News::WatchSleep(responder),
             Asked::Windows => News::Between(self.id, Between::List(responder)),
             Asked::Dropped => News::Between(self.id, Between::Dropped(responder)),
@@ -258,6 +284,20 @@ impl Host {
             // The person may have to answer first
             Asked::Bluetooth => {
                 std::thread::spawn(move || responder.respond(said(bluetooth::list())));
+                return None;
+            }
+            Asked::Secret(secret) => {
+                let about = self.about.clone();
+                std::thread::spawn(move || {
+                    responder.respond(said(secrets::get(&about.id, &secret.name)));
+                });
+                return None;
+            }
+            Asked::SetSecret(secret) => {
+                let about = self.about.clone();
+                std::thread::spawn(move || {
+                    responder.respond(done(secrets::set(&about.id, &about.name, &secret)));
+                });
                 return None;
             }
             // It may take minutes
@@ -325,10 +365,10 @@ impl Host {
                 let held = wanted.map(|what| Held::new(what, name)).transpose();
                 done(held.map(|held| *awake = held))
             }
-            Asked::Secret(secret) => said(secrets::get(id, &secret.name)),
-            Asked::SetSecret(secret) => done(secrets::set(id, name, &secret)),
+            Asked::Reloaded => json(&self.reloaded.why()),
             Asked::Idle => said(crate::idle::seconds()),
             Asked::Power => json(&crate::power::read()),
+            Asked::Settings(what) => json(&settings::show(what, id)),
             Asked::System => json(&crate::os::read()),
             Asked::Device => said(crate::device::read()),
             // The web view of Windows does not tell its page that it is hidden, as the others do
@@ -422,6 +462,8 @@ fn needed(asked: &Asked) -> Option<What> {
         Asked::Awake(_) => What::Awake,
         Asked::Idle => What::Idle,
         Asked::Power | Asked::WatchSleep => What::Power,
+        Asked::Paste(_) | Asked::MayPaste | Asked::AskToPaste => What::Paste,
+        Asked::Settings(what) => *what,
         Asked::Device => What::Device,
         Asked::Load(_) => What::Load,
         Asked::Apps => What::Apps,

@@ -1,4 +1,5 @@
 /** What the web has no name for: the functions of `@okeru/webview/page` (`../inPage.ts`) come here through `okeruWindow`. */
+import type { Allowable } from '../about';
 import { ask, isAllowed, system } from './ask';
 import {
   type BluetoothDevice,
@@ -12,6 +13,8 @@ import {
   isYes,
   type Newer,
   newerIn,
+  reasonIn,
+  type Reloaded,
   textsIn,
   helpIn,
   numberOf,
@@ -159,6 +162,9 @@ export const okeru = {
   async setOpensAtLogin(isWanted: boolean, { hidden = false } = {}): Promise<void> {
     await ask('login', JSON.stringify({ wanted: isWanted, hidden }));
   },
+  async whyReloaded(): Promise<Reloaded | null> {
+    return reasonIn(await ask('reloaded'));
+  },
   async canVerifyPerson(): Promise<boolean> {
     return isYes(await ask('identity', 'null'));
   },
@@ -177,8 +183,12 @@ export const okeru = {
   async getSecret(name: string): Promise<string | null> {
     return secretIn(await ask('secret', JSON.stringify({ name })));
   },
-  async setSecret(name: string, text: string | null): Promise<void> {
-    await ask('setsecret', JSON.stringify({ name, text }));
+  async setSecret(
+    name: string,
+    text: string | null,
+    { verify }: { verify?: string } = {},
+  ): Promise<void> {
+    await ask('setsecret', JSON.stringify({ name, text, verify }));
   },
   async systemInfo(): Promise<SystemInfo> {
     return systemIn(await ask('system'));
@@ -217,6 +227,18 @@ export const okeru = {
   ): Promise<unknown> {
     const sent = { name, value, files: files.map((file) => numberOf(file)) };
     return helpIn(await ask('help', JSON.stringify(sent)));
+  },
+  async pasteIntoOtherApp(text?: string): Promise<boolean> {
+    return isYes(await ask('paste', JSON.stringify(text ?? null)));
+  },
+  async mayPaste(): Promise<boolean> {
+    return isYes(await ask('maypaste'));
+  },
+  async askToPaste(): Promise<boolean> {
+    return isYes(await ask('asktopaste'));
+  },
+  async openSettings(what: Allowable): Promise<boolean> {
+    return isYes(await ask('settings', JSON.stringify(what)));
   },
   async showWindow(): Promise<void> {
     await ask('show');

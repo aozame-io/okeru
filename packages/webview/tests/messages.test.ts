@@ -127,6 +127,7 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
   const file = { number: 1 } as unknown as FileSystemHandle;
   expect(
     await asks(async () => {
+      await okeru.whyReloaded();
       await okeru.setMenu([{ label: 'All', items: [...items, line] }]);
       const click = { preventDefault: () => undefined, clientX: 12.5, clientY: 34 };
       const copy: MenuLine = { label: 'Copy', role: 'copy' };
@@ -148,6 +149,11 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.setWhenClosed('tray');
       await okeru.opensAtLogin();
       await okeru.setOpensAtLogin(true);
+      await okeru.pasteIntoOtherApp('any text');
+      await okeru.pasteIntoOtherApp();
+      await okeru.mayPaste();
+      await okeru.askToPaste();
+      await okeru.openSettings('camera');
       expect(await okeru.canVerifyPerson()).toBe(true);
       expect(await okeru.verifyPerson('open the diary')).toBe('verified');
       const lets = await okeru.preventSleep();
@@ -158,6 +164,7 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.getSecret('token').catch(() => undefined);
       await okeru.setSecret('token', '秘密');
       await okeru.setSecret('token', null);
+      await okeru.setSecret('token', '秘密', { verify: 'open the diary' });
       expect(await okeru.systemInfo()).toEqual(messages.system as SystemInfo);
       expect(await okeru.deviceInfo()).toEqual(messages.device);
       expect(await countIn(Response.json(messages.load))).toEqual(messages.load);
@@ -180,6 +187,7 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
     }),
   ).toEqual(
     wanted(
+      'reloaded',
       'menu',
       'popup',
       'tray',
@@ -187,6 +195,10 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       'shortcut',
       'whenclosed',
       'login',
+      'paste',
+      'maypaste',
+      'asktopaste',
+      'settings',
       'awake',
       'secret',
       'setsecret',

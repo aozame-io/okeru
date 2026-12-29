@@ -3,7 +3,7 @@
  * can be used in both.
  */
 import { own } from './inPage/own';
-import type { KeyState, Verdict } from './page/given';
+import type { KeyState, Reloaded, Verdict } from './page/given';
 import type { MenuLine, Tray } from './page/menu';
 import type { WhenClosed } from './page/system';
 import { start, type UpdateOptions, type Updates } from './updates';
@@ -33,6 +33,7 @@ export {
   usbDevices,
   bluetoothDevices,
 } from './inPage/computer';
+export { pasteIntoOtherApp, mayPaste, askToPaste, openSettings } from './inPage/paste';
 export {
   showWindow,
   hideWindow,
@@ -52,6 +53,7 @@ export {
 export type {
   DroppedAt,
   Verdict,
+  Reloaded,
   KeyState,
   PowerInfo,
   ScreenInfo,
@@ -134,6 +136,13 @@ export async function setOpensAtLogin(
   options: { hidden?: boolean } = {},
 ): Promise<void> {
   await own()?.setOpensAtLogin(isWanted, options);
+}
+/**
+ * Why the window has loaded the page anew: it had `'crashed'`, or it was `'frozen'` and the person chose to reload it. Otherwise it
+ * is `null`, also after the page has reloaded itself.
+ */
+export async function whyReloaded(): Promise<Reloaded | null> {
+  return (await own()?.whyReloaded()) ?? null;
 }
 /**
  * Whether `verifyPerson()` can ask: Touch ID or the password of the Mac, or Windows Hello. Not on Linux, and not in a browser. Needs

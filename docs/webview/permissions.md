@@ -29,6 +29,7 @@ bunx @okeru/webview dist --id io.example.app --allow notifications --allow "came
 | `load`          | `systemLoad()`, `watchSystemLoad()`                                                                                       | yes                                  | yes                | yes                            |
 | `apps`          | `openApps()`                                                                                                              | yes                                  | yes                | on X11, and in part on Wayland |
 | `awake`         | `preventSleep()` ([Keep the computer awake](awake.md))                                                                    | yes                                  | yes                | on GNOME, KDE and the like     |
+| `paste`         | `pasteIntoOtherApp()` ([Paste into other apps](paste.md))                                                                 | the person has to allow it           | yes                | on X11                         |
 | `power`         | `powerInfo()`, `watchPower()`, `watchSleep()` ([Battery, sleep and being away](power.md))                                 | yes                                  | yes                | sleep with systemd             |
 | `idle`          | `idleTime()` ([Being away](power.md#being-away))                                                                          | yes                                  | yes                | on GNOME and X11               |
 | `secrets`       | `getSecret()`, `setSecret()` ([Passwords and tokens](secrets.md))                                                         | yes                                  | yes                | with a keyring                 |
@@ -38,3 +39,24 @@ The text after `=` is what macOS shows when it asks for the camera, the micropho
 `allow: { camera: 'To show you to the others', notifications: '' }`.
 
 When you [sign the app](signing.md) with `--sign`, it gets the entitlements for the camera and the microphone that macOS wants besides.
+
+## Open the settings of the system
+
+Somebody who has said no is not asked again by most systems. Give them a button that opens the right page of the settings:
+
+```ts
+import { openSettings } from '@okeru/webview/page';
+
+const button = document.querySelector('button');
+button?.addEventListener('click', () => openSettings('camera'));
+```
+
+It takes the names from the table above, and only those that the app has said that it uses. For any other it fails with a `NotAllowedError`. It gives `false` where there is no such page:
+
+| Name                                             | macOS | Windows | Linux |
+| ------------------------------------------------ | ----- | ------- | ----- |
+| `camera`, `microphone`, `notifications`, `login` | yes   | yes     | no    |
+| `location`                                       | no    | yes     | no    |
+| `screen`, `paste`                                | yes   | no      | no    |
+
+Only the person can turn something on there. Look again when they come back, with the `focus` event of the page. To ask for pasting the first time, use [`askToPaste()`](paste.md#let-the-person-allow-it-on-a-mac). After the screen was allowed, macOS may want the app to be opened again.

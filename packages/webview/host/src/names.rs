@@ -76,8 +76,12 @@ named! {
     Label: 0..=10_000, |_| Ok(());
     /// Why the person is asked who they are. A Mac ends an app that says nothing.
     Reason: 1..=1000, |_| Ok(());
+    /// The same for a secret. It lies beside the secret, for which there is little room.
+    Prompt: 1..=100, |_| Ok(());
     /// Such as `CmdOrCtrl+N`.
     Keys: 0..=1000, |_| Ok(());
+    /// What is pasted into another app.
+    Pasted: 1..=10_000_000, |_| Ok(());
     /// Where a page of the app is, beginning at the first one. It cannot lead to another site.
     Place: 1..=10_000, |place| place.starts_with('/').then_some(()).ok_or("it has to begin with /");
     /// What the links of the app begin with, such as `notes`.

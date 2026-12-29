@@ -23,6 +23,7 @@ pub enum What {
     Microphone,
     Network,
     Notifications,
+    Paste,
     Power,
     Screen,
     Secrets,

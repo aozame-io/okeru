@@ -1,6 +1,6 @@
 # In the page
 
-All of these come from `@okeru/webview/page`. In a browser they do nothing, so that one build is enough for both. Only two fail there: `sendToWindow()`, so that nobody takes away what was not sent, and `callHelper()`, for its answer would be missed.
+All of these come from `@okeru/webview/page`. In a browser they do nothing, except that `pasteIntoOtherApp()` copies the text, so that one build is enough for both. Only two fail there: `sendToWindow()`, so that nobody takes away what was not sent, and `callHelper()`, for its answer would be missed.
 
 | Function                              | Needs `--allow`     | What it does                                                                                                                                           |
 | ------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -13,6 +13,10 @@ All of these come from `@okeru/webview/page`. In a browser they do nothing, so t
 | `checkShortcut(key)`                  | `shortcuts`         | whether [the key is free](../shortcuts.md#is-a-key-free): `free`, `taken`, `unknown` or `unusable`                                                     |
 | `opensAtLogin()`                      | `login`             | whether the app [opens at login](../login.md)                                                                                                          |
 | `setOpensAtLogin(wanted, { hidden })` | `login`             | changes that. With `hidden`, the window is not shown                                                                                                   |
+| `pasteIntoOtherApp(text)`             | `paste`             | [pastes](../paste.md) into the app that was in front before. Gives whether it did                                                                      |
+| `mayPaste()`                          | `paste`             | whether the system lets the app do that                                                                                                                |
+| `askToPaste()`                        | `paste`             | shows the person where to allow it. Gives what `mayPaste()` gives, at once                                                                             |
+| `openSettings(what)`                  | `what` itself       | opens [the page of the system's settings](../permissions.md#open-the-settings-of-the-system) for it. Gives whether there is one                        |
 | `hasCommand()`                        |                     | whether a [terminal finds the app](../command.md)                                                                                                      |
 | `setCommand(wanted)`                  |                     | changes that. Needs the option `command`                                                                                                               |
 | `networkDevices(service, { wait })`   | `network`           | the [devices on the network](../devices.md) of this kind                                                                                               |
@@ -30,11 +34,12 @@ All of these come from `@okeru/webview/page`. In a browser they do nothing, so t
 | `idleTime()`                          | `idle`              | for how many seconds [nobody has touched the computer](../power.md#being-away)                                                                         |
 | `screens()`                           |                     | the size and the place of [all screens](../display.md)                                                                                                 |
 | `getSecret(name)`                     | `secrets`           | what the app [put away](../secrets.md) under this name, or `null`                                                                                      |
-| `setSecret(name, text)`               | `secrets`           | puts a password or a token into the place that the system has for it. `null` takes it away                                                             |
+| `setSecret(name, text, { verify }?)`  | `secrets`           | puts a password or a token into the place that the system has for it. `null` takes it away. With `verify`, [only the person](../secrets.md) gets it    |
 | `canVerifyPerson()`                   | `identity`          | whether the system can [ask who the person is](../verify.md)                                                                                           |
 | `verifyPerson(reason)`                | `identity`          | asks, and gives `'verified'`, `'refused'` or `'unavailable'`                                                                                           |
 | `showWindow()`                        |                     | brings the window to the front                                                                                                                         |
 | `hideWindow()`                        | `tray`              | hides it, and the app goes on                                                                                                                          |
+| `whyReloaded()`                       |                     | why the page was reloaded [after a crash or a hang](../recovery.md): `'crashed'` or `'frozen'`. Otherwise `null`                                       |
 | `startUpdates(options)`               |                     | looks for [newer versions](../updates.md) of the app and puts them in                                                                                  |
 | `callHelper(name, value, files)`      |                     | calls a [program of your own](../helper.md) that you put into the app with `--helper`, and gives its answer                                            |
 | `getWindowBounds()`                   |                     | gives [the state, the place and the size](../window-and-icon.md#how-large-it-is-and-where) of the window                                               |

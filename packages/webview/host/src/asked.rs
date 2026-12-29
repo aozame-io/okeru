@@ -1,4 +1,5 @@
 //! What a page asks of its window (`src/page.ts`). There are only these few things, and only those of `disk.rs` take a path.
+use crate::allowed::What;
 use crate::awake::Awake;
 use crate::badge::Mark;
 use crate::bounds::{Change, State, Wanted};
@@ -12,7 +13,8 @@ use crate::menus::{Item, Popup, Shortcut, Tray, WhenClosed};
 #[cfg(target_os = "macos")]
 use crate::names::NoticeId;
 use crate::names::{
-    Ending, EntryName, Failure, Keys, KindName, PageAddress, Said, Sent, Suggested, WindowName,
+    Ending, EntryName, Failure, Keys, KindName, PageAddress, Pasted, Said, Sent, Suggested,
+    WindowName,
 };
 use crate::network::Search;
 use crate::page::plain;
@@ -176,6 +178,8 @@ pub struct Sending {
 pub enum Asked {
     /// What the window was opened with. `true` from a page that has just been loaded.
     Launched(bool),
+    /// Whether the page was loaded anew, as the one before crashed or hung.
+    Reloaded,
     Read(FileNumber),
     /// Not when somebody else has changed it since the page last had it.
     Write(FileNumber),
@@ -212,6 +216,12 @@ pub enum Asked {
     WhenClosed(WhenClosed),
     /// Whether the app opens when the person logs in, or that it is to.
     Login(Option<Login>),
+    /// Into the app that was in front before: this, or what is in the clipboard already.
+    Paste(Option<Pasted>),
+    MayPaste,
+    AskToPaste,
+    /// Where the person allows this in the settings of the system.
+    Settings(What),
     /// Whether the system can say who the person is, or that it is to ask.
     Identity(Option<Verify>),
     /// Until it is asked for something else. Nothing lets the computer sleep again.
@@ -290,6 +300,7 @@ impl Asked {
         let (name, number) = name.split_once('/').unwrap_or((name, ""));
         Ok(match name {
             "launched" => Self::Launched(said(body)?),
+            "reloaded" => Self::Reloaded,
             "read" => Self::Read(number.parse()?),
             "write" => Self::Write(number.parse()?),
             "overwrite" => Self::Overwrite(number.parse()?),
@@ -319,6 +330,10 @@ impl Asked {
             "shortcut" => Self::Shortcut(said(body)?),
             "whenclosed" => Self::WhenClosed(said(body)?),
             "login" => Self::Login(said(body)?),
+            "paste" => Self::Paste(said(body)?),
+            "maypaste" => Self::MayPaste,
+            "asktopaste" => Self::AskToPaste,
+            "settings" => Self::Settings(said(body)?),
             "identity" => Self::Identity(said(body)?),
             "awake" => Self::Awake(said(body)?),
             "idle" => Self::Idle,

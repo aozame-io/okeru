@@ -1,6 +1,10 @@
 import { expect, test } from 'bun:test';
 
 import {
+  askToPaste,
+  mayPaste,
+  openSettings,
+  pasteIntoOtherApp,
   checkShortcut,
   deviceInfo,
   hasCommand,
@@ -49,6 +53,12 @@ test('in a browser the functions of the window do nothing', async () => {
   await showWindow();
   await hideWindow();
   expect(await opensAtLogin()).toBe(false);
+  expect([await mayPaste(), await askToPaste(), await pasteIntoOtherApp()]).toEqual([
+    false,
+    false,
+    false,
+  ]);
+  expect(await openSettings('camera')).toBe(false);
   expect(await systemInfo()).toBeNull();
   expect(await deviceInfo()).toBeNull();
   expect(await systemLoad()).toBeNull();

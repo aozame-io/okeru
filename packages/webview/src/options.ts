@@ -12,7 +12,7 @@ export type PackOptions = {
   version?: string;
   /**
    * What the app uses, such as `{ camera: 'To show you to the others' }`: `apps`, `awake`, `badge`, `bluetooth`, `camera`, `clipboard`, `device`, `files`, `identity`, `idle`, `load`, `location`, `login`,
-   * `microphone`, `network`, `notifications`, `power`, `screen`, `secrets`, `shortcuts`, `threads`, `top`, `transparent`, `tray` and `usb`. Macs show the text when they ask for Bluetooth, the camera, the microphone, the network or a folder. The page gets nothing else.
+   * `microphone`, `network`, `notifications`, `paste`, `power`, `screen`, `secrets`, `shortcuts`, `threads`, `top`, `transparent`, `tray` and `usb`. Macs show the text when they ask for Bluetooth, the camera, the microphone or the network. The page gets nothing else.
    */
   allow?: Allow;
   /**
