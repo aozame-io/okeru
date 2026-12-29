@@ -28,7 +28,10 @@ export const stop: () => void = keepAwake({ onChange: (state) => state === 'refu
 export const asApp: boolean = openedAsApp();
 export const shown: 'on' | 'off' | 'refused' | 'unsupported' = await toggleFullscreen();
 export const used: number | undefined = (await storageState()).usage;
-export const worked: boolean = await every(60_000, (signal) => signal.aborted).now();
+export const worked: boolean = await every(60_000, (signal) => signal.aborted, {
+  first: 5000,
+  retry: (failed) => failed * 1000,
+}).now();
 onReceived(({ files }) => files.map((file): string => file.name));
 export const { warnings } = await finish('dist', { needs: ['/*.wasm'] });
 

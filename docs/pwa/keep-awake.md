@@ -26,9 +26,11 @@ keepAwake({
 });
 ```
 
-| `state`         | What it means                                                                                  |
-| --------------- | ---------------------------------------------------------------------------------------------- |
-| `'on'`          | the screen stays on                                                                            |
-| `'off'`         | the browser let go, mostly because the page is hidden. It is asked again when the page is back |
-| `'refused'`     | the browser did not allow it. It is asked again when somebody leaves the page and comes back   |
-| `'unsupported'` | this browser cannot do it                                                                      |
+| `state`         | What it means                                                                                                       |
+| --------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `'on'`          | the screen stays on                                                                                                 |
+| `'off'`         | the browser let go, mostly because the page is hidden. It is asked again when the page is back                      |
+| `'refused'`     | the browser did not allow it. It is asked again when the page is back, or when somebody touches it or presses a key |
+| `'unsupported'` | this browser cannot do it                                                                                           |
+
+Safari allows it for the first time only when somebody touches the page. When `keepAwake()` is called as the page opens, the state is `'refused'` there until the first touch. You need no button for that.

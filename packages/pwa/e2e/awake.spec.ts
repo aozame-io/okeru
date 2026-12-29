@@ -97,6 +97,57 @@ test('できないブラウザと断られたときは、そう知らせる', as
   expect(said).toEqual(['refused', 'unsupported']);
 });
 
+test('断られても、触るかキーを押すと頼み直す。点いている間と、止めたあとは頼まない', async ({
+  page,
+}) => {
+  await page.evaluate(() => {
+    const said: string[] = [];
+    let asked = 0;
+    const value = {
+      request: () => {
+        asked += 1;
+        said.push('頼む');
+        // Safari は、はじめは人が触ったときだけ許す
+        if (asked < 3) return Promise.reject(new Error('触っていない'));
+        const lock = Object.assign(new EventTarget(), {
+          released: false,
+          release: () => {
+            lock.released = true;
+            return Promise.resolve();
+          },
+        });
+        return Promise.resolve(lock);
+      },
+    };
+    Object.defineProperty(navigator, 'wakeLock', { configurable: true, value });
+    // 画面が止めても届く
+    document.body.addEventListener('pointerup', (event) => {
+      event.stopPropagation();
+    });
+    const stop = okeru.keepAwake({
+      onChange: (now) => {
+        said.push(now);
+      },
+    });
+    Object.assign(globalThis, { said, stop });
+  });
+  const said = (): Promise<unknown> =>
+    page.evaluate(() => (globalThis as unknown as { said: string[] }).said);
+  expect(await said()).toEqual(['頼む', 'refused']);
+  await page.click('h1');
+  expect(await said()).toEqual(['頼む', 'refused', '頼む']);
+  await page.keyboard.press('a');
+  const all = ['頼む', 'refused', '頼む', '頼む', 'on'];
+  expect(await said()).toEqual(all);
+  await page.click('h1');
+  expect(await said()).toEqual(all);
+  await page.evaluate(() => {
+    (globalThis as unknown as { stop: () => void }).stop();
+  });
+  await page.click('h1');
+  expect(await said()).toEqual(all);
+});
+
 const agents = {
   'LINE（iPhone）': [
     'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari Line/15.12.1',

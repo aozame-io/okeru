@@ -20,10 +20,11 @@ document.querySelector('#reload')?.addEventListener('click', () => void weather.
 
 `setInterval()` は端末のスリープ中に止まり、復帰後に残りの時間から再開します。そのため、一晩スリープしていたページには、前日の天気が表示されたままになります。`every()` は時刻をもとに判断します。予定の時刻を過ぎていれば、ページが再び表示された時点ですぐに、またはスリープからの復帰後 1 分以内に実行します。
 
-| オプション | 省略時の値                                  | 内容                                       |
-| ---------- | ------------------------------------------- | ------------------------------------------ |
-| `retry`    | 1 分。実行間隔が 1 分より短い場合は実行間隔 | 失敗してから再試行するまでの時間（ミリ秒） |
-| `timeout`  | 実行間隔と同じ                              | 失敗とみなすまでの時間（ミリ秒）           |
+| オプション | 省略時の値                                  | 内容                                                                                 |
+| ---------- | ------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `first`    | すぐに実行                                  | 最初に実行するまでの時間（ミリ秒）。実行間隔より長くは待たない。負の値ならすぐに実行 |
+| `retry`    | 1 分。実行間隔が 1 分より短い場合は実行間隔 | 失敗してから再試行するまでの時間（ミリ秒）、またはそれを返す関数                     |
+| `timeout`  | 実行間隔と同じ                              | 失敗とみなすまでの時間（ミリ秒）                                                     |
 
 - 渡した関数が例外を投げると、失敗とみなします。期待どおりのレスポンスでなかった場合は例外を投げてください。失敗の理由はコンソールに出力されます
 - `timeout` を過ぎると、`signal` を渡した `fetch()` を中断し、`retry` の時間が過ぎてから再試行します
@@ -31,6 +32,29 @@ document.querySelector('#reload')?.addEventListener('click', () => void weather.
 - `now()` は処理をすぐに実行し、成功したかどうかを返します。`stop()` は繰り返しを終了します
 
 ページを閉じている間は、何も実行されません。
+
+前回保存したデータがまだ新しければ、すぐに取得し直す必要はありません。また、サーバーが停止しているときは、再試行の間隔を空けたほうが負荷を抑えられます。
+
+```ts
+import { every } from '@okeru/pwa';
+
+const pause = 30 * 60_000;
+const savedAt = Number(localStorage.getItem('weather-at'));
+const load = async (signal: AbortSignal) => {
+  const answer = await fetch('/api/weather', { signal });
+  if (!answer.ok) throw new Error(`The server said ${answer.status}`);
+  localStorage.setItem('weather', await answer.text());
+  localStorage.setItem('weather-at', String(Date.now()));
+};
+every(pause, load, {
+  // What was kept is still new: wait until it is not
+  first: savedAt + pause - Date.now(),
+  // First after 20 seconds, then every 5 minutes
+  retry: (failed) => (failed === 1 ? 20_000 : 5 * 60_000),
+});
+```
+
+`retry` の関数には、連続で失敗した回数が渡されます。最初の失敗では 1 です。一度成功すると、数え直します。
 
 ## 全画面で表示する
 
