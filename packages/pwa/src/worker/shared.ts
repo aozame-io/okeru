@@ -1,5 +1,6 @@
 /** What every part of the service worker uses: the build, the names of the caches, and addresses. */
 import type { Build } from '../build';
+import type { ClientId } from '../shape';
 
 declare const BUILD: Build;
 /** The build this worker came with. finish.ts writes it above the code. */
@@ -8,15 +9,15 @@ export const own = BUILD;
 type Waiting = Event & { waitUntil: (work: Promise<unknown>) => void };
 export type Asked = Waiting & {
   request: Request;
-  clientId: string;
-  resultingClientId: string;
+  clientId: ClientId;
+  resultingClientId: ClientId;
   /** The page, asked for while the worker was starting, where that is turned on. */
   preloadResponse?: Promise<Response | undefined>;
   respondWith: (answer: Promise<Response>) => void;
 };
 type Told = Waiting & {
   data: unknown;
-  source: { id: string } | null;
+  source: { id: ClientId } | null;
   ports: readonly MessagePort[];
 };
 export type Pushed = Waiting & {
@@ -29,7 +30,7 @@ export type Pressed = Waiting & {
   notification: { close: () => void; data: unknown };
 };
 type Client = {
-  id: string;
+  id: ClientId;
   url: string;
   postMessage: (message: unknown) => void;
   focus: () => Promise<unknown>;

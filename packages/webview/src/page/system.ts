@@ -1,5 +1,6 @@
 /** What the web has no name for: the functions of `@okeru/webview/page` (`../inPage.ts`) come here through `okeruWindow`. */
 import { ask, isAllowed, system } from './ask';
+import { isYes, textsIn } from './given';
 import { isPressed } from './keys';
 
 export type MenuLine = {
@@ -92,14 +93,11 @@ export const okeru = {
       Object.entries(shortcuts).map(([key, onClick]) => [`key-${key}`, { key, onClick }]),
     );
     const sent = [...wanted.keys].map(([id, { key }]) => ({ id, key }));
-    const answer = await ask('shortcuts', JSON.stringify(sent));
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 同じ版の窓が書いた答え
-    const refused = (await answer.json()) as string[];
+    const refused = await textsIn(await ask('shortcuts', JSON.stringify(sent)));
     return refused.map((id) => id.replace('key-', ''));
   },
   async opensAtLogin(): Promise<boolean> {
-    const answer = await ask('login', 'null');
-    return (await answer.json()) === true;
+    return isYes(await ask('login', 'null'));
   },
   async setOpensAtLogin(isWanted: boolean, { hidden = false } = {}): Promise<void> {
     await ask('login', JSON.stringify({ wanted: isWanted, hidden }));

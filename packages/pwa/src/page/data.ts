@@ -1,4 +1,5 @@
 /** What the worker keeps besides the files of the app: answers of an API, and what still has to be sent. */
+import { isText, tableOf } from '../shape';
 import { WAITING, waitingIn, type WaitingRequest } from '../waiting';
 
 export type Outbox = {
@@ -20,9 +21,9 @@ function onNews(listener: (news: News) => void): () => void {
     return () => undefined;
   }
   const hear = ({ data }: MessageEvent): void => {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- looked at just below
-    const news = data as News | null;
-    if (typeof news === 'object' && news !== null && 'okeru' in news) listener(news);
+    const { okeru, url } = tableOf(data);
+    if (okeru === 'waiting') listener({ okeru });
+    if (okeru === 'changed' && isText(url)) listener({ okeru, url });
   };
   navigator.serviceWorker.addEventListener('message', hear);
   return () => {

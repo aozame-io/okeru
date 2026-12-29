@@ -1,6 +1,7 @@
 /** The folders that the person gave to the page, as `FileSystemDirectoryHandle` has them. The web view of Windows has them itself. */
 import { ask } from './ask';
-import { chosen, GivenFile, type Given } from './files';
+import { chosen, GivenFile } from './files';
+import { allGivenIn, type FileNumber, type Given, givenIn, wayIn } from './given';
 
 type Entry = GivenFile | GivenFolder;
 type Made = { create?: boolean };
@@ -8,16 +9,14 @@ type Made = { create?: boolean };
 export class GivenFolder {
   readonly kind = 'directory';
   readonly name: string;
-  readonly number: number;
+  readonly number: FileNumber;
   constructor({ name, number }: Given) {
     this.name = name;
     this.number = number;
   }
   async #within(name: string, isFolder: boolean, { create = false }: Made): Promise<Given> {
     const asked = JSON.stringify({ name, isFolder, create });
-    const answer = await ask(`within/${String(this.number)}`, asked);
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 同じ版の窓が書いた答え
-    return (await answer.json()) as Given;
+    return givenIn(await ask(`within/${String(this.number)}`, asked));
   }
   async getFileHandle(name: string, options: Made = {}): Promise<GivenFile> {
     return new GivenFile(await this.#within(name, false, options));
@@ -30,14 +29,10 @@ export class GivenFolder {
   }
   /** The names on the way to what lies in the folder. */
   async resolve(other: Entry): Promise<string[] | null> {
-    const answer = await ask(`way/${String(this.number)}`, String(other.number));
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 同上
-    return (await answer.json()) as string[] | null;
+    return wayIn(await ask(`way/${String(this.number)}`, String(other.number)));
   }
   async *values(): AsyncGenerator<Entry> {
-    const answer = await ask(`list/${String(this.number)}`);
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 同上
-    const all = (await answer.json()) as Given[];
+    const all = await allGivenIn(await ask(`list/${String(this.number)}`));
     yield* all.map((one) => (one.isFolder === true ? new GivenFolder(one) : new GivenFile(one)));
   }
   async *keys(): AsyncGenerator<string> {

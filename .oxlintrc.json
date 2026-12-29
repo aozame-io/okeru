@@ -34,14 +34,8 @@
       }
     },
     {
-      // まだモデルで読んでいない所。減らすだけで、足さない
-      "files": [
-        "packages/pwa/src/{waiting,page,worker}.ts",
-        "packages/pwa/src/{page,worker}/**",
-        "packages/webview/src/{page,inPage}.ts",
-        "packages/webview/src/page/**",
-        "packages/webview/src/test/driver.ts"
-      ],
+      // ブラウザで動く所。手書きの検証は、この 1 つのファイルを通す（docs/DATA.md）
+      "files": ["packages/pwa/src/shape.ts"],
       "rules": { "outside-data/read-with-model": "off" }
     },
     {

@@ -5,6 +5,7 @@ import { openedAsApp } from './page/opened';
 import { reloadWhen } from './page/reload';
 import { tellUsed } from './page/used';
 import { tellPages } from './page/visited';
+import { isMoment } from './shape';
 
 export { type AwakeOptions, type AwakeState, keepAwake } from './page/awake';
 export { onChanged, outbox, type Outbox } from './page/data';
@@ -145,7 +146,7 @@ function create(options: PwaOptions): Pwa {
     });
     const askCopied = async (): Promise<void> => {
       const at = await ask(navigator.serviceWorker.controller, 'okeru:copied');
-      if (typeof at === 'number') set({ copied: new Date(at) });
+      if (isMoment(at)) set({ copied: new Date(at) });
     };
     void askCopied();
   }

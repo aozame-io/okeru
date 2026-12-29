@@ -4,6 +4,7 @@
  * A page keeps the files of the build it was opened with, also after a newer build has arrived, so that a part of it
  * that is loaded late is still there. Reloading the page brings the newest build.
  */
+import { type ClientId, isText, isTexts, tableOf } from './shape';
 import {
   anywhere,
   fill,
@@ -44,7 +45,7 @@ const pages = new Map(
   ),
 );
 
-async function opened(client: string): Promise<void> {
+async function opened(client: ClientId): Promise<void> {
   await pin(client, own.id);
   await tidy();
 }
@@ -186,7 +187,7 @@ worker.addEventListener('sync', (event) => {
 });
 
 /** What a page says, and what it is told. */
-async function hear(client: string, data: unknown): Promise<unknown> {
+async function hear(client: ClientId, data: unknown): Promise<unknown> {
   if (data === 'okeru:build') {
     const { build } = await pinOf(client);
     return build === own.id ? 'new' : build === SERVER ? 'server' : 'old';
@@ -196,21 +197,11 @@ async function hear(client: string, data: unknown): Promise<unknown> {
     return copied;
   }
   if (data === 'okeru:forget') return forget();
-  if (typeof data === 'object' && data !== null && 'okeruSeen' in data) {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the page's side of okeru wrote it
-    const { okeruSeen, files } = data as { okeruSeen: string; files: string[] };
-    await seen(okeruSeen, files);
-  }
-  if (typeof data === 'object' && data !== null && 'okeruUsed' in data) {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the page's side of okeru wrote it
-    await keepUsed((data as { okeruUsed: string[] }).okeruUsed);
-  }
-  if (typeof data === 'object' && data !== null && 'okeru' in data) {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the page's side of okeru wrote it
-    const { okeru, id } = data as { okeru: string; id?: string };
-    if (okeru === 'send') await sendWaiting(id);
-    if (okeru === 'drop' && id !== undefined) await dropWaiting(id);
-  }
+  const { okeru, id, okeruSeen, files, okeruUsed } = tableOf(data);
+  if (isText(okeruSeen) && isTexts(files)) await seen(okeruSeen, files);
+  if (isTexts(okeruUsed)) await keepUsed(okeruUsed);
+  if (okeru === 'send') await sendWaiting(isText(id) ? id : undefined);
+  if (okeru === 'drop' && isText(id)) await dropWaiting(id);
   return undefined;
 }
 

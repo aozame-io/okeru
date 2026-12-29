@@ -1,11 +1,7 @@
 /** The files that the person gave to the page, as `FileSystemFileHandle` has them. */
 import { ask } from './ask';
+import { allGivenIn, type FileNumber, type Given } from './given';
 
-export type Given = {
-  readonly number: number;
-  readonly name: string;
-  readonly isFolder?: boolean;
-};
 type Kind = { description?: string; accept?: Record<string, string | readonly string[]> };
 export type Choice = {
   types?: readonly Kind[];
@@ -152,7 +148,7 @@ class ReadFile extends File {
 export class GivenFile {
   readonly kind = 'file';
   readonly name: string;
-  readonly number: number;
+  readonly number: FileNumber;
   constructor({ name, number }: Given) {
     this.name = name;
     this.number = number;
@@ -195,9 +191,7 @@ type Asked = {
   kinds: ReturnType<typeof kindsOf>;
 };
 export async function chosen(asked: Asked): Promise<Given[]> {
-  const answer = await ask('choose', JSON.stringify(asked));
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 同じ版の窓が書いた答え
-  return (await answer.json()) as Given[];
+  return allGivenIn(await ask('choose', JSON.stringify(asked)));
 }
 export async function choose(saves: boolean, choice: Choice = {}): Promise<GivenFile[]> {
   const { types = [], multiple = false, suggestedName = '' } = choice;
