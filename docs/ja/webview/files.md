@@ -72,6 +72,21 @@ onReceived(async ({ files }) => {
 
 [開いたファイルに上書き保存する](../pwa/sharing.md#開いたファイルに上書き保存する)には、`handles` を使います。
 
+## 同じファイルを複数のウィンドウで開く
+
+同じファイルを複数のウィンドウで開いたり、同時にほかのアプリで編集したりできます。ページが最後に読み書きしたあとでファイルが変更されていると、`close()` で保存するときに、上書きするかどうかをユーザーに確認します。ユーザーが「キャンセル」を押すと、`close()` は `AbortError` で失敗し、ほかの場所で行われた変更はそのまま残ります。
+
+この確認はウィンドウだけの機能で、Chrome と Edge では確認なしに上書きされます。変更内容を独自の画面で示す場合は、保存する前に `lastModified` を比較してください。
+
+```ts
+export async function isChanged(handle: FileSystemFileHandle, opened: File): Promise<boolean> {
+  const now = await handle.getFile();
+  return now.lastModified !== opened.lastModified;
+}
+```
+
+`getFile()` を呼び出すと、ページが最新の内容を読み込んだものとして扱われ、ウィンドウでの確認は表示されません。変更されていた場合は、ページ側で確認してください。
+
 ## 未保存の内容があるときに確認する
 
 ```ts

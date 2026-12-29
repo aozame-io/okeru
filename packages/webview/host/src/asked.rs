@@ -87,7 +87,9 @@ pub enum Asked {
     /// What the window was opened with. `true` from a page that has just been loaded.
     Launched(bool),
     Read(FileNumber),
+    /// Not when somebody else has changed it since the page last had it.
     Write(FileNumber),
+    Overwrite(FileNumber),
     Choose(Choice),
     /// What is in a folder.
     List(FileNumber),
@@ -132,6 +134,7 @@ impl Asked {
             "launched" => Self::Launched(said(body)?),
             "read" => Self::Read(number.parse()?),
             "write" => Self::Write(number.parse()?),
+            "overwrite" => Self::Overwrite(number.parse()?),
             "choose" => Self::Choose(said(body)?),
             "list" => Self::List(number.parse()?),
             "within" => Self::Within(number.parse()?, said(body)?),
@@ -193,6 +196,8 @@ pub fn failed(error: &std::io::Error) -> Answer {
         std::io::ErrorKind::NotADirectory | std::io::ErrorKind::IsADirectory => {
             StatusCode::CONFLICT
         }
+        // The file is not as the page knows it
+        std::io::ErrorKind::ResourceBusy => StatusCode::PRECONDITION_FAILED,
         std::io::ErrorKind::DirectoryNotEmpty => StatusCode::UNPROCESSABLE_ENTITY,
         std::io::ErrorKind::InvalidInput => StatusCode::BAD_REQUEST,
         _ => StatusCode::INTERNAL_SERVER_ERROR,

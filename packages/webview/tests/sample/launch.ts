@@ -54,7 +54,24 @@ export async function withLink(handle: Handle): Promise<void> {
     // oxlint-disable-next-line no-await-in-loop -- 同上
     await pause();
   }
-  await write(handle, JSON.stringify({ link: localStorage.getItem(LINK), next: 'end' }));
+  // Somebody else has written into the file, so the person is asked first. Here they say no, and then yes
+  let asked = 0;
+  const say = (answer: boolean): void => {
+    globalThis.confirm = () => {
+      asked += 1;
+      return answer;
+    };
+  };
+  say(false);
+  let failed = 'nothing';
+  try {
+    await write(handle, 'this must not be there');
+  } catch (error) {
+    failed = (error as Error).name;
+  }
+  say(true);
+  const link = localStorage.getItem(LINK);
+  await write(handle, JSON.stringify({ link, asked, failed, next: 'end' }));
   localStorage.removeItem(LINK);
   window.close();
 }

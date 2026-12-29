@@ -20,7 +20,7 @@ fn the_window_understands_all_that_the_page_asks() {
     assert!(asked.len() > 20);
     for question in asked {
         let name = question["name"].as_str().unwrap();
-        let is_text = name.starts_with("write") || name == "copy" || name == "unnotify";
+        let is_text = name.contains("write/") || name == "copy" || name == "unnotify";
         let body = match question.get("body") {
             None => String::new(),
             Some(Value::String(text)) if is_text => text.clone(),

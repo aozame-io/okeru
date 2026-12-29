@@ -5,6 +5,16 @@ import { buffer } from 'node:stream/consumers';
 
 import { Choose, heardIn } from '../model/heard';
 
+async function stateOf(path: string): Promise<string | undefined> {
+  try {
+    const { mtimeNs, size } = await stat(path, { bigint: true });
+    return `${String(mtimeNs)} ${String(size)}`;
+  } catch {
+    // It is not there
+    return undefined;
+  }
+}
+
 /**
  * The files that the test has chosen, as the window would give them (`host/src/files.rs`). Their numbers are below zero, where the window
  * has none.
@@ -13,6 +23,8 @@ export class Chosen {
   /** For each dialog that comes. */
   readonly next: string[][] = [];
   readonly #files: string[] = [];
+  /** How each was when a page last read or wrote it. */
+  readonly #known = new Map<string, string>();
   async answer(
     [what, name = '']: readonly string[],
     request: IncomingMessage,
@@ -33,13 +45,23 @@ export class Chosen {
       response.writeHead(404).end();
       return;
     }
-    if (what === 'write') {
-      await writeFile(path, await buffer(request));
+    if (what === 'write' || what === 'overwrite') {
+      const bytes = await buffer(request);
+      const known = this.#known.get(path);
+      const now = await stateOf(path);
+      if (what === 'write' && now !== undefined && known !== undefined && now !== known) {
+        response.writeHead(412).end('the file has changed since it was read');
+        return;
+      }
+      await writeFile(path, bytes);
+      this.#known.set(path, (await stateOf(path)) ?? '');
       response.end();
       return;
     }
     try {
+      const now = await stateOf(path);
       const [bytes, { mtimeMs }] = await Promise.all([readFile(path), stat(path)]);
+      this.#known.set(path, now ?? '');
       response.setHeader('x-written', String(Math.floor(mtimeMs)));
       response.end(bytes);
     } catch {

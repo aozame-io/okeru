@@ -106,6 +106,46 @@ const list = (): string[] => [...document.querySelectorAll('li')].map((one) => o
   await page.click('#open');
   same('it cancels', await page.text('#state', 'Error'), 'AbortError');
 
+  opened.choose(to);
+  await page.evaluate(async () => {
+    const { showSaveFilePicker: choose } = globalThis as unknown as {
+      showSaveFilePicker: () => Promise<{
+        createWritable: () => Promise<{
+          write: (text: string) => Promise<void>;
+          close: () => Promise<void>;
+        }>;
+      }>;
+    };
+    const target = await choose();
+    const save = async (text: string): Promise<string> => {
+      const into = await target.createWritable();
+      await into.write(text);
+      try {
+        await into.close();
+        return 'saved';
+      } catch (error) {
+        return (error as Error).name;
+      }
+    };
+    Object.assign(globalThis, { save });
+  });
+  const save = (text: string): Promise<string> =>
+    page.evaluate(
+      (one: string) =>
+        (globalThis as unknown as { save: (all: string) => Promise<string> }).save(one),
+      text,
+    );
+  same('it saves over what it chose', [await save('one'), await save('two')], ['saved', 'saved']);
+  same('and is asked nothing', await page.said(), []);
+  await Bun.write(to, 'of another app');
+  same('it asks when another app has written', await save('three'), 'AbortError');
+  same('what the other one wrote is there', await Bun.file(to).text(), 'of another app');
+  await page.answer(true);
+  same('it writes over it when told so', await save('three'), 'saved');
+  same('and has it', await Bun.file(to).text(), 'three');
+  const questions = await page.said();
+  same('the person was asked twice', questions.length, 2);
+
   await page.click('#clear');
   await page.answer(true);
   same('it says no when nothing else is said', await page.evaluate(list), ['one', 'two']);
