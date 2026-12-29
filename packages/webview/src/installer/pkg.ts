@@ -29,7 +29,12 @@ ${picture === undefined ? '' : '<background file="picture.png" mime-type="image/
 `;
 }
 
-export async function makePkg(installer: Installer, app: string): Promise<string> {
+/** `signing`: what `productbuild` is told to sign it with. */
+export async function makePkg(
+  installer: Installer,
+  app: string,
+  signing: readonly string[] = [],
+): Promise<string> {
   const { about, license, welcome, picture, outdir } = installer;
   const { id, program, version } = about;
   const folder = await mkdtemp(join(tmpdir(), 'okeru-pkg-'));
@@ -54,7 +59,7 @@ export async function makePkg(installer: Installer, app: string): Promise<string
     await writeFile(distribution, distributionFor(installer));
     const path = join(outdir, `${program}-${version}.pkg`);
     const made = ['--distribution', distribution, '--package-path', folder, '--resources', texts];
-    await run('productbuild', ...made, path);
+    await run('productbuild', ...made, ...signing, path);
     return path;
   } finally {
     await rm(folder, { recursive: true, force: true });
