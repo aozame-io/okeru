@@ -55,6 +55,7 @@ fn the_app_is_read_as_it_was_written() {
     let about: About = serde_json::from_value(written.clone()).unwrap();
     assert_eq!(about.background, Some([255, 0, 170]));
     assert!(about.has_page("/new?a=%20#b"));
+    assert_eq!(about.file_menu[0].url.as_ref(), "/open");
     // Any program can open the app with an address
     assert!(!about.has_page("/new?a=%20#c") && !about.has_page("https://example.com/"));
     assert_eq!(

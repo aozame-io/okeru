@@ -28,6 +28,8 @@ mod page;
 mod placed;
 #[cfg(target_os = "macos")]
 mod quit;
+#[cfg(target_os = "macos")]
+mod services;
 #[cfg(target_os = "linux")]
 mod single;
 #[cfg(windows)]
@@ -111,7 +113,7 @@ fn run() -> Result<(), Box<dyn Error>> {
         jump_list::set(about.shortcuts.clone());
     }
     #[cfg(target_os = "macos")]
-    let entries = about.shortcuts.clone();
+    let (entries, has_file_menu) = (about.shortcuts.clone(), !about.file_menu.is_empty());
     let mut app = App::new(&beside, about, Arc::new(page), added, events.create_proxy())?;
     app.is_hidden = is_hidden;
     menus::listen(events.create_proxy());
@@ -121,6 +123,10 @@ fn run() -> Result<(), Box<dyn Error>> {
     dock::set_menu(&entries)?;
     #[cfg(target_os = "macos")]
     quit::ask_first(events.create_proxy())?;
+    #[cfg(target_os = "macos")]
+    if has_file_menu {
+        services::listen(events.create_proxy())?;
+    }
     let begins = app.begins(launch);
     let has_begun = Cell::new(!begins.is_empty());
     for begin in begins {
@@ -138,6 +144,10 @@ fn run() -> Result<(), Box<dyn Error>> {
             Event::UserEvent(news) => {
                 if let Err(error) = app.hear(target, news) {
                     eprintln!("okeru-webview: {error}");
+                }
+                // A Mac may tell of a file only now
+                if !app.is_done() {
+                    has_begun.set(true);
                 }
             }
             Event::WindowEvent {
@@ -161,6 +171,10 @@ fn run() -> Result<(), Box<dyn Error>> {
                 for path in urls.iter().filter_map(|url| url.to_file_path().ok()) {
                     open(&mut app, Some(path));
                 }
+            }
+            #[cfg(target_os = "macos")]
+            Event::MainEventsCleared if !has_begun.get() && services::awaited().is_some() => {
+                *flow = services::awaited().map_or(ControlFlow::Poll, ControlFlow::WaitUntil);
             }
             // Only now is it known that a Mac opened the app without a file
             Event::MainEventsCleared if !has_begun.get() => open(&mut app, None),

@@ -72,6 +72,37 @@ onReceived(async ({ files }) => {
 
 [開いたファイルに上書き保存する](../pwa/sharing.md#開いたファイルに上書き保存する)には、`handles` を使います。
 
+## ファイルの右クリックメニュー
+
+エクスプローラーや Finder でファイルを右クリックすると、OS のメニューが出ます。`fileMenu` を書くと、指定した種類のファイルのメニューに、アプリの項目を足せます。
+
+```ts
+// okeru.config.ts
+import { defineConfig } from '@okeru/webview/config';
+
+export default defineConfig({
+  webview: {
+    page: 'dist',
+    id: 'io.example.app',
+    fileMenu: [{ name: 'Resize with Photos', url: '/resize', files: ['.png', '.jpg'] }],
+  },
+});
+```
+
+`url` のページは、上と同じように `launchQueue` か `onReceived()` でファイルを受け取ります。ファイルを複数選んだときは、1 つずつ別のウィンドウで開きます。
+
+| OS      | 項目が出る場所                                                                                      |
+| ------- | --------------------------------------------------------------------------------------------------- |
+| Windows | ファイルの右クリックメニュー。Windows 11 では「その他のオプションを確認」の中（Shift+F10 でも開く） |
+| macOS   | ファイルの右クリックメニューの「サービス」または「クイックアクション」                              |
+| Linux   | 出ない                                                                                              |
+
+- **アプリを[インストール](installer.md)すると出て**、削除すると消えます。macOS では、アプリを「アプリケーション」フォルダーに入れてください。一度起動するまで出ないことがあります。ユーザーは、キーボードの設定の「サービス」で項目をオフにできます
+- **Windows 11** の最初に出るメニューに項目を足せるのは、[パッケージ ID](https://blogs.windows.com/windowsdeveloper/2021/07/19/extending-the-context-menu-and-share-dialog-in-windows-11/) を持つアプリだけです。それには署名した専用のパッケージが必要で、okeru は作りません
+- **Linux** には共通の方法がなく、ファイルマネージャーごとに違います。`file_handlers` を書くと、「別のアプリケーションで開く」にアプリが出ます
+- ページが受け取るのは、選ばれたファイルだけです。同じフォルダーのほかのファイルは読めません
+- 項目は 16 個まで書けます
+
 ## 未保存の内容があるときに確認する
 
 ```ts

@@ -30,6 +30,8 @@ export type Kind = InferOutput<typeof Kind>;
 const Shortcut = object({ name: AppName, url: PageAddress });
 export type Shortcut = InferOutput<typeof Shortcut>;
 
+const FileMenu = object({ name: AppName, url: PageAddress, files: array(FileEnding) });
+
 const About = object({
   id: AppId,
   name: AppName,
@@ -44,6 +46,8 @@ const About = object({
   allow: array(What),
   /** What the menu of its icon has. */
   shortcuts: optional(array(Shortcut), []),
+  /** What the app has in the menu of a file. */
+  fileMenu: optional(array(FileMenu), []),
   /** The only kind of Mac that the app runs on, when it does not run on both. */
   mac: optional(Mac),
   /** The server that the page comes from while the app is being made (`dev.ts`). pack() never writes it. */

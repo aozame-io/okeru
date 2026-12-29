@@ -189,7 +189,7 @@ async function withKeys(handle: Handle): Promise<void> {
 }
 
 // The second one is in the menu of the icon (manifest.webmanifest)
-if (location.hash === CHILD || location.search !== '') {
+if (location.hash === CHILD || location.search === '?from=icon') {
   localStorage.setItem('child', location.search || 'open');
   window.close();
 } else
@@ -197,6 +197,12 @@ if (location.hash === CHILD || location.search !== '') {
     if (handle === undefined) return;
     void (async () => {
       try {
+        // Chosen in the menu of the file
+        if (location.search === '?from=files') {
+          await write(handle, JSON.stringify({ from: 'files' }));
+          window.close();
+          return;
+        }
         const all: Record<string, (handle: Handle) => Promise<void>> = {
           'keys.txt': withKeys,
           'closing.txt': whenClosed,

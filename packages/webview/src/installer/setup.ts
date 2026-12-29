@@ -46,7 +46,7 @@ export type Script = Pick<Installer, 'about' | 'maker' | 'choices' | 'welcome'> 
 };
 export function scriptFor(options: Script): string {
   const { about, home, maker, choices, welcome, icon, license, picture, path, signer } = options;
-  const { id, name, program, version, kinds, shortcuts } = about;
+  const { id, name, program, version, kinds, shortcuts, fileMenu } = about;
   const pictures = about.icon === undefined ? [] : [ICON];
   const files = [`${program}.exe`, 'page.js', 'NOTICES.txt', 'okeru.json', ...pictures];
   const endings = [...new Set(kinds.flatMap((kind) => kind.endings))];
@@ -91,6 +91,21 @@ export function scriptFor(options: Script): string {
     macro(
       'ADD_KINDS',
       endings.map((ending) => `WriteRegStr SHCTX ${openWith(ending)} ${quoted(id)} ""`),
+    ),
+    // The number is what `host/src/launch.rs` reads
+    macro(
+      'ADD_FILE_MENU',
+      fileMenu.flatMap(({ name: called, files: ofWhich }, at) =>
+        [...new Set(ofWhich)].flatMap((ending) => {
+          const key = `SHCTX "\${FILE_MENU}\\${quoted(`.${ending}`).slice(1, -1)}\\shell\\\${ID}.${String(at)}`;
+          return [
+            // There one `&` underlines the next letter
+            `WriteRegStr ${key}" MUIVerb ${quoted(called.replaceAll('&', '&&'))}`,
+            `WriteRegStr ${key}" Icon "$INSTDIR\\\${PROGRAM},0"`,
+            `WriteRegStr ${key}\\command" "" '"$INSTDIR\\\${PROGRAM}" "--file-menu=${String(at)}" "%1"'`,
+          ];
+        }),
+      ),
     ),
     macro(
       'REMOVE_KINDS',

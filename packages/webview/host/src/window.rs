@@ -52,8 +52,7 @@ pub enum News {
     Copy(String),
     /// Another window for a page of the app.
     Open(String),
-    /// The app was opened again.
-    #[cfg(not(target_os = "macos"))]
+    /// The app was opened again, or on a Mac chosen in the menu of a file.
     Launch(Launch),
     /// From the menu or the Dock of a Mac.
     #[cfg(target_os = "macos")]
@@ -642,8 +641,12 @@ impl App {
         Ok(())
     }
     /// What to open for this. Nothing when it is only the app itself.
-    pub fn begins(&self, Launch { open, files }: Launch) -> Vec<Begin> {
-        let known = open.filter(|open| self.about.has_page(open));
+    pub fn begins(&self, Launch { open, menu, files }: Launch) -> Vec<Begin> {
+        let entry = menu.and_then(|menu| self.about.file_menu.get(menu));
+        let known = entry.map_or_else(
+            || open.filter(|open| self.about.has_page(open)),
+            |entry| Some(entry.url.as_ref().to_owned()),
+        );
         let address = known.map(|open| format!("{ADDRESS}{}", open.trim_start_matches('/')));
         match address {
             Some(address) if files.is_empty() => vec![Begin::Address(address)],
@@ -654,13 +657,13 @@ impl App {
             None => files.into_iter().map(Begin::File).collect(),
         }
     }
-    /// The app was opened again.
-    #[cfg(not(target_os = "macos"))]
     fn launch(
         &mut self,
         events: &EventLoopWindowTarget<News>,
         launch: Launch,
     ) -> Result<(), Box<dyn Error>> {
+        #[cfg(target_os = "macos")]
+        crate::dock::come_forward();
         let is_hidden = |one: &Shown| one.is_away || !one.window.is_visible();
         let begins = self.begins(launch);
         if !begins.is_empty() {
@@ -682,7 +685,6 @@ impl App {
     ) -> Result<(), Box<dyn Error>> {
         match news {
             News::Open(address) => self.open(events, Begin::Address(address))?,
-            #[cfg(not(target_os = "macos"))]
             News::Launch(launch) => self.launch(events, launch)?,
             #[cfg(target_os = "macos")]
             News::Quit => self.quit(),
@@ -712,14 +714,14 @@ impl App {
             News::WhenClosed(what) => self.shared.when_closed = what,
             #[cfg(target_os = "macos")]
             News::Chosen(Chosen::Page(open)) => {
-                crate::dock::come_forward();
-                let files = vec![];
-                for begin in self.begins(Launch {
-                    open: Some(open),
-                    files,
-                }) {
-                    self.open(events, begin)?;
-                }
+                let open = Some(open);
+                self.launch(
+                    events,
+                    Launch {
+                        open,
+                        ..Launch::default()
+                    },
+                )?;
             }
             News::Chosen(chosen) => self.choose(chosen)?,
             News::Show(id) => self.show(id),

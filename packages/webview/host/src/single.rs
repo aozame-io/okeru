@@ -69,6 +69,7 @@ mod tests {
         let place = std::env::temp_dir().join(format!("okeru-webview-{}.sock", std::process::id()));
         let paths = Launch {
             open: Some(String::from("/new")),
+            menu: Some(1),
             files: vec![PathBuf::from("/a/メモ.txt")],
         };
         assert!(!hand_over(&place, &paths));

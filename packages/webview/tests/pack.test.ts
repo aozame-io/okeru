@@ -64,7 +64,8 @@ test.skipIf(isMac)('the app lies beside its window, with the largest icon', asyn
       { src: 'missing.png', sizes: '2048x2048' },
     ],
   });
-  const program = await pack(options);
+  const fileMenu = [{ name: '縮める', url: './small?by=2', files: ['.png', 'jpg'] }];
+  const program = await pack({ ...options, fileMenu });
   expect(program).toStartWith(join(options.outdir, 'a-b'));
   expect(await Bun.file(program).text()).toBe('window');
   const names = await readdir(options.outdir);
@@ -88,6 +89,7 @@ test.skipIf(isMac)('the app lies beside its window, with the largest icon', asyn
     allow: [],
     kinds: [{ type: 'text/plain', endings: ['txt', 'text'] }],
     shortcuts: [{ name: '新しいメモ', url: '/new?title=A%20B#%22x%22' }],
+    fileMenu: [{ name: '縮める', url: '/small?by=2', files: ['png', 'jpg'] }],
   });
 });
 
@@ -109,6 +111,13 @@ test('what cannot be right is said', async () => {
   await mkdir(join(folder, 'empty'));
   await expect(pack(options)).rejects.toThrow('has no name');
   await expect(pack({ ...options, id: '../app' })).rejects.toThrow('io.example.app');
+  const entry = { name: 'Open', url: '/open', files: ['.txt'] };
+  const wrong = (part: object): Promise<string> =>
+    pack({ ...options, fileMenu: [{ ...entry, ...part }] });
+  await expect(wrong({ url: 'https://example.com/' })).rejects.toThrow('no page of the app');
+  await expect(wrong({ files: [] })).rejects.toThrow("['.png']");
+  await expect(wrong({ files: ['a/b'] })).rejects.toThrow('no file can end in');
+  await expect(wrong({ accept: {} })).rejects.toThrow('accept');
   const [mac] = ['ppc'] as string[] as 'x64'[];
   await expect(pack({ ...options, ...(mac && { mac }) })).rejects.toThrow(
     "it is 'ppc', which is none of arm64, x64",

@@ -75,14 +75,16 @@ function kindsOf({ file_handlers: handlers = [] }: Manifest, notes: string[]): K
     });
 }
 
-/** The place of the manifest. Only what comes after the site is of use. */
 const ROOT = 'http://app.localhost/';
+/** From the root of the app, as in `/new`, where it is a page of the app. */
+export function pageOf(url: string): string {
+  const full = URL.parse(url, ROOT);
+  return full?.href.startsWith(ROOT) === true ? full.href.slice(ROOT.length - 1) : url;
+}
 function shortcutsOf({ shortcuts = [] }: Manifest, notes: string[]): Shortcut[] {
   return shortcuts.flatMap(({ name: called, url }) => {
     const name = read(AppName, called);
-    const full = URL.parse(url, ROOT);
-    const page = full?.href.startsWith(ROOT) === true ? full.href.slice(ROOT.length - 1) : url;
-    const found = checked(PageAddress, page);
+    const found = checked(PageAddress, pageOf(url));
     if (name !== undefined && 'value' in found) return [{ name, url: found.value }];
     notes.push(
       `a part of \`shortcuts\` in the manifest is left out: ${'wrong' in found ? found.wrong : 'it has no name'}`,

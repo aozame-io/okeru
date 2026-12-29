@@ -154,6 +154,7 @@ mod tests {
         let place = place(&id, &folder);
         let paths = Launch {
             open: Some(String::from("/new")),
+            menu: Some(1),
             files: vec![PathBuf::from(r"C:\a\メモ.txt")],
         };
         assert!(!hand_over(&place, &paths));

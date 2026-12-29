@@ -7,11 +7,11 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 import { writePng } from '../../pwa/src/png';
+import { chosenOnMac, chosenOnWindows, ENDING } from './fileMenu';
 import { jumpLists } from './frame';
 import { ends, found, ID, make, type Made } from './made';
 import { signedOnMac, signedOnWindows } from './signing';
 
-const ENDING = '.okerusample';
 const problems: string[] = [];
 const check = (what: string, isRight: boolean): void => {
   console.error(`okeru-webview: ${isRight ? 'yes' : 'NO'}: ${what}`);
@@ -152,6 +152,7 @@ async function onMac(made: Made, installer: string): Promise<void> {
   await Bun.$`codesign --verify --deep --strict ${into}`;
   const close = await opensFile(made, join(into, 'Contents/MacOS/sample'));
   await close();
+  await chosenOnMac(made, into, check);
   await madeForMac(made);
   await madeForOneKind(made);
   await signedOnMac(made, check, async (program) => {
@@ -197,6 +198,7 @@ async function onWindows(made: Made, installer: string): Promise<void> {
   const link = `Test-Path ([Environment]::GetFolderPath('Programs') + '\\Sample.lnk')`;
   check('it is in the start menu', (await shell(link)) === 'True');
 
+  const isGone = await chosenOnWindows(made, shell, check);
   const lists = await jumpLists();
   const close = await opensFile(made, program);
   check('its icon has a menu', (await jumpLists()) === lists + 1);
@@ -208,6 +210,7 @@ async function onWindows(made: Made, installer: string): Promise<void> {
   check('the program is gone', !(await exists(program)) && !(await exists(join(place, 'page'))));
   check('it is gone from the list of apps', (await shell(listed)) === 'False');
   check('it is gone from the start menu', (await shell(link)) === 'False');
+  await isGone();
   check('the menu of its icon is gone', (await jumpLists()) === lists);
   check('it is gone from its files', (await shell(offered)) === '');
   await withChoices(made, place);

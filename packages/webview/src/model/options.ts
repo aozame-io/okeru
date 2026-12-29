@@ -6,6 +6,7 @@ import {
   type GenericSchema,
   type InferOutput,
   lazy,
+  maxLength,
   object,
   type ObjectEntries,
   omit,
@@ -14,18 +15,24 @@ import {
   pipe,
   record,
   strictObject,
+  transform,
 } from 'valibot';
 
 import { DiskPath } from '../../../pwa/src/model/names';
 import { checked, type Checked } from '../../../pwa/src/model/read';
+import { text } from '../../../pwa/src/model/text';
 import { FILE } from '../about';
 import type { InstallerOptions, PackOptions, WebviewConfig } from '../options';
+import { pageOf } from './manifest';
 import {
   AppId,
+  AppName,
   CertificateName,
   CommandPart,
+  FileEnding,
   Mac,
   Maker,
+  PageAddress,
   ProfileName,
   Reason,
   TeamId,
@@ -34,6 +41,25 @@ import {
   What,
 } from './names';
 
+/** Strict: `accept` and others look as if they did something. */
+const FileMenu = strictObject({
+  name: AppName,
+  url: pipe(
+    text('WrittenAddress', { min: 1, max: 2000 }),
+    transform((url) => pageOf(url)),
+    PageAddress,
+  ),
+  files: pipe(
+    array(
+      pipe(
+        text('WrittenEnding', { min: 1, max: 100 }),
+        transform((ending) => ending.replace(/^\./u, '')),
+        FileEnding,
+      ),
+    ),
+    check((all) => all.length > 0, "it needs the files that it is for, such as ['.png']"),
+  ),
+});
 const Pack = object({
   page: DiskPath,
   outdir: DiskPath,
@@ -41,6 +67,8 @@ const Pack = object({
   version: optional(Version, '0.0.0'),
   allow: optional(record(What, Reason), {}),
   mac: optional(Mac),
+  // As many as `setup.nsi` removes again
+  fileMenu: optional(pipe(array(FileMenu), maxLength(16, 'there can be 16 entries at most')), []),
 });
 /** Strict: whoever writes a password into it is to hear that this does nothing. */
 const SignOptions = strictObject({

@@ -1,7 +1,7 @@
 ; The installer for Windows. setup.ts writes in front of it what differs from app to app:
 ;   NAME, ID, VERSION, NUMBERS, MAKER, PROGRAM (its file), LINK (a file name), OUT
 ;   ICON, LICENSE, PICTURE, WELCOME, CHOICES, SHORTCUTS: only where the app has them
-;   PUT_FILES, REMOVE_FILES, ADD_KINDS and REMOVE_KINDS, which are macros
+;   PUT_FILES, REMOVE_FILES, ADD_KINDS, ADD_FILE_MENU and REMOVE_KINDS, which are macros
 Unicode true
 ManifestDPIAware true
 !include MUI2.nsh
@@ -22,6 +22,8 @@ VIAddVersionKey CompanyName "${MAKER}"
 VIAddVersionKey LegalCopyright "${MAKER}"
 !define LISTED "Software\Microsoft\Windows\CurrentVersion\Uninstall\${ID}"
 !define OWN "Software\Classes\${ID}"
+; What is written there comes into the menu of all such files, whichever app opens them
+!define FILE_MENU "Software\Classes\SystemFileAssociations"
 
 ; "me" or "all": for whom it is installed
 Var scope
@@ -322,6 +324,26 @@ FunctionEnd
   Delete "$INSTDIR\uninstall.exe"
   RMDir $INSTDIR
 !macroend
+; Takes the app out of the menu of all files. An older version may have had other entries, so this looks at every kind
+!macro REMOVE_FILE_MENU
+  StrCpy $0 0
+  ${Do}
+    EnumRegKey $1 SHCTX "${FILE_MENU}" $0
+    ${If} $1 == ""
+      ${ExitDo}
+    ${EndIf}
+    ${For} $2 0 15
+      DeleteRegKey SHCTX "${FILE_MENU}\$1\shell\${ID}.$2"
+    ${Next}
+    DeleteRegKey /ifempty SHCTX "${FILE_MENU}\$1\shell"
+    DeleteRegKey /ifempty SHCTX "${FILE_MENU}\$1"
+    ; Another one is in its place when it is gone
+    EnumRegKey $2 SHCTX "${FILE_MENU}" $0
+    ${If} $1 == $2
+      IntOp $0 $0 + 1
+    ${EndIf}
+  ${Loop}
+!macroend
 ; Windows is told that the kinds of files have changed
 !macro TELL
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
@@ -378,6 +400,8 @@ Section
   WriteRegStr SHCTX "${OWN}\DefaultIcon" "" "$INSTDIR\${PROGRAM},0"
   WriteRegStr SHCTX "${OWN}\shell\open\command" "" '"$INSTDIR\${PROGRAM}" "%1"'
   !insertmacro ADD_KINDS
+  !insertmacro REMOVE_FILE_MENU
+  !insertmacro ADD_FILE_MENU
   !insertmacro TELL
 SectionEnd
 
@@ -436,6 +460,7 @@ Section Uninstall
   ; The app may have put itself there, to open at the login
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "${ID}"
   !insertmacro REMOVE_KINDS
+  !insertmacro REMOVE_FILE_MENU
   DeleteRegKey SHCTX "${OWN}"
   DeleteRegKey SHCTX "${LISTED}"
   !insertmacro TELL

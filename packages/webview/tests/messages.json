@@ -19,6 +19,7 @@
       "tray"
     ],
     "shortcuts": [{ "name": "新しいメモ", "url": "/new?a=%20#b" }],
+    "fileMenu": [{ "name": "開く", "url": "/open", "files": ["png"] }],
     "mac": "arm64"
   },
   "asked": [

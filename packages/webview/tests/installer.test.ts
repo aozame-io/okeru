@@ -24,6 +24,7 @@ const about = aboutOf({
     { name: '新しい\\メモ', url: '/new?a=%20&b=$1' },
     { name: 'List', url: '/list' },
   ],
+  fileMenu: [{ name: '縮める & $x', url: '/a%20b', files: ['png', 'a$b'] }],
 });
 const LONG = `${'長い名前'.repeat(12)}.txt`;
 async function modeOf(path: string): Promise<number> {

@@ -10,6 +10,8 @@ const SAMPLE = join(import.meta.dir, 'sample');
 const BUN = process.execPath;
 const LONGEST = 150_000;
 export const ID = 'io.example.sample';
+/** What the app has in the menu of a file. */
+export const ENTRY = 'Try it & more';
 
 export type Made = {
   /** For all that the test writes. It goes away with the app. */
@@ -39,6 +41,10 @@ export async function make(
       Bun.write(join(page, name), Bun.file(join(SAMPLE, name))),
     ),
     Bun.write(join(page, 'letters.txt'), 'abcdefghijklmnopqrstuvwxyz'),
+    Bun.write(
+      join(folder, 'okeru.config.ts'),
+      `export default { webview: { fileMenu: [{ name: '${ENTRY}', url: './index.html?from=files', files: ['.okerusample', '.txt'] }] } };`,
+    ),
     Bun.write(join(folder, 'package.json'), '{ "private": true, "version": "1.2.3" }'),
   ]);
   const file = join(folder, 'package.tgz');

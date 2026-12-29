@@ -17,6 +17,9 @@ pub struct About {
     /// What the menu of its icon has, from `shortcuts` of the manifest.
     #[serde(default)]
     pub shortcuts: Vec<Shortcut>,
+    /// What the app has in the menu of a file.
+    #[serde(default, rename = "fileMenu")]
+    pub file_menu: Vec<FileMenu>,
 }
 #[derive(Clone, Deserialize)]
 pub struct Shortcut {
@@ -26,6 +29,11 @@ pub struct Shortcut {
     )]
     pub name: AppName,
     /// It begins with a slash.
+    pub url: PageAddress,
+}
+/// The rest of it is for the installer and for `Info.plist`.
+#[derive(Deserialize)]
+pub struct FileMenu {
     pub url: PageAddress,
 }
 impl About {

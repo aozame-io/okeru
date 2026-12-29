@@ -11,7 +11,7 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 import { colourOf } from '../../pwa/src/icons';
 import { ICON, MARK } from './about';
 import { dressed } from './exe';
-import { icnsOf, plistFor } from './macApp';
+import { icnsOf, plistFor, typesOf } from './macApp';
 import { aboutOf } from './model/about';
 import { exists, manifestIn } from './model/manifest';
 import { packSettings, tell } from './model/options';
@@ -65,7 +65,7 @@ const MAC_ICONS = [32, 64, 128, 256, 512, 1024];
 
 /** Gives the path of what is to be opened: the program, or on a Mac the app with it. */
 export async function pack(options: PackOptions): Promise<string> {
-  const { page, outdir, id, version, allow, mac } = packSettings(options);
+  const { page, outdir, id, version, allow, mac, fileMenu } = packSettings(options);
   if (isIn(outdir, page) || isIn(page, outdir))
     throw new Error('the web app and what is made of it cannot lie in one another');
   const [host, said] = await Promise.all([windowProgram(), manifestIn(page)]);
@@ -81,6 +81,7 @@ export async function pack(options: PackOptions): Promise<string> {
     kinds,
     allow: Object.keys(allow),
     shortcuts,
+    fileMenu,
     mac: process.platform === 'darwin' ? mac : undefined,
   });
   const { program } = about;
@@ -131,7 +132,14 @@ export async function pack(options: PackOptions): Promise<string> {
   // Its windows have none, but the tray has
   if (allow.tray !== undefined) await layIcon(inside);
   await Promise.all([
-    writeFile(join(contents, 'Info.plist'), plistFor(about, { short, allow })),
+    writeFile(
+      join(contents, 'Info.plist'),
+      plistFor(about, {
+        short,
+        allow,
+        types: await typesOf(fileMenu.flatMap(({ files }) => files)),
+      }),
+    ),
     writeFile(join(inside, 'icon.icns'), icnsOf(await iconsOf(MAC_ICONS))),
   ]);
   // Signed by nobody: enough for the Mac that made it, and what others need before they open it at all
