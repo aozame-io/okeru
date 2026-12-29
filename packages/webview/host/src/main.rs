@@ -92,7 +92,8 @@ static IS_ENDING: AtomicBool = AtomicBool::new(false);
 fn folder() -> Result<PathBuf, Box<dyn Error>> {
     let own = std::env::current_exe()?.canonicalize()?;
     let beside = own.parent().ok_or("the program lies nowhere")?;
-    let inside = beside.join("../Resources");
+    // Without `..`: what replaces the app looks for the app above it
+    let inside = beside.with_file_name("Resources");
     Ok(
         if cfg!(target_os = "macos") && inside.join("page.js").exists() {
             inside

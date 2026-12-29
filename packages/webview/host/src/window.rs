@@ -51,6 +51,8 @@ pub enum News {
     /// The page has said whether it would lose something.
     Closing(WindowId, bool),
     Close(WindowId),
+    /// Its page has had time enough to answer.
+    Silent(WindowId),
     /// The person wants to go on with it.
     Stay(WindowId),
     AskToClose(WindowId),
@@ -649,6 +651,27 @@ impl App {
             self.close(id);
         }
     }
+    /// The person wants it closed. The page may still keep something, but it does not hold up the window.
+    fn let_go(&mut self, id: WindowId) {
+        let Some(shown) = self.windows.get_mut(&id) else {
+            return;
+        };
+        shown.closing = Closing::PageIsAsked(Instant::now());
+        if shown.view.evaluate_script("okeruLeave()").is_err() {
+            return self.close(id);
+        }
+        let news = self.news.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(SILENT);
+            let _ = news.send_event(News::Silent(id));
+        });
+    }
+    fn close_silent(&mut self, id: WindowId) {
+        let closing = self.windows.get(&id).map(|shown| &shown.closing);
+        if matches!(closing, Some(Closing::PageIsAsked(since)) if since.elapsed() >= SILENT) {
+            self.close(id);
+        }
+    }
     /// Asks the page of each window.
     fn quit(&mut self) {
         // They close in any order
@@ -1154,7 +1177,9 @@ impl App {
                     shown.closing = Closing::No;
                 }
             }
-            News::Closing(id, false) | News::Close(id) => self.close(id),
+            News::Closing(id, false) => self.close(id),
+            News::Close(id) => self.let_go(id),
+            News::Silent(id) => self.close_silent(id),
             News::Closing(id, true) => self.ask_to_leave(id),
             // `hear` has done it
             _ => {}
