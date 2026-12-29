@@ -105,6 +105,10 @@ mod system {
     use std::io::ErrorKind;
     use std::ptr::{NonNull, null_mut};
 
+    /// What an empty text is kept as, which no text is (it is not UTF-8). The keychain does not put nothing in the place of something: it
+    /// says that all went well, and keeps what was there.
+    const EMPTY: &[u8] = &[0xff];
+
     type Entry<'a> = (&'a CFString, &'a CFType);
     fn table(entries: &[Entry]) -> CFRetained<CFDictionary<CFString, CFType>> {
         let (keys, values): (Vec<_>, Vec<_>) = entries.iter().copied().unzip();
@@ -156,10 +160,11 @@ mod system {
         let found = unsafe { CFRetained::from_raw(found) };
         let data = found.downcast::<CFData>();
         let data = data.map_err(|_| Error::other("the keychain gave something else"))?;
-        Ok(Some(data.to_vec()))
+        let data = data.to_vec();
+        Ok(Some(if data == EMPTY { vec![] } else { data }))
     }
     pub fn set(id: &str, app: &str, name: &str, text: &[u8]) -> Result<()> {
-        let text = CFData::from_bytes(text);
+        let text = CFData::from_bytes(if text.is_empty() { EMPTY } else { text });
         // What the person sees in the list of the keychain
         let label = CFString::from_str(&format!("{app}: {name}"));
         // SAFETY: these are constants of the system
