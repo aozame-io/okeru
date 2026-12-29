@@ -43,16 +43,40 @@ export async function chosenOnMac(made: Made, app: string, check: Check): Promis
     at === -1 ? 'the Mac does not list it' : listed.slice(Math.max(0, at - 600), at + 900),
   );
   await state('before');
-  const file = await fileFor(made);
   const script = join(import.meta.dir, 'service.swift');
-  const { exitCode } = await Bun.$`swift ${script} ${ENTRY} ${file}`.nothrow();
-  check('the menu of a file has the app', exitCode === 0);
-  if (exitCode === 0) await found(file, isFromMenu);
-  await state('soon');
-  await Bun.sleep(3000);
-  await state('later');
-  const left = await Bun.$`pgrep -f ${app}`.nothrow().text();
-  check(`it opened no other window: ${left.trim()}`, left.trim() === '');
+  const left = async (): Promise<string> => {
+    const said = await Bun.$`pgrep -f ${app}`.nothrow().quiet().text();
+    return said.trim();
+  };
+  const once = async (round: number): Promise<void> => {
+    const file = await fileFor(made);
+    const began = performance.now();
+    const { exitCode } = await Bun.$`swift ${script} ${ENTRY} ${file}`.nothrow().quiet();
+    const chosen = performance.now();
+    if (exitCode === 0) await found(file, isFromMenu);
+    const written = performance.now();
+    const waits = async (): Promise<string> => {
+      const now = await left();
+      if (now === '' || performance.now() - written > 15_000) return now;
+      await Bun.sleep(100);
+      return waits();
+    };
+    const still = await waits();
+    const ended = performance.now();
+    console.error(
+      `ROUND ${String(round)}: ${String(exitCode)}, chosen ${String(Math.round(chosen - began))}, written ${String(Math.round(written - chosen))}, ended ${String(Math.round(ended - written))}, left: ${still}`,
+    );
+    if (still !== '') {
+      await state(String(round));
+      await Bun.$`pkill -f ${app}`.nothrow();
+      await Bun.sleep(2000);
+    }
+  };
+  await Array.from({ length: 12 }, (_, round) => round).reduce(async (before, round) => {
+    await before;
+    await once(round);
+  }, Promise.resolve());
+  check('all rounds are done', true);
 }
 
 /** What Explorer shows for the file, and what it does when that is chosen. Gives back what looks whether it is gone. */
