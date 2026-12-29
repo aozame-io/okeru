@@ -15,6 +15,11 @@ export type PackOptions = {
    * `microphone`, `notifications`, `screen`, `shortcuts` and `tray`. Macs show the text when they ask for the camera or the microphone. The page gets nothing else.
    */
   allow?: Allow;
+  /**
+   * Where `appFetch()` of the page may fetch from: `https://api.example.com`, `https://*.example.com`, or `https://*` for all of the web.
+   * What is on this computer and on the network at home is only there when its address is written, or `local` for all of it.
+   */
+  fetch?: readonly string[];
   /** `arm64` (Apple silicon) or `x64` (Intel): the app runs only on such Macs, and is smaller. Without it, it runs on both. */
   mac?: Cpu;
 };

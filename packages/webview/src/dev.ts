@@ -107,12 +107,15 @@ async function pointTo(app: string, port: number): Promise<void> {
   // Without it a Mac lets the page connect to nothing that is not encrypted, and Vite could not tell it what has changed
   const plist = join(app, 'Contents/Info.plist');
   const text = await readFile(plist, 'utf8');
-  const own =
-    '<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>';
-  await writeFile(
-    plist,
-    text.replace('<plist version="1.0"><dict>', (head) => head + own),
-  );
+  const TRANSPORT = '<key>NSAppTransportSecurity</key><dict>';
+  const own = '<key>NSAllowsLocalNetworking</key><true/>';
+  const changed = text.includes(TRANSPORT)
+    ? // The app has some of its own. Where all is let in, another line would take that back
+      text.replace(TRANSPORT, (head) =>
+        text.includes('NSAllowsArbitraryLoads') ? head : head + own,
+      )
+    : text.replace('<plist version="1.0"><dict>', (head) => `${head}${TRANSPORT}${own}</dict>`);
+  await writeFile(plist, changed);
   await run('codesign', '--force', '--sign', '-', app);
 }
 

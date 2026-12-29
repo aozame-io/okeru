@@ -1,5 +1,6 @@
 /** What the web has no name for: the functions of `@okeru/webview/page` (`../inPage.ts`) come here through `okeruWindow`. */
 import { ask, isAllowed, system } from './ask';
+import { appFetch } from './fetch';
 import { isYes, textsIn } from './given';
 import { isPressed } from './keys';
 
@@ -70,6 +71,7 @@ export function okeruChosen(id: string, isTray: boolean): void {
 }
 
 export const okeru = {
+  appFetch,
   async setMenu(menus: readonly MenuLine[]): Promise<void> {
     wanted.menu.clear();
     await ask('menu', JSON.stringify(send(menus, 'menu')));

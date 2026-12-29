@@ -104,6 +104,8 @@ pub enum Asked {
     Shortcuts(Vec<Shortcut>),
     /// Whether the app opens when the person logs in, or that it is to.
     Login(Option<Login>),
+    /// Something of the web, or a part of it.
+    Fetch(crate::fetch::Asked),
     Show,
     Hide,
     #[cfg(target_os = "macos")]
@@ -152,7 +154,7 @@ impl Asked {
             "print" => Self::Print,
             "close" => Self::Close,
             "closing" => Self::Closing(said(body)?),
-            _ => return Err("there is no such question".into()),
+            _ => Self::Fetch(crate::fetch::Asked::read(name, number, body)?),
         })
     }
 }

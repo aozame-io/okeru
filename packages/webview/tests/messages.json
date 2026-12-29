@@ -18,6 +18,7 @@
       "shortcuts",
       "tray"
     ],
+    "fetch": ["https://api.example.com", "https://*", "local"],
     "mac": "arm64"
   },
   "asked": [
@@ -88,6 +89,11 @@
     { "name": "shortcuts", "body": [{ "id": "key-Ctrl+K", "key": "Ctrl+K" }] },
     { "name": "login", "body": null },
     { "name": "login", "body": { "wanted": true, "hidden": false } },
+    { "name": "fetchhead/3" },
+    { "name": "fetchmore/3" },
+    { "name": "fetchsend/3", "body": "a piece" },
+    { "name": "fetchsent/3" },
+    { "name": "fetchstop/3" },
     { "name": "show" },
     { "name": "hide" },
     { "name": "close" },
@@ -105,5 +111,36 @@
     },
     { "name": "unnotify", "body": "tnew%20mail", "only": "macos" }
   ],
+  "fetch": [
+    {
+      "load": "1",
+      "url": "https://example.com/a?b=c",
+      "method": "GET",
+      "headers": [["accept", "*/*"]],
+      "body": "nothing"
+    },
+    {
+      "load": "1",
+      "url": "http://127.0.0.1:1234/",
+      "method": "POST",
+      "headers": [],
+      "body": "whole"
+    },
+    {
+      "load": "1",
+      "url": "https://a.example/",
+      "method": "PUT",
+      "headers": [],
+      "body": { "pieces": 3 }
+    },
+    {
+      "load": "1",
+      "url": "https://a.example/",
+      "method": "PUT",
+      "headers": [],
+      "body": { "pieces": null }
+    }
+  ],
+  "fetchHead": { "status": 200, "statusText": "OK", "headers": [["content-type", "text/plain"]] },
   "given": { "number": 0, "name": "メモ.txt", "isFolder": false }
 }

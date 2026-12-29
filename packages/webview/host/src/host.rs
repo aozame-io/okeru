@@ -2,6 +2,7 @@
 use crate::about::About;
 use crate::allowed::{Allowed, What};
 use crate::asked::{Answer, Asked, Given, Pass, answer, failed, json};
+use crate::fetch::Fetches;
 use crate::files::Files;
 use crate::login;
 #[cfg(target_os = "macos")]
@@ -26,6 +27,7 @@ pub struct Host {
     pub id: WindowId,
     pub page: Arc<Page>,
     pub files: Arc<Files>,
+    pub fetches: Arc<Fetches>,
     pub launched: Option<PathBuf>,
     pub pass: Pass,
     pub about: Arc<About>,
@@ -138,6 +140,12 @@ impl Host {
                 Ok(Asked::Unnotify(id)) => {
                     notified::take_back(&self.news, &self.notice(id));
                     empty(StatusCode::OK)
+                }
+                Ok(Asked::Fetch(asked)) => {
+                    let reply = Box::new(move |answer| responder.respond(answer));
+                    self.fetches
+                        .answer(asked, request.body(), &self.about, reply);
+                    return None;
                 }
                 Ok(asked) => return self.of_the_window(asked, responder),
             };
@@ -266,7 +274,10 @@ impl Hosts {
         self.all().insert(name, host);
     }
     pub fn remove(&self, name: &WindowName) {
-        self.all().remove(name);
+        let host = self.all().remove(name);
+        if let Some(host) = host {
+            host.fetches.stop_all();
+        }
     }
     pub fn answer(&self, name: &str, request: Request<Vec<u8>>, responder: RequestAsyncResponder) {
         let host = self.all().get(&WindowName::given(name)).cloned();

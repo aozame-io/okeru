@@ -216,6 +216,9 @@ jobs:
         run: ${{ matrix.screen }} bun packages/webview/tests/system.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
+      - name: CORS を許さないサーバーと話す
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/fetch.ts
       - name: メニュー・トレイ・どこでも効くキー・ログインで開く設定を使う
         if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/menus.ts

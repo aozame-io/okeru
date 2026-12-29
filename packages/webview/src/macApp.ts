@@ -37,9 +37,33 @@ const REASONS = {
   microphone: 'NSMicrophoneUsageDescription',
 };
 
+/**
+ * A Mac lets an app speak to no server that is not encrypted, unless this says so. It has no way to say `local`, or an address of
+ * numbers on older ones, so all is let in then, and the window itself looks at each address (`host/src/fetch/addresses.rs`).
+ */
+function transportFor(rules: readonly string[]): Value | undefined {
+  const plain = rules.filter((rule) => rule === 'local' || rule.startsWith('http://'));
+  if (plain.length === 0) return undefined;
+  const domains = plain.map((rule): [string, Value] => {
+    const isWide = rule.startsWith('http://*.');
+    const host = URL.parse(rule.replace('*.', '').replace(/:\*$/u, ''))?.hostname ?? '';
+    return [
+      host,
+      {
+        NSExceptionAllowsInsecureHTTPLoads: true,
+        ...(isWide ? { NSIncludesSubdomains: true } : {}),
+      },
+    ];
+  });
+  // `local`, `http://*` and numbers
+  if (!domains.every(([host]) => /[^\d.]/u.test(host) && !/[*[]/u.test(host)))
+    return { NSAllowsArbitraryLoads: true };
+  return { NSExceptionDomains: Object.fromEntries(domains) };
+}
+
 /** `short`: what the app is called where there is little room. The Mac tells apps apart by their `id`. */
 export function plistFor(
-  { id, name, version, program, kinds }: About,
+  { id, name, version, program, kinds, fetch = [] }: About,
   { short, allow = {} }: { short: string; allow?: Allow },
 ): string {
   const types = kinds.map(({ type, endings }) => ({
@@ -55,6 +79,7 @@ export function plistFor(
       .filter(([allowed]) => allowed === what)
       .map(([, reason]) => [key, reason === '' ? `${name}: ${what}` : reason] as const),
   );
+  const transport = transportFor(fetch);
   const info: Value = {
     CFBundleName: short,
     CFBundleDisplayName: name,
@@ -68,6 +93,7 @@ export function plistFor(
     NSHighResolutionCapable: true,
     LSMinimumSystemVersion: '11.0',
     ...Object.fromEntries(reasons),
+    ...(transport === undefined ? {} : { NSAppTransportSecurity: transport }),
   };
   return plistOf(info);
 }

@@ -17,6 +17,8 @@ const { fetch: realFetch } = globalThis;
 
 /** What the body says. That of a file or a text for the clipboard is no JSON. */
 const said = (body: unknown): unknown => {
+  if (body instanceof Uint8Array || body instanceof ArrayBuffer)
+    return new TextDecoder().decode(body);
   if (typeof body !== 'string' || body === '') return undefined;
   try {
     return JSON.parse(body);
@@ -28,6 +30,11 @@ const wanted = (...names: string[]): Asked[] =>
   messages.asked
     .filter(({ name }) => names.includes(name.replace(/\/\d+$/u, '')))
     .map(({ name, body }) => ({ name, body }));
+/** The window for `appFetch()`: each answer is empty. */
+const fetched = (name: string): Response => {
+  if (name === 'fetch') return Response.json(3);
+  return name.startsWith('fetchhead') ? Response.json(messages.fetchHead) : new Response('');
+};
 /** What the page asks while it does this. */
 async function asks(task: () => Promise<unknown>): Promise<Asked[]> {
   asked.length = 0;
@@ -39,6 +46,7 @@ beforeAll(() => {
   Object.assign(globalThis, {
     PASS: 'word',
     SYSTEM: 'linux',
+    location: new URL('okeru://app/'),
     ALLOWED: ['tray'],
     document: { title: '' },
   });
@@ -46,6 +54,7 @@ beforeAll(() => {
     (path: string, { body }: { body: BodyInit }) => {
       const name = path.replace('/~okeru/', '');
       asked.push({ name, body: said(body) });
+      if (name.startsWith('fetch')) return Promise.resolve(fetched(name));
       const answer = ['list/2', 'shortcuts', 'way/2'].includes(name) ? [] : messages.given;
       return Promise.resolve(Response.json(name === 'choose' ? [messages.given] : answer));
     },
@@ -57,6 +66,7 @@ afterAll(() => {
   globalThis.fetch = realFetch;
   Object.assign(globalThis, { ALLOWED: [] });
   Reflect.deleteProperty(globalThis, 'document');
+  Reflect.deleteProperty(globalThis, 'location');
 });
 
 test('the page asks for files and folders as it is written', async () => {
@@ -132,6 +142,34 @@ test('a notification says what it is', async () => {
   });
 });
 
+test('the page fetches as it is written', async () => {
+  const { appFetch } = await import('../src/page/fetch');
+  const stream = new Response('a piece').body;
+  const questions = await asks(async () => {
+    const answer = await appFetch('https://example.com/a?b=c#d');
+    expect(answer.status).toBe(200);
+    expect(await answer.text()).toBe('');
+    await appFetch('http://127.0.0.1:1234/', { method: 'post', body: 'milk\nbread' });
+    await appFetch('https://a.example/', { method: 'PUT', body: stream });
+  });
+  wanted('fetchhead', 'fetchmore', 'fetchsend', 'fetchsent', 'fetchstop').forEach((question) => {
+    expect(questions).toContainEqual(question);
+  });
+  const lines = questions.filter(({ name }) => name === 'fetch').map(({ body }) => body);
+  const load = String(performance.timeOrigin);
+  const [simple, small, , pieces] = messages.fetch.map((line) => ({
+    ...line,
+    load,
+    headers: expect.anything() as unknown,
+  }));
+  expect(lines[0]).toEqual(simple);
+  // The body stands behind the line
+  const [line = '', ...body] = String(lines[1]).split('\n');
+  expect(JSON.parse(line)).toEqual(small);
+  expect(body).toEqual(['milk', 'bread']);
+  expect(lines[2]).toEqual(pieces);
+});
+
 test('nothing is asked that is not written there', async () => {
   const src = join(import.meta.dir, '../src');
   const files = await Array.fromAsync(new Bun.Glob('page/*.ts').scan(src));
@@ -141,6 +179,8 @@ test('nothing is asked that is not written there', async () => {
     Array.from(text.matchAll(/\bask(?:AndWait)?\(['`]([a-z]+)/gu), ([, name = '']) => name),
   );
   const written = messages.asked.map(({ name }) => name.replace(/\/\d+$/u, ''));
+  // It has lines of its own
+  written.push('fetch');
   expect([...new Set(names)].toSorted()).toEqual([...new Set(written)].toSorted());
 });
 

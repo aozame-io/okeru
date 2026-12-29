@@ -65,7 +65,7 @@ const MAC_ICONS = [32, 64, 128, 256, 512, 1024];
 
 /** Gives the path of what is to be opened: the program, or on a Mac the app with it. */
 export async function pack(options: PackOptions): Promise<string> {
-  const { page, outdir, id, version, allow, mac } = packSettings(options);
+  const { page, outdir, id, version, allow, fetch, mac } = packSettings(options);
   if (isIn(outdir, page) || isIn(page, outdir))
     throw new Error('the web app and what is made of it cannot lie in one another');
   const [host, said] = await Promise.all([windowProgram(), manifestIn(page)]);
@@ -80,6 +80,7 @@ export async function pack(options: PackOptions): Promise<string> {
     background: colourOf(said.background),
     kinds,
     allow: Object.keys(allow),
+    fetch: fetch.length > 0 ? fetch : undefined,
     mac: process.platform === 'darwin' ? mac : undefined,
   });
   const { program } = about;

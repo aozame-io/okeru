@@ -9,6 +9,7 @@ mod clipboard;
 mod dev;
 #[cfg(target_os = "linux")]
 mod drag;
+mod fetch;
 mod files;
 mod host;
 mod icon;
