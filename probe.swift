@@ -32,6 +32,20 @@ for permanent in [false, true] {
   if let key = SecKeyCreateRandomKey(attributes as CFDictionary, &why) {
     let all = SecKeyCopyAttributes(key) as? [String: Any] ?? [:]
     say("SecKey permanent=\(permanent)", all.keys.sorted())
+    let open = SecKeyCopyPublicKey(key)!
+    let way = SecKeyAlgorithm.eciesEncryptionCofactorVariableIVX963SHA256AESGCM
+    let locked = SecKeyCreateEncryptedData(open, way, Data("secret".utf8) as CFData, &why)
+    say(" locked without asking", locked != nil)
+    if let token = all["toid"] as? Data {
+      say(" token", token.count)
+      let quiet = LAContext(); quiet.interactionNotAllowed = true
+      let back: [String: Any] = [kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom, kSecAttrKeyClass as String: kSecAttrKeyClassPrivate, kSecAttrTokenID as String: kSecAttrTokenIDSecureEnclave, "toid": token, kSecUseAuthenticationContext as String: quiet]
+      if let again = SecKeyCreateWithData(Data() as CFData, back as CFDictionary, &why) {
+        say(" back from token", (SecKeyCopyExternalRepresentation(SecKeyCopyPublicKey(again)!, nil)! as Data) == (SecKeyCopyExternalRepresentation(open, nil)! as Data))
+        let opened = SecKeyCreateDecryptedData(again, way, locked!, &why)
+        say(" opened without asking", opened == nil ? "refused \(why!.takeRetainedValue())" : "YES, it is not protected")
+      } else { say(" back from token", why!.takeRetainedValue()) }
+    }
   } else { say("SecKey permanent=\(permanent)", why!.takeRetainedValue()) }
 }
 func add(_ name: String, _ more: [String: Any]) {
