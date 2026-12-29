@@ -228,6 +228,11 @@ description = "アプリを作る人が使う試験の道具（@okeru/webview/te
 depends = ["build:webview"]
 run = "bun packages/webview/tests/makers.ts"
 
+[tasks."test:dev"]
+description = "okeru-webview dev で、Vite の画面を本物の窓に出し、書き換えるとすぐ映ることを試す"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/dev.ts"
+
 [tasks."test:installer"]
 description = "インストーラーを作り、このパソコンに入れ、使って、消す（管理者の権限を使うことがあるので、ふだんは CI だけで）"
 depends = ["build:webview"]
