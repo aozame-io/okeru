@@ -68,7 +68,7 @@ For buttons of your own, there are [`setWindowState()`](window-and-icon.md#how-l
 
 ## Asking for it
 
-`navigator.windowControlsOverlay` is there on all systems:
+`navigator.windowControlsOverlay` is there on all systems. Its types for TypeScript come with an import of `@okeru/webview/page`:
 
 ```ts
 const { windowControlsOverlay } = navigator;

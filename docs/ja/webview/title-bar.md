@@ -68,7 +68,7 @@ okeru-window-buttons {
 
 ## 状態を調べる
 
-`navigator.windowControlsOverlay` を、すべての OS で使えます。
+`navigator.windowControlsOverlay` を、すべての OS で使えます。TypeScript の型は、`@okeru/webview/page` をインポートすると追加されます。
 
 ```ts
 const { windowControlsOverlay } = navigator;

@@ -6,6 +6,21 @@ import type { MenuLine, okeru, Tray, WindowBounds, WindowState } from './page/sy
 
 export type { MenuLine, Tray, WindowBounds, WindowState } from './page/system';
 
+declare global {
+  /** What TypeScript does not have yet of the web: https://developer.mozilla.org/docs/Web/API/WindowControlsOverlay */
+  // oxlint-disable-next-line typescript/consistent-type-definitions -- ほかの型の宣言（@types/*）と重なっても合わさるように
+  interface WindowControlsOverlay extends EventTarget {
+    readonly visible: boolean;
+    ongeometrychange: ((event: Event) => void) | null;
+    getTitlebarAreaRect: () => DOMRect;
+  }
+  // oxlint-disable-next-line typescript/consistent-type-definitions -- 元からある Navigator に足す
+  interface Navigator {
+    /** There when the manifest has `window-controls-overlay`, and in Chrome and Edge. Other browsers have none. */
+    readonly windowControlsOverlay: WindowControlsOverlay;
+  }
+}
+
 /** The window puts it there (`page.ts`). A browser has none. */
 const own = (): typeof okeru | undefined =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 窓が置いたもの。型はこのパッケージの中で合わせてある
