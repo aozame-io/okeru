@@ -84,7 +84,9 @@ fn all() -> std::io::Result<Vec<IpAddr>> {
     let list = std::iter::successors(unsafe { first.as_ref() }, |one| unsafe {
         one.ifa_next.as_ref()
     });
-    let is_up = |one: &&libc::ifaddrs| one.ifa_flags & libc::IFF_UP.cast_unsigned() != 0;
+    // A card can be up with nothing at its other end, as the one of Docker is with no container
+    let wanted = (libc::IFF_UP | libc::IFF_RUNNING).cast_unsigned();
+    let is_up = |one: &&libc::ifaddrs| one.ifa_flags & wanted == wanted;
     // SAFETY: the family says which of the two forms it has
     let found = list
         .filter(is_up)
