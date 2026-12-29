@@ -1,18 +1,18 @@
-# 画面で使うもの
+# ページで使う関数
 
-どれも `@okeru/webview/page` から読み込みます。ブラウザでは何もしないので、ビルドは 1 つで両方に使えます。
+すべて `@okeru/webview/page` から import します。ブラウザでは何も起こらないので、同じビルドをウィンドウとブラウザの両方で使えます。
 
-| 関数                                  | 要る `--allow` | 働き                                                                |
-| ------------------------------------- | -------------- | ------------------------------------------------------------------- |
-| `isInWindow()`                        |                | 自分の窓の中かどうか                                                |
-| `setMenu(menus)`                      |                | [メニュー](../menus.md)を出す                                       |
-| `setTray(tray)`                       | `tray`         | [トレイ](../tray.md)に絵を出す。`null` で消す                       |
-| `setShortcuts(keys)`                  | `shortcuts`    | [どこでも効くキー](../shortcuts.md)を決める。取れなかったものが返る |
-| `opensAtLogin()`                      | `login`        | [ログインしたときに開く](../login.md)設定かどうか                   |
-| `setOpensAtLogin(wanted, { hidden })` | `login`        | それを変える。`hidden` なら、窓を出さずに始まる                     |
-| `showWindow()`                        |                | 窓を前に出す                                                        |
-| `hideWindow()`                        | `tray`         | 窓を隠す。アプリは動き続ける                                        |
+| 関数                                  | 必要な `--allow` | 説明                                                                                  |
+| ------------------------------------- | ---------------- | ------------------------------------------------------------------------------------- |
+| `isInWindow()`                        |                  | ページが okeru のウィンドウで開かれているかどうかを返す                               |
+| `setMenu(menus)`                      |                  | [メニュー](../menus.md)を設定する                                                     |
+| `setTray(tray)`                       | `tray`           | [トレイ](../tray.md)にアイコンを表示する。`null` を渡すと削除する                     |
+| `setShortcuts(keys)`                  | `shortcuts`      | [グローバルショートカット](../shortcuts.md)を登録し、登録できなかったキーを返す       |
+| `opensAtLogin()`                      | `login`          | [ログイン時の自動起動](../login.md)が有効かどうかを返す                               |
+| `setOpensAtLogin(wanted, { hidden })` | `login`          | ログイン時の自動起動を設定する。`hidden` を指定すると、ウィンドウを表示せずに起動する |
+| `showWindow()`                        |                  | ウィンドウを最前面に表示する                                                          |
+| `hideWindow()`                        | `tray`           | ウィンドウを隠す。アプリは動作を続ける                                                |
 
-`isInWindow()` のほかは、Promise を返します。使うと言っていないものは、`NotAllowedError` で失敗します。
+`isInWindow()` 以外の関数は Promise を返します。必要な権限を指定していない場合は、`NotAllowedError` で失敗します。
 
-ファイル・通知・クリップボード・カメラなどは、Web の名前のまま使います: [窓の中で使えるもの](../in-the-window.md)、[使うと言っておくもの](../permissions.md)
+ファイル、通知、クリップボード、カメラなどは、Web 標準と同じ名前の API で使えます。詳しくは[ウィンドウで使える機能](../in-the-window.md)と[権限の指定](../permissions.md)を参照してください。

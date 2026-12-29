@@ -1,8 +1,8 @@
-# ファイルを開いて保存する
+# ファイルの読み書き
 
-画面から触れるのは、本人が選んだファイルと、一緒に開いたファイルだけです。使うのは Chrome と Edge にある関数です。Mac と Linux の WebView には無いので、窓が用意します。
+ページがアクセスできるのは、ユーザーが選択したファイルやフォルダーと、ユーザーがこのアプリで開いたファイルだけです。使用するのは Chrome や Edge と同じ API です。macOS と Linux の WebView はこの API に対応していませんが、okeru が補うため、どの OS でも使えます。
 
-## 開く、保存する
+## ファイルを開いて保存する
 
 ```ts
 // TypeScript does not know these functions yet
@@ -27,11 +27,11 @@ export async function save(text: string): Promise<void> {
 }
 ```
 
-1 回目の `save()` は保存する場所を聞き、次からは同じファイルに書きます。本人が「キャンセル」を押すと、関数は `AbortError` で失敗します。受け止めて、何もしないでください。
+最初の `save()` では保存先を選ぶダイアログを表示し、2 回目以降は同じファイルに書き込みます。ユーザーが「キャンセル」を押すと、これらの関数は `AbortError` で失敗します。エラーを捕捉し、何も処理しないようにしてください。
 
-これらの関数は Chrome と Edge にもありますが、Safari と Firefox にはありません。そこでも動かすアプリなら、先に `showOpenFilePicker` があるかを見て、無ければ `<input type="file">` と、`download` の付いたリンクを使います。
+これらの API は Chrome と Edge でも使えますが、Safari と Firefox は対応していません。Safari や Firefox でも動かすアプリでは、先に `showOpenFilePicker` があるかどうかを確認し、ない場合は `<input type="file">` と `download` 属性の付いたリンクを使ってください。
 
-## フォルダーごと開く
+## フォルダー全体を開く
 
 ```ts
 declare function showDirectoryPicker(options?: {
@@ -46,11 +46,11 @@ export async function filesInFolder(): Promise<string[]> {
 }
 ```
 
-フォルダーの中のものは、すべて読み書きできます。
+ページから、フォルダー内のすべてのファイルを読み書きできます。
 
-## アプリでファイルを開く
+## アプリで開くファイルを登録する
 
-どの種類のファイルを開くかを manifest に書きます。アプリを[インストーラーで入れる](installer.md)と、その種類のファイルの「このアプリで開く」に出ます。
+アプリで開くファイルの種類をマニフェストに指定します。アプリを[インストール](installer.md)すると、ファイルマネージャーで、その種類のファイルを開くアプリの候補として表示されます。
 
 ```json
 {
@@ -59,7 +59,7 @@ export async function filesInFolder(): Promise<string[]> {
 }
 ```
 
-画面には `launchQueue` で届きます。`@okeru/pwa` の `onReceived()` がそれを受け取るので、窓でもブラウザでも同じ書き方で済みます。
+ページは `launchQueue` を通じてファイルを受け取ります。`@okeru/pwa` の `onReceived()` を使うと、ウィンドウでもブラウザでも同じコードで受け取れます。
 
 ```ts
 import { onReceived } from '@okeru/pwa';
@@ -70,9 +70,9 @@ onReceived(async ({ files }) => {
 });
 ```
 
-[開いたファイルに保存する](../pwa/sharing.md#開いたファイルに保存する)ときは、`handles` を使います。
+[開いたファイルに上書き保存する](../pwa/sharing.md#開いたファイルに上書き保存する)には、`handles` を使います。
 
-## 失われる前に確かめる
+## 未保存の内容があるときに確認する
 
 ```ts
 let isSaved = true;
@@ -84,6 +84,6 @@ addEventListener('beforeunload', (event) => {
 });
 ```
 
-こう書くと、窓は閉じる前に確かめます。書き終わったら、`isSaved` を `true` に戻してください。
+このコードを追加すると、ウィンドウを閉じる前に確認が表示されます。保存が終わったら、`isSaved` を `true` に戻してください。
 
-窓に落としたファイルと、サーバーへ送るファイルについては、[窓の中で使えるもの](in-the-window.md)にあります。
+ウィンドウにドロップされたファイルや、サーバーへのファイル送信については、[ウィンドウで使える機能](in-the-window.md)を参照してください。

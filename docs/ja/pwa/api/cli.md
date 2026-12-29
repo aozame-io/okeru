@@ -1,4 +1,4 @@
-# コマンド
+# コマンドライン
 
 ```text
 okeru [folder] [options]
@@ -6,42 +6,44 @@ okeru clean [folder]
 okeru doctor [folder or address]
 ```
 
-`npx okeru` か `bunx okeru` で動かします。`package.json` の scripts の中では、名前だけで動きます。`npx okeru` を使うには、プロジェクトに `@okeru/pwa` が入っている必要があります。
+`npx okeru` または `bunx okeru` で実行します。`package.json` の `scripts` の中では、`okeru` とだけ書いて実行できます。`npx okeru` を使うには、プロジェクトに `@okeru/pwa` がインストールされている必要があります。
 
-| コマンド                           | 働き                                                                                                                         |
-| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `okeru [folder]`                   | ビルドを仕上げる。フォルダを書かなければ、ビルドされたものを探す                                                             |
-| `okeru clean [folder]`             | サービスワーカーと okeru が残したものを片づける `sw.js` を書き出す。フォルダを書かなければ、開発用に `static` か `public` へ |
-| `okeru doctor [folder or address]` | まちがいを探して、直し方を言う。何も書き換えない（[okeru doctor](../doctor.md)）                                             |
+| コマンド                           | 説明                                                                                                                                         |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `okeru [folder]`                   | ビルドの出力を PWA にする。フォルダーを省略すると、ビルドの出力フォルダーを自動で検出する                                                    |
+| `okeru clean [folder]`             | サービスワーカーと okeru のキャッシュを削除する `sw.js` を出力する。フォルダーを省略すると、開発用として `static` または `public` に出力する |
+| `okeru doctor [folder or address]` | 問題を検出し、直し方を表示する。ファイルは変更しない（[okeru doctor で診断する](../doctor.md)）                                              |
 
-## 設定
+## オプション
 
-| 設定                         | 働き                                                                                                          |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `--offline <page>`           | [残していないアドレス](../offline.md)で出すページ                                                             |
-| `--pages <address=page>`     | [ファイルの無いアドレス](../offline.md#アドレスごとにページを選ぶ)で出すページ。`'/boards/*=index.html'` など |
-| `--ignore <address>`         | サービスワーカーが[触らないアドレス](../offline.md#サービスワーカーが触らないアドレス)。`'/api/*'` など       |
-| `--needs <files>`            | 最初から残す[大きいファイル](../big-files.md)。`'/*.wasm'` など                                               |
-| `--icon <picture>`           | [アイコン](../name-and-icon.md#アイコン)の元になる画像（`icon.png`）                                          |
-| `--splash`                   | iPhone と iPad がアプリを開く間に出す画面を作る                                                               |
-| `--base <address>`           | フォルダが配られるアドレス（`/`）                                                                             |
-| `--worker <file>`            | サービスワーカーの名前（`sw.js`）                                                                             |
-| `--also <address=folder>`    | 一緒に配られる、ほかのフォルダ                                                                                |
-| `--visited <page>`           | 一度見たらまた開ける[サーバーのページ](../server-pages.md)                                                    |
-| `--visited-signed-in <page>` | 同じことを、[本人だけのページ](../signing-in.md)で                                                            |
-| `--keep <address=how>`       | 残しておく[返事](../api-answers.md)。`'/api/*=network-first'` など                                            |
-| `--resend <address>`         | つながるまで待って[あとで送る](../sending.md)送り先                                                           |
-| `--add-to-worker <file>`     | サービスワーカーに足す[自分のスクリプト](../worker-code.md)                                                   |
-| `--help`、`--version`        | この一覧を出す、版を出す                                                                                      |
+丸括弧の中の値は、省略時の値です。
 
-`--offline`・`--pages`・`--ignore`・`--needs`・`--also`・`--visited`・`--visited-signed-in`・`--keep`・`--resend` は、何回でも書けます。`okeru doctor` に渡せるのは、`--also` と `--worker` だけです。
+| オプション                   | 説明                                                                                                                           |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `--offline <page>`           | [キャッシュされていない URL](../offline.md) で表示するページ。[URL ごと](../offline.md#コマンドラインで指定する)にも指定できる |
+| `--pages <address=page>`     | [対応するファイルのない URL](../offline.md#url-ごとに表示するページを指定する) で表示するページ。例: `'/boards/*=index.html'`  |
+| `--ignore <address>`         | [サービスワーカーの対象から外す](../offline.md#サービスワーカーの対象から外す) URL。例: `'/api/*'`                             |
+| `--needs <files>`            | 初回アクセス時からキャッシュする[大きなファイル](../big-files.md)。例: `'/*.wasm'`                                             |
+| `--icon <picture>`           | [各サイズのアイコン](../name-and-icon.md#アイコン)の元になる画像（`icon.png`）                                                 |
+| `--splash`                   | iPhone と iPad でアプリの起動中に表示するスプラッシュ画面を生成する                                                            |
+| `--base <address>`           | フォルダーを配信する URL のパス（`/`）                                                                                         |
+| `--worker <file>`            | サービスワーカーのファイル名（`sw.js`）                                                                                        |
+| `--also <address=folder>`    | ビルドの出力フォルダーと一緒に配信する別のフォルダー。例: `_next/static=.next/static`                                          |
+| `--visited <page>`           | 一度表示したら、オフラインでも開けるようにする[サーバーがレンダリングするページ](../server-pages.md)                           |
+| `--visited-signed-in <page>` | `--visited` と同じ。[特定のユーザー専用のページ](../signing-in.md)が対象                                                       |
+| `--keep <address=how>`       | キャッシュする [API レスポンス](../api-answers.md)。例: `'/api/*=network-first'`                                               |
+| `--resend <address>`         | 送信先の URL。オフラインのときのリクエストを保存し、[オンラインに戻ってから送信する](../sending.md)                            |
+| `--add-to-worker <file>`     | サービスワーカーに追加する[独自のスクリプト](../worker-code.md)                                                                |
+| `--help`、`--version`        | この一覧、またはバージョンを表示する                                                                                           |
 
-`*` の入ったものは引用符で囲んでください。囲まないと、シェルがファイルの名前に置き換えます。
+`--offline`、`--pages`、`--ignore`、`--needs`、`--also`、`--visited`、`--visited-signed-in`、`--keep`、`--resend` は、複数回指定できます。`okeru doctor` に指定できるのは `--also` と `--worker` だけです。
 
-## どのフォルダを見つけるか
+`*` を含む値は引用符で囲んでください。囲まないと、シェルがファイル名に展開します。
 
-Next.js がビルドしたものがあれば、それです。無ければ、`dist/client`・`build/client`・`.output/public`・`dist`・`build`・`out` を探します。後ろの 3 つは、中に `index.html` があるときだけです。2 つ以上見つかると、止まって名前をたずねます。
+## フォルダーの自動検出
 
-## 終わり方
+Next.js のビルドの出力があれば、それを使います。なければ `dist/client`、`build/client`、`.output/public`、`dist`、`build`、`out` を探します。後ろの 3 つは、中に `index.html` がある場合だけ対象になります。複数見つかった場合は処理を中止し、フォルダーを指定するよう求めます。
 
-うまくいけば終了コードは 0、間違いがあれば 1 です。警告では変わりません。
+## 終了コード
+
+正常に終了すると 0、エラーがあると 1 を返します。警告は終了コードに影響しません。

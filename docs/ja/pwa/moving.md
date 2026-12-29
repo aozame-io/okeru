@@ -1,33 +1,33 @@
-# ほかのライブラリから乗り換える
+# ほかのライブラリからの移行
 
-vite-plugin-pwa か next-pwa を使って、もう公開しているアプリのためのページです。前に開いたことのある人の端末には、古いサービスワーカーとキャッシュが残っています。このページは、主にその話です。
+vite-plugin-pwa または next-pwa を使って、すでに公開しているアプリ向けの説明です。以前アクセスしたユーザーの端末には、古いサービスワーカーとキャッシュが残っています。このページでは、主にその扱いを説明します。
 
 > [!CAUTION]
-> 新しいサービスワーカーは、古いものと**同じアドレス**に置いてください。変えていなければ `/sw.js` です。違うアドレスに置くと、前に開いたことのある人には**古いアプリがずっと出続け**、エラーも出ません。名前か `scope` を変えていたなら、公開する前に[その説明](#名前か-scope-を変えていたとき)を読んでください。
+> 新しいサービスワーカーは、以前と**同じ URL** に置いてください。変更していなければ `/sw.js` です。別の URL に置くと、以前アクセスしたユーザーには**古いアプリが表示され続け**、エラーも出ません。ファイル名や `scope` を変更していた場合は、公開する前に[サービスワーカーのファイル名や scope を変更していた場合](#サービスワーカーのファイル名や-scope-を変更していた場合)を読んでください。
 
-## 使う人にどう見えるか
+## ユーザーへの影響
 
-同じアドレスで古いアプリを置き換え、動かして確かめた結果です。
+同じ URL で古いアプリを置き換え、実際に動作を確認した結果です。
 
-- **最初に開いたとき**、vite-plugin-pwa のように古いワーカーがページを残していると、もう 1 回だけ古いアプリが出ます。その間に新しいものが届き、次に読み込んだときから新しくなります。next-pwa はページを先にサーバーへ取りに行くので、すぐに新しくなります
-- **開いたままの画面**では、新しいものが届いても、古いコードが動き続けます。`registerType: 'autoUpdate'` で `virtual:pwa-register` を使っていると、そのコードが画面を読み直し、入力の途中のものは消えます。そうでなければ画面はそのままですが、あとから読む部品は、読み直すまで見つからないことがあります
-- **`registerType: 'prompt'`** でも、このときだけは、古いアプリの更新のお知らせが出ません
-- **古いキャッシュ**は、[消す](#古いキャッシュを消す)まで端末に残ります
+- **移行後、最初に開いたとき**: vite-plugin-pwa のように古いサービスワーカーがページをキャッシュしている場合は、もう一度だけ古いアプリが表示されます。その間に新しいアプリがダウンロードされ、次の読み込みから切り替わります。next-pwa は先にサーバーからページを取得するため、すぐに新しいアプリが表示されます
+- **開いたままのページ**: 新しいアプリが届いても、古いコードが動き続けます。`registerType: 'autoUpdate'` で `virtual:pwa-register` を使っている場合は、そのコードがページを再読み込みするため、入力中の内容は失われます。それ以外の場合はページがそのまま残りますが、遅延読み込みするファイルは、再読み込みするまで見つからないことがあります
+- **`registerType: 'prompt'` を使っている場合**: 移行時に限り、古いアプリの更新通知は表示されません
+- **古いキャッシュ**: [削除する](#古いキャッシュを削除する)まで端末に残ります
 
-初めの 2 つは古いコードがすることなので、okeru からは変えられません。その次の版からは、開いている画面は[自分のファイルを使い続け、勝手に読み直されません](updates.md)。
+初めの 2 つは古いコードの動作なので、okeru からは変更できません。okeru に移行したあとの更新では、開いているページは[元のファイルを使い続け、自動で再読み込みされることもありません](updates.md)。
 
-どれも Chromium で確かめました。Firefox と WebKit（Safari のエンジン）では、最初に開いたときの動きが同じなこと、`virtual:pwa-register` を使わない画面が開いたまま残ること、下のコードで古いキャッシュが消えることを確かめました。ほかの点は、この 2 つでは試していません。Safari そのものと iPhone でも試していません。
+以上はすべて Chromium で確認しました。Firefox と WebKit（Safari のエンジン）で確認したのは、最初に開いたときの動作が同じであること、`virtual:pwa-register` を使わないページがそのまま残ること、下記のコードで古いキャッシュが削除されることです。そのほかの点は、この 2 つのエンジンでは確認していません。Safari と iPhone の実機でも確認していません。
 
-## vite-plugin-pwa から
+## vite-plugin-pwa からの移行
 
-2.0.0 と比べています。
+バージョン 2.0.0 をもとにした説明です。
 
 ```sh
 npm uninstall vite-plugin-pwa workbox-window
 npm install -D @okeru/pwa
 ```
 
-`vite.config.ts` の `VitePWA()` を `okeru()` に替えます。
+`vite.config.ts` の `VitePWA()` を `okeru()` に置き換えます。
 
 ```ts
 // vite.config.ts
@@ -43,50 +43,50 @@ export default {
 };
 ```
 
-| `VitePWA()` では                        | okeru では                                                                                                                                             |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `manifest`                              | そのまま `manifest` に。`icons` を書かなければ、[1 枚の画像から作ります](install-button.md)                                                            |
-| `filename`                              | 同じ名前を [`worker`](#名前か-scope-を変えていたとき) に                                                                                               |
-| `registerType`・`injectRegister`        | 要りません。開いている画面を読み直すのは、[`reload`](updates.md#だれも読み直さない画面) でよいと答えたときだけです                                     |
-| `workbox.globPatterns`                  | 要りません。画像や書体も含めて、ビルドで出たファイルを全部残します。外すものは `leaveOut` に                                                           |
-| `workbox.maximumFileSizeToCacheInBytes` | [`needs`](big-files.md)                                                                                                                                |
-| `workbox.navigateFallback`              | [`offline`](offline.md)。1 ページのアプリなら自動で見つかります。つながっているときも端末から出すなら [`pages`](offline.md#アドレスごとにページを選ぶ) |
-| `workbox.navigateFallbackDenylist`      | [`ignore`](offline.md#サービスワーカーが触らないアドレス)                                                                                              |
-| `workbox.runtimeCaching`                | [`keep`](api-answers.md)                                                                                                                               |
-| `strategies: 'injectManifest'`          | okeru に無いことだけを [`addToWorker`](worker-code.md) に                                                                                              |
-| `pwaAssets`                             | [`icon`](name-and-icon.md#アイコン)                                                                                                                    |
+| `VitePWA()` の設定                      | okeru での設定                                                                                                                                                               |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `manifest`                              | そのまま `manifest` に指定する。`icons` を省略すると、[1 枚の画像から生成する](name-and-icon.md#アイコン)                                                                    |
+| `filename`                              | 同じファイル名を [`worker`](#サービスワーカーのファイル名や-scope-を変更していた場合) に指定する                                                                             |
+| `registerType`、`injectRegister`        | 不要。開いているページを再読み込みするのは、[`reload`](updates.md#操作する人がいない画面) の関数が許可したときだけ                                                           |
+| `workbox.globPatterns`                  | 不要。画像やフォントを含め、ビルドで出力されたファイルをすべてキャッシュする。除外するファイルは `leaveOut` で指定する                                                       |
+| `workbox.maximumFileSizeToCacheInBytes` | [`needs`](big-files.md)                                                                                                                                                      |
+| `workbox.navigateFallback`              | [`offline`](offline.md)。シングルページアプリでは自動で設定される。オンラインでも端末のキャッシュから表示する場合は [`pages`](offline.md#url-ごとに表示するページを指定する) |
+| `workbox.navigateFallbackDenylist`      | [`ignore`](offline.md#サービスワーカーの対象から外す)                                                                                                                        |
+| `workbox.runtimeCaching`                | [`keep`](api-answers.md)                                                                                                                                                     |
+| `strategies: 'injectManifest'`          | okeru にない機能だけを [`addToWorker`](worker-code.md) で追加する                                                                                                            |
+| `pwaAssets`                             | [`icon`](name-and-icon.md#アイコン)                                                                                                                                          |
 
-画面では、`registerSW()` と `useRegisterSW()` を `startPwa()` に替えます。`needRefresh` は `ready`、`updateServiceWorker()` は `update()` です。ボタンの書き方は[更新](updates.md)にあります。`tsconfig.json` の `vite-plugin-pwa/client` も消してください。
+ページ側のコードでは、`registerSW()` と `useRegisterSW()` を `startPwa()` に置き換えます。`needRefresh` は `ready` に、`updateServiceWorker()` は `update()` に対応します。更新ボタンの例は[更新](updates.md)にあります。`tsconfig.json` の `vite-plugin-pwa/client` も削除してください。
 
 > [!IMPORTANT]
-> 1 ページのアプリなら、`/settings` のようなアドレスをシークレットウィンドウで開いてみてください。vite-plugin-pwa は、公開先がそのアドレスを知らなくても端末から出します。okeru は、つながっている間はサーバーに聞くので、アプリのどのアドレスにも `index.html` を返すように、公開先を設定する必要があります。`pages: { '/*': 'index.html' }` と書けば今までどおり端末から出ますが、はじめて来た人のためには、やはり公開先の設定が要ります。
+> シングルページアプリの場合は、`/settings` のような URL をシークレットウィンドウで開いて確認してください。vite-plugin-pwa は、公開先にその URL に対応するファイルがなくても端末のキャッシュからページを表示します。一方 okeru は、対応するファイルのない URL では、オンラインのときはサーバーにリクエストします。そのため、アプリのすべての URL に対して `index.html` を返すよう、公開先を設定する必要があります。`pages: { '/*': 'index.html' }` を指定すれば、これまでどおり端末のキャッシュから表示しますが、初回アクセスのためには公開先の設定も必要です。
 
-## next-pwa から
+## next-pwa からの移行
 
-next-pwa 5.6.0 と @ducanh2912/next-pwa 10.2.9 と比べています。どちらも webpack の中で動きます。Next.js 16 は、webpack を使うと書かなければ Turbopack でビルドします。okeru はビルドのあとに動くので、どちらでも使えます。
+next-pwa 5.6.0 と @ducanh2912/next-pwa 10.2.9 をもとにした説明です。どちらも webpack の中で動作します。Next.js 16 は、webpack を使うよう指定しない限り Turbopack でビルドします。okeru はビルドのあとに実行するため、どちらでも使えます。
 
-1. パッケージを外し、`next.config.js` から `withPWA()` を取ります。そのためだけに webpack でビルドしていたなら、Turbopack に戻します
-2. `public` に書き出されていたもの（`sw.js`・`workbox-*.js`・`worker-*.js`・`swe-worker-*.js`・`fallback-*.js`）を消します。`.gitignore` に入っていて、手元にだけ残っていることがよくあります。残っていると、okeru が全員の端末に残します
-3. [Next.js の入れ方](frameworks/nextjs.md)のとおりに okeru を足し、layout で `startPwa()` を呼びます。`.gitignore` に要るのは `public/sw.js` だけになります
-4. manifest は `public` に置きます。`app/manifest.ts` で作っているなら、中身を `public/manifest.webmanifest` に移してください。okeru からは見えず、okeru の作るものが代わりに配られます
+1. パッケージを削除し、`next.config.js` から `withPWA()` を取り除きます。next-pwa のためだけに webpack を使っていた場合は、Turbopack に戻します
+2. next-pwa が `public` に出力したファイル（`sw.js`、`workbox-*.js`、`worker-*.js`、`swe-worker-*.js`、`fallback-*.js`）を削除します。`.gitignore` に入っていて、手元のパソコンにだけ残っていることがよくあります。残したままにすると、okeru がすべてのユーザーの端末にキャッシュします
+3. [Next.js](frameworks/nextjs.md) のページに従って okeru を追加し、レイアウトで `startPwa()` を呼び出します。`.gitignore` に必要なのは `public/sw.js` だけです
+4. マニフェストを `public` に置きます。`app/manifest.ts` で生成している場合は、内容を `public/manifest.webmanifest` に移してください。okeru は `app/manifest.ts` を認識しないため、移さないと okeru が生成したマニフェストに置き換わります
 
-next-pwa は、何も書かなくても、見たページと `/api/` の返事を残します。okeru は、書くまで**どちらも残しません**。
+next-pwa は、初期設定で、一度表示したページと `/api/` のレスポンスをキャッシュします。okeru は、指定しない限り**どちらもキャッシュしません**。
 
-| next-pwa では                                  | okeru では                                                 |
-| ---------------------------------------------- | ---------------------------------------------------------- |
-| 見たページ、`cacheOnFrontEndNav`               | [`--visited '/articles/*'`](server-pages.md)               |
-| `/api/` の返事、`runtimeCaching`               | [`--keep '/api/articles/*=network-first'`](api-answers.md) |
-| `_offline` や `~offline` のページ、`fallbacks` | [`public/offline.html`](offline.md)。独立したファイルです  |
-| `sw`                                           | 同じ名前を [`--worker`](#名前か-scope-を変えていたとき) に |
-| `reloadOnOnline`                               | ありません。入力している途中の画面を読み直すからです       |
-| `worker` フォルダ、`customWorkerSrc`           | [`--add-to-worker`](worker-code.md)                        |
-| 開発中の `disable`                             | 開発サーバーの前に `okeru clean`                           |
+| next-pwa の設定・機能                          | okeru での設定                                                                                     |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| 一度表示したページ、`cacheOnFrontEndNav`       | [`--visited '/articles/*'`](server-pages.md)                                                       |
+| `/api/` のレスポンス、`runtimeCaching`         | [`--keep '/api/articles/*=network-first'`](api-answers.md)                                         |
+| `_offline` や `~offline` のページ、`fallbacks` | [`public/offline.html`](offline.md)（独立した HTML ファイル）                                      |
+| `sw`                                           | 同じファイル名を [`--worker`](#サービスワーカーのファイル名や-scope-を変更していた場合) に指定する |
+| `reloadOnOnline`                               | なし。入力中のページも再読み込みしてしまうため                                                     |
+| `worker` フォルダー、`customWorkerSrc`         | [`--add-to-worker`](worker-code.md)                                                                |
+| 開発時の `disable`                             | 開発サーバーの起動前に `okeru clean` を実行する                                                    |
 
-ログインのあるアプリで `--visited` や `--keep` を書く前に、[ログイン](signing-in.md)を読んでください。
+ログイン機能のあるアプリでは、`--visited` や `--keep` を指定する前に[ログアウトと個人データ](signing-in.md)を読んでください。
 
-## 古いキャッシュを消す
+## 古いキャッシュを削除する
 
-okeru は、自分が作っていないキャッシュには触りません。古いものは場所を取り、本人だけの返事が入っていても `forget()` では消えません。`startPwa()` の隣に、これを足してください。
+okeru は、ほかのライブラリが作成したキャッシュを変更しません。古いキャッシュは端末の容量を使うだけでなく、`forget()` では削除されない個人データを含んでいる可能性があります。`startPwa()` の近くに次のコードを追加してください。
 
 ```ts
 // Workbox, and the names next-pwa uses. Add your own names, those in `cacheName`
@@ -101,16 +101,16 @@ async function dropOldCaches(): Promise<void> {
 if ('caches' in globalThis) void dropOldCaches();
 ```
 
-- 先に、Chrome の開発者ツールの **Application → Cache storage** で名前を見てください。`cacheName` に自分で付けた名前は、`OLD` に足します
-- キャッシュはサイト全体で共通です。同じサイトの別のアプリも Workbox を使っているなら、このアプリのキャッシュの名前だけを書いてください
-- しばらく来ていない人が戻ってくるかもしれない間は、残しておいてください
+- 先に、Chrome のデベロッパーツールの **Application → Cache storage** でキャッシュ名を確認してください。`cacheName` で独自の名前を付けていた場合は、`OLD` に追加します
+- キャッシュはサイト全体で共有されます。同じサイトの別のアプリも Workbox を使っている場合は、このアプリのキャッシュ名だけを指定してください
+- 移行後にまだアクセスしていないユーザーが戻ってくる可能性がある間は、このコードを残しておいてください
 
 > [!WARNING]
-> `workbox-background-sync` の送り待ちに残っているものは、もう送られません。okeru も引き継ぎません。使っているなら、乗り換える前に、残りを送ってもらってください。
+> `workbox-background-sync` のキューに残っているリクエストは送信されなくなり、okeru にも引き継がれません。使っている場合は、移行する前に、キューに残っているデータをユーザーに送信してもらってください。
 
-## 名前か scope を変えていたとき
+## サービスワーカーのファイル名や scope を変更していた場合
 
-**名前だけ**（`filename` か `sw`）なら、ビルドと画面の両方で、okeru に同じ名前を渡します。
+**ファイル名（`filename` または `sw`）だけを変更していた場合**は、ビルド時とページの両方で、okeru に同じファイル名を指定します。
 
 ```ts
 // vite.config.ts
@@ -125,14 +125,14 @@ import { startPwa } from '@okeru/pwa';
 startPwa({ worker: '/service-worker.js' });
 ```
 
-**`scope` も**、アプリのフォルダとは違うものに変えていたなら、okeru はそのワーカーを引き継げず、古いアプリが出続けます。古いアドレスには片づけ用のファイルを置き、okeru には別の名前を付けます。
+**`scope` もアプリのフォルダー以外に変更していた場合**、okeru は以前のサービスワーカーを引き継げず、古いアプリが表示され続けます。以前の URL には削除用のファイルを置き、okeru には別のファイル名を指定してください。
 
-1. `node_modules/@okeru/pwa/dist/cleanup-sw.js` を、古いサービスワーカーの名前で `public` に写す
-2. 上の 2 か所で、okeru に `okeru-sw.js` のような、一度も使っていない名前を付ける
+1. `node_modules/@okeru/pwa/dist/cleanup-sw.js` を、以前のサービスワーカーと同じファイル名で `public` にコピーします
+2. 上記の 2 か所で、`okeru-sw.js` のように、これまで使ったことのないファイル名を okeru に指定します
 
-開いている画面は 1 回読み直されます。しばらく来ていない人が戻ってくるかもしれない間は、このファイルを置いたままにしてください。
+開いているページは一度だけ再読み込みされます。移行後にまだアクセスしていないユーザーが戻ってくる可能性がある間は、このファイルを置いたままにしてください。
 
-## 公開する前に
+## 公開する前の確認
 
-- manifest の **`id` と `start_url` を変えない**でください。変えると、ブラウザは別のアプリだと思います。どちらも書いていなければ、vite-plugin-pwa も okeru もアプリのフォルダを使うので、同じになります
-- **古いアプリから試してください。** 古い版をビルドして `localhost` で配り、2 回開きます。次に、新しいビルドを同じアドレスで配り、2 回読み込みます。2 回目に新しいアプリが出て、**Application → Service workers** に並ぶワーカーが 1 つなら大丈夫です
+- マニフェストの **`id` と `start_url` は変更しないでください**。変更すると、ブラウザは別のアプリとして扱います。`id` も `start_url` も指定していない場合は、vite-plugin-pwa も okeru もアプリのフォルダーを使うため、同じアプリとして扱われます
+- **古いアプリからの切り替えを試してください**。古いバージョンをビルドして `localhost` で配信し、2 回開きます。次に、新しいビルドを同じ URL で配信し、2 回読み込みます。2 回目に新しいアプリが表示され、**Application → Service workers** に表示されるサービスワーカーが 1 つだけであることを確認してください

@@ -1,43 +1,43 @@
-# ビルドの設定
+# ビルドのオプション
 
-Vite のプラグイン、Nuxt のモジュール、SvelteKit のアダプターの外側、`finish()` に書けるものです。ほとんどは[コマンド](cli.md)でも書けます。
+Vite のプラグイン、Nuxt のモジュール、SvelteKit のアダプターのラッパー、`finish()` に指定できるオプションです。ほとんどは[コマンドライン](cli.md)でも指定できます。
 
-## すべての設定
+## オプション一覧
 
-どれも書かなくて動きます。`@okeru/pwa/vite` の `okeru()`、`@okeru/pwa/sveltekit`（アダプターの次に渡す）、`finish()`、Nuxt で同じものが使えます。Nuxt では `modules: [['@okeru/pwa/nuxt', { offline: 'page.html' }]]` と書きます。
+すべて省略できます。SvelteKit では、`@okeru/pwa/sveltekit` の `okeru()` の第 2 引数に指定します。Nuxt では `modules: [['@okeru/pwa/nuxt', { offline: 'page.html' }]]` のように書きます。
 
-| 設定          | コマンド                           | 働き                                                                                               |
-| ------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `icon`        | `--icon`                           | [アイコン](../name-and-icon.md#アイコン)の元になる画像                                             |
-| `manifest`    |                                    | ファイルの代わりに書く manifest                                                                    |
-| `splash`      | `--splash`                         | iPhone がアプリを開く間に出す画面                                                                  |
-| `offline`     | `--offline`                        | [残していないアドレス](../offline.md)で出すページ                                                  |
-| `pages`       | `--pages '/boards/*=index.html'`   | [ファイルの無いアドレス](../offline.md#アドレスごとにページを選ぶ)で、サーバーに聞かずに出すページ |
-| `ignore`      | `--ignore '/api/*'`                | サービスワーカーが[触らないアドレス](../offline.md#サービスワーカーが触らないアドレス)             |
-| `needs`       | `--needs '/*.wasm'`                | 最初から残す、[アプリに欠かせない大きいファイル](../big-files.md)                                  |
-| `keep`        | `--keep '/api/*=network-first'`    | 残しておく[返事](../api-answers.md)                                                                |
-| `visited`     | `--visited`, `--visited-signed-in` | 一度見たら残す[サーバーのページ](../server-pages.md)                                               |
-| `resend`      | `--resend`                         | [あとで送る](../sending.md)送り先                                                                  |
-| `addToWorker` | `--add-to-worker`                  | [自分のスクリプト](../worker-code.md)                                                              |
-| `leaveOut`    |                                    | 残さないファイルを決める関数: `(path) => path.endsWith('.pdf')`                                    |
-| `also`        | `--also _next/static=.next/static` | 一緒に配られる、ほかのフォルダ                                                                     |
-| `base`        | `--base`                           | フォルダが配られるアドレス。Vite・Nuxt・SvelteKit では自動                                         |
-| `worker`      | `--worker`                         | サービスワーカーの名前（`sw.js`）                                                                  |
+| オプション    | コマンドライン                     | 説明                                                                                                                      |
+| ------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `icon`        | `--icon`                           | [各サイズのアイコン](../name-and-icon.md#アイコン)の元になる画像                                                          |
+| `manifest`    |                                    | マニフェストの内容。ファイルの代わりに指定する                                                                            |
+| `splash`      | `--splash`                         | iPhone と iPad でアプリの起動中に表示するスプラッシュ画面を生成する                                                       |
+| `offline`     | `--offline`                        | [キャッシュされていない URL](../offline.md) で表示するページ                                                              |
+| `pages`       | `--pages '/boards/*=index.html'`   | [対応するファイルのない URL](../offline.md#url-ごとに表示するページを指定する) で、サーバーに問い合わせずに表示するページ |
+| `ignore`      | `--ignore '/api/*'`                | [サービスワーカーの対象から外す](../offline.md#サービスワーカーの対象から外す) URL                                        |
+| `needs`       | `--needs '/*.wasm'`                | 初回アクセス時からキャッシュする[大きなファイル](../big-files.md)                                                         |
+| `keep`        | `--keep '/api/*=network-first'`    | キャッシュする [API レスポンス](../api-answers.md)                                                                        |
+| `visited`     | `--visited`、`--visited-signed-in` | 一度表示したらキャッシュする[サーバーがレンダリングするページ](../server-pages.md)                                        |
+| `resend`      | `--resend`                         | 送信先の URL。オフラインのときのリクエストを保存し、[あとで送信する](../sending.md)                                       |
+| `addToWorker` | `--add-to-worker`                  | サービスワーカーに追加する[独自のスクリプト](../worker-code.md)                                                           |
+| `leaveOut`    |                                    | キャッシュしないファイルを判定する関数。例: `(path) => path.endsWith('.pdf')`                                             |
+| `also`        | `--also _next/static=.next/static` | ビルドの出力フォルダーと一緒に配信する別のフォルダー                                                                      |
+| `base`        | `--base`                           | フォルダーを配信する URL のパス。Vite、Nuxt、SvelteKit では自動で設定される                                               |
+| `worker`      | `--worker`                         | サービスワーカーのファイル名（`sw.js`）                                                                                   |
 
-`keep` には、言葉 1 つの代わりに細かく書けます。
+`keep` には、`'network-first'` などの文字列だけでなく、次の項目を持つオブジェクトも指定できます。
 
-| `keep` の中 | 書かないとき | 働き                                                                         |
-| ----------- | ------------ | ---------------------------------------------------------------------------- |
-| `how`       |              | `'network-first'`・`'stale-while-revalidate'`・`'cache-first'` のどれか      |
-| `days`      | 30           | 何日まで残すか                                                               |
-| `entries`   | 100          | いくつまで残すか                                                             |
-| `seconds`   | 5            | `network-first` で、残したものがあるときに何秒待つか                         |
-| `orElse`    |              | つながらず、残したものも無いときに渡す、ビルドの中のファイル                 |
-| `signedIn`  | `false`      | [本人だけのもの](../signing-in.md)も残す。ログアウトで `forget()` を呼ぶこと |
+| `keep` の項目 | 省略時の値 | 説明                                                                                                               |
+| ------------- | ---------- | ------------------------------------------------------------------------------------------------------------------ |
+| `how`         |            | `'network-first'`、`'stale-while-revalidate'`、`'cache-first'` のいずれか                                          |
+| `days`        | 30         | キャッシュを保存する日数の上限                                                                                     |
+| `entries`     | 100        | キャッシュを保存する件数の上限                                                                                     |
+| `seconds`     | 5          | キャッシュがあるとき、`network-first` で低速な回線からのレスポンスを待つ秒数                                       |
+| `orElse`      |            | オフラインでキャッシュもないときに返す、ビルドの出力に含まれるファイル                                             |
+| `signedIn`    | `false`    | [特定のユーザー専用のレスポンス](../signing-in.md)もキャッシュする。ログアウト時に `forget()` を呼び出す必要がある |
 
-## コマンドで書けない設定
+## コマンドラインで指定できない設定
 
-`okeru` をコマンドで動かしているなら、代わりにスクリプトを使えます。
+`manifest`、`leaveOut`、`keep` の `days` などは、コマンドラインでは指定できません。これらを使う場合は、`okeru` コマンドの代わりに、次のようなスクリプトを実行してください。
 
 ```js
 // finish.mjs
@@ -53,4 +53,4 @@ for (const warning of warnings) console.warn(warning);
 { "scripts": { "build": "astro build && node finish.mjs" } }
 ```
 
-スクリプトは、フォルダを自分では探しません。Next.js のサーバーでは `finish('public', { also: { '_next/static': '.next/static' } })` と書きます。
+スクリプトでは、フォルダーは自動で検出されません。Next.js のサーバーでは、`finish('public', { also: { '_next/static': '.next/static' } })` のように指定します。

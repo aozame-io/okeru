@@ -31,11 +31,11 @@ export const GUIDES = {
       pages: ['offline', 'big-files', 'api-answers', 'server-pages', 'updates'],
     },
     {
-      title: { en: 'Installing', ja: 'インストールしてもらう' },
+      title: { en: 'Installing', ja: 'インストール対応' },
       pages: ['install-button', 'name-and-icon'],
     },
     {
-      title: { en: 'Features', ja: '機能を足す' },
+      title: { en: 'Features', ja: '機能の追加' },
       pages: [
         'signing-in',
         'sending',
@@ -47,7 +47,7 @@ export const GUIDES = {
       ],
     },
     {
-      title: { en: 'Test and publish', ja: '試して公開する' },
+      title: { en: 'Test and publish', ja: 'テストと公開' },
       pages: ['testing', 'publish', 'doctor'],
     },
     {
@@ -55,7 +55,7 @@ export const GUIDES = {
       pages: ['api/index', 'api/options', 'api/cli', 'api/page'],
     },
     {
-      title: { en: 'More', ja: 'そのほか' },
+      title: { en: 'More', ja: 'その他' },
       pages: ['troubleshooting', 'faq', 'moving', 'whats-new'],
     },
   ],
@@ -65,7 +65,7 @@ export const GUIDES = {
       pages: ['introduction', 'install', 'first-app'],
     },
     {
-      title: { en: 'In the window', ja: '窓の中' },
+      title: { en: 'In the window', ja: 'ウィンドウの機能' },
       pages: [
         'in-the-window',
         'files',
@@ -78,14 +78,14 @@ export const GUIDES = {
       ],
     },
     {
-      title: { en: 'Test and hand out', ja: '試して配る' },
+      title: { en: 'Test and hand out', ja: 'テストと配布' },
       pages: ['testing', 'installer', 'signing', 'three-systems'],
     },
     {
       title: { en: 'API', ja: 'API' },
       pages: ['api/index', 'api/cli', 'api/pack', 'api/page', 'api/test'],
     },
-    { title: { en: 'More', ja: 'そのほか' }, pages: ['faq', 'whats-new'] },
+    { title: { en: 'More', ja: 'その他' }, pages: ['faq', 'whats-new'] },
   ],
 } as const;
 export type Guide = keyof typeof GUIDES;
