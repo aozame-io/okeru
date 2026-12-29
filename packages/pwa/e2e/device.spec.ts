@@ -223,3 +223,73 @@ test('every: しくじったら早めにやり直し、返らないものは打�
     first: false,
   });
 });
+
+test('every: first までは待ち、間隔より長くは待たない。過ぎていれば、すぐする', async ({
+  page,
+}) => {
+  await open(page);
+  await page.evaluate(() => {
+    const all: string[] = [];
+    const minute = 60_000;
+    const add = (name: string) => (): void => {
+      all.push(name);
+    };
+    okeru.every(30 * minute, add('10分後'), { first: 10 * minute });
+    okeru.every(30 * minute, add('遠すぎる'), { first: 600 * minute });
+    okeru.every(30 * minute, add('過ぎた'), { first: -5 * minute });
+    Object.assign(globalThis, { did: all });
+  });
+  expect(await did(page)).toEqual(['過ぎた']);
+  await sleep(page, 11);
+  expect(await did(page)).toEqual(['過ぎた', '10分後']);
+  await sleep(page, 20);
+  expect(await did(page)).toEqual(['過ぎた', '10分後', '遠すぎる', '過ぎた']);
+});
+
+test('every: 続けてしくじった数で、やり直すまでの時間を決められる', async ({ page }) => {
+  await open(page);
+  const result = await page.evaluate(async () => {
+    const asked: number[] = [];
+    let done = 0;
+    const job = okeru.every(
+      600_000,
+      () => {
+        done += 1;
+        // 1・2・4 回目がしくじる
+        if (done !== 3) throw new Error('つながらない');
+      },
+      {
+        retry: (failed) => {
+          asked.push(failed);
+          // 数でない答えのときは、いつもの 1 分。すぐに何度もやり直さない
+          return done === 4 ? Number.NaN : 20;
+        },
+      },
+    );
+    const wait = new Promise((resolve) => {
+      setTimeout(resolve, 200);
+    });
+    await wait;
+    const before = done;
+    await job.now();
+    await new Promise((resolve) => {
+      setTimeout(resolve, 100);
+    });
+    job.stop();
+    const wrong = [{ first: Number.NaN }, { retry: 0 }, { timeout: -1 }].map((options) => {
+      try {
+        okeru.every(1000, () => {}, options).stop();
+        return 'できた';
+      } catch (error) {
+        return (error as Error).name;
+      }
+    });
+    return { asked, before, done, wrong };
+  });
+  expect(result).toEqual({
+    asked: [1, 2, 1],
+    before: 3,
+    done: 4,
+    wrong: ['RangeError', 'RangeError', 'RangeError'],
+  });
+});
