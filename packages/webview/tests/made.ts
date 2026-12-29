@@ -71,8 +71,9 @@ export async function make(
     ID,
     '--out',
     'app',
+    // Not the name of the app: a Mac has a command `sample` of its own
     '--command',
-    'sample',
+    'notes',
     ...allow.flatMap((what) => ['--allow', what]),
     ...more,
   );
