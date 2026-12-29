@@ -1,6 +1,10 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 
-import { between, watchLoad, type SystemLoad } from '../src/page/load';
+import type { between as Between, SystemLoad, watchLoad as WatchLoad } from '../src/page/load';
+
+// It reads what the window writes before it, so it is imported once that is there
+let between: typeof Between;
+let watchLoad: typeof WatchLoad;
 
 const count = (used: number, total: number) => ({
   cpu: { used, total },
@@ -28,7 +32,7 @@ const show = (state: string): void => {
   page.visibilityState = state;
   page.dispatchEvent(new Event('visibilitychange'));
 };
-beforeAll(() => {
+beforeAll(async () => {
   Object.assign(globalThis, { PASS: 'word', SYSTEM: 'linux', ALLOWED: ['load'], document: page });
   globalThis.fetch = Object.assign(
     () => {
@@ -37,6 +41,7 @@ beforeAll(() => {
     },
     { preconnect: () => undefined },
   );
+  ({ between, watchLoad } = await import('../src/page/load'));
 });
 afterAll(() => {
   globalThis.fetch = realFetch;
