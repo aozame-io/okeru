@@ -5,12 +5,13 @@
  *
  * It runs on Node too, so there is no `Bun.*` here.
  */
-import { chmod, copyFile, cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { basename, dirname, join, relative, resolve } from 'node:path';
+import { chmod, copyFile, cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { basename, dirname, join } from 'node:path';
 
 import { colourOf } from '../../pwa/src/icons';
 import { ICON, MARK } from './about';
 import { dressed } from './exe';
+import { clear, isIn } from './folder';
 import { icnsOf, plistFor } from './macApp';
 import { aboutOf } from './model/about';
 import { exists, manifestIn } from './model/manifest';
@@ -36,20 +37,6 @@ async function windowProgram(): Promise<string> {
   if (!(await exists(path))) throw new Error(`there is no window for ${name}`);
   return path;
 }
-
-/** Removes what was made here before, and nothing else. `marked`: the folder in it that has the mark. */
-async function clear(folder: string, marked: string): Promise<void> {
-  if (!(await exists(folder))) return;
-  const names = await readdir(folder);
-  if (names.length > 0 && !(await exists(join(marked, MARK))))
-    throw new Error(`${folder} has other things in it. Choose a new folder`);
-  await rm(folder, { recursive: true });
-}
-
-const isIn = (path: string, folder: string): boolean => {
-  const way = relative(resolve(folder), resolve(path));
-  return way === '' || !/^(?:\.\.(?:[/\\]|$)|[A-Za-z]:|[/\\])/u.test(way);
-};
 
 const programNameOf = (name: string): string =>
   name

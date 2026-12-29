@@ -9,7 +9,7 @@ import { checked, type Checked } from './model/read';
 import type { FinishOptions } from './options';
 
 const NAMES = ['ts', 'mts', 'js', 'mjs'].map((ending) => `okeru.config.${ending}`);
-const PARTS = ['pwa', 'webview'] as const;
+const PARTS = ['pwa', 'webview', 'mobile'] as const;
 
 type Changed = { name: string; at: number };
 async function namesIn(folder: string): Promise<Changed[]> {
@@ -70,7 +70,9 @@ export async function configIn<Value>(
   Object.keys(all.value)
     .filter((name) => !PARTS.some((known) => known === name))
     .forEach((name) => {
-      tell(`${file.name}: \`${name}\` does nothing here. Write it into \`pwa\` or \`webview\``);
+      tell(
+        `${file.name}: \`${name}\` does nothing here. Write it into \`pwa\`, \`webview\` or \`mobile\``,
+      );
     });
   const own = Object.entries(all.value).find(([name]) => name === part)?.[1];
   if (own === undefined) return undefined;

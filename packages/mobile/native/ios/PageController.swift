@@ -1,0 +1,212 @@
+import UIKit
+import WebKit
+
+/// One web view with the page, and what the page asks the device for.
+final class PageController: UIViewController {
+  private struct About: Decodable {
+    let allow: [String]
+    let types: [String: String]
+  }
+  private static let start = URL(string: "app://localhost/")!
+  private let about: About = {
+    let file = Bundle.main.url(forResource: "okeru", withExtension: "json")!
+    return try! JSONDecoder().decode(About.self, from: Data(contentsOf: file))
+  }()
+  private var web: WKWebView!
+  private var saving: Saving?
+
+  override func loadView() {
+    let configuration = WKWebViewConfiguration()
+    configuration.setURLSchemeHandler(PageFiles(types: about.types), forURLScheme: "app")
+    configuration.allowsInlineMediaPlayback = true
+    configuration.preferences.isElementFullscreenEnabled = true
+    let content = configuration.userContentController
+    let script = Bundle.main.url(forResource: "page", withExtension: "js")!
+    content.addUserScript(
+      WKUserScript(
+        source: try! String(contentsOf: script, encoding: .utf8), injectionTime: .atDocumentStart,
+        forMainFrameOnly: true))
+    content.addScriptMessageHandler(self, contentWorld: .page, name: "okeru")
+
+    web = WKWebView(frame: .zero, configuration: configuration)
+    web.navigationDelegate = self
+    web.uiDelegate = self
+    web.allowsBackForwardNavigationGestures = true
+    // Until the page is there, its background is seen, and not white
+    web.isOpaque = false
+    web.backgroundColor = UIColor(named: "Background")
+    web.scrollView.backgroundColor = UIColor(named: "Background")
+    #if DEBUG
+      if #available(iOS 16.4, *) { web.isInspectable = true }
+    #endif
+    view = web
+    web.load(URLRequest(url: Self.start))
+  }
+
+  private func isOwn(_ address: URL?) -> Bool {
+    address?.scheme == "app" && address?.host == "localhost"
+  }
+  private func isOwn(_ origin: WKSecurityOrigin) -> Bool {
+    origin.protocol == "app" && origin.host == "localhost"
+  }
+
+  /// Over what is shown already, since a second one is not shown otherwise.
+  private func show(_ one: UIViewController) {
+    var top: UIViewController = self
+    while let next = top.presentedViewController, !next.isBeingDismissed { top = next }
+    // An iPad shows some of them as a bubble, which has to come out of somewhere
+    one.popoverPresentationController?.sourceView = view
+    one.popoverPresentationController?.sourceRect = CGRect(
+      x: view.bounds.midX, y: view.bounds.midY, width: 0, height: 0)
+    top.present(one, animated: true)
+  }
+}
+
+extension PageController: WKNavigationDelegate {
+  func webView(
+    _ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
+    decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+  ) {
+    let isInside = action.targetFrame?.isMainFrame == false
+    guard let address = action.request.url, !isInside, !isOwn(address),
+      !["about", "blob", "data"].contains(address.scheme)
+    else {
+      decisionHandler(.allow)
+      return
+    }
+    // Links to other sites, `mailto:` and `tel:`
+    decisionHandler(.cancel)
+    UIApplication.shared.open(address)
+  }
+
+  func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+    web.isOpaque = true
+  }
+
+  /// The device ran out of memory, or the page broke its web view. Without this, the screen would stay empty.
+  func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+    web.load(URLRequest(url: isOwn(web.url) ? web.url! : Self.start))
+  }
+}
+
+extension PageController: WKUIDelegate {
+  /// There is one window: `target="_blank"` to a page of the app opens in it.
+  func webView(
+    _ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+    for action: WKNavigationAction, windowFeatures: WKWindowFeatures
+  ) -> WKWebView? {
+    if isOwn(action.request.url) { web.load(action.request) }
+    return nil
+  }
+
+  /// In the language of the device.
+  private func word(_ name: String) -> String {
+    Bundle(for: UIButton.self).localizedString(forKey: name, value: nil, table: nil)
+  }
+
+  func webView(
+    _ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
+    initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void
+  ) {
+    let panel = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+    panel.addAction(UIAlertAction(title: word("OK"), style: .default) { _ in completionHandler() })
+    show(panel)
+  }
+
+  func webView(
+    _ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
+    initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void
+  ) {
+    let panel = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+    panel.addAction(
+      UIAlertAction(title: word("Cancel"), style: .cancel) { _ in completionHandler(false) })
+    panel.addAction(
+      UIAlertAction(title: word("OK"), style: .default) { _ in completionHandler(true) })
+    show(panel)
+  }
+
+  func webView(
+    _ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String,
+    defaultText: String?, initiatedByFrame frame: WKFrameInfo,
+    completionHandler: @escaping (String?) -> Void
+  ) {
+    let panel = UIAlertController(title: nil, message: prompt, preferredStyle: .alert)
+    panel.addTextField { $0.text = defaultText }
+    panel.addAction(
+      UIAlertAction(title: word("Cancel"), style: .cancel) { _ in completionHandler(nil) })
+    panel.addAction(
+      UIAlertAction(title: word("OK"), style: .default) { [weak panel] _ in
+        completionHandler(panel?.textFields?.first?.text ?? "")
+      })
+    show(panel)
+  }
+
+  /// The device itself asks the person, with the words of the maker of the app. The web view would ask once more each time.
+  func webView(
+    _ webView: WKWebView, requestMediaCapturePermissionFor origin: WKSecurityOrigin,
+    initiatedByFrame frame: WKFrameInfo, type: WKMediaCaptureType,
+    decisionHandler: @escaping (WKPermissionDecision) -> Void
+  ) {
+    let needed: [String]
+    switch type {
+    case .camera: needed = ["camera"]
+    case .microphone: needed = ["microphone"]
+    default: needed = ["camera", "microphone"]
+    }
+    let isAllowed = isOwn(origin) && needed.allSatisfy(about.allow.contains)
+    decisionHandler(isAllowed ? .grant : .deny)
+  }
+}
+
+/// What page.js asks for.
+extension PageController: WKScriptMessageHandlerWithReply {
+  func userContentController(
+    _ controller: WKUserContentController, didReceive message: WKScriptMessage,
+    replyHandler: @escaping (Any?, String?) -> Void
+  ) {
+    // The word is there for the pages of other sites that are shown inside the page, too
+    guard message.frameInfo.isMainFrame, isOwn(message.frameInfo.securityOrigin),
+      let said = message.body as? [String: Any], said["name"] as? String == "save",
+      let name = said["file"] as? String, let data = said["data"] as? String,
+      let bytes = Data(base64Encoded: data)
+    else {
+      replyHandler(nil, "the app does not know this")
+      return
+    }
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let last = name.split(separator: "/").last.map(String.init) ?? ""
+    let file = folder.appendingPathComponent(["", ".", ".."].contains(last) ? "download" : last)
+    do {
+      try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+      try bytes.write(to: file)
+    } catch {
+      replyHandler(nil, error.localizedDescription)
+      return
+    }
+    let picker = UIDocumentPickerViewController(forExporting: [file])
+    let saving = Saving { [weak self] isSaved in
+      try? FileManager.default.removeItem(at: folder)
+      self?.saving = nil
+      replyHandler(isSaved, nil)
+    }
+    picker.delegate = saving
+    // The picker does not hold it
+    self.saving = saving
+    show(picker)
+  }
+}
+
+/// Tells whether the person put the file somewhere.
+private final class Saving: NSObject, UIDocumentPickerDelegate {
+  private let done: (Bool) -> Void
+
+  init(done: @escaping (Bool) -> Void) {
+    self.done = done
+  }
+  func documentPicker(_ picker: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+    done(true)
+  }
+  func documentPickerWasCancelled(_ picker: UIDocumentPickerViewController) {
+    done(false)
+  }
+}
