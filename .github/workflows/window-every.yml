@@ -25,6 +25,6 @@ jobs:
       - run: |
           for turn in 1 2 3 4 5 6 7 8; do
             echo "TURN $turn"; rm -f /tmp/guide.log
-            bun packages/webview/tests/guide.ts 2>&1 | grep -E "^(PERMIT|END|SEEN|before|settings|moved|elsewhere|back|allowed|okeru)|error" || true
-            echo "LOG"; uniq -c -f1 < /tmp/guide.log > /dev/null; grep -B3 -A6 "may=true" /tmp/guide.log | head -40; awk '{split($4,a,"="); if ($4 ~ /ms/ || $4 ~ /[0-9]s$/) print}' /tmp/guide.log | grep -E "asked=[0-9.]+(ms|s) " | sort -t= -k3 | tail -5; tail -5 /tmp/guide.log; wc -l /tmp/guide.log
+            bun packages/webview/tests/guide.ts || true
+            echo "LOG"; tail -90 /tmp/guide.log
           done
