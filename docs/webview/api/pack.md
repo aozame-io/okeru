@@ -20,20 +20,21 @@ It runs on Bun and on Node, and makes the app for the system it runs on.
 
 It gives the path of what is to be opened: the program, or on macOS the `.app`.
 
-| Option     | Left out | What it is                                                                                                                      |
-| ---------- | -------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `page`     |          | the folder with the built web app                                                                                               |
-| `outdir`   |          | the folder to write into. It is written anew each time. One with other things in it is an error                                 |
-| `id`       |          | what the app is called among all apps, such as `io.example.app`. Do not change it later                                         |
-| `version`  | `0.0.0`  | the version that the systems show. Only the command line and the plugin of Vite take it from `package.json`                     |
-| `allow`    | `{}`     | [what the app uses](../permissions.md). The text is what macOS shows when it asks for the camera or microphone                  |
-| `fetch`    | `[]`     | where [`appFetch()`](../fetch.md) of the page may go, such as `https://api.example.com`                                         |
-| `files`    |          | For `files` in `allow`: the folders that [the app uses without asking](../disk.md#what-the-app-can-reach), as `{ read, write }` |
-| `update`   |          | `{ from, publicKey }`: where [newer versions](../updates.md) are, and the key that they are signed with                         |
-| `helper`   |          | the path of a [program of your own](../helper.md) that goes into the app, already built                                         |
-| `command`  | none     | [what opens the app in a terminal](../command.md), such as `notes`                                                              |
-| `services` | `[]`     | the kinds of [devices on the network](../devices.md) that the app looks for. It takes `network` in `allow`, too                 |
-| `fileMenu` | `[]`     | [entries in the menu of a file](../files.md#in-the-menu-of-a-file): `name`, `url` and `files`                                   |
+| Option     | Left out | What it is                                                                                                                                                 |
+| ---------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `page`     |          | the folder with the built web app                                                                                                                          |
+| `outdir`   |          | the folder to write into. It is written anew each time. One with other things in it is an error                                                            |
+| `id`       |          | what the app is called among all apps, such as `io.example.app`. Do not change it later                                                                    |
+| `version`  | `0.0.0`  | the version that the systems show. Only the command line and the plugin of Vite take it from `package.json`                                                |
+| `allow`    | `{}`     | [what the app uses](../permissions.md). The text is what macOS shows when it asks for the camera or microphone                                             |
+| `fetch`    | `[]`     | where [`appFetch()`](../fetch.md) of the page may go, such as `https://api.example.com`                                                                    |
+| `files`    |          | For `files` in `allow`: the folders that [the app uses without asking](../disk.md#what-the-app-can-reach), as `{ read, write }`                            |
+| `update`   |          | `{ from, publicKey }`: where [newer versions](../updates.md) are, and the key that they are signed with                                                    |
+| `helper`   |          | the path of a [program of your own](../helper.md) that goes into the app, already built                                                                    |
+| `command`  | none     | [what opens the app in a terminal](../command.md), such as `notes`                                                                                         |
+| `services` | `[]`     | the kinds of [devices on the network](../devices.md) that the app looks for. It takes `network` in `allow`, too                                            |
+| `fileMenu` | `[]`     | [entries in the menu of a file](../files.md#in-the-menu-of-a-file): `name`, `url` and `files`                                                              |
+| `mayRun`   | none     | the only commands that the page may run without `any-command`, such as `[['ffprobe', '<file>']]` ([only some commands](../commands.md#only-some-commands)) |
 
 A `version` begins with a digit, such as `1.2.3` or `1.2.3-beta.4`, without a `v` in front.
 

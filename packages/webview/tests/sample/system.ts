@@ -42,7 +42,7 @@ async function tryFolder(folder: Folder): Promise<unknown> {
 }
 
 /** Text with a form and a picture, as the web puts them into the clipboard: the kinds that are there after it. */
-async function tryRich(): Promise<unknown> {
+async function tryRich(what: 'html' | 'picture'): Promise<unknown> {
   const canvas = new OffscreenCanvas(2, 2);
   canvas.getContext('2d')?.fillRect(0, 0, 2, 2);
   const picture = await canvas.convertToBlob({ type: 'image/png' });
@@ -58,13 +58,14 @@ async function tryRich(): Promise<unknown> {
       return there.flatMap(({ types }) => types).toSorted();
     }),
   });
-  return {
-    html: await kinds({
-      'text/html': text('text/html', '<b>太字</b>'),
-      'text/plain': text('text/plain', '太字'),
-    }),
-    picture: await kinds({ 'image/png': picture }),
-  };
+  return kinds(
+    what === 'picture'
+      ? { 'image/png': picture }
+      : {
+          'text/html': text('text/html', '<b>太字</b>'),
+          'text/plain': text('text/plain', '太字'),
+        },
+  );
 }
 
 /** Uses what the system has, each when ../system.ts is ready for it. */
@@ -97,11 +98,14 @@ export async function trySystem(handle: Handle): Promise<void> {
   });
   await step('copied', async () => navigator.clipboard.readText());
   // Only when the person has just pressed something, as the web wants it
-  await step('rich', async () => {
+  // Each with a key of its own: a Mac lets the page write once for each
+  const rich = async (what: 'html' | 'picture'): Promise<unknown> => {
     const { promise, resolve } = Promise.withResolvers<unknown>();
-    addEventListener('keydown', () => void tryRich().then(resolve), { once: true });
+    addEventListener('keydown', () => resolve(tryRich(what)), { once: true });
     return promise;
-  });
+  };
+  await step('html', () => rich('html'));
+  await step('picture', () => rich('picture'));
   await step('copy', async () => navigator.clipboard.writeText('画面から'));
   await step('apps', async () => {
     // The test looks after the list first

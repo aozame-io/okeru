@@ -5,6 +5,7 @@ use crate::badge::Mark;
 use crate::bounds::{Change, State, Wanted};
 use crate::disk;
 use crate::files::{FileNumber, Files};
+use crate::guide::Look;
 use crate::helper::Help;
 use crate::identity::Verify;
 use crate::launch::Begin;
@@ -18,6 +19,7 @@ use crate::names::{
 };
 use crate::network::Search;
 use crate::page::plain;
+use crate::programs;
 use crate::secrets::{Named, Secret};
 use crate::title_bar::{Bar, Hold};
 use serde::de::DeserializeOwned;
@@ -216,12 +218,15 @@ pub enum Asked {
     WhenClosed(WhenClosed),
     /// Whether the app opens when the person logs in, or that it is to.
     Login(Option<Login>),
+    /// About programs of the computer.
+    Program(Box<programs::Question>),
     /// Something of the web, or a part of it.
     Fetch(crate::fetch::Asked),
     /// Into the app that was in front before: this, or what is in the clipboard already.
     Paste(Option<Pasted>),
     MayPaste,
-    AskToPaste,
+    /// With what stands beside the settings meanwhile, if the app wants that.
+    AskToPaste(Option<Look>),
     /// Where the person allows this in the settings of the system.
     Settings(What),
     /// Whether the system can say who the person is, or that it is to ask.
@@ -334,7 +339,7 @@ impl Asked {
             "login" => Self::Login(said(body)?),
             "paste" => Self::Paste(said(body)?),
             "maypaste" => Self::MayPaste,
-            "asktopaste" => Self::AskToPaste,
+            "asktopaste" => Self::AskToPaste(said(body)?),
             "settings" => Self::Settings(said(body)?),
             "identity" => Self::Identity(said(body)?),
             "awake" => Self::Awake(said(body)?),
@@ -381,11 +386,17 @@ impl Asked {
             "newer" => Self::Newer,
             "update" => Self::Update,
             "closing" => Self::Closing(said(body)?),
-            _ => Self::Fetch(crate::fetch::Asked::read(name, number, body)?),
+            _ if name.starts_with("fetch") => {
+                Self::Fetch(crate::fetch::Asked::read(name, number, body)?)
+            }
+            _ => {
+                let question = programs::Question::read(name, number, body)?;
+                Self::Program(Box::new(question))
+            }
         })
     }
 }
-fn said<T: DeserializeOwned>(body: &[u8]) -> Result<T, String> {
+pub fn said<T: DeserializeOwned>(body: &[u8]) -> Result<T, String> {
     serde_json::from_slice(body).map_err(|error| error.to_string())
 }
 #[cfg(not(windows))]
@@ -463,7 +474,7 @@ mod tests {
             Asked::read("closing", b"true"),
             Ok(Asked::Closing(true))
         ));
-        for unknown in ["", "read", "read/../a", "read/-1", "run", "choose"] {
+        for unknown in ["", "read", "read/../a", "read/-1", "explode", "choose"] {
             assert!(Asked::read(unknown, b"").is_err(), "{unknown}");
         }
     }

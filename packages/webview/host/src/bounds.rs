@@ -103,14 +103,27 @@ pub fn of(window: &Window) -> Bounds {
     }
 }
 
+/// Out of the bar of the system, if it is there.
+fn come_up(window: &Window) {
+    if window.is_minimized() {
+        // While it comes up, a Mac takes no other wish for it, so this one has all: it comes up, and has the keys
+        #[cfg(target_os = "macos")]
+        {
+            window.set_visible(true);
+            crate::dock::come_forward();
+        }
+        window.set_minimized(false);
+        // Windows may leave it behind the window that has come in its place
+        #[cfg(windows)]
+        window.set_focus();
+    }
+}
 fn set(window: &Window, wanted: State) {
     if wanted == State::Minimized {
         return window.set_minimized(true);
     }
     // Each only when it is so: a system may move the window for the question alone
-    if window.is_minimized() {
-        window.set_minimized(false);
-    }
+    come_up(window);
     let is_full = window.fullscreen().is_some();
     if is_full != (wanted == State::Fullscreen) {
         window.set_fullscreen((!is_full).then_some(Fullscreen::Borderless(None)));
@@ -120,9 +133,21 @@ fn set(window: &Window, wanted: State) {
         window.set_maximized(!is_large);
     }
 }
+/// Such that it can have a size and a place of its own.
+fn free(window: &Window) {
+    come_up(window);
+    if window.fullscreen().is_some() {
+        window.set_fullscreen(None);
+    }
+    // To a Mac a window that fills the screen is one like all others. It would go back to its old size only after it has got the new one
+    #[cfg(not(target_os = "macos"))]
+    if window.is_maximized() {
+        window.set_maximized(false);
+    }
+}
 
 fn resize(window: &Window, (width, height): (Side, Side)) {
-    set(window, State::Normal);
+    free(window);
     let scale = window.scale_factor();
     let whole: LogicalSize<f64> = window.outer_size().to_logical(scale);
     let inside: LogicalSize<f64> = window.inner_size().to_logical(scale);
@@ -139,7 +164,7 @@ fn move_to(window: &Window, (x, y): (Along, Along)) {
     let at = LogicalPosition::new(x.0, y.0);
     let on_screens = at.to_physical::<i32>(window.scale_factor());
     if is_reachable(on_screens.into(), window.available_monitors()) {
-        set(window, State::Normal);
+        free(window);
         window.set_outer_position(at);
     }
 }

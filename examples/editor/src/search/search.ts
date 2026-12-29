@@ -1,4 +1,5 @@
 /** フォルダー全体の検索。ファイルを Worker に分けて持たせ、WASM（`search/`）で同時に探す */
+import type { Folder } from '../folder';
 import type { Answer, Hit, Question } from './worker';
 
 export type { Hit };
@@ -7,7 +8,7 @@ const MOST = 500;
 /** これより大きいファイルは探さない */
 const LARGEST = 5_000_000;
 const HANDS = Math.min(4, Math.max(1, navigator.hardwareConcurrency - 1));
-/** 一度に読むファイルの数 */
+/** まとめて読むファイルの数 */
 const AT_ONCE = 64;
 
 export class Search {
@@ -27,28 +28,33 @@ export class Search {
     this.#numbers.set(path, file);
     this.#ask(file, { put: Math.floor(file / HANDS), path, bytes }, [bytes.buffer]);
   }
+  /** もう探さない */
+  forget(path: string): void {
+    if (this.#numbers.has(path)) this.put(path, new Uint8Array());
+  }
   /** 全部を読ませる。`onRead` は、読んだ数 */
   async read(
-    files: readonly { path: string; handle: FileSystemFileHandle }[],
-    onRead: (count: number) => void,
+    folder: Folder,
+    paths: readonly string[],
+    onRead: (count: number) => void = () => {},
   ): Promise<void> {
     let next = 0;
     let count = 0;
     const hand = async (): Promise<void> => {
-      const file = files[next];
-      next += 1;
-      if (file === undefined) return;
-      try {
-        const got = await file.handle.getFile();
-        if (got.size <= LARGEST) this.put(file.path, new Uint8Array(await got.arrayBuffer()));
-      } catch {
+      const some = paths.slice(next, next + AT_ONCE);
+      next += AT_ONCE;
+      if (some.length === 0) return;
+      const all = await folder.read(some);
+      all.forEach((bytes, at) => {
         // 読めないファイルは、検索に出ないだけ
-      }
-      count += 1;
-      if (count % 200 === 0 || count === files.length) onRead(count);
+        if (bytes === null || bytes.length > LARGEST) this.forget(some[at]!);
+        else this.put(some[at]!, bytes);
+      });
+      count += some.length;
+      onRead(count);
       return hand();
     };
-    await Promise.all(Array.from({ length: AT_ONCE }, hand));
+    await Promise.all([hand(), hand()]);
   }
   /** 新しく探し始めたら、前の答えは undefined になる */
   async find(words: string, ignoresCase: boolean): Promise<Hit[] | undefined> {

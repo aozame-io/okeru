@@ -11,10 +11,16 @@ export type PackOptions = {
   /** Such as `1.2.3`. The systems show it. */
   version?: string;
   /**
-   * What the app uses, such as `{ camera: 'To show you to the others' }`: `apps`, `awake`, `badge`, `bluetooth`, `camera`, `clipboard`, `device`, `files`, `identity`, `idle`, `load`, `location`, `login`,
+   * What the app uses, such as `{ camera: 'To show you to the others' }`: `any-command`, `apps`, `awake`, `badge`, `bluetooth`, `camera`, `clipboard`, `device`, `files`, `identity`, `idle`, `load`, `location`, `login`,
    * `microphone`, `network`, `notifications`, `paste`, `power`, `screen`, `secrets`, `shortcuts`, `threads`, `top`, `transparent`, `tray` and `usb`. Macs show the text when they ask for Bluetooth, the camera, the microphone or the network. The page gets nothing else.
    */
   allow?: Allow;
+  /**
+   * The only commands that the page may run, each in full: `[['sw_vers', '-productVersion'], ['ffprobe', '<file>']]`. `<file>` stands for one
+   * file or folder that the person has chosen, and `*` for any argument that is no option. They run in the home folder of the person. With
+   * `any-command` in `allow`, the page may run all others too.
+   */
+  mayRun?: readonly (readonly string[])[];
   /**
    * Which files the app may use besides those that the person chooses, for `allow: { files: '' }`. Each is a folder: `documents`,
    * `documents/Notes` (also `desktop`, `downloads`, `home`, `music`, `pictures`, `temp` and `videos`), a whole path, or `all`.

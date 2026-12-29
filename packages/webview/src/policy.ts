@@ -2,6 +2,8 @@
 const POLICY = /<meta\b[^>]*http-equiv=(["']?)content-security-policy\1[^>]*>/giu;
 const CONTENT = /\bcontent=(?:"([^"]*)"|'([^']*)')/iu;
 
+export const hasPolicy = (html: string): boolean => html.search(POLICY) !== -1;
+
 /** `more`: what is to be allowed besides, by the name of the rule. */
 export function loosened(policy: string, more: Readonly<Record<string, string>>): string {
   const rules = new Map(

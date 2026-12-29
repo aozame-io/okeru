@@ -3,6 +3,7 @@ import {
   array,
   check,
   type InferOutput,
+  minLength,
   object,
   picklist,
   pipe,
@@ -138,8 +139,7 @@ const isWebRule = (rule: string): boolean => {
   if (host === undefined || (host === '') !== (star === '*')) return false;
   // The window reads it by the same rules
   const url = rule
-    .replace('*', star === '*' ? 'a' : '')
-    .replace('//.', '//')
+    .replace(/^(?<start>https?:\/\/)\*\.?/u, star === '*' ? '$<start>a' : '$<start>')
     .replace(/:\*$/u, '');
   if (!URL.canParse(url)) return false;
   // One word would be all that ends in .com
@@ -224,3 +224,5 @@ export const TimestampAddress = pipe(
 );
 export type TimestampAddress = InferOutput<typeof TimestampAddress>;
 export const CommandPart = text('CommandPart', { min: 1, max: 8000 });
+/** A program and all that it is told, as the page may run it. */
+export const Command = pipe(array(CommandPart), minLength(1));
