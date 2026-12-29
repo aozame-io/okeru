@@ -127,6 +127,7 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
   const file = { number: 1 } as unknown as FileSystemHandle;
   expect(
     await asks(async () => {
+      await okeru.whyReloaded();
       await okeru.setMenu([{ label: 'All', items: [...items, line] }]);
       const click = { preventDefault: () => undefined, clientX: 12.5, clientY: 34 };
       const copy: MenuLine = { label: 'Copy', role: 'copy' };
@@ -185,6 +186,7 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
     }),
   ).toEqual(
     wanted(
+      'reloaded',
       'menu',
       'popup',
       'tray',

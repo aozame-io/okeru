@@ -25,8 +25,10 @@ use crate::secrets;
 use crate::settings;
 use crate::update::Updates;
 use crate::usb;
+use crate::window::recover::Reloaded;
 use crate::window::{Between, News, WRITTEN};
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use tao::event_loop::EventLoopProxy;
 use tao::window::WindowId;
@@ -63,6 +65,22 @@ pub struct Host {
     pub news: EventLoopProxy<News>,
     /// The computer stays awake as long as this is there, and at most as long as the window.
     pub awake: Mutex<Option<Held>>,
+    pub reloaded: Reloaded,
+    pub stands: Stands,
+}
+/// How many questions to the person, such as `confirm`, the page waits for. It does nothing else in the meantime, and does not hang.
+#[derive(Default)]
+pub struct Stands(AtomicUsize);
+impl Stands {
+    pub fn begin(&self) {
+        self.0.fetch_add(1, Ordering::Relaxed);
+    }
+    pub fn end(&self) {
+        self.0.fetch_sub(1, Ordering::Relaxed);
+    }
+    pub fn is_there(&self) -> bool {
+        self.0.load(Ordering::Relaxed) > 0
+    }
 }
 impl Host {
     fn answer(self: &Arc<Self>, request: Request<Vec<u8>>, responder: RequestAsyncResponder) {
@@ -331,6 +349,7 @@ impl Host {
             }
             Asked::Secret(secret) => said(secrets::get(id, &secret.name)),
             Asked::SetSecret(secret) => done(secrets::set(id, name, &secret)),
+            Asked::Reloaded => json(&self.reloaded.why()),
             Asked::Idle => said(crate::idle::seconds()),
             Asked::Power => json(&crate::power::read()),
             Asked::Settings(what) => json(&settings::show(what, id)),

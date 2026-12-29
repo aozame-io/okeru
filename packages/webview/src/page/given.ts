@@ -68,6 +68,13 @@ export async function textIn(answer: Response): Promise<string> {
   if (!isText(text)) throw wrong();
   return text;
 }
+const REASONS = ['crashed', 'frozen'] as const;
+/** Why the page was loaded anew. */
+export type Reloaded = (typeof REASONS)[number];
+export async function reasonIn(answer: Response): Promise<Reloaded | null> {
+  const why = await jsonIn(answer);
+  return REASONS.find((reason) => reason === why) ?? null;
+}
 export type Arrived = { number: number; data: string; files: Given[] };
 export type DroppedAt = { left?: number; top?: number };
 export type Newer = { readonly version: string; readonly tried: boolean };

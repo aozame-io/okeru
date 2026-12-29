@@ -56,6 +56,7 @@
   "asked": [
     { "name": "launched", "body": true },
     { "name": "launched", "body": false },
+    { "name": "reloaded" },
     { "name": "read/1" },
     { "name": "write/1", "body": "any bytes" },
     { "name": "overwrite/1", "body": "any bytes" },

@@ -258,6 +258,11 @@ description = "本物の窓から、ほかのアプリに貼り付け、OS の�
 depends = ["build:webview"]
 run = "bun packages/webview/tests/paste.ts"
 
+[tasks."test:recover"]
+description = "本物の窓で、画面のプロセスを終わらせたり固まらせたりして、元に戻るか試す（Linux では xdotool・ImageMagick が要る）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/recover.ts"
+
 [tasks."test:look"]
 description = "本物のウィンドウの大きさ・位置・見せ方を変え、アイコンの数字と、自分で描いたタイトルバーも試す。もう 1 つのウィンドウは変わらないか（Linux では openbox・picom・x11-utils も要る）"
 depends = ["build:webview"]

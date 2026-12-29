@@ -29,7 +29,7 @@ gtk = "0.19"
 libloading = "0.9"
 muda = { version = "0.22.3", default-features = false, features = ["gtk3"] }
 tray-icon = { version = "0.29", default-features = false, features = ["libappindicator"] }
-webkit2gtk = "3"
+webkit2gtk = { version = "3", features = ["v2_34"] }
 x11rb = { version = "0.13", features = ["screensaver", "xtest"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
@@ -98,6 +98,7 @@ libc = "0.2"
 
 [target."cfg(windows)".dependencies]
 same-file = "1"
+webview2-com = "0.39"
 windows-future = "0.3"
 windows-registry = "0.6"
 

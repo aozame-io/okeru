@@ -176,6 +176,8 @@ pub struct Sending {
 pub enum Asked {
     /// What the window was opened with. `true` from a page that has just been loaded.
     Launched(bool),
+    /// Whether the page was loaded anew, as the one before crashed or hung.
+    Reloaded,
     Read(FileNumber),
     /// Not when somebody else has changed it since the page last had it.
     Write(FileNumber),
@@ -296,6 +298,7 @@ impl Asked {
         let (name, number) = name.split_once('/').unwrap_or((name, ""));
         Ok(match name {
             "launched" => Self::Launched(said(body)?),
+            "reloaded" => Self::Reloaded,
             "read" => Self::Read(number.parse()?),
             "write" => Self::Write(number.parse()?),
             "overwrite" => Self::Overwrite(number.parse()?),

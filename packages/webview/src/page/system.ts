@@ -13,6 +13,8 @@ import {
   isYes,
   type Newer,
   newerIn,
+  reasonIn,
+  type Reloaded,
   textsIn,
   helpIn,
   numberOf,
@@ -159,6 +161,9 @@ export const okeru = {
   },
   async setOpensAtLogin(isWanted: boolean, { hidden = false } = {}): Promise<void> {
     await ask('login', JSON.stringify({ wanted: isWanted, hidden }));
+  },
+  async whyReloaded(): Promise<Reloaded | null> {
+    return reasonIn(await ask('reloaded'));
   },
   async canVerifyPerson(): Promise<boolean> {
     return isYes(await ask('identity', 'null'));

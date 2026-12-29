@@ -1,5 +1,7 @@
 //! What the system shows for a page: windows to choose a file and to ask, and the browser.
 use crate::asked::Choice;
+#[cfg(target_os = "linux")]
+use crate::host::Host;
 use crate::names::{AppId, AppName, Ending, Said};
 use rfd::{AsyncFileDialog, AsyncMessageDialog, FileHandle, MessageButtons, MessageDialogResult};
 use std::error::Error;
@@ -7,6 +9,8 @@ use std::future::Future;
 use std::path::PathBuf;
 use std::pin::Pin;
 use std::process::{Command, Stdio};
+#[cfg(target_os = "linux")]
+use std::sync::Arc;
 use tao::window::Window;
 
 pub type Later<T> = Pin<Box<dyn Future<Output = T> + Send>>;
@@ -94,19 +98,87 @@ pub fn may_leave(window: &Window, name: &AppName, language: &str) -> Later<bool>
         ),
     };
     let buttons = MessageButtons::OkCancelCustom(leave.into(), stay.into());
-    let shown = AsyncMessageDialog::new()
-        .set_parent(window)
-        .set_title(name.as_ref())
-        .set_description(text)
-        .set_buttons(buttons)
-        .show();
+    let said = shown(window, name, text, buttons);
     Box::pin(async move {
-        match shown.await {
+        match said.await {
             MessageDialogResult::Ok | MessageDialogResult::Yes => true,
             MessageDialogResult::Custom(said) => said == leave,
             _ => false,
         }
     })
+}
+fn shown(
+    window: &Window,
+    name: &AppName,
+    text: &str,
+    buttons: MessageButtons,
+) -> Later<MessageDialogResult> {
+    let dialog = AsyncMessageDialog::new()
+        .set_parent(window)
+        .set_title(name.as_ref())
+        .set_description(text)
+        .set_buttons(buttons);
+    Box::pin(dialog.show())
+}
+/// Whether the person has chosen the first of two buttons, which Enter presses. Nothing when it was neither, such as with Escape. On
+/// Windows they are always Yes and No.
+#[cfg(not(target_os = "linux"))]
+pub fn ask(
+    window: &Window,
+    name: &AppName,
+    text: &str,
+    [first, second]: [&'static str; 2],
+) -> Later<Option<bool>> {
+    let buttons = if cfg!(windows) {
+        MessageButtons::YesNo
+    } else {
+        MessageButtons::OkCancelCustom(first.into(), second.into())
+    };
+    let said = shown(window, name, text, buttons);
+    Box::pin(async move {
+        match said.await {
+            MessageDialogResult::Yes => Some(true),
+            MessageDialogResult::No => Some(false),
+            MessageDialogResult::Custom(said) => Some(said == first),
+            _ => None,
+        }
+    })
+}
+/// The dialogs of `rfd` would not tell the second button from Escape here.
+#[cfg(target_os = "linux")]
+pub fn ask(
+    window: &Window,
+    name: &AppName,
+    text: &str,
+    [first, second]: [&'static str; 2],
+) -> Later<Option<bool>> {
+    use gtk::prelude::*;
+    use tao::platform::unix::WindowExtUnix;
+    let dialog = gtk::MessageDialog::new(
+        Some(window.gtk_window()),
+        gtk::DialogFlags::MODAL | gtk::DialogFlags::DESTROY_WITH_PARENT,
+        gtk::MessageType::Other,
+        gtk::ButtonsType::None,
+        text,
+    );
+    dialog.set_title(name.as_ref());
+    dialog.set_position(gtk::WindowPosition::CenterOnParent);
+    dialog.add_button(first, gtk::ResponseType::Yes);
+    dialog.add_button(second, gtk::ResponseType::No);
+    dialog.set_default_response(gtk::ResponseType::Yes);
+    let (give, take) = std::sync::mpsc::channel();
+    dialog.connect_response(move |dialog, said| {
+        let _ = give.send(match said {
+            gtk::ResponseType::Yes => Some(true),
+            gtk::ResponseType::No => Some(false),
+            _ => None,
+        });
+        // SAFETY: nothing else has this window
+        unsafe { dialog.destroy() };
+    });
+    dialog.present();
+    // It is waited for on a thread of its own. When the window goes, so does the question
+    Box::pin(async move { take.recv().ok().flatten() })
 }
 
 /// `alert`, or `confirm` when it `asks`. The answer is whether the person agreed.
@@ -164,12 +236,13 @@ pub fn as_elsewhere(
     window: &Window,
     name: &AppName,
     allowed: &crate::allowed::Allowed,
+    host: &Arc<Host>,
 ) {
     use webkit2gtk::{SettingsExt, WebViewExt};
     use wry::WebViewExtUnix;
     crate::drag::tell(view);
     allowed.tell(view);
-    say_as_app(&view.webview(), window, name);
+    say_as_app(&view.webview(), window, name, host);
     // A page of the app opens another window also when it was not a click that made it do so
     if let Some(settings) = WebViewExt::settings(&view.webview()) {
         settings.set_javascript_can_open_windows_automatically(true);
@@ -179,12 +252,13 @@ pub fn as_elsewhere(
 /// `alert` and `confirm` in the words of GTK. The web view would give the address of the page as a title, and often English buttons: its
 /// own words are a package that Ubuntu does not have for this version.
 #[cfg(target_os = "linux")]
-fn say_as_app(view: &webkit2gtk::WebView, window: &Window, name: &AppName) {
+fn say_as_app(view: &webkit2gtk::WebView, window: &Window, name: &AppName, host: &Arc<Host>) {
     use gtk::prelude::*;
     use tao::platform::unix::WindowExtUnix;
     use webkit2gtk::{ScriptDialogType, WebViewExt};
     let above = window.gtk_window().downgrade();
     let name = name.clone();
+    let host = host.clone();
     view.connect_script_dialog(move |_, dialog| {
         let buttons = match dialog.dialog_type() {
             ScriptDialogType::Alert => gtk::ButtonsType::Ok,
@@ -202,12 +276,15 @@ fn say_as_app(view: &webkit2gtk::WebView, window: &Window, name: &AppName) {
         shown.set_title(name.as_ref());
         shown.set_position(gtk::WindowPosition::CenterOnParent);
         shown.set_default_response(gtk::ResponseType::Ok);
+        host.stands.begin();
+        let host = host.clone();
         let (dialog, asks) = (dialog.clone(), buttons == gtk::ButtonsType::OkCancel);
         shown.connect_response(move |shown, said| {
             if asks {
                 dialog.confirm_set_confirmed(said == gtk::ResponseType::Ok);
             }
             // The page goes on
+            host.stands.end();
             dialog.close();
             // SAFETY: nothing else has this window
             unsafe { shown.destroy() };

@@ -28,6 +28,7 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 - [Tabs that become windows](./tabs.md)
 - [A title bar of your own](./title-bar.md)
 - [Open at login](./login.md)
+- [After a crash or a hang](./recovery.md)
 - [Ask who it is](./verify.md)
 - [Keep the computer awake](./awake.md)
 - [Battery, sleep and being away](./power.md)

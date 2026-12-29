@@ -16,6 +16,7 @@ import { showsLook, lookRefused } from './look';
 import { withMenus, withoutMenus, withKey } from './menus';
 import { pastes, pastesNot } from './paste';
 import { tryPower } from './power';
+import { recover } from './recover';
 import { trySecrets } from './secrets';
 import { trySystem } from './system';
 import { TAB, takeTabs, withTabs } from './tabs';
@@ -260,7 +261,8 @@ else
           'through.txt': throughCommand,
           'upload.txt': upload,
         };
-        await (all[handle.name] ?? run)(handle);
+        const isRecovered = handle.name.startsWith('recover');
+        await (isRecovered ? recover : (all[handle.name] ?? run))(handle);
       } catch (error) {
         await write(handle, JSON.stringify({ error: String(error) }));
       }

@@ -39,6 +39,7 @@
 | `verifyPerson(reason)`                | `identity`             | 本人確認を行い、`'verified'`、`'refused'`、`'unavailable'` のいずれかを返す                                                                                  |
 | `showWindow()`                        |                        | ウィンドウを最前面に表示する                                                                                                                                 |
 | `hideWindow()`                        | `tray`                 | ウィンドウを隠す。アプリは動作を続ける                                                                                                                       |
+| `whyReloaded()`                       |                        | [クラッシュやフリーズ](../recovery.md)のあとに再読み込みされた理由（`'crashed'`、`'frozen'`）を返す。それ以外は `null`                                       |
 | `startUpdates(options)`               |                        | アプリの[新しいバージョン](../updates.md)を確認し、更新する                                                                                                  |
 | `callHelper(name, value, files)`      |                        | `--helper` でアプリに同梱した[独自のプログラム](../helper.md)を呼び出し、その結果を返す                                                                      |
 | `getWindowBounds()`                   |                        | ウィンドウの[状態、位置、大きさ](../window-and-icon.md#大きさと位置)を返す                                                                                   |
