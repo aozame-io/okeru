@@ -43,6 +43,6 @@ export function PwaNotice() {
 
 ## Try it
 
-Run `npm run build` and `npx vite preview`, open the page, stop the server and reload. `npm run dev` never works offline.
+Run `bun run build` and `bunx vite preview`, open the page, stop the server and reload. `bun run dev` never works offline.
 
 The sample apps [album](https://github.com/aozame-io/okeru/tree/main/examples/album) and [todo](https://github.com/aozame-io/okeru/tree/main/examples/todo) are made with React.

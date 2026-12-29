@@ -63,7 +63,7 @@ for (const warning of warnings) console.warn(warning);
 ```
 
 ```json
-{ "scripts": { "build": "astro build && node finish.mjs" } }
+{ "scripts": { "build": "astro build && bun finish.mjs" } }
 ```
 
 The script does not look for the folder by itself. For a Next.js server it is

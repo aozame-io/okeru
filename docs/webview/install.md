@@ -3,10 +3,10 @@
 Add the package to the project as a development dependency.
 
 ```sh
-npm install -D @okeru/webview
+bun add -d @okeru/webview
 ```
 
-It has the windows for all systems in it, about 8 MB together. Your app gets only the one for the system you make it on.
+It has the windows for all systems in it, about 8 MB together. Your app gets only the one for the system you make it on. For npm, see [With npm](#with-npm).
 
 ## What the build has to have
 
@@ -22,8 +22,8 @@ Build for `/`, not for a folder such as `/my-app/`.
 ## Make the app
 
 ```sh
-npm run build
-npx @okeru/webview dist --id io.example.app
+bun run build
+bunx @okeru/webview dist --id io.example.app
 ```
 
 `dist` is the folder of your build. The app is written into `native`, for the system that you run this on:
@@ -44,3 +44,15 @@ When the options become many, put them into [okeru.config.ts](api/config.md). Wi
 ## The version
 
 `@okeru/webview` and [`@okeru/pwa`](../pwa/install.md#packages) are released at the same time under the same version, and you can use one without the other. Before 1.0.0, names may still change, but only in a version such as 0.2.0. [What's new](whats-new.md) lists what came with each version.
+
+## With npm
+
+The commands of this guide are for [Bun](https://bun.sh). With npm, and Node 22.12 or later, they are:
+
+| Bun                   | npm                                                       |
+| --------------------- | --------------------------------------------------------- |
+| `bun add -d <name>`   | `npm install -D <name>`                                   |
+| `bun install`         | `npm install`                                             |
+| `bun run build`       | `npm run build`                                           |
+| `bunx @okeru/webview` | `npx @okeru/webview`                                      |
+| `bun create vite app` | `npm create vite@latest app`, and `--` before its options |

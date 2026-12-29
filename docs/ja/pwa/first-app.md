@@ -1,19 +1,19 @@
 # 最初のアプリ
 
-Vite で小さなアプリを作り、サーバーを止めた状態でも開けるようにします。Node 22.12 以降が必要です。
+Vite で小さなアプリを作り、サーバーを止めた状態でも開けるようにします。[Bun](https://bun.sh) が必要です。[npm でも進められます](install.md#npm-を使う場合)。
 
 ## 1. アプリを作る
 
 ```sh
-npm create vite@latest my-app -- --template vanilla-ts
+bun create vite my-app --template vanilla-ts
 cd my-app
-npm install
+bun install
 ```
 
 ## 2. okeru を追加する
 
 ```sh
-npm install -D @okeru/pwa
+bun add -d @okeru/pwa
 ```
 
 パッケージ名は `@okeru/pwa` ですが、一緒にインストールされるコマンドの名前は `okeru` です。
@@ -40,17 +40,17 @@ startPwa();
 ## 3. オフラインで試す
 
 ```sh
-npm run build
-npx vite preview
+bun run build
+bunx vite preview
 ```
 
 ビルドすると、キャッシュされるファイルの数が表示されます。<http://localhost:4173> を開いて少し待ってから、Ctrl+C で**サーバーを止めて**ください。ページを再読み込みしても、アプリはそのまま表示されます。
 
-`npm run dev` は開発用で、オフラインでは動きません。オフラインの動作を確認するときは、ビルドしてからプレビューを使ってください。
+`bun run dev` は開発用で、オフラインでは動きません。オフラインの動作を確認するときは、ビルドしてからプレビューを使ってください。
 
 ## 4. インストールする
 
-もう一度 `npx vite preview` を実行します。Chrome と Edge では、アドレスバーにインストールボタンが表示されます。インストールすると、用意した画像がアプリのアイコンになり、アプリは専用のウィンドウで開きます。
+もう一度 `bunx vite preview` を実行します。Chrome と Edge では、アドレスバーにインストールボタンが表示されます。インストールすると、用意した画像がアプリのアイコンになり、アプリは専用のウィンドウで開きます。
 
 ## 5. アプリを変更する
 
@@ -61,7 +61,7 @@ npx vite preview
 **HTTPS** で配信できるホスティングサービスに `dist` をアップロードします。ブラウザがサービスワーカーやインストールを許可するのは、HTTPS と `localhost` だけです。自宅のネットワーク内にあるパソコンのアドレス（`http://192.168…`）をスマートフォンで開いても動きません。アップロードしたら、正しく配信されているかを okeru で確認します。
 
 ```sh
-npx okeru doctor https://your-app
+bunx okeru doctor https://your-app
 ```
 
 次は、[オフラインで表示するものを決める](offline.md)か、[インストールボタンを追加する](install-button.md)に進んでください。

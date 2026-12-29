@@ -23,8 +23,8 @@ vite-plugin-pwa または next-pwa を使って、すでに公開しているア
 バージョン 2.0.0 をもとにした説明です。
 
 ```sh
-npm uninstall vite-plugin-pwa workbox-window
-npm install -D @okeru/pwa
+bun remove vite-plugin-pwa workbox-window
+bun add -d @okeru/pwa
 ```
 
 `vite.config.ts` の `VitePWA()` を `okeru()` に置き換えます。
