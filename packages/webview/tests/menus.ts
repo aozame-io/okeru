@@ -87,6 +87,7 @@ const onWindows: Menus = {
 };
 const person = { darwin: onMac, win32: onWindows }[platform as string] ?? onLinux;
 
+const problems: unknown[] = [];
 let entry = '';
 const steps: readonly Step[] = [
   ['byHand', () => person.inWindow('Things', 'By hand')],
@@ -112,11 +113,11 @@ const steps: readonly Step[] = [
   [
     'leave',
     async () => {
-      if (platform === 'linux') {
-        // The window is still hidden, and comes back when the app is opened again
-        made.open();
-        await windowOnLinux();
-      }
+      // The window is still hidden, and comes back when the app is opened again
+      if (platform !== 'darwin' && !(await ends(made.open())))
+        problems.push('the second one goes on');
+      if (platform === 'linux') await windowOnLinux();
+      if (platform === 'win32') console.error(await windows(`IsShown(${pid})`));
       await person.inTray('Leave');
     },
   ],
@@ -127,7 +128,6 @@ const said = await found(file, isEnd);
 console.error(said, entry);
 const tray = await linux?.end();
 if (tray !== undefined) console.error(tray);
-const problems: unknown[] = [];
 const expected = {
   inWindow: true,
   bySystem: 'all of it',

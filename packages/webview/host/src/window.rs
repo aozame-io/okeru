@@ -50,9 +50,9 @@ pub enum News {
     Copy(String),
     /// Another window for a page of the app.
     Open(String),
-    /// The app was opened again, with these files.
-    #[cfg(target_os = "linux")]
-    Launch(Vec<PathBuf>),
+    /// The app was opened again.
+    #[cfg(not(target_os = "macos"))]
+    Launch(crate::single::Launch),
     /// From the menu or the Dock of a Mac.
     #[cfg(target_os = "macos")]
     Quit,
@@ -334,6 +334,31 @@ impl App {
         self.windows.insert(id, shown);
         Ok(())
     }
+    /// The app was opened again while it runs.
+    #[cfg(not(target_os = "macos"))]
+    fn launch(
+        &mut self,
+        events: &EventLoopWindowTarget<News>,
+        launch: crate::single::Launch,
+    ) -> Result<(), Box<dyn Error>> {
+        // The person only logs in, and it is open already
+        if launch.is_hidden && !self.windows.is_empty() {
+            return Ok(());
+        }
+        let is_away = |one: &Shown| !one.window.is_visible();
+        if launch.paths.is_empty() {
+            // The person looks for the window that was closed, and wants no other
+            if self.windows.len() == 1 && self.windows.values().all(is_away) {
+                self.show_all();
+                return Ok(());
+            }
+            return self.open(events, Begin::Page);
+        }
+        for path in launch.paths {
+            self.open(events, Begin::File(path))?;
+        }
+        Ok(())
+    }
     /// The person closes this window. That also has to work when the page hangs, so it is closed when the page is still silent.
     pub fn close_by_hand(&mut self, id: WindowId) {
         if let Some(shown) = self.windows.get(&id)
@@ -556,23 +581,8 @@ impl App {
     ) -> Result<(), Box<dyn Error>> {
         match news {
             News::Open(address) => self.open(events, Begin::Address(address))?,
-            // The person looks for the window that was closed, and wants no other
-            #[cfg(target_os = "linux")]
-            News::Launch(paths)
-                if paths.is_empty()
-                    && self.windows.len() == 1
-                    && self.windows.values().all(|one| !one.window.is_visible()) =>
-            {
-                self.show_all();
-            }
-            #[cfg(target_os = "linux")]
-            News::Launch(paths) if paths.is_empty() => self.open(events, Begin::Page)?,
-            #[cfg(target_os = "linux")]
-            News::Launch(paths) => {
-                for path in paths {
-                    self.open(events, Begin::File(path))?;
-                }
-            }
+            #[cfg(not(target_os = "macos"))]
+            News::Launch(launch) => self.launch(events, launch)?,
             #[cfg(target_os = "macos")]
             News::Quit => self.quit(),
             #[cfg(target_os = "macos")]

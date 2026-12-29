@@ -23,7 +23,7 @@ mod page;
 mod placed;
 #[cfg(target_os = "macos")]
 mod quit;
-#[cfg(target_os = "linux")]
+#[cfg(not(target_os = "macos"))]
 mod single;
 mod system;
 #[cfg(target_os = "linux")]
@@ -33,6 +33,8 @@ mod workers;
 
 use about::About;
 use page::Page;
+#[cfg(not(target_os = "macos"))]
+use single::{Begun, Launch};
 use std::cell::Cell;
 use std::error::Error;
 use std::path::PathBuf;
@@ -68,22 +70,28 @@ fn run() -> Result<(), Box<dyn Error>> {
         .map(|path| std::path::absolute(&path).unwrap_or_else(|_| path.into()))
         .collect();
 
-    #[cfg(target_os = "linux")]
-    let place = single::place(&about.id, &system::kept_in(&about.id)?);
-    #[cfg(target_os = "linux")]
-    if single::hand_over(&place, &paths) {
-        return Ok(());
-    }
+    #[cfg(not(target_os = "macos"))]
+    let door = {
+        let launch = Launch {
+            paths: paths.clone(),
+            is_hidden,
+        };
+        match single::begin(&about.id, &system::kept_in(&about.id)?, &launch) {
+            Begun::First(door) => Some(door),
+            Begun::Alone => None,
+            Begun::HandedOver => return Ok(()),
+        }
+    };
 
     // Such as in a notification. It would be the name of the file
     #[cfg(target_os = "linux")]
     gtk::glib::set_application_name(about.name.as_ref());
     let events = EventLoopBuilder::<News>::with_user_event().build();
-    #[cfg(target_os = "linux")]
-    {
+    #[cfg(not(target_os = "macos"))]
+    if let Some(door) = door {
         let news = events.create_proxy();
-        single::listen(&place, move |paths| {
-            news.send_event(News::Launch(paths)).is_ok()
+        single::listen(door, move |launch| {
+            news.send_event(News::Launch(launch)).is_ok()
         });
     }
     let mut app = App::new(&beside, about, Arc::new(page), added, events.create_proxy())?;
