@@ -17,8 +17,7 @@
       "screen",
       "shortcuts",
       "tray"
-    ],
-    "mac": "arm64"
+    ]
   },
   "asked": [
     { "name": "launched" },
