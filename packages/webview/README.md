@@ -10,8 +10,8 @@ it, and the window itself is 1 to 3 MB. You need no Rust, and a settings file on
 ## Start
 
 ```sh
-npm install -D @okeru/webview
-npx @okeru/webview dist --id io.example.app
+bun add -d @okeru/webview
+bunx @okeru/webview dist --id io.example.app
 ```
 
 `dist` is the folder your build wrote, with `index.html` and `manifest.webmanifest` in it. The app comes into `native`,
@@ -20,7 +20,7 @@ for the system you run this on. The name, the icon and the kinds of files it ope
 For an installer (`.dmg`, `-setup.exe` or `.deb`, for the system you run this on):
 
 ```sh
-npx @okeru/webview installer native
+bunx @okeru/webview installer native
 ```
 
 The options can be in [`okeru.config.ts`](https://aozame-io.github.io/okeru/webview/api/config) instead. With Vite, a plugin makes the app at

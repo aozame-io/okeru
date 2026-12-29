@@ -8,8 +8,8 @@
 ## 1. 鍵を作る（最初の 1 回だけ）
 
 ```sh
-npm install web-push
-npx web-push generate-vapid-keys
+bun add web-push
+bunx web-push generate-vapid-keys
 ```
 
 公開鍵はページで使います。秘密鍵はサーバーだけに置き、ページのコードや Git には含めないでください。鍵を作り直すと、それまでの購読はすべて無効になるため、大切に保管してください。

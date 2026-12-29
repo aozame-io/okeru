@@ -36,9 +36,9 @@ features:
 ## Open what you have built
 
 ```sh
-npm install -D @okeru/webview
-npm run build
-npx @okeru/webview dist --id io.example.app
+bun add -d @okeru/webview
+bun run build
+bunx @okeru/webview dist --id io.example.app
 ```
 
 The app is in `native`, made for the system that you run this on. [Install](install.md) says what the build needs, and [Your first app](first-app.md) goes on to the installer.

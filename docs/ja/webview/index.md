@@ -36,9 +36,9 @@ features:
 ## ビルドしたアプリを開く
 
 ```sh
-npm install -D @okeru/webview
-npm run build
-npx @okeru/webview dist --id io.example.app
+bun add -d @okeru/webview
+bun run build
+bunx @okeru/webview dist --id io.example.app
 ```
 
 実行した OS 用のアプリが `native` に出力されます。ビルドに必要な条件は[インストール](install.md)、インストーラーを作るまでの流れは[最初のアプリ](first-app.md)で説明しています。

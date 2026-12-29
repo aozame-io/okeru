@@ -10,8 +10,8 @@ Your server pushes a message, and the device shows it, also while the app is clo
 ## 1. Make the keys, once
 
 ```sh
-npm install web-push
-npx web-push generate-vapid-keys
+bun add web-push
+bunx web-push generate-vapid-keys
 ```
 
 The page uses the public key. The private one stays on the server, and never goes into the page or into Git.
