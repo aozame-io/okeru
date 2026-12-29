@@ -16,6 +16,7 @@
     "links": [{ "scheme": "web+memo", "page": "/open?link=%s" }],
     "reuses": true,
     "allow": [
+      "any-command",
       "apps",
       "awake",
       "badge",
@@ -42,6 +43,10 @@
       "transparent",
       "tray",
       "usb"
+    ],
+    "runs": [
+      ["git", "status"],
+      ["ffmpeg", "-i", "*"]
     ],
     "files": { "read": ["all"], "write": ["documents/Notes", "/srv/data"] },
     "shortcuts": [{ "name": "新しいメモ", "url": "/new?a=%20#b" }],
@@ -160,6 +165,35 @@
     { "name": "whenclosed", "body": "tray" },
     { "name": "login", "body": null },
     { "name": "login", "body": { "wanted": true, "hidden": false } },
+    { "name": "page", "body": "1-2-3-4" },
+    {
+      "name": "run",
+      "body": {
+        "program": "git",
+        "page": "1-2-3-4",
+        "args": ["log", { "file": 1 }],
+        "env": { "LANG": "C" },
+        "folder": "/tmp"
+      }
+    },
+    {
+      "name": "run",
+      "body": {
+        "args": [],
+        "terminal": { "columns": 80, "rows": 24 },
+        "page": "1-2-3-4",
+        "env": {},
+        "folder": { "file": 1 }
+      }
+    },
+    { "name": "run", "body": { "shell": "ls", "page": "1-2-3-4", "args": [], "env": {} } },
+    { "name": "output/7" },
+    { "name": "errors/7" },
+    { "name": "end/7" },
+    { "name": "type/7", "body": "any bytes" },
+    { "name": "finish/7" },
+    { "name": "terminal/7", "body": { "columns": 100, "rows": 30 } },
+    { "name": "stop/7" },
     { "name": "fetchhead/3" },
     { "name": "fetchmore/3" },
     { "name": "fetchsend/3", "body": "a piece" },
@@ -168,7 +202,8 @@
     { "name": "paste", "body": "any text" },
     { "name": "paste", "body": null },
     { "name": "maypaste" },
-    { "name": "asktopaste" },
+    { "name": "asktopaste", "body": null },
+    { "name": "asktopaste", "body": { "color": "#d92d20", "text": "any text" } },
     { "name": "settings", "body": "camera" },
     { "name": "identity", "body": null },
     { "name": "identity", "body": { "reason": "open the diary" } },

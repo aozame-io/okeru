@@ -11,11 +11,13 @@ import { findDevices } from './devices';
 import { tryDisk, tryRemembered } from './disk';
 import { write, type Handle, pause, until } from './file';
 import { BEHIND, lies, showsGlass } from './glass';
+import { guided } from './guide';
 import { afterReload, came, type Launch, showLink, withLaunches, withLink } from './launch';
 import { showsLook, lookRefused } from './look';
 import { withMenus, withoutMenus, withKey } from './menus';
 import { pastes, pastesNot } from './paste';
 import { tryPower } from './power';
+import { runPrograms } from './programs';
 import { recover } from './recover';
 import { trySecrets } from './secrets';
 import { trySystem } from './system';
@@ -247,6 +249,7 @@ else
           'closing.txt': whenClosed,
           'menus.txt': withMenus,
           'no-menus.txt': withoutMenus,
+          'guide.txt': guided,
           'paste.txt': pastes,
           'no-paste.txt': pastesNot,
           'awake.txt': tryAwake,
@@ -256,6 +259,7 @@ else
           'no-secrets.txt': trySecrets,
           'tabs.txt': withTabs,
           'system.txt': trySystem,
+          'programs.txt': runPrograms,
           'refused.txt': trySystem,
           'devices.txt': findDevices,
           'bluetooth.txt': findDevices,

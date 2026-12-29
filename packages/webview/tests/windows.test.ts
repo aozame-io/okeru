@@ -48,7 +48,7 @@ test('the page asks for other windows as it is written', async () => {
   globalThis.fetch = Object.assign(
     async (path: string | URL | Request, asking?: RequestInit) => {
       const answer = await before(path, asking);
-      const name = (typeof path === 'string' ? path : '').replace('/~okeru/', '');
+      const name = (typeof path === 'string' ? path : '').replace('app://localhost/~okeru/', '');
       if (name === 'take') return Response.json(arrivals.shift());
       return name in answers ? Response.json(answers[name]) : answer;
     },

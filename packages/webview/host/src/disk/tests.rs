@@ -52,7 +52,8 @@ impl Tried {
         fs::remove_dir_all(&self.folder).unwrap();
     }
     fn at(&self, name: &str) -> String {
-        written(&self.folder.join(name))
+        // Windows has other lines between the names
+        written(&self.folder.join(name).components().collect::<PathBuf>())
     }
     fn ask(&self, question: Value) -> (u16, Value) {
         let answer = self

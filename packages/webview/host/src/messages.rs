@@ -28,6 +28,7 @@ fn the_window_understands_all_that_the_page_asks() {
         let is_text = name.contains("write/")
             || name.starts_with("fetchsend")
             || name == "copy"
+            || name.starts_with("type")
             || name == "unnotify";
         let body = match question.get("body") {
             None => String::new(),
@@ -73,6 +74,14 @@ fn what_is_wrong_is_refused_with_a_reason() {
             "it can wait",
         ),
         ("list/x", json!(null), "no number"),
+        ("explode", json!(null), "no such question"),
+        (
+            "run",
+            json!({ "page": "a", "args": ["\0"] }),
+            "did not match",
+        ),
+        ("output/x", json!(null), "no number"),
+        ("terminal/1", json!({ "columns": 0, "rows": 1 }), "nonzero"),
         ("launched", json!(null), "invalid type"),
         ("help", json!({ "name": "", "files": [] }), "letters"),
         (
@@ -80,7 +89,7 @@ fn what_is_wrong_is_refused_with_a_reason() {
             json!({ "name": "a", "files": ["/etc/passwd"] }),
             "invalid type",
         ),
-        ("run", json!(null), "no such question"),
+        ("explode", json!(null), "no such question"),
     ] {
         let error = Asked::read(name, body.to_string().as_bytes()).err();
         let error = error.unwrap_or_default();
@@ -90,7 +99,11 @@ fn what_is_wrong_is_refused_with_a_reason() {
 
 #[test]
 fn the_app_is_read_as_it_was_written() {
-    let written = &messages()["about"];
+    let mut written = messages()["about"].clone();
+    // Nothing else is a whole path there
+    if cfg!(windows) {
+        written["files"]["write"][1] = r"C:\srv\data".into();
+    }
     let about: About = serde_json::from_value(written.clone()).unwrap();
     assert_eq!(about.background(false), Some([255, 0, 170]));
     assert_eq!(about.background(true), Some([17, 17, 17]));

@@ -4,6 +4,8 @@ When the web and the window are not enough, you can add a program of your own: a
 
 Tauri, another tool that makes apps with a web view, has the same idea under the name sidecar.
 
+For programs that the computer already has, such as `git`, and for a terminal, there are [commands](commands.md).
+
 okeru does not build the helper, and it does not build the window again for it. An app without one stays as it is.
 
 ## The page

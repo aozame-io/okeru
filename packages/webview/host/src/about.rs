@@ -4,7 +4,7 @@ use crate::dev::DevServer;
 use crate::disk::Rules;
 use crate::fetch::Rule;
 use crate::launch::{Kind, Links};
-use crate::names::{AppId, AppName, AppVersion, CommandName, PageAddress, ServiceType};
+use crate::names::{AppId, AppName, AppVersion, Argument, CommandName, PageAddress, ServiceType};
 use crate::update::Source;
 use serde::Deserialize;
 
@@ -26,6 +26,9 @@ pub struct About {
     background_dark: Option<[u8; 3]>,
     /// What the page may use, such as `camera`. All else is refused.
     pub allow: Vec<What>,
+    /// The commands that the page may run without `AnyCommand`: the program, and all that it is told.
+    #[serde(default)]
+    pub runs: Vec<Vec<Argument>>,
     /// Which folders `files` is for, besides those that the person chooses.
     #[serde(default)]
     pub files: Rules,

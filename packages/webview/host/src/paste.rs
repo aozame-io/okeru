@@ -125,10 +125,13 @@ impl Paster {
             Next::End => say(now.responder, false),
         }
     }
-    /// Whether the system lets the app do it. The person is shown where to allow it when they are to be asked.
-    pub fn may(&self, asks: bool) -> bool {
-        let may = |others: &Others| if asks { others.ask() } else { others.may() };
-        self.others.as_ref().is_some_and(may)
+    /// Whether the system lets the app do it.
+    pub fn may(&self) -> bool {
+        self.others.as_ref().is_some_and(Others::may)
+    }
+    /// The same, and the person is shown where to allow it.
+    pub fn ask(&self) -> bool {
+        self.others.as_ref().is_some_and(Others::ask)
     }
 }
 
