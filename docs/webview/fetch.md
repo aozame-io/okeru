@@ -95,7 +95,7 @@ Large files need little memory in both directions. A `File` is sent piece by pie
 - Certificates that the system does not trust are refused, and there is no way around that. A certificate that the person or the company has added to the system works
 - The proxy of the system is used
 - On macOS, `statusText` is empty, and several `set-cookie` headers arrive as one. When the server does not say what kind of answer it is, or says `text/plain`, macOS may hold the first small piece back until more has come
-- At most 1000 requests run at once in one window, and more fail with a `TypeError`. On macOS and Linux there are at most 32 connections to one server
+- At most 1000 requests run at once in one window, and more fail with a `TypeError`. On Linux there are at most 32 connections to one server
 
 ## WebSocket
 

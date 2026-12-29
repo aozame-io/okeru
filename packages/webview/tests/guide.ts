@@ -63,6 +63,13 @@ if (process.platform === 'darwin') {
   };
   const isGone = ({ guide }: Seen): boolean => guide.length === 0;
 
+  /** A slow machine may still show it for a moment. */
+  const gone = async (left: number): Promise<void> => {
+    if (left === 0 || isGone(await see('not gone yet?'))) return;
+    await Bun.sleep(250);
+    await gone(left - 1);
+  };
+
   try {
     await look('before', isGone);
     await Bun.$`open ${URL}`;
@@ -82,7 +89,7 @@ if (process.platform === 'darwin') {
     await look('back', isAround);
     await permit(true);
     await found(file, (said): said is object => 'next' in said && said.next === 'end');
-    await Bun.sleep(500);
+    await gone(20);
     await look('allowed', isGone);
   } catch (error) {
     problems.push(error);

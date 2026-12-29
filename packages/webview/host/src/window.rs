@@ -1288,7 +1288,13 @@ impl App {
                 }
             }
             News::Pasting => self.paster.go_on(&self.news),
-            News::MayPaste(responder) => responder.respond(json(&self.paster.may())),
+            News::MayPaste(responder) => {
+                let may = self.paster.may();
+                // The page goes on now, and nothing is to stand there that asks for it
+                #[cfg(target_os = "macos")]
+                self.guide.take_if(|_| may);
+                responder.respond(json(&may));
+            }
             News::AskToPaste(look, responder) => {
                 responder.respond(json(&self.ask_to_paste(look)));
             }
