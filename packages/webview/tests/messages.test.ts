@@ -189,8 +189,11 @@ test('the page fetches as it is written', async () => {
     const answer = await appFetch('https://example.com/a?b=c#d');
     expect(answer.status).toBe(200);
     expect(await answer.text()).toBe('');
-    await appFetch('http://127.0.0.1:1234/', { method: 'post', body: 'milk\nbread' });
-    await appFetch('https://a.example/', { method: 'PUT', body: stream });
+    // An answer that nobody reads is given up some time later, and another test would hear of that
+    const small = await appFetch('http://127.0.0.1:1234/', { method: 'post', body: 'milk\nbread' });
+    await small.text();
+    const sent = await appFetch('https://a.example/', { method: 'PUT', body: stream });
+    await sent.text();
   });
   wanted('fetchhead', 'fetchmore', 'fetchsend', 'fetchsent', 'fetchstop').forEach((question) => {
     expect(questions).toContainEqual(question);
