@@ -1,5 +1,6 @@
 # スマホとタブレットのアプリ（packages/mobile）を作り、シミュレーターとエミュレーターで動かす。
-# Mac の機械は空きが少なく、エミュレーターも遅いので、関わる変更のときだけ。main の必須のチェック（ci.yml の all-green）には入れていない
+# PR では、関わる変更のときに Android だけ。Mac の機械は空きが少ないので、iPhone と iPad は手で起動したときだけ動かす。
+# main の必須のチェック（ci.yml の all-green）には入れていない
 name: スマホ
 
 on:
@@ -26,6 +27,7 @@ env:
 jobs:
   apple:
     name: ${{ matrix.device }}
+    if: github.event_name == 'workflow_dispatch'
     runs-on: macos-26
     timeout-minutes: 30
     strategy:
