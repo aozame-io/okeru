@@ -1,7 +1,7 @@
 /**
- * アプリを作るのにかかる時間を比べる: `bun bench/tauri/time.ts <default|small> [最初から作る回数] [作り直す回数]`。
+ * アプリを作るのにかかる時間を比べる: `bun bench/tauri/time.ts <template|cargo|small> [最初から作る回数] [作り直す回数]`。
  * どちらも npm の版を CLI で動かし、画面のフォルダーからインストーラーができるまでを測る。先に bench/tauri/npm で `bun ci`。
- * default は Cargo の決まりのまま、small は Tauri の公式の小さくする設定。
+ * small は Tauri の公式の小さくする設定、template は create-tauri-app が最初から書く設定、cargo は何も書かないときの Cargo の決まり。
  */
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -13,17 +13,19 @@ const OWN = import.meta.dir;
 const MODULES = join(OWN, 'npm/node_modules');
 const RUST = '1.100.1';
 const [kind = 'small', cold = '3', again = '5'] = process.argv.slice(2);
-/** src-tauri/Cargo.toml は小さくする設定なので、default では Cargo の決まりに戻す */
-const profile: Record<string, string> =
-  kind === 'default'
-    ? {
-        CARGO_PROFILE_RELEASE_OPT_LEVEL: '3',
-        CARGO_PROFILE_RELEASE_STRIP: 'none',
-        CARGO_PROFILE_RELEASE_LTO: 'false',
-        CARGO_PROFILE_RELEASE_PANIC: 'unwind',
-        CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16',
-      }
-    : {};
+/** src-tauri/Cargo.toml は小さくする設定なので、ほかはここで戻す。template との違いは opt-level だけ */
+const PROFILES: Record<string, Record<string, string>> = {
+  small: {},
+  template: { CARGO_PROFILE_RELEASE_OPT_LEVEL: '3' },
+  cargo: {
+    CARGO_PROFILE_RELEASE_OPT_LEVEL: '3',
+    CARGO_PROFILE_RELEASE_STRIP: 'none',
+    CARGO_PROFILE_RELEASE_LTO: 'false',
+    CARGO_PROFILE_RELEASE_PANIC: 'unwind',
+    CARGO_PROFILE_RELEASE_CODEGEN_UNITS: '16',
+  },
+};
+const profile = PROFILES[kind] ?? {};
 type Env = Record<string, string>;
 async function timed(cwd: string, env: Env, ...commands: string[][]): Promise<number> {
   const start = performance.now();
