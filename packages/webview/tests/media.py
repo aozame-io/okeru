@@ -1,11 +1,12 @@
 """A camera and a microphone for a Linux without any, and the part of the desktop that lets a person share a screen.
 
-`media.py <folder>`: the folder takes the sockets. It says `ready` when a page can use them. Whoever ends it closes its input.
+`media.py <folder>`: the folder takes the sockets. It says `ready` when a page can use them. It ends when it is told to.
 """
 
 import json
 import os
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -157,10 +158,12 @@ def read(_bus, _sender, _path, _interface, name):
 
 
 bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+# It ends with a signal, and takes what it began with it
+bus.set_exit_on_close(False)
 bus.register_object(PATH, Gio.DBusNodeInfo.new_for_xml(SHAPE).interfaces[0], answer, read, None)
 Gio.bus_own_name_on_connection(bus, "org.freedesktop.portal.Desktop", Gio.BusNameOwnerFlags.NONE, None, None)
 loop = GLib.MainLoop()
-GLib.io_add_watch(sys.stdin.fileno(), GLib.IO_HUP, lambda *_: loop.quit())
+GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, signal.SIGTERM, loop.quit)
 print("ready", flush=True)
 try:
     loop.run()

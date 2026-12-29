@@ -11,6 +11,8 @@ type Key = 'Control+j' | 'Enter' | 'Escape' | 'a';
 export type IsWaiting = () => Promise<boolean>;
 type Hands = {
   press: (key: Key) => Promise<unknown>;
+  /** Control (on a Mac Command), Shift and 9, which an app can have for itself while another one is in front. */
+  everywhere: () => Promise<unknown>;
   /** In a window of the system to open or to save a file. */
   choose: (path: string, isWaiting: IsWaiting) => Promise<unknown>;
   /** The folder itself. */
@@ -23,6 +25,8 @@ type Hands = {
 
 const windows: Hands = {
   press: (key) => sendKeys({ Enter: '{ENTER}', Escape: '{ESC}', a: 'a', 'Control+j': '^j' }[key]),
+  everywhere: () =>
+    inPowershell(`Add-Type -Path '${join(import.meta.dir, 'menus.cs')}'; [Menus]::Everywhere()`),
   choose: (path) => inDialog(path, { enters: true, closes: true }),
   async chooseFolder(path) {
     await inDialog(path);
@@ -124,6 +128,7 @@ const mac: Hands = {
         'Control+j': 'keystroke "j" using command down',
       }[key],
     ),
+  everywhere: () => events('key code 25 using {command down, shift down}'),
   async choose(path, isWaiting) {
     await toPath(path);
     await agree(isWaiting);
@@ -145,6 +150,7 @@ const mac: Hands = {
 const linux: Hands = {
   press: (key) =>
     Bun.$`xdotool key ${{ Enter: 'Return', Escape: 'Escape', a: 'a', 'Control+j': 'ctrl+j' }[key]}`.quiet(),
+  everywhere: () => Bun.$`xdotool key ctrl+shift+9`.quiet(),
   async choose(path) {
     await paste(path);
     await Bun.$`xdotool key Return`.quiet();
@@ -199,15 +205,19 @@ const isAt =
     'next' in what && what.next === name;
 
 export type Step = readonly [name: string, act: (isWaiting: IsWaiting) => Promise<unknown>];
-/** Does each thing once the page has written into the file `said` that it is the turn of that. */
-export async function goThrough(said: string, steps: readonly Step[]): Promise<void> {
+/** `settles`: how long the system may take until its own window is there. Does each thing once the page has written into the file `said` that it is the turn of that. */
+export async function goThrough(
+  said: string,
+  steps: readonly Step[],
+  settles = 3000,
+): Promise<void> {
   await steps.reduce(async (before, [name, act]) => {
     await before;
     console.error(`okeru-webview: ${name}`);
     try {
       await found(said, isAt(name));
       // Until the system shows its window, of which the page knows nothing
-      await Bun.sleep(3000);
+      await Bun.sleep(settles);
       await act(async () => {
         const now: unknown = await Bun.file(said).json();
         return typeof now === 'object' && now !== null && isAt(name)(now);

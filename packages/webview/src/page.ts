@@ -5,15 +5,19 @@
  * The window puts the word that only this page knows before it, as `PASS` (`page/ask.ts`).
  */
 import { ask, askAndWait, isAllowed, system } from './page/ask';
+import { badge } from './page/badge';
+import { opening, sized } from './page/bounds';
 import { okeruDrag } from './page/drop';
-import { choose, GivenFile, type Choice } from './page/files';
+import { choose, type Choice, type GivenFile } from './page/files';
 import { showDirectoryPicker } from './page/folder';
-import { allGivenIn, textIn } from './page/given';
+import { textIn } from './page/given';
+import { launchQueue, okeruLaunched } from './page/launch';
 import { getUserMediaOfLinux } from './page/media';
 import { Notice, okeruNotified } from './page/notification';
+import { okeruSlept } from './page/power';
 import { okeru, okeruChosen } from './page/system';
-
-type Launch = { readonly files: readonly GivenFile[] };
+import { overlay } from './page/titleBar';
+import { okeruSent, okeruWindows, windows } from './page/windows';
 
 /** A download asks where to: a web view has no list of downloads, and the person would not find it. */
 async function download({ href, download: name }: HTMLAnchorElement): Promise<void> {
@@ -44,19 +48,36 @@ addEventListener('click', (event) => {
   void download(link);
 });
 
-const launchQueue = {
-  setConsumer(consumer: (launch: Launch) => void): void {
-    void (async () => {
-      const files = await allGivenIn(await ask('launched'));
-      consumer({ files: files.map((file) => new GivenFile(file)) });
-    })();
-  },
+let isLeft = false;
+// Nobody is to hear of it twice, should the web view still tell of it by itself. These stand before all that the app adds
+const hearOnce = (event: Event): void => {
+  if (isLeft && event.isTrusted) event.stopImmediatePropagation();
 };
+addEventListener('pagehide', hearOnce, true);
+addEventListener('visibilitychange', hearOnce, true);
+/**
+ * Tells the page that it goes, for many keep something only now. The program ends as soon as its windows are gone, and by itself the web
+ * view would often not come to it any more. What is in `localStorage` before the window hears the answer is kept.
+ */
+function leave(): void {
+  dispatchEvent(new PageTransitionEvent('pagehide'));
+  Object.defineProperties(document, {
+    visibilityState: { value: 'hidden', configurable: true },
+    hidden: { value: true, configurable: true },
+  });
+  isLeft = true;
+  document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+  void ask('closing', 'false');
+}
 
 const added = {
-  okeruWindow: okeru,
+  okeruWindow: { ...okeru, ...windows },
+  okeruSent,
+  okeruWindows,
   okeruChosen,
+  okeruSlept,
   okeruDrag,
+  okeruLaunched,
   launchQueue,
   showOpenFilePicker: (choice?: Choice): Promise<GivenFile[]> => choose(false, choice),
   showSaveFilePicker: async (choice?: Choice) => {
@@ -70,9 +91,11 @@ const added = {
   /** The window asks before it closes, as a browser does. */
   okeruMayClose(): void {
     const event = new Event('beforeunload', { cancelable: true });
-    const isFree = dispatchEvent(event);
-    void ask('closing', JSON.stringify(!isFree));
+    if (dispatchEvent(event)) leave();
+    else void ask('closing', 'true');
   },
+  /** The person has said that the window may close all the same. */
+  okeruLeave: leave,
 };
 const say = (text: unknown, asks: boolean): string =>
   askAndWait('say', JSON.stringify({ text: String(text), asks }));
@@ -85,9 +108,11 @@ const addedOnMac = {
 };
 Object.entries({
   ...added,
+  ...sized,
   // The web view of Windows is that of Edge, which has it
   ...(system === 'windows' ? {} : { showDirectoryPicker }),
   ...(system === 'macos' ? addedOnMac : {}),
+  ...(system === 'linux' ? { open: opening(open.bind(globalThis)) } : {}),
 }).forEach(([name, value]) => {
   Object.defineProperty(globalThis, name, { value, configurable: true });
 });
@@ -115,5 +140,11 @@ if (system === 'linux' && 'MediaDevices' in globalThis) {
     writable: true,
   });
 }
+if (isAllowed('badge'))
+  Object.entries(badge).forEach(([name, value]) => {
+    Object.defineProperty(navigator, name, { value, configurable: true });
+  });
+if (overlay !== undefined)
+  Object.defineProperty(navigator, 'windowControlsOverlay', { value: overlay, configurable: true });
 // There is nothing to keep for when there is no network: the page is on the computer
 Reflect.deleteProperty(Navigator.prototype, 'serviceWorker');

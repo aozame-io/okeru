@@ -9,7 +9,7 @@ import { mkdir, mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { desktop } from './desktop';
+import { desktop, type Desktop } from './desktop';
 import { goThrough, hands, hasTitle, picture, type IsWaiting } from './hands';
 import { found, make } from './made';
 
@@ -18,13 +18,20 @@ const ALLOWED = ['camera=To try it', 'microphone=To try it', 'screen'];
 
 type Env = Readonly<Record<string, string>>;
 type Fake = { env: Env; end: () => Promise<unknown> };
+/** When media.py has all of it. */
+async function isReady({ lines }: Pick<Desktop, 'lines'>, times = 300): Promise<void> {
+  if (lines().includes('ready')) return;
+  if (times === 0) throw new Error('media.py has not begun');
+  await Bun.sleep(200);
+  await isReady({ lines }, times - 1);
+}
 async function onLinux(): Promise<Fake> {
   // Short, as the path of a socket has to be
   const folder = await mkdtemp(join(tmpdir(), 'okeru-m-'));
   const library = join(folder, 'media.so');
   await Bun.$`cc -shared -fPIC -o ${library} ${join(import.meta.dir, 'media.c')}`;
   const shows = await desktop('media.py', folder);
-  await shows.says('ready');
+  await isReady(shows);
   return {
     env: {
       DBUS_SESSION_BUS_ADDRESS: shows.address,

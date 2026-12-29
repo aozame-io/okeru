@@ -10,6 +10,8 @@ const SAMPLE = join(import.meta.dir, 'sample');
 const BUN = process.execPath;
 const LONGEST = 150_000;
 export const ID = 'io.example.sample';
+/** What the app has in the menu of a file. */
+export const ENTRY = 'Try it & more';
 
 export type Made = {
   /** For all that the test writes. It goes away with the app. */
@@ -19,6 +21,8 @@ export type Made = {
   readonly program: string;
   /** Where the app stores things. */
   readonly kept: string;
+  /** What the app is opened with. Another program that opens it has to have the same. */
+  readonly env: Readonly<Record<string, string | undefined>>;
   readonly cli: (...args: string[]) => Promise<string>;
   readonly open: (...files: string[]) => Bun.Subprocess;
   /** The same for a program that lies elsewhere. */
@@ -26,19 +30,31 @@ export type Made = {
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 };
 
-/** `allow`: what the app says that it uses. `env`: what the app is opened with besides. */
+/** `allow`: what the app says that it uses. `env`: what the app is opened with besides. `manifest`: what it says of itself besides. `more`: for the command that makes it. */
 export async function make(
   allow: readonly string[] = [],
   env: Readonly<Record<string, string>> = {},
+  manifest: object = {},
+  more: readonly string[] = [],
 ): Promise<Made> {
   const folder = await mkdtemp(join(tmpdir(), 'okeru-webview-'));
   const page = join(folder, 'page');
   await Bun.build({ entrypoints: [join(SAMPLE, 'index.html')], outdir: page });
+  await Bun.write(join(page, 'other.html'), Bun.file(join(page, 'index.html')));
   await Promise.all([
-    ...['manifest.webmanifest', 'icon.png'].map((name) =>
-      Bun.write(join(page, name), Bun.file(join(SAMPLE, name))),
+    Bun.write(join(page, 'icon.png'), Bun.file(join(SAMPLE, 'icon.png'))),
+    Bun.write(
+      join(page, 'manifest.webmanifest'),
+      JSON.stringify({
+        ...((await Bun.file(join(SAMPLE, 'manifest.webmanifest')).json()) as object),
+        ...manifest,
+      }),
     ),
     Bun.write(join(page, 'letters.txt'), 'abcdefghijklmnopqrstuvwxyz'),
+    Bun.write(
+      join(folder, 'okeru.config.ts'),
+      `export default { webview: { fileMenu: [{ name: '${ENTRY}', url: './index.html?from=files', files: ['.okerusample', '.txt'] }] } };`,
+    ),
     Bun.write(join(folder, 'package.json'), '{ "private": true, "version": "1.2.3" }'),
   ]);
   const file = join(folder, 'package.tgz');
@@ -55,7 +71,11 @@ export async function make(
     ID,
     '--out',
     'app',
+    // Not the name of the app: a Mac has a command `sample` of its own
+    '--command',
+    'notes',
     ...allow.flatMap((what) => ['--allow', what]),
+    ...more,
   );
   const program = programIn(app);
 
@@ -84,6 +104,7 @@ export async function make(
     app,
     program,
     kept,
+    env: own,
     cli,
     openAt,
     open: (...files) => openAt(program, ...files),

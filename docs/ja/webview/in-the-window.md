@@ -7,13 +7,15 @@
 | `showOpenFilePicker()`、`showSaveFilePicker()`                                  | OS のファイル選択ダイアログを表示する                                                                              |
 | ファイルの `getFile()`、`createWritable()`                                      | 選択されたファイルを読み書きする。ファイルの途中への書き込みにも対応する（`seek`、`truncate`、`keepExistingData`） |
 | `showDirectoryPicker()`                                                         | ユーザーが選択したフォルダーを返す。フォルダー内のすべてのファイルを読み書きできる                                 |
-| `launchQueue`                                                                   | ユーザーがこのアプリで開いたファイルを渡す                                                                         |
+| `launchQueue`                                                                   | ユーザーがこのアプリで開いたファイルや[リンク](links.md)を渡す                                                     |
 | `beforeunload`                                                                  | 失われる内容がある場合に、閉じる前に確認する                                                                       |
+| `pagehide`                                                                      | ウィンドウを閉じる直前に発生する。ここで `localStorage` に書き込んだ内容は保存される                               |
 | `download` 属性の付いた、`blob:` または `data:` の URL へのリンク               | 保存先を選ぶダイアログを表示する                                                                                   |
 | `document.title`                                                                | ウィンドウのタイトルとして表示する                                                                                 |
 | クリックで実行される、アプリ内のページへの `window.open()` と `target="_blank"` | 別のウィンドウで開く                                                                                               |
 | `window.close()`                                                                | ウィンドウを閉じる。`beforeunload` と同じように、閉じる前に確認する                                                |
 | `alert()`、`confirm()`、`print()`                                               | macOS の WebView は対応していないが、okeru が補うため使える                                                        |
+| `resizeTo()`、`moveTo()`、`requestFullscreen()`                                 | [ウィンドウの大きさと位置](window-and-icon.md)を変更する                                                           |
 | ほかのサイトへのリンク                                                          | ブラウザで開く                                                                                                     |
 | アプリに含まれる動画や音声                                                      | 再生する部分だけを読み込む                                                                                         |
 

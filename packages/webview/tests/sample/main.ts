@@ -1,19 +1,32 @@
+import { tryAwake } from './awake';
+import { RUNS, runs, showsBadge } from './badge';
+import { OTHER, tellBounds, withBounds } from './bounds';
+import { whenClosed } from './closing';
+import { throughCommand, withCommand } from './command';
+import { findDevices } from './devices';
 /**
  * A small app that does what an installed web app does with a file, and then tries what a page must not be able to do. It writes
  * what it found into the file that it was opened with (../window.ts reads it).
  */
-import { write, type Handle } from './file';
+import { write, type Handle, pause, until } from './file';
+import { BEHIND, lies, showsGlass } from './glass';
+import { afterReload, came, type Launch, showLink, withLaunches, withLink } from './launch';
+import { showsLook, lookRefused } from './look';
 import { tryMedia } from './media';
-import { withMenus, withoutMenus } from './menus';
-import { pause } from './outcome';
+import { withMenus, withoutMenus, withKey } from './menus';
+import { pastes, pastesNot } from './paste';
+import { tryPower } from './power';
+import { trySecrets } from './secrets';
 import { trySystem } from './system';
+import { TAB, takeTabs, withTabs } from './tabs';
+import { showsBar } from './titleBar';
 import { upload } from './upload';
 
 type Choice = { suggestedName?: string; types?: readonly object[] };
 declare const showOpenFilePicker: (choice: Choice) => Promise<Handle[]>;
 declare const showSaveFilePicker: (choice: Choice) => Promise<Handle>;
 declare const launchQueue: {
-  setConsumer: (consumer: (launch: { files: readonly Handle[] }) => void) => void;
+  setConsumer: (consumer: (launch: Launch) => void) => void;
 };
 
 const BEGAN = Date.now();
@@ -85,13 +98,6 @@ async function writeMuch(handle: Handle): Promise<{ write: number; read: number 
   if (read.length !== much.length || read.at(-1) !== 7)
     throw new Error('it is not what was written');
   return { write: written - start, read: end - written };
-}
-
-async function until<T>(look: () => Promise<T | undefined> | T | undefined): Promise<T> {
-  const found = await look();
-  if (found !== undefined) return found;
-  await pause(100);
-  return until(look);
 }
 
 async function run(handle: Handle): Promise<void> {
@@ -196,21 +202,60 @@ async function withKeys(handle: Handle): Promise<void> {
   await step('leave', () => window.close());
 }
 
-if (location.hash === CHILD) {
-  localStorage.setItem('child', 'open');
+// The second one is in the menu of the icon (manifest.webmanifest)
+if (location.hash === CHILD || location.search === '?from=icon') {
+  localStorage.setItem('child', location.search || 'open');
   window.close();
-} else
-  launchQueue.setConsumer(({ files: [handle] }) => {
-    if (handle === undefined) return;
+} else if (location.search.startsWith('?link=')) showLink();
+else if (location.hash === OTHER) tellBounds();
+else if (location.hash === BEHIND) lies();
+else if (location.hash === RUNS) void runs();
+else if (location.hash === TAB) takeTabs();
+else
+  launchQueue.setConsumer((launch) => {
+    const {
+      files: [handle],
+    } = launch;
+    if (came(launch) || handle === undefined) return;
     void (async () => {
       try {
+        // Chosen in the menu of the file
+        if (location.search === '?from=files') {
+          await write(handle, JSON.stringify({ from: 'files' }));
+          window.close();
+          return;
+        }
         const all: Record<string, (handle: Handle) => Promise<void>> = {
+          'again.okerusample': afterReload,
+          'badge.txt': showsBadge,
+          'command.txt': withCommand,
+          'bar.txt': showsBar,
+          'glass.txt': showsGlass,
           'keys.txt': withKeys,
           'media.txt': tryMedia,
+          'launches.txt': withLaunches,
+          'link.txt': withLink,
+          'key.txt': withKey,
+          'bounds.txt': withBounds,
+          'look.txt': showsLook,
+          'no-look.txt': lookRefused,
+          'closing.txt': whenClosed,
           'menus.txt': withMenus,
           'no-menus.txt': withoutMenus,
+          'paste.txt': pastes,
+          'no-paste.txt': pastesNot,
+          'awake.txt': tryAwake,
+          'power.txt': tryPower,
+          'secrets.txt': trySecrets,
+          'secrets-again.txt': trySecrets,
+          'no-secrets.txt': trySecrets,
+          'tabs.txt': withTabs,
           'system.txt': trySystem,
           'refused.txt': trySystem,
+          'devices.txt': findDevices,
+          'bluetooth.txt': findDevices,
+          'no-devices.txt': findDevices,
+          'through.txt': throughCommand,
           'upload.txt': upload,
         };
         await (all[handle.name] ?? run)(handle);

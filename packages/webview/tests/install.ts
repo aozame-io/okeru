@@ -4,13 +4,16 @@
  */
 import { mkdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import { writePng } from '../../pwa/src/png';
+import { chosenOnMac, chosenOnWindows, ENDING } from './fileMenu';
+import { jumpLists } from './frame';
 import { ends, found, ID, make, type Made } from './made';
+import { hasNoCommand, opensFromOutside, SERVICES } from './openCommand';
+import { LINK } from './openLink';
 import { signedOnMac, signedOnWindows } from './signing';
 
-const ENDING = '.okerusample';
 const problems: string[] = [];
 const check = (what: string, isRight: boolean): void => {
   console.error(`okeru-webview: ${isRight ? 'yes' : 'NO'}: ${what}`);
@@ -50,10 +53,17 @@ async function onLinux(made: Made, installer: string): Promise<void> {
   const first = await Bun.$`xdg-mime query default ${type}`.text();
   check(`the app is offered for it: ${first.trim()}`, first.trim() === entry);
   await Bun.$`desktop-file-validate /usr/share/applications/${entry}`;
-  const close = await opensFile(made, `/opt/${ID}/sample`);
+  const read = `from gi.repository import Gio; app = Gio.DesktopAppInfo.new('${entry}'); print(*[app.get_action_name(one) for one in app.list_actions()])`;
+  const python = process.env['PYTHON'] ?? '/usr/bin/python3';
+  const actions = await Bun.$`${python} -c ${read}`.text();
+  check(`its icon has a menu: ${actions.trim()}`, actions.trim() === 'Another window');
+  const close = await opensFile(made, `/opt/${ID}/notes`);
   await close();
+  await Bun.$`desktop-file-validate /usr/share/applications/${ID}-link.desktop`;
+  await opensFromOutside(made, check, `/opt/${ID}/notes`, ['gio', 'open', LINK]);
   await Bun.$`${[...root, 'apt-get']} remove -y ${ID}`.quiet();
   check('nothing is left of it', !(await exists(`/opt/${ID}`)));
+  await hasNoCommand(made, check);
 }
 
 /** What the maker of an app can add to an installer. */
@@ -106,7 +116,7 @@ async function madeForMac(made: Made): Promise<void> {
     await Bun.$`${[...by, 'installer', '-pkg', asks, '-target', target]}`.quiet();
     check(`it installs into ${target}`, await exists(app));
     await Bun.$`codesign --verify --deep --strict ${app}`;
-    const close = await opensFile(made, join(app, 'Contents/MacOS/sample'));
+    const close = await opensFile(made, join(app, 'Contents/MacOS/notes'));
     await close();
     await Bun.$`${[...by, 'rm', '-rf', app]}`;
   }, Promise.resolve());
@@ -114,7 +124,7 @@ async function madeForMac(made: Made): Promise<void> {
 
 /** Nothing for Intel is in it, and an app for Intel is not made. */
 async function madeForApple(made: Made): Promise<void> {
-  const program = join(made.folder, 'app/Sample.app/Contents/MacOS/sample');
+  const program = join(made.folder, 'app/Sample.app/Contents/MacOS/notes');
   const archs = await Bun.$`lipo -archs ${program}`.text();
   check(`it is only for Apple silicon: ${archs.trim()}`, archs.trim() === 'arm64');
 }
@@ -122,16 +132,21 @@ async function madeForApple(made: Made): Promise<void> {
 async function onMac(made: Made, installer: string): Promise<void> {
   const disk = join(made.folder, 'disk');
   await Bun.$`hdiutil attach -nobrowse -readonly -mountpoint ${disk} ${installer}`.quiet();
-  const into = join(made.folder, 'Installed.app');
+  // As the person drags it. A Mac opens no link with an app that lies among what is temporary, as all else of this test does
+  const into = join(homedir(), 'Applications/Installed.app');
   try {
     check('the folder to drag it to is there', await exists(join(disk, 'Applications')));
-    await Bun.$`cp -R ${join(disk, 'Sample.app')} ${into}`;
+    await Bun.$`mkdir -p ${dirname(into)} && cp -R ${join(disk, 'Sample.app')} ${into}`;
   } finally {
     await Bun.$`hdiutil detach -force ${disk}`.quiet();
   }
   await Bun.$`codesign --verify --deep --strict ${into}`;
-  const close = await opensFile(made, join(into, 'Contents/MacOS/sample'));
+  const close = await opensFile(made, join(into, 'Contents/MacOS/notes'));
   await close();
+  await Bun.$`${SERVICES} -f ${into}`;
+  await opensFromOutside(made, check, join(into, 'Contents/MacOS/notes'), ['open', LINK]);
+  await chosenOnMac(made, into, check);
+  await Bun.$`${SERVICES} -u ${into} && rm -r ${into}`;
   await madeForMac(made);
   await madeForApple(made);
   await signedOnMac(made, check, async (program) => {
@@ -166,7 +181,7 @@ async function onWindows(made: Made, installer: string): Promise<void> {
   };
   check('it installs', (await install()) === 0);
   const place = join(await shell('$env:LOCALAPPDATA'), 'Programs', ID);
-  const program = join(place, 'sample.exe');
+  const program = join(place, 'notes.exe');
   const classes = `HKCU:\\Software\\Classes`;
   const command = await shell(`(Get-Item '${classes}\\${ID}\\shell\\open\\command').GetValue('')`);
   check(`files are opened with it: ${command}`, command === `"${program}" "%1"`);
@@ -177,16 +192,38 @@ async function onWindows(made: Made, installer: string): Promise<void> {
   const link = `Test-Path ([Environment]::GetFolderPath('Programs') + '\\Sample.lnk')`;
   check('it is in the start menu', (await shell(link)) === 'True');
 
+  // The app writes its own when it is opened
+  const lists = await jumpLists();
+  const isGone = await chosenOnWindows(made, shell, check);
   const close = await opensFile(made, program);
+  const withOwn = await jumpLists();
+  check(`its icon has a menu: ${String(lists)}, ${String(withOwn)}`, withOwn === lists + 1);
   check('nothing is replaced while it is open', (await install()) === 2);
   await close();
   check('it installs again over itself', (await install()) === 0);
+  await opensFromOutside(made, check, program, [
+    'powershell',
+    '-NoProfile',
+    '-Command',
+    `Start-Process '${LINK}'`,
+  ]);
+  // One that another app has taken since is not of this one any more
+  const taken = `${classes}\\okerusample2`;
+  await shell(
+    `New-Item '${taken}\\shell\\open\\command' -Force -Value 'other.exe'; New-ItemProperty '${classes}\\${ID}\\Links' okerusample2 -Value ''`,
+  );
   // `_?` lets it wait until it is done, and then it cannot remove itself
   await Bun.$`${join(place, 'uninstall.exe')} /S _?=${place}`.quiet();
   check('the program is gone', !(await exists(program)) && !(await exists(join(place, 'page'))));
+  await hasNoCommand(made, check);
   check('it is gone from the list of apps', (await shell(listed)) === 'False');
   check('it is gone from the start menu', (await shell(link)) === 'False');
+  await isGone();
+  check('the menu of its icon is gone', (await jumpLists()) === lists);
   check('it is gone from its files', (await shell(offered)) === '');
+  const has = `(Test-Path '${classes}\\okerusample').ToString() + (Test-Path '${taken}')`;
+  check('its links are gone, and only its own', (await shell(has)) === 'FalseTrue');
+  await shell(`Remove-Item '${taken}' -Recurse`);
   await withChoices(made, place);
   await signedOnWindows(made, check);
 }
@@ -215,9 +252,9 @@ async function withChoices(made: Made, usual: string): Promise<void> {
     ),
   );
   const own = join(mine, ID);
-  const program = join(own, 'sample.exe');
+  const program = join(own, 'notes.exe');
   check('it goes into a folder of its own', await exists(program));
-  check('it is not where it usually goes', !(await exists(join(usual, 'sample.exe'))));
+  check('it is not where it usually goes', !(await exists(join(usual, 'notes.exe'))));
   const link = `Test-Path ([Environment]::GetFolderPath('Desktop') + '\\Sample.lnk')`;
   check('it is on the desktop', (await shell(link)) === 'True');
   const close = await opensFile(made, program);
@@ -227,24 +264,21 @@ async function withChoices(made: Made, usual: string): Promise<void> {
   await Bun.write(join(own, 'page', 'old.js'), 'old');
   check('a new version installs', (await run('/S')) === 0);
   check('it goes where the old one was', !(await exists(join(own, 'page', 'old.js'))));
-  check('it is nowhere else', !(await exists(join(usual, 'sample.exe'))));
+  check('it is nowhere else', !(await exists(join(usual, 'notes.exe'))));
 
   const other = join(made.folder, 'Other');
   check('another folder can be chosen', (await run('/S', `/D=${other}`)) === 0);
-  check(
-    'it has moved there',
-    (await exists(join(other, 'sample.exe'))) && !(await exists(program)),
-  );
+  check('it has moved there', (await exists(join(other, 'notes.exe'))) && !(await exists(program)));
   check('what was not of the app stays', await exists(join(own, 'notes.txt')));
   await Bun.$`${join(other, 'uninstall.exe')} /S _?=${other}`.quiet();
-  check('it can be removed from there', !(await exists(join(other, 'sample.exe'))));
+  check('it can be removed from there', !(await exists(join(other, 'notes.exe'))));
   check('it is gone from the desktop', (await shell(link)) === 'False');
   check('nothing else was removed', (await Bun.file(letter).text()) === 'mine');
 
   // The computers of the CI are used by an administrator
   check('it installs for everyone', (await run('/S', '/ALLUSERS')) === 0);
   const forAll = join(await shell('$env:ProgramFiles'), ID);
-  check(`it is at ${forAll}`, await exists(join(forAll, 'sample.exe')));
+  check(`it is at ${forAll}`, await exists(join(forAll, 'notes.exe')));
   const entry = `Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\${ID}`;
   const listed = `(Test-Path 'HKLM:\\${entry}').ToString() + (Test-Path 'HKCU:\\${entry}')`;
   check('everyone has it in the list of apps', (await shell(listed)) === 'TrueFalse');

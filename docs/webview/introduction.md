@@ -18,6 +18,7 @@ The page has what an installed web app has in Chrome and Edge, under the same na
 | [What does not work](limits.md)   | see whether it fits your app before you begin           |
 | [Make an installer](installer.md) | `.dmg`, `-setup.exe` and `.deb`                         |
 | [Sign the app](signing.md)        | what to do before you hand it to others                 |
+| [Updates](updates.md)             | let the app get its new versions by itself              |
 
 ## What you need
 
@@ -40,10 +41,15 @@ Before a version goes to npm, a small app is made on Windows and Linux (x64 and 
 - It reads and writes files, and is used with the keys: the file dialogs, `confirm()`, closing with something unsaved
 - Files are chosen, or dropped with the mouse, and sent to a server
 - It is installed and removed
+- It is installed, [updates itself](updates.md) twice, and is given versions that were changed or signed with another key, which it has to refuse
 - It opens a folder and uses the clipboard, and on Windows and Linux the notifications. An app that did not ask for these is refused
 - An entry of a menu and of the tray is clicked, a key is pressed while the window is hidden, and the app puts itself into the login and out again
+- It keeps the computer awake, and the system is asked whether it does so, also after the app was killed. On Linux, small programs stand in for GNOME and KDE
+- It reads the battery, the screens and for how long nobody has touched the computer. An app that did not ask for these is refused. On Linux it is also told of sleep, by a small program in the place of systemd
+- It puts a secret into the place of the system, and has it again after it was opened anew. An app that did not ask for this is refused, and so is every app on a Linux without a keyring
+- The page calls [a program](helper.md) that comes with the app
 - The [way to test an app](testing.md) is used on another small app
 - The start and a file of 64 MB are timed, and have a limit
 - On Linux, a camera and a microphone that are not real are [recorded and saved](recording.md#what-has-been-tried). An app that did not ask for them is refused
 
-**Not tried yet:** a real camera and microphone, notifications on macOS (nobody is there to allow them), a real login, the picture of `getDisplayMedia()`, an app that is signed with a real certificate, and other Linux systems than Ubuntu.
+**Not tried yet:** a real camera and microphone, notifications on macOS (nobody is there to allow them), a real login, a computer that really goes to sleep, a real battery, more than one screen, the picture of `getDisplayMedia()`, asking for [pasting into other apps](paste.md) on macOS and all of it on macOS 27.3 and newer, an app that is signed with a real certificate, an update of an app that was installed for everyone on Windows, and other Linux systems than Ubuntu.

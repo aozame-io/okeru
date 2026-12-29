@@ -7,57 +7,13 @@ import { join } from 'node:path';
 
 import { ALLOWABLE } from '../src/about';
 import { aboutOf } from '../src/model/about';
-import type { FileNumber } from '../src/page/given';
-import type { MenuLine } from '../src/page/system';
+import { countIn, type FileNumber, type SystemInfo } from '../src/page/given';
+import type { MenuLine } from '../src/page/menu';
+import { asks, beginAsking, endAsking, has, wanted } from './asking';
 import messages from './messages.json';
 
-type Asked = { name: string; body: unknown };
-const asked: Asked[] = [];
-const { fetch: realFetch } = globalThis;
-
-/** What the body says. That of a file or a text for the clipboard is no JSON. */
-const said = (body: unknown): unknown => {
-  if (typeof body !== 'string' || body === '') return undefined;
-  try {
-    return JSON.parse(body);
-  } catch {
-    return body;
-  }
-};
-const wanted = (...names: string[]): Asked[] =>
-  messages.asked
-    .filter(({ name }) => names.includes(name.replace(/\/\d+$/u, '')))
-    .map(({ name, body }) => ({ name, body }));
-/** What the page asks while it does this. */
-async function asks(task: () => Promise<unknown>): Promise<Asked[]> {
-  asked.length = 0;
-  await task();
-  return [...asked];
-}
-
-beforeAll(() => {
-  Object.assign(globalThis, {
-    PASS: 'word',
-    SYSTEM: 'linux',
-    ALLOWED: ['tray'],
-    document: { title: '' },
-  });
-  globalThis.fetch = Object.assign(
-    (path: string, { body }: { body: BodyInit }) => {
-      const name = path.replace('/~okeru/', '');
-      asked.push({ name, body: said(body) });
-      const answer = ['list/2', 'shortcuts', 'way/2'].includes(name) ? [] : messages.given;
-      return Promise.resolve(Response.json(name === 'choose' ? [messages.given] : answer));
-    },
-    { preconnect: () => undefined },
-  ) as typeof fetch;
-});
-// The files of all tests run in one place, and others need the real one
-afterAll(() => {
-  globalThis.fetch = realFetch;
-  Object.assign(globalThis, { ALLOWED: [] });
-  Reflect.deleteProperty(globalThis, 'document');
-});
+beforeAll(beginAsking);
+afterAll(endAsking);
 
 test('the page asks for files and folders as it is written', async () => {
   const { choose } = await import('../src/page/files');
@@ -81,8 +37,16 @@ test('the page asks for files and folders as it is written', async () => {
   ).toEqual(wanted('within', 'remove', 'way', 'list'));
 });
 
+test('the page is given what the app was opened with', async () => {
+  const { launchedIn } = await import('../src/page/given');
+  const launched: unknown = await launchedIn(Response.json(messages.launched));
+  expect(launched).toEqual(messages.launched);
+  await expect(launchedIn(Response.json([{ files: [] }]))).rejects.toThrow('another form');
+});
+
 test('the page asks for menus, the tray and keys as it is written', async () => {
   const { okeru } = await import('../src/page/system');
+  const { ask } = await import('../src/page/ask');
   // A role that is not here is an error of the types
   const roles: Record<NonNullable<MenuLine['role']>, true> = {
     close: true,
@@ -99,9 +63,14 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
   };
   const items = Object.keys(roles).map((role) => ({ role }) as MenuLine);
   const line = { label: 'New', key: 'CmdOrCtrl+N', checked: true, disabled: false };
+  const file = { number: 1 } as unknown as FileSystemHandle;
   expect(
     await asks(async () => {
       await okeru.setMenu([{ label: 'All', items: [...items, line] }]);
+      const click = { preventDefault: () => undefined, clientX: 12.5, clientY: 34 };
+      const copy: MenuLine = { label: 'Copy', role: 'copy' };
+      await okeru.showContextMenu({ ...click, button: 2 } as MouseEvent, [copy]);
+      await okeru.showContextMenu({ ...click, button: 0 } as MouseEvent, [{ label: 'Rename' }]);
       await okeru.setTray({
         tooltip: 'Memo',
         icon: '/tray.png',
@@ -112,12 +81,102 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.setTray({ tooltip: '' });
       await okeru.setTray(null);
       await okeru.setShortcuts({ 'Ctrl+K': () => undefined });
+      expect(await okeru.checkShortcut('Ctrl+K')).toBe('free');
+      await okeru.setWhenClosed('quit');
+      await okeru.setWhenClosed('dock');
+      await okeru.setWhenClosed('tray');
       await okeru.opensAtLogin();
       await okeru.setOpensAtLogin(true);
+      await okeru.pasteIntoOtherApp('any text');
+      await okeru.pasteIntoOtherApp();
+      await okeru.mayPaste();
+      await okeru.askToPaste();
+      await okeru.openSettings('camera');
+      expect(await okeru.canVerifyPerson()).toBe(true);
+      expect(await okeru.verifyPerson('open the diary')).toBe('verified');
+      const lets = await okeru.preventSleep();
+      const goesOff = await okeru.preventSleep({ screen: true });
+      await goesOff();
+      await lets();
+      await lets();
+      await okeru.getSecret('token').catch(() => undefined);
+      await okeru.setSecret('token', '秘密');
+      await okeru.setSecret('token', null);
+      expect(await okeru.systemInfo()).toEqual(messages.system as SystemInfo);
+      expect(await okeru.deviceInfo()).toEqual(messages.device);
+      expect(await countIn(Response.json(messages.load))).toEqual(messages.load);
+      expect(await countIn(Response.json(null))).toBeUndefined();
+      await ask('load', 'true');
+      await ask('load', 'false');
+      expect(await okeru.openApps()).toEqual(messages.apps);
+      await okeru.networkDevices('_ipp._tcp', 3000);
+      await okeru.usbDevices();
+      await okeru.bluetoothDevices();
+      await okeru.hasCommand();
+      await okeru.setCommand(true);
+      await okeru.callHelper('count', { to: [3, null] }, [file]);
+      await okeru.callHelper('stop');
       await okeru.showWindow();
       await okeru.hideWindow();
+      await okeru.setAlwaysOnTop(true);
+      await okeru.newer().catch(() => undefined);
+      await okeru.update();
     }),
-  ).toEqual(wanted('menu', 'tray', 'shortcuts', 'login', 'show', 'hide'));
+  ).toEqual(
+    wanted(
+      'menu',
+      'popup',
+      'tray',
+      'shortcuts',
+      'shortcut',
+      'whenclosed',
+      'login',
+      'paste',
+      'maypaste',
+      'asktopaste',
+      'settings',
+      'awake',
+      'secret',
+      'setsecret',
+      'system',
+      'device',
+      'load',
+      'apps',
+      'find',
+      'usb',
+      'bluetooth',
+      'command',
+      'help',
+      'newer',
+      'update',
+      'identity',
+      'show',
+      'hide',
+      'top',
+    ),
+  );
+});
+
+test('an answer about a key that the page does not know is refused', async () => {
+  const { okeru } = await import('../src/page/system');
+  has.key = 'perhaps';
+  await okeru.checkShortcut('Ctrl+K').then(
+    () => expect.unreachable(),
+    (error: unknown) => expect(error).toBeInstanceOf(TypeError),
+  );
+  has.key = 'free';
+});
+
+test('the page reads what the window says of the computer', async () => {
+  const { okeru } = await import('../src/page/system');
+  const found: unknown[] = [];
+  const questions = await asks(async () => {
+    found.push(await okeru.powerInfo());
+    okeru.watchSleep(() => undefined)();
+    found.push(await okeru.idleTime(), await okeru.screens());
+  });
+  expect(questions).toEqual(wanted('power', 'watchsleep', 'idle', 'screens'));
+  expect(found).toEqual([messages.power, 1.5, messages.screens]);
 });
 
 test('a notification says what it is', async () => {

@@ -1,5 +1,5 @@
-import { write, type Handle } from './file';
-import { outcome, pause } from './outcome';
+import { pause, write, type Handle } from './file';
+import { outcome } from './outcome';
 
 type Said = Record<string, unknown>;
 /** The one that all three systems have. */

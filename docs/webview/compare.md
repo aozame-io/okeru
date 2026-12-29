@@ -7,7 +7,8 @@ Tauri is a tool of the same kind as `@okeru/webview`: it makes desktop apps that
 | Your app                                                  | Take             |
 | --------------------------------------------------------- | ---------------- |
 | is a web app that is finished, and is to have a window    | `@okeru/webview` |
-| needs Rust code of your own inside it                     | Tauri            |
+| needs Rust code of your own inside its window             | Tauri            |
+| calls a program of your own that comes with it            | any of the three |
 | has to look the same on every system, in the same browser | Electron         |
 
 ## The time to build
@@ -22,7 +23,9 @@ From the folder with the pages to the finished installer, after one line of a pa
 
 Electron has not been measured on macOS yet, except for the start and the memory.
 
-okeru is fast here because it builds no Rust. The window is finished already, and your pages are put next to it. Tauri builds Rust for each app, and that is why it can take Rust code of your own into the app. okeru cannot. Electron builds no Rust either, but packs its browser into the installer every time.
+okeru is fast here because it builds no Rust. The window is finished already, and your pages are put next to it. Tauri builds Rust for each app, and that is why it can take Rust code of your own into the app. okeru cannot. But you can put [a program of your own](helper.md) into the app, and the page calls it. In Tauri that is a sidecar. It can be written in Rust or in any other language.
+
+Electron builds no Rust either, but packs its browser into the installer every time.
 
 The first build takes Tauri longer: 114 seconds on Linux and 148 on Windows, against 0.2 and 3.9 with okeru, on an app with 8.8 MB of pages. On macOS, most of the time of okeru goes into laying out the window of the `.dmg`.
 
