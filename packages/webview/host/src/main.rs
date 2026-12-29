@@ -201,7 +201,12 @@ fn run() -> Result<(), Box<dyn Error>> {
                 ..
             } => app.is_back(window_id),
             // The Dock of a Mac
-            Event::Reopen { .. } => app.show_all(),
+            #[cfg(target_os = "macos")]
+            Event::Reopen { .. } => {
+                if let Err(error) = app.reopen(target) {
+                    eprintln!("okeru-webview: {error}");
+                }
+            }
             // A Mac tells of the files and the links that are opened with the app this way
             Event::Opened { urls } => {
                 let (files, links): (Vec<_>, Vec<_>) =

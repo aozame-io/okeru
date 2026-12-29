@@ -157,6 +157,9 @@ const SILENT: Duration = Duration::from_secs(3);
 /// one to hold it, the view would end in the middle of that, and macOS 15 then reads what is no longer there: the whole app crashes, with all
 /// its other windows (seen in about one of some hundred runs of `tests/makers.ts`). `WebKit` mended the same for iOS in 7069e61f5.
 /// The page goes on for as long, so it is not more than a moment. (To load `about:blank` instead does not end it: it then stayed for longer.)
+///
+/// The app does not end before that either. `WebKit` writes what the page put into `localStorage` to the disk half a second later
+/// (`transactionDuration` in its `SQLiteStorageArea.cpp`), from a process that a Mac ends together with the app: it would be lost.
 #[cfg(target_os = "macos")]
 const LINGERS: Duration = Duration::from_secs(1);
 
@@ -349,7 +352,21 @@ impl App {
         )))
     }
     pub fn is_done(&self) -> bool {
+        #[cfg(target_os = "macos")]
+        if !self.leaving.is_empty() {
+            return false;
+        }
         self.windows.is_empty()
+    }
+    /// The person clicks on the app in the Dock.
+    #[cfg(target_os = "macos")]
+    pub fn reopen(&mut self, events: &EventLoopWindowTarget<News>) -> Result<(), Box<dyn Error>> {
+        // It was closed a moment ago, and only waits for its end
+        if self.windows.is_empty() && !self.leaving.is_empty() {
+            return self.launch(events, Launch::default());
+        }
+        self.show_all();
+        Ok(())
     }
     /// The app ends now. No window is there any more, so nobody loses anything by a newer version.
     pub fn leave(&mut self) {
@@ -576,6 +593,11 @@ impl App {
         launch: Launch,
     ) -> Result<(), Box<dyn Error>> {
         let is_there = !self.windows.is_empty();
+        if !is_there {
+            // On a Mac it may have been about to end
+            self.is_leaving = false;
+            self.is_updating = false;
+        }
         // The person only logs in, and it is open already
         if launch.is_hidden && is_there {
             return Ok(());
