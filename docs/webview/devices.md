@@ -64,7 +64,7 @@ It looks for 3 seconds, and then gives all that it has found. `networkDevices('_
 
 ### Permission, and what it takes
 
-- **macOS**: from macOS 15 on, the Mac asks the person the first time, with the text after `=` in `--allow`. Until there is an answer, the list is empty, just as when nothing is there. After a no, you get a `NotAllowedError`. Let the person look again. They can change it in System Settings, under Privacy & Security, Local Network
+- **macOS**: from macOS 15 on, the Mac asks the person the first time, with the text after `=` in `--allow`. After a no, you get a `NotAllowedError`. Until there is an answer, you get that or an empty list. Let the person look again. They can change it in System Settings, under Privacy & Security, Local Network
 - **Windows**: Windows 10 or later
 - **Linux**: it takes [Avahi](https://avahi.org/). When that is not running, you get an `InvalidStateError`. The `.deb` recommends it
 - **In a browser**: the list is always empty

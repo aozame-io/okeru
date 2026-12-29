@@ -337,31 +337,4 @@ mod tests {
         assert_eq!(parts(b"\x03a=1\x09b"), [&b"a=1"[..]]);
         assert_eq!(parts(b"\x05"), [] as [&[u8]; 0]);
     }
-
-    /// An app has to be allowed first, and nobody does that for the test of the app (tests/devices.ts). This is no app, and may.
-    #[test]
-    fn it_finds_what_the_mac_says_is_there() {
-        let kind = "_okeru-rust._tcp";
-        let mut says = std::process::Command::new("dns-sd")
-            .args(["-P", "居間.1", kind, "local", "4321", "okeru-rust.local"])
-            .args(["192.0.2.7", "model=テスト", "path=/a=b", "Color"])
-            .stdout(std::process::Stdio::null())
-            .spawn()
-            .unwrap();
-        let service = ServiceType::try_from(kind.to_owned()).unwrap();
-        let found = browse(&service, Duration::from_secs(5));
-        let device = found.as_ref().ok().and_then(|found| {
-            let mut ways = found.iter().filter(|(name, _)| name == "居間.1");
-            ways.find_map(|(name, way)| resolve(&service, name, *way))
-        });
-        says.kill().unwrap();
-        says.wait().unwrap();
-        let device = device.unwrap_or_else(|| panic!("it is not there: {found:?}"));
-        assert_eq!(device.host, "okeru-rust.local");
-        assert_eq!(device.address.to_string(), "192.0.2.7");
-        assert_eq!(device.port, 4321);
-        assert_eq!(device.details["model"], "テスト");
-        assert_eq!(device.details["path"], "/a=b");
-        assert_eq!(device.details["Color"], "");
-    }
 }

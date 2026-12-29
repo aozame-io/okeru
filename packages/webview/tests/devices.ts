@@ -54,21 +54,14 @@ const said = await saidBy(
   ['network=To try it', 'usb'],
   ['--service', '_okeru-test._tcp'],
 );
-// A Mac shows an app nothing until the person has allowed it, and there is nobody here. What finds it is tried in macos.rs
-const isNotAllowed =
-  process.platform === 'darwin' && [0, 'NotAllowedError'].some((one) => one === said['network']);
-if (isNotAllowed) console.error('okeru-webview: nobody has allowed the app to look on the network');
-else
-  expect(said, {
-    device: {
-      name: '居間.1',
-      host: 'okeru-test-device.local',
-      address: ownAddress(),
-      port,
-      details: { model: 'テスト', path: '/a=b', Color: '' },
-    },
-  });
 expect(said, {
+  device: {
+    name: '居間.1',
+    host: 'okeru-test-device.local',
+    address: ownAddress(),
+    port,
+    details: { model: 'テスト', path: '/a=b', Color: '' },
+  },
   other: 'NotAllowedError',
   wrong: 'TypeError',
   answer: 'ここだよ',
