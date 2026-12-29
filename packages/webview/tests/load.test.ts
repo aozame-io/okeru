@@ -33,7 +33,14 @@ const show = (state: string): void => {
   page.dispatchEvent(new Event('visibilitychange'));
 };
 beforeAll(async () => {
-  Object.assign(globalThis, { PASS: 'word', SYSTEM: 'linux', ALLOWED: ['load'], document: page });
+  Object.assign(globalThis, {
+    PASS: 'word',
+    WINDOW: 'WindowId(1)',
+    SYSTEM: 'linux',
+    ALLOWED: ['load'],
+    OVERLAY: false,
+    document: page,
+  });
   globalThis.fetch = Object.assign(
     () => {
       asked += 1;

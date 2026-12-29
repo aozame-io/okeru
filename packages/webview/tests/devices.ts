@@ -17,7 +17,7 @@ async function saidBy(
   more: readonly string[] = [],
   env: Readonly<Record<string, string>> = {},
 ): Promise<Said> {
-  await using made = await make(allow, env, more);
+  await using made = await make(allow, env, {}, more);
   const file = join(made.folder, name);
   await Bun.write(file, 'first');
   made.open(file);
