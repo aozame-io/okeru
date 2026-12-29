@@ -10,7 +10,7 @@ Text.
 
 1 January 2027
 
-See [this](sending.md#a), [that](../webview/index.md) and [npm](https://www.npmjs.com/).
+See [this](sending.md#a), [that](../webview/index.md), [here](#x) and [npm](https://www.npmjs.com/).
 
 ## 0.1.0-alpha.9
 
@@ -21,7 +21,7 @@ test('その版の節だけを取り出し、リンクをガイドのサイト�
   expect(notesOf(page, '0.1.0', 'pwa')).toBe(
     `1 January 2027
 
-See [this](https://aozame-io.github.io/okeru/pwa/sending#a), [that](https://aozame-io.github.io/okeru/webview/index) and [npm](https://www.npmjs.com/).`,
+See [this](https://aozame-io.github.io/okeru/pwa/sending#a), [that](https://aozame-io.github.io/okeru/webview/index), [here](https://aozame-io.github.io/okeru/pwa/whats-new#x) and [npm](https://www.npmjs.com/).`,
   );
   expect(notesOf(page, '0.1.0-alpha.9', 'pwa')).toBe('Older.');
 });

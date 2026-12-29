@@ -61,7 +61,7 @@ You can use one without the other. Both are released at the same time under the 
 
 ### Pre-releases
 
-Names may still change from one version to the next. [What's new](whats-new.md) lists what came with each version. Versions before a release get a tag of their own:
+Before 1.0.0, names may still change, but only in a version such as 0.2.0. [What's new](whats-new.md) lists what came with each version. Versions before a release get a tag of their own:
 
 ```sh
 npm install -D @okeru/pwa@rc      # about to become a release

@@ -6,7 +6,7 @@ What changed for `@okeru/pwa`, newest first. Both packages get the same version 
 
 29 December 2026
 
-The first full release. It works the same as 0.1.0-alpha.9, so if you have that one, there is nothing to change. If you come from an older one, look at the versions below, above all at [0.1.0-alpha.8](#010-alpha8).
+The first full release. It works the same as 0.1.0-alpha.9, so if you have that one, there is nothing to change. If you come from an older one, look at what changed since, above all in [0.1.0-alpha.8](#010-alpha8).
 
 `npm install -D @okeru/pwa` gives you this version. Names may still change before 1.0.0, but only in a version such as 0.2.0, which npm does not take by itself when `package.json` says `^0.1.0`.
 

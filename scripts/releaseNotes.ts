@@ -12,7 +12,7 @@ export function notesOf(page: string, version: string, folder: string): string |
     ?.slice(version.length)
     .trim()
     .replaceAll(/\]\((?<to>[^)]+)\)/gu, (_, to: string) => {
-      const { href } = new URL(to, `${GUIDE}${folder}/`);
+      const { href } = new URL(to, `${GUIDE}${folder}/whats-new`);
       return `](${to.includes('://') ? to : href.replace(/\.md(?=#|$)/u, '')})`;
     });
 }

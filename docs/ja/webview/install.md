@@ -41,4 +41,4 @@ npx @okeru/webview dist --id io.example.app
 
 ## バージョン
 
-`@okeru/webview` と [`@okeru/pwa`](../pwa/install.md#パッケージ) は、同じバージョン番号で同時にリリースします。片方だけでも使えます。今後のバージョンで、API の名前などが変わる可能性があります。各バージョンの変更点は[新着情報](whats-new.md)を参照してください。
+`@okeru/webview` と [`@okeru/pwa`](../pwa/install.md#パッケージ) は、同じバージョン番号で同時にリリースします。片方だけでも使えます。1.0.0 までは、0.2.0 のようなバージョンで API の名前などが変わる可能性があります。各バージョンの変更点は[新着情報](whats-new.md)を参照してください。

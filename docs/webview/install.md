@@ -41,4 +41,4 @@ Add `native` and `release` to `.gitignore`.
 
 ## The version
 
-`@okeru/webview` and [`@okeru/pwa`](../pwa/install.md#packages) are released at the same time under the same version, and you can use one without the other. Names may still change from one version to the next. [What's new](whats-new.md) lists what came with each version.
+`@okeru/webview` and [`@okeru/pwa`](../pwa/install.md#packages) are released at the same time under the same version, and you can use one without the other. Before 1.0.0, names may still change, but only in a version such as 0.2.0. [What's new](whats-new.md) lists what came with each version.
