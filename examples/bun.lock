@@ -8,7 +8,7 @@
     "album": {
       "name": "album",
       "dependencies": {
-        "@najimu/ui": "0.2.0-alpha.8",
+        "@najimu/ui": "0.2.0-alpha.9",
         "@okeru/pwa": "file:../../packages/pwa",
         "react": "19.3.1",
         "react-dom": "19.3.1",
@@ -23,8 +23,8 @@
     "budget": {
       "name": "budget",
       "dependencies": {
-        "@najimu/icons": "0.2.0-alpha.8",
-        "@najimu/ui": "0.2.0-alpha.8",
+        "@najimu/icons": "0.2.0-alpha.9",
+        "@najimu/ui": "0.2.0-alpha.9",
         "@okeru/pwa": "file:../../packages/pwa",
         "hono": "5.0.5",
       },
@@ -35,8 +35,8 @@
     "calendar": {
       "name": "calendar",
       "dependencies": {
-        "@najimu/icons": "0.2.0-alpha.8",
-        "@najimu/ui": "0.2.0-alpha.8",
+        "@najimu/icons": "0.2.0-alpha.9",
+        "@najimu/ui": "0.2.0-alpha.9",
         "@okeru/pwa": "file:../../packages/pwa",
         "preact": "11.3.0",
       },
@@ -47,7 +47,7 @@
     "check": {
       "name": "check",
       "dependencies": {
-        "@najimu/ui": "0.2.0-alpha.8",
+        "@najimu/ui": "0.2.0-alpha.9",
         "@okeru/pwa": "file:../../packages/pwa",
         "hono": "5.0.5",
       },
@@ -87,8 +87,8 @@
     "todo": {
       "name": "todo",
       "dependencies": {
-        "@najimu/icons": "0.2.0-alpha.8",
-        "@najimu/ui": "0.2.0-alpha.8",
+        "@najimu/icons": "0.2.0-alpha.9",
+        "@najimu/ui": "0.2.0-alpha.9",
         "@okeru/pwa": "file:../../packages/pwa",
         "react": "19.3.1",
         "react-dom": "19.3.1",
@@ -107,6 +107,8 @@
     "katex": "0.18.2",
   },
   "packages": {
+    "@aozame/dev-tools": ["@aozame/dev-tools@0.1.11", "", { "peerDependencies": { "@playwright/test": ">=1.59", "@types/bun": ">=1.5", "chibi-runtime": ">=0.6", "knip": ">=6", "lefthook": ">=2", "markdownlint": ">=0.41", "markdownlint-cli2": ">=0.25", "postcss": ">=8", "stylelint": ">=18", "stylelint-config-recess-order": ">=7", "stylelint-config-standard": ">=41", "subset-font": ">=2", "syncpack": ">=15" }, "optionalPeers": ["@playwright/test", "@types/bun", "chibi-runtime", "knip", "lefthook", "markdownlint", "markdownlint-cli2", "postcss", "stylelint", "stylelint-config-recess-order", "stylelint-config-standard", "subset-font", "syncpack"], "bin": { "dev-tools": "dist/cli.js" } }, "sha512-8seI5mYN1p6UrXqfPLgWICmXhwy5+bwXOHM+vPuTSY7qTCMy22ndJscDYkiXwQSIxTIX80Olc9JSrVOjM4tS2g=="],
+
     "@astrojs/compiler-binding": ["@astrojs/compiler-binding@0.6.0", "", { "optionalDependencies": { "@astrojs/compiler-binding-android-arm64": "0.6.0", "@astrojs/compiler-binding-darwin-arm64": "0.6.0", "@astrojs/compiler-binding-darwin-x64": "0.6.0", "@astrojs/compiler-binding-linux-arm64-gnu": "0.6.0", "@astrojs/compiler-binding-linux-arm64-musl": "0.6.0", "@astrojs/compiler-binding-linux-x64-gnu": "0.6.0", "@astrojs/compiler-binding-linux-x64-musl": "0.6.0", "@astrojs/compiler-binding-wasm32-wasi": "0.6.0", "@astrojs/compiler-binding-win32-arm64-msvc": "0.6.0", "@astrojs/compiler-binding-win32-x64-msvc": "0.6.0" } }, "sha512-csYKhihkwCtFzFO6K26sGWUYSCogtvfsIX0L19gh8JiESFXI3iZS1ePF8z9ZJBfWBMDP8eXvASqHysRzM4rvOg=="],
 
     "@astrojs/compiler-binding-android-arm64": ["@astrojs/compiler-binding-android-arm64@0.6.0", "", { "os": "android", "cpu": "arm64" }, "sha512-XfQpz6vYNVytUXYpb5J+dTl466cG5B6I7azuifccZT41DQwkDBoYgZW5Z1J2qmmYsU8FZR1d7RT6EGJV+5YM8w=="],
@@ -185,6 +187,8 @@
 
     "@emnapi/wasi-threads": ["@emnapi/wasi-threads@2.2.0", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-JP7OYH38Q7+pyTAe14raZHLQIK7BDKbdwji+Xi3pcd/6QkJYQH3SX4wu6EplGrGJWRepoNzedfm0G3B9Z4e9Rw=="],
 
+    "@fontsource-variable/noto-sans-jp": ["@fontsource-variable/noto-sans-jp@5.3.2", "", {}, "sha512-cTSTDvPrhRmsn1Ks55chkQ364Tem6a0MVrFhgscMPf62CP6+vK27s3mLSZMyB0hwte7HafZ+g1EBtltPZGaJIA=="],
+
     "@img/colour": ["@img/colour@1.1.0", "", {}, "sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ=="],
 
     "@img/sharp-darwin-arm64": ["@img/sharp-darwin-arm64@0.35.6", "", { "optionalDependencies": { "@img/sharp-libvips-darwin-arm64": "1.3.5" }, "os": "darwin", "cpu": "arm64" }, "sha512-KYADSb7k/uEBsH4qROTt7d3Kyw/6EhJ7U3cfAnS3lNLahelMWpLkCNkkYQEcC0fvo2B5v4zbRS+iNvcARKS57A=="],
@@ -249,13 +253,13 @@
 
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
-    "@najimu/core": ["@najimu/core@0.2.0-alpha.8", "", { "dependencies": { "@najimu/theme": "0.2.0-alpha.8" }, "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-6bYRWr0sERFwpstHbhI5Y4Qqq0K+cCl4IvyJmhnv1W/57QgTfZ2PBbOOpD53ZaGjoWe7/A6e9cro6O3bqcluVQ=="],
+    "@najimu/core": ["@najimu/core@0.2.0-alpha.9", "", { "dependencies": { "@najimu/theme": "0.2.0-alpha.9" }, "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-cQz2b2vNig4gc5uJYnvx9DjHgc8wleFdsUzsu3ZV+10vTPCwSTZrO+g5s/U+89JXbITa5B2rVwyUbK8Nuhi2Ig=="],
 
-    "@najimu/icons": ["@najimu/icons@0.2.0-alpha.8", "", { "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-SPClH+qX/TSYbyUA6ofzptAt4tpzechSBpKSu1nni/7Uj9tbIiNhodbzBwWGVnOt8ytejnVqgqkFI7FfBZ3bOg=="],
+    "@najimu/icons": ["@najimu/icons@0.2.0-alpha.9", "", { "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-80Dp0ZVFHLOLUbGvyBJTzbJnYXCsePv2kuPNk0fVnQ73dk2/FIDfg8byGQKIw3dwN78Zje2NCQZgRFOXpYuTcQ=="],
 
-    "@najimu/theme": ["@najimu/theme@0.2.0-alpha.8", "", {}, "sha512-VW1bcf9PiuZ+/GfVazf4/x5HQ+sLva/mJfxolbofjve1xrQh+SwwgTcFufNY9nQ6G95FSilyJN2g8yduSxx4FA=="],
+    "@najimu/theme": ["@najimu/theme@0.2.0-alpha.9", "", {}, "sha512-FZtU9b4BSmKf8nFsneivHpoDCEZ4TBUeLWylROXb7b6OwMnm2kgmAcFqGqd2JjDIyPCXQcHUhI/084JPtKbAyQ=="],
 
-    "@najimu/ui": ["@najimu/ui@0.2.0-alpha.8", "", { "dependencies": { "@najimu/core": "0.2.0-alpha.8", "@najimu/theme": "0.2.0-alpha.8" }, "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-D1cDoO9vYjiPBV4fYvxROXpJuEt9wySkVfZqYN5MEp43TomVHtOKzbVy7ExZa0XACHKY8FQDdNxmx9QXPOASpw=="],
+    "@najimu/ui": ["@najimu/ui@0.2.0-alpha.9", "", { "dependencies": { "@najimu/core": "0.2.0-alpha.9", "@najimu/theme": "0.2.0-alpha.9" }, "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-6clSatGtqx5eMRzEv1hjYqNU/R0fbHpT3mrliMrUPcEGCTtRGKGc8h2B1qLgP1UMmoq4DdwVhmE2wUvfugKdnA=="],
 
     "@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.3.1", "", { "dependencies": { "@tybys/wasm-util": "^0.11.0" }, "peerDependencies": { "@emnapi/core": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3 || 2.0.0-beta.4 || 2.0.0-beta.5 || 2.0.0-beta.6 || 2.0.0-rc.1", "@emnapi/runtime": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3 || 2.0.0-beta.4 || 2.0.0-beta.5 || 2.0.0-beta.6 || 2.0.0-rc.1" } }, "sha512-HwDMQm8QfcE7bkg1ufyYB6N+cQ6weleHcU7WDwqviUmO5NLdxQCVd+TSXuLuor5moiGiH74mYsJUNhyI21wjzQ=="],
 
@@ -369,6 +373,8 @@
 
     "anymatch": ["anymatch@3.1.3", "", { "dependencies": { "normalize-path": "^3.0.0", "picomatch": "^2.0.4" } }, "sha512-KMReFUr0B4t+D+OBkjR3KYqvocp2XaSzO55UcB6mgQMd3KbcE+mWTyvVV7D/zsdEbNnV6acZUutkiHQXvTr1Rw=="],
 
+    "argparse": ["argparse@2.0.1", "", {}, "sha512-8+9WqebbFzpX9OR+Wa6O29asIogeRMzcGtAINdpMHHyAg10f05aSFVBbcEqGf/PXw1EjAZ+q2/bEBg3DvurK3Q=="],
+
     "aria-query": ["aria-query@5.3.1", "", {}, "sha512-Z/ZeOgVl7bcSYZ/u/rh0fOpvEpq//LZmdbkXyc7syVzjPAhfOa9ebsdTSjEBDU4vs5nC98Kfduj1uFo0qyET3g=="],
 
     "astro": ["astro@7.5.3", "", { "dependencies": { "@astrojs/compiler-rs": "^0.6.0", "@astrojs/internal-helpers": "^0.14.1", "@astrojs/markdown-satteri": "^0.5.1", "@astrojs/runtime": "^0.1.5", "@astrojs/telemetry": "^3.4.2", "@astrojs/vite-plugin-astro": "^0.1.8", "@capsizecss/unpack": "^4.0.1", "@clack/prompts": "^1.9.0", "@oslojs/encoding": "^1.1.0", "am-i-vibing": "^0.5.0", "aria-query": "^5.3.2", "axobject-query": "^4.1.0", "ci-info": "^4.5.0", "cookie": "^2.0.2", "devalue": "^6.0.4", "diff": "^9.0.0", "dset": "^3.1.4", "es-module-lexer": "^3.0.5", "flattie": "^1.1.1", "fontace": "~0.4.1", "get-tsconfig": "5.0.0-beta.7", "github-slugger": "^2.0.0", "html-escaper": "3.0.3", "http-cache-semantics": "^4.3.0", "jsonc-parser": "^3.3.1", "magic-string": "^1.4.5", "magicast": "^0.5.5", "mri": "^1.2.0", "mrmime": "^2.0.1", "neotraverse": "^1.0.2", "obug": "^3.0.0", "p-limit": "^7.3.3", "p-queue": "^10.0.0", "package-manager-detector": "^1.10.0", "piccolore": "^0.1.3", "picomatch": "^4.0.7", "rolldown": "~1.5.0", "shiki": "^4.6.1", "smol-toml": "^1.9.1", "svgo": "^4.1.0", "tinyclip": "^1.0.3", "tinyexec": "^1.5.1", "tinyglobby": "^0.2.17", "tinyps": "^0.5.2", "ultrahtml": "^1.7.0", "unifont": "^1.1.0", "unstorage": "^1.17.6", "verkit": "^0.5.0", "vite": "^8.4.2", "vitefu": "^1.1.4", "xxhash-wasm": "^1.1.0", "zod": "^4.6.7" }, "optionalDependencies": { "sharp": "^0.35.4" }, "peerDependencies": { "@astrojs/markdown-remark": "^7.3.0" }, "optionalPeers": ["@astrojs/markdown-remark"], "bin": { "astro": "./bin/astro.mjs" } }, "sha512-R1V4+xE3ktJz8q1Tq8237oboYMC28Fh38t0pUx/A7NycT7e+GiAqh77aKHD2NzmG89UqgXYXbAz/cN0JSsraaA=="],
@@ -473,6 +479,8 @@
 
     "fontkitten": ["fontkitten@1.0.3", "", { "dependencies": { "tiny-inflate": "^1.0.3" } }, "sha512-Wp1zXWPVUPBmfoa3Cqc9ctaKuzKAV6uLstRqlR56kSjplf5uAce+qeyYym7F+PHbGTk+tCEdkCW6RD7DX/gBZw=="],
 
+    "fontverter": ["fontverter@2.1.0", "", { "dependencies": { "wawoff2": "^2.0.0", "woff2sfnt-sfnt2woff": "^1.0.0" } }, "sha512-UhH5aYymXL1bM8V5CA88V+aUe5Ypxu810AYjepQpdk5mLb8SA3xs+HeSr/vUkhEBL9oLhWCx7ezuge6/mqpT0A=="],
+
     "fsevents": ["fsevents@2.3.3", "", { "os": "darwin", "hasInstallScript": true }, "sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw=="],
 
     "get-tsconfig": ["get-tsconfig@5.0.0-beta.7", "", { "dependencies": { "resolve-pkg-maps": "^1.0.0" } }, "sha512-GJFyXMzBJ0PsoY25fwFlo/M8emO5n0w5U6GO3bCFD/5mwuxxOwptAacGM4seBPEe3A7pATofYDbdjB/xNtXTFw=="],
@@ -480,6 +488,8 @@
     "github-slugger": ["github-slugger@2.0.0", "", {}, "sha512-IaOQ9puYtjrkq7Y0Ygl9KDZnrf/aiUJYUpVf89y8kyaxbRG7Y1SrX/jaumrv81vc61+kiMempujsM3Yw7w5qcw=="],
 
     "h3": ["h3@1.15.11", "", { "dependencies": { "cookie-es": "^1.2.3", "crossws": "^0.3.5", "defu": "^6.1.6", "destr": "^2.0.5", "iron-webcrypto": "^1.2.1", "node-mock-http": "^1.0.4", "radix3": "^1.1.2", "ufo": "^1.6.3", "uncrypto": "^0.1.3" } }, "sha512-L3THSe2MPeBwgIZVSH5zLdBBU90TOxarvhK9d04IDY2AmVS8j2Jz2LIWtwsGOU3lu2I5jCN7FNvVfY2+XyF+mg=="],
+
+    "harfbuzzjs": ["harfbuzzjs@1.6.4", "", {}, "sha512-T/PyfhVt1gGR2Tkf5KJUj1DQFkVBXHw552lS1iLEEDhV1Lukb3eq1pk2ov85kgbT2YUiZtJBTak9w+M7YgzUEQ=="],
 
     "hast-util-to-html": ["hast-util-to-html@9.0.7", "", { "dependencies": { "@types/hast": "^3.0.0", "@types/unist": "^3.0.0", "ccount": "^2.0.0", "comma-separated-tokens": "^2.0.0", "hast-util-whitespace": "^3.0.0", "html-void-elements": "^3.0.0", "mdast-util-to-hast": "^13.0.0", "property-information": "^7.0.0", "space-separated-tokens": "^2.0.0", "stringify-entities": "^4.0.0", "zwitch": "^2.0.4" } }, "sha512-HYNDA3qdnzUPitY/LcQm1nWs8z0cWFNH1Nz09jdI/tXifAqF7h3+jrLl4S/b9Mi4VSjn0Dsn54ctuTV6zhBthA=="],
 
@@ -585,6 +595,8 @@
 
     "package-manager-detector": ["package-manager-detector@1.10.0", "", {}, "sha512-FlC7wr4YYRfVyk1E3u3qwi7Vh6qVvPowYkHQSDEoSKCN0o0F7w0TzNfJSBb/1rwEQbU3c96Exx/2vMYiCIx+wQ=="],
 
+    "pako": ["pako@1.0.11", "", {}, "sha512-4hLB8Py4zZce5s4yd9XzopqwVv/yGNhV1Bl8NTmCq1763HeK2+EwVTv+leGeL13Dnh2wfbqowVPXCIO0z4taYw=="],
+
     "piccolore": ["piccolore@0.1.3", "", {}, "sha512-o8bTeDWjE086iwKrROaDf31K0qC/BENdm15/uH9usSC/uZjJOKb2YGiVHfLY4GhwsERiPI1jmwI2XrA7ACOxVw=="],
 
     "picocolors": ["picocolors@1.1.1", "", {}, "sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA=="],
@@ -649,6 +661,8 @@
 
     "stringify-entities": ["stringify-entities@4.0.5", "", { "dependencies": { "character-entities-html4": "^2.0.0", "character-entities-legacy": "^3.0.0" } }, "sha512-jNuI2fNNw5ecxrWmgm90R3iH0Kc/94AQwoQWoSUYphWzvmUA2pjFG34H56Z7Z3FkvH3FpYwwewKAa97oQnPFhw=="],
 
+    "subset-font": ["subset-font@2.10.0", "", { "dependencies": { "fontverter": "^2.0.0", "harfbuzzjs": "^1.6.1", "p-limit": "^3.1.0" } }, "sha512-aXgsM9K4JxDzZtCE7YaYsFGDaMwok6mwDi0yyAFelpA5UwX7DAAk/UgDVxIIHBf1mt3aGLf4EWtcetEHMl82Ww=="],
+
     "svelte": ["svelte@5.63.0", "", { "dependencies": { "@jridgewell/remapping": "^2.3.5", "@jridgewell/sourcemap-codec": "^1.6.0", "@sveltejs/acorn-typescript": "^1.0.13", "@types/estree": "^1.0.9", "acorn": "^8.18.0", "aria-query": "5.3.1", "axobject-query": "^4.1.0", "devalue": "^6.0.4", "esm-env": "^1.2.1", "esrap": "^2.4.2", "is-reference": "^3.0.3", "locate-character": "^3.0.0", "magic-string": "^0.30.11", "zimmerframe": "^1.1.2" } }, "sha512-tCXMsu5zRW6DY8VEoHUhC+FQrrq9zNWW0/TijEaP4RJVYildSl2M5MwWtYyE+NPBS45/sI571jeT6OGDH5Ts5Q=="],
 
     "svgo": ["svgo@4.1.0", "", { "dependencies": { "commander": "^11.1.0", "css-select": "^6.0.0", "css-tree": "^3.0.1", "css-what": "^7.0.0", "csso": "^5.0.5", "picocolors": "^1.1.1", "sax": "1.6.1" }, "bin": { "svgo": "bin/svgo.js" } }, "sha512-bkxnTg1kSU0guhIBmibA6UUhrQmPVA1XsQLN+ylCd+UWzbnLkySOcXpyk1mrl05f+pcaCx2eHb+sp6BgMZWX+Q=="],
@@ -711,6 +725,10 @@
 
     "vue": ["vue@3.5.48", "", { "dependencies": { "@vue/compiler-dom": "3.5.48", "@vue/compiler-sfc": "3.5.48", "@vue/runtime-dom": "3.5.48", "@vue/server-renderer": "3.5.48", "@vue/shared": "3.5.48" }, "peerDependencies": { "typescript": "*" }, "optionalPeers": ["typescript"] }, "sha512-gKZNTRN5XnjUZsCxzP8FmJPh2CjeyQhigwnmCFugna0DrXhPFm6MQJvq2VBaE5sFcargITTOkpExdhUXzn6SOQ=="],
 
+    "wawoff2": ["wawoff2@2.0.1", "", { "dependencies": { "argparse": "^2.0.1" }, "bin": { "woff2_compress.js": "bin/woff2_compress.js", "woff2_decompress.js": "bin/woff2_decompress.js" } }, "sha512-r0CEmvpH63r4T15ebFqeOjGqU4+EgTx4I510NtK35EMciSdcTxCw3Byy3JnBonz7iyIFZ0AbVo0bbFpEVuhCYA=="],
+
+    "woff2sfnt-sfnt2woff": ["woff2sfnt-sfnt2woff@1.0.0", "", { "dependencies": { "pako": "^1.0.7" } }, "sha512-edK4COc1c1EpRfMqCZO1xJOvdUtM5dbVb9iz97rScvnTevqEB3GllnLWCmMVp1MfQBdF1DFg/11I0rSyAdS4qQ=="],
+
     "xxhash-wasm": ["xxhash-wasm@1.1.0", "", {}, "sha512-147y/6YNh+tlp6nd/2pWq38i9h6mz/EuQ6njIrmW8D1BS5nCqs0P6DG+m6zTGnNz5I+uhZ0SHxBs9BsPrwcKDA=="],
 
     "yaml": ["yaml@2.9.1", "", { "bin": { "yaml": "bin.mjs" } }, "sha512-3NxN8+78OdzbT7C/WjGsyfPAtJaN3FNDsWxv7Y7mcDsT/oOmgW8BpyQQFFBnvZE3j9Y2Sdz1ULFLezL7Eb2yFw=="],
@@ -733,7 +751,7 @@
 
     "@bruits/satteri-wasm32-wasi/@emnapi/runtime": ["@emnapi/runtime@1.11.1", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-vgj7R3y3Wgx24IQaGPA/R6YFXLHVMOZ0uVEyIQPaWs+rd1AzfEMXlAC22FYwO1XkKR6NPsq7mUandH8oIRdZFw=="],
 
-    "album/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@playwright/test": "1.66.1", "chibi-runtime": "0.6.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
+    "album/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@aozame/dev-tools": "0.1.11", "@fontsource-variable/noto-sans-jp": "5.3.2", "@najimu/theme": "0.2.0-alpha.9", "@playwright/test": "1.66.1", "chibi-runtime": "0.6.0", "subset-font": "2.10.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
 
     "anymatch/picomatch": ["picomatch@2.3.2", "", {}, "sha512-V7+vQEJ06Z+c5tSye8S+nHUfI51xoXIXjHQ99cQtKUkQqqO1kO/KCJUfZXuB47h/YBlDhah2H3hdUGXn8ie0oA=="],
 
@@ -743,23 +761,25 @@
 
     "astro/rolldown": ["rolldown@1.5.1", "", { "dependencies": { "@oxc-project/types": "=0.163.0", "@rolldown/pluginutils": "^1.0.0" }, "optionalDependencies": { "@rolldown/binding-android-arm-eabi": "1.5.1", "@rolldown/binding-android-arm64": "1.5.1", "@rolldown/binding-darwin-arm64": "1.5.1", "@rolldown/binding-darwin-x64": "1.5.1", "@rolldown/binding-freebsd-x64": "1.5.1", "@rolldown/binding-linux-arm-gnueabihf": "1.5.1", "@rolldown/binding-linux-arm64-gnu": "1.5.1", "@rolldown/binding-linux-arm64-musl": "1.5.1", "@rolldown/binding-linux-ppc64-gnu": "1.5.1", "@rolldown/binding-linux-s390x-gnu": "1.5.1", "@rolldown/binding-linux-x64-gnu": "1.5.1", "@rolldown/binding-linux-x64-musl": "1.5.1", "@rolldown/binding-openharmony-arm64": "1.5.1", "@rolldown/binding-wasm32-wasi": "1.5.1", "@rolldown/binding-win32-arm64-msvc": "1.5.1", "@rolldown/binding-win32-x64-msvc": "1.5.1" }, "bin": { "rolldown": "./bin/cli.mjs" } }, "sha512-KWyt0TfYKmhdnGQk1+fXT2KWrH6bwdBL3hbUk4or2hA5NO3pVaKSY4905CwzntZi1pXIp9tcKNazviqlm0JAwQ=="],
 
-    "budget/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@playwright/test": "1.66.1", "chibi-runtime": "0.6.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
+    "budget/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@aozame/dev-tools": "0.1.11", "@fontsource-variable/noto-sans-jp": "5.3.2", "@najimu/theme": "0.2.0-alpha.9", "@playwright/test": "1.66.1", "chibi-runtime": "0.6.0", "subset-font": "2.10.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
 
-    "calendar/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@playwright/test": "1.66.1", "chibi-runtime": "0.6.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
+    "calendar/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@aozame/dev-tools": "0.1.11", "@fontsource-variable/noto-sans-jp": "5.3.2", "@najimu/theme": "0.2.0-alpha.9", "@playwright/test": "1.66.1", "chibi-runtime": "0.6.0", "subset-font": "2.10.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
 
-    "check/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@playwright/test": "1.66.1", "chibi-runtime": "0.6.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
+    "check/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@aozame/dev-tools": "0.1.11", "@fontsource-variable/noto-sans-jp": "5.3.2", "@najimu/theme": "0.2.0-alpha.9", "@playwright/test": "1.66.1", "chibi-runtime": "0.6.0", "subset-font": "2.10.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
 
     "csso/css-tree": ["css-tree@2.2.1", "", { "dependencies": { "mdn-data": "2.0.28", "source-map-js": "^1.0.1" } }, "sha512-OA0mILzGc1kCOCSJerOeqDxDQ4HOh+G8NbOJFOTgOCzpw7fCBubk0fEyxp8AgOL/jvLgYA/uV0cMbe43ElF1JA=="],
 
     "dom-serializer/entities": ["entities@9.0.0", "", {}, "sha512-oJFNDJg3kTPwAD1cNn2+WmUq4wFoo09npc3Ydf1D7ED4smRiWrsKnaLxykrTWgyGEcusc87P5dxlAleol9kpkg=="],
 
-    "memo/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@playwright/test": "1.66.1", "chibi-runtime": "0.6.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
+    "memo/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@aozame/dev-tools": "0.1.11", "@fontsource-variable/noto-sans-jp": "5.3.2", "@najimu/theme": "0.2.0-alpha.9", "@playwright/test": "1.66.1", "chibi-runtime": "0.6.0", "subset-font": "2.10.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
 
-    "reader/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@playwright/test": "1.66.1", "chibi-runtime": "0.6.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
+    "reader/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@aozame/dev-tools": "0.1.11", "@fontsource-variable/noto-sans-jp": "5.3.2", "@najimu/theme": "0.2.0-alpha.9", "@playwright/test": "1.66.1", "chibi-runtime": "0.6.0", "subset-font": "2.10.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
 
-    "timer/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@playwright/test": "1.66.1", "chibi-runtime": "0.6.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
+    "subset-font/p-limit": ["p-limit@3.1.0", "", { "dependencies": { "yocto-queue": "^0.1.0" } }, "sha512-TYOanM3wGwNGsZN2cVTYPArw454xnXj5qmWF1bEoAc4+cU/ol7GVh7odevjp1FNHduHc3KZMcFduxU5Xc6uJRQ=="],
 
-    "todo/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@playwright/test": "1.66.1", "chibi-runtime": "0.6.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
+    "timer/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@aozame/dev-tools": "0.1.11", "@fontsource-variable/noto-sans-jp": "5.3.2", "@najimu/theme": "0.2.0-alpha.9", "@playwright/test": "1.66.1", "chibi-runtime": "0.6.0", "subset-font": "2.10.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
+
+    "todo/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@aozame/dev-tools": "0.1.11", "@fontsource-variable/noto-sans-jp": "5.3.2", "@najimu/theme": "0.2.0-alpha.9", "@playwright/test": "1.66.1", "chibi-runtime": "0.6.0", "subset-font": "2.10.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
 
     "@astrojs/vite-plugin-astro/rolldown/@oxc-project/types": ["@oxc-project/types@0.163.0", "", {}, "sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w=="],
 
@@ -832,5 +852,7 @@
     "astro/rolldown/@rolldown/binding-win32-x64-msvc": ["@rolldown/binding-win32-x64-msvc@1.5.1", "", { "os": "win32", "cpu": "x64" }, "sha512-I2xXFSIQL7tWyHfSSlDvzPH/wi9dF4vUNtMjKwQHQxCenDcRKeOjPNquunqPk6hbHDMkMp5nsz3laQ6WXU0Kig=="],
 
     "csso/css-tree/mdn-data": ["mdn-data@2.0.28", "", {}, "sha512-aylIc7Z9y4yzHYAJNuESG3hfhC+0Ibp/MAMiaOZgNv4pmEdFyfZhhhny4MNiAfWdBQ1RQ2mfDWmM1x8SvGyp8g=="],
+
+    "subset-font/p-limit/yocto-queue": ["yocto-queue@0.1.0", "", {}, "sha512-rVksvsnNCdJ/ohGc6xgPwyN8eheCxsiLM8mxuE/t/mOVqJewPuO1miLpTHQiRgTKCLexL4MeAFVagts7HmNZ2Q=="],
   }
 }

@@ -97,13 +97,16 @@ fn all() -> std::io::Result<Vec<IpAddr>> {
 /// SAFETY: `at` leads to an address of the system, or nowhere.
 #[cfg(unix)]
 unsafe fn address_at(at: *const libc::sockaddr) -> Option<IpAddr> {
+    // SAFETY: it is given so
     let family = i32::from(unsafe { at.as_ref() }?.sa_family);
     match family {
         libc::AF_INET => {
+            // SAFETY: the family says that it has this form
             let form = unsafe { at.cast::<libc::sockaddr_in>().read_unaligned() };
             Some(Ipv4Addr::from(form.sin_addr.s_addr.to_ne_bytes()).into())
         }
         libc::AF_INET6 => {
+            // SAFETY: the family says that it has this form
             let form = unsafe { at.cast::<libc::sockaddr_in6>().read_unaligned() };
             Some(Ipv6Addr::from(form.sin6_addr.s6_addr).into())
         }
@@ -167,14 +170,19 @@ unsafe fn address_at(
     at: *const windows_sys::Win32::Networking::WinSock::SOCKADDR,
 ) -> Option<IpAddr> {
     use windows_sys::Win32::Networking::WinSock::{AF_INET, AF_INET6, SOCKADDR_IN, SOCKADDR_IN6};
+    // SAFETY: it is given so
     match unsafe { at.as_ref() }?.sa_family {
         AF_INET => {
+            // SAFETY: the family says that it has this form
             let form = unsafe { at.cast::<SOCKADDR_IN>().read_unaligned() };
+            // SAFETY: each of its forms is a number of 4 bytes
             let number = unsafe { form.sin_addr.S_un.S_addr };
             Some(Ipv4Addr::from(number.to_ne_bytes()).into())
         }
         AF_INET6 => {
+            // SAFETY: the family says that it has this form
             let form = unsafe { at.cast::<SOCKADDR_IN6>().read_unaligned() };
+            // SAFETY: each of its forms has these 16 bytes
             Some(Ipv6Addr::from(unsafe { form.sin6_addr.u.Byte }).into())
         }
         _ => None,

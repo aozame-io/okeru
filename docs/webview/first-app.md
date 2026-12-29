@@ -55,7 +55,15 @@ app.querySelector('form')!.addEventListener('submit', (event) => {
 });
 ```
 
-This is an ordinary web page. While you write it, `bun run dev` shows it in the browser. `document.title` becomes the title of the window.
+This is an ordinary web page. `document.title` becomes the title of the window.
+
+To see it while you write:
+
+```sh
+bunx @okeru/webview dev --id io.example.notes
+```
+
+The page opens in its window, and changes [as you save](developing.md).
 
 ## 4. Open it in its window
 

@@ -111,6 +111,7 @@ mod on_windows {
     /// SAFETY: `list` is a list of windows that nobody else uses now.
     unsafe extern "system" fn add(window: HWND, list: LPARAM) -> BOOL {
         let list = list as *mut Vec<HWND>;
+        // SAFETY: it is given so
         unsafe { (*list).push(window) };
         1
     }
@@ -181,11 +182,13 @@ mod on_windows {
         let size = unsafe { GetFileVersionInfoSizeW(path.as_ptr(), null_mut()) };
         // Of numbers with 4 bytes, as it wants to lie
         let mut about = vec![0_u32; (size as usize).div_ceil(4)];
+        if size == 0 {
+            return None;
+        }
         // SAFETY: there is as much room as `size` says
-        if size == 0
-            || unsafe { GetFileVersionInfoW(path.as_ptr(), 0, size, about.as_mut_ptr().cast()) }
-                == 0
-        {
+        let is_read =
+            unsafe { GetFileVersionInfoW(path.as_ptr(), 0, size, about.as_mut_ptr().cast()) };
+        if is_read == 0 {
             return None;
         }
         let languages = value(&about, r"\VarFileInfo\Translation")?;
