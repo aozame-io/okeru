@@ -259,7 +259,7 @@ depends = ["examples", "build:webview"]
 run = "bun packages/pwa/e2e/windowPicture.ts"
 
 [tasks."site:film:webview"]
-description = "@okeru/webview の紹介の動画を撮り直す（Linux だけ）。台本は packages/pwa/e2e/film/webview.ts。`-- ja` か `-- en` で 1 言語だけ。site:film の物のほかに、Xvfb・openbox・xdotool・ImageMagick・日本語の言語パック（language-pack-gnome-ja）が要る"
+description = "@okeru/webview の紹介の動画を撮り直す（Linux だけ）。台本は packages/pwa/e2e/film/webview.ts。`-- ja` か `-- en` で 1 言語だけ。site:film の物のほかに、Xvfb・openbox・xdotool・ImageMagick・日本語の言語パック（language-pack-ja と language-pack-gnome-ja）が要る"
 depends = ["build", "build:webview"]
 run = ["bun install --cwd examples --frozen-lockfile", "bun packages/pwa/e2e/film/webview.ts"]
 

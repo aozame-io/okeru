@@ -35,7 +35,7 @@ export async function openWindowSet(locale: Locale, apps: WindowApps) {
       const { pathname } = new URL(request.url);
       if (pathname === '/film')
         return new Response(html, { headers: { 'content-type': 'text/html' } });
-      if (pathname === '/live') return desk.live();
+      if (pathname === '/live') return desk.stream();
       const file = Bun.file(join(apps.page, pathname === '/' ? 'index.html' : pathname));
       return (await file.exists()) ? new Response(file) : new Response('', { status: 404 });
     },
@@ -55,27 +55,27 @@ export async function openWindowSet(locale: Locale, apps: WindowApps) {
   const { app } = apps.names;
   const open = (): Promise<string> => {
     desk.start(apps.program);
-    return desk.windowOf(app);
+    return desk.waitForWindow(app);
   };
   /** 窓の `at` の所を押す。押した所に輪を出す */
   const press = async (at: typeof AT): Promise<void> => {
     const to = { x: AT.x + at.x, y: AT.y + at.y };
-    await desk.move(to);
+    await desk.moveTo(to);
     const box = await page.locator('#live').boundingBox();
     if (box === null) throw new Error('デスクトップが画面に無い');
     await film('ring', box.x + to.x, box.y + to.y);
     await desk.click();
   };
-  const leave = (): Promise<void> => desk.move({ x: 890, y: 560 });
+  const leave = (): Promise<void> => desk.moveTo({ x: 890, y: 560 });
 
   // 前もって 1 度開き、窓の場所と大きさを決めて閉じる。次からは、アプリが自分でそこに開く
   const first = await open();
   await wait(1500);
   await desk.place(first, AT, WINDOW);
   await wait(1000);
-  const place = await desk.where(first);
+  const place = await desk.placeOf(first);
   await desk.key('alt+F4');
-  await desk.gone(app);
+  await desk.waitForClose(app);
 
   const terminal = (...lines: string[]): Promise<unknown> =>
     film('html', 'wide', card('Terminal', lines.join('\n'), 'dark'));
@@ -95,7 +95,7 @@ export async function openWindowSet(locale: Locale, apps: WindowApps) {
     },
     /** もう一度開き、前と同じ所に開いたかを確かめる */
     async openAgain(): Promise<void> {
-      const again = await desk.where(await open());
+      const again = await desk.placeOf(await open());
       if (!Bun.deepEquals(again, place))
         throw new Error(`窓が元の所に開かない: ${JSON.stringify(again)}`);
     },
