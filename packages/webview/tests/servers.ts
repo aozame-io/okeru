@@ -57,6 +57,11 @@ export const friend = Bun.serve({
       return new Response('', { headers: { 'set-cookie': 'a=1' } });
     },
     '/missing': () => new Response('not there', { status: 404 }),
+    '/secret': () =>
+      new Response('who are you?', {
+        status: 401,
+        headers: { 'www-authenticate': 'Basic realm="a"' },
+      }),
     '/nothing': () => new Response(null, { status: 204 }),
     // The second line only comes after the page has said that it has the first one
     '/lines': () => {

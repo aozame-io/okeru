@@ -137,28 +137,25 @@ class Exchange {
       unread.unregister(this);
       this.end();
     };
-    const stream = new ReadableStream<Uint8Array<ArrayBuffer>>(
-      {
-        pull: async (controller) => {
-          try {
-            const bytes = await this.#more();
-            if (bytes.byteLength > 0) {
-              controller.enqueue(bytes);
-              return;
-            }
-            controller.close();
-          } catch (error) {
-            controller.error(error);
-          }
-          end();
-        },
-        cancel: end,
-      },
-      // Nothing is asked for before somebody reads
-      { highWaterMark: 0 },
-    );
-    unread.register(stream, this.#number, this);
-    return stream;
+    const pull = async (
+      controller: ReadableStreamDefaultController<Uint8Array<ArrayBuffer>>,
+    ): Promise<void> => {
+      try {
+        const bytes = await this.#more();
+        if (bytes.byteLength > 0) {
+          controller.enqueue(bytes);
+          return;
+        }
+        controller.close();
+      } catch (error) {
+        controller.error(error);
+      }
+      end();
+    };
+    // Not the stream: a web view may let go of that while `arrayBuffer()` still reads it. What gives the pieces stays until then
+    unread.register(pull, this.#number, this);
+    // Nothing is asked for before somebody reads
+    return new ReadableStream<Uint8Array<ArrayBuffer>>({ pull, cancel: end }, { highWaterMark: 0 });
   }
 }
 

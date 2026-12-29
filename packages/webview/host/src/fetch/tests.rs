@@ -149,7 +149,8 @@ fn pieces_go_and_come_one_by_one() {
 
 #[test]
 fn the_server_waits_for_a_page_that_reads_nothing() {
-    const ALL: usize = 64 * 1024 * 1024;
+    // What stands in between holds some of it, and on a Mac a lot when the server is this near
+    const ALL: usize = 1024 * 1024 * 1024;
     let (address, thread) = server(|mut stream| {
         heard(&mut stream, b"\r\n\r\n");
         let head = format!("HTTP/1.1 200 OK\r\nContent-Length: {ALL}\r\n\r\n");
@@ -346,7 +347,8 @@ fn nobody_logs_in_by_itself() {
             &fetches,
             wanted(&address, r#""body":"nothing""#),
         ));
-        let head = now(|reply| head(&fetches, number, reply)).1;
+        let (status, head) = now(|reply| head(&fetches, number, reply));
+        assert_eq!(status, 200, "{way}: {}", letters(&head));
         let head: serde_json::Value = serde_json::from_slice(&head).unwrap();
         assert_eq!(head["status"], 401, "{way}");
         assert_eq!(thread.join().unwrap(), 0, "{way}");

@@ -76,10 +76,11 @@ define_class!(
             // SAFETY: it is a text of the system that never changes.
             let trust = unsafe { NSURLAuthenticationMethodServerTrust };
             let is_usual = space.isProxy() || *space.authenticationMethod() == *trust;
+            // Without a password, it goes on, and the page gets the answer of the server
             let how = if is_usual {
                 NSURLSessionAuthChallengeDisposition::PerformDefaultHandling
             } else {
-                NSURLSessionAuthChallengeDisposition::RejectProtectionSpace
+                NSURLSessionAuthChallengeDisposition::UseCredential
             };
             answer.call((how, null_mut()));
         }
