@@ -16,10 +16,10 @@ const [file] = await Array.fromAsync(
 if (file === undefined) throw new Error('no wry');
 const read = await Bun.file(file).text();
 const before = read.replaceAll('\r\n', '\n');
-const from = `            let deferral = args.GetDeferral()?;\n            // Use`;
+const from = 'match webview.cast::<ICoreWebView2_22>() {\n          Ok(webview_22) => {';
 if (before.split(from).length !== 2) throw new Error('not once');
-const now = `            if std::env::var_os("OKERU_B").is_some() {\n              let _ = new_window_req_handler(uri, features);\n              args.SetHandled(true)?;\n              return Ok(());\n            }\n`;
+const now = from.replace('=> {', 'if std::env::var_os("OKERU_OLD").is_none() => {');
 await Bun.write(
   file,
-  before.replace(from, () => now + from),
+  before.replace(from, () => now),
 );

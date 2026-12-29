@@ -29,15 +29,25 @@ jobs:
       - run: bun packages/webview/debug/wry.ts
       - run: bun packages/webview/host.ts
       - run: bun packages/webview/pack.ts
-      - run: bun packages/webview/tests/losses.ts
       - if: ${{ !cancelled() }}
         run: bun packages/webview/tests/losses.ts
         env:
-          OKERU_B: 'at once'
+          OKERU_WAY: 'a'
       - if: ${{ !cancelled() }}
         run: bun packages/webview/tests/losses.ts
         env:
-          OKERU_D: 'none created'
+          OKERU_WAY: 'b'
+          OKERU_OLD: '1'
+      - if: ${{ !cancelled() }}
+        run: bun packages/webview/tests/losses.ts
+        env:
+          OKERU_WAY: 'c'
+          WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: '--host-resolver-rules="MAP app.localhost ~NOTFOUND"'
+      - if: ${{ !cancelled() }}
+        run: bun packages/webview/tests/losses.ts
+        env:
+          OKERU_WAY: 'd'
+          OKERU_D: '1'
       - if: ${{ !cancelled() && runner.os == 'Windows' }}
         shell: pwsh
         run: Get-WinEvent -LogName Application -MaxEvents 300 | Where-Object { $_.ProviderName -match 'Application Error|Windows Error' } | Select-Object -First 6 | Format-List TimeCreated, Message

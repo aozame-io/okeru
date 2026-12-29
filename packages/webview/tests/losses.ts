@@ -9,11 +9,10 @@ const run = async (how: string): Promise<void> => {
   await Bun.write(file, how);
   made.open(file);
   console.error(
-    `LOST ${process.env['OKERU_B'] ?? process.env['OKERU_D'] ?? 'as it is'}`,
+    `LOST ${process.env['OKERU_WAY'] ?? 'as it is'}`,
     JSON.stringify(await found(file, isEnd)),
   );
 };
-await run('none');
 await run('open');
 await run('link');
-await run('open');
+await run('ask');

@@ -1,3 +1,4 @@
+import { openWindow } from '@okeru/webview/page';
 import { write, type Handle } from './file';
 
 const pause = (long: number): Promise<void> =>
@@ -24,13 +25,15 @@ export async function lost(handle: Handle): Promise<void> {
     try {
       const answer = await fetch(`/index.html?${String(count)}`, { cache: 'no-store' });
       const text = await answer.text();
-      if (!answer.ok || !text.includes('script')) {
-        const server = answer.headers.get('server') ?? 'none';
-        say(`${String(answer.status)} by ${server}`);
-      }
+      if (!answer.ok || !text.includes('script')) say(String(answer.status));
     } catch (error) {
       say(String(error));
     }
+    const again = await fetch(`/index.html?again${String(count)}`, { cache: 'no-store' }).then(
+      (answer) => answer.ok,
+      () => false,
+    );
+    if (!again) failed.push('again too');
   };
   const open = async (): Promise<void> => {
     await pause(20);
@@ -42,11 +45,13 @@ export async function lost(handle: Handle): Promise<void> {
       link.target = '_blank';
       link.click();
     }
+    if (how === 'ask') void openWindow('./index.html#child');
     returned = performance.now();
+    if (how !== 'none') void one(0);
   };
   const round = async (left: number): Promise<void> => {
     if (left === 0) return;
-    await Promise.all([open(), ...Array.from({ length: 40 }, (_, at) => one(at * 5))]);
+    await Promise.all([open(), ...Array.from({ length: 40 }, (_, at) => one(at * 1.5 + 10))]);
     await pause(900);
     await round(left - 1);
   };
