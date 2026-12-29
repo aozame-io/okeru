@@ -33,8 +33,8 @@ not tried there, and neither was Safari itself or an iPhone.
 Compared with version 2.0.0.
 
 ```sh
-npm uninstall vite-plugin-pwa workbox-window
-npm install -D @okeru/pwa
+bun remove vite-plugin-pwa workbox-window
+bun add -d @okeru/pwa
 ```
 
 In `vite.config.ts`, `okeru()` takes the place of `VitePWA()`:
@@ -53,18 +53,18 @@ export default {
 };
 ```
 
-| In `VitePWA()`                          | In okeru                                                                                                                            |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `manifest`                              | `manifest`, as it is. Leave `icons` out to have them [made of one picture](name-and-icon.md#the-icon)                               |
-| `filename`                              | [`worker`](#the-name-or-the-scope-was-changed), with the same name                                                                  |
-| `registerType`, `injectRegister`        | nothing. An open page is reloaded only when [`reload`](updates.md#a-screen-nobody-reloads) says so                                  |
-| `workbox.globPatterns`                  | nothing. Every file of the build is kept, also pictures and fonts. `leaveOut` takes some away                                       |
-| `workbox.maximumFileSizeToCacheInBytes` | [`needs`](big-files.md)                                                                                                             |
-| `workbox.navigateFallback`              | [`offline`](offline.md), found by itself in a single-page app. [`pages`](offline.md#choose-the-page-by-address) also with a network |
-| `workbox.navigateFallbackDenylist`      | [`ignore`](offline.md#leave-addresses-alone)                                                                                        |
-| `workbox.runtimeCaching`                | [`keep`](api-answers.md)                                                                                                            |
-| `strategies: 'injectManifest'`          | [`addToWorker`](worker-code.md), for what okeru lacks                                                                               |
-| `pwaAssets`                             | [`icon`](name-and-icon.md#the-icon)                                                                                                 |
+| In `VitePWA()`                          | In okeru                                                                                                                                               |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `manifest`                              | `manifest`, as it is. Leave `icons` out to have them [made of one picture](name-and-icon.md#the-icon)                                                  |
+| `filename`                              | [`worker`](#the-name-or-the-scope-was-changed), with the same name                                                                                     |
+| `registerType`, `injectRegister`        | nothing. An open page is reloaded only when [`reload`](updates.md#a-screen-nobody-reloads) says so, or at the limit [`within`](updates.md#set-a-limit) |
+| `workbox.globPatterns`                  | nothing. Every file of the build is kept, also pictures and fonts. `leaveOut` takes some away                                                          |
+| `workbox.maximumFileSizeToCacheInBytes` | [`needs`](big-files.md)                                                                                                                                |
+| `workbox.navigateFallback`              | [`offline`](offline.md), found by itself in a single-page app. [`pages`](offline.md#choose-the-page-by-address) also with a network                    |
+| `workbox.navigateFallbackDenylist`      | [`ignore`](offline.md#leave-addresses-alone)                                                                                                           |
+| `workbox.runtimeCaching`                | [`keep`](api-answers.md)                                                                                                                               |
+| `strategies: 'injectManifest'`          | [`addToWorker`](worker-code.md), for what okeru lacks                                                                                                  |
+| `pwaAssets`                             | [`icon`](name-and-icon.md#the-icon)                                                                                                                    |
 
 In the page, `startPwa()` takes the place of `registerSW()` and `useRegisterSW()`. `needRefresh` is `ready`, and
 `updateServiceWorker()` is `update()`: [Updates](updates.md) has the button. Take `vite-plugin-pwa/client` out of

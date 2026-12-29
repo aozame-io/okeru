@@ -3,10 +3,10 @@
 Add okeru to the project as a development dependency.
 
 ```sh
-npm install -D @okeru/pwa
+bun add -d @okeru/pwa
 ```
 
-The package is called `@okeru/pwa`, and the command it brings is called `okeru`. If you have no project yet, begin with [Your first app](first-app.md).
+The package is called `@okeru/pwa`, and the command it brings is called `okeru`. If you have no project yet, begin with [Your first app](first-app.md). For npm, see [With npm](#with-npm).
 
 ## Set it up
 
@@ -34,7 +34,7 @@ Options go into the plugin, or into [okeru.config.ts](api/config.md). None is ne
 Then build, and see whether everything is right:
 
 ```sh
-npx okeru doctor
+bunx okeru doctor
 ```
 
 ## What it writes
@@ -66,17 +66,29 @@ You can use one without the other. Both are released at the same time under the 
 Before 1.0.0, names may still change, but only in a version such as 0.2.0. [What's new](whats-new.md) lists what came with each version. Versions before a release get a tag of their own:
 
 ```sh
-npm install -D @okeru/pwa@rc      # about to become a release
-npm install -D @okeru/pwa@beta    # complete, still being tested
-npm install -D @okeru/pwa@alpha   # the names may still change
+bun add -d @okeru/pwa@rc      # about to become a release
+bun add -d @okeru/pwa@beta    # complete, still being tested
+bun add -d @okeru/pwa@alpha   # the names may still change
 ```
 
 A tag may not be there at the moment. This lists the ones there are:
 
 ```sh
-npm view @okeru/pwa dist-tags
+bun info @okeru/pwa dist-tags
 ```
 
 ## In an app that is published already
 
 If the app has a service worker of vite-plugin-pwa, next-pwa or your own, people have it on their devices. Read [Move from another library](moving.md) before you publish.
+
+## With npm
+
+The commands of this guide are for [Bun](https://bun.sh). With npm, and Node 22.12 or later, they are:
+
+| Bun                   | npm                                                       |
+| --------------------- | --------------------------------------------------------- |
+| `bun add -d <name>`   | `npm install -D <name>`                                   |
+| `bun install`         | `npm install`                                             |
+| `bun run build`       | `npm run build`                                           |
+| `bunx okeru`          | `npx okeru`                                               |
+| `bun create vite app` | `npm create vite@latest app`, and `--` before its options |

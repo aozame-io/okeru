@@ -1,6 +1,6 @@
 # What's new
 
-What changed for `@okeru/pwa`, newest first. Both packages get the same version at the same time. For the window, see [What's new in @okeru/webview](../webview/whats-new.md). `npx okeru --version` says which one you have.
+What changed for `@okeru/pwa`, newest first. Both packages get the same version at the same time. For the window, see [What's new in @okeru/webview](../webview/whats-new.md). `bunx okeru --version` says which one you have.
 
 ## 0.1.0
 
@@ -8,7 +8,7 @@ What changed for `@okeru/pwa`, newest first. Both packages get the same version 
 
 The first full release. Coming from 0.1.0-alpha.9, there is nothing you have to change. If you come from an older one, look at what changed since, above all in [0.1.0-alpha.8](#010-alpha8).
 
-`npm install -D @okeru/pwa` gives you this version. Names may still change before 1.0.0, but only in a version such as 0.2.0, which npm does not take by itself when `package.json` says `^0.1.0`.
+`bun add -d @okeru/pwa` gives you this version. Names may still change before 1.0.0, but only in a version such as 0.2.0, which is not taken by itself when `package.json` says `^0.1.0`.
 
 **Added:**
 

@@ -1,7 +1,7 @@
 # Make an installer
 
 ```sh
-npx @okeru/webview installer native --maker "Example <hello@example.com>"
+bunx @okeru/webview installer native --maker "Example <hello@example.com>"
 ```
 
 It is written into `release`. With it, the app is in the menu of the system, and the file manager offers it for the kinds of

@@ -43,6 +43,6 @@ export function PwaNotice() {
 
 ## 動作を確認する
 
-`npm run build` と `npx vite preview` を実行してページを開き、サーバーを止めてから再読み込みします。`npm run dev` はオフラインでは動きません。
+`bun run build` と `bunx vite preview` を実行してページを開き、サーバーを止めてから再読み込みします。`bun run dev` はオフラインでは動きません。
 
 サンプルアプリの[アルバム](https://github.com/aozame-io/okeru/tree/main/examples/album)と[やること](https://github.com/aozame-io/okeru/tree/main/examples/todo)は React で作っています。

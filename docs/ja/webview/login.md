@@ -15,7 +15,7 @@ box.addEventListener('change', () => {
 `hidden` を指定すると、自動起動のときにウィンドウを表示しません。その場合は[トレイ](tray.md)からアプリを操作することになるため、自動起動に必要な `login` に加えて `tray` の権限も指定します。`hidden` を使わない場合は `login` だけで十分です。
 
 ```sh
-npx @okeru/webview dist --id io.example.app --allow login --allow tray
+bunx @okeru/webview dist --id io.example.app --allow login --allow tray
 ```
 
 - `opensAtLogin()` は、現在の設定を返します。ブラウザでは常に `false` です

@@ -3,10 +3,10 @@
 okeru を開発用の依存パッケージ（devDependencies）としてプロジェクトに追加します。
 
 ```sh
-npm install -D @okeru/pwa
+bun add -d @okeru/pwa
 ```
 
-パッケージ名は `@okeru/pwa` ですが、一緒にインストールされるコマンドの名前は `okeru` です。まだプロジェクトがない場合は、[最初のアプリ](first-app.md)から始めてください。
+パッケージ名は `@okeru/pwa` ですが、一緒にインストールされるコマンドの名前は `okeru` です。まだプロジェクトがない場合は、[最初のアプリ](first-app.md)から始めてください。npm のコマンドは [npm を使う場合](#npm-を使う場合)にあります。
 
 ## セットアップ
 
@@ -34,7 +34,7 @@ startPwa();
 ビルドしたら、問題がないかを確認します。
 
 ```sh
-npx okeru doctor
+bunx okeru doctor
 ```
 
 ## 出力されるファイル
@@ -66,17 +66,29 @@ npx okeru doctor
 1.0.0 までは、0.2.0 のようなバージョンで API の名前などが変わる可能性があります。各バージョンの変更点は[新着情報](whats-new.md)にまとめています。プレリリース版には、段階に応じて次のタグを付けます。
 
 ```sh
-npm install -D @okeru/pwa@rc      # about to become a release
-npm install -D @okeru/pwa@beta    # complete, still being tested
-npm install -D @okeru/pwa@alpha   # the names may still change
+bun add -d @okeru/pwa@rc      # about to become a release
+bun add -d @okeru/pwa@beta    # complete, still being tested
+bun add -d @okeru/pwa@alpha   # the names may still change
 ```
 
 まだ存在しないタグもあります。現在あるタグは、次のコマンドで確認できます。
 
 ```sh
-npm view @okeru/pwa dist-tags
+bun info @okeru/pwa dist-tags
 ```
 
 ## 公開済みのアプリに追加する場合
 
 vite-plugin-pwa や next-pwa、または自作のサービスワーカーを使っているアプリでは、そのサービスワーカーがユーザーの端末に残っています。公開する前に[ほかのライブラリからの移行](moving.md)を読んでください。
+
+## npm を使う場合
+
+このガイドのコマンドは [Bun](https://bun.sh) 用です。npm（Node 22.12 以降）では、次のように読み替えてください。
+
+| Bun                   | npm                                                          |
+| --------------------- | ------------------------------------------------------------ |
+| `bun add -d <name>`   | `npm install -D <name>`                                      |
+| `bun install`         | `npm install`                                                |
+| `bun run build`       | `npm run build`                                              |
+| `bunx okeru`          | `npx okeru`                                                  |
+| `bun create vite app` | `npm create vite@latest app`（オプションの前に `--` が必要） |
