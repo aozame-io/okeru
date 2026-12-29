@@ -9,7 +9,6 @@ mod awake;
 mod badge;
 mod bluetooth;
 mod bounds;
-#[cfg(not(windows))]
 mod clipboard;
 mod command;
 mod dev;
@@ -40,6 +39,7 @@ mod network;
 mod notified;
 mod os;
 mod page;
+mod paste;
 mod placed;
 mod power;
 #[cfg(target_os = "macos")]
@@ -49,6 +49,7 @@ mod sealed;
 mod secrets;
 #[cfg(target_os = "macos")]
 mod services;
+mod settings;
 #[cfg(not(target_os = "macos"))]
 mod single;
 #[cfg(target_os = "macos")]

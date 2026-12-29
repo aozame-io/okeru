@@ -21,9 +21,10 @@ use crate::network;
 use crate::notified;
 use crate::page::Page;
 use crate::secrets;
+use crate::settings;
 use crate::update::Updates;
 use crate::usb;
-use crate::window::{Between, News};
+use crate::window::{Between, News, WRITTEN};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -33,6 +34,12 @@ use wry::RequestAsyncResponder;
 use wry::http::{HeaderValue, Request, StatusCode};
 
 const QUESTIONS: &str = "/~okeru/";
+
+/// Web views say who asks, unless they leave it out. The page has the word (`Pass`) too, so this is only for the day when that gets out.
+fn is_of_page(request: &Request<Vec<u8>>) -> bool {
+    let origin = request.headers().get("origin");
+    origin.is_none_or(|origin| origin.as_bytes() == WRITTEN.trim_end_matches('/').as_bytes())
+}
 
 /// What a window answers to its page.
 pub struct Host {
@@ -78,7 +85,7 @@ impl Host {
             }
             return Some((answer, responder));
         };
-        if !self.pass.is_with(request) {
+        if !self.pass.is_with(request) || !is_of_page(request) {
             return Some((empty(StatusCode::FORBIDDEN), responder));
         }
         let answer =
@@ -182,6 +189,9 @@ impl Host {
             Asked::Bar(bar) if self.about.overlay => News::Bar(self.id, bar, responder),
             Asked::Bounds => News::Bounds(self.id, responder),
             Asked::Screens => News::Screens(self.id, responder),
+            Asked::Paste(text) => News::Paste(self.id, text, responder),
+            Asked::MayPaste => News::MayPaste(false, responder),
+            Asked::AskToPaste => News::MayPaste(true, responder),
             Asked::WatchSleep => News::WatchSleep(responder),
             Asked::Windows => News::Between(self.id, Between::List(responder)),
             Asked::Dropped => News::Between(self.id, Between::Dropped(responder)),
@@ -285,6 +295,7 @@ impl Host {
             }
             Asked::Idle => said(crate::idle::seconds()),
             Asked::Power => json(&crate::power::read()),
+            Asked::Settings(what) => json(&settings::show(what, id)),
             Asked::System => json(&crate::os::read()),
             Asked::Device => said(crate::device::read()),
             // The web view of Windows does not tell its page that it is hidden, as the others do
@@ -395,6 +406,8 @@ fn needed(asked: &Asked) -> Option<What> {
         Asked::Awake(_) => What::Awake,
         Asked::Idle => What::Idle,
         Asked::Power | Asked::WatchSleep => What::Power,
+        Asked::Paste(_) | Asked::MayPaste | Asked::AskToPaste => What::Paste,
+        Asked::Settings(what) => *what,
         Asked::Device => What::Device,
         Asked::Load(_) => What::Load,
         Asked::Apps => What::Apps,
@@ -436,6 +449,33 @@ impl Hosts {
             Some(host) => host.answer(request, responder),
             // The window has closed
             None => responder.respond(answer(StatusCode::NOT_FOUND, "text/plain", vec![])),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn whoever_says_to_be_another_is_refused() {
+        let from = |origin: &str| {
+            is_of_page(
+                &Request::builder()
+                    .header("origin", origin)
+                    .body(vec![])
+                    .unwrap(),
+            )
+        };
+        assert!(is_of_page(&Request::new(vec![])));
+        assert!(from(WRITTEN.trim_end_matches('/')));
+        for other in [
+            "null",
+            "http://localhost",
+            "https://example.com",
+            "app://other",
+        ] {
+            assert!(!from(other), "{other}");
         }
     }
 }
