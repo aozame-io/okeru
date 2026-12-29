@@ -15,6 +15,7 @@
       "microphone",
       "notifications",
       "screen",
+      "secrets",
       "shortcuts",
       "tray"
     ],
@@ -88,6 +89,9 @@
     { "name": "shortcuts", "body": [{ "id": "key-Ctrl+K", "key": "Ctrl+K" }] },
     { "name": "login", "body": null },
     { "name": "login", "body": { "wanted": true, "hidden": false } },
+    { "name": "secret", "body": { "name": "token" } },
+    { "name": "setsecret", "body": { "name": "token", "text": "秘密" } },
+    { "name": "setsecret", "body": { "name": "token", "text": null } },
     { "name": "show" },
     { "name": "hide" },
     { "name": "close" },

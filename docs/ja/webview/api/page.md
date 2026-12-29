@@ -10,6 +10,8 @@
 | `setShortcuts(keys)`                  | `shortcuts`      | [グローバルショートカット](../shortcuts.md)を登録し、登録できなかったキーを返す       |
 | `opensAtLogin()`                      | `login`          | [ログイン時の自動起動](../login.md)が有効かどうかを返す                               |
 | `setOpensAtLogin(wanted, { hidden })` | `login`          | ログイン時の自動起動を設定する。`hidden` を指定すると、ウィンドウを表示せずに起動する |
+| `getSecret(name)` | `secrets` | [保存したパスワードやトークン](../secrets.md)を返す。なければ `null` を返す |
+| `setSecret(name, text)` | `secrets` | パスワードやトークンを OS の保管場所に保存する。`null` を渡すと削除する |
 | `showWindow()`                        |                  | ウィンドウを最前面に表示する                                                          |
 | `hideWindow()`                        | `tray`           | ウィンドウを隠す。アプリは動作を続ける                                                |
 

@@ -4,6 +4,7 @@ use crate::menus::{Item, Shortcut, Tray};
 #[cfg(target_os = "macos")]
 use crate::names::NoticeId;
 use crate::names::{Ending, EntryName, KindName, Said, Suggested};
+use crate::secrets::{Named, Secret};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
@@ -104,6 +105,9 @@ pub enum Asked {
     Shortcuts(Vec<Shortcut>),
     /// Whether the app opens when the person logs in, or that it is to.
     Login(Option<Login>),
+    /// What is kept in the place that the system has for it.
+    Secret(Named),
+    SetSecret(Secret),
     Show,
     Hide,
     #[cfg(target_os = "macos")]
@@ -147,6 +151,8 @@ impl Asked {
             "tray" => Self::Tray(said(body)?),
             "shortcuts" => Self::Shortcuts(said(body)?),
             "login" => Self::Login(said(body)?),
+            "secret" => Self::Secret(said(body)?),
+            "setsecret" => Self::SetSecret(Secret::read(body)?),
             "show" => Self::Show,
             "hide" => Self::Hide,
             "print" => Self::Print,
@@ -187,6 +193,8 @@ pub fn failed(error: &std::io::Error) -> Answer {
             StatusCode::CONFLICT
         }
         std::io::ErrorKind::DirectoryNotEmpty => StatusCode::UNPROCESSABLE_ENTITY,
+        // This computer has nothing that could do it
+        std::io::ErrorKind::Unsupported => StatusCode::NOT_IMPLEMENTED,
         std::io::ErrorKind::InvalidInput => StatusCode::BAD_REQUEST,
         _ => StatusCode::INTERNAL_SERVER_ERROR,
     };

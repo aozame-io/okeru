@@ -13,6 +13,7 @@ pub enum What {
     Microphone,
     Notifications,
     Screen,
+    Secrets,
     Shortcuts,
     Tray,
 }

@@ -114,10 +114,13 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.setShortcuts({ 'Ctrl+K': () => undefined });
       await okeru.opensAtLogin();
       await okeru.setOpensAtLogin(true);
+      await okeru.getSecret('token').catch(() => undefined);
+      await okeru.setSecret('token', '秘密');
+      await okeru.setSecret('token', null);
       await okeru.showWindow();
       await okeru.hideWindow();
     }),
-  ).toEqual(wanted('menu', 'tray', 'shortcuts', 'login', 'show', 'hide'));
+  ).toEqual(wanted('menu', 'tray', 'shortcuts', 'login', 'secret', 'setsecret', 'show', 'hide'));
 });
 
 test('a notification says what it is', async () => {

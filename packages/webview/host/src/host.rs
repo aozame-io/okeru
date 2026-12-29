@@ -10,6 +10,7 @@ use crate::names::WindowName;
 #[cfg(target_os = "macos")]
 use crate::notified;
 use crate::page::Page;
+use crate::secrets;
 use crate::window::News;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -156,6 +157,9 @@ impl Host {
                 empty(StatusCode::FORBIDDEN)
             }
             Asked::Login(_) if !self.allowed.has(What::Login) => empty(StatusCode::FORBIDDEN),
+            Asked::Secret(_) | Asked::SetSecret(_) if !self.allowed.has(What::Secrets) => {
+                empty(StatusCode::FORBIDDEN)
+            }
             Asked::Menu(items) => {
                 self.tell(News::SetMenu(self.id, items, responder));
                 return None;
@@ -174,6 +178,16 @@ impl Host {
                 match login::set(id, name, login.wanted, login.hidden) {
                     Ok(()) => empty(StatusCode::OK),
                     Err(error) => failed(&std::io::Error::other(error.to_string())),
+                }
+            }
+            Asked::Secret(secret) => match secrets::get(&self.about.id, &secret.name) {
+                Ok(text) => json(&text),
+                Err(error) => failed(&error),
+            },
+            Asked::SetSecret(secret) => {
+                match secrets::set(&self.about.id, &self.about.name, &secret) {
+                    Ok(()) => empty(StatusCode::OK),
+                    Err(error) => failed(&error),
                 }
             }
             Asked::Show => {

@@ -69,6 +69,8 @@ named! {
     Label: 0..=10_000, |_| Ok(());
     /// Such as `CmdOrCtrl+N`.
     Keys: 0..=1000, |_| Ok(());
+    /// What the app knows a secret by.
+    SecretName: 1..=255, |name| (!name.contains('\0')).then_some(()).ok_or("a name cannot have this letter");
     /// Of a file in the page.
     PageAddress: 0..=10_000, |_| Ok(());
 }

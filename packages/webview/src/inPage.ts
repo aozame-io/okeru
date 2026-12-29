@@ -41,6 +41,21 @@ export async function setOpensAtLogin(
 ): Promise<void> {
   await own()?.setOpensAtLogin(isWanted, options);
 }
+/**
+ * What the app has put away with `setSecret` under this name, or null. The system may ask the person to unlock the place where it is.
+ * Needs `--allow secrets`.
+ */
+export async function getSecret(name: string): Promise<string | null> {
+  return (await own()?.getSecret(name)) ?? null;
+}
+/**
+ * Puts a password or a token of at most 2560 bytes into the place that the system has for it: the keychain of a Mac, the credentials of
+ * Windows, or the keyring of Linux. Nothing (`null`) takes it away. Fails with a `NotSupportedError` where a Linux has none, and is then
+ * kept nowhere. A browser keeps nothing either. Needs `--allow secrets`.
+ */
+export async function setSecret(name: string, text: string | null): Promise<void> {
+  await own()?.setSecret(name, text);
+}
 /** Brings the window to the front. */
 export async function showWindow(): Promise<void> {
   await own()?.showWindow();

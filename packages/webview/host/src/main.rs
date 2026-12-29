@@ -22,6 +22,7 @@ mod page;
 mod placed;
 #[cfg(target_os = "macos")]
 mod quit;
+mod secrets;
 #[cfg(target_os = "linux")]
 mod single;
 mod system;

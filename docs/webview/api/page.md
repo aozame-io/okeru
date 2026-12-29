@@ -10,6 +10,8 @@ All of these come from `@okeru/webview/page`. In a browser they do nothing, so t
 | `setShortcuts(keys)`                  | `shortcuts`     | sets [keys that work everywhere](../shortcuts.md). Gives those that could not be had |
 | `opensAtLogin()`                      | `login`         | whether the app [opens at login](../login.md)                                        |
 | `setOpensAtLogin(wanted, { hidden })` | `login`         | changes that. With `hidden`, the window is not shown                                 |
+| `getSecret(name)` | `secrets` | what the app [put away](../secrets.md) under this name, or `null` |
+| `setSecret(name, text)` | `secrets` | puts a password or a token into the place that the system has for it. `null` takes it away |
 | `showWindow()`                        |                 | brings the window to the front                                                       |
 | `hideWindow()`                        | `tray`          | hides it, and the app goes on                                                        |
 
