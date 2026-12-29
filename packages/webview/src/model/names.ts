@@ -139,8 +139,7 @@ const isWebRule = (rule: string): boolean => {
   if (host === undefined || (host === '') !== (star === '*')) return false;
   // The window reads it by the same rules
   const url = rule
-    .replace('*', star === '*' ? 'a' : '')
-    .replace('//.', '//')
+    .replace(/^(?<start>https?:\/\/)\*\.?/u, star === '*' ? '$<start>a' : '$<start>')
     .replace(/:\*$/u, '');
   if (!URL.canParse(url)) return false;
   // One word would be all that ends in .com
