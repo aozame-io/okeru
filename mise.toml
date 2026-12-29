@@ -238,6 +238,11 @@ description = "サイトのトップページの絵（docs/images）を、サン
 depends = ["examples"]
 run = "bun packages/pwa/e2e/pictures.ts"
 
+[tasks."site:film"]
+description = "サイトに載せる紹介の動画（docs/images/demo/ と docs/images/ja/demo/）を撮り直す。台本は packages/pwa/e2e/film/film.ts。`-- ja` か `-- en` で 1 言語だけ。ffmpeg と日本語のフォントが要る"
+depends = ["build"]
+run = ["bun install --cwd examples --frozen-lockfile", "bun packages/pwa/e2e/film/film.ts"]
+
 [tasks.audit]
 description = "依存に既知の脆弱性が無いか（ネットワークが要る）"
 run = "osv-scanner scan source --config osv-scanner.toml -L bun.lock -L examples/bun.lock -L packages/webview/host/Cargo.lock"

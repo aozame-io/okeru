@@ -1,5 +1,10 @@
-/** 画像は VitePress（Vite）が URL にする */
+/** 画像と動画は VitePress（Vite）が URL にする */
 declare module '*.png' {
+  const url: string;
+  export default url;
+}
+
+declare module '*.mp4' {
   const url: string;
   export default url;
 }

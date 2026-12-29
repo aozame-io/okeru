@@ -1,14 +1,12 @@
 /** VitePress の既定のテーマに、soroe のサイトと同じ色と書体、トップページの絵、404 の画面を足す */
-import { useData, withBase, type DefaultTheme as Default, type Theme } from 'vitepress';
+import { useData, type DefaultTheme as Default, type Theme } from 'vitepress';
 import DefaultTheme from 'vitepress/theme-without-fonts';
 import { defineComponent, h, watch } from 'vue';
 
-import dark from '../../../docs/images/samples-dark.png';
-import light from '../../../docs/images/samples-light.png';
 import window from '../../../docs/images/window.png';
 import { LANGUAGE_KEY } from '../../firstLanguage';
 import { ENGLISH, JAPANESE } from '../../locales';
-import { DEMO_DIR } from '../../meta';
+import { Film } from './Film';
 import { NotFound } from './NotFound';
 
 import '@najimu/theme/fonts.css';
@@ -25,18 +23,13 @@ const Layout = defineComponent(() => {
     }
   });
 
-  /** パッケージのトップページの絵。@okeru/pwa の絵は、押すと写っているアプリの実物が開く */
+  /** パッケージのトップページの絵。@okeru/pwa の絵は、押すと紹介の動画になる（Film.ts） */
   const picture = () => {
     const words = (localeIndex.value === 'ja' ? JAPANESE : ENGLISH).picture;
     if (page.value.relativePath.endsWith('webview/index.md'))
       return h('div', { class: 'okeru-shot' }, [h('img', { src: window, alt: words.webview.alt })]);
     if (!page.value.relativePath.endsWith('pwa/index.md')) return undefined;
-    const { alt, open } = words.pwa;
-    return h('a', { class: 'okeru-shot', href: withBase(`/${DEMO_DIR}/`), target: '_self' }, [
-      h('img', { class: 'okeru-shot-light', src: light, alt, width: 1280, height: 800 }),
-      h('img', { class: 'okeru-shot-dark', src: dark, alt, width: 1280, height: 800 }),
-      h('span', { class: 'okeru-shot-label' }, open),
-    ]);
+    return h(Film);
   };
 
   return () =>
