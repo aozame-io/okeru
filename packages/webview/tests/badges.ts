@@ -7,7 +7,10 @@ async function stacks(): Promise<void> {
   const all = listed.trim().split(/\r?\n/u);
   console.error('STUCK', all);
   const pid = all.find((line) => !/powershell|conhost/u.test(line))?.split(' ')[0] ?? '';
-  const said = await Bun.$`${CDB} -pv -p ${pid} -y ${String.raw`srv*C:\symbols*https://msdl.microsoft.com/download/symbols`} -c ${'~*k 60;qd'}`.nothrow().quiet();
+  const said =
+    await Bun.$`${CDB} -pv -p ${pid} -y ${String.raw`srv*C:\symbols*https://msdl.microsoft.com/download/symbols`} -c ${'~*k 60;qd'}`
+      .nothrow()
+      .quiet();
   console.error(said.stdout.toString(), said.stderr.toString());
 }
 async function problems(): Promise<unknown[]> {
