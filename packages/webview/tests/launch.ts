@@ -10,9 +10,11 @@ import { goThrough, type Step } from './hands';
 import { ends, found, make, type Made } from './made';
 import { areRecent } from './recent';
 
-/** What somebody could write into a link to get at more. None of it may be more than text. */
 const isMac = process.platform === 'darwin';
-/** A Mac opens only what is an address already. `open` would write all else anew, with `%2522` for `%22`. */
+/**
+ * What somebody could write into a link to get at more. None of it may be more than text. A Mac opens only what is an address already:
+ * `open` would write all else anew, with `%2522` for `%22`.
+ */
 const LINK = `okerusample://item/3?a=1&b=%22${isMac ? '%E3%83%A1' : '"メモ'}`;
 const AFTER = 'okerusample:after';
 const inAddress = (link: string): string => `/index.html?link=${encodeURIComponent(link)}`;
