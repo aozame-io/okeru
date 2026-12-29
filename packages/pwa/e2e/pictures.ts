@@ -3,6 +3,7 @@ import { join } from 'node:path';
 
 import { chromium } from '@playwright/test';
 
+import { loadFonts, watchFonts } from './film/fonts';
 import { serve } from './site';
 
 const ROOT = join(import.meta.dir, '../../..');
@@ -49,6 +50,17 @@ const executablePath = process.env['CHROMIUM'];
 const browser = await chromium.launch(executablePath === undefined ? {} : { executablePath });
 const site = await serve(join(ROOT, 'examples/.site'), BASE);
 
+/** 絵に出る字が書いてあるファイル。UI の部品が持つ言葉もあるので、アプリはビルドしたものを見る */
+const texts = [
+  import.meta.path,
+  ...(await Array.fromAsync(
+    new Bun.Glob(`{${Object.keys(APPS).join(',')}}/**/*.{js,html}`).scan({
+      cwd: join(ROOT, 'examples/.site'),
+      absolute: true,
+    }),
+  )),
+];
+
 async function shoot(app: string, colorScheme: 'light' | 'dark'): Promise<string> {
   const context = await browser.newContext({
     viewport: PHONE,
@@ -64,8 +76,11 @@ async function shoot(app: string, colorScheme: 'light' | 'dark'): Promise<string
       localStorage.setItem(key, typeof value === 'string' ? value : JSON.stringify(value));
     });
   }, APPS[app] ?? {});
+  await loadFonts(context, texts);
   const page = await context.newPage();
   await page.goto(new URL(`${BASE}${app}/`, site.url).href, { waitUntil: 'networkidle' });
+  const checkFonts = await watchFonts(page);
+  await checkFonts();
   const picture = await page.screenshot();
   await context.close();
   return picture.toString('base64');

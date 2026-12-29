@@ -14,11 +14,8 @@
   body {
     color: #261d1a;
     background: #fef5f1;
-    font:
-      400 26px/1.5 'Hiragino Sans',
-      'Noto Sans CJK JP',
-      system-ui,
-      sans-serif;
+    /* 書体は fonts.ts が付ける */
+    font: 400 26px/1.5 sans-serif;
   }
   [hidden] {
     display: none !important;
@@ -180,7 +177,9 @@
     place-items: center;
     width: 34px;
     height: 34px;
-    font-size: 24px;
+  }
+  #reload svg {
+    width: 24px;
   }
   #glass {
     position: relative;
@@ -202,10 +201,8 @@
     font-size: 19px;
     word-break: auto-phrase;
   }
-  #failed b {
-    font-size: 70px;
-    line-height: 1;
-    font-weight: 400;
+  #failed svg {
+    width: 70px;
   }
   #glass iframe {
     position: absolute;
@@ -311,11 +308,7 @@
   pre {
     margin: 0;
     padding: 16px 22px;
-    font:
-      22px/1.65 'DejaVu Sans Mono',
-      Menlo,
-      'Noto Sans Mono CJK JP',
-      monospace;
+    font: 22px/1.65 monospace;
     white-space: pre-wrap;
   }
   mark {
@@ -431,10 +424,33 @@
     </div>
     <div id="bar">
       <span>memo.example.com</span>
-      <div id="reload">↻</div>
+      <div id="reload">
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+        >
+          <path d="M19 12a7 7 0 1 1-2.1-5M19 3.5V8h-4.5" />
+        </svg>
+      </div>
     </div>
     <div id="glass">
-      <div id="failed" hidden></div>
+      <div id="failed" hidden>
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="1.4"
+        >
+          <path d="M12 4 2.8 20h18.4zM12 10v5M12 17.5v.1" />
+        </svg>
+        <span id="failure"></span>
+      </div>
       <div id="home" hidden>
         <div class="apps">
           <i></i><i></i><i></i><i></i><i></i><i></i>
