@@ -118,10 +118,16 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.setOpensAtLogin(true);
       expect(await okeru.canVerifyPerson()).toBe(true);
       expect(await okeru.verifyPerson('open the diary')).toBe('verified');
+      await okeru.getSecret('token').catch(() => undefined);
+      await okeru.setSecret('token', '秘密');
+      await okeru.setSecret('token', null);
+      await okeru.setSecret('token', '秘密', { verify: 'open the diary' });
       await okeru.showWindow();
       await okeru.hideWindow();
     }),
-  ).toEqual(wanted('menu', 'tray', 'shortcuts', 'login', 'identity', 'show', 'hide'));
+  ).toEqual(
+    wanted('menu', 'tray', 'shortcuts', 'login', 'identity', 'secret', 'setsecret', 'show', 'hide'),
+  );
 });
 
 test('a notification says what it is', async () => {

@@ -37,6 +37,13 @@ export async function wayIn(answer: Response): Promise<string[] | null> {
   return way;
 }
 export const isYes = async (answer: Response): Promise<boolean> => (await jsonIn(answer)) === true;
+/** Null where there is none. */
+export async function secretIn(answer: Response): Promise<string | null> {
+  const text = await jsonIn(answer);
+  // What it is goes into no error
+  if (text !== null && !isText(text)) throw wrong();
+  return text;
+}
 export async function textIn(answer: Response): Promise<string> {
   const text = await jsonIn(answer);
   if (!isText(text)) throw wrong();

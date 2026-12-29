@@ -8,12 +8,18 @@ export type Desktop = {
   /** Gives all that it wrote. */
   readonly end: () => Promise<string>;
 };
-export async function desktop(program: string): Promise<Desktop> {
-  const bus = Bun.spawn(['dbus-daemon', '--session', '--nofork', '--print-address'], {
+type Bus = { readonly address: string; readonly end: () => void };
+/** Over it the programs of a desktop speak to each other. */
+export async function busAlone(config = '--session'): Promise<Bus> {
+  const bus = Bun.spawn(['dbus-daemon', config, '--nofork', '--print-address'], {
     stdio: ['ignore', 'pipe', 'ignore'],
   });
   const { value } = await bus.stdout.getReader().read();
-  const address = new TextDecoder().decode(value).trim();
+  return { address: new TextDecoder().decode(value).trim(), end: () => bus.kill() };
+}
+export async function desktop(program: string): Promise<Desktop> {
+  const bus = await busAlone();
+  const { address } = bus;
   const python = process.env['PYTHON'] ?? '/usr/bin/python3';
   const shows = Bun.spawn([python, join(import.meta.dir, program)], {
     env: { ...process.env, DBUS_SESSION_BUS_ADDRESS: address },
@@ -27,7 +33,7 @@ export async function desktop(program: string): Promise<Desktop> {
     },
     async end() {
       shows.kill();
-      bus.kill();
+      bus.end();
       return new Response(shows.stdout).text();
     },
   };

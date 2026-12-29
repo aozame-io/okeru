@@ -11,6 +11,7 @@ use crate::names::WindowName;
 #[cfg(target_os = "macos")]
 use crate::notified;
 use crate::page::Page;
+use crate::secrets;
 use crate::window::News;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -158,6 +159,9 @@ impl Host {
             }
             Asked::Login(_) if !self.allowed.has(What::Login) => empty(StatusCode::FORBIDDEN),
             Asked::Identity(_) if !self.allowed.has(What::Identity) => empty(StatusCode::FORBIDDEN),
+            Asked::Secret(_) | Asked::SetSecret(_) if !self.allowed.has(What::Secrets) => {
+                empty(StatusCode::FORBIDDEN)
+            }
             Asked::Menu(items) => {
                 self.tell(News::SetMenu(self.id, items, responder));
                 return None;
@@ -181,6 +185,32 @@ impl Host {
             Asked::Identity(None) => json(&identity::can()),
             Asked::Identity(Some(verify)) => {
                 self.tell(News::Verify(self.id, verify, responder));
+                return None;
+            }
+            Asked::SetSecret(secret)
+                if secret.verify.is_some() && !self.allowed.has(What::Identity) =>
+            {
+                empty(StatusCode::FORBIDDEN)
+            }
+            // The person may be asked, and take their time. The threads that give the page its files must not wait for that
+            Asked::Secret(secret) => {
+                let about = self.about.clone();
+                std::thread::spawn(move || {
+                    responder.respond(match secrets::get(&about.id, &secret.name) {
+                        Ok(text) => json(&text),
+                        Err(error) => failed(&error),
+                    });
+                });
+                return None;
+            }
+            Asked::SetSecret(secret) => {
+                let about = self.about.clone();
+                std::thread::spawn(move || {
+                    responder.respond(match secrets::set(&about.id, &about.name, &secret) {
+                        Ok(()) => empty(StatusCode::OK),
+                        Err(error) => failed(&error),
+                    });
+                });
                 return None;
             }
             Asked::Show => {

@@ -16,6 +16,7 @@
       "microphone",
       "notifications",
       "screen",
+      "secrets",
       "shortcuts",
       "tray"
     ],
@@ -91,6 +92,13 @@
     { "name": "login", "body": { "wanted": true, "hidden": false } },
     { "name": "identity", "body": null },
     { "name": "identity", "body": { "reason": "open the diary" } },
+    { "name": "secret", "body": { "name": "token" } },
+    { "name": "setsecret", "body": { "name": "token", "text": "秘密" } },
+    { "name": "setsecret", "body": { "name": "token", "text": null } },
+    {
+      "name": "setsecret",
+      "body": { "name": "token", "text": "秘密", "verify": "open the diary" }
+    },
     { "name": "show" },
     { "name": "hide" },
     { "name": "close" },

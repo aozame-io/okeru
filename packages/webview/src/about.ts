@@ -10,6 +10,7 @@ export const ALLOWABLE = [
   'microphone',
   'notifications',
   'screen',
+  'secrets',
   'shortcuts',
   'tray',
 ] as const;
