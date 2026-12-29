@@ -25,7 +25,7 @@ export async function setTray(tray: Tray | null): Promise<void> {
 }
 /**
  * Keys that work while other apps are in front, such as `{ 'CmdOrCtrl+Shift+K': search }`. They take the place of the ones before.
- * Gives those that could not be had, as another app has them. Needs `--allow shortcuts`.
+ * Gives those that could not be had, as another app has them. A Mac does not tell of all of these. Needs `--allow shortcuts`.
  */
 export async function setShortcuts(
   shortcuts: Readonly<Record<string, () => void>>,

@@ -15,7 +15,7 @@ bunx @okeru/webview dist --id io.example.app --allow notifications --allow "came
 | `screen`        | `getDisplayMedia()`                                | the person chooses  | the person chooses | the person chooses |
 | `location`      | `navigator.geolocation`                            | no                  | yes                | with GeoClue       |
 | `tray`          | `setTray()` ([The tray](tray.md))                  | yes                 | yes                | with AppIndicator  |
-| `shortcuts`     | `setShortcuts()`                                   | yes                 | yes                | on X11             |
+| `shortcuts`     | `setShortcuts()`, `checkShortcut()`                | yes                 | yes                | on X11             |
 | `login`         | `setOpensAtLogin()`                                | yes                 | yes                | yes                |
 
 The text after `=` is what macOS shows when it asks for the camera or the microphone. In [okeru.config.ts](api/config.md) and from code, it is

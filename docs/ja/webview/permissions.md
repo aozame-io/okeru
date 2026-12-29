@@ -15,7 +15,7 @@ bunx @okeru/webview dist --id io.example.app --allow notifications --allow "came
 | `screen`        | `getDisplayMedia()`                                    | ユーザーが選択する     | ユーザーが選択する | ユーザーが選択する  |
 | `location`      | `navigator.geolocation`                                | 非対応                 | 対応               | GeoClue が必要      |
 | `tray`          | `setTray()`（[トレイ](tray.md)）                       | 対応                   | 対応               | AppIndicator が必要 |
-| `shortcuts`     | `setShortcuts()`                                       | 対応                   | 対応               | X11 のみ対応        |
+| `shortcuts`     | `setShortcuts()`、`checkShortcut()`                    | 対応                   | 対応               | X11 のみ対応        |
 | `login`         | `setOpensAtLogin()`                                    | 対応                   | 対応               | 対応                |
 
 `=` のあとの文は、macOS がカメラやマイクの許可を求めるときに表示されます。ほかの機能には必要ありません。[okeru.config.ts](api/config.md) やコードで指定する場合は、`allow: { camera: '会議で顔を映すため', notifications: '' }` のように書きます。
