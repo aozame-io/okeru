@@ -4,7 +4,7 @@
 
 ## 手動で確認する
 
-1. アプリをビルドし、`npx vite preview` などで配信します。`npm run dev` はオフラインでは動きません
+1. アプリをビルドし、`bunx vite preview` などで配信します。`bun run dev` はオフラインでは動きません
 2. ページを一度開き、すべてのファイルのダウンロードが終わるまで少し待ちます
 3. **サーバーを止めて**、ページを再読み込みします
 
@@ -17,8 +17,8 @@
 次のコードは、Vite と Chromium で動作を確認しています。
 
 ```sh
-npm install -D @playwright/test
-npx playwright install chromium
+bun add -d @playwright/test
+bunx playwright install chromium
 ```
 
 ```ts
@@ -28,7 +28,7 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: 'tests',
   use: { baseURL: 'http://localhost:4173' },
-  webServer: { command: 'npm run build && npx vite preview', url: 'http://localhost:4173' },
+  webServer: { command: 'bun run build && bunx vite preview', url: 'http://localhost:4173' },
 });
 ```
 
@@ -49,7 +49,7 @@ test('opens without a network', async ({ page, context }) => {
 ```
 
 ```sh
-npx playwright test
+bunx playwright test
 ```
 
 `navigator.serviceWorker.ready` で、初回のキャッシュが完了するのを待ちます。ビルドに okeru が組み込まれていない場合、`ready` はいつまでも完了せず、テストはタイムアウトして失敗します。
@@ -61,6 +61,6 @@ Playwright は、テストごとに何も保存されていないブラウザを
 ビルドのあとに [okeru doctor](doctor.md) を実行します。問題が見つかるとエラーで終了します。上のテストを CI で実行する場合も、ビルドのあとに実行してください。
 
 ```yaml
-- run: npm run build
-- run: npx okeru doctor
+- run: bun run build
+- run: bunx okeru doctor
 ```

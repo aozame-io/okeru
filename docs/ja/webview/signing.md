@@ -5,8 +5,8 @@
 [macOS](#macos) と [Windows](#windows) の準備が済んでいれば、`--sign` を付けるだけで、署名したインストーラーを作成できます。
 
 ```sh
-npx @okeru/webview dist --id io.example.app
-npx @okeru/webview installer native --sign
+bunx @okeru/webview dist --id io.example.app
+bunx @okeru/webview installer native --sign
 ```
 
 macOS では、署名に加えて公証も必要です。公証は、Apple がアプリを自動で検査し、問題がないことを記録する仕組みです。
@@ -24,14 +24,14 @@ macOS では、署名に加えて公証も必要です。公証は、Apple が�
 [Apple Developer Program](https://developer.apple.com/programs/) のメンバーシップ（有料、1 年ごとに更新）と、Xcode をインストールした Mac が必要です。メンバーシップの登録は、ご自身で行ってください。残りの準備は、次のコマンドで進められます。
 
 ```sh
-npx @okeru/webview signing
+bunx @okeru/webview signing
 ```
 
 このコマンドは、準備の状況を確認して次の手順を表示します。必要な Apple のページをブラウザで開き、Apple に提出するファイルを Finder で表示します。Apple からダウンロードした証明書（`.cer`）と公証用のキー（`.p8`）は、それぞれコマンドに渡してください。すべての項目に ✓ が付いたら、準備は完了です。
 
 ```sh
-npx @okeru/webview signing ~/Downloads/developerID_application.cer
-npx @okeru/webview signing ~/Downloads/AuthKey_ABCDE12345.p8 --issuer 12345678-90ab-cdef-1234-567890abcdef
+bunx @okeru/webview signing ~/Downloads/developerID_application.cer
+bunx @okeru/webview signing ~/Downloads/AuthKey_ABCDE12345.p8 --issuer 12345678-90ab-cdef-1234-567890abcdef
 ```
 
 1. **証明書**は、アプリの作成者を証明するものです。秘密鍵と証明書の申請ファイルはコマンドが作成し、受け取った証明書はキーチェーンに登録します。証明書を作成できるのは、メンバーシップの Account Holder だけです。`--choices` を付けてインストーラーを作成する場合は、同じ申請ファイルで「Developer ID Installer」証明書も作成し、同じようにコマンドに渡します
@@ -43,7 +43,7 @@ Xcode で作成した証明書も、キーチェーンにあれば使えます�
 
 ## Windows
 
-[Windows SDK の SignTool](https://developer.microsoft.com/windows/downloads/windows-sdk) と、Windows に信頼されている証明書が必要です。両方がそろっているかは、`npx @okeru/webview signing` で確認できます。
+[Windows SDK の SignTool](https://developer.microsoft.com/windows/downloads/windows-sdk) と、Windows に信頼されている証明書が必要です。両方がそろっているかは、`bunx @okeru/webview signing` で確認できます。
 
 証明書は購入する必要があり、販売元による本人確認があります。費用と利用できる国は、[Microsoft の比較](https://learn.microsoft.com/windows/apps/package-and-deploy/code-signing-options)で確認してください。秘密鍵は、専用のデバイスに入って届くか、サービス側で保管されます。
 
@@ -79,13 +79,13 @@ export default defineConfig({
 サーバーでは、`--sign` は秘密の情報を環境変数から読み取ります。macOS 用の 5 つの情報は、準備を済ませた Mac で次のコマンドを実行すると、リポジトリの Secrets に登録されます。先に [`gh`](https://cli.github.com) をインストールし、`gh auth login` でログインしてください。
 
 ```sh
-npx @okeru/webview signing --github example/my-app
+bunx @okeru/webview signing --github example/my-app
 ```
 
 [3 つの OS 向けのワークフロー](three-systems.md)では、インストーラーを作成するステップを次のように変更します。
 
 ```yaml
-- run: npx @okeru/webview installer native --sign
+- run: bunx @okeru/webview installer native --sign
   env:
     OKERU_APPLE_CERTIFICATE: ${{ secrets.OKERU_APPLE_CERTIFICATE }}
     OKERU_APPLE_CERTIFICATE_PASSWORD: ${{ secrets.OKERU_APPLE_CERTIFICATE_PASSWORD }}

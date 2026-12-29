@@ -14,7 +14,7 @@ const installer = await makeInstaller({ app, outdir: 'release', choices: true })
 console.log(installer);
 ```
 
-Node と Bun のどちらでも実行できます。作成されるのは、実行した OS 用のアプリです。
+Bun と Node のどちらでも実行できます。作成されるのは、実行した OS 用のアプリです。
 
 ## `pack(options)`
 

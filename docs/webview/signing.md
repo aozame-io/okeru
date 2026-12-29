@@ -5,8 +5,8 @@ macOS and Windows warn about an app that was downloaded and is not signed, or do
 Once [macOS](#macos) and [Windows](#windows) are prepared, one option makes an installer that is signed:
 
 ```sh
-npx @okeru/webview dist --id io.example.app
-npx @okeru/webview installer native --sign
+bunx @okeru/webview dist --id io.example.app
+bunx @okeru/webview installer native --sign
 ```
 
 On macOS an app has to be notarized besides: Apple looks at it by machine, and writes down that nothing is wrong with it.
@@ -24,14 +24,14 @@ Without `--sign` nothing is signed. With `sign: true` in [`installer` of okeru.c
 It takes a membership of the [Apple Developer Program](https://developer.apple.com/programs/), which costs money each year, and Xcode on the Mac. Only you can become a member. The rest is prepared with this command:
 
 ```sh
-npx @okeru/webview signing
+bunx @okeru/webview signing
 ```
 
 It looks at what is there, says the next step, opens the page of Apple for it, and shows the file that Apple wants in Finder. Hand what you download from Apple to the command, the certificate (`.cer`) and the key for notarizing (`.p8`). When there is a ✓ at every line, you are done:
 
 ```sh
-npx @okeru/webview signing ~/Downloads/developerID_application.cer
-npx @okeru/webview signing ~/Downloads/AuthKey_ABCDE12345.p8 --issuer 12345678-90ab-cdef-1234-567890abcdef
+bunx @okeru/webview signing ~/Downloads/developerID_application.cer
+bunx @okeru/webview signing ~/Downloads/AuthKey_ABCDE12345.p8 --issuer 12345678-90ab-cdef-1234-567890abcdef
 ```
 
 1. The **certificate** says who made the app. The command makes the key and the request for it, and puts what Apple gives into the keychain. Only the Account Holder of the membership can make it. For an installer with `--choices`, make a second one, "Developer ID Installer", with the same request, and hand it over too
@@ -43,7 +43,7 @@ A certificate that Xcode made works too, when it is in the keychain. The certifi
 
 ## Windows
 
-Signing takes [SignTool of the Windows SDK](https://developer.microsoft.com/windows/downloads/windows-sdk) and a certificate that Windows trusts. `npx @okeru/webview signing` says whether both are there.
+Signing takes [SignTool of the Windows SDK](https://developer.microsoft.com/windows/downloads/windows-sdk) and a certificate that Windows trusts. `bunx @okeru/webview signing` says whether both are there.
 
 You buy the certificate, and whoever sells it checks who you are. Microsoft [compares the ways](https://learn.microsoft.com/windows/apps/package-and-deploy/code-signing-options), with what they cost and in which countries they are sold. The key comes on a device, or stays with a service:
 
@@ -79,13 +79,13 @@ Windows may still warn about a signed app that few people have opened. This ends
 On a server, `--sign` takes what is secret from the environment. For macOS, this puts all five into the secrets of your repository. Run it on the Mac that you prepared, after you installed [`gh`](https://cli.github.com) and signed in with `gh auth login`:
 
 ```sh
-npx @okeru/webview signing --github example/my-app
+bunx @okeru/webview signing --github example/my-app
 ```
 
 In the [workflow for three systems](three-systems.md), the step that makes the installer then is:
 
 ```yaml
-- run: npx @okeru/webview installer native --sign
+- run: bunx @okeru/webview installer native --sign
   env:
     OKERU_APPLE_CERTIFICATE: ${{ secrets.OKERU_APPLE_CERTIFICATE }}
     OKERU_APPLE_CERTIFICATE_PASSWORD: ${{ secrets.OKERU_APPLE_CERTIFICATE_PASSWORD }}

@@ -3,13 +3,13 @@
 ビルドしたあと、プロジェクトのフォルダーで実行します。
 
 ```sh
-npx okeru doctor
+bunx okeru doctor
 ```
 
 公開したアプリを診断するには、URL を指定します。
 
 ```sh
-npx okeru doctor https://your-app
+bunx okeru doctor https://your-app
 ```
 
 見つかった問題とその直し方を表示します。ファイルは変更しません。ビルド時には検出できない、次のような問題を調べます。
@@ -30,6 +30,6 @@ npx okeru doctor https://your-app
 ビルドのあとに実行します。問題が見つかるとジョブがエラーで終了するので、正しく動かないビルドの公開を防げます。
 
 ```yaml
-- run: npm run build
-- run: npx okeru doctor
+- run: bun run build
+- run: bunx okeru doctor
 ```

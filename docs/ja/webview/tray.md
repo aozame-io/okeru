@@ -15,7 +15,7 @@ await setTray({
 トレイを使うには、アプリの作成時に権限を指定します。
 
 ```sh
-npx @okeru/webview dist --id io.example.app --allow tray
+bunx @okeru/webview dist --id io.example.app --allow tray
 ```
 
 | プロパティ   | 説明                                                                                                           |

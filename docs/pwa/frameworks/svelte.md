@@ -37,6 +37,6 @@ What `startPwa()` gives is a store of Svelte as it is, so `$pwa` is always the p
 
 ## Try it
 
-Run `npm run build` and `npx vite preview`, open the page, stop the server and reload. `npm run dev` never works offline.
+Run `bun run build` and `bunx vite preview`, open the page, stop the server and reload. `bun run dev` never works offline.
 
 The sample app [memo](https://github.com/aozame-io/okeru/tree/main/examples/memo) is made with Svelte.

@@ -43,11 +43,9 @@ jobs:
       url: ${{ steps.pages.outputs.page_url }}
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-      - run: npm ci
-      - run: npx vite build --base "/${{ github.event.repository.name }}/"
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bunx vite build --base "/${{ github.event.repository.name }}/"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
@@ -62,7 +60,7 @@ GitHub Pages では、すべてのファイルがブラウザに 10 分間キャ
 公開先から正しく配信されているかを okeru で確認します。このコマンドは、初めてアクセスしたときと同じように、ページとすべてのファイルを取得します。
 
 ```sh
-npx okeru doctor https://your-app
+bunx okeru doctor https://your-app
 ```
 
 検出される問題については [okeru doctor](doctor.md) で説明しています。

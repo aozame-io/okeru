@@ -49,8 +49,8 @@ Each stored request carries an `Idempotency-Key`, which stays the same when it i
 where the page has not, but only once the service worker runs. That is why the code above makes its own.
 
 The server has to ignore a key it has seen. Store the key **together with** the work, in one step. Looking
-first and writing afterwards leaves a gap when two arrive at once. Here with the database that is in Node
-22.13 and later:
+first and writing afterwards leaves a gap when two arrive at once. Here with the database that is in Bun
+and in Node 22.13 and later:
 
 ```ts
 // server.ts

@@ -3,7 +3,7 @@
 These work only when you say that the app uses them. A page that somebody else got into your app gets nothing more either.
 
 ```sh
-npx @okeru/webview dist --id io.example.app --allow notifications --allow "camera=To show you to the others"
+bunx @okeru/webview dist --id io.example.app --allow notifications --allow "camera=To show you to the others"
 ```
 
 | `--allow`       | The page uses                                      | macOS               | Windows            | Linux              |

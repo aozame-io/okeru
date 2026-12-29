@@ -86,7 +86,7 @@ async function shoot(locale: Locale, apps: Apps): Promise<void> {
       ja: 'まず、|パッケージを入れて、|アイコンにする画像を 1 枚置きます。',
       en: 'First,| install the package| and add one picture for the icon.',
     },
-    () => side(card('Terminal', '$ npm install -D @okeru/pwa', 'dark')),
+    () => side(card('Terminal', '$ bun add -d @okeru/pwa', 'dark')),
     () =>
       film(
         'add',
@@ -121,7 +121,7 @@ async function shoot(locale: Locale, apps: Apps): Promise<void> {
     },
     () =>
       side(
-        card('Terminal', `$ npm run build\n…\n${apps.report[0] ?? ''}`, 'dark'),
+        card('Terminal', `$ bun run build\n…\n${apps.report[0] ?? ''}`, 'dark'),
         note({
           ja: '自分で書く必要はありません',
           en: 'You write no service worker yourself',
@@ -263,7 +263,7 @@ async function shoot(locale: Locale, apps: Apps): Promise<void> {
   await film(
     'html',
     'end',
-    `<img src="${mark}" alt=""><b>okeru</b><code>npm install -D @okeru/pwa</code><small>aozame-io.github.io/okeru</small>`,
+    `<img src="${mark}" alt=""><b>okeru</b><code>bun add -d @okeru/pwa</code><small>aozame-io.github.io/okeru</small>`,
   );
   await film('set', 'end', 'gone', false);
   await say({

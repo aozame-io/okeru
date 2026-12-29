@@ -6,7 +6,7 @@ okeru-webview installer [app] [options]
 okeru-webview signing [file ...] [options]
 ```
 
-Run it as `npx @okeru/webview`, `bunx @okeru/webview`, or as `okeru-webview` in the scripts of `package.json`.
+Run it as `bunx @okeru/webview` (`npx @okeru/webview` with npm), or as `okeru-webview` in the scripts of `package.json`.
 
 All of it can be in [okeru.config.ts](config.md) instead, also the folder and the id. What is said here goes before it.
 

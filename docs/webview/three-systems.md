@@ -17,16 +17,14 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-      - run: npm ci
-      - run: npm run build
-      - run: npx @okeru/webview dist --id io.example.app
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install --frozen-lockfile
+      - run: bun run build
+      - run: bunx @okeru/webview dist --id io.example.app
       - name: NSIS, which makes the installer for Windows
         if: runner.os == 'Windows'
         run: choco install nsis --yes --no-progress
-      - run: npx @okeru/webview installer native --maker "Example <hello@example.com>"
+      - run: bunx @okeru/webview installer native --maker "Example <hello@example.com>"
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.os }}
@@ -40,7 +38,7 @@ Start it under **Actions → Apps → Run workflow**. The installers are at the 
 - The one for Linux is for the kind of the machine. For ARM, add `ubuntu-24.04-arm`
 - To sign, add `--sign` to the step that makes the installer, and give it the secrets ([Sign the app](signing.md#on-github-actions))
 
-okeru makes and tries its own small app with these steps before a version goes to npm ([what is tried where](introduction.md#what-has-been-tried)). This file made an installer on each of the three on 2026-12-29, with 0.1.0-alpha.6.
+okeru makes and tries its own small app with these steps before a version goes to npm ([what is tried where](introduction.md#what-has-been-tried)). This file made an installer on each of the three on 2026-12-30, with 0.1.0.
 
 ## Updates
 

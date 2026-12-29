@@ -1,7 +1,7 @@
 # インストーラーの作成
 
 ```sh
-npx @okeru/webview installer native --maker "Example <hello@example.com>"
+bunx @okeru/webview installer native --maker "Example <hello@example.com>"
 ```
 
 インストーラーは `release` に出力されます。インストールしたアプリは OS のメニューに追加され、`file_handlers` に指定した種類のファイルを開くアプリの候補として、ファイルマネージャーに表示されます。
