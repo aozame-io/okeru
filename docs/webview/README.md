@@ -28,6 +28,7 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 - [Screens, text size and fonts](./display.md)
 - [Passwords and tokens](./secrets.md)
 - [The computer](./computer.md)
+- [Devices](./devices.md)
 - [What does not work](./limits.md)
 
 ## Test and hand out

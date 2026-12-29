@@ -109,10 +109,12 @@ async function pointTo(app: string, port: number): Promise<void> {
   const text = await readFile(plist, 'utf8');
   const own =
     '<key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>';
-  await writeFile(
-    plist,
-    text.replace('<plist version="1.0"><dict>', (head) => head + own),
-  );
+  // One that looks for devices has it already
+  if (!text.includes(own))
+    await writeFile(
+      plist,
+      text.replace('<plist version="1.0"><dict>', (head) => head + own),
+    );
   await run('codesign', '--force', '--sign', '-', app);
 }
 

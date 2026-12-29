@@ -3,8 +3,11 @@
 use crate::about::About;
 use crate::allowed::Allowed;
 use crate::asked::{Asked, Given, Launched};
+use crate::bluetooth;
 use crate::files::Files;
 use crate::launch::{page_for_file, page_for_link};
+use crate::network::Device;
+use crate::usb;
 use serde_json::{Value, json};
 use std::env::consts::OS;
 use std::path::Path;
@@ -42,6 +45,16 @@ fn what_is_wrong_is_refused_with_a_reason() {
         ("say", json!({ "text": 1, "asks": true }), "invalid type"),
         ("way/2", json!(-1), "invalid value"),
         ("identity", json!({ "reason": "" }), "has 0 letters"),
+        (
+            "find",
+            json!({ "service": "_services._dns-sd._udp", "wait": 3000 }),
+            "has to have",
+        ),
+        (
+            "find",
+            json!({ "service": "_ipp._tcp", "wait": 0 }),
+            "it can wait",
+        ),
         ("list/x", json!(null), "no number"),
         ("launched", json!(null), "invalid type"),
         ("run", json!(null), "no such question"),
@@ -109,6 +122,27 @@ fn the_computer_is_told_as_it_is_written() {
             .collect::<Vec<_>>()
     };
     assert_eq!(part(&told), part(&messages));
+}
+
+#[test]
+fn a_device_is_given_as_it_is_written() {
+    let written = &messages()["networkDevice"];
+    let device: Device = serde_json::from_value(written.clone()).unwrap();
+    assert_eq!(&serde_json::to_value(device).unwrap(), written);
+}
+
+#[test]
+fn a_usb_device_is_given_as_it_is_written() {
+    let written = &messages()["usb"];
+    let device: usb::Device = serde_json::from_value(written.clone()).unwrap();
+    assert_eq!(&serde_json::to_value(device).unwrap(), written);
+}
+
+#[test]
+fn a_bluetooth_device_is_given_as_it_is_written() {
+    let written = &messages()["bluetooth"];
+    let device: bluetooth::Device = serde_json::from_value(written.clone()).unwrap();
+    assert_eq!(&serde_json::to_value(device).unwrap(), written);
 }
 
 #[test]

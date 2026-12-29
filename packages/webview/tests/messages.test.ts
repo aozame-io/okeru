@@ -49,7 +49,9 @@ beforeAll(() => {
     (path: string, { body }: { body: BodyInit }) => {
       const name = path.replace('/~okeru/', '');
       asked.push({ name, body: said(body) });
-      const answer = ['list/2', 'shortcuts', 'way/2'].includes(name) ? [] : messages.given;
+      const answer = ['bluetooth', 'find', 'list/2', 'shortcuts', 'usb', 'way/2'].includes(name)
+        ? []
+        : messages.given;
       const { apps, device, load, power, screens, system } = messages;
       const known: Record<string, unknown> = {
         choose: [messages.given],
@@ -164,6 +166,9 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await ask('load', 'true');
       await ask('load', 'false');
       expect(await okeru.openApps()).toEqual(messages.apps);
+      await okeru.networkDevices('_ipp._tcp', 3000);
+      await okeru.usbDevices();
+      await okeru.bluetoothDevices();
       await okeru.showWindow();
       await okeru.hideWindow();
       await okeru.setAlwaysOnTop(true);
@@ -184,6 +189,9 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       'device',
       'load',
       'apps',
+      'find',
+      'usb',
+      'bluetooth',
       'identity',
       'show',
       'hide',

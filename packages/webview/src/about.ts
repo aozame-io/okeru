@@ -5,6 +5,7 @@ export const ALLOWABLE = [
   'apps',
   'awake',
   'badge',
+  'bluetooth',
   'camera',
   'clipboard',
   'device',
@@ -14,6 +15,7 @@ export const ALLOWABLE = [
   'location',
   'login',
   'microphone',
+  'network',
   'notifications',
   'power',
   'screen',
@@ -21,6 +23,7 @@ export const ALLOWABLE = [
   'shortcuts',
   'top',
   'tray',
+  'usb',
 ] as const;
 type Allowable = (typeof ALLOWABLE)[number];
 /** Why the app uses what it uses, in the words of its maker. */

@@ -2,7 +2,7 @@
 use crate::allowed::What;
 use crate::dev::DevServer;
 use crate::launch::{Kind, Links};
-use crate::names::{AppId, AppName, PageAddress};
+use crate::names::{AppId, AppName, PageAddress, ServiceType};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -17,6 +17,9 @@ pub struct About {
     pub links: Vec<Links>,
     /// What is opened comes to the window that is there, and no other one opens.
     pub reuses: bool,
+    /// What it may look for on the network.
+    #[serde(default)]
+    pub services: Vec<ServiceType>,
     /// Where the page comes from while the app is being made. An app that is handed out has none.
     pub dev: Option<DevServer>,
     /// What the menu of its icon has, from `shortcuts` of the manifest.

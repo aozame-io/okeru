@@ -7,6 +7,7 @@ mod apps;
 mod asked;
 mod awake;
 mod badge;
+mod bluetooth;
 mod bounds;
 #[cfg(not(windows))]
 mod clipboard;
@@ -30,6 +31,7 @@ mod menus;
 #[cfg(test)]
 mod messages;
 mod names;
+mod network;
 #[cfg(target_os = "macos")]
 mod notified;
 mod os;
@@ -49,6 +51,7 @@ mod symbolic;
 mod system;
 #[cfg(target_os = "linux")]
 mod tray;
+mod usb;
 mod window;
 mod workers;
 

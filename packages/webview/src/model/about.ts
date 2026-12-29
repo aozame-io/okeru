@@ -20,6 +20,7 @@ import {
   Place,
   Port,
   ProgramName,
+  ServiceType,
   Shade,
   Version,
   What,
@@ -57,6 +58,8 @@ const About = object({
   shortcuts: optional(array(Shortcut), []),
   /** What the app has in the menu of a file. */
   fileMenu: optional(array(FileMenu), []),
+  /** What the app looks for on the network. The page can look for nothing else. */
+  services: optional(array(ServiceType), []),
   /** The server that the page comes from while the app is being made (`dev.ts`). pack() never writes it. */
   dev: optional(Port),
 });

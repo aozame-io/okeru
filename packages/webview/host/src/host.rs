@@ -3,6 +3,7 @@ use crate::about::About;
 use crate::allowed::{Allowed, What};
 use crate::asked::{Answer, Asked, Given, Launched, Pass, answer, failed, json};
 use crate::awake::Held;
+use crate::bluetooth;
 use crate::bounds::{Change, Opening};
 use crate::files::Files;
 use crate::identity;
@@ -12,10 +13,12 @@ use crate::menus::WhenClosed;
 #[cfg(target_os = "macos")]
 use crate::names::NoticeId;
 use crate::names::WindowName;
+use crate::network;
 #[cfg(target_os = "macos")]
 use crate::notified;
 use crate::page::Page;
 use crate::secrets;
+use crate::usb;
 use crate::window::{News, is_own};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -272,6 +275,39 @@ impl Host {
             Asked::Load(true) if !crate::load::is_seen(self.handle) => json(&()),
             Asked::Load(_) => said(crate::load::read()),
             Asked::Apps => said(crate::apps::read()),
+            // Only what the maker has said, so that a page cannot find out what else there is at home
+            Asked::Find(search)
+                if !self.allowed.has(What::Network)
+                    || !self.about.services.contains(&search.service) =>
+            {
+                empty(StatusCode::FORBIDDEN)
+            }
+            Asked::Find(search) => {
+                // It takes seconds, and the few threads that stay are for files
+                std::thread::spawn(move || {
+                    responder.respond(match network::find(&search) {
+                        Ok(found) => json(&found),
+                        Err(error) => failed(&error),
+                    });
+                });
+                return None;
+            }
+            Asked::Usb if !self.allowed.has(What::Usb) => empty(StatusCode::FORBIDDEN),
+            Asked::Usb => match usb::list() {
+                Ok(found) => json(&found),
+                Err(error) => failed(&error),
+            },
+            Asked::Bluetooth if !self.allowed.has(What::Bluetooth) => empty(StatusCode::FORBIDDEN),
+            Asked::Bluetooth => {
+                // The person may have to answer first
+                std::thread::spawn(move || {
+                    responder.respond(match bluetooth::list() {
+                        Ok(found) => json(&found),
+                        Err(error) => failed(&error),
+                    });
+                });
+                return None;
+            }
             Asked::Show => {
                 self.tell(News::Show(self.id));
                 empty(StatusCode::OK)

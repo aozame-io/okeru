@@ -2,7 +2,7 @@
 
 ```text
 okeru-webview [folder] [--id <id>] [options]
-okeru-webview dev [folder] [--id <id>] [--allow <what>]
+okeru-webview dev [folder] [--id <id>] [--allow <what>] [--service <type>]
 okeru-webview installer [app] [options]
 okeru-webview signing [file ...] [options]
 ```
@@ -21,10 +21,11 @@ okeru-webview signing [file ...] [options]
 | `--out <folder>`          | 出力先のフォルダー（`native`）。関係のないファイルがあるフォルダーを指定すると、何も変更せずにエラーになる                     |
 | `--app-version <version>` | OS に表示されるバージョン（`package.json` のバージョン）                                                                       |
 | `--allow <what>`          | アプリで使う機能の[権限](../permissions.md)。複数ある場合は繰り返し指定する                                                    |
+| `--service <type>`        | `--allow network` と一緒に指定する、アプリで探す[機器](../devices.md)の種類。例: `_ipp._tcp`。複数ある場合は繰り返し指定する   |
 
 ## 開発中のページを表示する
 
-`dev` は、`[folder]`（`.`）の Vite を起動し、そのページをアプリのウィンドウに表示します。`--id` と `--allow` は上の表と同じです。詳しくは[開発中にウィンドウで確認する](../developing.md)を参照してください。
+`dev` は、`[folder]`（`.`）の Vite を起動し、そのページをアプリのウィンドウに表示します。`--id`、`--allow`、`--service` は上の表と同じです。詳しくは[開発中にウィンドウで確認する](../developing.md)を参照してください。
 
 ## インストーラーを作成する
 

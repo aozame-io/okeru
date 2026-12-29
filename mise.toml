@@ -238,6 +238,11 @@ description = "本物の窓から、電池・離席の時間・画面の一覧�
 depends = ["build:webview"]
 run = "bun packages/webview/tests/power.ts"
 
+[tasks."test:devices"]
+description = "本物の窓で、ネットワークの機器を探す（試験が自分で機器のふりをする。Linux では avahi-daemon が動いていること）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/devices.ts"
+
 [tasks."test:menus"]
 description = "本物の窓で、メニュー・トレイ・どこでも効くキー・ログインで開く設定を使う（Linux では xdotool・dbus-daemon・libayatana-appindicator3-1 も要る）"
 depends = ["build:webview"]

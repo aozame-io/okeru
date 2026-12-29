@@ -10,6 +10,7 @@ pub enum What {
     Badge,
     Awake,
     Apps,
+    Bluetooth,
     Camera,
     Clipboard,
     Identity,
@@ -19,6 +20,7 @@ pub enum What {
     Location,
     Login,
     Microphone,
+    Network,
     Notifications,
     Power,
     Screen,
@@ -27,6 +29,7 @@ pub enum What {
     /// To stay in front of the windows of other apps.
     Top,
     Tray,
+    Usb,
 }
 
 pub struct Allowed(Vec<What>);

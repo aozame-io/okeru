@@ -8,6 +8,7 @@ use crate::menus::{Item, Popup, Shortcut, Tray, WhenClosed};
 #[cfg(target_os = "macos")]
 use crate::names::NoticeId;
 use crate::names::{Ending, EntryName, Keys, KindName, Said, Suggested};
+use crate::network::Search;
 use crate::secrets::{Named, Secret};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -146,6 +147,10 @@ pub enum Asked {
     Load(#[cfg_attr(not(windows), expect(dead_code, reason = "the others tell their page"))] bool),
     /// The apps that are open.
     Apps,
+    /// Devices on the network.
+    Find(Search),
+    Usb,
+    Bluetooth,
     Show,
     Hide,
     /// How the window is, and how large.
@@ -211,6 +216,9 @@ impl Asked {
             "device" => Self::Device,
             "load" => Self::Load(said(body)?),
             "apps" => Self::Apps,
+            "find" => Self::Find(said(body)?),
+            "usb" => Self::Usb,
+            "bluetooth" => Self::Bluetooth,
             "show" => Self::Show,
             "hide" => Self::Hide,
             "open" => Self::Open(said(body)?),

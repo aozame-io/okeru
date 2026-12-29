@@ -14,7 +14,10 @@ bunx @okeru/webview dist --id io.example.app --allow notifications --allow "came
 | `microphone`    | `getUserMedia({ audio: true })`                                                                                         | ユーザーに許可を求める | 対応                 | 対応                            |
 | `screen`        | `getDisplayMedia()`                                                                                                     | ユーザーが選択する     | ユーザーが選択する   | ユーザーが選択する              |
 | `location`      | `navigator.geolocation`                                                                                                 | 非対応                 | 対応                 | GeoClue が必要                  |
+| `network`       | `networkDevices()`（[つながっている機器](devices.md)）                                                                  | ユーザーに許可を求める | 対応                 | Avahi が必要                    |
 | `tray`          | `setTray()`（[トレイ](tray.md)）                                                                                        | 対応                   | 対応                 | AppIndicator が必要             |
+| `usb`           | `usbDevices()`（[USB の機器](devices.md#usb-の機器)）                                                                   | 対応                   | 対応                 | 対応                            |
+| `bluetooth`     | `bluetoothDevices()`（[Bluetooth の機器](devices.md#bluetooth-の機器)）                                                 | ユーザーに許可を求める | 対応                 | BlueZ が必要                    |
 | `shortcuts`     | `setShortcuts()`、`checkShortcut()`                                                                                     | 対応                   | 対応                 | X11 のみ対応                    |
 | `top`           | `setAlwaysOnTop()`（[ウィンドウとアイコンの表示](window-and-icon.md)）                                                  | 対応                   | 対応                 | X11 のみ対応                    |
 | `badge`         | `navigator.setAppBadge()`、`setProgress()`（[ウィンドウとアイコンの表示](window-and-icon.md#アイコンの数字と進み具合)） | 対応                   | 対応                 | Ubuntu、Plasma など             |
@@ -28,6 +31,6 @@ bunx @okeru/webview dist --id io.example.app --allow notifications --allow "came
 | `secrets`       | `getSecret()`、`setSecret()`（[パスワードやトークンの保存](secrets.md)）                                                | 対応                   | 対応                 | キーリングが必要                |
 | `identity`      | `verifyPerson()`（[本人確認](verify.md)）                                                                               | 対応                   | Windows Hello が必要 | 非対応                          |
 
-`=` のあとの文は、macOS がカメラやマイクの許可を求めるときに表示されます。ほかの機能には必要ありません。[okeru.config.ts](api/config.md) やコードで指定する場合は、`allow: { camera: '会議で顔を映すため', notifications: '' }` のように書きます。
+`=` のあとの文は、macOS がカメラ、マイク、ローカルネットワーク、Bluetooth の許可を求めるときに表示されます。ほかの機能には必要ありません。[okeru.config.ts](api/config.md) やコードで指定する場合は、`allow: { camera: '会議で顔を映すため', notifications: '' }` のように書きます。
 
 `--sign` を付けて[署名](signing.md)すると、カメラとマイクに必要な macOS のエンタイトルメントも追加されます。

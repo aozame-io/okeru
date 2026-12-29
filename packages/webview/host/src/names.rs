@@ -77,6 +77,20 @@ named! {
     Scheme: 2..=100, |_| Ok(());
     /// What the app knows a secret by.
     SecretName: 1..=255, |name| (!name.contains('\0')).then_some(()).ok_or("a name cannot have this letter");
+    /// A kind of things on the network, such as `_ipp._tcp`. `src/model/names.ts` has the same rule.
+    ServiceType: 7..=21, |service| {
+        let name = service.strip_prefix('_').and_then(|rest| {
+            rest.strip_suffix("._tcp").or_else(|| rest.strip_suffix("._udp"))
+        });
+        let fits = name.is_some_and(|name| {
+            name.bytes().any(|letter| letter.is_ascii_lowercase())
+                && name.split('-').all(|part| {
+                    !part.is_empty()
+                        && part.bytes().all(|letter| letter.is_ascii_lowercase() || letter.is_ascii_digit())
+                })
+        });
+        fits.then_some(()).ok_or("a service is called like _ipp._tcp")
+    };
     /// Of a file in the page.
     PageAddress: 0..=10_000, |_| Ok(());
 }
@@ -130,6 +144,27 @@ mod tests {
             assert!(!is_id(wrong), "{wrong}");
         }
         assert!(!is_id(&format!("a.{}", "b".repeat(300))));
+    }
+
+    #[test]
+    fn a_service_has_a_name_and_a_way() {
+        let is_service = |name: &str| ServiceType::try_from(name.to_owned()).is_ok();
+        assert!(
+            is_service("_ipp._tcp") && is_service("_sleep-proxy._udp") && is_service("_a1._tcp")
+        );
+        for wrong in [
+            "ipp",
+            "_ipp",
+            "_IPP._tcp",
+            "_-a._tcp",
+            "_a--b._tcp",
+            "_123._tcp",
+            "_a._tcp.local",
+            "_services._dns-sd._udp",
+            "_abcdefghijklmnop._tcp",
+        ] {
+            assert!(!is_service(wrong), "{wrong}");
+        }
     }
 
     #[test]

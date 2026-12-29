@@ -13,6 +13,9 @@ All of these come from `@okeru/webview/page`. In a browser they do nothing, so t
 | `checkShortcut(key)`                  | `shortcuts`         | whether [the key is free](../shortcuts.md#is-a-key-free): `free`, `taken`, `unknown` or `unusable`                         |
 | `opensAtLogin()`                      | `login`             | whether the app [opens at login](../login.md)                                                                              |
 | `setOpensAtLogin(wanted, { hidden })` | `login`             | changes that. With `hidden`, the window is not shown                                                                       |
+| `networkDevices(service, { wait })`   | `network`           | the [devices on the network](../devices.md) of this kind                                                                   |
+| `usbDevices()`                        | `usb`               | the [devices on USB](../devices.md#devices-on-usb)                                                                         |
+| `bluetoothDevices()`                  | `bluetooth`         | what is [paired over Bluetooth](../devices.md#devices-on-bluetooth), and whether it is connected                           |
 | `systemInfo()`                        |                     | which [system, version and processor](../computer.md) there is. `null` in a browser                                        |
 | `deviceInfo()`                        | `device`            | the [name and the addresses](../computer.md#its-name-and-addresses) of the computer. `null` in a browser                   |
 | `systemLoad()`                        | `load`              | [how busy](../computer.md#how-busy-it-is) the computer is now. `null` in a browser                                         |

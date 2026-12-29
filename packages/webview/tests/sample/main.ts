@@ -2,6 +2,7 @@ import { tryAwake } from './awake';
 import { RUNS, runs, showsBadge } from './badge';
 import { OTHER, tellBounds, withBounds } from './bounds';
 import { whenClosed } from './closing';
+import { findDevices } from './devices';
 /**
  * A small app that does what an installed web app does with a file, and then tries what a page must not be able to do. It writes
  * what it found into the file that it was opened with (../window.ts reads it).
@@ -236,6 +237,9 @@ else
           'no-secrets.txt': trySecrets,
           'system.txt': trySystem,
           'refused.txt': trySystem,
+          'devices.txt': findDevices,
+          'bluetooth.txt': findDevices,
+          'no-devices.txt': findDevices,
           'upload.txt': upload,
         };
         await (all[handle.name] ?? run)(handle);

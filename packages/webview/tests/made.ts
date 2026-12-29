@@ -30,11 +30,12 @@ export type Made = {
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 };
 
-/** `allow`: what the app says that it uses. `env`: what the app is opened with besides. `manifest`: what it says of itself besides. */
+/** `allow`: what the app says that it uses. `env`: what the app is opened with besides. `manifest`: what it says of itself besides. `more`: for the command that makes it. */
 export async function make(
   allow: readonly string[] = [],
   env: Readonly<Record<string, string>> = {},
   manifest: object = {},
+  more: readonly string[] = [],
 ): Promise<Made> {
   const folder = await mkdtemp(join(tmpdir(), 'okeru-webview-'));
   const page = join(folder, 'page');
@@ -71,6 +72,7 @@ export async function make(
     '--out',
     'app',
     ...allow.flatMap((what) => ['--allow', what]),
+    ...more,
   );
   const program = programIn(app);
 

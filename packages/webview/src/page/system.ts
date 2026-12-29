@@ -18,6 +18,12 @@ import {
   type OpenApp,
   type SystemInfo,
   systemIn,
+  type BluetoothDevice,
+  bluetoothIn,
+  devicesIn,
+  type NetworkDevice,
+  type UsbDevice,
+  usbIn,
 } from './given';
 import { isPressed } from './keys';
 import { loadNow, type SystemLoad, watchLoad } from './load';
@@ -218,6 +224,15 @@ export const okeru = {
   },
   async openApps(): Promise<OpenApp[]> {
     return appsIn(await ask('apps'));
+  },
+  async networkDevices(service: string, wait: number): Promise<NetworkDevice[]> {
+    return devicesIn(await ask('find', JSON.stringify({ service, wait })));
+  },
+  async usbDevices(): Promise<UsbDevice[]> {
+    return usbIn(await ask('usb'));
+  },
+  async bluetoothDevices(): Promise<BluetoothDevice[]> {
+    return bluetoothIn(await ask('bluetooth'));
   },
   async showWindow(): Promise<void> {
     await ask('show');

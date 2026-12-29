@@ -16,6 +16,7 @@
       "apps",
       "awake",
       "badge",
+      "bluetooth",
       "camera",
       "clipboard",
       "device",
@@ -25,16 +26,19 @@
       "location",
       "login",
       "microphone",
+      "network",
       "notifications",
       "power",
       "screen",
       "secrets",
       "shortcuts",
       "top",
-      "tray"
+      "tray",
+      "usb"
     ],
     "shortcuts": [{ "name": "新しいメモ", "url": "/new?a=%20#b" }],
-    "fileMenu": [{ "name": "開く", "url": "/open", "files": ["png"] }]
+    "fileMenu": [{ "name": "開く", "url": "/open", "files": ["png"] }],
+    "services": ["_ipp._tcp"]
   },
   "asked": [
     { "name": "launched", "body": true },
@@ -136,6 +140,9 @@
     { "name": "load", "body": true },
     { "name": "load", "body": false },
     { "name": "apps" },
+    { "name": "find", "body": { "service": "_ipp._tcp", "wait": 3000 } },
+    { "name": "usb" },
+    { "name": "bluetooth" },
     { "name": "show" },
     { "name": "hide" },
     { "name": "state", "body": null },
@@ -171,6 +178,15 @@
     },
     { "name": "unnotify", "body": "tnew%20mail", "only": "macos" }
   ],
+  "networkDevice": {
+    "name": "居間のプリンター",
+    "host": "printer.local",
+    "address": "192.168.1.20",
+    "port": 631,
+    "details": { "rp": "ipp/print" }
+  },
+  "usb": { "name": "USB Keyboard", "maker": "Example", "vendorId": 4660, "productId": 1 },
+  "bluetooth": { "name": "居間のスピーカー", "connected": true },
   "system": { "os": "macos", "name": "macOS", "version": "27.3", "cpu": "arm64" },
   "device": { "name": "メモ用の Mac", "addresses": ["192.168.1.5", "2001:db8::5"] },
   "load": {

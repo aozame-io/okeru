@@ -13,6 +13,9 @@
 | `checkShortcut(key)`                  | `shortcuts`            | [キーが空いているか](../shortcuts.md#キーが空いているか調べる)を調べ、`free`、`taken`、`unknown`、`unusable` のいずれかを返す |
 | `opensAtLogin()`                      | `login`                | [ログイン時の自動起動](../login.md)が有効かどうかを返す                                                                       |
 | `setOpensAtLogin(wanted, { hidden })` | `login`                | ログイン時の自動起動を設定する。`hidden` を指定すると、ウィンドウを表示せずに起動する                                         |
+| `networkDevices(service, { wait })`   | `network`              | 同じネットワークにある、指定した種類の[機器](../devices.md)を返す                                                             |
+| `usbDevices()`                        | `usb`                  | [USB でつながっている機器](../devices.md#usb-の機器)を返す                                                                    |
+| `bluetoothDevices()`                  | `bluetooth`            | [Bluetooth でペアリングした機器](../devices.md#bluetooth-の機器)と、接続の状態を返す                                          |
 | `systemInfo()`                        |                        | [OS の種類、バージョン、CPU の種類](../computer.md)を返す。ブラウザでは `null` を返す                                         |
 | `deviceInfo()`                        | `device`               | [パソコンの名前と IP アドレス](../computer.md#パソコンの名前と-ip-アドレス)を返す。ブラウザでは `null` を返す                 |
 | `systemLoad()`                        | `load`                 | 現在の[負荷と空き容量](../computer.md#負荷と空き容量)を返す。ブラウザでは `null` を返す                                       |

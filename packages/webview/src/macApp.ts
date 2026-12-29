@@ -34,8 +34,10 @@ export const entitlementsFor = ({ allow }: Pick<About, 'allow'>): string =>
   );
 
 const REASONS = {
+  bluetooth: 'NSBluetoothAlwaysUsageDescription',
   camera: 'NSCameraUsageDescription',
   microphone: 'NSMicrophoneUsageDescription',
+  network: 'NSLocalNetworkUsageDescription',
 };
 
 /** What this Mac calls the files that end so. One that it does not know gets a name that begins with `dyn.` */
@@ -91,7 +93,7 @@ export function plistFor(
     types?: ReadonlyMap<string, string>;
   },
 ): string {
-  const { id, name, version, program, kinds: opened, links } = about;
+  const { id, name, version, program, kinds: opened, links, services } = about;
   const kinds = opened.map(({ type, endings }) => ({
     CFBundleTypeName: type,
     CFBundleTypeExtensions: endings,
@@ -123,6 +125,13 @@ export function plistFor(
     LSMinimumSystemVersion: '11.0',
     ...Object.fromEntries(reasons),
     ...servicesOf(about, types),
+    ...(services.length === 0
+      ? {}
+      : {
+          NSBonjourServices: services,
+          // Without it a Mac lets the page speak to no device whose answers are not encrypted, and few devices can do that
+          NSAppTransportSecurity: { NSAllowsLocalNetworking: true },
+        }),
   };
   return plistOf(info);
 }

@@ -125,6 +125,10 @@ const inFront = (entries: readonly Entry[]): Entry[] =>
 
 export async function makeDeb({ about, home, maker, license, outdir }: Installer): Promise<string> {
   const { id, name, program, version, icon, kinds, links, allow } = about;
+  const recommended = [
+    ...(allow.includes('tray') ? ['libayatana-appindicator3-1'] : []),
+    ...(allow.includes('network') ? ['avahi-daemon'] : []),
+  ];
   const own = id.toLowerCase();
   const folder = `opt/${own}`;
   const arch = { x64: 'amd64', arm64: 'arm64' }[process.arch as string] ?? process.arch;
@@ -178,7 +182,7 @@ export async function makeDeb({ about, home, maker, license, outdir }: Installer
     `Maintainer: ${line(maker)}`,
     `Installed-Size: ${String(Math.ceil(size / 1024))}`,
     'Depends: libwebkit2gtk-4.1-0, libgtk-3-0',
-    ...(allow.includes('tray') ? ['Recommends: libayatana-appindicator3-1'] : []),
+    ...(recommended.length === 0 ? [] : [`Recommends: ${recommended.join(', ')}`]),
     'Section: utils',
     'Priority: optional',
     `Description: ${line(name)}`,

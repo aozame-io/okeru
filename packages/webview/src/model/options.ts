@@ -35,6 +35,7 @@ import {
   PageAddress,
   ProfileName,
   Reason,
+  ServiceType,
   TeamId,
   TimestampAddress,
   Version,
@@ -66,6 +67,7 @@ const Pack = object({
   id: AppId,
   version: optional(Version, '0.0.0'),
   allow: optional(record(What, Reason), {}),
+  services: optional(array(ServiceType), []),
   mac: optional(Mac),
   // As many as `setup.nsi` removes again
   fileMenu: optional(pipe(array(FileMenu), maxLength(16, 'there can be 16 entries at most')), []),

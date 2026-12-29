@@ -13,7 +13,7 @@ import { prepare } from './signing/prepare';
 const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a window of its own
 
   bunx @okeru/webview [folder] [--id <id>] [options]
-  bunx @okeru/webview dev [folder] [--id <id>] [--allow <what>]
+  bunx @okeru/webview dev [folder] [--id <id>] [--allow <what>] [--service <type>]
   bunx @okeru/webview installer [app] [--out <folder>] [--maker <name>] [--sign]
   bunx @okeru/webview signing [file ...] [--github <owner/name>]
 
@@ -26,11 +26,13 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
   --out <folder>   where the app is written (native)
   --app-version <version>
                    such as 1.2.3 (the version in package.json)
-  --allow <what>   what the app uses; the page gets nothing else. One of apps, awake, badge, camera,
-                   clipboard, device, identity, idle, load, location, login, microphone,
-                   notifications, power, screen, secrets, shortcuts, top and tray, and it can be said
-                   again for more. Macs ask with your words:
+  --allow <what>   what the app uses; the page gets nothing else. One of apps, awake, badge,
+                   bluetooth, camera, clipboard, device, identity, idle, load, location, login,
+                   microphone, network, notifications, power, screen, secrets, shortcuts, top, tray
+                   and usb, and it can be said again for more. Macs ask with your words:
                    --allow "camera=To show you to the others"
+  --service <type> with --allow network: what the app looks for on the network, such as _ipp._tcp
+                   for printers. It can be said again for more
   --help, --version
 
   dev [folder]     while you make the app: runs the Vite of that folder (.) and shows its page in the
@@ -73,6 +75,7 @@ async function run(): Promise<void> {
       picture: { type: 'string' },
       allow: { type: 'string', multiple: true },
       // Until 0.1.0. pack() says what to do instead
+      service: { type: 'string', multiple: true },
       mac: { type: 'string' },
       choices: { type: 'boolean' },
       sign: { type: 'boolean' },
@@ -91,8 +94,9 @@ async function run(): Promise<void> {
     console.log(HELP);
     return;
   }
-  const allow =
-    values.allow === undefined
+  const uses = {
+    ...said({ services: values.service }),
+    ...(values.allow === undefined
       ? {}
       : {
           allow: Object.fromEntries(
@@ -101,10 +105,11 @@ async function run(): Promise<void> {
               return [name, reason.join('=')];
             }),
           ),
-        };
+        }),
+  };
   if (positionals[0] === 'dev' && positionals.length <= 2) {
     const { id } = values;
-    process.exitCode = await develop(positionals[1] ?? '.', { ...said({ id }), ...allow });
+    process.exitCode = await develop(positionals[1] ?? '.', { ...said({ id }), ...uses });
     return;
   }
   if (positionals[0] === 'signing') {
@@ -147,7 +152,7 @@ async function run(): Promise<void> {
     page,
     outdir: values.out ?? file.outdir ?? 'native',
     id,
-    ...allow,
+    ...uses,
     ...(version === undefined ? {} : { version }),
     ...said({ mac: values.mac }),
   });

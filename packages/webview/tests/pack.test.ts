@@ -87,6 +87,7 @@ test.skipIf(isMac)('the app lies beside its window, with the largest icon', asyn
     icon: 'icons/large.png',
     background: [255, 0, 170],
     allow: [],
+    services: [],
     kinds: [{ type: 'text/plain', endings: ['txt', 'text'] }],
     links: [],
     reuses: false,
@@ -212,6 +213,26 @@ test('an app says what it uses, and only that which there is', async () => {
   );
   expect(plist).toContain('<key>NSCameraUsageDescription</key><string>to &lt;see&gt;</string>');
   expect(plist).not.toContain('NSMicrophone');
+});
+
+test('an app says for what it looks on the network, and why', async () => {
+  const options = await app('finds', { name: 'Finds' });
+  const allow = { network: 'To find your printer' };
+  const services = ['_ipp._tcp'];
+  const made = await pack({ ...options, allow, services });
+  const home = isMac ? join(made, 'Contents/Resources') : join(made, '..');
+  const about = aboutOf(await Bun.file(join(home, 'okeru.json')).json());
+  expect(about).toMatchObject({ allow: ['network'], services });
+  const plist = plistFor(about, { short: 'Finds', allow });
+  expect(plist).toContain(
+    '<key>NSLocalNetworkUsageDescription</key><string>To find your printer</string>',
+  );
+  expect(plist).toContain('<key>NSBonjourServices</key><array><string>_ipp._tcp</string></array>');
+  expect(plist).toContain('<key>NSAllowsLocalNetworking</key><true/>');
+  // One without the other would do nothing on a Mac, and say nothing
+  await expect(pack({ ...options, allow })).rejects.toThrow('says both');
+  await expect(pack({ ...options, services })).rejects.toThrow('says both');
+  await expect(pack({ ...options, allow, services: ['ipp'] })).rejects.toThrow('like _ipp._tcp');
 });
 
 test('only licenses that are known to be fine are let in', () => {

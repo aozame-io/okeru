@@ -1,21 +1,30 @@
+import type {
+  BluetoothDevice,
+  NetworkDevice,
+  UsbDevice,
+  Verdict,
+  KeyState,
+  PowerInfo,
+  ScreenInfo,
+  DeviceInfo,
+  OpenApp,
+  SystemInfo,
+} from './page/given';
 /**
  * `@okeru/webview/page`: for the page of an app, what the web has no functions for. In a browser each does nothing, so that one app
  * can be used in both.
  */
-import type {
-  Verdict,
-  KeyState,
-  PowerInfo,
-  ScreenInfo,
-  DeviceInfo,
-  OpenApp,
-  SystemInfo,
-} from './page/given';
 import type { SystemLoad } from './page/load';
 import type { SleepState } from './page/power';
 import type { MenuLine, okeru, Tray, WindowBounds, WindowState, WhenClosed } from './page/system';
 
+export type { MenuLine, Tray, WindowBounds, WindowState, WhenClosed } from './page/system';
+export type { SleepState } from './page/power';
+export type { SystemLoad } from './page/load';
 export type {
+  BluetoothDevice,
+  NetworkDevice,
+  UsbDevice,
   Verdict,
   KeyState,
   PowerInfo,
@@ -24,9 +33,6 @@ export type {
   OpenApp,
   SystemInfo,
 } from './page/given';
-export type { MenuLine, Tray, WindowBounds, WindowState, WhenClosed } from './page/system';
-export type { SleepState } from './page/power';
-export type { SystemLoad } from './page/load';
 
 /** The window puts it there (`page.ts`). A browser has none. */
 const own = (): typeof okeru | undefined =>
@@ -189,6 +195,24 @@ export function watchSystemLoad(
 /** The apps that the person has open, by their names. None in a browser. Needs `--allow apps`. */
 export async function openApps(): Promise<OpenApp[]> {
   return (await own()?.openApps()) ?? [];
+}
+/**
+ * The devices on the same network that say that they are of this kind, such as `_ipp._tcp` for printers. `wait`: how long it listens
+ * for them, in milliseconds (3000). Needs `--allow network`, and `--service` with the same kind.
+ */
+export async function networkDevices(
+  service: string,
+  { wait = 3000 }: { wait?: number } = {},
+): Promise<NetworkDevice[]> {
+  return (await own()?.networkDevices(service, wait)) ?? [];
+}
+/** What is plugged into the computer by USB, without the hubs. Needs `--allow usb`. */
+export async function usbDevices(): Promise<UsbDevice[]> {
+  return (await own()?.usbDevices()) ?? [];
+}
+/** What is paired with the computer over Bluetooth, and whether it is connected now. Needs `--allow bluetooth`. */
+export async function bluetoothDevices(): Promise<BluetoothDevice[]> {
+  return (await own()?.bluetoothDevices()) ?? [];
 }
 /** Brings the window to the front. */
 export async function showWindow(): Promise<void> {
