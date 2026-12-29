@@ -149,6 +149,8 @@ async function withKeys(handle: Handle): Promise<void> {
     const file = await chosen?.getFile();
     return `${file?.name ?? ''}: ${(await file?.text()) ?? ''}`;
   };
+  // A Mac keeps it from one test to the next
+  localStorage.removeItem('child');
   await step('another', async () => {
     addEventListener('keydown', () => void window.open(`./index.html${CHILD}`), { once: true });
     return until(() => localStorage.getItem('child') ?? undefined);

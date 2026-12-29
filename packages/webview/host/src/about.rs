@@ -21,6 +21,9 @@ pub struct About {
     /// The page paints the title bar itself.
     #[serde(default)]
     pub overlay: bool,
+    /// On a Mac the page gets the click that brings its window to the front.
+    #[serde(default, rename = "clickThrough")]
+    pub click_through: bool,
     /// The same where the system is dark.
     #[serde(rename = "backgroundDark")]
     background_dark: Option<[u8; 3]>,

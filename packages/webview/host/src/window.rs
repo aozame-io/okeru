@@ -20,6 +20,8 @@ use crate::page::Page;
 use crate::paste::Paster;
 use crate::placed::{Kind, Placed};
 use crate::programs::Programs;
+#[cfg(not(windows))]
+use crate::recent;
 use crate::screens;
 use crate::system;
 use crate::title_bar::{self, Bar, Hold};
@@ -53,6 +55,8 @@ use recover::{Health, Reloaded};
 pub enum News {
     Title(WindowId, String),
     Choose(WindowId, Choice, RequestAsyncResponder),
+    /// The person has chosen these, and they are there.
+    Used(Vec<PathBuf>),
     /// The page has said whether it would lose something.
     Closing(WindowId, bool),
     Close(WindowId),
@@ -451,6 +455,13 @@ impl App {
             .with_transparent(self.allowed.has(allowed::What::Transparent))
             .with_visible(!is_hidden);
         if let Some(at) = placed.position(events.available_monitors()) {
+            // There it is the place of the page in the window. A Mac may put a window back to where it was at first, so that has to be right
+            #[cfg(target_os = "macos")]
+            let at = if self.about.overlay {
+                at
+            } else {
+                title_bar::mac::below(at, events.available_monitors())
+            };
             window = window.with_position(at);
         }
         if let Some([red, green, blue]) = self.painted() {
@@ -469,15 +480,7 @@ impl App {
         } else {
             window
         };
-        let window = window.build(events)?;
-        // On a Mac that was the place of the page in it, and the window would go up by its title bar each time that it opens
-        #[cfg(target_os = "macos")]
-        if let Some(at) = placed.position(events.available_monitors())
-            && !placed.is_maximized()
-        {
-            window.set_outer_position(at);
-        }
-        Ok(window)
+        window.build(events)
     }
     pub fn open(
         &mut self,
@@ -552,6 +555,7 @@ impl App {
         let builder = builder
             .with_initialization_script_for_main_only(added, true)
             .with_clipboard(true)
+            .with_accept_first_mouse(self.about.click_through)
             .with_permission_handler(move |kind| allowed.answer(kind))
             .with_devtools(cfg!(debug_assertions) || self.about.dev.is_some())
             .with_document_title_changed_handler(move |title| titled.tell(News::Title(id, title)))
@@ -628,6 +632,8 @@ impl App {
         if !launch.is_hidden {
             crate::dock::come_forward();
         }
+        // Only once the app runs: a Mac does not take them before
+        let _ = self.news.send_event(News::Used(launch.paths.clone()));
         let is_hidden = launch.is_hidden;
         let mut begins = self.begins(launch);
         if begins.is_empty() {
@@ -647,6 +653,20 @@ impl App {
             }
         }
         Ok(())
+    }
+    /// The person finds these again beside the app, when it is one that opens files.
+    fn used(&self, paths: Vec<PathBuf>) {
+        let there: Vec<_> = paths.into_iter().filter(|path| path.exists()).collect();
+        // Neither whoever makes the app nor a test is such a person
+        let is_real = self.about.dev.is_none() && !self.about.test;
+        if is_real && !self.about.kinds.is_empty() && !there.is_empty() {
+            #[cfg(windows)]
+            crate::jump_list::set(self.about.shortcuts.clone(), self.folder.clone(), there);
+            #[cfg(not(windows))]
+            for path in &there {
+                recent::add(path);
+            }
+        }
     }
     /// Each file and each link on its own, unless one window is to have all. Nothing when it is only the app itself.
     fn begins(&self, launch: Launch) -> Vec<Begin> {
@@ -1131,6 +1151,7 @@ impl App {
         };
         let paths = system::choose(&shown.window, choice, self.about.test);
         let host = shown.host.clone();
+        let news = self.news.clone();
         system::wait(paths, move |paths| {
             // Nobody puts something else there before the page has it
             let given = host.with_turn(|| {
@@ -1138,6 +1159,7 @@ impl App {
                 given.collect::<Vec<_>>()
             });
             responder.respond(json(&given));
+            let _ = news.send_event(News::Used(paths));
         });
     }
     /// Only once, and only for an app that wants it.
@@ -1331,6 +1353,7 @@ impl App {
                 self.is_updating = true;
                 self.quit();
             }
+            News::Used(paths) => self.used(paths),
             News::Stay(id) => self.stay(id),
             News::Closing(id, false) => self.close(id),
             News::Close(id) => self.let_go(id),

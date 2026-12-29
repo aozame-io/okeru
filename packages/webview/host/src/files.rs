@@ -161,6 +161,10 @@ impl Files {
         }
         Ok(())
     }
+    /// The path when nothing is there yet.
+    pub fn not_there(&self, number: FileNumber) -> Option<PathBuf> {
+        self.path(number).ok().filter(|path| !path.exists())
+    }
     /// For another program. The page never learns it.
     pub fn usual_path(&self, number: FileNumber) -> io::Result<String> {
         let path = self.path(number)?.into_os_string().into_string();
