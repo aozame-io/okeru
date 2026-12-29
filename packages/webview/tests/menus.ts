@@ -12,8 +12,6 @@ import { ends, found, ID, make } from './made';
 type Menus = {
   /** An entry of a menu of the window. */
   inWindow: (menu: string, label: string) => Promise<unknown>;
-  /** The key that works in every app. */
-  everywhere: () => Promise<unknown>;
   inTray: (label: string) => Promise<unknown>;
   /** Closes the window with its button. */
   close: () => Promise<unknown>;
@@ -50,7 +48,6 @@ const onLinux: Menus = {
     const down = Array.from({ length: IN_MENU.indexOf(label) + 1 }, () => 'Down');
     await Bun.$`xdotool key ${down} Return`.quiet();
   },
-  everywhere: () => Bun.$`xdotool key ctrl+shift+9`.quiet(),
   inTray: (label) => Promise.resolve(linux?.tell(label)),
   close: async () =>
     Bun.$`${python} ${join(import.meta.dir, 'close.py')} ${await windowOnLinux()}`.quiet(),
@@ -62,7 +59,6 @@ const onMac: Menus = {
     events(
       `click menu item "${label}" of menu "${menu}" of menu bar item "${menu}" of menu bar 1 of ${inApp}`,
     ),
-  everywhere: () => events('key code 25 using {command down, shift down}'),
   async inTray(label) {
     const tray = `menu bar item 1 of menu bar 2 of ${inApp}`;
     // It says that it is done only when the menu is closed
@@ -79,7 +75,6 @@ const windows = (what: string): Promise<string> =>
   Bun.$`powershell -NoProfile -Command ${`Add-Type -Path '${join(import.meta.dir, 'menus.cs')}'; [Menus]::${what}`}`.text();
 const onWindows: Menus = {
   inWindow: (menu, label) => windows(`InWindow(${pid}, '${menu}', '${label}')`),
-  everywhere: () => windows('Everywhere()'),
   inTray: (label) => windows(`InTray(${pid}, '${label}')`),
   close: () => windows(`Close(${pid})`),
   entry: () =>
@@ -92,7 +87,7 @@ const steps: readonly Step[] = [
   ['byHand', () => person.inWindow('Things', 'By hand')],
   ['bySystem', () => person.inWindow('Things', 'All')],
   ['byKey', () => hands.press('Control+j')],
-  ['everywhere', person.everywhere],
+  ['everywhere', hands.everywhere],
   ['inTray', () => person.inTray('Show')],
   [
     'login',

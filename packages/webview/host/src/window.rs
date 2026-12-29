@@ -1,13 +1,14 @@
 //! The windows of the app, each with a web view that fills it.
 use crate::about::About;
-use crate::allowed::Allowed;
+use crate::allowed::{self, Allowed};
 use crate::asked::{Answer, Choice, Given, Pass, Saying, failed, json};
 use crate::files::Files;
 use crate::host::{Host, Hosts};
 use crate::icon;
 use crate::menus::{self, Chosen, Item, Role, Shared, Shortcut, Tray, What};
-use crate::names::{AppName, WindowName};
+use crate::names::{AppName, Pasted, WindowName};
 use crate::page::Page;
+use crate::paste::{self, Others, Pasting};
 use crate::placed::Placed;
 use crate::system;
 #[cfg(target_os = "macos")]
@@ -67,6 +68,11 @@ pub enum News {
     SetShortcuts(WindowId, Vec<Shortcut>, RequestAsyncResponder),
     /// In a menu, by the picture beside the clock or by a key.
     Chosen(Chosen),
+    /// Into the app that was in front before.
+    Paste(Option<Pasted>, RequestAsyncResponder),
+    Pasting(Pasting),
+    /// Whether the app may do that. `true`: the person is to be asked.
+    MayPaste(bool, RequestAsyncResponder),
     Show(WindowId),
     Hide(WindowId),
 }
@@ -129,6 +135,8 @@ pub struct App {
     /// The first window is not shown: the person has only logged in.
     pub is_hidden: bool,
     shared: Shared,
+    /// Where to paste. Nobody looks when the app does not paste.
+    others: Option<Others>,
     /// The one that is there while no window has asked for another.
     #[cfg(target_os = "macos")]
     menu: muda::Menu,
@@ -174,6 +182,11 @@ impl App {
         news: EventLoopProxy<News>,
     ) -> Result<Self, Box<dyn Error>> {
         let folder = system::kept_in(&about.id)?;
+        let allowed = Allowed::new(about.allow.clone());
+        let others = allowed
+            .has(allowed::What::Paste)
+            .then(Others::new)
+            .flatten();
         Ok(Self {
             context: WebContext::new(Some(folder.clone())),
             language: system::language(),
@@ -183,7 +196,7 @@ impl App {
             background: about.background,
             page,
             added,
-            allowed: Arc::new(Allowed::new(about.allow.clone())),
+            allowed: Arc::new(allowed),
             news,
             hosts: Hosts::default(),
             windows: HashMap::new(),
@@ -194,6 +207,7 @@ impl App {
             about: Arc::new(about),
             is_hidden: false,
             shared: Shared::default(),
+            others,
             #[cfg(target_os = "macos")]
             menu: menus::menu(&[], &WindowName::given(""))?,
         })
@@ -566,6 +580,14 @@ impl App {
                 responder.respond(json(&refused));
             }
             News::Chosen(chosen) => self.choose(chosen)?,
+            News::Paste(text, responder) => {
+                paste::begin(self.others.as_ref(), text.as_ref(), responder, &self.news);
+            }
+            News::Pasting(pasting) => paste::go_on(self.others.as_ref(), pasting, &self.news),
+            News::MayPaste(asks, responder) => {
+                let may = |others: &Others| if asks { others.ask() } else { others.may() };
+                responder.respond(json(&self.others.as_ref().is_some_and(may)));
+            }
             News::Show(id) => self.show(id),
             News::Hide(id) => {
                 if let Some(shown) = self.windows.get(&id) {

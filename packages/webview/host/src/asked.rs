@@ -1,9 +1,10 @@
 //! What a page asks of its window (`src/page.ts`). There are only these few things, and none of them takes a path.
+use crate::allowed::What;
 use crate::files::{FileNumber, Files};
 use crate::menus::{Item, Shortcut, Tray};
 #[cfg(target_os = "macos")]
 use crate::names::NoticeId;
-use crate::names::{Ending, EntryName, KindName, Said, Suggested};
+use crate::names::{Ending, EntryName, KindName, Pasted, Said, Suggested};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
@@ -104,6 +105,12 @@ pub enum Asked {
     Shortcuts(Vec<Shortcut>),
     /// Whether the app opens when the person logs in, or that it is to.
     Login(Option<Login>),
+    /// Into the app that was in front before: this, or what is in the clipboard already.
+    Paste(Option<Pasted>),
+    MayPaste,
+    AskToPaste,
+    /// Where the person allows this in the settings of the system.
+    Settings(What),
     Show,
     Hide,
     #[cfg(target_os = "macos")]
@@ -147,6 +154,10 @@ impl Asked {
             "tray" => Self::Tray(said(body)?),
             "shortcuts" => Self::Shortcuts(said(body)?),
             "login" => Self::Login(said(body)?),
+            "paste" => Self::Paste(said(body)?),
+            "maypaste" => Self::MayPaste,
+            "asktopaste" => Self::AskToPaste,
+            "settings" => Self::Settings(said(body)?),
             "show" => Self::Show,
             "hide" => Self::Hide,
             "print" => Self::Print,

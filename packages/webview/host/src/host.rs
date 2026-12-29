@@ -10,6 +10,7 @@ use crate::names::WindowName;
 #[cfg(target_os = "macos")]
 use crate::notified;
 use crate::page::Page;
+use crate::settings;
 use crate::window::News;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -156,6 +157,25 @@ impl Host {
                 empty(StatusCode::FORBIDDEN)
             }
             Asked::Login(_) if !self.allowed.has(What::Login) => empty(StatusCode::FORBIDDEN),
+            Asked::Paste(_) | Asked::MayPaste | Asked::AskToPaste
+                if !self.allowed.has(What::Paste) =>
+            {
+                empty(StatusCode::FORBIDDEN)
+            }
+            Asked::Paste(text) => {
+                self.tell(News::Paste(text, responder));
+                return None;
+            }
+            Asked::MayPaste => {
+                self.tell(News::MayPaste(false, responder));
+                return None;
+            }
+            Asked::AskToPaste => {
+                self.tell(News::MayPaste(true, responder));
+                return None;
+            }
+            Asked::Settings(what) if !self.allowed.has(what) => empty(StatusCode::FORBIDDEN),
+            Asked::Settings(what) => json(&settings::show(what, &self.about.id)),
             Asked::Menu(items) => {
                 self.tell(News::SetMenu(self.id, items, responder));
                 return None;

@@ -2,6 +2,7 @@
  * `@okeru/webview/page`: for the page of an app, what the web has no functions for. In a browser each does nothing, so that one app
  * can be used in both.
  */
+import type { Allowable } from './about';
 import type { MenuLine, okeru, Tray } from './page/system';
 
 export type { MenuLine, Tray } from './page/system';
@@ -40,6 +41,28 @@ export async function setOpensAtLogin(
   options: { hidden?: boolean } = {},
 ): Promise<void> {
   await own()?.setOpensAtLogin(isWanted, options);
+}
+/**
+ * Goes to the app that was in front before this one and pastes there: the text, or without one what is in the clipboard already. The text
+ * stays in the clipboard. Gives `false` when nothing was pasted, and then the person can still do it. Needs `--allow paste`.
+ */
+export async function pasteIntoOtherApp(text?: string): Promise<boolean> {
+  return (await own()?.pasteIntoOtherApp(text)) ?? false;
+}
+/** Whether the system lets the app do that. On a Mac the person has to allow it first (`askToPaste`). Needs `--allow paste`. */
+export async function mayPaste(): Promise<boolean> {
+  return (await own()?.mayPaste()) ?? false;
+}
+/** Shows the person where to allow it, unless they have. Gives what `mayPaste` gives, at once. Needs `--allow paste`. */
+export async function askToPaste(): Promise<boolean> {
+  return (await own()?.askToPaste()) ?? false;
+}
+/**
+ * Opens the page of the system's settings where the person allows something that the app uses, by the name that it has in `--allow`.
+ * Gives `false` when there is no such page.
+ */
+export async function openSettings(what: Allowable): Promise<boolean> {
+  return (await own()?.openSettings(what)) ?? false;
 }
 /** Brings the window to the front. */
 export async function showWindow(): Promise<void> {

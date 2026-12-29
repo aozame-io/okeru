@@ -1,0 +1,195 @@
+/**
+ * Pastes from the page of an app into other apps, as an app for phrases does, and opens the settings of the system:
+ * `mise run test:paste`.
+ */
+import { join } from 'node:path';
+
+import { copied, put } from './board';
+import { goThrough, hands, picture, type Step } from './hands';
+import { found, make } from './made';
+
+const { platform } = process;
+const PAPER = join(import.meta.dir, 'paper');
+const isEnd = (what: object): what is Record<string, unknown> =>
+  'next' in what && what.next === 'end';
+
+/** Another app with a window to write in, once it is in front. */
+type Paper = { readonly text: () => Promise<string>; readonly close: () => Promise<unknown> };
+async function paper(folder: string, name: string): Promise<Paper> {
+  const file = join(folder, `${name}.json`);
+  await Bun.write(file, '');
+  const command = {
+    darwin: ['swift', join(PAPER, 'mac.swift'), file],
+    win32: [
+      'powershell',
+      '-NoProfile',
+      '-STA',
+      '-Command',
+      `Add-Type -Path '${join(PAPER, 'windows.cs')}' -ReferencedAssemblies System.Windows.Forms, System.Drawing; [Paper]::Run('${file}')`,
+    ],
+  }[platform as string] ?? [
+    process.env['PYTHON'] ?? '/usr/bin/python3',
+    join(PAPER, 'linux.py'),
+    file,
+  ];
+  const app = Bun.spawn(command, { stdio: ['ignore', 'inherit', 'inherit'] });
+  await found(file, (what): what is object => 'ready' in what);
+  return {
+    async text() {
+      // The keys may come a little later than the page hears that they were sent
+      await Bun.sleep(1000);
+      const { text } = (await Bun.file(file).json()) as { text: string };
+      return text;
+    },
+    close() {
+      app.kill();
+      return app.exited;
+    },
+  };
+}
+/** What the window of the settings is called, for whoever reads what this says. */
+async function settings(): Promise<string> {
+  await Bun.sleep(4000);
+  const ask = {
+    darwin: [
+      'osascript',
+      '-e',
+      'tell application "System Events" to get name of windows of process "System Settings"',
+    ],
+    win32: [
+      'powershell',
+      '-NoProfile',
+      '-Command',
+      '(Get-Process SystemSettings -ErrorAction SilentlyContinue | Measure-Object).Count',
+    ],
+  }[platform as string];
+  if (ask === undefined) return '';
+  const said = await Bun.$`${ask}`.nothrow().quiet();
+  return said.stdout.toString().trim();
+}
+
+// Without a desktop nobody would know which window is in front. Where there is one already, this ends at once
+const desk =
+  platform === 'linux'
+    ? Bun.spawn(['openbox'], { stdio: ['ignore', 'ignore', 'ignore'] })
+    : undefined;
+const problems: unknown[] = [];
+const expect = (what: string, is: unknown, expected: unknown): void => {
+  console.error(`${what}: ${JSON.stringify(is)}`);
+  if (!Bun.deepEquals(is, expected)) problems.push({ what, is, expected });
+};
+
+{
+  await using made = await make([
+    'camera',
+    'location',
+    'login',
+    'microphone',
+    'notifications',
+    'paste',
+    'screen',
+    'shortcuts',
+  ]);
+  const file = join(made.folder, 'paste.txt');
+  await Promise.all([Bun.write(file, 'first'), put('前のもの')]);
+  const one = await paper(made.folder, 'one');
+  made.open(file);
+  let two: Paper | undefined;
+  const pages: string[] = [];
+  const page = (name: string): Step => [
+    name,
+    async () => {
+      pages.push(await settings());
+      await hands.everywhere();
+    },
+  ];
+  const steps: Step[] = [
+    ['first', hands.everywhere],
+    [
+      'behind',
+      async () => {
+        expect('the first app has', await one.text(), '貼り付け');
+        two = await paper(made.folder, 'two');
+        await hands.everywhere();
+      },
+    ],
+    [
+      'again',
+      async () => {
+        expect('the second app has', await two?.text(), '定型文 1');
+        await hands.everywhere();
+      },
+    ],
+    [
+      'nobody',
+      async () => {
+        expect('the second app has', await two?.text(), '定型文 1定型文 1');
+        expect('the first app still has', await one.text(), '貼り付け');
+        await Promise.all([one.close(), two?.close()]);
+        await Bun.sleep(1000);
+        await hands.everywhere();
+      },
+    ],
+    [
+      'camera',
+      async () => {
+        // Whoever cannot paste has it in the clipboard. Windows may have found yet another app
+        expect('the clipboard has', await copied(), 'だれもいない');
+        await hands.everywhere();
+      },
+    ],
+    ...['location', 'login', 'microphone', 'notifications', 'paste', 'screen', 'shortcuts'].map(
+      page,
+    ),
+  ];
+  try {
+    await goThrough(file, steps);
+    const said = await found(file, isEnd);
+    console.error(Bun.inspect(said), pages);
+    const hasPages = platform !== 'linux';
+    Object.entries({
+      keys: [],
+      may: true,
+      asked: true,
+      first: true,
+      behind: true,
+      again: true,
+      ...(platform === 'linux' ? { nobody: false } : {}),
+      camera: hasPages,
+      location: hasPages,
+      login: hasPages,
+      microphone: hasPages,
+      notifications: hasPages,
+      paste: platform === 'darwin',
+      screen: platform === 'darwin',
+      shortcuts: false,
+    }).forEach(([name, expected]) => expect(name, said[name], expected));
+    if (hasPages && pages.some((name) => name === '' || name === '0')) problems.push({ pages });
+  } catch (error) {
+    await picture('paste');
+    throw error;
+  }
+}
+{
+  await using made = await make();
+  const file = join(made.folder, 'no-paste.txt');
+  await Promise.all([Bun.write(file, 'first'), put('元のまま')]);
+  made.open(file);
+  const no = 'NotAllowedError';
+  const said = await found(file, isEnd);
+  expect('an app that did not say so', said, {
+    paste: no,
+    may: no,
+    asked: no,
+    settings: no,
+    next: 'end',
+  });
+  expect('the clipboard has', await copied(), '元のまま');
+}
+desk?.kill();
+if (problems.length === 0) console.error('okeru-webview: the page pastes where it should');
+else {
+  await picture('paste-end');
+  console.error(Bun.inspect(problems, { depth: 9 }));
+  process.exitCode = 1;
+}

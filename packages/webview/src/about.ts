@@ -8,11 +8,12 @@ export const ALLOWABLE = [
   'login',
   'microphone',
   'notifications',
+  'paste',
   'screen',
   'shortcuts',
   'tray',
 ] as const;
-type Allowable = (typeof ALLOWABLE)[number];
+export type Allowable = (typeof ALLOWABLE)[number];
 /** Why the app uses what it uses, in the words of its maker. */
 export type Allow = Readonly<Partial<Record<Allowable, string>>>;
 

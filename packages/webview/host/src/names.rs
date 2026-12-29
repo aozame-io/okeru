@@ -69,6 +69,8 @@ named! {
     Label: 0..=10_000, |_| Ok(());
     /// Such as `CmdOrCtrl+N`.
     Keys: 0..=1000, |_| Ok(());
+    /// What is pasted into another app.
+    Pasted: 1..=10_000_000, |_| Ok(());
     /// Of a file in the page.
     PageAddress: 0..=10_000, |_| Ok(());
 }

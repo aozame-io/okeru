@@ -223,6 +223,11 @@ description = "本物の窓で、メニュー・トレイ・どこでも効く�
 depends = ["build:webview"]
 run = "bun packages/webview/tests/menus.ts"
 
+[tasks."test:paste"]
+description = "本物の窓から、ほかのアプリに貼り付け、OS の設定の画面を開く（Linux では xdotool・xclip・python3-gi と、openbox などのウィンドウマネージャーが要る）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/paste.ts"
+
 [tasks."test:makers"]
 description = "アプリを作る人が使う試験の道具（@okeru/webview/test）で、小さなアプリを本物の窓で試す"
 depends = ["build:webview"]

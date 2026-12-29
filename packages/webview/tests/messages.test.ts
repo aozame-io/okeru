@@ -114,10 +114,28 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.setShortcuts({ 'Ctrl+K': () => undefined });
       await okeru.opensAtLogin();
       await okeru.setOpensAtLogin(true);
+      await okeru.pasteIntoOtherApp('any text');
+      await okeru.pasteIntoOtherApp();
+      await okeru.mayPaste();
+      await okeru.askToPaste();
+      await okeru.openSettings('camera');
       await okeru.showWindow();
       await okeru.hideWindow();
     }),
-  ).toEqual(wanted('menu', 'tray', 'shortcuts', 'login', 'show', 'hide'));
+  ).toEqual(
+    wanted(
+      'menu',
+      'tray',
+      'shortcuts',
+      'login',
+      'paste',
+      'maypaste',
+      'asktopaste',
+      'settings',
+      'show',
+      'hide',
+    ),
+  );
 });
 
 test('a notification says what it is', async () => {

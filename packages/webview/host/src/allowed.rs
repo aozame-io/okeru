@@ -12,6 +12,7 @@ pub enum What {
     Login,
     Microphone,
     Notifications,
+    Paste,
     Screen,
     Shortcuts,
     Tray,

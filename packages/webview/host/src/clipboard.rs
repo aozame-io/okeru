@@ -1,5 +1,5 @@
 //! The text in the clipboard. The web views of a Mac and of Linux give it to a page only after a question each time, or not at all;
-//! that of Windows gives it to a page that is allowed to have it. On the first thread, as both systems want it.
+//! that of Windows gives it to a page that is allowed to have it, but only while that page is in front. On the first thread, as the systems want it.
 
 #[cfg(target_os = "linux")]
 fn own() -> gtk::Clipboard {
@@ -62,5 +62,45 @@ pub fn write(text: &str) {
     unsafe {
         let _: isize = msg_send![&own, clearContents];
         let _: bool = msg_send![&own, setString: &*NSString::from_str(text), forType: kind()];
+    }
+}
+
+#[cfg(windows)]
+pub fn write(text: &str) {
+    use std::ptr::null_mut;
+    use windows_sys::Win32::Foundation::GlobalFree;
+    use windows_sys::Win32::System::DataExchange::{
+        CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData,
+    };
+    use windows_sys::Win32::System::Memory::{
+        GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalUnlock,
+    };
+    /// `CF_UNICODETEXT`.
+    const TEXT: u32 = 13;
+    let letters: Vec<u16> = text.encode_utf16().chain([0]).collect();
+    // SAFETY: the memory has room for all letters. It belongs to Windows once that has taken it, and is given back otherwise.
+    unsafe {
+        // Another app may have it open for a moment
+        let is_open = (0..10).any(|_| {
+            let is_open = OpenClipboard(null_mut()) != 0;
+            if !is_open {
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            is_open
+        });
+        if !is_open {
+            return;
+        }
+        EmptyClipboard();
+        let memory = GlobalAlloc(GMEM_MOVEABLE, size_of_val(letters.as_slice()));
+        let place = GlobalLock(memory).cast::<u16>();
+        if !place.is_null() {
+            place.copy_from_nonoverlapping(letters.as_ptr(), letters.len());
+            GlobalUnlock(memory);
+            if SetClipboardData(TEXT, memory).is_null() {
+                GlobalFree(memory);
+            }
+        }
+        CloseClipboard();
     }
 }

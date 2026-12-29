@@ -4,7 +4,6 @@
 mod about;
 mod allowed;
 mod asked;
-#[cfg(not(windows))]
 mod clipboard;
 #[cfg(target_os = "linux")]
 mod drag;
@@ -19,9 +18,11 @@ mod names;
 #[cfg(target_os = "macos")]
 mod notified;
 mod page;
+mod paste;
 mod placed;
 #[cfg(target_os = "macos")]
 mod quit;
+mod settings;
 #[cfg(target_os = "linux")]
 mod single;
 mod system;
