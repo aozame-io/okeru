@@ -14,9 +14,9 @@ This records the camera with sound until the button is pressed again, and then a
 <button id="record">Record</button>
 ```
 
-```js
-const button = document.querySelector('#record');
-let recorder;
+```ts
+const button = document.querySelector<HTMLButtonElement>('#record')!;
+let recorder: MediaRecorder | undefined;
 
 button.addEventListener('click', async () => {
   if (recorder?.state === 'recording') {
@@ -24,18 +24,19 @@ button.addEventListener('click', async () => {
     return;
   }
   const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-  const parts = [];
-  recorder = new MediaRecorder(stream, { mimeType: 'video/mp4' });
-  recorder.addEventListener('dataavailable', ({ data }) => parts.push(data));
-  recorder.addEventListener('stop', () => {
+  const parts: Blob[] = [];
+  const film = new MediaRecorder(stream, { mimeType: 'video/mp4' });
+  recorder = film;
+  film.addEventListener('dataavailable', ({ data }) => parts.push(data));
+  film.addEventListener('stop', () => {
     stream.getTracks().forEach((track) => track.stop());
     button.textContent = 'Record';
     const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob(parts, { type: recorder.mimeType }));
+    link.href = URL.createObjectURL(new Blob(parts, { type: film.mimeType }));
     link.download = 'film.mp4';
     link.click();
   });
-  recorder.start();
+  film.start();
   button.textContent = 'Stop';
 });
 ```
