@@ -260,7 +260,7 @@ export default defineConfig({ mobile: { page: 'page', id: '${ID}', allow: { came
     next = 'dark';
     expect(await said('dark')).toBe('true');
     next = 'save';
-    await Bun.sleep(4000);
+    await Bun.sleep(10_000);
     await picture('save');
     await Bun.$`${BUN} ${cli} run ${device}`.cwd(folder);
     await said('results');
@@ -270,7 +270,7 @@ export default defineConfig({ mobile: { page: 'page', id: '${ID}', allow: { came
     await Bun.$`${BUN} ${cli} run ${device}`.cwd(folder);
     await said('results');
     next = 'leave';
-    await Bun.sleep(5000);
+    await Bun.sleep(15_000);
     await picture('browser');
 
     // ストアに出す形。署名には Apple の登録が要るので、しない

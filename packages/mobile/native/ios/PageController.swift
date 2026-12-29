@@ -13,6 +13,8 @@ final class PageController: UIViewController {
     return try! JSONDecoder().decode(About.self, from: Data(contentsOf: file))
   }()
   private var web: WKWebView!
+  /// Lies over the web view until the page is drawn, since that one is white until then.
+  private let cover = UIView()
   private var saving: Saving?
 
   override func loadView() {
@@ -32,14 +34,19 @@ final class PageController: UIViewController {
     web.navigationDelegate = self
     web.uiDelegate = self
     web.allowsBackForwardNavigationGestures = true
-    // Until the page is there, its background is seen, and not white
-    web.isOpaque = false
-    web.backgroundColor = UIColor(named: "Background")
-    web.scrollView.backgroundColor = UIColor(named: "Background")
     #if DEBUG
       if #available(iOS 16.4, *) { web.isInspectable = true }
     #endif
-    view = web
+    // The web view colours what lies beside the page (under the clock, for one) like the page itself, as Safari does.
+    // It does so only while nobody else gives it a colour or makes it transparent
+    let root = UIView()
+    root.backgroundColor = UIColor(named: "Background")
+    cover.backgroundColor = root.backgroundColor
+    for one in [web!, cover] {
+      one.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+      root.addSubview(one)
+    }
+    view = root
     web.load(URLRequest(url: Self.start))
   }
 
@@ -80,7 +87,11 @@ extension PageController: WKNavigationDelegate {
   }
 
   func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
-    web.isOpaque = true
+    guard cover.superview != nil else { return }
+    let drawn = "await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))"
+    web.callAsyncJavaScript(drawn, arguments: [:], in: nil, in: .defaultClient) { [cover] _ in
+      cover.removeFromSuperview()
+    }
   }
 
   /// The device ran out of memory, or the page broke its web view. Without this, the screen would stay empty.
