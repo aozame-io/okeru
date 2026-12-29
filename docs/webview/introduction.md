@@ -6,7 +6,7 @@
 
 If your app is fine in a browser, you do not need this: [`@okeru/pwa`](../pwa/index.md) lets people install it from there, and updates reach them by themselves. A window of its own is for an app that you hand out as a file.
 
-The page has what an installed web app has in Chrome and Edge, under the same names. Beyond that there are menus, the tray, keys that work everywhere, and opening at login.
+The page has what an installed web app has in Chrome and Edge, under the same names. Beyond that there are menus, the tray, keys that work everywhere, opening at login, and [commands and terminals](commands.md).
 
 ## Where to go next
 

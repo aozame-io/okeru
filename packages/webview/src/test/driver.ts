@@ -54,11 +54,11 @@ Object.entries({
 });
 
 /** The files are those that the test has chosen. All else goes to the window as before. */
-const FILES = /^\/~okeru\/(?:choose|(?:read|write)\/-)/u;
+const FILES = /^[a-z]+:\/\/[^/]+\/~okeru(?=\/(?:choose|(?:read|write)\/-))/u;
 globalThis.fetch = Object.assign(
   (to: RequestInfo | URL, how?: RequestInit): Promise<Response> =>
     typeof to === 'string' && FILES.test(to)
-      ? ask(`${AT}/files${to.replace('/~okeru', '')}`, { method: 'POST', body: how?.body ?? '' })
+      ? ask(`${AT}/files${to.replace(FILES, '')}`, { method: 'POST', body: how?.body ?? '' })
       : ask.call(globalThis, to, how),
   ask,
 );
