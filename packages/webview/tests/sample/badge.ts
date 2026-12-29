@@ -5,6 +5,7 @@ import { seen } from './look';
 /** The address of the other window, in which something runs, too. */
 export const RUNS = '#runs';
 const CHANNEL = 'runs';
+const LONGEST = 60_000;
 
 export async function runs(): Promise<void> {
   const channel = new BroadcastChannel(CHANNEL);
@@ -31,9 +32,21 @@ export async function showsBadge(handle: Handle): Promise<void> {
   const heard = new Promise((resolve) => {
     channel.addEventListener('message', resolve, { once: true });
   });
-  addEventListener('keydown', () => void window.open(`./index.html${RUNS}`), { once: true });
-  await step('press', () => Promise.resolve());
-  await step('other', () => heard);
+  const trail: string[] = [];
+  const where = (): string => (document.hasFocus() ? 'in front' : 'not in front');
+  const open = (): void => {
+    trail.push(window.open(`./index.html${RUNS}`) === null ? 'key, not opened' : 'key, opened');
+  };
+  addEventListener('keydown', open, { once: true });
+  // Says how far it came, if it goes no further: the key, the window, or what that one has to say
+  const late = async (): Promise<never> => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, LONGEST);
+    });
+    throw new Error(`no word of the other window: ${trail.join(', ')}, ${where()}`);
+  };
+  await step('press', () => Promise.resolve(trail.push(where())));
+  await step('other', () => Promise.race([heard, late()]));
   await step('closed', async () => {
     // oxlint-disable-next-line unicorn/require-post-message-target-origin -- 同上
     channel.postMessage('close');
