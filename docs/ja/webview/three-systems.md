@@ -33,7 +33,7 @@ jobs:
 
 **Actions → Apps → Run workflow** から実行します。インストーラーは、実行結果のページの一番下からダウンロードできます。
 
-- macOS 用のアプリは、Apple シリコンと Intel の両方で動きます。`--mac arm64` または `--mac x64` を付けると、指定した種類の Mac 専用になり、サイズが小さくなります
+- macOS 用のアプリは、Apple シリコンの Mac で動きます。Intel の Mac では動きません
 - Windows 用のアプリは x64 向けで、ARM 版の Windows でも動きます
 - Linux 用のアプリは、作成したパソコンと同じ種類の CPU 向けになります。ARM 用も作成する場合は `ubuntu-24.04-arm` を追加します
 - 署名する場合は、インストーラーを作成するステップに `--sign` を付け、Secrets を渡します（[署名](signing.md#github-actions-で署名する)）

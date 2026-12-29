@@ -12,7 +12,6 @@ import {
   AppId,
   AppName,
   FileEnding,
-  Mac,
   Maker,
   MediaType,
   PagePath,
@@ -39,8 +38,6 @@ const About = object({
   /** The files that the app opens. */
   kinds: array(Kind),
   allow: array(What),
-  /** The only kind of Mac that the app runs on, when it does not run on both. */
-  mac: optional(Mac),
   /** Where newer versions are, for an app that looks for them. */
   update: optional(UpdateSource),
   /** The server that the page comes from while the app is being made (`dev.ts`). pack() never writes it. */

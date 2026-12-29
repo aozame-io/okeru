@@ -3,7 +3,6 @@ import { type InferOutput, object, pipe, regex, strictObject, transform } from '
 
 import { checked } from '../../../pwa/src/model/read';
 import { amount, text } from '../../../pwa/src/model/text';
-import type { Cpu } from '../about';
 import { AppId, Version } from './names';
 
 /** The public half of a key of Ed25519. */
@@ -70,13 +69,11 @@ export function orderedOf(version: string): void {
   if ('wrong' in found) throw new Error(found.wrong);
 }
 
-/** The file that tells of the newest version for a computer like this one. `mac`: the only kind of Mac that the app is for. */
-export function updateFileFor(mac: Cpu | undefined): string {
+/** The file that tells of the newest version for a computer like this one. */
+export function updateFileFor(): string {
   const { platform, arch } = process;
   // There is one window for every Windows
   if (platform === 'win32') return 'update-windows.json';
-  if (platform === 'darwin')
-    // An app for Intel alone is not to be given one that it cannot open
-    return mac === 'x64' ? 'update-macos-x64.json' : 'update-macos.json';
+  if (platform === 'darwin') return 'update-macos.json';
   return `update-${platform}-${arch}.json`;
 }

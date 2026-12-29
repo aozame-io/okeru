@@ -102,7 +102,9 @@ fn release_in(text: &[u8], source: &Source, id: &AppId) -> io::Result<Release> {
     Ok(release)
 }
 fn check_file(path: &Path, release: &Release, source: &Source) -> io::Result<()> {
-    let file = File::open(path)?;
+    check_opened(&File::open(path)?, release, source)
+}
+fn check_opened(file: &File, release: &Release, source: &Source) -> io::Result<()> {
     if file.metadata()?.len() != release.size {
         return Err(other("the newer version has not come as a whole"));
     }
@@ -157,6 +159,8 @@ struct Found {
     newer: Newer,
     #[cfg(windows)]
     path: PathBuf,
+    #[cfg(windows)]
+    release: Release,
 }
 /// The one of an app that says where its newer versions are.
 pub struct Updates {
@@ -237,6 +241,8 @@ impl Updates {
             newer: newer.clone(),
             #[cfg(windows)]
             path,
+            #[cfg(windows)]
+            release,
         });
         Ok(Some(newer))
     }
@@ -259,6 +265,14 @@ impl Updates {
         fs::write(self.folder.join(TRIED), &found.newer.version)?;
         #[cfg(windows)]
         {
+            use std::os::windows::fs::OpenOptionsExt;
+            const FILE_SHARE_READ: u32 = 1;
+            // It has lain there since it came. While it is held like this, nobody can lay another one there
+            let held = File::options()
+                .read(true)
+                .share_mode(FILE_SHARE_READ)
+                .open(&found.path)?;
+            check_opened(&held, &found.release, &self.source)?;
             // It waits until the program can be replaced, and opens it again (`src/installer/setup.nsi`)
             let mut setup = Command::new(&found.path);
             setup.args(["/S", "/UPDATE"]);

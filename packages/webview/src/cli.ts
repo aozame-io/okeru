@@ -3,13 +3,12 @@
 import { parseArgs } from 'node:util';
 
 import { passedOver, said } from '../../pwa/src/configFile';
-import { checked, read } from '../../pwa/src/model/read';
+import { checked } from '../../pwa/src/model/read';
 import { version as own } from '../package.json';
-import { CPUS } from './about';
 import { versionIn, webviewConfigIn } from './configFile';
 import { develop } from './dev';
 import { makeInstaller, pack } from './index';
-import { AppId, Mac } from './model/names';
+import { AppId } from './model/names';
 import { tell } from './model/options';
 import { prepare } from './signing/prepare';
 import { prepareKey } from './update/key';
@@ -35,8 +34,6 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
                    login, microphone, notifications, screen, shortcuts and tray, and it can be said
                    again for more. Macs ask with your words:
                    --allow "camera=To show you to the others"
-  --mac <kind>     arm64 (Apple silicon) or x64 (Intel): on macOS, an app for only that kind of
-                   Mac, which is smaller. Without it, the app runs on both
   --update <url>   the folder on a server where the app finds newer versions of itself, with https
   --public-key <key>
                    for --update: what update-key says
@@ -70,7 +67,7 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
   update-key       makes the key that newer versions are signed with, once for each app, and says
                    what to write into okeru.config.ts. The installer is signed with it then
 
-The app is for the system that this runs on: macOS, Windows or Linux.`;
+The app is for the system that this runs on: macOS (Apple silicon), Windows or Linux.`;
 
 const NO_ID =
   '--id is missing, and there is no `id` in okeru.config.ts: what the app is called among all apps, such as io.example.app';
@@ -87,6 +84,7 @@ async function run(): Promise<void> {
       welcome: { type: 'string' },
       picture: { type: 'string' },
       allow: { type: 'string', multiple: true },
+      // Until 0.1.0. pack() says what to do instead
       mac: { type: 'string' },
       update: { type: 'string' },
       'public-key': { type: 'string' },
@@ -163,9 +161,6 @@ async function run(): Promise<void> {
   if (other !== undefined) tell(other);
   const id = values.id ?? file.id;
   if (id === undefined) throw new Error(NO_ID);
-  const mac = read(Mac, values.mac);
-  if (values.mac !== undefined && mac === undefined)
-    throw new Error(`--mac is ${CPUS.join(' or ')}, and not ${values.mac}`);
   const { update: from, 'public-key': publicKey } = values;
   const version = values['app-version'] ?? file.version ?? (await versionIn('.'));
   const made = await pack({
@@ -175,10 +170,10 @@ async function run(): Promise<void> {
     id,
     ...allow,
     ...(version === undefined ? {} : { version }),
-    ...(mac === undefined ? {} : { mac }),
     ...(from === undefined && publicKey === undefined
       ? {}
       : { update: { from: '', publicKey: '', ...file.update, ...said({ from, publicKey }) } }),
+    ...said({ mac: values.mac }),
   });
   console.log(`${made} is ready to open`);
 }

@@ -18,7 +18,6 @@
       "shortcuts",
       "tray"
     ],
-    "mac": "arm64",
     "update": {
       "from": "https://example.com/latest/download",
       "publicKey": "8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a",
