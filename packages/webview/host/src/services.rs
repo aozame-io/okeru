@@ -16,10 +16,12 @@ use std::time::{Duration, Instant};
 use tao::event_loop::EventLoopProxy;
 
 static NEWS: OnceLock<Mutex<EventLoopProxy<News>>> = OnceLock::new();
-/// When the Mac opened the app for something, and not only for itself. It tells for what a little later.
-static BEGAN_FOR: OnceLock<Instant> = OnceLock::new();
-/// If nothing comes until then, the app opens as always.
-const LONGEST: Duration = Duration::from_secs(2);
+/// Until when the Mac may still tell what it has opened the app for. If nothing comes until then, the app opens as always.
+static WAITS: OnceLock<Instant> = OnceLock::new();
+/// The Mac has said that it opened the app for something, and not only for itself.
+const FOR_SOMETHING: Duration = Duration::from_secs(2);
+/// It has not said yet why it did. What it was for came within 200 ms.
+const FOR_WHO_KNOWS: Duration = Duration::from_secs(1);
 
 #[link(name = "AppKit", kind = "framework")]
 unsafe extern "C" {
@@ -28,7 +30,7 @@ unsafe extern "C" {
 
 /// Until when to wait with a window that shows no file.
 pub fn awaited() -> Option<Instant> {
-    let end = *BEGAN_FOR.get()? + LONGEST;
+    let end = *WAITS.get()?;
     (Instant::now() < end).then_some(end)
 }
 
@@ -107,8 +109,20 @@ extern "C-unwind" fn began(own: &AnyObject, _: Sel, notice: &AnyObject) {
         let usual: Option<Retained<AnyObject>> = about.and_then(|about| {
             msg_send![&about, objectForKey: ns_string!("NSApplicationLaunchIsDefaultLaunchKey")]
         });
-        if usual.is_some_and(|usual| !msg_send![&usual, boolValue]) {
-            let _ = BEGAN_FOR.set(Instant::now());
+        let is_usual = usual.is_none_or(|usual| msg_send![&usual, boolValue]);
+        // Some Macs begin the app for an entry before they say so, and then call it a usual one. One that the person opens has an event
+        let events: *mut AnyObject =
+            msg_send![class!(NSAppleEventManager), sharedAppleEventManager];
+        let event: Option<Retained<AnyObject>> = msg_send![events, currentAppleEvent];
+        // From a terminal there is never one
+        let is_from_mac = std::os::unix::process::parent_id() == 1;
+        let waits = match event {
+            _ if !is_usual => Some(FOR_SOMETHING),
+            None if is_from_mac => Some(FOR_WHO_KNOWS),
+            _ => None,
+        };
+        if let Some(waits) = waits {
+            let _ = WAITS.set(Instant::now() + waits);
         }
         // Only now: from here on it may be asked
         let app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];

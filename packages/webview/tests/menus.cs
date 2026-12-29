@@ -99,7 +99,11 @@ public static class Menus {
   }
   public static void IsShown(int process) { Shown(process); Console.WriteLine("the window is there"); }
   public static void OnTray(int process) { Tray(process, 0x202); }
-  public static void Close(int process) { PostMessage(Shown(process), CLOSE, IntPtr.Zero, IntPtr.Zero); }
+  // Also one without menus. The app has another window that counts as visible, by which tao wakes its loop
+  public static void Close(int process) {
+    var window = Wait(process, "window", (one, name) => name == "Window Class" && IsWindowVisible(one));
+    PostMessage(window, CLOSE, IntPtr.Zero, IntPtr.Zero);
+  }
   // Control, Shift and 9
   public static void Everywhere() {
     byte[] keys = { 0x11, 0x10, 0x39 };
