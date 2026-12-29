@@ -22,6 +22,8 @@ type Said = {
   /** Where there is little room. */
   readonly short: AppName;
   readonly background: string | undefined;
+  readonly lang: string | undefined;
+  readonly orientation: Manifest['orientation'];
   readonly kinds: readonly Kind[];
   readonly links: readonly Links[];
   readonly reuses: boolean;
@@ -145,6 +147,8 @@ export async function manifestIn(page: string): Promise<Said> {
     name,
     short: read(AppName, manifest.short_name) ?? name,
     background: manifest.background_color,
+    lang: manifest.lang,
+    orientation: manifest.orientation,
     kinds: kindsOf(manifest, rightIn(notes)),
     links: linksOf(manifest, rightIn(notes)),
     reuses: reusesIn(manifest, notes),
