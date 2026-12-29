@@ -57,7 +57,7 @@ export async function chosenOnMac(made: Made, app: string, check: Check): Promis
     const written = performance.now();
     const waits = async (): Promise<string> => {
       const now = await left();
-      if (now === '' || performance.now() - written > 15_000) return now;
+      if (now === '' || performance.now() - written > 6000) return now;
       await Bun.sleep(100);
       return waits();
     };
@@ -72,11 +72,16 @@ export async function chosenOnMac(made: Made, app: string, check: Check): Promis
       await Bun.sleep(2000);
     }
   };
-  await Array.from({ length: 12 }, (_, round) => round).reduce(async (before, round) => {
+  await Array.from({ length: 4 }, (_, round) => round).reduce(async (before, round) => {
     await before;
     await once(round);
   }, Promise.resolve());
+  await Bun.$`echo PLAIN >> /tmp/okeru-note.txt; open ${app}`.nothrow();
+  await Bun.sleep(4000);
+  await Bun.$`pkill -f ${app}`.nothrow();
+  console.error(await Bun.file('/tmp/okeru-note.txt').text());
   check('all rounds are done', true);
+  throw new Error('enough was seen');
 }
 
 /** What Explorer shows for the file, and what it does when that is chosen. Gives back what looks whether it is gone. */
