@@ -11,7 +11,7 @@ const ENGLISH = {
   'src/App.svelte': [
     ['<h1>メモ</h1>', '<h1>Notes</h1>'],
     ['オフライン（書いても大丈夫）', 'Offline (you can still write)'],
-    ['新しい版があるよ。', 'A new version is here.'],
+    ['新しいバージョンがあるよ。', 'A new version is here.'],
     ['更新する', 'Update'],
     ['新しいメモ', 'New note'],
     ['書いてみてね', 'Write something'],
