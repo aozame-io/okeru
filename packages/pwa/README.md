@@ -10,7 +10,7 @@ manifest and the icons from one picture, links them from every page, and writes 
 ## Start
 
 ```sh
-npm install -D @okeru/pwa
+bun add -d @okeru/pwa
 ```
 
 **1. Add a picture.** Put a square `icon.png` of 1024x1024 into `public` (`static` in SvelteKit).
@@ -40,7 +40,7 @@ import { startPwa } from '@okeru/pwa';
 startPwa();
 ```
 
-That is all: the app can be installed, and opens without a network. If it does not, `npx okeru doctor` says why.
+That is all: the app can be installed, and opens without a network. If it does not, `bunx okeru doctor` says why.
 
 ## Add what you need
 
