@@ -385,6 +385,9 @@ impl App {
             }
             if !items.is_empty() {
                 made.init_for_gtk_window(window, shown.window.default_vbox())?;
+                if let Some(bar) = made.clone().gtk_menubar_for_gtk_window(window) {
+                    menus::color(&bar);
+                }
             }
         }
         #[cfg(windows)]

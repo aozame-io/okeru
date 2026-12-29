@@ -480,6 +480,21 @@ pub fn listen(news: EventLoopProxy<News>) {
     })));
 }
 
+/// Most desktops draw no background of the bar. The color of the window (`background_color` of the page) would lie behind it, and words in the
+/// color of the desktop could not be read on it.
+#[cfg(target_os = "linux")]
+pub fn color(bar: &gtk::MenuBar) {
+    use gtk::prelude::*;
+    let own = gtk::CssProvider::new();
+    if own
+        .load_from_data(b"menubar { background-color: @theme_bg_color; }")
+        .is_ok()
+    {
+        bar.style_context()
+            .add_provider(&own, gtk::STYLE_PROVIDER_PRIORITY_FALLBACK);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
