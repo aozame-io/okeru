@@ -11,7 +11,7 @@ export type PackOptions = {
   /** Such as `1.2.3`. The systems show it. */
   version?: string;
   /**
-   * What the app uses, such as `{ camera: 'To show you to the others' }`: `awake`, `badge`, `camera`, `clipboard`, `identity`, `idle`, `location`, `login`,
+   * What the app uses, such as `{ camera: 'To show you to the others' }`: `apps`, `awake`, `badge`, `camera`, `clipboard`, `device`, `identity`, `idle`, `load`, `location`, `login`,
    * `microphone`, `notifications`, `power`, `screen`, `secrets`, `shortcuts`, `top` and `tray`. Macs show the text when they ask for the camera or the microphone. The page gets nothing else.
    */
   allow?: Allow;

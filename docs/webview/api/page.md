@@ -13,6 +13,11 @@ All of these come from `@okeru/webview/page`. In a browser they do nothing, so t
 | `checkShortcut(key)`                  | `shortcuts`         | whether [the key is free](../shortcuts.md#is-a-key-free): `free`, `taken`, `unknown` or `unusable`                         |
 | `opensAtLogin()`                      | `login`             | whether the app [opens at login](../login.md)                                                                              |
 | `setOpensAtLogin(wanted, { hidden })` | `login`             | changes that. With `hidden`, the window is not shown                                                                       |
+| `systemInfo()`                        |                     | which [system, version and processor](../computer.md) there is. `null` in a browser                                        |
+| `deviceInfo()`                        | `device`            | the [name and the addresses](../computer.md#its-name-and-addresses) of the computer. `null` in a browser                   |
+| `systemLoad()`                        | `load`              | [how busy](../computer.md#how-busy-it-is) the computer is now. `null` in a browser                                         |
+| `watchSystemLoad(tell, { every })`    | `load`              | tells it again and again. Gives a function that ends it                                                                    |
+| `openApps()`                          | `apps`              | the [apps that are open](../computer.md#the-apps-that-are-open)                                                            |
 | `preventSleep({ screen })`            | `awake`             | [keeps the computer awake](../awake.md) until the function that it gives is called. With `screen`, the screen stays on too |
 | `powerInfo()`                         | `power`             | the [battery](../power.md), and whether the computer is plugged in                                                         |
 | `watchPower(tell, { every })`         | `power`             | tells that at once and after each change, until the function that it gives is called                                       |

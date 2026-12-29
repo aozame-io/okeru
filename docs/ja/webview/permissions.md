@@ -19,6 +19,9 @@ bunx @okeru/webview dist --id io.example.app --allow notifications --allow "came
 | `top`           | `setAlwaysOnTop()`（[ウィンドウとアイコンの表示](window-and-icon.md)）                                                  | 対応                   | 対応                 | X11 のみ対応                    |
 | `badge`         | `navigator.setAppBadge()`、`setProgress()`（[ウィンドウとアイコンの表示](window-and-icon.md#アイコンの数字と進み具合)） | 対応                   | 対応                 | Ubuntu、Plasma など             |
 | `login`         | `setOpensAtLogin()`                                                                                                     | 対応                   | 対応                 | 対応                            |
+| `device`        | `deviceInfo()`（[パソコンの情報](computer.md)）                                                                         | 対応                   | 対応                 | 対応                            |
+| `load`          | `systemLoad()`、`watchSystemLoad()`                                                                                     | 対応                   | 対応                 | 対応                            |
+| `apps`          | `openApps()`                                                                                                            | 対応                   | 対応                 | X11 に対応。Wayland は一部のみ  |
 | `awake`         | `preventSleep()`（[スリープの防止](awake.md)）                                                                          | 対応                   | 対応                 | GNOME や KDE などで対応         |
 | `power`         | `powerInfo()`、`watchPower()`、`watchSleep()`（[バッテリーとスリープの検知](power.md)）                                 | 対応                   | 対応                 | スリープの検知は systemd が必要 |
 | `idle`          | `idleTime()`（[離席の検知](power.md#離席)）                                                                             | 対応                   | 対応                 | GNOME と X11 に対応             |

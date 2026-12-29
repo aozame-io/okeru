@@ -128,6 +128,73 @@ export async function screensIn(answer: Response): Promise<ScreenInfo[]> {
     };
   });
 }
+const SYSTEMS = ['linux', 'macos', 'windows'] as const;
+const PROCESSORS = ['arm64', 'x64'] as const;
+/** Which system the app runs on. */
+export type SystemInfo = {
+  os: (typeof SYSTEMS)[number];
+  /** Such as `macOS`, `Windows 11 Pro` or `Ubuntu`. */
+  name: string;
+  /** Such as `27.3`, `10.0.26200` or `24.04`. Empty on a Linux without versions, such as Arch. */
+  version: string;
+  /** Of the computer, and not of the app: also `arm64` when an app for Intel is translated. */
+  cpu: (typeof PROCESSORS)[number];
+};
+export async function systemIn(answer: Response): Promise<SystemInfo> {
+  const said = tableOf(await jsonIn(answer));
+  const { name, version } = said;
+  const os = SYSTEMS.find((one) => one === said['os']);
+  const cpu = PROCESSORS.find((one) => one === said['cpu']);
+  if (os === undefined || cpu === undefined || !isText(name) || !isText(version)) throw wrong();
+  return { os, name, version, cpu };
+}
+/** This computer among others. */
+export type DeviceInfo = {
+  /** As the person called it. It mostly has their name in it. */
+  name: string;
+  /** IPv4 and IPv6 in its own network. The one that it sends from comes first. */
+  addresses: string[];
+};
+export async function deviceIn(answer: Response): Promise<DeviceInfo> {
+  const { name, addresses } = tableOf(await jsonIn(answer));
+  if (!isText(name) || !isTexts(addresses)) throw wrong();
+  return { name, addresses };
+}
+
+/** An app that the person has open. */
+export type OpenApp = {
+  /** What the system knows it by: `com.apple.Safari`, `chrome.exe`, `org.mozilla.firefox`. It is the same in every language. */
+  id: string;
+  /** For people. It may be in their language. */
+  name: string;
+  /** Whether the person is using it now. `null` where the system does not tell: on Linux with Wayland. */
+  isFront: boolean | null;
+};
+export async function appsIn(answer: Response): Promise<OpenApp[]> {
+  const all = await jsonIn(answer);
+  if (!Array.isArray(all)) throw wrong();
+  return all.map((one) => {
+    const { id, name, isFront } = tableOf(one);
+    if (!isText(id) || !isText(name)) throw wrong();
+    return { id, name, isFront: typeof isFront === 'boolean' ? isFront : null };
+  });
+}
+
+type Part = { readonly used: number; readonly total: number };
+/** What the window counts. That of `cpu` goes on since the computer was started. */
+export type Count = Readonly<Record<'cpu' | 'disk' | 'memory', Part>>;
+function partOf(value: unknown): Part {
+  const { used, total } = tableOf(value);
+  if (typeof used !== 'number' || typeof total !== 'number') throw wrong();
+  return { used, total };
+}
+/** Nothing while the window cannot be seen. */
+export async function countIn(answer: Response): Promise<Count | undefined> {
+  const said = await jsonIn(answer);
+  if (said === null) return undefined;
+  const { cpu, memory, disk } = tableOf(said);
+  return { cpu: partOf(cpu), memory: partOf(memory), disk: partOf(disk) };
+}
 const PERMISSIONS = ['denied', 'granted'] as const;
 const KEY_STATES = ['free', 'taken', 'unknown', 'unusable'] as const;
 export type KeyState = (typeof KEY_STATES)[number];

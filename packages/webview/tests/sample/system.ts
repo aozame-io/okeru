@@ -1,4 +1,11 @@
-import { canVerifyPerson, verifyPerson } from '../../src/inPage';
+import {
+  canVerifyPerson,
+  verifyPerson,
+  deviceInfo,
+  openApps,
+  systemInfo,
+  systemLoad,
+} from '../../src/inPage';
 import { write, type Handle } from './file';
 
 /** As much of a folder as the page uses. `FileSystemDirectoryHandle` of the web has the same. */
@@ -53,6 +60,9 @@ export async function trySystem(handle: Handle): Promise<void> {
     await write(handle, JSON.stringify({ ...done, next: name }));
     done[name] = await outcome(task);
   };
+  await step('system', systemInfo);
+  await step('device', deviceInfo);
+  await step('load', systemLoad);
   await step('camera', async () => {
     const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
     const tracks = stream.getTracks();
@@ -73,6 +83,15 @@ export async function trySystem(handle: Handle): Promise<void> {
   });
   await step('copied', async () => navigator.clipboard.readText());
   await step('copy', async () => navigator.clipboard.writeText('画面から'));
+  await step('apps', async () => {
+    // The test looks after the list first
+    if (handle.name === 'system.txt') {
+      const { promise, resolve } = Promise.withResolvers<unknown>();
+      addEventListener('keydown', resolve, { once: true });
+      await promise;
+    }
+    return openApps();
+  });
   // An app asks when the person has turned them on
   await step('permission', async () => {
     const { promise, resolve } = Promise.withResolvers<unknown>();

@@ -12,8 +12,15 @@ import {
   keyStateIn,
   type KeyState,
   boundsIn,
+  appsIn,
+  deviceIn,
+  type DeviceInfo,
+  type OpenApp,
+  type SystemInfo,
+  systemIn,
 } from './given';
 import { isPressed } from './keys';
+import { loadNow, type SystemLoad, watchLoad } from './load';
 import { powerNow, watchPower, watchSleep } from './power';
 
 export type MenuLine = {
@@ -196,6 +203,21 @@ export const okeru = {
   },
   async setSecret(name: string, text: string | null): Promise<void> {
     await ask('setsecret', JSON.stringify({ name, text }));
+  },
+  async systemInfo(): Promise<SystemInfo> {
+    return systemIn(await ask('system'));
+  },
+  async deviceInfo(): Promise<DeviceInfo> {
+    return deviceIn(await ask('device'));
+  },
+  systemLoad: loadNow,
+  watchSystemLoad(tell: (load: SystemLoad) => void, every?: number): () => void {
+    if (!isAllowed('load'))
+      throw new DOMException('the app does not use the load', 'NotAllowedError');
+    return watchLoad(tell, every);
+  },
+  async openApps(): Promise<OpenApp[]> {
+    return appsIn(await ask('apps'));
   },
   async showWindow(): Promise<void> {
     await ask('show');

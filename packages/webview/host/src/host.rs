@@ -30,6 +30,9 @@ const QUESTIONS: &str = "/~okeru/";
 /// What a window answers to its page.
 pub struct Host {
     pub id: WindowId,
+    /// What Windows knows it by.
+    #[cfg(windows)]
+    pub handle: isize,
     pub page: Arc<Page>,
     pub files: Arc<Files>,
     pub launches: Launches,
@@ -198,6 +201,9 @@ impl Host {
                 self.tell(News::Screens(self.id, responder));
                 return None;
             }
+            Asked::Device if !self.allowed.has(What::Device) => empty(StatusCode::FORBIDDEN),
+            Asked::Load(_) if !self.allowed.has(What::Load) => empty(StatusCode::FORBIDDEN),
+            Asked::Apps if !self.allowed.has(What::Apps) => empty(StatusCode::FORBIDDEN),
             Asked::Menu(items) => {
                 self.tell(News::SetMenu(self.id, items, responder));
                 return None;
@@ -259,6 +265,13 @@ impl Host {
                     Err(error) => failed(&error),
                 }
             }
+            Asked::System => json(&crate::os::read()),
+            Asked::Device => said(crate::device::read()),
+            // The web view of Windows does not tell its page that it is hidden, as the others do
+            #[cfg(windows)]
+            Asked::Load(true) if !crate::load::is_seen(self.handle) => json(&()),
+            Asked::Load(_) => said(crate::load::read()),
+            Asked::Apps => said(crate::apps::read()),
             Asked::Show => {
                 self.tell(News::Show(self.id));
                 empty(StatusCode::OK)
@@ -367,6 +380,13 @@ impl Host {
     pub fn tell(&self, news: News) {
         // An app that has ended has nothing more to do
         let _ = self.news.send_event(news);
+    }
+}
+
+fn said<T: serde::Serialize>(what: std::io::Result<T>) -> Answer {
+    match what {
+        Ok(what) => json(&what),
+        Err(error) => failed(&error),
     }
 }
 

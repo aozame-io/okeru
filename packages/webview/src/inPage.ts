@@ -2,13 +2,31 @@
  * `@okeru/webview/page`: for the page of an app, what the web has no functions for. In a browser each does nothing, so that one app
  * can be used in both.
  */
-import type { Verdict, KeyState, PowerInfo, ScreenInfo } from './page/given';
+import type {
+  Verdict,
+  KeyState,
+  PowerInfo,
+  ScreenInfo,
+  DeviceInfo,
+  OpenApp,
+  SystemInfo,
+} from './page/given';
+import type { SystemLoad } from './page/load';
 import type { SleepState } from './page/power';
 import type { MenuLine, okeru, Tray, WindowBounds, WindowState, WhenClosed } from './page/system';
 
-export type { Verdict, KeyState, PowerInfo, ScreenInfo } from './page/given';
+export type {
+  Verdict,
+  KeyState,
+  PowerInfo,
+  ScreenInfo,
+  DeviceInfo,
+  OpenApp,
+  SystemInfo,
+} from './page/given';
 export type { MenuLine, Tray, WindowBounds, WindowState, WhenClosed } from './page/system';
 export type { SleepState } from './page/power';
+export type { SystemLoad } from './page/load';
 
 /** The window puts it there (`page.ts`). A browser has none. */
 const own = (): typeof okeru | undefined =>
@@ -145,6 +163,32 @@ export async function getSecret(name: string): Promise<string | null> {
  */
 export async function setSecret(name: string, text: string | null): Promise<void> {
   await own()?.setSecret(name, text);
+}
+/** Which system the app runs on, and its version. `null` in a browser, which does not say it truly. */
+export async function systemInfo(): Promise<SystemInfo | null> {
+  return (await own()?.systemInfo()) ?? null;
+}
+/** What this computer is called, and its addresses in the network. `null` in a browser. Needs `--allow device`. */
+export async function deviceInfo(): Promise<DeviceInfo | null> {
+  return (await own()?.deviceInfo()) ?? null;
+}
+/** How busy the computer is now. It takes half a second to see. `null` in a browser. Needs `--allow load`. */
+export async function systemLoad(): Promise<SystemLoad | null> {
+  return (await own()?.systemLoad()) ?? null;
+}
+/**
+ * Tells it again and again, `every` so many milliseconds (2000, and never less than 1000). It rests while the window is hidden. Gives a
+ * function that ends it. In a browser it tells nothing. Needs `--allow load`.
+ */
+export function watchSystemLoad(
+  tell: (load: SystemLoad) => void,
+  { every }: { every?: number } = {},
+): () => void {
+  return own()?.watchSystemLoad(tell, every) ?? (() => undefined);
+}
+/** The apps that the person has open, by their names. None in a browser. Needs `--allow apps`. */
+export async function openApps(): Promise<OpenApp[]> {
+  return (await own()?.openApps()) ?? [];
 }
 /** Brings the window to the front. */
 export async function showWindow(): Promise<void> {

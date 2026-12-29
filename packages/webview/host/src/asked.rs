@@ -138,6 +138,14 @@ pub enum Asked {
     /// What is kept in the place that the system has for it.
     Secret(Named),
     SetSecret(Secret),
+    /// Which system this is.
+    System,
+    /// What this computer is called, and its addresses.
+    Device,
+    /// How much it has to do. `true` when only a window that is seen wants to know.
+    Load(#[cfg_attr(not(windows), expect(dead_code, reason = "the others tell their page"))] bool),
+    /// The apps that are open.
+    Apps,
     Show,
     Hide,
     /// How the window is, and how large.
@@ -199,6 +207,10 @@ impl Asked {
             "screens" => Self::Screens,
             "secret" => Self::Secret(said(body)?),
             "setsecret" => Self::SetSecret(Secret::read(body)?),
+            "system" => Self::System,
+            "device" => Self::Device,
+            "load" => Self::Load(said(body)?),
+            "apps" => Self::Apps,
             "show" => Self::Show,
             "hide" => Self::Hide,
             "open" => Self::Open(said(body)?),

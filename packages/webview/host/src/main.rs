@@ -3,6 +3,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 mod about;
 mod allowed;
+mod apps;
 mod asked;
 mod awake;
 mod badge;
@@ -10,6 +11,7 @@ mod bounds;
 #[cfg(not(windows))]
 mod clipboard;
 mod dev;
+mod device;
 #[cfg(target_os = "macos")]
 mod dock;
 #[cfg(target_os = "linux")]
@@ -22,6 +24,7 @@ mod idle;
 #[cfg(windows)]
 mod jump_list;
 mod launch;
+mod load;
 mod login;
 mod menus;
 #[cfg(test)]
@@ -29,6 +32,7 @@ mod messages;
 mod names;
 #[cfg(target_os = "macos")]
 mod notified;
+mod os;
 mod page;
 mod placed;
 mod power;

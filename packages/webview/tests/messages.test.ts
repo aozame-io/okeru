@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 import { ALLOWABLE } from '../src/about';
 import { aboutOf } from '../src/model/about';
-import type { FileNumber } from '../src/page/given';
+import { countIn, type FileNumber, type SystemInfo } from '../src/page/given';
 import type { MenuLine } from '../src/page/system';
 import messages from './messages.json';
 
@@ -50,14 +50,18 @@ beforeAll(() => {
       const name = path.replace('/~okeru/', '');
       asked.push({ name, body: said(body) });
       const answer = ['list/2', 'shortcuts', 'way/2'].includes(name) ? [] : messages.given;
-      const { power, screens } = messages;
+      const { apps, device, load, power, screens, system } = messages;
       const known: Record<string, unknown> = {
         choose: [messages.given],
         identity: body === 'null' ? true : 'verified',
         shortcut: keyState,
         idle: 1.5,
+        apps,
+        device,
+        load,
         power,
         screens,
+        system,
       };
       return Promise.resolve(Response.json(known[name] ?? answer));
     },
@@ -103,6 +107,7 @@ test('the page is given what the app was opened with', async () => {
 
 test('the page asks for menus, the tray and keys as it is written', async () => {
   const { okeru } = await import('../src/page/system');
+  const { ask } = await import('../src/page/ask');
   // A role that is not here is an error of the types
   const roles: Record<NonNullable<MenuLine['role']>, true> = {
     close: true,
@@ -152,6 +157,13 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.getSecret('token').catch(() => undefined);
       await okeru.setSecret('token', '秘密');
       await okeru.setSecret('token', null);
+      expect(await okeru.systemInfo()).toEqual(messages.system as SystemInfo);
+      expect(await okeru.deviceInfo()).toEqual(messages.device);
+      expect(await countIn(Response.json(messages.load))).toEqual(messages.load);
+      expect(await countIn(Response.json(null))).toBeUndefined();
+      await ask('load', 'true');
+      await ask('load', 'false');
+      expect(await okeru.openApps()).toEqual(messages.apps);
       await okeru.showWindow();
       await okeru.hideWindow();
       await okeru.setAlwaysOnTop(true);
@@ -168,6 +180,10 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       'awake',
       'secret',
       'setsecret',
+      'system',
+      'device',
+      'load',
+      'apps',
       'identity',
       'show',
       'hide',

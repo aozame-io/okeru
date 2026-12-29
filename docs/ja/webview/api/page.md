@@ -13,6 +13,11 @@
 | `checkShortcut(key)`                  | `shortcuts`            | [キーが空いているか](../shortcuts.md#キーが空いているか調べる)を調べ、`free`、`taken`、`unknown`、`unusable` のいずれかを返す |
 | `opensAtLogin()`                      | `login`                | [ログイン時の自動起動](../login.md)が有効かどうかを返す                                                                       |
 | `setOpensAtLogin(wanted, { hidden })` | `login`                | ログイン時の自動起動を設定する。`hidden` を指定すると、ウィンドウを表示せずに起動する                                         |
+| `systemInfo()`                        |                        | [OS の種類、バージョン、CPU の種類](../computer.md)を返す。ブラウザでは `null` を返す                                         |
+| `deviceInfo()`                        | `device`               | [パソコンの名前と IP アドレス](../computer.md#パソコンの名前と-ip-アドレス)を返す。ブラウザでは `null` を返す                 |
+| `systemLoad()`                        | `load`                 | 現在の[負荷と空き容量](../computer.md#負荷と空き容量)を返す。ブラウザでは `null` を返す                                       |
+| `watchSystemLoad(tell, { every })`    | `load`                 | 負荷と空き容量を繰り返し取得する。停止する関数を返す                                                                          |
+| `openApps()`                          | `apps`                 | [開いているアプリ](../computer.md#開いているアプリ)の一覧を返す                                                               |
 | `preventSleep({ screen })`            | `awake`                | 戻り値の関数を呼び出すまで、[自動スリープを防ぐ](../awake.md)。`screen` を指定すると、画面も消えないようにする                |
 | `powerInfo()`                         | `power`                | [バッテリー](../power.md)の残量と、電源に接続されているかどうかを返す                                                         |
 | `watchPower(tell, { every })`         | `power`                | 上の情報を、最初と変わるたびに `tell` に渡す。戻り値の関数を呼び出すと終了する                                                |

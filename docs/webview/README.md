@@ -27,6 +27,7 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 - [Battery, sleep and being away](./power.md)
 - [Screens, text size and fonts](./display.md)
 - [Passwords and tokens](./secrets.md)
+- [The computer](./computer.md)
 - [What does not work](./limits.md)
 
 ## Test and hand out

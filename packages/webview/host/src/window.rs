@@ -269,6 +269,22 @@ impl App {
             self.place_of(shown).keep(&self.folder, &shown.kind);
         }
     }
+    /// What answers to the page of a window.
+    fn host(&self, window: &Window, begin: Begin) -> Host {
+        Host {
+            id: window.id(),
+            #[cfg(windows)]
+            handle: tao::platform::windows::WindowExtWindows::hwnd(window),
+            page: self.page.clone(),
+            files: Arc::new(Files::default()),
+            launches: begin.into(),
+            pass: Pass::new(),
+            about: self.about.clone(),
+            allowed: self.allowed.clone(),
+            news: self.news.clone(),
+            awake: Mutex::default(),
+        }
+    }
     /// Without a page.
     fn frame(
         &self,
@@ -310,17 +326,7 @@ impl App {
         };
         let window = self.frame(events, &placed, is_hidden)?;
         let id = window.id();
-        let host = Arc::new(Host {
-            id,
-            page: self.page.clone(),
-            files: Arc::new(Files::default()),
-            launches: begin.into(),
-            pass: Pass::new(),
-            about: self.about.clone(),
-            allowed: self.allowed.clone(),
-            news: self.news.clone(),
-            awake: Mutex::default(),
-        });
+        let host = Arc::new(self.host(&window, begin));
         let added = of_page_itself(&format!(
             "const PASS = \"{}\", SYSTEM = \"{}\", ALLOWED = {};\n{}",
             host.pass.word(),

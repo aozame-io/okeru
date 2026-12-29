@@ -9,10 +9,13 @@ pub enum What {
     /// A number on the icon of the app, and how far something has come.
     Badge,
     Awake,
+    Apps,
     Camera,
     Clipboard,
     Identity,
     Idle,
+    Device,
+    Load,
     Location,
     Login,
     Microphone,

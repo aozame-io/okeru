@@ -13,12 +13,15 @@
     "links": [{ "scheme": "web+memo", "page": "/open?link=%s" }],
     "reuses": true,
     "allow": [
+      "apps",
       "awake",
       "badge",
       "camera",
       "clipboard",
+      "device",
       "identity",
       "idle",
+      "load",
       "location",
       "login",
       "microphone",
@@ -128,6 +131,11 @@
     { "name": "secret", "body": { "name": "token" } },
     { "name": "setsecret", "body": { "name": "token", "text": "秘密" } },
     { "name": "setsecret", "body": { "name": "token", "text": null } },
+    { "name": "system" },
+    { "name": "device" },
+    { "name": "load", "body": true },
+    { "name": "load", "body": false },
+    { "name": "apps" },
     { "name": "show" },
     { "name": "hide" },
     { "name": "state", "body": null },
@@ -163,6 +171,14 @@
     },
     { "name": "unnotify", "body": "tnew%20mail", "only": "macos" }
   ],
+  "system": { "os": "macos", "name": "macOS", "version": "27.3", "cpu": "arm64" },
+  "device": { "name": "メモ用の Mac", "addresses": ["192.168.1.5", "2001:db8::5"] },
+  "load": {
+    "cpu": { "used": 250, "total": 1000 },
+    "memory": { "used": 4, "total": 16 },
+    "disk": { "used": 300, "total": 1000 }
+  },
+  "apps": [{ "id": "com.apple.Safari", "name": "Safari", "isFront": true }],
   "power": { "battery": 0.5, "isCharging": true, "isPluggedIn": true },
   "screens": [
     {

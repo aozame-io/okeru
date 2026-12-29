@@ -89,6 +89,29 @@ fn the_power_is_told_as_it_is_written() {
 }
 
 #[test]
+fn the_computer_is_told_as_it_is_written() {
+    fn names(value: &Value) -> Vec<&String> {
+        value.as_object().unwrap().keys().collect()
+    }
+    let messages = messages();
+    let told = json!({
+        "system": crate::os::read(),
+        "device": crate::device::read().unwrap(),
+        "load": crate::load::read().unwrap(),
+    });
+    for name in names(&told) {
+        assert_eq!(names(&told[name]), names(&messages[name]), "{name}");
+    }
+    let part = |all: &Value| {
+        names(&all["load"]["cpu"])
+            .into_iter()
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(part(&told), part(&messages));
+}
+
+#[test]
 fn a_file_is_given_as_it_is_written() {
     let given = Given::new(&Files::default(), Path::new("/none/メモ.txt"));
     let given = serde_json::to_value(given).unwrap();
