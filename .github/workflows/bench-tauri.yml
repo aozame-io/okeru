@@ -26,7 +26,7 @@ jobs:
         include:
           - { os: macos-15 }
           - { os: windows-2025 }
-          - { os: ubuntu-24.04, screen: xvfb-run --auto-servernum }
+          - { os: ubuntu-24.04 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -42,23 +42,16 @@ jobs:
           install_args: bun
           cache: false
       - run: bun install --frozen-lockfile
-      # npm に出した版。使う人と同じ入れ方をする
-      - run: bun ci
-        working-directory: bench/tauri/npm
-      # メニューなどの機能を足す前（PR 44 のマージ）も同じ機械で測る
-      - run: git worktree add ../before da46a1b9a9ae9a6ee629595443ce6815b4b0aebb
-      - run: bun install --frozen-lockfile
-        working-directory: ../before
+      # 今の中身を、この機械で組み立てる
       - run: bun packages/webview/host.ts
-        working-directory: ../before
       - run: bun packages/webview/pack.ts
-        working-directory: ../before
       - name: NSIS
         if: runner.os == 'Windows'
         shell: pwsh
         run: if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis --yes --no-progress }
       - run: bun bench/tauri/build.ts
         env:
-          BEFORE: ${{ github.workspace }}/../before/packages/webview/dist/index.js
-          AFTER: ${{ github.workspace }}/bench/tauri/npm/node_modules/@okeru/webview/dist/index.js
-      - run: ${{ matrix.screen }} bun bench/tauri/run.ts 15
+          AFTER: ${{ github.workspace }}/packages/webview/dist/index.js
+      # Mac は、両対応と 1 種類を同じ条件で
+      - if: runner.os == 'macOS'
+        run: bun bench/tauri/mac.ts

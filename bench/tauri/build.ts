@@ -1,4 +1,4 @@
-/** 同じ画面を 2 つの窓のアプリにして、大きさと、作るのにかかる時間を出す: `bun bench/tauri/build.ts`。AFTER と BEFORE に、比べる 2 つの @okeru/webview の dist/index.js を渡す。 */
+/** 同じ画面を 2 つの窓のアプリにして、大きさと、作るのにかかる時間を出す: `bun bench/tauri/build.ts`。AFTER に、測る @okeru/webview の dist/index.js を渡す。 */
 import { chmod, cp, mkdir, readdir, rm, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 
@@ -119,14 +119,10 @@ async function tauri(from: string, name: string, level = 's'): Promise<Sizes> {
 }
 
 await Bun.$`${CLI} icon ${join(OWN, 'page/icon.png')}`.cwd(OWN).quiet();
-/** 機能を足す前と、npm に出した版 */
-const old = (await import(process.env['BEFORE'] ?? '')) as Webview;
 const now = (await import(process.env['AFTER'] ?? '')) as Webview;
 const result = {
-  before: await okeru(page, 'before', old),
   okeru: await okeru(page, 'okeru', now),
   tauri: await tauri(page, 'tauri'),
-  beforeBare: await okeru(bare, 'before-bare', old),
   okeruBare: await okeru(bare, 'okeru-bare', now),
   tauriBare: await tauri(bare, 'tauri-bare'),
 };
