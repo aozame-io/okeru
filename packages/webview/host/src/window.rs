@@ -466,7 +466,15 @@ impl App {
         } else {
             window
         };
-        window.build(events)
+        let window = window.build(events)?;
+        // On a Mac that was the place of the page in it, and the window would go up by its title bar each time that it opens
+        #[cfg(target_os = "macos")]
+        if let Some(at) = placed.position(events.available_monitors())
+            && !placed.is_maximized()
+        {
+            window.set_outer_position(at);
+        }
+        Ok(window)
     }
     pub fn open(
         &mut self,
