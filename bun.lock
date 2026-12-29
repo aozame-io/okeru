@@ -21,6 +21,7 @@
       },
       "devDependencies": {
         "@playwright/test": "1.66.1",
+        "chibi-runtime": "0.6.0",
         "valibot": "1.6.0",
       },
     },
@@ -316,6 +317,8 @@
     "character-entities-legacy": ["character-entities-legacy@3.0.0", "", {}, "sha512-RpPp0asT/6ufRm//AJVwpViZbGM/MkjQFxJccQRHmISF/22NBtsHqAWmL+/pmkPWoIUJdWyeVleTl1wydHATVQ=="],
 
     "character-reference-invalid": ["character-reference-invalid@2.0.1", "", {}, "sha512-iBZ4F4wRbyORVsu0jPV7gXkOsGYjGHPmAyv+HiHG8gi5PtC9KI2j1+v8/tlibRvjoWX027ypmG/n0HtO5t7unw=="],
+
+    "chibi-runtime": ["chibi-runtime@0.6.0", "", {}, "sha512-Y7bPuyvwW4ReMxMNdWCyQKnn+fEHuL43Sl+W5zuDqS4ImLdBP82xIVmSVvuURmpD+TANBw1+ijMLc8T5NgClaQ=="],
 
     "comma-separated-tokens": ["comma-separated-tokens@2.0.3", "", {}, "sha512-Fu4hJdvzeylCfQPp9SGWidpzrMs7tTrlu6Vb8XGaRGck8QSNZJJp538Wrb60Lax4fPwR64ViY468OIUTbRlGZg=="],
 

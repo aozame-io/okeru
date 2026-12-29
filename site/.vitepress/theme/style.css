@@ -39,7 +39,28 @@
   margin: 0 24px 56px;
 }
 
-.okeru-shot img {
+.okeru-shot-play {
+  position: relative;
+  display: block;
+  width: 100%;
+  cursor: pointer;
+}
+
+.okeru-shot-play:focus-visible {
+  outline: 3px solid var(--vp-c-brand-2);
+  outline-offset: 3px;
+  border-radius: 12px;
+}
+
+/* 絵と同じ高さにして、押したときに下の文が動かないようにする */
+.okeru-shot video {
+  display: block;
+  aspect-ratio: 16 / 10;
+  background: #17110f;
+}
+
+.okeru-shot img,
+.okeru-shot video {
   width: 100%;
   height: auto;
   border: 1px solid var(--vp-c-divider);
@@ -56,6 +77,11 @@
   color: #fff;
   background: var(--vp-c-brand-3);
   border-radius: 20px;
+}
+
+.okeru-shot-label::before {
+  margin-right: 8px;
+  content: "▶" / "";
 }
 
 .dark .okeru-shot-light,
