@@ -272,6 +272,30 @@ impl App {
             self.place_of(shown).keep(&self.folder, &shown.kind);
         }
     }
+    fn window(
+        &mut self,
+        events: &EventLoopWindowTarget<News>,
+        placed: &Placed,
+        background: Option<[u8; 3]>,
+    ) -> Result<Window, Box<dyn Error>> {
+        let mut window = WindowBuilder::new()
+            .with_title(self.name.as_ref())
+            .with_window_icon(self.icon.clone())
+            .with_inner_size(placed.size())
+            .with_maximized(placed.is_maximized())
+            .with_transparent(self.allowed.has(allowed::What::Transparent))
+            .with_visible(!std::mem::take(&mut self.is_hidden));
+        if let Some(at) = placed.position(events.available_monitors()) {
+            window = window.with_position(at);
+        }
+        if let Some([red, green, blue]) = background {
+            window = window.with_background_color((red, green, blue, 255));
+        }
+        // Windows has another one for the taskbar
+        #[cfg(windows)]
+        let window = window.with_taskbar_icon(self.icon.clone());
+        Ok(window.build(events)?)
+    }
     pub fn open(
         &mut self,
         events: &EventLoopWindowTarget<News>,
@@ -283,23 +307,7 @@ impl App {
         let is_clear = self.allowed.has(allowed::What::Transparent);
         // It would lie before what is behind the window
         let background = self.background.filter(|_| !is_clear);
-        let mut window = WindowBuilder::new()
-            .with_title(self.name.as_ref())
-            .with_window_icon(self.icon.clone())
-            .with_inner_size(placed.size())
-            .with_maximized(placed.is_maximized())
-            .with_transparent(is_clear)
-            .with_visible(!std::mem::take(&mut self.is_hidden));
-        if let Some(at) = placed.position(events.available_monitors()) {
-            window = window.with_position(at);
-        }
-        if let Some([red, green, blue]) = background {
-            window = window.with_background_color((red, green, blue, 255));
-        }
-        // Windows has another one for the taskbar
-        #[cfg(windows)]
-        let window = window.with_taskbar_icon(self.icon.clone());
-        let window = window.build(events)?;
+        let window = self.window(events, &placed, background)?;
         let id = window.id();
         let files = Arc::new(Files::default());
         let host = Arc::new(Host {
