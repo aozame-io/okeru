@@ -15,6 +15,7 @@ import {
   Maker,
   MediaType,
   PagePath,
+  Port,
   ProgramName,
   Shade,
   Version,
@@ -36,6 +37,8 @@ const About = object({
   /** The files that the app opens. */
   kinds: array(Kind),
   allow: array(What),
+  /** The server that the page comes from while the app is being made (`dev.ts`). pack() never writes it. */
+  dev: optional(Port),
 });
 export type About = InferOutput<typeof About>;
 

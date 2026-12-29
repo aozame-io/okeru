@@ -2,6 +2,7 @@
 
 ```text
 okeru-webview [folder] [--id <id>] [options]
+okeru-webview dev [folder] [--id <id>] [--allow <what>]
 okeru-webview installer [app] [options]
 okeru-webview signing [file ...] [options]
 ```
@@ -20,6 +21,10 @@ All of it can be in [okeru.config.ts](config.md) instead, also the folder and th
 | `--out <folder>`          | the folder to write into (`native`). A folder with other things in it is left alone, and is an error                      |
 | `--app-version <version>` | the version that the systems show (the one in `package.json`)                                                             |
 | `--allow <what>`          | what the app uses of the computer ([list](../permissions.md)). Say it again for more                                      |
+
+## See it while you make it
+
+`dev` runs the Vite of `[folder]` (`.`), and shows its page in the window of the app. `--id` and `--allow` are those above. More in [While you make the app](../developing.md).
 
 ## Make an installer
 
