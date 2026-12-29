@@ -1,4 +1,4 @@
-import { openWindow } from '@okeru/webview/page';
+import { openWindow } from '../../src/inPage';
 import { write, type Handle } from './file';
 
 const pause = (long: number): Promise<void> =>
