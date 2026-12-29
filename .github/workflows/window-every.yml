@@ -22,19 +22,19 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun packages/webview/host.ts
       - run: bun packages/webview/pack.ts
-      - run: bun packages/webview/tests/paste.ts
+      - run: bun packages/webview/tests/system.ts
       - if: ${{ !cancelled() }}
-        run: bun packages/webview/tests/system.ts
+        run: defaults write -g AppleLanguages -array ja en
       - if: ${{ !cancelled() }}
         run: bun packages/webview/tests/guide.ts
       - if: ${{ !cancelled() }}
         run: |
           set -o pipefail
           sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "SELECT service, client, client_type, auth_value, auth_reason, auth_version, csreq IS NULL, flags FROM access WHERE service = 'kTCCServiceAccessibility'"
-          sudo log show --last 4m --style compact --predicate 'process == "tccd" AND eventMessage CONTAINS "io.example.sample"' | tail -60 | cut -c1-600
+          sudo log show --last 3m --style compact --predicate 'process == "tccd" AND eventMessage CONTAINS "io.example.sample"' | grep -E 'AUTHREQ_RESULT|Publishing' | tail -40 | cut -c1-600
           cd "$PICTURES"
-          for one in guide-before guide-moved guide-allowed paste paste-end; do
+          for one in guide-before guide-settings guide-moved guide-allowed; do
             [ -f "$one.png" ] || continue
-            sips -Z 1000 -s format jpeg -s formatOptions 45 "$one.png" --out "$one.jpg" > /dev/null
+            sips -s format jpeg -s formatOptions 70 "$one.png" --out "$one.jpg" > /dev/null
             echo "=== $one"; base64 -i "$one.jpg"; echo "=== end"
           done

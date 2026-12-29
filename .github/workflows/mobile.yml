@@ -1,0 +1,110 @@
+# スマホとタブレットのアプリ（packages/mobile）を作り、シミュレーターとエミュレーターで動かす。
+# PR では、関わる変更のときに Android だけ。Mac の機械は空きが少ないので、iPhone と iPad は手で起動したときだけ動かす。
+# main の必須のチェック（ci.yml の all-green）には入れていない
+name: スマホ
+
+on:
+  pull_request:
+    paths:
+      - packages/mobile/**
+      - packages/pwa/src/icons.ts
+      - packages/pwa/src/png.ts
+      - packages/webview/src/macApp.ts
+      - packages/webview/src/model/manifest.ts
+      - .github/workflows/mobile.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+jobs:
+  apple:
+    name: ${{ matrix.device }}
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-26
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iphone, ipad]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: mise（bun だけ）
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.13
+          install_args: bun
+          cache: false
+      - run: bun install --frozen-lockfile
+      - run: bun packages/mobile/pack.ts
+      - run: bun packages/mobile/tests/device.ts "$DEVICE"
+        env:
+          DEVICE: ${{ matrix.device }}
+          PICTURES: ${{ runner.temp }}/pictures
+      - name: 画面の写し
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pictures-${{ matrix.device }}
+          path: ${{ runner.temp }}/pictures/
+          retention-days: 7
+          if-no-files-found: ignore
+
+  android:
+    name: android
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # 書かないと、作る道具と起動する道具が別の場所を見る（GitHub の Linux には XDG_CONFIG_HOME があるため）
+      ANDROID_AVD_HOME: /home/runner/.android/avd
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: mise（bun だけ）
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.13
+          install_args: bun
+          cache: false
+      - run: bun install --frozen-lockfile
+      - run: bun packages/mobile/pack.ts
+      - name: エミュレーターを入れる
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          tools="$ANDROID_HOME/cmdline-tools/latest/bin"
+          image="system-images;android-36;google_apis;x86_64"
+          yes | "$tools/sdkmanager" --install emulator platform-tools "platforms;android-36" "$image" >/dev/null
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$tools/avdmanager" create avd --name phone --package "$image" --device pixel_7
+      - name: エミュレーターを起動する
+        run: |
+          nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >"$RUNNER_TEMP/emulator.log" 2>&1 &
+          timeout 300 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell "until getprop sys.boot_completed | grep -q 1; do sleep 1; done"
+      - run: bun packages/mobile/tests/device.ts android
+        env:
+          PICTURES: ${{ runner.temp }}/pictures
+      - name: 落ちたときの記録
+        if: failure()
+        run: |
+          tail -50 "$RUNNER_TEMP/emulator.log"
+          "$ANDROID_HOME/platform-tools/adb" logcat -d okeru:V chromium:V AndroidRuntime:E '*:S'
+      - name: 画面の写し
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pictures-android
+          path: ${{ runner.temp }}/pictures/
+          retention-days: 7
+          if-no-files-found: ignore
