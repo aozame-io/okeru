@@ -105,6 +105,24 @@ test.skipIf(isMac)('the command needs nothing more, and what it is told goes fir
   });
 });
 
+test.skipIf(isMac)(
+  'the folders that the command says take the place of those in the file',
+  async () => {
+    const files = { read: 'all', write: ['documents'] } as const;
+    const root = await app('folders', {
+      webview: { page: 'dist', id: 'io.example.file', allow: { files: '' }, files },
+    });
+    expect(await command(root)).toMatchObject({ code: 0 });
+    expect(await about(root, 'native')).toMatchObject({
+      files: { read: ['all'], write: ['documents'] },
+    });
+    expect(await command(root, '--read', 'music', '--read', 'videos')).toMatchObject({ code: 0 });
+    expect(await about(root, 'native')).toMatchObject({
+      files: { read: ['music', 'videos'], write: [] },
+    });
+  },
+);
+
 test.skipIf(process.platform !== 'linux')('the installer is told by the file too', async () => {
   const root = await app('installer', {
     webview: {

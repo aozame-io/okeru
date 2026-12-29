@@ -12,6 +12,7 @@ const KINDS: Partial<Record<number, string>> = {
   403: 'NotAllowedError',
   404: 'NotFoundError',
   409: 'TypeMismatchError',
+  412: 'VersionError',
   422: 'InvalidModificationError',
 };
 /** One of the questions that the window knows (`host/src/asked.rs`). */

@@ -29,10 +29,13 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
   --out <folder>   where the app is written (native)
   --app-version <version>
                    such as 1.2.3 (the version in package.json)
-  --allow <what>   what the app uses; the page gets nothing else. One of camera, clipboard, location,
-                   login, microphone, notifications, screen, shortcuts and tray, and it can be said
+  --allow <what>   what the app uses; the page gets nothing else. One of camera, clipboard, files,
+                   location, login, microphone, notifications, screen, shortcuts and tray, and it can be said
                    again for more. Macs ask with your words:
                    --allow "camera=To show you to the others"
+  --read <folder>, --write <folder>
+                   for --allow files: a folder that the page may use without the person choosing it,
+                   such as documents or documents/Notes, or all. It can be said again for more
   --mac <kind>     arm64 (Apple silicon) or x64 (Intel): on macOS, an app for only that kind of
                    Mac, which is smaller. Without it, the app runs on both
   --help, --version
@@ -76,6 +79,8 @@ async function run(): Promise<void> {
       welcome: { type: 'string' },
       picture: { type: 'string' },
       allow: { type: 'string', multiple: true },
+      read: { type: 'string', multiple: true },
+      write: { type: 'string', multiple: true },
       mac: { type: 'string' },
       choices: { type: 'boolean' },
       sign: { type: 'boolean' },
@@ -105,9 +110,19 @@ async function run(): Promise<void> {
             }),
           ),
         };
+  // Either of them says all of it, so that nothing of okeru.config.ts is left open unseen
+  const { read: reads, write: writes } = values;
+  const files =
+    reads === undefined && writes === undefined
+      ? {}
+      : { files: { read: reads ?? [], write: writes ?? [] } };
   if (positionals[0] === 'dev' && positionals.length <= 2) {
     const { id } = values;
-    process.exitCode = await develop(positionals[1] ?? '.', { ...said({ id }), ...allow });
+    process.exitCode = await develop(positionals[1] ?? '.', {
+      ...said({ id }),
+      ...allow,
+      ...files,
+    });
     return;
   }
   if (positionals[0] === 'signing') {
@@ -154,6 +169,7 @@ async function run(): Promise<void> {
     outdir: values.out ?? file.outdir ?? 'native',
     id,
     ...allow,
+    ...files,
     ...(version === undefined ? {} : { version }),
     ...(mac === undefined ? {} : { mac }),
   });

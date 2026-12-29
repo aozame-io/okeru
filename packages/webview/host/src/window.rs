@@ -1,7 +1,8 @@
 //! The windows of the app, each with a web view that fills it.
 use crate::about::About;
-use crate::allowed::Allowed;
+use crate::allowed::{self, Allowed};
 use crate::asked::{Answer, Choice, Given, Pass, Saying, failed, json};
+use crate::disk::{self, Disk};
 use crate::files::Files;
 use crate::host::{Host, Hosts};
 use crate::icon;
@@ -67,6 +68,8 @@ pub enum News {
     SetShortcuts(WindowId, Vec<Shortcut>, RequestAsyncResponder),
     /// In a menu, by the picture beside the clock or by a key.
     Chosen(Chosen),
+    /// Something for the page to hear.
+    Run(WindowId, String),
     Show(WindowId),
     Hide(WindowId),
 }
@@ -123,6 +126,7 @@ pub struct App {
     page: Arc<Page>,
     added: String,
     allowed: Arc<Allowed>,
+    disk: Option<disk::Shared>,
     news: EventLoopProxy<News>,
     /// Where the web view keeps what the page stores.
     context: WebContext,
@@ -207,6 +211,10 @@ impl App {
             background: about.background,
             page,
             added,
+            disk: about
+                .allow
+                .contains(&allowed::What::Files)
+                .then(|| Arc::new(Disk::new(about.files.clone(), beside, &folder))),
             allowed: Arc::new(Allowed::new(about.allow.clone())),
             news,
             hosts: Hosts::default(),
@@ -225,11 +233,8 @@ impl App {
     pub fn is_done(&self) -> bool {
         self.windows.is_empty()
     }
-    pub fn open(
-        &mut self,
-        events: &EventLoopWindowTarget<News>,
-        begin: Begin,
-    ) -> Result<(), Box<dyn Error>> {
+    /// The window with nothing in it yet.
+    fn frame(&mut self, events: &EventLoopWindowTarget<News>) -> Result<Window, Box<dyn Error>> {
         let other = self.windows.values().next();
         let placed = other.map_or_else(
             || self.placed.clone(),
@@ -250,14 +255,23 @@ impl App {
         // Windows has another one for the taskbar
         #[cfg(windows)]
         let window = window.with_taskbar_icon(self.icon.clone());
-        let window = window.build(events)?;
+        Ok(window.build(events)?)
+    }
+    pub fn open(
+        &mut self,
+        events: &EventLoopWindowTarget<News>,
+        begin: Begin,
+    ) -> Result<(), Box<dyn Error>> {
+        let window = self.frame(events)?;
         let id = window.id();
         let (file, address) = begin.parts();
-        let files = Arc::new(Files::default());
+        let files = Arc::new(Files::new(self.disk.clone()));
         let host = Arc::new(Host {
             id,
             page: self.page.clone(),
             files: files.clone(),
+            disk: self.disk.clone(),
+            watching: disk::Watching::default(),
             launched: file,
             pass: Pass::new(),
             about: self.about.clone(),
@@ -593,6 +607,12 @@ impl App {
                 responder.respond(json(&refused));
             }
             News::Chosen(chosen) => self.choose(chosen)?,
+            News::Run(id, script) => {
+                if let Some(shown) = self.windows.get(&id) {
+                    // The page may be on its way to another one
+                    let _ = shown.view.evaluate_script(&script);
+                }
+            }
             News::Show(id) => self.show(id),
             News::Hide(id) => {
                 if let Some(shown) = self.windows.get(&id) {

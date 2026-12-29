@@ -65,9 +65,13 @@ const MAC_ICONS = [32, 64, 128, 256, 512, 1024];
 
 /** Gives the path of what is to be opened: the program, or on a Mac the app with it. */
 export async function pack(options: PackOptions): Promise<string> {
-  const { page, outdir, id, version, allow, mac } = packSettings(options);
+  const { page, outdir, id, version, allow, files, mac } = packSettings(options);
   if (isIn(outdir, page) || isIn(page, outdir))
     throw new Error('the web app and what is made of it cannot lie in one another');
+  if (files !== undefined && allow.files === undefined)
+    throw new Error(
+      '`files` says which folders, and the app does not say that it uses any: add `files` to `allow`',
+    );
   const [host, said] = await Promise.all([windowProgram(), manifestIn(page)]);
   said.notes.forEach((note) => tell(note));
   const { name, short, icon, kinds } = said;
@@ -80,6 +84,7 @@ export async function pack(options: PackOptions): Promise<string> {
     background: colourOf(said.background),
     kinds,
     allow: Object.keys(allow),
+    files,
     mac: process.platform === 'darwin' ? mac : undefined,
   });
   const { program } = about;

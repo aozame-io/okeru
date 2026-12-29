@@ -55,6 +55,8 @@ named! {
         let fits = is_name && !(cfg!(windows) && name.contains(':'));
         fits.then_some(()).ok_or("not a name")
     };
+    /// Where something is on the disk. `disk/reach.rs` looks whether the page may go there.
+    DiskPath: 1..=32_000, |path| (!path.contains('\0')).then_some(()).ok_or("a path cannot have a zero in it");
     /// What a new file is called, before the person has said it. The dialog of the system looks at it.
     Suggested: 0..=1000, |_| Ok(());
     /// What a kind of files is called.

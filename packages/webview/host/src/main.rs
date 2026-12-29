@@ -7,6 +7,7 @@ mod asked;
 #[cfg(not(windows))]
 mod clipboard;
 mod dev;
+mod disk;
 #[cfg(target_os = "linux")]
 mod drag;
 mod files;

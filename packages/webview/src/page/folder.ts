@@ -1,4 +1,4 @@
-/** The folders that the person gave to the page, as `FileSystemDirectoryHandle` has them. The web view of Windows has them itself. */
+/** The folders that the person gave to the page, as `FileSystemDirectoryHandle` has them. */
 import { ask } from './ask';
 import { chosen, GivenFile } from './files';
 import { allGivenIn, type FileNumber, type Given, givenIn, wayIn } from './given';

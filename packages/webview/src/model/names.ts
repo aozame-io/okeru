@@ -3,7 +3,7 @@ import { check, type InferOutput, object, picklist, pipe, regex } from 'valibot'
 
 import { FilePath } from '../../../pwa/src/model/names';
 import { amount, text } from '../../../pwa/src/model/text';
-import { ALLOWABLE, CPUS } from '../about';
+import { ALLOWABLE, CPUS, PLACES } from '../about';
 
 /** What the app is called among all apps. What it stores is found by it. */
 export const AppId = pipe(
@@ -77,6 +77,20 @@ export type Port = InferOutput<typeof Port>;
 
 export const What = picklist(ALLOWABLE);
 export const Mac = picklist(CPUS);
+
+/** A folder that the app may use: `all`, one of `PLACES` or a folder in it, or a whole path. */
+export const FolderName = pipe(
+  text('FolderName', { min: 1, max: 4000 }),
+  check(
+    (name) =>
+      name === 'all' ||
+      PLACES.some((place) => name === place || name.startsWith(`${place}/`)) ||
+      /^(?:\/|[A-Za-z]:[/\\]|\\\\)/u.test(name),
+    ({ input }) =>
+      `${input} is no folder that an app can have. Write all, ${PLACES.join(', ')}, a folder in one of them such as documents/Notes, or a whole path`,
+  ),
+  check((name) => !name.split(/[/\\]/u).includes('..'), 'it cannot have .. in it'),
+);
 
 /** Why the app uses something. Without one, the Mac says only what it is. */
 export const Reason = text('Reason', { min: 0, max: 1000 });

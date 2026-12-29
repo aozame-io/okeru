@@ -216,6 +216,11 @@ jobs:
         run: ${{ matrix.screen }} bun packages/webview/tests/system.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
+      - name: パスを指定して、ファイルとフォルダーを使う（速さも測る）
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/disk.ts
+        env:
+          PICTURES: ${{ runner.temp }}/pictures
       - name: メニュー・トレイ・どこでも効くキー・ログインで開く設定を使う
         if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/menus.ts

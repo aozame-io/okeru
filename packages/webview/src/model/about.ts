@@ -12,6 +12,7 @@ import {
   AppId,
   AppName,
   FileEnding,
+  FolderName,
   Mac,
   Maker,
   MediaType,
@@ -38,6 +39,8 @@ const About = object({
   /** The files that the app opens. */
   kinds: array(Kind),
   allow: array(What),
+  /** What it may use of the disk besides what the person chooses. */
+  files: optional(object({ read: array(FolderName), write: array(FolderName) })),
   /** The only kind of Mac that the app runs on, when it does not run on both. */
   mac: optional(Mac),
   /** The server that the page comes from while the app is being made (`dev.ts`). pack() never writes it. */

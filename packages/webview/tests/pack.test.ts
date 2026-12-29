@@ -166,6 +166,33 @@ test('an app says what it uses, and only that which there is', async () => {
   expect(plist).not.toContain('NSMicrophone');
 });
 
+test('what the app may use of the disk is written down, and only what can be', async () => {
+  const options = await app('disk', { name: 'Disk' });
+  const allow = { files: 'to edit' };
+  const made = await pack({
+    ...options,
+    allow,
+    files: { read: 'all', write: ['documents/Notes', '/srv/shared'] },
+  });
+  const home = isMac ? join(made, 'Contents/Resources') : join(made, '..');
+  expect(await Bun.file(join(home, 'okeru.json')).json()).toMatchObject({
+    allow: ['files'],
+    files: { read: ['all'], write: ['documents/Notes', '/srv/shared'] },
+  });
+  // It would look as if the app might use them
+  await expect(pack({ ...options, files: { read: 'all' } })).rejects.toThrow('files');
+  await Promise.all(
+    ['Notes', 'documents/../.ssh', './here', ''].map(async (name) => {
+      await expect(pack({ ...options, allow, files: { write: [name] } })).rejects.toThrow();
+    }),
+  );
+  const plist = plistFor(
+    aboutOf({ id: 'a.b', name: 'Disk', program: 'disk', version: '1', kinds: [], allow: [] }),
+    { short: 'Disk', allow },
+  );
+  expect(plist).toContain('<key>NSDocumentsFolderUsageDescription</key><string>to edit</string>');
+});
+
 test('only licenses that are known to be fine are let in', () => {
   expect(['MIT', 'MIT/Apache-2.0', '(GPL-3.0 OR MIT) AND Zlib'].map(isFine)).toEqual([
     true,

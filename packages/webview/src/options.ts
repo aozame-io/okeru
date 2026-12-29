@@ -11,12 +11,23 @@ export type PackOptions = {
   /** Such as `1.2.3`. The systems show it. */
   version?: string;
   /**
-   * What the app uses, such as `{ camera: 'To show you to the others' }`: `camera`, `clipboard`, `location`, `login`,
-   * `microphone`, `notifications`, `screen`, `shortcuts` and `tray`. Macs show the text when they ask for the camera or the microphone. The page gets nothing else.
+   * What the app uses, such as `{ camera: 'To show you to the others' }`: `camera`, `clipboard`, `files`, `location`, `login`,
+   * `microphone`, `notifications`, `screen`, `shortcuts` and `tray`. Macs show the text when they ask for the camera, the microphone or a folder. The page gets nothing else.
    */
   allow?: Allow;
+  /**
+   * Which files the app may use besides those that the person chooses, for `allow: { files: '' }`. Each is a folder: `documents`,
+   * `documents/Notes` (also `desktop`, `downloads`, `home`, `music`, `pictures`, `temp` and `videos`), a whole path, or `all`.
+   */
+  files?: FileRules;
   /** `arm64` (Apple silicon) or `x64` (Intel): the app runs only on such Macs, and is smaller. Without it, it runs on both. */
   mac?: Cpu;
+};
+
+type FileRules = {
+  read?: 'all' | readonly string[];
+  /** The app may read these, too. */
+  write?: 'all' | readonly string[];
 };
 
 export type InstallerOptions = {

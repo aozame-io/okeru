@@ -7,8 +7,10 @@ license = "MIT"
 publish = false
 
 [dependencies]
+dirs = "7"
 global-hotkey = "0.11"
 muda = { version = "0.22.3", default-features = false }
+notify = "9"
 png = "0.18"
 pollster = "1"
 rfd = { version = "0.18", default-features = false, features = ["gtk3"] }
@@ -32,7 +34,16 @@ objc2 = "0.6"
 [target.'cfg(target_os = "macos")'.dependencies.objc2-foundation]
 version = "0.3"
 default-features = false
-features = ["NSArray", "NSBundle", "NSError", "NSObject", "NSString", "std"]
+features = [
+  "NSArray",
+  "NSBundle",
+  "NSError",
+  "NSFileManager",
+  "NSObject",
+  "NSString",
+  "NSURL",
+  "std",
+]
 
 [target.'cfg(target_os = "macos")'.dependencies.objc2-user-notifications]
 version = "0.3"
@@ -53,6 +64,7 @@ features = [
 
 [target."cfg(windows)".dependencies]
 windows-registry = "0.6"
+windows-sys = { version = "0.101", features = ["Win32_UI_Shell"] }
 
 [profile.release]
 # 大きさを先に。窓は WebView に渡すだけなので、速さは 3 と変わらない（bench/tauri で測った）

@@ -1,9 +1,10 @@
 //! The files that a page may touch: those that the person chose for it or opened it with, and no others. The page knows them by
 //! a number and a name, never by where they are.
 use crate::asked::Inside;
+use crate::disk;
 use crate::names::EntryName;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -12,7 +13,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::UNIX_EPOCH;
 
 /// What the page knows a file by. Only `Files::give` makes one that stands for a file.
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 #[serde(transparent)]
 pub struct FileNumber(usize);
 impl FromStr for FileNumber {
@@ -27,12 +28,16 @@ impl FromStr for FileNumber {
 #[derive(Default)]
 pub struct Files {
     given: Mutex<List>,
+    /// For an app that uses files by where they are: some of them stay as they are, whoever gives them.
+    disk: Option<disk::Shared>,
 }
 /// Both ways, for a folder may have many files.
 #[derive(Default)]
 struct List {
     paths: Vec<PathBuf>,
     numbers: HashMap<PathBuf, FileNumber>,
+    /// Those that the page may read, and not change.
+    for_reading: HashSet<FileNumber>,
 }
 
 /// When the file was last written, in milliseconds as a page counts them.
@@ -43,8 +48,23 @@ fn written_at(path: &Path) -> io::Result<u64> {
 }
 
 impl Files {
+    pub fn new(disk: Option<disk::Shared>) -> Self {
+        Self {
+            disk,
+            ..Self::default()
+        }
+    }
     /// Lets the page touch the file from now on. The same file has the same number.
     pub fn give(&self, path: &Path) -> FileNumber {
+        let number = self.number(path, false);
+        self.list().for_reading.remove(&number);
+        number
+    }
+    /// Lets the page read the file. One that it may change already stays so.
+    pub fn give_for_reading(&self, path: &Path) -> FileNumber {
+        self.number(path, true)
+    }
+    fn number(&self, path: &Path, is_for_reading: bool) -> FileNumber {
         // One that is not there yet has no other name than this
         let path = path.canonicalize().unwrap_or_else(|_| path.to_owned());
         let mut given = self.list();
@@ -54,6 +74,9 @@ impl Files {
         let number = FileNumber(given.paths.len());
         given.paths.push(path.clone());
         given.numbers.insert(path, number);
+        if is_for_reading {
+            given.for_reading.insert(number);
+        }
         number
     }
     fn list(&self) -> MutexGuard<'_, List> {
@@ -62,6 +85,23 @@ impl Files {
     fn path(&self, number: FileNumber) -> io::Result<PathBuf> {
         let path = self.list().paths.get(number.0).cloned();
         path.ok_or_else(|| io::Error::new(io::ErrorKind::PermissionDenied, "not given to the page"))
+    }
+    /// Where it is, and whether the page may only read it.
+    pub fn place(&self, number: FileNumber) -> io::Result<(PathBuf, bool)> {
+        let path = self.path(number)?;
+        Ok((path, self.list().for_reading.contains(&number)))
+    }
+    pub fn is_for_reading(&self, number: FileNumber) -> bool {
+        self.list().for_reading.contains(&number)
+    }
+    /// `path`: the one with this number, or what lies in it.
+    fn may_change(&self, number: FileNumber, path: &Path) -> io::Result<()> {
+        let is_closed = |disk: &disk::Shared| !disk.is_touchable(path);
+        if self.is_for_reading(number) || self.disk.as_ref().is_some_and(is_closed) {
+            let why = "the page may only read it";
+            return Err(io::Error::new(io::ErrorKind::PermissionDenied, why));
+        }
+        Ok(())
     }
     /// What is in a folder. A link to somewhere else is left out: the person has not chosen that.
     pub fn inside(&self, number: FileNumber) -> io::Result<Vec<PathBuf>> {
@@ -79,6 +119,7 @@ impl Files {
     pub fn within(&self, number: FileNumber, what: &Inside) -> io::Result<PathBuf> {
         let path = in_folder(&self.path(number)?, &what.name)?;
         if what.create && !path.exists() {
+            self.may_change(number, &path)?;
             if what.is_folder {
                 fs::create_dir(&path)?;
             } else {
@@ -93,6 +134,7 @@ impl Files {
     }
     pub fn remove(&self, number: FileNumber, what: &Inside) -> io::Result<()> {
         let path = in_folder(&self.path(number)?, &what.name)?;
+        self.may_change(number, &path)?;
         match (fs::symlink_metadata(&path)?.is_dir(), what.recursive) {
             (true, true) => fs::remove_dir_all(path),
             (true, false) => fs::remove_dir(path),
@@ -115,7 +157,9 @@ impl Files {
         Ok((fs::read(&path)?, at))
     }
     pub fn write(&self, number: FileNumber, bytes: &[u8]) -> io::Result<()> {
-        write_beside(&self.path(number)?, bytes)
+        let path = self.path(number)?;
+        self.may_change(number, &path)?;
+        write_beside(&path, bytes)
     }
 }
 /// Also when it is a link: what it leads to has to lie there.

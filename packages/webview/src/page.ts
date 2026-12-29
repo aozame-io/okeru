@@ -5,6 +5,7 @@
  * The window puts the word that only this page knows before it, as `PASS` (`page/ask.ts`).
  */
 import { ask, askAndWait, isAllowed, system } from './page/ask';
+import { disk, okeruDisk } from './page/disk';
 import { okeruDrag } from './page/drop';
 import { choose, GivenFile, type Choice } from './page/files';
 import { showDirectoryPicker } from './page/folder';
@@ -53,7 +54,8 @@ const launchQueue = {
 };
 
 const added = {
-  okeruWindow: okeru,
+  okeruWindow: isAllowed('files') ? { ...okeru, disk } : okeru,
+  okeruDisk,
   okeruChosen,
   okeruDrag,
   launchQueue,
@@ -84,8 +86,8 @@ const addedOnMac = {
 };
 Object.entries({
   ...added,
-  // The web view of Windows is that of Edge, which has it
-  ...(system === 'windows' ? {} : { showDirectoryPicker }),
+  // Edge has it, too. Its folders could not be given to anything else of the window, so all three systems have the same
+  showDirectoryPicker,
   ...(system === 'macos' ? addedOnMac : {}),
 }).forEach(([name, value]) => {
   Object.defineProperty(globalThis, name, { value, configurable: true });

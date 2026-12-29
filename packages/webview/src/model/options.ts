@@ -6,6 +6,7 @@ import {
   type GenericSchema,
   type InferOutput,
   lazy,
+  literal,
   object,
   type ObjectEntries,
   omit,
@@ -14,6 +15,8 @@ import {
   pipe,
   record,
   strictObject,
+  transform,
+  union,
 } from 'valibot';
 
 import { DiskPath } from '../../../pwa/src/model/names';
@@ -24,6 +27,7 @@ import {
   AppId,
   CertificateName,
   CommandPart,
+  FolderName,
   Mac,
   Maker,
   ProfileName,
@@ -34,12 +38,26 @@ import {
   What,
 } from './names';
 
+const Folders = pipe(
+  union([
+    pipe(
+      literal('all'),
+      transform((all) => [all]),
+    ),
+    array(FolderName),
+  ]),
+  // `all` in the one and the other is written in the same way
+  transform((all): string[] => [...all]),
+);
+/** Strict: with a wrong name, the app would not get what its maker thinks. */
+const FileRules = strictObject({ read: optional(Folders, []), write: optional(Folders, []) });
 const Pack = object({
   page: DiskPath,
   outdir: DiskPath,
   id: AppId,
   version: optional(Version, '0.0.0'),
   allow: optional(record(What, Reason), {}),
+  files: optional(FileRules),
   mac: optional(Mac),
 });
 /** Strict: whoever writes a password into it is to hear that this does nothing. */

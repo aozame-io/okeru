@@ -1,0 +1,287 @@
+//! What is done to files and folders, once `reach.rs` has said that it may be.
+use crate::names::EntryName;
+use serde::Serialize;
+use std::fs::{self, Metadata};
+use std::io::{self, ErrorKind, Read, Seek, SeekFrom, Write};
+use std::path::{Path, PathBuf};
+use std::time::UNIX_EPOCH;
+
+/// What a page can hold at once. More than that is read in parts.
+const LARGEST: u64 = 1 << 31;
+/// A list that is longer would only fill the memory: somebody has asked for the whole disk.
+const LONGEST: usize = 1_000_000;
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Kind {
+    File,
+    Folder,
+    /// A device, or a link that leads to nothing or to where the page may not go.
+    Other,
+}
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct About {
+    kind: Kind,
+    size: u64,
+    /// In milliseconds, as a page counts them.
+    pub modified: u64,
+    is_link: bool,
+}
+impl About {
+    /// Of something that the page may read. A link has already been followed.
+    pub fn of(about: &Metadata, is_link: bool) -> Self {
+        let kind = if about.is_dir() {
+            Kind::Folder
+        } else if about.is_file() {
+            Kind::File
+        } else {
+            Kind::Other
+        };
+        let written = about.modified().ok();
+        let since = written.and_then(|time| time.duration_since(UNIX_EPOCH).ok());
+        let millis = since.map_or(0, |time| time.as_millis());
+        Self {
+            kind,
+            size: if kind == Kind::File { about.len() } else { 0 },
+            modified: u64::try_from(millis).unwrap_or(u64::MAX),
+            is_link,
+        }
+    }
+}
+
+/// The way from the folder that was asked for, and what is there. The last is `true` for a folder that could not be read.
+#[derive(Debug, Serialize)]
+pub struct Row(String, Kind, u64, u64, bool, bool);
+
+/// What is in a folder, and when `deep` in all folders in it. What has a name in `skip` is left out, with all that is in it. `follow` gives
+/// what a link leads to, if the page may see that. A folder behind a link is not gone into: it might lead back.
+pub fn list(
+    folder: &Path,
+    deep: bool,
+    skip: &[EntryName],
+    follow: impl Fn(&Path) -> Option<Metadata>,
+) -> io::Result<Vec<Row>> {
+    let mut rows: Vec<Row> = vec![];
+    // The number of its own row, and none for the first
+    let mut left: Vec<(PathBuf, Option<usize>)> = vec![(folder.to_owned(), None)];
+    while let Some((at, own)) = left.pop() {
+        let inside = match (fs::read_dir(&at), own) {
+            (Ok(inside), _) => inside,
+            (Err(error), None) => return Err(error),
+            (Err(_), Some(own)) => {
+                rows[own].5 = true;
+                continue;
+            }
+        };
+        for one in inside {
+            // It was taken away just now
+            let Ok(one) = one else { continue };
+            let name = one.file_name();
+            if skip.iter().any(|skip| name == *skip.as_ref()) {
+                continue;
+            }
+            let (path, Ok(itself)) = (one.path(), one.metadata()) else {
+                continue;
+            };
+            let is_link = itself.is_symlink();
+            let about = if is_link { follow(&path) } else { Some(itself) };
+            let about = about.map_or(
+                About {
+                    kind: Kind::Other,
+                    size: 0,
+                    modified: 0,
+                    is_link,
+                },
+                |about| About::of(&about, is_link),
+            );
+            if rows.len() == LONGEST {
+                return Err(io::Error::other(format!(
+                    "there are more than {LONGEST} files. Ask for less at once"
+                )));
+            }
+            let way = path.strip_prefix(folder).unwrap_or(&path);
+            let way = way.to_string_lossy().into_owned();
+            let is_folder = about.kind == Kind::Folder && !is_link;
+            rows.push(Row(
+                way,
+                about.kind,
+                about.size,
+                about.modified,
+                is_link,
+                false,
+            ));
+            if deep && is_folder {
+                left.push((path, Some(rows.len() - 1)));
+            }
+        }
+    }
+    Ok(rows)
+}
+
+/// All of a file, or `length` bytes `from` there on.
+pub fn read(path: &Path, from: u64, length: Option<u64>) -> io::Result<Vec<u8>> {
+    // First, for to open a pipe would wait for ever
+    let about = fs::metadata(path)?;
+    if about.is_dir() {
+        return Err(ErrorKind::IsADirectory.into());
+    }
+    if !about.is_file() {
+        return Err(io::Error::new(
+            ErrorKind::Unsupported,
+            "it is no file but a device",
+        ));
+    }
+    let there = about.len().saturating_sub(from);
+    let length = length.unwrap_or(u64::MAX);
+    if there.min(length) > LARGEST {
+        return Err(io::Error::new(
+            ErrorKind::InvalidInput,
+            "it is too large to be read at once. Read it in parts",
+        ));
+    }
+    let mut file = fs::File::open(path)?;
+    if from > 0 {
+        file.seek(SeekFrom::Start(from))?;
+    }
+    let room = usize::try_from(there.min(length)).unwrap_or_default();
+    let mut bytes = Vec::with_capacity(room);
+    // What the system makes up as it is read (`/proc`) says that it has no length
+    file.take(length.min(LARGEST)).read_to_end(&mut bytes)?;
+    Ok(bytes)
+}
+/// Several at once: a line with how long each is, and then all of them. One that cannot be read is `null`.
+pub fn read_all(paths: impl Iterator<Item = io::Result<PathBuf>>) -> io::Result<Vec<u8>> {
+    let mut all = vec![];
+    let mut lengths = vec![];
+    for path in paths {
+        let bytes = path.and_then(|path| read(&path, 0, None)).ok();
+        lengths.push(bytes.as_ref().map(Vec::len));
+        all.extend(bytes.unwrap_or_default());
+        if all.len() as u64 > LARGEST {
+            return Err(io::Error::new(
+                ErrorKind::InvalidInput,
+                "together they are too large. Ask for fewer at once",
+            ));
+        }
+    }
+    let mut answer = serde_json::to_vec(&lengths)?;
+    answer.push(b'\n');
+    answer.append(&mut all);
+    Ok(answer)
+}
+pub fn append(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    if fs::metadata(path).is_ok_and(|about| !about.is_file() && !about.is_dir()) {
+        return Err(ErrorKind::Unsupported.into());
+    }
+    let mut file = fs::OpenOptions::new()
+        .append(true)
+        .create(true)
+        .open(path)?;
+    file.write_all(bytes)?;
+    file.sync_all()
+}
+
+/// Whether something may come to be at `to`. A folder is never replaced: all that is in it would be gone.
+fn is_free(from: &Path, to: &Path, replace: bool) -> io::Result<()> {
+    let Ok(there) = fs::symlink_metadata(to) else {
+        return Ok(());
+    };
+    let is_folder = fs::symlink_metadata(from)?.is_dir();
+    if replace && !is_folder && !there.is_dir() {
+        return Ok(());
+    }
+    Err(io::Error::new(
+        ErrorKind::AlreadyExists,
+        "there is something already",
+    ))
+}
+fn is_not_in(from: &Path, to: &Path) -> io::Result<()> {
+    if to != from && to.starts_with(from) {
+        return Err(io::Error::new(
+            ErrorKind::InvalidInput,
+            "a folder cannot go into itself",
+        ));
+    }
+    Ok(())
+}
+/// `as_named`: `to` as it was written. For a disk that takes `A` and `a` for one, `to` is the file that is there: that is only another name.
+pub fn rename(from: &Path, to: &Path, as_named: &Path, replace: bool) -> io::Result<()> {
+    is_not_in(from, to)?;
+    if from == to {
+        let name = as_named.file_name().unwrap_or_default();
+        return fs::rename(from, from.with_file_name(name));
+    }
+    is_free(from, to, replace)?;
+    match fs::rename(from, to) {
+        // Onto another disk
+        Err(error) if error.kind() == ErrorKind::CrossesDevices => {
+            copy(from, to, replace)?;
+            remove(from)
+        }
+        done => done,
+    }
+}
+/// A folder with all that is in it. Links stay links.
+pub fn copy(from: &Path, to: &Path, replace: bool) -> io::Result<()> {
+    is_not_in(from, to)?;
+    if from == to {
+        return Err(ErrorKind::AlreadyExists.into());
+    }
+    is_free(from, to, replace)?;
+    let mut left = vec![(from.to_owned(), to.to_owned())];
+    while let Some((from, to)) = left.pop() {
+        let kind = fs::symlink_metadata(&from)?.file_type();
+        if kind.is_symlink() {
+            link(&from, &to)?;
+        } else if kind.is_dir() {
+            fs::create_dir(&to)?;
+            for one in fs::read_dir(&from)? {
+                let one = one?;
+                left.push((one.path(), to.join(one.file_name())));
+            }
+        } else if kind.is_file() {
+            // Were it a link, the copy would go to where it leads
+            if fs::symlink_metadata(&to).is_ok_and(|there| there.is_symlink()) {
+                fs::remove_file(&to)?;
+            }
+            fs::copy(&from, &to)?;
+        } else {
+            return Err(io::Error::new(
+                ErrorKind::Unsupported,
+                format!("{} is a device", from.display()),
+            ));
+        }
+    }
+    Ok(())
+}
+fn link(from: &Path, to: &Path) -> io::Result<()> {
+    let leads = fs::read_link(from)?;
+    if fs::symlink_metadata(to).is_ok() {
+        fs::remove_file(to)?;
+    }
+    #[cfg(unix)]
+    return std::os::unix::fs::symlink(leads, to);
+    // Windows wants the person to be allowed to make them, and says so when they are not
+    #[cfg(windows)]
+    return if fs::metadata(from).is_ok_and(|there| there.is_dir()) {
+        std::os::windows::fs::symlink_dir(leads, to)
+    } else {
+        std::os::windows::fs::symlink_file(leads, to)
+    };
+}
+/// For good. Of a link only itself.
+pub fn remove(path: &Path) -> io::Result<()> {
+    let about = fs::symlink_metadata(path)?;
+    if about.is_dir() {
+        return fs::remove_dir_all(path);
+    }
+    // On Windows, a link to a folder is a folder
+    fs::remove_file(path).or_else(|error| {
+        if cfg!(windows) && about.is_symlink() {
+            fs::remove_dir(path)
+        } else {
+            Err(error)
+        }
+    })
+}

@@ -33,8 +33,16 @@ export const entitlementsFor = ({ allow }: Pick<About, 'allow'>): string =>
   );
 
 const REASONS = {
-  camera: 'NSCameraUsageDescription',
-  microphone: 'NSMicrophoneUsageDescription',
+  camera: ['NSCameraUsageDescription'],
+  // It asks for each of them by itself, when the app first goes there without the person having chosen it
+  files: [
+    'NSDesktopFolderUsageDescription',
+    'NSDocumentsFolderUsageDescription',
+    'NSDownloadsFolderUsageDescription',
+    'NSNetworkVolumesUsageDescription',
+    'NSRemovableVolumesUsageDescription',
+  ],
+  microphone: ['NSMicrophoneUsageDescription'],
 };
 
 /** `short`: what the app is called where there is little room. The Mac tells apps apart by their `id`. */
@@ -50,10 +58,12 @@ export function plistFor(
     LSHandlerRank: 'Alternate',
   }));
   // What the Mac says when it asks the person. Without it, it ends an app that wants to use one
-  const reasons = Object.entries(REASONS).flatMap(([what, key]) =>
+  const reasons = Object.entries(REASONS).flatMap(([what, keys]) =>
     Object.entries(allow)
       .filter(([allowed]) => allowed === what)
-      .map(([, reason]) => [key, reason === '' ? `${name}: ${what}` : reason] as const),
+      .flatMap(([, reason]) =>
+        keys.map((key) => [key, reason === '' ? `${name}: ${what}` : reason] as const),
+      ),
   );
   const info: Value = {
     CFBundleName: short,

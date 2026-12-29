@@ -2,6 +2,7 @@
  * A small app that does what an installed web app does with a file, and then tries what a page must not be able to do. It writes
  * what it found into the file that it was opened with (../window.ts reads it).
  */
+import { tryDisk, tryRemembered } from './disk';
 import { write, type Handle } from './file';
 import { withMenus, withoutMenus } from './menus';
 import { trySystem } from './system';
@@ -207,6 +208,9 @@ if (location.hash === CHILD) {
     void (async () => {
       try {
         const all: Record<string, (handle: Handle) => Promise<void>> = {
+          'disk.txt': tryDisk,
+          'again.txt': tryRemembered,
+          'closed.txt': tryRemembered,
           'keys.txt': withKeys,
           'menus.txt': withMenus,
           'no-menus.txt': withoutMenus,

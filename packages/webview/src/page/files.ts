@@ -175,7 +175,7 @@ export class GivenFile {
   }
 }
 
-const kindsOf = (types: readonly Kind[]): { name: string; endings: string[] }[] =>
+export const kindsOf = (types: readonly Kind[]): { name: string; endings: string[] }[] =>
   types.map(({ description = '', accept = {} }) => ({
     name: description,
     endings: Object.values(accept)

@@ -1,9 +1,11 @@
-//! What a page asks of its window (`src/page.ts`). There are only these few things, and none of them takes a path.
+//! What a page asks of its window (`src/page.ts`). There are only these few things, and only those of `disk.rs` take a path.
+use crate::disk;
 use crate::files::{FileNumber, Files};
 use crate::menus::{Item, Shortcut, Tray};
 #[cfg(target_os = "macos")]
 use crate::names::NoticeId;
 use crate::names::{Ending, EntryName, KindName, Said, Suggested};
+use crate::page::plain;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
@@ -23,9 +25,20 @@ pub struct Given {
 }
 impl Given {
     pub fn new(files: &Files, path: &Path) -> Self {
+        Self::by_path(files, path, false)
+    }
+    /// What lies in a folder is given as the folder was.
+    pub fn inside(files: &Files, folder: FileNumber, path: &Path) -> Self {
+        Self::by_path(files, path, files.is_for_reading(folder))
+    }
+    pub fn by_path(files: &Files, path: &Path, is_for_reading: bool) -> Self {
         let name = path.file_name().unwrap_or_default();
         Self {
-            number: files.give(path),
+            number: if is_for_reading {
+                files.give_for_reading(path)
+            } else {
+                files.give(path)
+            },
             name: name.to_string_lossy().into_owned(),
             is_folder: path.is_dir(),
         }
@@ -88,6 +101,9 @@ pub enum Asked {
     Remove(FileNumber, Inside),
     /// The way from a folder to what is in it.
     Way(FileNumber, FileNumber),
+    /// Files and folders by where they are.
+    Disk(disk::Question),
+    DiskWrite(disk::Writing),
     #[cfg(not(windows))]
     Copied,
     #[cfg(not(windows))]
@@ -120,6 +136,11 @@ pub enum Asked {
 impl Asked {
     /// `name`: what comes after the place for questions in the address. What is wrong is for whoever wrote the page.
     pub fn read(name: &str, body: &[u8]) -> Result<Self, String> {
+        if let Some(how) = name.strip_prefix("diskwrite/") {
+            // The file itself is the body
+            let how = plain(how).ok_or("it is not written as an address")?;
+            return Ok(Self::DiskWrite(said(how.as_bytes())?));
+        }
         let (name, number) = name.split_once('/').unwrap_or((name, ""));
         Ok(match name {
             "launched" => Self::Launched,
@@ -130,6 +151,7 @@ impl Asked {
             "within" => Self::Within(number.parse()?, said(body)?),
             "remove" => Self::Remove(number.parse()?, said(body)?),
             "way" => Self::Way(number.parse()?, said(body)?),
+            "disk" => Self::Disk(said(body)?),
             #[cfg(not(windows))]
             "copied" => Self::Copied,
             #[cfg(not(windows))]
@@ -186,7 +208,9 @@ pub fn failed(error: &std::io::Error) -> Answer {
         std::io::ErrorKind::NotADirectory | std::io::ErrorKind::IsADirectory => {
             StatusCode::CONFLICT
         }
-        std::io::ErrorKind::DirectoryNotEmpty => StatusCode::UNPROCESSABLE_ENTITY,
+        std::io::ErrorKind::DirectoryNotEmpty | std::io::ErrorKind::AlreadyExists => {
+            StatusCode::UNPROCESSABLE_ENTITY
+        }
         std::io::ErrorKind::InvalidInput => StatusCode::BAD_REQUEST,
         _ => StatusCode::INTERNAL_SERVER_ERROR,
     };
