@@ -2,20 +2,22 @@
 import type { Locale } from './apps';
 
 const TOOLS = ['okeru', 'Tauri', 'Electron'] as const;
-const SYSTEMS = ['Windows', 'Linux'] as const;
+const SYSTEMS = ['macOS', 'Windows', 'Linux'] as const;
 
 /**
  * ほぼ空の同じアプリの、インストーラー（MB）と、画面を 1 行直してインストーラーを作り直す時間（秒、中央値）。
- * GitHub Actions の windows-2025 と ubuntu-24.04 で測った（ブランチ bench/tauri-fix）。@okeru/webview 0.1.0、Tauri 2.13.1（公式の案内の、
- * 最も小さくする設定）、Electron 45.8.2（electron-builder 26.18.0 の既定）。macOS は、Electron と、Apple シリコンだけの okeru の時間が
- * 未測定なので出さない。okeru の窓か相手の版が変わったら、測り直して直す。
+ * GitHub Actions の macos-15（どれも Apple シリコン用だけ）・windows-2025・ubuntu-24.04 で測った（ブランチ bench/tauri-fix）。
+ * @okeru/webview 0.1.0、Tauri 2.13.1（公式の案内の、最も小さくする設定）、Electron 45.8.2（electron-builder 26.18.0 の既定）。
+ * 0.1.0 の次の版は、機能が増えて、何も足していない Tauri より大きくなる。版を出すときに、測り直して、台詞ごと直す。
  */
 const FOUND = {
   size: [
+    [0.94, 0.98, 121],
     [0.66, 0.83, 121],
     [0.87, 1.12, 101],
   ],
   time: [
+    [8.8, 46, 30],
     [1.2, 31, 43],
     [0.2, 21, 62],
   ],
@@ -38,7 +40,7 @@ const WORDS = {
       ],
     },
     tested:
-      'okeru webview 0.1.0、Tauri 2.13.1（サイズ優先の設定）、Electron 45.8.2 を、2026 年 12 月に GitHub Actions で比較。<br>macOS は測定中。',
+      'okeru webview 0.1.0、Tauri 2.13.1（サイズ優先の設定）、Electron 45.8.2 を、2026 年 12 月に GitHub Actions で比較。<br>macOS は、Apple シリコン用だけで作成。',
   },
   en: {
     size: {
@@ -55,7 +57,7 @@ const WORDS = {
       ],
     },
     tested:
-      '@okeru/webview 0.1.0, Tauri 2.13.1 (set to be small) and Electron 45.8.2, on GitHub Actions in December 2026.<br>macOS is still to be measured.',
+      '@okeru/webview 0.1.0, Tauri 2.13.1 (set to be small) and Electron 45.8.2, on GitHub Actions in December 2026.<br>On macOS, for Apple silicon only.',
   },
 };
 
