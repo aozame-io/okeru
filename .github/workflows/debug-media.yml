@@ -1,0 +1,33 @@
+# 調べ用。main に入れない
+name: 調べ用 media
+on:
+  push:
+    branches: [debug/media-windows]
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: debug-media
+  cancel-in-progress: true
+jobs:
+  media:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.13
+          install_args: bun
+          cache: false
+      - run: bun install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: window-win32-x64
+          path: packages/webview/bin/
+          run-id: 52596465913
+          github-token: ${{ github.token }}
+      - run: bun packages/webview/pack.ts
+      - run: bun packages/webview/tests/media.ts
