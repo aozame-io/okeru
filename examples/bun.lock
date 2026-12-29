@@ -8,7 +8,7 @@
     "album": {
       "name": "album",
       "dependencies": {
-        "@najimu/ui": "0.2.0-alpha.6",
+        "@najimu/ui": "0.2.0-alpha.8",
         "@okeru/pwa": "file:../../packages/pwa",
         "react": "19.3.1",
         "react-dom": "19.3.1",
@@ -23,8 +23,8 @@
     "budget": {
       "name": "budget",
       "dependencies": {
-        "@najimu/icons": "0.2.0-alpha.6",
-        "@najimu/ui": "0.2.0-alpha.6",
+        "@najimu/icons": "0.2.0-alpha.8",
+        "@najimu/ui": "0.2.0-alpha.8",
         "@okeru/pwa": "file:../../packages/pwa",
         "hono": "5.0.5",
       },
@@ -35,8 +35,8 @@
     "calendar": {
       "name": "calendar",
       "dependencies": {
-        "@najimu/icons": "0.2.0-alpha.6",
-        "@najimu/ui": "0.2.0-alpha.6",
+        "@najimu/icons": "0.2.0-alpha.8",
+        "@najimu/ui": "0.2.0-alpha.8",
         "@okeru/pwa": "file:../../packages/pwa",
         "preact": "11.3.0",
       },
@@ -47,7 +47,7 @@
     "check": {
       "name": "check",
       "dependencies": {
-        "@najimu/ui": "0.2.0-alpha.6",
+        "@najimu/ui": "0.2.0-alpha.8",
         "@okeru/pwa": "file:../../packages/pwa",
         "hono": "5.0.5",
       },
@@ -87,8 +87,8 @@
     "todo": {
       "name": "todo",
       "dependencies": {
-        "@najimu/icons": "0.2.0-alpha.6",
-        "@najimu/ui": "0.2.0-alpha.6",
+        "@najimu/icons": "0.2.0-alpha.8",
+        "@najimu/ui": "0.2.0-alpha.8",
         "@okeru/pwa": "file:../../packages/pwa",
         "react": "19.3.1",
         "react-dom": "19.3.1",
@@ -249,13 +249,13 @@
 
     "@jridgewell/trace-mapping": ["@jridgewell/trace-mapping@0.3.31", "", { "dependencies": { "@jridgewell/resolve-uri": "^3.1.0", "@jridgewell/sourcemap-codec": "^1.4.14" } }, "sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw=="],
 
-    "@najimu/core": ["@najimu/core@0.2.0-alpha.6", "", { "dependencies": { "@najimu/theme": "0.2.0-alpha.6" }, "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-cU7zhPuafSdeG1S3WA495/QYr5c7I2v6avGNbUU3elrDqPsauYkN5hunsfy3DT4smgH5tnPtxl95FX6HXGWQGA=="],
+    "@najimu/core": ["@najimu/core@0.2.0-alpha.8", "", { "dependencies": { "@najimu/theme": "0.2.0-alpha.8" }, "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-6bYRWr0sERFwpstHbhI5Y4Qqq0K+cCl4IvyJmhnv1W/57QgTfZ2PBbOOpD53ZaGjoWe7/A6e9cro6O3bqcluVQ=="],
 
-    "@najimu/icons": ["@najimu/icons@0.2.0-alpha.6", "", { "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-lfsBAYZt+bW0mvwLqEuTEIETblxIVGSBdyV0OjGQOcyd50ldDDDGQQcX79MvXJnGJJUIij9JFNflLY+K77TbnQ=="],
+    "@najimu/icons": ["@najimu/icons@0.2.0-alpha.8", "", { "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-SPClH+qX/TSYbyUA6ofzptAt4tpzechSBpKSu1nni/7Uj9tbIiNhodbzBwWGVnOt8ytejnVqgqkFI7FfBZ3bOg=="],
 
-    "@najimu/theme": ["@najimu/theme@0.2.0-alpha.6", "", {}, "sha512-AmjEqF7HPGzrH2NB+EIAsf7oSMzRL5B1Ti7CS4ZQ0oAWEEuqfWTf1ltpKAs2GV0qt48aioK+6IEMqu5fLbqYLQ=="],
+    "@najimu/theme": ["@najimu/theme@0.2.0-alpha.8", "", {}, "sha512-VW1bcf9PiuZ+/GfVazf4/x5HQ+sLva/mJfxolbofjve1xrQh+SwwgTcFufNY9nQ6G95FSilyJN2g8yduSxx4FA=="],
 
-    "@najimu/ui": ["@najimu/ui@0.2.0-alpha.6", "", { "dependencies": { "@najimu/core": "0.2.0-alpha.6", "@najimu/theme": "0.2.0-alpha.6" }, "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-AMiRKDxEbDcv685W8dHJkbu/bRapxtY1HQvk+zEGqoP0tuHVZkqH3EdKZNk6t+aaxB9eLeXJxIGtV04MQ4s2dg=="],
+    "@najimu/ui": ["@najimu/ui@0.2.0-alpha.8", "", { "dependencies": { "@najimu/core": "0.2.0-alpha.8", "@najimu/theme": "0.2.0-alpha.8" }, "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-D1cDoO9vYjiPBV4fYvxROXpJuEt9wySkVfZqYN5MEp43TomVHtOKzbVy7ExZa0XACHKY8FQDdNxmx9QXPOASpw=="],
 
     "@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.3.1", "", { "dependencies": { "@tybys/wasm-util": "^0.11.0" }, "peerDependencies": { "@emnapi/core": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3 || 2.0.0-beta.4 || 2.0.0-beta.5 || 2.0.0-beta.6 || 2.0.0-rc.1", "@emnapi/runtime": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3 || 2.0.0-beta.4 || 2.0.0-beta.5 || 2.0.0-beta.6 || 2.0.0-rc.1" } }, "sha512-HwDMQm8QfcE7bkg1ufyYB6N+cQ6weleHcU7WDwqviUmO5NLdxQCVd+TSXuLuor5moiGiH74mYsJUNhyI21wjzQ=="],
 
