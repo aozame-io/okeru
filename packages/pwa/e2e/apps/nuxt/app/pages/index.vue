@@ -17,6 +17,7 @@ const late = async () => {
   <main>
     <h1>nuxt</h1>
     <p id="s">{{ JSON.stringify(s) }}</p>
-    <button @click="late">late</button><i>{{ t }}</i><NuxtLink to="/about">about</NuxtLink>
+    <button @click="late">late</button><i>{{ t }}</i
+    ><NuxtLink to="/about">about</NuxtLink>
   </main>
 </template>
