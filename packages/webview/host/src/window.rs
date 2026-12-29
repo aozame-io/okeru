@@ -197,7 +197,7 @@ pub fn is_own(address: &str) -> bool {
 }
 
 fn kind_of(address: &str) -> Kind {
-    let mut own = [WRITTEN, ADDRESS].into_iter();
+    let mut own = [ADDRESS, WRITTEN].into_iter();
     Kind::of(
         own.find_map(|own| address.strip_prefix(own))
             .unwrap_or_default(),
