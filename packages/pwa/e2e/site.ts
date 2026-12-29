@@ -20,7 +20,13 @@ const TYPES: Record<string, string> = {
 };
 
 type Call = { method: string; path: string; body: string; headers: IncomingHttpHeaders };
-type Reply = { status?: number; body: string; headers?: Record<string, string> };
+type Reply = {
+  status?: number;
+  body: string;
+  /** これが済むまで、ヘッダーだけを送って本文を待たせる */
+  until?: Promise<unknown>;
+  headers?: Record<string, string>;
+};
 
 export type Site = {
   url: string;
@@ -68,7 +74,12 @@ export async function serve(folder: string, base = '/'): Promise<Site> {
         body: Buffer.concat(sent).toString(),
       });
       if (reply !== undefined) {
-        response.writeHead(reply.status ?? 200, reply.headers).end(reply.body);
+        response.writeHead(reply.status ?? 200, reply.headers);
+        if (reply.until !== undefined) {
+          response.flushHeaders();
+          await reply.until;
+        }
+        response.end(reply.body);
         return;
       }
       const inside = path.startsWith(base) ? path.slice(base.length - 1) : '/not-here';

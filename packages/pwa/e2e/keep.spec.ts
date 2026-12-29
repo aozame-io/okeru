@@ -58,6 +58,29 @@ test('network-first: つながるときは新しい返事、つながらない�
   );
 });
 
+test('先に来た返事の本文が遅れても、新しい返事を古い返事で上書きしない', async ({ page }) => {
+  const site = await open(page, { keep: { '/api/*': 'network-first' } });
+  const { promise: until, resolve: finish } = Promise.withResolvers<undefined>();
+  let count = 0;
+  site.api = () => {
+    count += 1;
+    return count === 1 ? { body: '古い', until } : { body: '新しい' };
+  };
+  // ヘッダーが届いたところで先へ進む。本文はまだ届いていない
+  await page.evaluate(async () => {
+    Object.assign(globalThis, { first: await fetch('/api/a') });
+  });
+  expect(await get(page, '/api/a')).toBe('新しい');
+  // 新しいほうが先に残し終わる時間
+  await page.waitForTimeout(300);
+  finish(undefined);
+  const first = page.evaluate(() => (globalThis as unknown as { first: Response }).first.text());
+  expect(await first).toBe('古い');
+  await page.waitForTimeout(300);
+  site.folder = undefined;
+  expect(await get(page, '/api/a')).toBe('新しい');
+});
+
 test('network-first: 遅いときは待ちきらずに残した返事を出し、変わっていたら知らせる', async ({
   page,
 }) => {
