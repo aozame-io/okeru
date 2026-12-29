@@ -221,6 +221,11 @@ jobs:
         run: ${{ matrix.screen }} bun packages/webview/tests/menus.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
+      - name: 画面を落としたり固まらせたりして、元に戻す
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/recover.ts
+        env:
+          PICTURES: ${{ runner.temp }}/pictures
       - name: アプリを作る人の試験の道具で、アプリを試す
         if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/makers.ts

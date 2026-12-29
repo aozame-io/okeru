@@ -223,6 +223,11 @@ description = "本物の窓で、メニュー・トレイ・どこでも効く�
 depends = ["build:webview"]
 run = "bun packages/webview/tests/menus.ts"
 
+[tasks."test:recover"]
+description = "本物の窓で、画面のプロセスを終わらせたり固まらせたりして、元に戻るか試す（Linux では xdotool・ImageMagick が要る）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/recover.ts"
+
 [tasks."test:makers"]
 description = "アプリを作る人が使う試験の道具（@okeru/webview/test）で、小さなアプリを本物の窓で試す"
 depends = ["build:webview"]

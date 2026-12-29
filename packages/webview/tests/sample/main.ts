@@ -4,6 +4,7 @@
  */
 import { write, type Handle } from './file';
 import { withMenus, withoutMenus } from './menus';
+import { recover } from './recover';
 import { trySystem } from './system';
 import { upload } from './upload';
 
@@ -214,7 +215,8 @@ if (location.hash === CHILD) {
           'refused.txt': trySystem,
           'upload.txt': upload,
         };
-        await (all[handle.name] ?? run)(handle);
+        const isRecovered = handle.name.startsWith('recover');
+        await (isRecovered ? recover : (all[handle.name] ?? run))(handle);
       } catch (error) {
         await write(handle, JSON.stringify({ error: String(error) }));
       }

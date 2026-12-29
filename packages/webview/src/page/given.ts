@@ -42,6 +42,13 @@ export async function textIn(answer: Response): Promise<string> {
   if (!isText(text)) throw wrong();
   return text;
 }
+const REASONS = ['crashed', 'frozen'] as const;
+/** Why the page was loaded anew. */
+export type Reloaded = (typeof REASONS)[number];
+export async function reasonIn(answer: Response): Promise<Reloaded | null> {
+  const why = await jsonIn(answer);
+  return REASONS.find((reason) => reason === why) ?? null;
+}
 const PERMISSIONS = ['denied', 'granted'] as const;
 /** Anything else is as if the person had not been asked yet. */
 export const permissionIn = (answer: string): NotificationPermission =>

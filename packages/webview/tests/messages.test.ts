@@ -101,6 +101,7 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
   const line = { label: 'New', key: 'CmdOrCtrl+N', checked: true, disabled: false };
   expect(
     await asks(async () => {
+      await okeru.whyReloaded();
       await okeru.setMenu([{ label: 'All', items: [...items, line] }]);
       await okeru.setTray({
         tooltip: 'Memo',
@@ -117,7 +118,7 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.showWindow();
       await okeru.hideWindow();
     }),
-  ).toEqual(wanted('menu', 'tray', 'shortcuts', 'login', 'show', 'hide'));
+  ).toEqual(wanted('reloaded', 'menu', 'tray', 'shortcuts', 'login', 'show', 'hide'));
 });
 
 test('a notification says what it is', async () => {

@@ -11,8 +11,10 @@ use crate::names::WindowName;
 use crate::notified;
 use crate::page::Page;
 use crate::window::News;
+use crate::window::recover::Reloaded;
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use tao::event_loop::EventLoopProxy;
 use tao::window::WindowId;
@@ -31,6 +33,22 @@ pub struct Host {
     pub about: Arc<About>,
     pub allowed: Arc<Allowed>,
     pub news: EventLoopProxy<News>,
+    pub reloaded: Reloaded,
+    pub stands: Stands,
+}
+/// How many questions to the person, such as `confirm`, the page waits for. It does nothing else in the meantime, and does not hang.
+#[derive(Default)]
+pub struct Stands(AtomicUsize);
+impl Stands {
+    pub fn begin(&self) {
+        self.0.fetch_add(1, Ordering::Relaxed);
+    }
+    pub fn end(&self) {
+        self.0.fetch_sub(1, Ordering::Relaxed);
+    }
+    pub fn is_there(&self) -> bool {
+        self.0.load(Ordering::Relaxed) > 0
+    }
 }
 impl Host {
     fn answer(self: &Arc<Self>, request: Request<Vec<u8>>, responder: RequestAsyncResponder) {
@@ -60,6 +78,7 @@ impl Host {
             match Asked::read(name, request.body()) {
                 Err(why) => answer(StatusCode::BAD_REQUEST, "text/plain", why.into_bytes()),
                 Ok(Asked::Launched) => self.give(Ok(self.launched.iter().cloned().collect())),
+                Ok(Asked::Reloaded) => json(&self.reloaded.why()),
                 Ok(Asked::Read(number)) => match self.files.read(number) {
                     Ok((body, at)) => {
                         let mut answer = answer(StatusCode::OK, "application/octet-stream", body);

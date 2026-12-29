@@ -18,6 +18,7 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 - [The tray](./tray.md)
 - [Keys that work everywhere](./shortcuts.md)
 - [Open at login](./login.md)
+- [After a crash or a hang](./recovery.md)
 - [What does not work](./limits.md)
 
 ## Test and hand out

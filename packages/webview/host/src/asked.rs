@@ -79,6 +79,8 @@ pub struct Login {
 pub enum Asked {
     /// The files that the window was opened with.
     Launched,
+    /// Whether the page was loaded anew, as the one before crashed or hung.
+    Reloaded,
     Read(FileNumber),
     Write(FileNumber),
     Choose(Choice),
@@ -123,6 +125,7 @@ impl Asked {
         let (name, number) = name.split_once('/').unwrap_or((name, ""));
         Ok(match name {
             "launched" => Self::Launched,
+            "reloaded" => Self::Reloaded,
             "read" => Self::Read(number.parse()?),
             "write" => Self::Write(number.parse()?),
             "choose" => Self::Choose(said(body)?),

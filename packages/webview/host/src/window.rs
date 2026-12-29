@@ -1,9 +1,11 @@
 //! The windows of the app, each with a web view that fills it.
+pub mod recover;
+
 use crate::about::About;
 use crate::allowed::Allowed;
 use crate::asked::{Answer, Choice, Given, Pass, Saying, failed, json};
 use crate::files::Files;
-use crate::host::{Host, Hosts};
+use crate::host::{Host, Hosts, Stands};
 use crate::icon;
 use crate::menus::{self, Chosen, Item, Role, Shared, Shortcut, Tray, What};
 use crate::names::{AppName, WindowName};
@@ -12,6 +14,7 @@ use crate::placed::Placed;
 use crate::system;
 #[cfg(target_os = "macos")]
 use objc2::{rc::Retained, runtime::AnyObject};
+use recover::{Health, Reloaded};
 use std::collections::HashMap;
 #[cfg(target_os = "macos")]
 use std::collections::VecDeque;
@@ -25,7 +28,9 @@ use tao::platform::windows::WindowBuilderExtWindows;
 use tao::window::{Fullscreen, Icon, Window, WindowBuilder, WindowId};
 #[cfg(target_os = "macos")]
 use wry::WebViewExtMacOS;
-use wry::{NewWindowResponse, RequestAsyncResponder, WebContext, WebView, WebViewBuilder};
+use wry::{
+    NewWindowResponse, PageLoadEvent, RequestAsyncResponder, WebContext, WebView, WebViewBuilder,
+};
 
 /// What has to be done on the first thread, where the windows are.
 pub enum News {
@@ -69,6 +74,21 @@ pub enum News {
     Chosen(Chosen),
     Show(WindowId),
     Hide(WindowId),
+    /// The process of the page has ended, or all of the web view.
+    Crashed(WindowId, bool),
+    /// After too many crashes, the person wants the page once more.
+    OpenAgain(WindowId),
+    #[cfg(target_os = "macos")]
+    Beat,
+    /// The page seems to hang.
+    #[cfg(not(target_os = "macos"))]
+    Suspect(WindowId),
+    /// It has answered.
+    Alive(WindowId),
+    /// Whether it has. The number says which turn of looking it is.
+    Look(WindowId, u32),
+    /// The person was asked about a page that hangs, and wants it to be loaded anew or waits.
+    Unfreeze(WindowId, bool),
 }
 
 /// What a new window begins with.
@@ -112,9 +132,10 @@ const LINGERS: Duration = Duration::from_secs(1);
 struct Shown {
     window: Window,
     view: WebView,
-    files: Arc<Files>,
+    host: Arc<Host>,
     closing: Closing,
     menu: Option<muda::Menu>,
+    health: Health,
 }
 pub struct App {
     name: AppName,
@@ -198,6 +219,8 @@ impl App {
         news: EventLoopProxy<News>,
     ) -> Result<Self, Box<dyn Error>> {
         let folder = system::kept_in(&about.id)?;
+        #[cfg(target_os = "macos")]
+        recover::beat(news.clone());
         Ok(Self {
             context: WebContext::new(Some(folder.clone())),
             language: system::language(),
@@ -253,17 +276,39 @@ impl App {
         let window = window.build(events)?;
         let id = window.id();
         let (file, address) = begin.parts();
-        let files = Arc::new(Files::default());
         let host = Arc::new(Host {
             id,
             page: self.page.clone(),
-            files: files.clone(),
+            files: Arc::new(Files::default()),
             launched: file,
             pass: Pass::new(),
             about: self.about.clone(),
             allowed: self.allowed.clone(),
             news: self.news.clone(),
+            reloaded: Reloaded::default(),
+            stands: Stands::default(),
         });
+        self.hosts.add(id.into(), host.clone());
+        let view = self.view(&window, &host, &address)?;
+        let shown = Shown {
+            window,
+            view,
+            host,
+            closing: Closing::No,
+            menu: None,
+            health: Health::default(),
+        };
+        self.windows.insert(id, shown);
+        Ok(())
+    }
+    /// The web view that fills the window, with the page.
+    fn view(
+        &mut self,
+        window: &Window,
+        host: &Arc<Host>,
+        address: &str,
+    ) -> Result<WebView, Box<dyn Error>> {
+        let id = host.id;
         let added = of_page_itself(&format!(
             "const PASS = \"{}\", SYSTEM = \"{}\", ALLOWED = {};\n{}",
             host.pass.word(),
@@ -274,8 +319,8 @@ impl App {
         let titled = host.clone();
         let allowed = self.allowed.clone();
         let opening = host.clone();
+        let loaded = host.clone();
         let name = WindowName::from(id);
-        self.hosts.add(name.clone(), host);
         // On Linux the first window takes the requests of all, for they share the context
         let is_taken = self.context.is_custom_protocol_registered("app");
         let mut builder =
@@ -302,8 +347,21 @@ impl App {
                 }
                 NewWindowResponse::Deny
             })
+            .with_on_page_load_handler(move |event, _| {
+                if matches!(event, PageLoadEvent::Started) {
+                    loaded.reloaded.page_begins();
+                }
+            })
             .with_hotkeys_zoom(true)
             .with_url(address);
+        #[cfg(target_os = "macos")]
+        let builder = {
+            use wry::WebViewBuilderExtDarwin;
+            let crashed = host.clone();
+            builder.with_on_web_content_process_terminate_handler(move || {
+                crashed.tell(News::Crashed(id, false));
+            })
+        };
         // On a Mac it would need what is not public there, and the window has it already
         #[cfg(not(target_os = "macos"))]
         let builder = match self.background {
@@ -315,24 +373,18 @@ impl App {
             use tao::platform::unix::WindowExtUnix;
             use wry::WebViewBuilderExtUnix;
             let view = builder.build_gtk(window.default_vbox().ok_or("the window has no room")?)?;
-            system::as_elsewhere(&view, &window, &self.name, &self.allowed);
+            system::as_elsewhere(&view, window, &self.name, &self.allowed, host);
             view
         };
         #[cfg(not(target_os = "linux"))]
-        let view = builder.build(&window)?;
+        let view = builder.build(window)?;
         #[cfg(target_os = "macos")]
         if self.about.dev.is_some() {
             inspectable(&view);
         }
-        let shown = Shown {
-            window,
-            view,
-            files,
-            closing: Closing::No,
-            menu: None,
-        };
-        self.windows.insert(id, shown);
-        Ok(())
+        #[cfg(not(target_os = "macos"))]
+        recover::watch(&view, id, &self.news);
+        Ok(view)
     }
     /// The person closes this window. That also has to work when the page hangs, so it is closed when the page is still silent.
     pub fn close_by_hand(&mut self, id: WindowId) {
@@ -359,7 +411,7 @@ impl App {
             return;
         }
         shown.closing = Closing::PageIsAsked(Instant::now());
-        if shown.view.evaluate_script("okeruMayClose()").is_err() {
+        if shown.health.is_gone || shown.view.evaluate_script("okeruMayClose()").is_err() {
             self.close(id);
         }
     }
@@ -599,6 +651,15 @@ impl App {
                     shown.window.set_visible(false);
                 }
             }
+            News::Crashed(id, whole) => self.crashed(id, whole)?,
+            News::OpenAgain(id) => self.open_again(id)?,
+            #[cfg(target_os = "macos")]
+            News::Beat => self.beat(),
+            #[cfg(not(target_os = "macos"))]
+            News::Suspect(id) => self.suspect(id),
+            News::Alive(id) => self.alive(id),
+            News::Look(id, turn) => self.look(id, turn),
+            News::Unfreeze(id, reloads) => self.unfreeze(id, reloads)?,
             News::AskToClose(id) => self.ask_to_close(id),
             #[cfg(target_os = "macos")]
             News::Notified(name) => self.notified(&name)?,
@@ -616,7 +677,12 @@ impl App {
             News::Say(id, saying, responder) => {
                 if let Some(shown) = self.windows.get(&id) {
                     let said = system::say(&shown.window, &self.name, &saying.text, saying.asks);
-                    system::wait(said, move |agreed| responder.respond(json(&agreed)));
+                    let host = shown.host.clone();
+                    host.stands.begin();
+                    system::wait(said, move |agreed| {
+                        host.stands.end();
+                        responder.respond(json(&agreed));
+                    });
                 }
             }
             News::Title(id, title) => {
@@ -631,7 +697,7 @@ impl App {
                     return Ok(());
                 };
                 let paths = system::choose(&shown.window, &choice);
-                let files = shown.files.clone();
+                let files = shown.host.files.clone();
                 system::wait(paths, move |paths| {
                     let given = paths.iter().map(|path| Given::new(&files, path));
                     responder.respond(json(&given.collect::<Vec<_>>()));
