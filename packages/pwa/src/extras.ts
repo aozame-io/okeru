@@ -10,6 +10,7 @@ import type { Manifest } from './manifest';
 import { entriesOf, type FileAddress, filePath, type FilePath } from './model/names';
 import { Days, Entries, Seconds, type Settings } from './model/options';
 import type { Fields } from './received';
+import { START_FILE } from './start';
 
 /** What is used where the app does not say. */
 const USUAL = parse(object({ days: Days, entries: Entries, seconds: Seconds }), {
@@ -109,7 +110,4 @@ export function receivingOf(
   return { receiving: { action: share.action, fields }, warnings: [] };
 }
 
-/** Beside the manifest, for a page that does not start the worker by itself. A file, since a page may forbid inline code. */
-export const START = filePath('okeru-start.js');
-export const startSource = (worker: FilePath): string =>
-  `if ('serviceWorker' in navigator) navigator.serviceWorker.register(new URL(${JSON.stringify(worker)}, document.currentScript.src), { updateViaCache: 'none' }).catch(console.warn);\n`;
+export const START = filePath(START_FILE);

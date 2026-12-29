@@ -2,17 +2,17 @@
 
 okeru works on the files that a build wrote, so it does not depend on a framework. What differs is where you add it.
 
-| Framework                 | Where okeru goes                   | Tried with                              |
-| ------------------------- | ---------------------------------- | --------------------------------------- |
-| [React](react.md)         | plugin of Vite                     | Vite                                    |
-| [Preact](preact.md)       | plugin of Vite                     | Vite                                    |
-| [Vue](vue.md)             | plugin of Vite                     | Vite                                    |
-| [Svelte](svelte.md)       | plugin of Vite                     | Vite                                    |
-| [hono](hono.md)           | the command, after the build       | `hono/jsx` in the browser, and a server |
-| [Next.js](nextjs.md)      | the command, after the build       | `output: 'export'`, and a server        |
-| [Astro](astro.md)         | the command, after the build       | files, and a server                     |
-| [SvelteKit](sveltekit.md) | the command, or around the adapter | files, and a server                     |
-| [Nuxt](nuxt.md)           | a module                           | `nuxi generate`, and a server           |
+| Framework                 | Where okeru goes                    | Tried with                              |
+| ------------------------- | ----------------------------------- | --------------------------------------- |
+| [React](react.md)         | plugin of Vite                      | Vite                                    |
+| [Preact](preact.md)       | plugin of Vite                      | Vite                                    |
+| [Vue](vue.md)             | plugin of Vite                      | Vite                                    |
+| [Svelte](svelte.md)       | plugin of Vite                      | Vite                                    |
+| [hono](hono.md)           | the command, and a line on a server | `hono/jsx` in the browser, and a server |
+| [Next.js](nextjs.md)      | the command, after the build        | `output: 'export'`, and a server        |
+| [Astro](astro.md)         | the command, after the build        | files, and a server                     |
+| [SvelteKit](sveltekit.md) | the command, or around the adapter  | files, and a server                     |
+| [Nuxt](nuxt.md)           | a module                            | `nuxi generate`, and a server           |
 
 Each row is a real app that is built and opened without a network, in Chromium, on every change.
 
