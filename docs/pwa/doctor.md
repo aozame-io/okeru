@@ -23,7 +23,7 @@ tell you:
 - For an address, it fetches the page and every file that is kept, as a first visit does
 - A mistake (`✗`) makes the command fail, so it can run in CI. A warning (`!`) does not
 - Name the folder if it is not found by itself: `okeru doctor my-folder`. If you gave `--also` or `--worker`
-  to the build, give them here too
+  to the build, give them here too. What is in [okeru.config.ts](api/config.md) is known, and a mistake in the file is found
 - A build that is started by something else than a script of `package.json` is not seen. Name the folder there too
 - It does not open the app. Whether your own code works without a network, only trying it shows
 

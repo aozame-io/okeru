@@ -1,6 +1,6 @@
 # Options of the build
 
-What you can say to the plugin of Vite, to the module of Nuxt, around the adapter of SvelteKit, and to `finish()`. The [command line](cli.md) has nearly all of it.
+What you can say in [okeru.config.ts](config.md), to the plugin of Vite, to the module of Nuxt, around the adapter of SvelteKit, and to `finish()`. The [command line](cli.md) has nearly all of it.
 
 ## All of them
 
@@ -23,6 +23,7 @@ same ones. In Nuxt: `modules: [['@okeru/pwa/nuxt', { offline: 'page.html' }]]`.
 | `leaveOut`    |                                    | a function that says which files are not kept: `(path) => path.endsWith('.pdf')`                                              |
 | `also`        | `--also _next/static=.next/static` | other folders that are served too                                                                                             |
 | `base`        | `--base`                           | the address the folder is served at. Vite, Nuxt and SvelteKit say it themselves                                               |
+| `root`        |                                    | the folder of the app. The path of `icon` is counted from it                                                                  |
 | `worker`      | `--worker`                         | the name of the service worker (`sw.js`)                                                                                      |
 
 An entry of `keep` can say more than one word:
@@ -38,7 +39,18 @@ An entry of `keep` can say more than one word:
 
 ## More than the command line can say
 
-Where you run `okeru` as a command, a script can take its place:
+Where you run `okeru` as a command, write the rest into [okeru.config.ts](config.md):
+
+```ts
+// okeru.config.ts
+import { defineConfig } from '@okeru/pwa/config';
+
+export default defineConfig({
+  pwa: { keep: { '/api/*': { how: 'network-first', days: 7 } } },
+});
+```
+
+If your build has to do more than that, a script can take the place of the command:
 
 ```js
 // finish.mjs

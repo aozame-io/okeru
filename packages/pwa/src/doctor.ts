@@ -1,8 +1,9 @@
 /** `okeru doctor`: looks for mistakes that a build cannot see, and says what to do about them. Changes nothing. */
 import { isAbsolute, join } from 'node:path';
 
+import { pwaConfigIn } from './configFile';
 import { exists, foundIn, onlyOne, type Found } from './detect';
-import { type Finding, warning } from './doctor/finding';
+import { type Finding, mistake, warning } from './doctor/finding';
 import { checkFolder, notWired } from './doctor/folder';
 import { checkProject, inGit, projectIn } from './doctor/project';
 import { checkSite } from './doctor/site';
@@ -19,14 +20,33 @@ async function builtIn(root: string, target: string | undefined): Promise<Found 
   return { folder };
 }
 
+type Told = { root?: string; worker?: string } & Pick<Found, 'also'>;
+
 /** `target` is a folder, the address of a published app, or left out for the project in `root`. */
 export async function diagnose(
   target: string | undefined,
-  {
-    root = '.',
-    worker = 'sw.js',
-    also,
-  }: { root?: string; worker?: string } & Pick<Found, 'also'> = {},
+  { root = '.', ...told }: Told = {},
+): Promise<Diagnosis> {
+  const file = await pwaConfigIn(root).catch((error: unknown) =>
+    mistake(
+      (error instanceof Error ? error.message : String(error)).replace(/^okeru: /u, ''),
+      'Correct it. Until then, no build is finished',
+    ),
+  );
+  const wrong = file !== undefined && 'kind' in file ? [file] : [];
+  const { worker = 'sw.js', also } = {
+    ...(file !== undefined && 'value' in file ? file.value : {}),
+    ...told,
+  };
+  const { findings, ...rest } = await lookAt(target, root, worker, also);
+  return { ...rest, findings: [...wrong, ...findings] };
+}
+
+async function lookAt(
+  target: string | undefined,
+  root: string,
+  worker: string,
+  also: Found['also'],
 ): Promise<Diagnosis> {
   if (target !== undefined && /^https?:\/\//iu.test(target)) {
     return { looked: target, findings: await checkSite(target, worker) };

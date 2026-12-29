@@ -5,13 +5,15 @@ import {
   type InferOutput,
   object,
   type ObjectEntries,
+  omit,
   optional,
+  partial,
   record,
 } from 'valibot';
 
 import { DiskPath } from '../../../pwa/src/model/names';
-import { checked } from '../../../pwa/src/model/read';
-import type { InstallerOptions, PackOptions } from '../options';
+import { checked, type Checked } from '../../../pwa/src/model/read';
+import type { InstallerOptions, PackOptions, WebviewConfig } from '../options';
 import { AppId, Mac, Maker, Reason, Version, What } from './names';
 
 const Pack = object({
@@ -31,6 +33,17 @@ const Install = object({
   welcome: optional(DiskPath),
   picture: optional(DiskPath),
 });
+
+const Config = object({
+  ...partial(Pack).entries,
+  installer: optional(partial(omit(Install, ['app']))),
+});
+/** The part of `okeru.config.ts`. What does not exist stays in it: pack() and makeInstaller() tell of it. */
+export function configOf(value: unknown): Checked<WebviewConfig> {
+  const found = checked(Config, value);
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- it was checked just now
+  return 'wrong' in found ? found : { value: value as WebviewConfig };
+}
 
 /** Throws for one that is wrong. One that does not exist does nothing, and nobody would know why. */
 function settingsOf<const S extends GenericSchema & { entries: ObjectEntries }>(

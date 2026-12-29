@@ -17,7 +17,7 @@ import {
 
 import type { FinishOptions } from '../options';
 import { DiskPath, FilePath, GivenBase, OwnPattern, Pattern, WORKER } from './names';
-import { checked, read } from './read';
+import { checked, type Checked, read } from './read';
 import { amount, text } from './text';
 
 export const How = picklist(['network-first', 'cache-first', 'stale-while-revalidate']);
@@ -84,6 +84,13 @@ const Settings = object({
 /** The options once they are checked. Only settingsOf() makes them. */
 export type Settings = Omit<InferOutput<typeof Settings>, 'leaveOut' | 'manifest'> &
   Pick<FinishOptions, 'leaveOut' | 'manifest'>;
+
+/** Options that code without types may have written. What does not exist stays, for settingsOf() to tell of. */
+export function optionsIn(value: unknown): Checked<FinishOptions> {
+  const found = checked(Settings, value);
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- it was checked just now
+  return 'wrong' in found ? found : { value: value as FinishOptions };
+}
 
 /** Throws for an option that is wrong, and notes one that does not exist: it does nothing, and nobody would know why. */
 export function settingsOf(options: FinishOptions): { settings: Settings; notes: string[] } {
