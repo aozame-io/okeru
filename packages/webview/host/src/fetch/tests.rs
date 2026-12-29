@@ -406,23 +406,28 @@ fn a_piece_that_nobody_takes_is_answered() {
 #[test]
 fn nobody_logs_in_by_itself() {
     for way in ["Negotiate", "NTLM", "Basic realm=a"] {
-        // A Mac asks once more, and is told the same
-        let (address, thread) = server(move |mut stream| {
-            stream
-                .set_read_timeout(Some(Duration::from_secs(1)))
-                .unwrap();
-            let mut all = String::new();
-            let mut some = [0; 4096];
-            while let Ok(length @ 1..) = stream.read(&mut some) {
-                all += &letters(&some[..length]);
-                if all.ends_with("\r\n\r\n") {
-                    let head = format!(
-                        "HTTP/1.1 401 No\r\nWWW-Authenticate: {way}\r\nContent-Length: 0\r\n\r\n"
-                    );
-                    stream.write_all(head.as_bytes()).unwrap();
-                }
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = format!("http://{}/a", listener.local_addr().unwrap());
+        let (tell, told) = channel();
+        // A Mac asks once more, sometimes over another connection, and is told the same
+        std::thread::spawn(move || {
+            for stream in listener.incoming() {
+                let (mut stream, tell) = (stream.unwrap(), tell.clone());
+                std::thread::spawn(move || {
+                    let mut all = String::new();
+                    let mut some = [0; 4096];
+                    while let Ok(length @ 1..) = stream.read(&mut some) {
+                        all += &letters(&some[..length]);
+                        if all.ends_with("\r\n\r\n") {
+                            let _ = tell.send(std::mem::take(&mut all));
+                            let head = format!(
+                                "HTTP/1.1 401 No\r\nWWW-Authenticate: {way}\r\nContent-Length: 0\r\n\r\n"
+                            );
+                            let _ = stream.write_all(head.as_bytes());
+                        }
+                    }
+                });
             }
-            all.to_lowercase()
         });
         let fetches = Arc::<Fetches>::default();
         let number = number(&begin_with(
@@ -433,8 +438,12 @@ fn nobody_logs_in_by_itself() {
         assert_eq!(status, 200, "{way}: {}", letters(&head));
         let head: serde_json::Value = serde_json::from_slice(&head).unwrap();
         assert_eq!(head["status"], 401, "{way}");
-        let asked = thread.join().unwrap();
-        assert!(!asked.contains("authorization"), "{asked}");
+        // All that is asked comes before the answer does
+        let asked: Vec<String> = told.try_iter().collect();
+        assert!(!asked.is_empty());
+        for one in asked {
+            assert!(!one.to_lowercase().contains("authorization"), "{one}");
+        }
     }
 }
 
