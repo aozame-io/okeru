@@ -18,7 +18,6 @@ import { packSettings, tell } from './model/options';
 import type { PackOptions } from './options';
 import { smallerOnes } from './pictures';
 import { run } from './run';
-import { thin } from './thin';
 
 export { makeInstaller } from './installer/index';
 export type { InstallerOptions, PackOptions } from './options';
@@ -27,7 +26,7 @@ export type { InstallerOptions, PackOptions } from './options';
 const OWN = import.meta.dirname;
 const ENDING = process.platform === 'win32' ? '.exe' : '';
 
-/** The window for this computer. One for a Mac runs on both kinds, and a Windows on ARM runs the one for x64. */
+/** The window for this computer. The one for a Mac is for Apple silicon, and a Windows on ARM runs the one for x64. */
 async function windowProgram(): Promise<string> {
   const { platform, arch } = process;
   const name =
@@ -65,7 +64,7 @@ const MAC_ICONS = [32, 64, 128, 256, 512, 1024];
 
 /** Gives the path of what is to be opened: the program, or on a Mac the app with it. */
 export async function pack(options: PackOptions): Promise<string> {
-  const { page, outdir, id, version, allow, mac } = packSettings(options);
+  const { page, outdir, id, version, allow } = packSettings(options);
   if (isIn(outdir, page) || isIn(page, outdir))
     throw new Error('the web app and what is made of it cannot lie in one another');
   const [host, said] = await Promise.all([windowProgram(), manifestIn(page)]);
@@ -80,7 +79,6 @@ export async function pack(options: PackOptions): Promise<string> {
     background: colourOf(said.background),
     kinds,
     allow: Object.keys(allow),
-    mac: process.platform === 'darwin' ? mac : undefined,
   });
   const { program } = about;
   const iconsOf = async (sizes: readonly number[]): Promise<ReadonlyMap<number, Uint8Array>> =>
@@ -125,14 +123,14 @@ export async function pack(options: PackOptions): Promise<string> {
   const inside = join(contents, 'Resources');
   await clear(app, inside);
   await lay(inside, join(contents, 'MacOS', program));
-  if (mac !== undefined)
-    await writeFile(join(contents, 'MacOS', program), thin(await readFile(host), mac));
   // Its windows have none, but the tray has
   if (allow.tray !== undefined) await layIcon(inside);
   await Promise.all([
     writeFile(join(contents, 'Info.plist'), plistFor(about, { short, allow })),
     writeFile(join(inside, 'icon.icns'), icnsOf(await iconsOf(MAC_ICONS))),
   ]);
+  if (process.arch === 'x64')
+    tell('this app opens only on Macs with Apple silicon, and not on those with Intel');
   // Signed by nobody: enough for the Mac that made it, and what others need before they open it at all
   await run('codesign', '--force', '--sign', '-', app);
   return app;
