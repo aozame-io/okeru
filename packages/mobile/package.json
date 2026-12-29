@@ -1,0 +1,49 @@
+{
+  "name": "@okeru/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Makes a built web app an app for iPhone, iPad and Android, as projects that Xcode and Android Studio open.",
+  "keywords": [
+    "android",
+    "ios",
+    "ipad",
+    "iphone",
+    "mobile",
+    "pwa",
+    "webview"
+  ],
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aozame-io/okeru.git",
+    "directory": "packages/mobile"
+  },
+  "bin": {
+    "okeru-mobile": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./page": {
+      "types": "./dist/inPage.d.ts",
+      "default": "./dist/inPage.js"
+    },
+    "./config": {
+      "types": "./dist/config.d.ts",
+      "default": "./dist/config.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "devDependencies": {
+    "valibot": "1.6.0"
+  }
+}

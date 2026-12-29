@@ -38,7 +38,7 @@ It can [run commands and open a terminal](commands.md), when the app says so. A 
 
 ## Why no Electron or Tauri?
 
-If you need more than a page, such as code of your own beside it, take one of these. `@okeru/webview` is for a web app that is finished already: one command, without a second project, and without a browser in the download.
+If you need more than a page, such as code of your own beside it, take one of these. `@okeru/webview` is for a web app that is finished already: one command, without a second project, and without a browser in the download. Build times and sizes are in [Compared with Tauri and Electron](compare.md).
 
 ## Does it work on phones?
 
