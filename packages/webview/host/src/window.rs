@@ -552,6 +552,7 @@ impl App {
         let builder = builder
             .with_initialization_script_for_main_only(added, true)
             .with_clipboard(true)
+            .with_accept_first_mouse(self.about.click_through)
             .with_permission_handler(move |kind| allowed.answer(kind))
             .with_devtools(cfg!(debug_assertions) || self.about.dev.is_some())
             .with_document_title_changed_handler(move |title| titled.tell(News::Title(id, title)))

@@ -12,10 +12,6 @@ func post(_ type: CGEventType, _ at: CGPoint) {
   usleep(150_000)
 }
 post(.mouseMoved, from)
-// Another window may be in front. On a Mac the first press then only brings this one there, and the page does not hear of it
-post(.leftMouseDown, from)
-post(.leftMouseUp, from)
-sleep(1)
 post(.leftMouseDown, from)
 // The page begins the drag only after the mouse has gone some way
 for step in 1...4 { post(.leftMouseDragged, CGPoint(x: from.x + Double(step) * 5, y: from.y)) }

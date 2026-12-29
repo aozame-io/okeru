@@ -39,7 +39,8 @@ async function drag(place: Drag, escapes: boolean): Promise<void> {
 await using desk =
   platform === 'linux' ? Bun.spawn(['openbox'], { stdio: ['ignore', 'ignore', 'ignore'] }) : null;
 if (desk !== null) await Bun.sleep(1000);
-await using made = await make();
+// The first drag begins in a window that is behind another one
+await using made = await make([], {}, {}, () => ['--click-through']);
 const file = join(made.folder, 'tabs.txt');
 await Bun.write(file, 'first');
 made.open(file);

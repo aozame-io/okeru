@@ -45,6 +45,11 @@ export type PackOptions = {
    * no other one. On Windows `.exe` can be left out.
    */
   helper?: string;
+  /**
+   * On a Mac, a click into a window that is behind another one only brings it to the front. With this the page gets that click, too, so
+   * that a tab can be dragged out of it at once. A button there is pressed by it as well. The other systems always do so.
+   */
+  clickThrough?: boolean;
   /** Where the app finds newer versions of itself, once its page calls `startUpdates()`. Without it, it never looks for one. */
   update?: UpdateSource;
 };

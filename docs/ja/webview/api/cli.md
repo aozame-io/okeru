@@ -27,6 +27,7 @@ okeru-webview update-key [--id <id>]
 | `--service <type>`                    | `--allow network` と一緒に指定する、アプリで探す[機器](../devices.md)の種類。例: `_ipp._tcp`。複数ある場合は繰り返し指定する                                                                           |
 | `--command <name>`                    | [ターミナルからアプリを開く](../command.md)ためのコマンド名。例: `notes`                                                                                                                               |
 | `--helper <file>`                     | アプリに同梱する、ビルド済みの[独自のプログラム](../helper.md)                                                                                                                                         |
+| `--click-through`                     | macOS で、[後ろにあるウィンドウの最初のクリック](../tabs.md#macos-の後ろにあるウィンドウ)をページにも送る                                                                                              |
 | `--update <address>`                  | [自動更新](../updates.md)のファイルを公開する場所の URL。`--public-key <key>` に、`update-key` で表示された公開鍵も指定する                                                                            |
 | `--may-run <line>`                    | `any-command` の代わりに、ページから[実行できるコマンド](../commands.md#実行できるコマンドの限定)を指定する。複数ある場合は繰り返し指定する                                                            |
 

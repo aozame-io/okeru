@@ -68,6 +68,7 @@ export async function pack(options: PackOptions): Promise<string> {
     services,
     fileMenu,
     helper: path,
+    clickThrough,
     update,
   } = packSettings(options);
   if (isIn(outdir, page) || isIn(page, outdir))
@@ -108,6 +109,7 @@ export async function pack(options: PackOptions): Promise<string> {
     icon,
     background: colourOf(said.background),
     overlay: said.overlay || undefined,
+    clickThrough: clickThrough || undefined,
     backgroundDark: colourOf(said.backgroundDark),
     kinds,
     links,
