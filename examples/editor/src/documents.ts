@@ -30,6 +30,8 @@ import {
 } from '@codemirror/view';
 import { classHighlighter } from '@lezer/highlight';
 
+import type { Draft } from './kept';
+
 /** 使うときに読み込む */
 const LANGUAGES: Record<string, () => Promise<LanguageSupport>> = {
   ts: async () => (await import('@codemirror/lang-javascript')).javascript({ typescript: true }),
@@ -81,6 +83,29 @@ const EDITING: Extension = [
 /** 隣の画面で書いた分。そこから、また隣へは送らない */
 const fromBeside = Annotation.define<boolean>();
 
+/** 改行は、あったとおりに書き戻す */
+const endingsOf = (text: string): Extension =>
+  EditorState.lineSeparator.of(text.includes('\r\n') ? '\r\n' : '\n');
+async function textOf(file: File): Promise<string> {
+  // 文字でない物を書き戻すと壊れるので、開かない
+  const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+  const text = decoder.decode(await file.arrayBuffer());
+  if (text.includes('\0')) throw new TypeError('文字のファイルではありません');
+  return text;
+}
+/** 変わった所だけにする。全部を入れ替えると、カーソルが頭に飛ぶ */
+function between(old: Text, fresh: Text): { from: number; to: number; insert: Text } {
+  const [one, other] = [old.toString(), fresh.toString()];
+  const most = Math.min(one.length, other.length);
+  let from = 0;
+  // oxlint-disable-next-line no-restricted-syntax -- 大きなファイルでも、配列を作らずに数える
+  while (from < most && one[from] === other[from]) from += 1;
+  let end = 0;
+  // oxlint-disable-next-line no-restricted-syntax -- 大きなファイルでも、配列を作らずに数える
+  while (end < most - from && one.at(-1 - end) === other.at(-1 - end)) end += 1;
+  return { from, to: one.length - end, insert: fresh.slice(from, other.length - end) };
+}
+
 export class Document {
   readonly path: string;
   readonly handle: FileSystemFileHandle;
@@ -90,6 +115,7 @@ export class Document {
   #writtenAt: number;
   readonly #views = new Set<EditorView>();
   readonly #language = new Compartment();
+  readonly #endings = new Compartment();
   /** 未保存かどうかが変わった、または中身が変わった */
   onChange: () => void = () => {};
 
@@ -99,24 +125,26 @@ export class Document {
     this.#writtenAt = file.lastModified;
     this.#state = EditorState.create({
       doc: text,
-      extensions: [
-        EDITING,
-        this.#language.of([]),
-        // 改行は、あったとおりに書き戻す
-        EditorState.lineSeparator.of(text.includes('\r\n') ? '\r\n' : '\n'),
-      ],
+      extensions: [EDITING, this.#language.of([]), this.#endings.of(endingsOf(text))],
     });
     this.#saved = this.#state.doc;
     void this.#speak();
   }
-  /** 文字のファイルでなければ失敗する */
-  static async open(path: string, handle: FileSystemFileHandle): Promise<Document> {
+  /** 文字のファイルでなければ失敗する。`draft` は、前に閉じたときの書きかけ */
+  static async open(path: string, handle: FileSystemFileHandle, draft?: Draft): Promise<Document> {
     const file = await handle.getFile();
-    const bytes = await file.arrayBuffer();
-    // 文字でない物を書き戻すと壊れるので、開かない
-    const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
-    if (text.includes('\0')) throw new TypeError('文字のファイルではありません');
-    return new Document(path, handle, file, text);
+    const opened = new Document(path, handle, file, await textOf(file));
+    if (draft !== undefined) {
+      opened.#replace(draft.text);
+      opened.#writtenAt = draft.writtenAt;
+    }
+    return opened;
+  }
+  #replace(text: string): Text {
+    this.#change({ effects: this.#endings.reconfigure(endingsOf(text)) });
+    const fresh = this.#now.toText(text);
+    this.#change({ changes: between(this.#now.doc, fresh) });
+    return fresh;
   }
   async #speak(): Promise<void> {
     const ending = this.path.split('.').pop()?.toLowerCase() ?? '';
@@ -168,6 +196,19 @@ export class Document {
     this.#state = view.state;
     this.#views.delete(view);
     view.destroy();
+  }
+  get draft(): Draft {
+    return { text: this.text, writtenAt: this.#writtenAt };
+  }
+  /** ほかのアプリが書き換えた中身に合わせる。書きかけがあれば触らず、保存するときに聞く */
+  async follow(): Promise<void> {
+    const file = await this.handle.getFile();
+    if (file.lastModified === this.#writtenAt) return;
+    const text = await textOf(file);
+    if (!this.isSaved) return;
+    this.#writtenAt = file.lastModified;
+    this.#saved = this.#replace(text);
+    this.onChange();
   }
   /** 読んだあとに、ほかのアプリが書き換えたか */
   async hasChangedOutside(): Promise<boolean> {
