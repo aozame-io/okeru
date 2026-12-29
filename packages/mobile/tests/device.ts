@@ -64,6 +64,10 @@ async function until<Value>(
     await Bun.sleep(300);
   }
   await picture('failed');
+  if (isAndroid) {
+    const shown = await screen();
+    console.log(shown.map(([, text]) => text).filter(Boolean));
+  }
   throw new Error(`${what} を待っても来ない`);
 }
 const said = (name: string, seconds?: number): Promise<string> =>
@@ -84,15 +88,18 @@ async function picture(name: string): Promise<void> {
     : Bun.$`xcrun simctl io booted screenshot ${file}`.quiet());
 }
 
+/** Android の画面にある言葉と、その場所 */
+async function screen(): Promise<RegExpExecArray[]> {
+  await Bun.$`${adb} shell uiautomator dump /sdcard/window.xml`.quiet().nothrow();
+  const seen = await Bun.$`${adb} shell cat /sdcard/window.xml`.quiet().nothrow().text();
+  return [...seen.matchAll(/ text="([^"]*)"[^>]* bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/gu)];
+}
+
 /** Android の画面にある言葉の真ん中を押す */
 async function press(word: RegExp): Promise<void> {
   const [x, y] = await until(String(word), async () => {
-    await Bun.$`${adb} shell uiautomator dump /sdcard/window.xml`.quiet().nothrow();
-    const seen = await Bun.$`${adb} shell cat /sdcard/window.xml`.quiet().nothrow().text();
-    const nodes = [
-      ...seen.matchAll(/ text="([^"]*)"[^>]* bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/gu),
-    ];
-    const node = nodes.find(([, text = '']) => word.test(text)) ?? [];
+    const shown = await screen();
+    const node = shown.find(([, text = '']) => word.test(text)) ?? [];
     const [left = 0, top = 0, right = 0, bottom = 0] = node.slice(2).map(Number);
     return right === 0 ? undefined : [(left + right) >> 1, (top + bottom) >> 1];
   });
@@ -162,6 +169,8 @@ export default defineConfig({ mobile: { page: 'page', id: '${ID}', allow: { came
   const started = Date.now();
   await Bun.$`${BUN} ${cli} run ${device}`.cwd(folder);
   console.log(`組み立てて開くまで: ${String(Math.round((Date.now() - started) / 1000))} 秒`);
+  // カメラを使ってよいかを、Android が人に聞く
+  if (isAndroid) await press(/^while using the app$/iu);
   const first = JSON.parse(await said('results')) as Record<string, string>;
   console.log(first);
   await Bun.sleep(1000);
@@ -194,6 +203,7 @@ export default defineConfig({ mobile: { page: 'page', id: '${ID}', allow: { came
     frame: isAndroid ? '["undefined","no way"]' : '["undefined","refused"]',
   });
   expect(times).toBe('1');
+  if (isAndroid) expect(camera).toBe('"given"');
 
   // もう一度開くと、保存したものが残っている
   await Bun.$`${BUN} ${cli} run ${device}`.cwd(folder);
