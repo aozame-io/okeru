@@ -107,6 +107,8 @@ fn the_app_is_read_as_it_was_written() {
         serde_json::from_str::<Value>(&Allowed::new(about.allow).names()).unwrap(),
         written["allow"]
     );
+    // Nobody chooses in place of the person
+    assert!(!about.test);
     let mut other = written.clone();
     other["backgroundDark"] = Value::Null;
     let light: About = serde_json::from_value(other.clone()).unwrap();

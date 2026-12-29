@@ -24,7 +24,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
 use std::hash::{BuildHasher, Hasher, RandomState};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use wry::http::{Request, Response, StatusCode};
 
 pub type Answer = Response<Cow<'static, [u8]>>;
@@ -123,6 +123,8 @@ pub struct Choice {
     pub folder: bool,
     pub name: Suggested,
     pub kinds: Vec<Kind>,
+    /// What a test has chosen already (`test` in `about.rs`). Any other app shows the dialog all the same.
+    pub chosen: Option<Vec<PathBuf>>,
 }
 
 #[derive(Deserialize)]

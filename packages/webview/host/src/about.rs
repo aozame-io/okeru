@@ -8,6 +8,10 @@ use crate::names::{AppId, AppName, AppVersion, CommandName, PageAddress, Service
 use crate::update::Source;
 use serde::Deserialize;
 
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each is one line of okeru.json, and none depends on another"
+)]
 #[derive(Deserialize)]
 pub struct About {
     pub id: AppId,
@@ -42,6 +46,9 @@ pub struct About {
     pub update: Option<Source>,
     /// Where the page comes from while the app is being made. An app that is handed out has none.
     pub dev: Option<DevServer>,
+    /// A test chooses in place of a person. Only the copy that `@okeru/webview/test` makes for itself says so.
+    #[serde(default)]
+    pub test: bool,
     /// What the menu of its icon has, from `shortcuts` of the manifest.
     #[serde(default)]
     pub shortcuts: Vec<Shortcut>,
