@@ -1,5 +1,7 @@
 # okeru
 
+<img src="docs/images/icon.svg" alt="" width="72" height="72">
+
 okeru (置ける, "can be placed") puts a web app on people's devices, whatever it is built with.
 
 | Package                                      | What it does                                                                                |
