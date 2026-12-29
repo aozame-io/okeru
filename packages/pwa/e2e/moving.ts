@@ -1,4 +1,4 @@
-/** ほかのライブラリで作った古いアプリと、それを okeru に替えたアプリ。moving.setup.ts がビルドし、moving.spec.ts が使う */
+/** ほかのライブラリで作った古いアプリと、それを okeru に替えたアプリ。moving.spec.ts と movingNext.spec.ts が使う */
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 

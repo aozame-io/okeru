@@ -11,6 +11,9 @@ const chromium = {
     : { launchOptions: { executablePath } }),
 } as const;
 
+/** `worker` と WebKit・Firefox では動かさないもの */
+const OTHERS = ['apps.spec.ts', 'moving.spec.ts', 'movingNext.spec.ts', 'examples.spec.ts'];
+
 /** 乗り換えの試験（moving.spec.ts）。アプリのビルドは 1 回だけで、どのブラウザも同じものを使う */
 const moving = {
   testMatch: 'moving.spec.ts',
@@ -30,21 +33,21 @@ export default defineConfig({
   projects: [
     {
       name: 'worker',
-      testIgnore: ['apps.spec.ts', 'moving.spec.ts', 'examples.spec.ts'],
+      testIgnore: OTHERS,
       timeout: 12_000,
       use: chromium,
     },
     // Playwright の WebKit は Safari と同じエンジンだが、Safari そのものでも iPhone でもない
     ...(['webkit', 'firefox'] as const).map((browserName) => ({
       name: browserName,
-      testIgnore: ['apps.spec.ts', 'moving.spec.ts', 'examples.spec.ts'],
+      testIgnore: OTHERS,
       timeout: 30_000,
       use: { browserName },
     })),
     // 依存を入れてビルドするので長い
     {
       name: 'apps',
-      testMatch: 'apps.spec.ts',
+      testMatch: ['apps.spec.ts', 'movingNext.spec.ts'],
       timeout: 120_000,
       expect: { timeout: 10_000 },
       use: chromium,

@@ -2,9 +2,9 @@
 import { test } from '@playwright/test';
 
 import { buildApp } from './apps';
-import { fromNext, fromVite } from './moving';
+import { fromVite } from './moving';
 
-[...fromVite, fromNext]
+fromVite
   .flatMap(({ old, now }) => [old, now])
   .forEach((app) => {
     test(`${app.name} をビルドする`, async () => {

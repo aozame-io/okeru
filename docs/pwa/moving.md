@@ -10,7 +10,7 @@ have the old service worker and its caches, and this page is mostly about them.
 
 ## What people see
 
-This is what happened when the old app was replaced at the same address, in Chromium:
+This is what happened when the old app was replaced at the same address:
 
 - **The first time they open it**, they see the old app once more where the old worker keeps the pages, as
   vite-plugin-pwa does. The new one arrives meanwhile, and is there from the next load on. With next-pwa a
@@ -23,6 +23,10 @@ This is what happened when the old app was replaced at the same address, in Chro
 
 The first two are up to the old code, and okeru cannot change them. From the next version on, an open page
 [keeps its files and is not reloaded](updates.md).
+
+All of it was tried in Chromium. In Firefox, and in WebKit, the engine of Safari, the first point was the same, a
+page without `virtual:pwa-register` stayed open as it was, and the code below removed the old caches. The rest was
+not tried there, and neither was Safari itself or an iPhone.
 
 ## From vite-plugin-pwa
 
