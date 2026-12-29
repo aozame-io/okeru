@@ -270,7 +270,7 @@ export async function checkSite(address: string, workerName: string): Promise<Fi
       ? [
           mistake(
             'the page links no manifest, so the app cannot be installed',
-            'If a server draws the page, put <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials"> into its head',
+            'With hono, use okeru() of @okeru/pwa/hono. If another server draws the page, put <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials"> into its head',
           ),
         ]
       : []),

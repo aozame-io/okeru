@@ -12,6 +12,7 @@
 | -------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `@okeru/pwa`               | [ページで使う関数](page.md)                                                                           |
 | `@okeru/pwa/vite`          | Vite のプラグイン `okeru()`                                                                           |
+| `@okeru/pwa/hono`          | `okeru()`。サーバー用のミドルウェア（[hono](../frameworks/hono.md#サーバーでレンダリングする場合)）   |
 | `@okeru/pwa/sveltekit`     | アダプターをラップする `okeru()`（[SvelteKit](../frameworks/sveltekit.md)）                           |
 | `@okeru/pwa/nuxt`          | [Nuxt](../frameworks/nuxt.md) のモジュール                                                            |
 | `@okeru/pwa/finish`        | 自分のスクリプトから呼び出す `finish()`                                                               |
