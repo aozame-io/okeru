@@ -1,6 +1,7 @@
 /** The page's side: starts the service worker, and says whether the app can be installed or updated. */
 import { ask } from './page/ask';
 import { sendWhenBack } from './page/data';
+import { reloadWhen } from './page/reload';
 import { tellUsed } from './page/used';
 import { tellPages } from './page/visited';
 
@@ -45,6 +46,12 @@ export type PwaOptions = {
   worker?: string;
   /** Minutes between looks for a newer build while the page is open. With 0 it only looks when somebody opens or returns to it. */
   every?: number;
+  /**
+   * For a screen nobody reloads, such as one on a wall. Once a newer build is here, this is asked every few seconds,
+   * and the page is reloaded when it says true. What is not saved is lost then, so say false while somebody uses the
+   * page, and save before you say true. Left out, the page is never reloaded by itself.
+   */
+  reload?: () => boolean | Promise<boolean>;
 };
 
 type InstallPrompt = Event & { prompt: () => Promise<{ outcome: 'accepted' | 'dismissed' }> };
@@ -130,7 +137,10 @@ function create(options: PwaOptions): Pwa {
 
   if ('serviceWorker' in navigator) {
     void watch(options, () => {
+      // A page that stays open sees many builds come, and asks once
+      const first = !state.ready;
       set({ ready: true });
+      if (first && options.reload !== undefined) void reloadWhen(options.reload);
     });
     const askCopied = async (): Promise<void> => {
       const at = await ask(navigator.serviceWorker.controller, 'okeru:copied');

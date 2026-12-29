@@ -1,5 +1,9 @@
+import { readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
 import { expect, test } from '@playwright/test';
 
+import { finish } from '../src/finish';
 import { builds, controlled, look, lookAndChange, ready } from './page';
 import { build, manifest, serve, type Site } from './site';
 
@@ -145,8 +149,6 @@ test('サーバーが作る画面はサーバーに聞き、そのファイル�
 });
 
 test('/about には答えて /about.html には答えないサーバーでも、ページが入る', async ({ page }) => {
-  const { writeFile } = await import('node:fs/promises');
-  const { finish } = await import('../src/finish');
   await writeFile(`${site.folder ?? ''}/help.html`, '<html><head></head><h1>help</h1></html>');
   await finish(site.folder ?? '', { manifest });
   site.missing = ['/help.html'];
@@ -155,4 +157,40 @@ test('/about には答えて /about.html には答えないサーバーでも、
   site.folder = undefined;
   await page.goto(`${site.url}help`);
   await expect(page.locator('h1')).toHaveText('help');
+});
+
+/** 入力が空のときだけ、読み直してよいと答えるアプリ */
+const patient = async (name: string): Promise<string> => {
+  const folder = await build(name);
+  const file = join(folder, 'app.js');
+  const code = await readFile(file, 'utf8');
+  const reload = `async () => { sessionStorage.asked = Number(sessionStorage.asked ?? 0) + 1; return document.querySelector('input').value === ''; }`;
+  await writeFile(file, code.replace('startPwa()', `startPwa({ reload: ${reload} })`));
+  await finish(folder, { manifest, offline: 'index.html' });
+  return folder;
+};
+
+test('reload があれば、よいと言われるまで待ってから、1 回だけ読み直す', async ({ page }) => {
+  site.folder = await patient('v1');
+  await page.clock.install();
+  await page.goto(site.url);
+  await controlled(page);
+  const asked = (): Promise<unknown> => page.evaluate(() => sessionStorage.getItem('asked'));
+  // はじめて入ったときは聞かれない
+  expect(await asked()).toBeNull();
+  await page.fill('input', '書きかけ');
+  site.folder = await patient('v2');
+  await look(page);
+  await ready(page);
+  await expect.poll(asked).toBe('1');
+  await page.clock.runFor(6000);
+  await expect.poll(asked).toBe('2');
+  await expect(page.locator('input')).toHaveValue('書きかけ');
+  await page.fill('input', '');
+  await page.clock.runFor(6000);
+  await expect(page.locator('h1')).toHaveText('v2');
+  // 新しくなったあとは、もう聞かれない
+  await page.waitForFunction(() => globalThis.version === 'v2');
+  await page.clock.runFor(20_000);
+  expect(await asked()).toBe('3');
 });

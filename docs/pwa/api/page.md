@@ -2,7 +2,8 @@
 
 All of these come from `@okeru/pwa`, and do nothing while a server draws the page.
 
-`startPwa({ every, worker })` starts the service worker. Every call returns the same thing. If you changed
+`startPwa({ every, reload, worker })` starts the service worker. Every call returns the same thing. `every` and `reload` are
+in [Updates](../updates.md). If you changed
 the name with the option `worker`, say its address here too, such as `startPwa({ worker: '/worker.js' })`. Never change
 that name after you published: people who have been there keep the old one.
 

@@ -6,21 +6,23 @@ Vite のプラグイン、Nuxt のモジュール、SvelteKit のアダプター
 
 どれも書かなくて動きます。`@okeru/pwa/vite` の `okeru()`、`@okeru/pwa/sveltekit`（アダプターの次に渡す）、`finish()`、Nuxt で同じものが使えます。Nuxt では `modules: [['@okeru/pwa/nuxt', { offline: 'page.html' }]]` と書きます。
 
-| 設定          | コマンド                           | 働き                                                              |
-| ------------- | ---------------------------------- | ----------------------------------------------------------------- |
-| `icon`        | `--icon`                           | [アイコン](../name-and-icon.md#アイコン)の元になる画像            |
-| `manifest`    |                                    | ファイルの代わりに書く manifest                                   |
-| `splash`      | `--splash`                         | iPhone がアプリを開く間に出す画面                                 |
-| `offline`     | `--offline`                        | [残していないアドレス](../offline.md)で出すページ                 |
-| `needs`       | `--needs '/*.wasm'`                | 最初から残す、[アプリに欠かせない大きいファイル](../big-files.md) |
-| `keep`        | `--keep '/api/*=network-first'`    | 残しておく[返事](../api-answers.md)                               |
-| `visited`     | `--visited`, `--visited-signed-in` | 一度見たら残す[サーバーのページ](../server-pages.md)              |
-| `resend`      | `--resend`                         | [あとで送る](../sending.md)送り先                                 |
-| `addToWorker` | `--add-to-worker`                  | [自分のスクリプト](../worker-code.md)                             |
-| `leaveOut`    |                                    | 残さないファイルを決める関数: `(path) => path.endsWith('.pdf')`   |
-| `also`        | `--also _next/static=.next/static` | 一緒に配られる、ほかのフォルダ                                    |
-| `base`        | `--base`                           | フォルダが配られるアドレス。Vite・Nuxt・SvelteKit では自動        |
-| `worker`      | `--worker`                         | サービスワーカーの名前（`sw.js`）                                 |
+| 設定          | コマンド                           | 働き                                                                                               |
+| ------------- | ---------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `icon`        | `--icon`                           | [アイコン](../name-and-icon.md#アイコン)の元になる画像                                             |
+| `manifest`    |                                    | ファイルの代わりに書く manifest                                                                    |
+| `splash`      | `--splash`                         | iPhone がアプリを開く間に出す画面                                                                  |
+| `offline`     | `--offline`                        | [残していないアドレス](../offline.md)で出すページ                                                  |
+| `pages`       | `--pages '/boards/*=index.html'`   | [ファイルの無いアドレス](../offline.md#アドレスごとにページを選ぶ)で、サーバーに聞かずに出すページ |
+| `ignore`      | `--ignore '/api/*'`                | サービスワーカーが[触らないアドレス](../offline.md#サービスワーカーが触らないアドレス)             |
+| `needs`       | `--needs '/*.wasm'`                | 最初から残す、[アプリに欠かせない大きいファイル](../big-files.md)                                  |
+| `keep`        | `--keep '/api/*=network-first'`    | 残しておく[返事](../api-answers.md)                                                                |
+| `visited`     | `--visited`, `--visited-signed-in` | 一度見たら残す[サーバーのページ](../server-pages.md)                                               |
+| `resend`      | `--resend`                         | [あとで送る](../sending.md)送り先                                                                  |
+| `addToWorker` | `--add-to-worker`                  | [自分のスクリプト](../worker-code.md)                                                              |
+| `leaveOut`    |                                    | 残さないファイルを決める関数: `(path) => path.endsWith('.pdf')`                                    |
+| `also`        | `--also _next/static=.next/static` | 一緒に配られる、ほかのフォルダ                                                                     |
+| `base`        | `--base`                           | フォルダが配られるアドレス。Vite・Nuxt・SvelteKit では自動                                         |
+| `worker`      | `--worker`                         | サービスワーカーの名前（`sw.js`）                                                                  |
 
 `keep` には、言葉 1 つの代わりに細かく書けます。
 
