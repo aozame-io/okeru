@@ -695,8 +695,8 @@ fn a_link_in_the_place_of_what_was_sent_or_opened_leads_nowhere() {
     std::os::unix::fs::symlink(&secret, &path).unwrap();
     let arrived = Arrived::new(&there, mail.hand().unwrap());
     let arrived = serde_json::to_value(arrived).unwrap();
-    let launched = serde_json::to_value(launches.take(true)).unwrap();
-    for number in [&arrived["files"][0], &launched[0]["files"][0]] {
+    let opened = serde_json::to_value(launches.take(true)).unwrap();
+    for number in [&arrived["files"][0], &opened[0]["files"][0]] {
         let number = serde_json::from_value(number["number"].clone()).unwrap();
         assert_eq!(
             there.read(number).unwrap_err().kind(),
