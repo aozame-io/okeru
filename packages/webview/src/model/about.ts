@@ -1,0 +1,92 @@
+/** `okeru.json`, which lies beside the window: what the window (`host/src/about.rs`) and the installers have to know of the app. */
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+import { array, boolean, type InferOutput, object, optional, parse, tuple } from 'valibot';
+
+import { DiskPath } from '../../../pwa/src/model/names';
+import { checked, jsonIn } from '../../../pwa/src/model/read';
+import { text } from '../../../pwa/src/model/text';
+import { MARK } from '../about';
+import {
+  AppId,
+  AppName,
+  FileEnding,
+  Mac,
+  Maker,
+  MediaType,
+  PagePath,
+  ProgramName,
+  Shade,
+  Version,
+  What,
+} from './names';
+
+const Kind = object({ type: MediaType, endings: array(FileEnding) });
+export type Kind = InferOutput<typeof Kind>;
+
+const About = object({
+  id: AppId,
+  name: AppName,
+  program: ProgramName,
+  version: Version,
+  /** Where the largest picture is in the page. */
+  icon: optional(PagePath),
+  /** Red, green and blue. */
+  background: optional(tuple([Shade, Shade, Shade])),
+  /** The files that the app opens. */
+  kinds: array(Kind),
+  allow: array(What),
+  /** The only kind of Mac that the app runs on, when it does not run on both. */
+  mac: optional(Mac),
+});
+export type About = InferOutput<typeof About>;
+
+/** Throws for what cannot be. `about`: what pack() has put together. */
+export function aboutOf(about: unknown): About {
+  const found = checked(About, about);
+  if ('wrong' in found) throw new Error(found.wrong);
+  return found.value;
+}
+
+/** What pack() wrote. `undefined` where there is no app. One that another version made may have other things in it. */
+export async function aboutIn(home: string): Promise<About | undefined> {
+  let written: string;
+  try {
+    written = await readFile(join(home, MARK), 'utf8');
+  } catch {
+    return undefined;
+  }
+  try {
+    return aboutOf(jsonIn(written));
+  } catch (error) {
+    const why = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `${join(home, MARK)} is not as this version writes it. Make the app again: ${why}`,
+      {
+        cause: error,
+      },
+    );
+  }
+}
+
+/** What each kind of installer is made of. */
+const Installer = object({
+  about: About,
+  /** What lies beside the window, with it. */
+  home: DiskPath,
+  /** Whoever makes the app. */
+  maker: Maker,
+  /** The path of the terms that the app is given out under. */
+  license: optional(DiskPath),
+  /** Whether whoever installs the app is asked for whom, and where to. */
+  choices: boolean(),
+  /** The path of a PNG picture, which is shown beside or behind what is said. */
+  picture: optional(DiskPath),
+  /** What is said first. */
+  welcome: optional(text('Welcome', { min: 0, max: 100_000 })),
+  outdir: DiskPath,
+});
+export type Installer = InferOutput<typeof Installer>;
+/** Its parts have been checked already, or are put together of such. */
+export const installerOf = (parts: unknown): Installer => parse(Installer, parts);

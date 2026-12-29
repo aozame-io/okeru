@@ -30,6 +30,9 @@
       "bin": {
         "okeru-webview": "dist/cli.js",
       },
+      "devDependencies": {
+        "valibot": "1.6.0",
+      },
     },
     "site": {
       "name": "okeru-site",

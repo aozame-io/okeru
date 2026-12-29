@@ -1,0 +1,94 @@
+/** What an app says of itself in its web app manifest already, of which only what is right is used. */
+import { readFile, stat } from 'node:fs/promises';
+import { join } from 'node:path';
+
+import type { Manifest } from '../../../pwa/src/manifest';
+import { manifestFrom } from '../../../pwa/src/model/manifest';
+import { checked, jsonIn, read } from '../../../pwa/src/model/read';
+import type { Kind } from './about';
+import { AppName, FileEnding, MediaType, PagePath } from './names';
+
+export async function exists(path: string): Promise<boolean> {
+  try {
+    await stat(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+type Said = {
+  readonly name: AppName;
+  /** Where there is little room. */
+  readonly short: AppName;
+  readonly background: string | undefined;
+  readonly kinds: readonly Kind[];
+  /** The path of the largest PNG picture. */
+  readonly icon: PagePath | undefined;
+  /** What was left out. */
+  readonly notes: readonly string[];
+};
+
+function jsonOf(text: string, name: string): unknown {
+  try {
+    return jsonIn(text);
+  } catch (error) {
+    throw new Error(`${name} is not JSON`, { cause: error });
+  }
+}
+
+type Picture = { readonly path: PagePath; readonly width: number };
+/** The PNG pictures of the app. One that the system cuts to a form has too much room around it. */
+async function iconOf(page: string, { icons = [] }: Manifest): Promise<PagePath | undefined> {
+  const whole = icons.filter(({ purpose = 'any' }) => purpose.split(' ').includes('any'));
+  const pictures = whole.flatMap(({ src, sizes = '' }): Picture[] => {
+    const path = read(PagePath, decodeURIComponent(src).replace(/^(?:\.?\/)+/u, ''));
+    const widths = sizes.split(' ').map((size) => Number.parseInt(size, 10) || 0);
+    return path?.endsWith('.png') === true ? [{ path, width: Math.max(...widths) }] : [];
+  });
+  const there = await Promise.all(pictures.map(({ path }) => exists(join(page, path))));
+  const [largest] = pictures
+    .filter((_, at) => there[at] === true)
+    .toSorted((one, other) => other.width - one.width);
+  return largest?.path;
+}
+
+function kindsOf({ file_handlers: handlers = [] }: Manifest, notes: string[]): Kind[] {
+  const right = <Value>(
+    found: { value: Value } | { wrong: string },
+    place: string,
+  ): readonly Value[] => {
+    if ('value' in found) return [found.value];
+    notes.push(`a part of \`${place}\` in the manifest is left out: ${found.wrong}`);
+    return [];
+  };
+  return handlers
+    .flatMap(({ accept }) => Object.entries(accept))
+    .flatMap(([name, written]) => {
+      const endings = [written]
+        .flat()
+        .flatMap((ending) =>
+          right(checked(FileEnding, ending.replace(/^\./u, '')), 'file_handlers'),
+        );
+      return right(checked(MediaType, name), 'file_handlers').map((type) => ({ type, endings }));
+    });
+}
+
+export async function manifestIn(page: string): Promise<Said> {
+  if (!(await exists(join(page, 'index.html')))) throw new Error(`${page} has no index.html`);
+  const names = ['manifest.webmanifest', 'manifest.json'];
+  const found = await Promise.all(names.map((name) => exists(join(page, name))));
+  const file = names.find((_, at) => found[at] === true);
+  if (file === undefined) throw new Error(`${page} has no manifest.webmanifest`);
+  const { manifest, notes } = manifestFrom(jsonOf(await readFile(join(page, file), 'utf8'), file));
+  const name = read(AppName, manifest?.name);
+  if (manifest === undefined || name === undefined) throw new Error(`${file} has no name`);
+  return {
+    name,
+    short: read(AppName, manifest.short_name) ?? name,
+    background: manifest.background_color,
+    kinds: kindsOf(manifest, notes),
+    icon: await iconOf(page, manifest),
+    notes,
+  };
+}

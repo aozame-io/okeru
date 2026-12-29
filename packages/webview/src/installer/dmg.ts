@@ -5,7 +5,7 @@ import { basename, dirname, join } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 
 import { readPng } from '../../../pwa/src/png';
-import type { Installer } from '../about';
+import type { Installer } from '../model/about';
 import { run } from '../run';
 
 /** The system looks into a disk that is being made, and then it is busy for a moment. */

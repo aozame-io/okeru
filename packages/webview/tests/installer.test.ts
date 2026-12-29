@@ -10,8 +10,9 @@ import { makeInstaller } from '../src/installer/index';
 import { distributionFor } from '../src/installer/pkg';
 import { scriptFor, writeBmp } from '../src/installer/setup';
 import { tarOf } from '../src/installer/tar';
+import { aboutIn, aboutOf, installerOf } from '../src/model/about';
 
-const about = {
+const about = aboutOf({
   id: 'io.example.Memo',
   name: 'メモ & "$HOME"',
   program: 'memo',
@@ -19,7 +20,7 @@ const about = {
   icon: 'icon.png',
   allow: [],
   kinds: [{ type: 'application/x-memo', endings: ['memo', 'mm'] }],
-};
+});
 const LONG = `${'長い名前'.repeat(12)}.txt`;
 async function modeOf(path: string): Promise<number> {
   const { mode } = await Bun.file(path).stat();
@@ -43,14 +44,14 @@ afterAll(async () => {
 test.skipIf(process.platform !== 'linux')(
   'a package for Debian, as its own tools read it',
   async () => {
-    const installer = {
+    const installer = installerOf({
       about,
       home: home(),
       maker: 'Example\nEvil: yes',
       choices: false,
       license: join(home(), 'page', LONG),
       outdir: folder,
-    };
+    });
     const path = await makeDeb(installer);
     expect(path).toContain('memo_1.2.3~beta.4_');
     const fields = await Bun.$`dpkg-deb --field ${path}`.text();
@@ -80,8 +81,9 @@ test.skipIf(process.platform !== 'linux')(
 );
 
 test('a version before 1.2.3 is before it in a package, too', () => {
-  expect(debVersion('1.2.3-rc.1')).toBe('1.2.3~rc.1');
-  expect(() => debVersion('next')).toThrow('1.2.3');
+  const versionOf = (version: string): string => debVersion(aboutOf({ ...about, version }).version);
+  expect(versionOf('1.2.3-rc.1')).toBe('1.2.3~rc.1');
+  expect(() => versionOf('next')).toThrow('1.2.3');
 });
 
 test('a name that has the length of a field is written whole', () => {
@@ -96,14 +98,15 @@ test('a name that has the length of a field is written whole', () => {
 });
 
 test('nothing in a name is read by NSIS', () => {
-  const script = scriptFor({
+  const installer = installerOf({
     about,
     home: '/app',
     maker: 'A\n!system "bad"',
     choices: true,
     welcome: 'Hi\n!system "bad"',
-    path: '/out.exe',
+    outdir: '/',
   });
+  const script = scriptFor({ ...installer, path: '/out.exe' });
   expect(script).toContain(String.raw`"メモ & $\"$$HOME$\""`);
   expect(script).not.toContain('\n!system');
   expect(script).toContain(String.raw`Software\Classes\.memo\OpenWithProgids`);
@@ -116,23 +119,26 @@ test.skipIf(Bun.which('makensis') === null)('NSIS makes an installer of the scri
     ),
   );
   // Plain, and with all that can be added
-  const all = {
-    choices: true,
+  const files = {
     license: join(home(), 'page.js'),
     icon: join(folder, 'icon.ico'),
     picture: join(folder, 'picture.bmp'),
-    welcome: 'Hi $HOME\n"you"',
   };
+  const all = { choices: true, welcome: 'Hi $HOME\n"you"' };
   const picture = { width: 3, height: 2, dots: new Uint8Array(24).fill(90) };
   await Promise.all([
-    Bun.write(all.icon, writeIco(await Bun.file(join(home(), 'page/icon.png')).bytes(), 0)),
-    Bun.write(all.picture, writeBmp(picture)),
+    Bun.write(files.icon, writeIco(await Bun.file(join(home(), 'page/icon.png')).bytes(), 0)),
+    Bun.write(files.picture, writeBmp(picture)),
   ]);
   await Promise.all(
     [{ choices: false }, all].map(async (options, at) => {
       const path = join(folder, `memo-${String(at)}.exe`);
       const script = join(folder, `memo-${String(at)}.nsi`);
-      const text = scriptFor({ about, home: home(), maker: 'A', path, ...options });
+      const text = scriptFor({
+        ...installerOf({ about, home: home(), maker: 'A', outdir: folder, ...options }),
+        path,
+        ...(options.choices ? files : {}),
+      });
       await Bun.write(script, `\u{FEFF}${text}`);
       // Without a language, the one for Linux crashes on a file whose name is not in English
       await Bun.$`makensis -WX ${script}`.env({ ...process.env, LC_ALL: 'C.UTF-8' }).quiet();
@@ -149,7 +155,7 @@ test('a picture for Windows is the other way round, on white', () => {
 });
 
 test('an installer for a Mac asks for whom the app is, and shows only what there is', () => {
-  const installer = { about, home: '', maker: 'A', choices: true, outdir: '' };
+  const installer = installerOf({ about, home: '.', maker: 'A', choices: true, outdir: '.' });
   const plain = distributionFor(installer);
   expect(plain).toContain('enable_currentUserHome="true"');
   expect(plain).toContain('<title>メモ &amp; "$HOME"</title>');
@@ -157,7 +163,16 @@ test('an installer for a Mac asks for whom the app is, and shows only what there
   expect(plain).toContain('hostArchitectures="arm64,x86_64"');
   const intel = distributionFor({ ...installer, about: { ...about, mac: 'x64' } });
   expect(intel).toContain('hostArchitectures="x86_64"');
-  expect(distributionFor({ ...installer, license: 'a.txt' })).toContain('<license file=');
+  expect(distributionFor(installerOf({ ...installer, license: 'a.txt' }))).toContain(
+    '<license file=',
+  );
+});
+
+test('what this version did not write is not read', async () => {
+  const other = join(folder, 'other');
+  await Bun.write(join(other, 'okeru.json'), JSON.stringify({ ...about, id: '../app' }));
+  await expect(aboutIn(other)).rejects.toThrow('Make the app again: `id`');
+  expect(await aboutIn(join(folder, 'nowhere'))).toBeUndefined();
 });
 
 test('where there is no app is said', async () => {

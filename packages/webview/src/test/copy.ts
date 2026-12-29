@@ -2,7 +2,8 @@ import { cp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 
-import { MARK, type About } from '../about';
+import { MARK } from '../about';
+import { aboutIn } from '../model/about';
 import { run } from '../run';
 import { letIn } from './policy';
 
@@ -40,8 +41,8 @@ export async function copyOf(
   const copy = join(folder, isMac ? basename(app) : 'app');
   await cp(app, copy, { recursive: true, verbatimSymlinks: true });
   const inside = isMac ? join(copy, 'Contents/Resources') : copy;
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pack が書いたもの
-  const about = JSON.parse(await readFile(join(inside, MARK), 'utf8')) as About;
+  const about = await aboutIn(inside);
+  if (about === undefined) throw new Error(`there is no app in ${app}`);
   const id = `${about.id}.test-${crypto.randomUUID().slice(0, 8)}`;
   const added = join(inside, 'page.js');
   const [page, driver] = await Promise.all([

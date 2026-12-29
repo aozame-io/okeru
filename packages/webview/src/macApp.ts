@@ -1,18 +1,6 @@
 /** What makes a folder an app of a Mac: its `Info.plist` and its icon. */
-import type { Allowable } from './about';
-
-type Handler = { readonly accept?: Readonly<Record<string, string | readonly string[]>> };
-export type Manifest = {
-  readonly name: string;
-  readonly short_name?: string;
-  readonly background_color?: string;
-  readonly file_handlers?: readonly Handler[];
-  readonly icons?: readonly {
-    readonly src: string;
-    readonly sizes?: string;
-    readonly purpose?: string;
-  }[];
-};
+import type { Allow } from './about';
+import type { About } from './model/about';
 
 type Value = string | boolean | readonly Value[] | { readonly [name: string]: Value };
 export const escaped = (text: string): string =>
@@ -25,27 +13,19 @@ function xml(value: Value): string {
   return `<dict>${entries.map(([name, one]) => `<key>${escaped(name)}</key>${xml(one)}`).join('')}</dict>`;
 }
 
-/** Why the app uses what it uses, in the words of its maker. */
-export type Allow = Readonly<Partial<Record<Allowable, string>>>;
 const REASONS = {
   camera: 'NSCameraUsageDescription',
   microphone: 'NSMicrophoneUsageDescription',
 };
 
-/** `id` is a name in the style of `io.example.app` that no other app has: the Mac tells apps apart by it. */
+/** `short`: what the app is called where there is little room. The Mac tells apps apart by their `id`. */
 export function plistFor(
-  { name, short_name: short = name, file_handlers: handlers = [] }: Manifest,
-  {
-    id,
-    version,
-    program,
-    allow = {},
-  }: { id: string; version: string; program: string; allow?: Allow },
+  { id, name, version, program, kinds }: About,
+  { short, allow = {} }: { short: string; allow?: Allow },
 ): string {
-  const kinds = handlers.flatMap(({ accept = {} }) => Object.entries(accept));
-  const types = kinds.map(([type, endings]) => ({
+  const types = kinds.map(({ type, endings }) => ({
     CFBundleTypeName: type,
-    CFBundleTypeExtensions: [endings].flat().map((ending) => ending.replace(/^\./u, '')),
+    CFBundleTypeExtensions: endings,
     CFBundleTypeRole: 'Editor',
     // The app is offered for the files, and takes none away from another one
     LSHandlerRank: 'Alternate',
