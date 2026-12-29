@@ -34,7 +34,7 @@ await Bun.$`${process.execPath} ${cli} ${page} --id io.example.budget --out ${jo
 
 const desk = await openDesk('ja', SIZE, 1);
 desk.start(join(work, 'native/家計簿'));
-const shown = await desk.windowOf('家計簿');
+const shown = await desk.waitForWindow('家計簿');
 await desk.place(
   shown,
   { x: 0, y: 0 },
@@ -42,6 +42,6 @@ await desk.place(
 );
 // 書体と、出てくるときの動きが落ち着くまで
 await Bun.sleep(3000);
-await desk.picture(join(ROOT, 'docs/images/window.png'));
+await desk.screenshot(join(ROOT, 'docs/images/window.png'));
 await desk.close();
 await rm(work, { recursive: true });

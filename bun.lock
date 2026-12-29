@@ -5,7 +5,7 @@
     "": {
       "name": "okeru",
       "devDependencies": {
-        "@aozame/dev-tools": "0.1.9",
+        "@aozame/dev-tools": "0.1.11",
         "@types/bun": "1.5.0",
         "knip": "6.57.0",
         "lefthook": "2.3.3",
@@ -20,8 +20,12 @@
         "okeru": "dist/cli.js",
       },
       "devDependencies": {
+        "@aozame/dev-tools": "0.1.11",
+        "@fontsource-variable/noto-sans-jp": "5.3.2",
+        "@najimu/theme": "0.2.0-alpha.8",
         "@playwright/test": "1.66.1",
         "chibi-runtime": "0.6.0",
+        "subset-font": "2.10.0",
         "valibot": "1.6.0",
       },
     },
@@ -41,7 +45,6 @@
       "devDependencies": {
         "@fontsource-variable/noto-sans-jp": "5.3.2",
         "@najimu/docs": "0.2.0-alpha.8",
-        "@najimu/theme": "0.2.0-alpha.8",
         "@najimu/ui": "0.2.0-alpha.8",
         "preact": "11.3.0",
         "preact-render-to-string": "6.8.4",
@@ -53,7 +56,7 @@
     "katex": "0.18.2",
   },
   "packages": {
-    "@aozame/dev-tools": ["@aozame/dev-tools@0.1.9", "", { "peerDependencies": { "@types/bun": ">=1.5", "knip": ">=6", "lefthook": ">=2", "markdownlint": ">=0.41", "markdownlint-cli2": ">=0.25", "postcss": ">=8", "stylelint": ">=18", "stylelint-config-recess-order": ">=7", "stylelint-config-standard": ">=41", "syncpack": ">=15" }, "optionalPeers": ["@types/bun", "knip", "lefthook", "markdownlint", "markdownlint-cli2", "postcss", "stylelint", "stylelint-config-recess-order", "stylelint-config-standard", "syncpack"], "bin": { "dev-tools": "dist/cli.js" } }, "sha512-gcGWrN48cE9IBwCcupdnvET3gLk3bVaFFWdRvvXeV0Kne2X0xKOoI78a+bb/+noLf166Ifq1U3qAZzO5kN/lCA=="],
+    "@aozame/dev-tools": ["@aozame/dev-tools@0.1.11", "", { "peerDependencies": { "@playwright/test": ">=1.59", "@types/bun": ">=1.5", "chibi-runtime": ">=0.6", "knip": ">=6", "lefthook": ">=2", "markdownlint": ">=0.41", "markdownlint-cli2": ">=0.25", "postcss": ">=8", "stylelint": ">=18", "stylelint-config-recess-order": ">=7", "stylelint-config-standard": ">=41", "subset-font": ">=2", "syncpack": ">=15" }, "optionalPeers": ["@playwright/test", "@types/bun", "chibi-runtime", "knip", "lefthook", "markdownlint", "markdownlint-cli2", "postcss", "stylelint", "stylelint-config-recess-order", "stylelint-config-standard", "subset-font", "syncpack"], "bin": { "dev-tools": "dist/cli.js" } }, "sha512-8seI5mYN1p6UrXqfPLgWICmXhwy5+bwXOHM+vPuTSY7qTCMy22ndJscDYkiXwQSIxTIX80Olc9JSrVOjM4tS2g=="],
 
     "@emnapi/core": ["@emnapi/core@2.0.0-beta.3", "", { "dependencies": { "@emnapi/wasi-threads": "2.2.0", "tslib": "^2.4.0" } }, "sha512-KA+gOBtbifRATmUa/Gpf5C2B2EJ0r4brHUT3XSgACeHREcuiObXH56xd+B3fFsEFbUT04VBEe6MuZiCtMp0tQg=="],
 
