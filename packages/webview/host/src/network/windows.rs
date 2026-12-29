@@ -68,13 +68,22 @@ unsafe fn text(text: PWSTR) -> String {
     String::from_utf16_lossy(unsafe { text.as_wide() })
 }
 
-unsafe extern "system" fn on_browse(status: u32, context: *const c_void, records: *const DNS_RECORDW) {
+unsafe extern "system" fn on_browse(
+    status: u32,
+    context: *const c_void,
+    records: *const DNS_RECORDW,
+) {
     let mut names = vec![];
     let mut at = records;
     eprintln!("browse: status {status}, records {}", !records.is_null());
     // SAFETY: the records are a list that Windows gives away with this
     while let Some(record) = unsafe { at.as_ref() } {
-        eprintln!("  type {} ttl {} name {}", record.wType, record.dwTtl, unsafe { text(PWSTR(record.pName.0)) });
+        eprintln!(
+            "  type {} ttl {} name {}",
+            record.wType,
+            record.dwTtl,
+            unsafe { text(PWSTR(record.pName.0)) }
+        );
         if record.wType == DNS_TYPE_PTR.0 {
             eprintln!("  is {:?}", unsafe { text(record.Data.PTR.pNameHost) });
         }
