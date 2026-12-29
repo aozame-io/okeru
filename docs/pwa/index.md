@@ -1,41 +1,55 @@
-# Introduction
+---
+layout: home
+title: Make a web app installable and usable offline
+hero:
+  name: '@okeru/pwa'
+  text: Installable, and there without a network
+  tagline: Add it to your build, whatever the app is built with. You write no service worker, and it works before you set any option.
+  actions:
+    - theme: brand
+      text: Get started
+      link: /pwa/introduction
+    - theme: alt
+      text: Your first app
+      link: /pwa/first-app
+    - theme: alt
+      text: Open the sample apps
+      link: /demo/
+      target: _self
+features:
+  - title: Opens without a network
+    details: The files of your build stay on the device. Answers of an API and pages of a server stay only when you choose them.
+    link: /pwa/offline
+  - title: Updates that lose no input
+    details: An open page keeps the version it was opened with. It is not reloaded behind the back of someone who is typing.
+    link: /pwa/updates
+  - title: A button to install
+    details: Know whether a browser can install with a press or needs steps to follow. The icons are made from one picture.
+    link: /pwa/install-button
+  - title: Any framework
+    details: React, Preact, Vue and Svelte with Vite, hono, Next.js, Astro, SvelteKit and Nuxt, each tried with a real app on every change.
+    link: /pwa/frameworks/
+  - title: Add what you need
+    details: Sending later, notifications, and what other apps share. Each is a few lines, and only for the apps that want it.
+    link: /pwa/sending
+  - title: Finds mistakes for you
+    details: The command okeru doctor looks at your build and at the published site, and tells you how to repair what it finds.
+    link: /pwa/doctor
+---
 
-`@okeru/pwa` makes a web app installable and usable offline, whatever it is built with. It runs after your build and finishes the folder of files: it makes the web app manifest and the icons from one picture, links them from every page, and writes a service worker. You write no service worker, and it brings no dependencies.
+## Add it to an app made with Vite
 
-![Three apps made with okeru on phones: a list of things to do, a household budget and a calendar](../images/samples-light.png)
+```sh
+npm install -D @okeru/pwa
+```
 
-The apps in the picture are open to try, on a phone too: [Sample apps](examples.md).
+Put a square `icon.png` of 1024x1024 beside `package.json`, and add the plugin:
 
-An open page is never reloaded behind the back of someone who is typing. It keeps the files of the version it was opened with, and says when a newer one is here ([Updates](updates.md)).
+```ts
+// vite.config.ts
+import { okeru } from '@okeru/pwa/vite';
 
-## Where to go next
+export default { plugins: [okeru()] };
+```
 
-| Page                                        | What you learn                                                       |
-| ------------------------------------------- | -------------------------------------------------------------------- |
-| [Install](install.md)                       | add okeru to a project                                               |
-| [Your first app](first-app.md)              | make a small app and open it with the server stopped                 |
-| [Frameworks](frameworks/index.md)           | React, Preact, Vue, Svelte, hono, Next.js, Astro, SvelteKit and Nuxt |
-| [Offline](offline.md)                       | what is there without a network, and how to keep more                |
-| [Move from another library](moving.md)      | come from vite-plugin-pwa or next-pwa                                |
-| [When it does not work](troubleshooting.md) | find the reason                                                      |
-
-To hand out your app as a file with a window of its own, see [@okeru/webview](../webview/index.md).
-
-> [!CAUTION]
-> Three mistakes harm the people who use your app, and give no error. Read about them before you publish:
->
-> - Personal data stays on a device after signing out: [Signing in](signing-in.md)
-> - The same thing arrives twice at your server: [Sending later](sending.md#the-same-thing-can-arrive-twice)
-> - Signing out itself waits for a network: [Sending later](sending.md#name-each-address)
-
-## What you need
-
-- Node 22.12 or later, or Bun
-- A build that writes a folder of files, or one of the servers in [Frameworks](frameworks/index.md)
-- A place to publish that serves HTTPS. Browsers allow none of this without it, except on `localhost`
-
-## What has been tried
-
-On every change, the service worker runs in Chromium, WebKit and Firefox, and each framework of this guide in Chromium. The code in this guide is checked against the types of okeru, except the parts written in the language of a framework (`.vue`, `.svelte`, `.astro`, `.jsx`).
-
-**Not tried yet:** a real iPhone, the share menu of a real Android phone, notifications through the servers of Google, Apple and Mozilla, and Vercel. The pages concerned say so too.
+Build, and the app can be installed and opens without a network. [Install](install.md) goes on from here, and [Frameworks](frameworks/index.md) has the others.

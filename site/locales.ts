@@ -6,21 +6,36 @@ type Locale = {
   label: string;
   lang: string;
   description: string;
-  /** 上のメニューの、サンプルアプリの名前。ガイドはパッケージの名前で出す */
-  nav: { examples: string };
-  /** トップページの絵 */
-  picture: { alt: string; open: string };
+  /** 上のメニュー。`packages` は、もう片方のパッケージへの切り替え */
+  nav: { guide: string; api: string; examples: string; whatsNew: string; packages: string };
+  /** パッケージのトップページの絵。`open` は、押すと開くサンプルアプリ */
+  picture: { pwa: { alt: string; open: string }; webview: { alt: string } };
+  /** パッケージごとの説明（検索エンジンや SNS に出る） */
+  descriptions: { pwa: string; webview: string };
   theme: DefaultTheme.Config;
 };
 
 export const ENGLISH: Locale = {
   label: 'English',
   lang: 'en',
-  description: 'Makes a web app installable and usable offline, whatever it is built with.',
-  nav: { examples: 'Sample apps' },
+  description: "Two packages that put your web app on people's devices.",
+  nav: {
+    guide: 'Guide',
+    api: 'API',
+    examples: 'Sample apps',
+    whatsNew: "What's new",
+    packages: 'Packages',
+  },
   picture: {
-    alt: 'Three apps made with okeru on phones: a list of things to do, a household budget and a calendar',
-    open: 'Open the sample apps',
+    pwa: {
+      alt: 'Three apps made with okeru on phones: a list of things to do, a household budget and a calendar',
+      open: 'Open the sample apps',
+    },
+    webview: { alt: 'A household budget made with okeru, in a window of its own on Linux' },
+  },
+  descriptions: {
+    pwa: 'Makes a web app installable and usable offline, whatever it is built with.',
+    webview: 'Makes a built web app a desktop app for macOS, Windows and Linux.',
   },
   theme: {
     outline: [2, 3],
@@ -33,12 +48,24 @@ export const JAPANESE: Locale & {
 } = {
   label: '日本語',
   lang: 'ja',
-  description:
-    'Web アプリを、インストールできて、つながらなくても使えるようにするパッケージ。何で作っていても使えます。',
-  nav: { examples: 'サンプルアプリ' },
+  description: 'Web アプリをユーザーの端末に届けるための、2 つのパッケージ。',
+  nav: {
+    guide: 'ガイド',
+    api: 'API',
+    examples: 'サンプルアプリ',
+    whatsNew: '新着情報',
+    packages: 'パッケージ',
+  },
   picture: {
-    alt: 'okeru で作った 3 つのアプリをスマートフォンに並べた絵。やることの一覧、家計簿、予定表',
-    open: 'サンプルアプリを開く',
+    pwa: {
+      alt: 'okeru で作った 3 つのアプリをスマートフォンに表示した画像。ToDo リスト、家計簿、カレンダー',
+      open: 'サンプルアプリを開く',
+    },
+    webview: { alt: 'okeru で作った家計簿アプリを、Linux の専用ウィンドウで開いた画像' },
+  },
+  descriptions: {
+    pwa: 'どのフレームワークで作った Web アプリも、インストールできて、オフラインでも使えるようにします。',
+    webview: 'ビルドした Web アプリを、macOS・Windows・Linux のデスクトップアプリにします。',
   },
   theme: {
     outline: { level: [2, 3], label: 'このページの内容' },

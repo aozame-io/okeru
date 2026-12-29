@@ -12,7 +12,7 @@ import { LANGUAGES } from './pages';
 
 /** 前のページの名前と、いまの場所 */
 export const MOVED: Readonly<Record<string, string>> = {
-  guide: 'pwa/',
+  guide: 'pwa/introduction',
   'first-app': 'pwa/first-app',
   frameworks: 'pwa/frameworks/',
   moving: 'pwa/moving',
