@@ -201,6 +201,21 @@ impl App {
     pub fn is_done(&self) -> bool {
         self.windows.is_empty()
     }
+    /// What answers to the page of a window.
+    fn host(&self, window: &Window, files: Arc<Files>, launched: Option<PathBuf>) -> Host {
+        Host {
+            id: window.id(),
+            #[cfg(windows)]
+            handle: tao::platform::windows::WindowExtWindows::hwnd(window),
+            page: self.page.clone(),
+            files,
+            launched,
+            pass: Pass::new(),
+            about: self.about.clone(),
+            allowed: self.allowed.clone(),
+            news: self.news.clone(),
+        }
+    }
     pub fn open(
         &mut self,
         events: &EventLoopWindowTarget<News>,
@@ -234,16 +249,7 @@ impl App {
             Begin::Address(address) => (None, address),
         };
         let files = Arc::new(Files::default());
-        let host = Arc::new(Host {
-            id,
-            page: self.page.clone(),
-            files: files.clone(),
-            launched: file,
-            pass: Pass::new(),
-            about: self.about.clone(),
-            allowed: self.allowed.clone(),
-            news: self.news.clone(),
-        });
+        let host = Arc::new(self.host(&window, files.clone(), file));
         let added = of_page_itself(&format!(
             "const PASS = \"{}\", SYSTEM = \"{}\", ALLOWED = {};\n{}",
             host.pass.word(),

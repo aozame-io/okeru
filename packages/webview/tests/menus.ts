@@ -24,7 +24,7 @@ const { platform } = process;
 const isEnd = (what: object): what is Record<string, unknown> => 'next' in what;
 const linux = platform === 'linux' ? await desktop('tray.py') : undefined;
 await using made = await make(
-  ['login', 'shortcuts', 'tray'],
+  ['load', 'login', 'shortcuts', 'tray'],
   linux === undefined ? {} : { DBUS_SESSION_BUS_ADDRESS: linux.address },
 );
 const file = join(made.folder, 'menus.txt');
@@ -135,6 +135,8 @@ const expected = {
   atFirst: false,
   wanted: true,
   atLast: false,
+  isWatched: true,
+  restsWhileHidden: true,
   // The page of a window that is not to be seen knows it. The web view of Windows does not tell it
   ...(platform === 'win32' ? {} : { everywhere: 'hidden', onTray: 'hidden' }),
 };
@@ -151,7 +153,7 @@ if (problems.length > 0) await picture('menus');
   const all = await found(refused, isEnd);
   console.error(all);
   const no = 'NotAllowedError';
-  const right = { tray: no, keys: no, login: no, hide: no, shown: 'visible' };
+  const right = { watch: no, tray: no, keys: no, login: no, hide: no, shown: 'visible' };
   if (!Bun.deepEquals({ ...all, ...right }, all)) problems.push({ all, right });
 }
 if (problems.length === 0) console.error('okeru-webview: the menus do what they should');

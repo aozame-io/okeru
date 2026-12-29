@@ -7,6 +7,7 @@ import {
   setShortcuts,
   setTray,
   showWindow,
+  watchSystemLoad,
   type MenuLine,
   type Tray,
 } from '../../src/inPage';
@@ -19,6 +20,11 @@ async function refusal(task: () => Promise<unknown>): Promise<unknown> {
     return error instanceof Error ? error.name : error;
   }
 }
+
+const pause = (long: number): Promise<void> =>
+  new Promise((resolve) => {
+    setTimeout(resolve, long);
+  });
 
 /** Has menus, the tray, keys that work everywhere and an entry at the login, each when ../menus.ts is ready for it. */
 export async function withMenus(handle: Handle): Promise<void> {
@@ -75,7 +81,25 @@ export async function withMenus(handle: Handle): Promise<void> {
   await write(handle, JSON.stringify({ ...done, next: 'bySystem' }));
   done['bySystem'] = await selected;
   await step('byKey');
-  await step('everywhere', hideWindow);
+  let told = 0;
+  const { promise: first, resolve: hasTold } = Promise.withResolvers<boolean>();
+  const end = watchSystemLoad(
+    () => {
+      told += 1;
+      hasTold(true);
+    },
+    { every: 1000 },
+  );
+  done['isWatched'] = await first;
+  await step('everywhere', async () => {
+    await hideWindow();
+    // One may still be on its way
+    await pause(1500);
+    const before = told;
+    await pause(3000);
+    done['restsWhileHidden'] = told === before;
+    end();
+  });
   await step('inTray');
   await showWindow();
   const click = (): void => chosen.get('login')?.();
@@ -101,6 +125,7 @@ export async function withoutMenus(handle: Handle): Promise<void> {
     keys: await refusal(() => setShortcuts({ 'CmdOrCtrl+Shift+9': () => undefined })),
     login: await refusal(() => setOpensAtLogin(true)),
     hide: await refusal(hideWindow),
+    watch: await refusal(async () => watchSystemLoad(() => undefined)),
     shown: document.visibilityState,
   };
   await write(handle, JSON.stringify({ ...done, next: 'end' }));

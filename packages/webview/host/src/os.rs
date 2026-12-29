@@ -105,7 +105,7 @@ fn called() -> (String, String) {
 }
 /// The file is written as a shell reads it: `NAME="Ubuntu"` or `ID=arch`.
 #[cfg(any(target_os = "linux", test))]
-fn value_in(text: &str, key: &str) -> Option<String> {
+pub fn value_in(text: &str, key: &str) -> Option<String> {
     let mut lines = text.lines().filter_map(|line| line.split_once('='));
     let (_, value) = lines.find(|(name, _)| *name == key)?;
     Some(value.trim().trim_matches(['"', '\'']).to_owned())

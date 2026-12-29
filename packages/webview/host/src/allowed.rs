@@ -6,8 +6,11 @@ use wry::{PermissionKind, PermissionResponse};
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum What {
+    Apps,
     Camera,
     Clipboard,
+    Device,
+    Load,
     Location,
     Login,
     Microphone,

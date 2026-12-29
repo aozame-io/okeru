@@ -3,14 +3,17 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 mod about;
 mod allowed;
+mod apps;
 mod asked;
 #[cfg(not(windows))]
 mod clipboard;
+mod device;
 #[cfg(target_os = "linux")]
 mod drag;
 mod files;
 mod host;
 mod icon;
+mod load;
 mod login;
 mod menus;
 #[cfg(test)]

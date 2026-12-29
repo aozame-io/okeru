@@ -8,8 +8,11 @@
     "background": [255, 0, 170],
     "kinds": [{ "type": "text/plain", "endings": ["txt", "tar.gz"] }],
     "allow": [
+      "apps",
       "camera",
       "clipboard",
+      "device",
+      "load",
       "location",
       "login",
       "microphone",
@@ -89,6 +92,10 @@
     { "name": "login", "body": null },
     { "name": "login", "body": { "wanted": true, "hidden": false } },
     { "name": "system" },
+    { "name": "device" },
+    { "name": "load", "body": true },
+    { "name": "load", "body": false },
+    { "name": "apps" },
     { "name": "show" },
     { "name": "hide" },
     { "name": "close" },
@@ -107,5 +114,12 @@
     { "name": "unnotify", "body": "tnew%20mail", "only": "macos" }
   ],
   "system": { "os": "macos", "name": "macOS", "version": "27.3", "cpu": "arm64" },
+  "device": { "name": "メモ用の Mac", "addresses": ["192.168.1.5", "2001:db8::5"] },
+  "load": {
+    "cpu": { "used": 250, "total": 1000 },
+    "memory": { "used": 4, "total": 16 },
+    "disk": { "used": 300, "total": 1000 }
+  },
+  "apps": [{ "id": "com.apple.Safari", "name": "Safari", "isFront": true }],
   "given": { "number": 0, "name": "メモ.txt", "isFolder": false }
 }

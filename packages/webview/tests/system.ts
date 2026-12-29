@@ -3,15 +3,24 @@
  * Folders, the clipboard, notifications, the camera and the place. What a system cannot do without a person or a device is said.
  */
 import { mkdtemp, rm } from 'node:fs/promises';
-import { homedir, release } from 'node:os';
-import { join } from 'node:path';
+import { homedir, hostname, networkInterfaces, release, totalmem } from 'node:os';
+import { basename, join } from 'node:path';
 
 import { desktop } from './desktop';
 import { goThrough, hands, hasTitle, picture, type Step } from './hands';
-import { found, make } from './made';
+import { found, ID, make } from './made';
 
 const { platform } = process;
-const ALLOWED = ['camera=To try it', 'clipboard', 'location', 'microphone', 'notifications'];
+const ALLOWED = [
+  'apps',
+  'camera=To try it',
+  'clipboard',
+  'device',
+  'load',
+  'location',
+  'microphone',
+  'notifications',
+];
 /** The clipboard, as another app has it. */
 const board = {
   darwin: { read: ['pbpaste'], write: ['pbcopy'] },
@@ -63,9 +72,42 @@ async function thisSystem(): Promise<object> {
   };
 }
 
+/** This computer, as another program says it. */
+async function thisDevice(): Promise<object> {
+  const name = platform === 'darwin' ? await Bun.$`scutil --get ComputerName`.text() : hostname();
+  const cards = Object.values(networkInterfaces()).flatMap((card) => card ?? []);
+  const addresses = cards
+    .filter(({ internal, address }) => !internal && !/^(?:fe80:|169\.254\.)/u.test(address))
+    .map(({ address }) => address);
+  return { name: name.trim(), addresses: new Set(addresses) };
+}
+
 type Said = Record<string, unknown> & { next: 'end' };
 const isEnd = (what: object): what is Said => 'next' in what && what.next === 'end';
 const problems: unknown[] = [];
+const isTable = (what: unknown): what is Record<string, unknown> =>
+  typeof what === 'object' && what !== null;
+async function expectComputer({ device, load, apps }: Said, program: string): Promise<void> {
+  const expected = await thisDevice();
+  // In which order they come is for the system to say
+  const said =
+    isTable(device) && Array.isArray(device['addresses'])
+      ? { ...device, addresses: new Set<unknown>(device['addresses']) }
+      : device;
+  if (!Bun.deepEquals(said, expected)) problems.push({ device, expected });
+  const { cpu, memory, disk } = isTable(load) ? load : {};
+  const isPart = (part: unknown): boolean =>
+    isTable(part) && Number(part['used']) > 0 && Number(part['used']) < Number(part['total']);
+  if (!(Number(cpu) >= 0 && Number(cpu) <= 1) || !isPart(memory) || !isPart(disk))
+    problems.push({ load });
+  if (!isTable(memory) || memory['total'] !== totalmem())
+    problems.push({ memory, expected: totalmem() });
+  // Its name is in the letters of the system, and on Linux that of the program
+  const id = { darwin: ID, win32: basename(program) }[platform as string] ?? basename(program);
+  const isOwn = (one: unknown): boolean =>
+    isTable(one) && String(one['id']).toLowerCase() === id.toLowerCase() && one['isFront'] === true;
+  if (!Array.isArray(apps) || !apps.some(isOwn)) problems.push({ apps, id });
+}
 const expectSystem = async ({ system }: Said): Promise<void> => {
   const expected = await thisSystem();
   if (typeof system !== 'object' || !Bun.deepEquals({ ...system, ...expected }, system))
@@ -91,8 +133,19 @@ const expect = (said: Said, expected: Record<string, unknown>): void => {
     Bun.write(join(place, 'secret.txt'), 'secret'),
     put('外から'),
   ]);
-  made.open(file);
+  const app = made.open(file);
   const steps: Step[] = [
+    [
+      'apps',
+      async () => {
+        if (platform === 'linux') {
+          const windows = await Bun.$`xdotool search --onlyvisible --pid ${app.pid}`.text();
+          const window = windows.trim().split('\n').at(-1) ?? '';
+          await Bun.$`${process.env['PYTHON'] ?? '/usr/bin/python3'} ${join(import.meta.dir, 'listed.py')} ${window}`;
+        }
+        await hands.press('a');
+      },
+    ],
     [
       'permission',
       async () => {
@@ -116,6 +169,7 @@ const expect = (said: Said, expected: Record<string, unknown>): void => {
     const said = await found(file, isEnd);
     console.error(Bun.inspect(said, { depth: 9 }));
     await expectSystem(said);
+    await expectComputer(said, made.program);
     expect(said, {
       copied: '外から',
       folder: {
@@ -151,7 +205,8 @@ const expect = (said: Said, expected: Record<string, unknown>): void => {
   console.error(Bun.inspect(said, { depth: 9 }));
   // This needs no word of the maker
   await expectSystem(said);
-  expect(said, { copied: 'NotAllowedError' });
+  const no = 'NotAllowedError';
+  expect(said, { copied: no, device: no, load: no, apps: no });
   if (platform !== 'darwin') expect(said, { location: 'refused', permission: 'denied' });
   // Without a camera, as here, Edge says NotFoundError before it asks whether the app may use one,
   // so that says nothing. The answer for a camera is tested in host/src/allowed.rs

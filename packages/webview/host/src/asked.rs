@@ -106,6 +106,12 @@ pub enum Asked {
     Login(Option<Login>),
     /// Which system this is.
     System,
+    /// What this computer is called, and its addresses.
+    Device,
+    /// How much it has to do. `true` when only a window that is seen wants to know.
+    Load(#[cfg_attr(not(windows), expect(dead_code, reason = "the others tell their page"))] bool),
+    /// The apps that are open.
+    Apps,
     Show,
     Hide,
     #[cfg(target_os = "macos")]
@@ -150,6 +156,9 @@ impl Asked {
             "shortcuts" => Self::Shortcuts(said(body)?),
             "login" => Self::Login(said(body)?),
             "system" => Self::System,
+            "device" => Self::Device,
+            "load" => Self::Load(said(body)?),
+            "apps" => Self::Apps,
             "show" => Self::Show,
             "hide" => Self::Hide,
             "print" => Self::Print,

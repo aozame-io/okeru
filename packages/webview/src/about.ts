@@ -2,8 +2,11 @@
 
 /** What an app can say that it uses. The page gets nothing else. */
 export const ALLOWABLE = [
+  'apps',
   'camera',
   'clipboard',
+  'device',
+  'load',
   'location',
   'login',
   'microphone',

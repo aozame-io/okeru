@@ -1,8 +1,10 @@
 import { expect, test } from 'bun:test';
 
 import {
+  deviceInfo,
   hideWindow,
   isInWindow,
+  openApps,
   opensAtLogin,
   setMenu,
   setOpensAtLogin,
@@ -10,6 +12,8 @@ import {
   setTray,
   showWindow,
   systemInfo,
+  systemLoad,
+  watchSystemLoad,
 } from '../src/inPage';
 import { isPressed } from '../src/page/keys';
 
@@ -41,5 +45,9 @@ test('in a browser the functions of the window do nothing', async () => {
   await hideWindow();
   expect(await opensAtLogin()).toBe(false);
   expect(await systemInfo()).toBeNull();
+  expect(await deviceInfo()).toBeNull();
+  expect(await systemLoad()).toBeNull();
+  expect(await openApps()).toEqual([]);
+  watchSystemLoad(() => undefined)();
   expect(await setShortcuts({ 'Ctrl+K': () => undefined })).toEqual(['Ctrl+K']);
 });

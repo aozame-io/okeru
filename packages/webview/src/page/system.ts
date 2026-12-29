@@ -1,7 +1,17 @@
 /** What the web has no name for: the functions of `@okeru/webview/page` (`../inPage.ts`) come here through `okeruWindow`. */
 import { ask, isAllowed, system } from './ask';
-import { isYes, type SystemInfo, systemIn, textsIn } from './given';
+import {
+  appsIn,
+  deviceIn,
+  type DeviceInfo,
+  isYes,
+  type OpenApp,
+  type SystemInfo,
+  systemIn,
+  textsIn,
+} from './given';
 import { isPressed } from './keys';
+import { loadNow, type SystemLoad, watchLoad } from './load';
 
 export type MenuLine = {
   /** What it says. */
@@ -104,6 +114,18 @@ export const okeru = {
   },
   async systemInfo(): Promise<SystemInfo> {
     return systemIn(await ask('system'));
+  },
+  async deviceInfo(): Promise<DeviceInfo> {
+    return deviceIn(await ask('device'));
+  },
+  systemLoad: loadNow,
+  watchSystemLoad(tell: (load: SystemLoad) => void, every?: number): () => void {
+    if (!isAllowed('load'))
+      throw new DOMException('the app does not use the load', 'NotAllowedError');
+    return watchLoad(tell, every);
+  },
+  async openApps(): Promise<OpenApp[]> {
+    return appsIn(await ask('apps'));
   },
   async showWindow(): Promise<void> {
     await ask('show');
