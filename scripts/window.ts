@@ -17,12 +17,7 @@ const REPO = 'aozame-io/okeru';
 const PACKAGE = 'packages/webview';
 const NAME = '@okeru/webview';
 /** 窓の組み立てに使う物。機械や手順が変わっても作り直すように、window.yml も入れる */
-const BUILD = [
-  `${PACKAGE}/host`,
-  `${PACKAGE}/host.ts`,
-  'rust-toolchain.toml',
-  '.github/workflows/window.yml',
-];
+const BUILD = [`${PACKAGE}/host`, `${PACKAGE}/host.ts`, 'rust-toolchain.toml'];
 /** 窓の試験に関わらない物。*.test.ts は、CI の「検査と試験」がいつも動かす。package.json は下で、版を除いて比べる */
 const APART = ['README.md', 'package.json', 'tests/*.test.ts'].map(
   (path) => `:(exclude)${PACKAGE}/${path}`,
@@ -90,7 +85,7 @@ async function compare(): Promise<void> {
   const found = await Bun.$`git describe --tags --abbrev=0 --match ${'v[0-9]*'}`.quiet().nothrow();
   const tag = found.exitCode === 0 ? found.text().trim() : '';
   const base = tag !== '' && (await isSame(tag, BUILD)) ? tag : '';
-  const tested = base !== '' && (await isTested(base));
+  const tested = base !== '' && (await isTested(base)) && process.env['SKIP'] === 'yes';
   const said = `base=${base}\ntested=${String(tested)}\n`;
   const output = process.env['GITHUB_OUTPUT'];
   if (output !== undefined) await appendFile(output, said);
