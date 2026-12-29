@@ -7,6 +7,7 @@ import { write, type Handle } from './file';
 import { showsLook, lookRefused } from './look';
 import { withMenus, withoutMenus } from './menus';
 import { trySystem } from './system';
+import { TAB, takeTabs, withTabs } from './tabs';
 import { upload } from './upload';
 
 type Choice = { suggestedName?: string; types?: readonly object[] };
@@ -204,6 +205,7 @@ if (location.hash === CHILD) {
   localStorage.setItem('child', 'open');
   window.close();
 } else if (location.hash === OTHER) tellBounds();
+else if (location.hash === TAB) takeTabs();
 else
   launchQueue.setConsumer(({ files: [handle] }) => {
     if (handle === undefined) return;
@@ -216,6 +218,7 @@ else
           'no-look.txt': lookRefused,
           'menus.txt': withMenus,
           'no-menus.txt': withoutMenus,
+          'tabs.txt': withTabs,
           'system.txt': trySystem,
           'refused.txt': trySystem,
           'upload.txt': upload,

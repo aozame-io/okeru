@@ -1,17 +1,18 @@
 //! What the windows answer to their pages.
 use crate::about::About;
 use crate::allowed::{Allowed, What};
-use crate::asked::{Answer, Asked, Given, Pass, answer, failed, json};
-use crate::bounds::{Change, Opening};
+use crate::asked::{Answer, Arrived, Asked, Given, Pass, answer, failed, json};
+use crate::bounds::Change;
 use crate::files::Files;
 use crate::login;
+use crate::mail::Mail;
 #[cfg(target_os = "macos")]
 use crate::names::NoticeId;
 use crate::names::WindowName;
 #[cfg(target_os = "macos")]
 use crate::notified;
 use crate::page::Page;
-use crate::window::{News, is_own};
+use crate::window::{Between, News};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -27,6 +28,7 @@ pub struct Host {
     pub id: WindowId,
     pub page: Arc<Page>,
     pub files: Arc<Files>,
+    pub mail: Arc<Mail>,
     pub launched: Option<PathBuf>,
     pub pass: Pass,
     pub about: Arc<About>,
@@ -192,13 +194,41 @@ impl Host {
                 self.tell(News::Bounds(self.id, responder));
                 return None;
             }
-            Asked::Open(Opening { address, place }) => {
-                if is_own(address.as_ref()) {
-                    self.tell(News::Open(self.id, address.as_ref().to_owned(), place));
-                    empty(StatusCode::OK)
-                } else {
-                    empty(StatusCode::BAD_REQUEST)
+            Asked::Open(opening) => match self.files.paths(&opening.files) {
+                Err(error) => failed(&error),
+                Ok(files) => {
+                    self.tell(News::Between(
+                        self.id,
+                        Between::Open(opening, files, responder),
+                    ));
+                    return None;
                 }
+            },
+            Asked::Windows => {
+                self.tell(News::Between(self.id, Between::List(responder)));
+                return None;
+            }
+            Asked::Send(sending) => match self.files.paths(&sending.files) {
+                Err(error) => failed(&error),
+                Ok(files) => {
+                    self.tell(News::Between(
+                        self.id,
+                        Between::Send(sending, files, responder),
+                    ));
+                    return None;
+                }
+            },
+            Asked::Take => {
+                let handed = self.mail.hand();
+                json(&handed.map(|handed| Arrived::new(&self.files, handed)))
+            }
+            Asked::Took(number, failure) => {
+                self.mail.done(number, failure);
+                empty(StatusCode::OK)
+            }
+            Asked::Dropped => {
+                self.tell(News::Between(self.id, Between::Dropped(responder)));
+                return None;
             }
             Asked::Change(change) => {
                 self.tell(News::Change(self.id, change));

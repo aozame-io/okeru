@@ -59,6 +59,10 @@ impl Files {
     fn list(&self) -> MutexGuard<'_, List> {
         self.given.lock().unwrap_or_else(PoisonError::into_inner)
     }
+    /// Where these are, for another window of the app. Only what this page may touch itself can be handed on.
+    pub fn paths(&self, numbers: &[FileNumber]) -> io::Result<Vec<PathBuf>> {
+        numbers.iter().map(|number| self.path(*number)).collect()
+    }
     fn path(&self, number: FileNumber) -> io::Result<PathBuf> {
         let path = self.list().paths.get(number.0).cloned();
         path.ok_or_else(|| io::Error::new(io::ErrorKind::PermissionDenied, "not given to the page"))

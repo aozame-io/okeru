@@ -2,8 +2,10 @@
 //! it. This looks at the side of the window, and `tests/messages.test.ts` at the side of the page.
 use crate::about::About;
 use crate::allowed::Allowed;
-use crate::asked::{Asked, Given};
+use crate::asked::{Arrived, Asked, Given, Listed};
 use crate::files::Files;
+use crate::mail::Handed;
+use crate::names::WindowName;
 use serde_json::{Value, json};
 use std::env::consts::OS;
 use std::path::Path;
@@ -67,4 +69,22 @@ fn the_app_is_read_as_it_was_written() {
 fn a_file_is_given_as_it_is_written() {
     let given = Given::new(&Files::default(), Path::new("/none/メモ.txt"));
     assert_eq!(serde_json::to_value(given).unwrap(), messages()["given"]);
+}
+
+#[test]
+fn what_another_window_has_sent_is_given_as_it_is_written() {
+    let written = &messages()["arrived"];
+    let handed = Handed {
+        number: 3,
+        text: written["data"].as_str().unwrap().to_owned(),
+        files: vec!["/none/メモ.txt".into()],
+    };
+    let arrived = Arrived::new(&Files::default(), handed);
+    assert_eq!(serde_json::to_value(arrived).unwrap(), *written);
+    let listed = Listed {
+        id: WindowName::given("WindowId(1)"),
+        title: "メモ".into(),
+        is_own: true,
+    };
+    assert_eq!(serde_json::to_value(listed).unwrap(), messages()["listed"]);
 }

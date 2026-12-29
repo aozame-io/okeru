@@ -9,10 +9,12 @@ mod bounds;
 mod clipboard;
 #[cfg(target_os = "linux")]
 mod drag;
+mod dropped;
 mod files;
 mod host;
 mod icon;
 mod login;
+mod mail;
 mod menus;
 #[cfg(test)]
 mod messages;

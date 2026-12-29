@@ -3,6 +3,7 @@ import type { Brand } from 'valibot';
 
 import { isText, isTexts, jsonIn, tableOf } from '../../../pwa/src/shape';
 import type { WindowBounds } from './system';
+import type { AppWindow } from './windows';
 
 /** By which the window knows a file or a folder that the person has given to the page. */
 export type FileNumber = number & Brand<'FileNumber'>;
@@ -51,6 +52,34 @@ export async function boundsIn(answer: Response): Promise<WindowBounds> {
   if (known === undefined || !isLength(x) || !isLength(y) || !isLength(width) || !isLength(height))
     throw wrong();
   return { state: known, x, y, width, height };
+}
+export async function listIn(answer: Response): Promise<AppWindow[]> {
+  const all = await jsonIn(answer);
+  if (!Array.isArray(all)) throw wrong();
+  return all.map((one) => {
+    const { id, title, isOwn } = tableOf(one);
+    if (!isText(id) || !isText(title)) throw wrong();
+    return { id, title, isOwn: isOwn === true };
+  });
+}
+/** What another window has sent, with the files that are in it. */
+export type Arrived = { number: number; data: string; files: Given[] };
+export async function arrivedIn(answer: Response): Promise<Arrived | null> {
+  const arrived = await jsonIn(answer);
+  if (arrived === null) return null;
+  const { number, data, files } = tableOf(arrived);
+  if (!Number.isSafeInteger(number) || !isText(data) || !Array.isArray(files)) throw wrong();
+  return { number: Number(number), data, files: files.map(givenOf) };
+}
+/** For `openWindow()`. */
+export type DroppedAt = { left?: number; top?: number };
+/** Where it was let go. Nothing in it where the system does not say, and null when it is not to become a window. */
+export async function dropIn(answer: Response): Promise<DroppedAt | null> {
+  const at = await jsonIn(answer);
+  if (at === null) return null;
+  if (!Array.isArray(at)) throw wrong();
+  const { 0: left, 1: top } = tableOf(at);
+  return isLength(left) && isLength(top) ? { left, top } : {};
 }
 const PERMISSIONS = ['denied', 'granted'] as const;
 /** Anything else is as if the person had not been asked yet. */

@@ -228,6 +228,11 @@ description = "本物のウィンドウの大きさ・位置・最大化など�
 depends = ["build:webview"]
 run = "bun packages/webview/tests/look.ts"
 
+[tasks."test:tabs"]
+description = "本物のウィンドウを 2 つ開いて、タブを渡し、マウスで外へ出して別のウィンドウにする（Linux では xdotool と openbox も要る）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/tabs.ts"
+
 [tasks."test:makers"]
 description = "アプリを作る人が使う試験の道具（@okeru/webview/test）で、小さなアプリを本物の窓で試す"
 depends = ["build:webview"]

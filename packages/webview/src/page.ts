@@ -12,6 +12,7 @@ import { showDirectoryPicker } from './page/folder';
 import { allGivenIn, textIn } from './page/given';
 import { Notice, okeruNotified } from './page/notification';
 import { okeru, okeruChosen } from './page/system';
+import { okeruSent, okeruWindows, windows } from './page/windows';
 
 type Launch = { readonly files: readonly GivenFile[] };
 
@@ -54,7 +55,9 @@ const launchQueue = {
 };
 
 const added = {
-  okeruWindow: okeru,
+  okeruWindow: { ...okeru, ...windows },
+  okeruSent,
+  okeruWindows,
   okeruChosen,
   okeruDrag,
   launchQueue,

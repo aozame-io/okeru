@@ -1,6 +1,5 @@
 //! What a page does with its own window: how large it is, where it is, and whether it fills the screen.
 //! All numbers are those of the page: the dots of CSS, and the frame of the window belongs to it.
-use crate::names::PageAddress;
 use crate::placed::is_reachable;
 use serde::{Deserialize, Serialize};
 use tao::dpi::{LogicalPosition, LogicalSize};
@@ -81,14 +80,6 @@ impl From<&wry::NewWindowFeatures> for Wanted {
         }
     }
 }
-/// Another window for a page of the app.
-#[derive(Deserialize)]
-pub struct Opening {
-    pub address: PageAddress,
-    #[serde(default)]
-    pub place: Wanted,
-}
-
 pub fn of(window: &Window) -> Bounds {
     let scale = window.scale_factor();
     let size: LogicalSize<f64> = window.outer_size().to_logical(scale);

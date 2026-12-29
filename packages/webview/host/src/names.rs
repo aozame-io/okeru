@@ -1,6 +1,6 @@
 //! Text from outside. Each kind has a name of its own, so that the id of an app cannot be passed where its name is wanted, and limits,
 //! so that nothing of any length gets in. What is wrong is refused where it comes in, and nobody looks at it again after that.
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::path::{Component, Path};
 
 type Fits = fn(&str) -> Result<(), &'static str>;
@@ -69,6 +69,10 @@ named! {
     Label: 0..=10_000, |_| Ok(());
     /// Such as `CmdOrCtrl+N`.
     Keys: 0..=1000, |_| Ok(());
+    /// What one window sends another, as JSON. A tab may hold a whole document.
+    Sent: 1..=100_000_000, |_| Ok(());
+    /// Why a page could not take it.
+    Reason: 0..=10_000, |_| Ok(());
     /// Of a file in the page.
     PageAddress: 0..=10_000, |_| Ok(());
 }
@@ -86,17 +90,30 @@ impl AppId {
 }
 
 /// What the web view of a window is called where requests come in, and the window in what the system tells of its menus.
-#[derive(Clone, Debug, Eq, Hash, PartialEq)]
+#[derive(Clone, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
+#[serde(try_from = "String", into = "String")]
 pub struct WindowName(String);
 impl From<tao::window::WindowId> for WindowName {
     fn from(id: tao::window::WindowId) -> Self {
         Self(format!("{id:?}"))
     }
 }
+impl TryFrom<String> for WindowName {
+    type Error = String;
+    /// As a page has it from the list of the windows.
+    fn try_from(name: String) -> Result<Self, String> {
+        checked(name, 1, 1000, |_| Ok(())).map(Self)
+    }
+}
 impl WindowName {
     /// As the system gives it back.
     pub fn given(name: &str) -> Self {
         Self(name.to_owned())
+    }
+}
+impl From<WindowName> for String {
+    fn from(name: WindowName) -> Self {
+        name.0
     }
 }
 impl AsRef<str> for WindowName {

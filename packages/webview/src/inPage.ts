@@ -2,14 +2,20 @@
  * `@okeru/webview/page`: for the page of an app, what the web has no functions for. In a browser each does nothing, so that one app
  * can be used in both.
  */
+import type { DroppedAt } from './page/given';
 import type { MenuLine, okeru, Tray, WindowBounds, WindowState } from './page/system';
+import type { AppWindow, NewWindow, windows } from './page/windows';
 
 export type { MenuLine, Tray, WindowBounds, WindowState } from './page/system';
+export type { DroppedAt } from './page/given';
+export type { AppWindow, NewWindow } from './page/windows';
+
+type Own = typeof okeru & typeof windows;
 
 /** The window puts it there (`page.ts`). A browser has none. */
-const own = (): typeof okeru | undefined =>
+const own = (): Own | undefined =>
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- 窓が置いたもの。型はこのパッケージの中で合わせてある
-  (globalThis as { okeruWindow?: typeof okeru }).okeruWindow;
+  (globalThis as { okeruWindow?: Own }).okeruWindow;
 
 /** Whether the page is in a window of `@okeru/webview`. */
 export const isInWindow = (): boolean => own() !== undefined;
@@ -71,4 +77,44 @@ export async function getWindowBounds(): Promise<WindowBounds> {
       height: outerHeight,
     }
   );
+}
+/**
+ * Opens a page of the app in another window, and gives the id of it. With `data`, only once the page there has it: until then, keep
+ * your own. It fails when the page there fails or closes. Nothing in a browser.
+ */
+export async function openWindow(
+  address: string,
+  options: NewWindow = {},
+): Promise<string | undefined> {
+  const id = await own()?.openWindow(address, options);
+  return id;
+}
+/** All windows of the app, also the own one. */
+export async function appWindows(): Promise<AppWindow[]> {
+  return (await own()?.appWindows()) ?? [];
+}
+/** Sends something to another window, such as a tab. It is done when the page there has it, and fails when it does not take it. */
+export async function sendToWindow(id: string, data: unknown): Promise<void> {
+  const window = own();
+  if (window === undefined) throw new DOMException('there is no such window', 'NotFoundError');
+  await window.sendToWindow(id, data);
+}
+/**
+ * Gets what `openWindow()` and `sendToWindow()` send to this window, also what came before. The other window hears that it is there
+ * when `receiver` is done; what it throws is passed on. A second call takes the place of the first.
+ */
+export function onSent(receiver: (data: unknown) => unknown): void {
+  own()?.onSent(receiver);
+}
+/** Tells when a window of the app opens, closes or has another title. Gives a function that ends it. */
+export function onWindowsChanged(listener: (windows: AppWindow[]) => void): () => void {
+  return own()?.onWindowsChanged(listener) ?? (() => undefined);
+}
+/**
+ * For `dragend`: where the person has let go of a tab outside of all windows of the app, for `openWindow()`. `null` when it is not to
+ * become a window: another window took it, it was let go over a window, or the person pressed Escape. Where the system does not tell
+ * the place (Wayland), there is no `left` and `top` in it.
+ */
+export async function droppedAt(event: DragEvent): Promise<DroppedAt | null> {
+  return (await own()?.droppedAt(event)) ?? null;
 }

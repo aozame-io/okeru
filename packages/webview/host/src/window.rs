@@ -6,6 +6,7 @@ use crate::bounds::{self, Change, Wanted};
 use crate::files::Files;
 use crate::host::{Host, Hosts};
 use crate::icon;
+use crate::mail::Mail;
 use crate::menus::{self, Chosen, Item, Role, Shared, Shortcut, Tray, What};
 use crate::names::{AppName, WindowName};
 use crate::page::Page;
@@ -27,6 +28,9 @@ use tao::window::{Fullscreen, Icon, Window, WindowBuilder, WindowId};
 #[cfg(target_os = "macos")]
 use wry::WebViewExtMacOS;
 use wry::{NewWindowResponse, RequestAsyncResponder, WebContext, WebView, WebViewBuilder};
+
+mod between;
+pub use between::Between;
 
 /// What has to be done on the first thread, where the windows are.
 pub enum News {
@@ -72,6 +76,8 @@ pub enum News {
     Hide(WindowId),
     Bounds(WindowId, RequestAsyncResponder),
     Change(WindowId, Change),
+    /// What the page has to do with the other windows of the app.
+    Between(WindowId, Between),
 }
 
 /// What a new window begins with.
@@ -110,6 +116,7 @@ struct Shown {
     window: Window,
     view: WebView,
     files: Arc<Files>,
+    mail: Arc<Mail>,
     closing: Closing,
     menu: Option<muda::Menu>,
 }
@@ -244,18 +251,12 @@ impl App {
             self.place_of(shown).keep(&self.folder, &shown.kind);
         }
     }
-    pub fn open(
+    /// The window itself, still without a page.
+    fn build(
         &mut self,
         events: &EventLoopWindowTarget<News>,
-        begin: Begin,
-    ) -> Result<(), Box<dyn Error>> {
-        let (file, address, wanted, scale) = match begin {
-            Begin::Page => (None, ADDRESS.to_owned(), Wanted::default(), 1.0),
-            Begin::File(path) => (Some(path), ADDRESS.to_owned(), Wanted::default(), 1.0),
-            Begin::Address(address, wanted, scale) => (None, address, wanted, scale),
-        };
-        let kind = kind_of(&address);
-        let placed = self.place_for(&kind).with(wanted, scale);
+        placed: &Placed,
+    ) -> Result<Window, Box<dyn Error>> {
         let mut window = WindowBuilder::new()
             .with_title(self.name.as_ref())
             .with_window_icon(self.icon.clone())
@@ -271,11 +272,27 @@ impl App {
         // Windows has another one for the taskbar
         #[cfg(windows)]
         let window = window.with_taskbar_icon(self.icon.clone());
-        let window = window.build(events)?;
+        Ok(window.build(events)?)
+    }
+    pub fn open(
+        &mut self,
+        events: &EventLoopWindowTarget<News>,
+        begin: Begin,
+    ) -> Result<WindowId, Box<dyn Error>> {
+        let (file, address, wanted, scale) = match begin {
+            Begin::Page => (None, ADDRESS.to_owned(), Wanted::default(), 1.0),
+            Begin::File(path) => (Some(path), ADDRESS.to_owned(), Wanted::default(), 1.0),
+            Begin::Address(address, wanted, scale) => (None, address, wanted, scale),
+        };
+        let kind = kind_of(&address);
+        let placed = self.place_for(&kind).with(wanted, scale);
+        let window = self.build(events, &placed)?;
         let id = window.id();
         let files = Arc::new(Files::default());
+        let mail = Arc::new(Mail::default());
         let host = Arc::new(Host {
             id,
+            mail: mail.clone(),
             page: self.page.clone(),
             files: files.clone(),
             launched: file,
@@ -347,11 +364,13 @@ impl App {
             window,
             view,
             files,
+            mail,
             closing: Closing::No,
             menu: None,
         };
         self.windows.insert(id, shown);
-        Ok(())
+        self.tell_of_windows();
+        Ok(id)
     }
     /// The person closes this window. That also has to work when the page hangs, so it is closed when the page is still silent.
     pub fn close_by_hand(&mut self, id: WindowId) {
@@ -525,6 +544,7 @@ impl App {
     fn close(&mut self, id: WindowId) {
         self.shared.forget(&id.into(), &self.news);
         if let Some(shown) = self.windows.remove(&id) {
+            shown.mail.refuse();
             if !self.is_leaving {
                 self.keep_place(&shown);
             }
@@ -532,6 +552,7 @@ impl App {
             self.linger(&shown.view);
         }
         self.hosts.remove(&id.into());
+        self.tell_of_windows();
     }
     #[cfg(target_os = "macos")]
     fn linger(&mut self, view: &WebView) {
@@ -603,7 +624,9 @@ impl App {
                 self.show_all();
             }
             #[cfg(target_os = "linux")]
-            News::Launch(paths) if paths.is_empty() => self.open(events, Begin::Page)?,
+            News::Launch(paths) if paths.is_empty() => {
+                self.open(events, Begin::Page)?;
+            }
             #[cfg(target_os = "linux")]
             News::Launch(paths) => {
                 for path in paths {
@@ -646,6 +669,7 @@ impl App {
                     change.apply(&shown.window);
                 }
             }
+            News::Between(id, what) => self.between(events, id, what),
             News::AskToClose(id) => self.ask_to_close(id),
             #[cfg(target_os = "macos")]
             News::Notified(name) => self.notified(&name)?,
@@ -672,6 +696,7 @@ impl App {
                     let title = if title.is_empty() { own } else { &title };
                     shown.window.set_title(title);
                 }
+                self.tell_of_windows();
             }
             News::Choose(id, choice, responder) => self.choose_files(id, &choice, responder),
             News::Stay(id) => {

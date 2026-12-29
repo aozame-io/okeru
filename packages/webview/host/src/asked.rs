@@ -1,10 +1,13 @@
 //! What a page asks of its window (`src/page.ts`). There are only these few things, and none of them takes a path.
-use crate::bounds::{Change, Opening, State};
+use crate::bounds::{Change, State, Wanted};
 use crate::files::{FileNumber, Files};
+use crate::mail::Handed;
 use crate::menus::{Item, Shortcut, Tray};
 #[cfg(target_os = "macos")]
 use crate::names::NoticeId;
-use crate::names::{Ending, EntryName, KindName, Said, Suggested};
+use crate::names::{
+    Ending, EntryName, KindName, PageAddress, Reason, Said, Sent, Suggested, WindowName,
+};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
@@ -29,6 +32,33 @@ impl Given {
             number: files.give(path),
             name: name.to_string_lossy().into_owned(),
             is_folder: path.is_dir(),
+        }
+    }
+}
+/// A window of the app, as a page has it.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Listed {
+    pub id: WindowName,
+    pub title: String,
+    pub is_own: bool,
+}
+
+/// What another window has sent.
+#[derive(Serialize)]
+pub struct Arrived {
+    number: u64,
+    data: String,
+    files: Vec<Given>,
+}
+impl Arrived {
+    /// Lets the page touch the files that came with it.
+    pub fn new(files: &Files, handed: Handed) -> Self {
+        let given = handed.files.iter().map(|path| Given::new(files, path));
+        Self {
+            number: handed.number,
+            files: given.collect(),
+            data: handed.text,
         }
     }
 }
@@ -76,6 +106,25 @@ pub struct Login {
     pub hidden: bool,
 }
 
+/// Another window for a page of the app, and what that page is to have.
+#[derive(Deserialize)]
+pub struct Opening {
+    pub address: PageAddress,
+    #[serde(default)]
+    pub place: Wanted,
+    pub data: Option<Sent>,
+    /// Those that are in what is sent. The other page may touch them from then on.
+    #[serde(default)]
+    pub files: Vec<FileNumber>,
+}
+#[derive(Deserialize)]
+pub struct Sending {
+    pub to: WindowName,
+    pub data: Sent,
+    #[serde(default)]
+    pub files: Vec<FileNumber>,
+}
+
 /// What a page may ask for.
 pub enum Asked {
     /// The files that the window was opened with.
@@ -111,6 +160,15 @@ pub enum Asked {
     Bounds,
     Change(Change),
     Open(Opening),
+    /// All windows of the app.
+    Windows,
+    Send(Sending),
+    /// What has been sent to this window.
+    Take,
+    /// It is there, or why it is not.
+    Took(u64, Option<Reason>),
+    /// Where the person has let go of what they dragged.
+    Dropped,
     #[cfg(target_os = "macos")]
     MayNotify,
     #[cfg(target_os = "macos")]
@@ -154,12 +212,22 @@ impl Asked {
             "login" => Self::Login(said(body)?),
             "show" => Self::Show,
             "hide" => Self::Hide,
-            "open" => Self::Open(said(body)?),
             "state" => said::<Option<State>>(body)?
                 .map_or(Self::Bounds, |state| Self::Change(Change::State(state))),
             "resize" => Self::Change(Change::Size(said(body)?)),
             "move" => Self::Change(Change::Place(said(body)?)),
             "top" => Self::Change(Change::Top(said(body)?)),
+            "open" => Self::Open(said(body)?),
+            "windows" => Self::Windows,
+            "send" => Self::Send(said(body)?),
+            "take" => Self::Take,
+            "took" => Self::Took(
+                number
+                    .parse()
+                    .map_err(|_| "there is no number".to_owned())?,
+                said(body)?,
+            ),
+            "dropped" => Self::Dropped,
             "print" => Self::Print,
             "close" => Self::Close,
             "closing" => Self::Closing(said(body)?),
