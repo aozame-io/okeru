@@ -145,18 +145,23 @@ pub struct App {
     background: Option<[u8; 3]>,
 }
 
-/// The page has this address in every web view; `app.localhost` is how Windows writes it.
+/// Where every web view finds the page.
 const ADDRESS: &str = "app://localhost/";
-const ON_WINDOWS: &str = "http://app.localhost/";
+/// How the web view of Windows writes that. Elsewhere this would be the address of a server on this computer, whoever that belongs to.
+pub const WRITTEN: &str = if cfg!(windows) {
+    "http://app.localhost/"
+} else {
+    ADDRESS
+};
 
 /// Windows runs what is added in every frame of the page, also in those of other sites. They must not come to know the word in it.
 fn of_page_itself(script: &str) -> String {
-    format!("if (window === window.top) {{ (() => {{ {script}\n}})(); }}")
+    format!(
+        "if (window === window.top && location.href.startsWith('{WRITTEN}')) {{ (() => {{ {script}\n}})(); }}"
+    )
 }
 fn is_own(address: &str) -> bool {
-    [ADDRESS, ON_WINDOWS]
-        .iter()
-        .any(|own| address.starts_with(own))
+    address.starts_with(WRITTEN) || address.starts_with(ADDRESS)
 }
 
 /// Safari then has the page in its menu Develop. What would open it in the window itself is not public on a Mac.
@@ -646,5 +651,26 @@ impl App {
             News::Closing(id, true) => self.ask_to_leave(id),
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_server_of_this_computer_is_not_the_page() {
+        assert!(is_own("app://localhost/a") && is_own(WRITTEN));
+        assert_eq!(is_own("http://app.localhost/a"), cfg!(windows));
+        for other in [
+            "http://app.localhost:8080/",
+            "http://app.localhost.example.com/",
+            "https://app.localhost/",
+            "http://localhost/",
+            "app://other/",
+            "about:blank",
+        ] {
+            assert!(!is_own(other), "{other}");
+        }
     }
 }
