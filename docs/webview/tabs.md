@@ -38,7 +38,7 @@ onSent(async (data) => {
 - `openWindow()` with `data`, and `sendToWindow()`, are done when the function in `onSent()` is done, and fail when it fails. They also fail when that window closes first, or when its page does not call `onSent()` within 30 seconds. So **remove the tab only after `await`**, and nothing that was written is lost. A window that `openWindow()` opened for it is closed again when it fails
 - Call `onSent()` when your page can show a tab. What was sent before then waits for it
 - `data` is what JSON can hold. Put in what is not saved yet, too, such as the text and the place of the cursor
-- Files from `showOpenFilePicker()` or `launchQueue` can be in `data`. The other window can go on to read and save them. A folder can be too, but not on Windows
+- Files from `showOpenFilePicker()` or `launchQueue` can be in `data`. The other window can go on to read and save them. A folder can be too. What the page may only read stays so in the other window
 - `openWindow()` takes `left`, `top`, `width` and `height`, as [`window.open()`](./window-and-icon.md#more-than-one-window) does. Unlike `window.open()`, it also works when nobody has clicked
 
 ## Drag a tab

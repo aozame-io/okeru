@@ -43,7 +43,7 @@ const config = `--config-file=${join(import.meta.dir, 'bus.conf')}`;
 const bus = platform === 'linux' ? await busAlone(config) : undefined;
 const way = bus === undefined ? {} : { DBUS_SESSION_BUS_ADDRESS: bus.address };
 {
-  await using made = await make(['secrets'], way);
+  await using made = await make(['identity', 'secrets'], way);
   const refused = { atFirst: 'NotSupportedError', put: 'NotSupportedError' };
   if (bus !== undefined)
     await check(made, 'no-secrets.txt', {
@@ -58,6 +58,8 @@ const way = bus === undefined ? {} : { DBUS_SESSION_BUS_ADDRESS: bus.address };
     longest: true,
     empty: '',
     tooLong: 'TypeError',
+    locked: platform === 'darwin' ? 'put away' : 'NotSupportedError',
+    tooLongToLock: 'TypeError',
     noName: 'TypeError',
   });
   // Any program that reads the same place finds it there, by the id of the app

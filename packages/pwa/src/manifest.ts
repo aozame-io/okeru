@@ -29,6 +29,8 @@ export type Manifest = {
     | 'landscape-secondary';
   background_color?: string;
   theme_color?: string;
+  /** What takes the place of the colours above where the system is dark. */
+  color_scheme_dark?: { background_color?: string; theme_color?: string };
   lang?: string;
   dir?: 'ltr' | 'rtl' | 'auto';
   categories?: readonly string[];
@@ -106,13 +108,14 @@ export async function checkManifest(
     );
   }
   (['theme_color', 'background_color'] as const).forEach((name) => {
-    const colour = manifest[name];
-    if (
-      colour?.startsWith('#') === true &&
-      !/^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/iu.test(colour)
-    ) {
-      warnings.push(`\`${name}\` is ${colour}, which is not a colour`);
-    }
+    [manifest[name], manifest.color_scheme_dark?.[name]].forEach((colour) => {
+      if (
+        colour?.startsWith('#') === true &&
+        !/^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/iu.test(colour)
+      ) {
+        warnings.push(`\`${name}\` is ${colour}, which is not a colour`);
+      }
+    });
   });
 
   /** The size a picture really has, or what is wrong with it. */

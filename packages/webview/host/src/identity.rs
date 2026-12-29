@@ -50,15 +50,23 @@ mod asks {
     /// A finger or an Apple Watch, and the password of the Mac where there is none of them.
     const POLICY: LAPolicy = LAPolicy::DeviceOwnerAuthentication;
 
-    fn why(error: &NSError) -> Verdict {
-        match LAError(error.code()) {
+    /// Whether the code is of a person who did not want to, or was not known.
+    pub fn is_refused(code: isize) -> bool {
+        matches!(
+            LAError(code),
             LAError::AuthenticationFailed
-            | LAError::UserCancel
-            | LAError::UserFallback
-            | LAError::SystemCancel
-            | LAError::AppCancel
-            | LAError::BiometryLockout => Verdict::Refused,
-            _ => Verdict::Unavailable,
+                | LAError::UserCancel
+                | LAError::UserFallback
+                | LAError::SystemCancel
+                | LAError::AppCancel
+                | LAError::BiometryLockout
+        )
+    }
+    fn why(error: &NSError) -> Verdict {
+        if is_refused(error.code()) {
+            Verdict::Refused
+        } else {
+            Verdict::Unavailable
         }
     }
     pub fn can() -> bool {
@@ -130,4 +138,6 @@ mod asks {
     }
 }
 
+#[cfg(target_os = "macos")]
+pub use asks::is_refused;
 pub use asks::{can, verify};

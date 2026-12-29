@@ -36,7 +36,7 @@ fn kind(path: &Path) -> &'static str {
     }
 }
 /// `%E3%81%82` is `あ`.
-fn plain(text: &str) -> Option<String> {
+pub fn plain(text: &str) -> Option<String> {
     let mut all = vec![];
     let mut rest = text.as_bytes();
     while let [first, after @ ..] = rest {
