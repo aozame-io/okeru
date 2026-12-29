@@ -17,6 +17,7 @@ import { showsLook, lookRefused } from './look';
 import { withMenus, withoutMenus, withKey } from './menus';
 import { pastes, pastesNot } from './paste';
 import { tryPower } from './power';
+import { runPrograms } from './programs';
 import { recover } from './recover';
 import { trySecrets } from './secrets';
 import { trySystem } from './system';
@@ -256,6 +257,7 @@ else
           'no-secrets.txt': trySecrets,
           'tabs.txt': withTabs,
           'system.txt': trySystem,
+          'programs.txt': runPrograms,
           'refused.txt': trySystem,
           'devices.txt': findDevices,
           'bluetooth.txt': findDevices,

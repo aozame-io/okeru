@@ -28,6 +28,7 @@ okeru-webview update-key [--id <id>]
 | `--command <name>`                    | [ターミナルからアプリを開く](../command.md)ためのコマンド名。例: `notes`                                                                                                                               |
 | `--helper <file>`                     | アプリに同梱する、ビルド済みの[独自のプログラム](../helper.md)                                                                                                                                         |
 | `--update <address>`                  | [自動更新](../updates.md)のファイルを公開する場所の URL。`--public-key <key>` に、`update-key` で表示された公開鍵も指定する                                                                            |
+| `--may-run <line>`                    | `any-command` の代わりに、ページから[実行できるコマンド](../commands.md#実行できるコマンドの限定)を指定する。複数ある場合は繰り返し指定する                                                            |
 
 ## 開発中のページを表示する
 

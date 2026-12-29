@@ -15,6 +15,12 @@ fn checked(text: String, least: usize, most: usize, fits: Fits) -> Result<String
     fits(&text)?;
     Ok(text)
 }
+/// For the systems, that is the end of a text.
+fn no_zero(text: &str) -> Result<(), &'static str> {
+    (!text.contains('\0'))
+        .then_some(())
+        .ok_or("it has a zero in it")
+}
 fn is_hex(text: &str) -> Result<(), &'static str> {
     let fits = text.bytes().all(|letter| letter.is_ascii_hexdigit());
     fits.then_some(())
@@ -80,6 +86,18 @@ named! {
     Prompt: 1..=100, |_| Ok(());
     /// Such as `CmdOrCtrl+N`.
     Keys: 0..=1000, |_| Ok(());
+    /// What a page calls itself by, so that the window knows when another one has come.
+    PageWord: 1..=100, |_| Ok(());
+    /// A program: its name, or where it is.
+    ToRun: 1..=32_767, no_zero;
+    /// What a program is told, or what a variable has in it.
+    Argument: 0..=1_000_000, no_zero;
+    /// A line for the shell.
+    ShellText: 1..=1_000_000, no_zero;
+    VariableName: 1..=32_767, |name| {
+        no_zero(name)?;
+        (!name.contains('=')).then_some(()).ok_or("the name of a variable cannot have a = in it")
+    };
     /// What is pasted into another app.
     Pasted: 1..=10_000_000, |_| Ok(());
     /// `#d92d20`, as the web writes it.

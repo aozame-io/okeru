@@ -33,6 +33,16 @@ export {
   usbDevices,
   bluetoothDevices,
 } from './inPage/computer';
+export type {
+  Argument,
+  CommandOptions,
+  Result,
+  RunningCommand,
+  RunOptions,
+  Terminal,
+  TerminalOptions,
+} from './page/programs';
+export { runCommand, runInShell, startCommand, openTerminal } from './inPage/programs';
 export { pasteIntoOtherApp, mayPaste, askToPaste, openSettings } from './inPage/paste';
 export {
   showWindow,

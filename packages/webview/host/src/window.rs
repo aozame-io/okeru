@@ -19,6 +19,7 @@ use crate::names::{AppName, Keys, Pasted, WindowName};
 use crate::page::Page;
 use crate::paste::Paster;
 use crate::placed::{Kind, Placed};
+use crate::programs::Programs;
 use crate::screens;
 use crate::system;
 use crate::title_bar::{self, Bar, Hold};
@@ -342,12 +343,13 @@ impl App {
     /// What runs in the page of a window before all else.
     fn added_for(&self, host: &Host) -> serde_json::Result<String> {
         Ok(of_page_itself(&format!(
-            "const PASS = \"{}\", WINDOW = {}, SYSTEM = \"{}\", ALLOWED = {}, OVERLAY = {};\n{}",
+            "const PASS = \"{}\", WINDOW = {}, SYSTEM = \"{}\", ALLOWED = {}, OVERLAY = {}, RUNS = {};\n{}",
             host.pass.word(),
             serde_json::to_string(&WindowName::from(host.id))?,
             std::env::consts::OS,
             self.allowed.names(),
             self.about.overlay,
+            self.allowed.has(allowed::What::AnyCommand) || !self.about.runs.is_empty(),
             self.added
         )))
     }
@@ -420,6 +422,7 @@ impl App {
             news: self.news.clone(),
             awake: Mutex::default(),
             helper: self.helper.clone(),
+            programs: Programs::default(),
             reloaded: Reloaded::default(),
             stands: Stands::default(),
         };

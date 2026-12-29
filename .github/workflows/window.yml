@@ -284,6 +284,9 @@ jobs:
         run: ${{ matrix.screen }} bun packages/webview/tests/dev.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
+      - name: コマンドとターミナルを動かす
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/programs.ts
       - name: アプリに同梱したプログラムを、画面から呼ぶ
         if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/helper.ts

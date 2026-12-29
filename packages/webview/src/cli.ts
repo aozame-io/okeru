@@ -32,11 +32,11 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
   --out <folder>   where the app is written (native)
   --app-version <version>
                    such as 1.2.3 (the version in package.json)
-  --allow <what>   what the app uses; the page gets nothing else. One of apps, awake, badge,
-                   bluetooth, camera, clipboard, device, files, identity, idle, load, location,
-                   login, microphone, network, notifications, paste, power, screen, secrets,
-                   shortcuts, threads, top, transparent, tray and usb, and it can be said again for
-                   more. Macs ask with your words:
+  --allow <what>   what the app uses; the page gets nothing else. One of any-command, apps,
+                   awake, badge, bluetooth, camera, clipboard, device, files, identity, idle, load,
+                   location, login, microphone, network, notifications, paste, power, screen,
+                   secrets, shortcuts, threads, top, transparent, tray and usb, and it can be said
+                   again for more. Macs ask with your words:
                    --allow "camera=To show you to the others"
   --read <folder>  for --allow files: a folder that the page may read without the person choosing it,
                    such as documents or documents/Notes, or all. It can be said again for more
@@ -46,6 +46,9 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
                    where appFetch() of the page may fetch from, such as https://api.example.com,
                    https://*.example.com, https://* for all of the web, or local for this computer
                    and the network around it. It can be said again for more
+  --may-run <line> a command that the page may run, such as "ffprobe <file>", where any-command would
+                   be too much. <file> stands for a file that the person has chosen, and * for one
+                   argument that the page chooses. It can be said again
   --service <type> with --allow network: what the app looks for on the network, such as _ipp._tcp
                    for printers. It can be said again for more
   --command <name> what opens the app in a terminal, such as notes for: notes ./folder
@@ -102,6 +105,7 @@ async function run(): Promise<void> {
       welcome: { type: 'string' },
       picture: { type: 'string' },
       allow: { type: 'string', multiple: true },
+      'may-run': { type: 'string', multiple: true },
       read: { type: 'string', multiple: true },
       write: { type: 'string', multiple: true },
       fetch: { type: 'string', multiple: true },
@@ -129,9 +133,10 @@ async function run(): Promise<void> {
     console.log(HELP);
     return;
   }
+  const mayRun = values['may-run']?.map((line) => line.trim().split(/\s+/u));
   const { read: reads, write: writes } = values;
   const uses = {
-    ...said({ services: values.service }),
+    ...said({ services: values.service, mayRun }),
     ...(values.allow === undefined
       ? {}
       : {

@@ -45,6 +45,7 @@ mod page;
 mod paste;
 mod placed;
 mod power;
+mod programs;
 #[cfg(target_os = "macos")]
 mod quit;
 mod screens;
@@ -229,6 +230,8 @@ fn run() -> Result<(), Box<dyn Error>> {
         if has_begun.get() && app.is_done() {
             #[cfg(not(target_os = "macos"))]
             IS_ENDING.store(true, Ordering::Relaxed);
+            // Before a newer version takes the place of this one: a program that still runs may hold files of it
+            programs::wait();
             app.leave();
             *flow = ControlFlow::Exit;
         }
