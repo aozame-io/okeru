@@ -35,8 +35,6 @@ process.chdir(resolve(import.meta.dir, '..'));
 
 /** リリースの顔になるパッケージ。版の進み方はこれで見て、環境の URL もこれのページにする */
 const MAIN = '@okeru/pwa';
-/** MAIN の改名の前の名前（0.1.0-alpha.2 まで）。版はその続きから数える */
-const OLD_NAME = '@okeru/okeru';
 
 type Manifest = { name: string; version: string; private?: boolean; files?: string[] };
 type Package = Manifest & { folder: string };
@@ -98,8 +96,7 @@ async function versionsOf(name: string): Promise<string[] | undefined> {
 }
 
 async function publishedVersions(): Promise<string[]> {
-  const found = await Promise.all([MAIN, OLD_NAME].map((name) => versionsOf(name)));
-  return found.flatMap((versions) => versions ?? []);
+  return (await versionsOf(MAIN)) ?? [];
 }
 
 async function mainVersion(): Promise<string | undefined> {

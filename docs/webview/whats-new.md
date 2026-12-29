@@ -2,6 +2,12 @@
 
 What changed for `@okeru/webview`, newest first. Both packages get the same version at the same time. For the other one, see [What's new in @okeru/pwa](../pwa/whats-new.md). `npx @okeru/webview --version` says which one you have.
 
+## 0.1.0-alpha.7
+
+29 December 2026
+
+Nothing changed in `@okeru/webview`. This version is about `@okeru/pwa`.
+
 ## 0.1.0-alpha.6
 
 27 December 2026
