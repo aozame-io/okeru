@@ -17,12 +17,17 @@ that name after you published: people who have been there keep the old one.
 
 `online` is what the browser says in `navigator.onLine`, which can be `true` without a working network.
 
-| Function               | What it does                                                                                       |
-| ---------------------- | -------------------------------------------------------------------------------------------------- |
-| `outbox()`             | [what waits to be sent](../sending.md#show-what-waits): `get`, `subscribe`, `read`, `send`, `drop` |
-| `onChanged(listener)`  | tells that a kept answer [has changed](../api-answers.md)                                          |
-| `onReceived(listener)` | gives [what other apps share](../sharing.md), and opened files                                     |
-| `canPush()`            | whether this browser can get [notifications](../notifications.md)                                  |
-| `startPush(publicKey)` | asks for them, and gives what the server needs                                                     |
-| `stopPush()`           | ends them                                                                                          |
-| `keepAwake()`          | keeps the screen on                                                                                |
+| Function                                 | What it does                                                                                       |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `outbox()`                               | [what waits to be sent](../sending.md#show-what-waits): `get`, `subscribe`, `read`, `send`, `drop` |
+| `onChanged(listener)`                    | tells that a kept answer [has changed](../api-answers.md)                                          |
+| `onReceived(listener)`                   | gives [what other apps share](../sharing.md), and opened files                                     |
+| `canPush()`                              | whether this browser can get [notifications](../notifications.md)                                  |
+| `startPush(publicKey)`                   | asks for them, and gives what the server needs                                                     |
+| `stopPush()`                             | ends them                                                                                          |
+| `keepAwake({ onChange })`                | [keeps the screen on](../keep-awake.md)                                                            |
+| `every(pause, task, { retry, timeout })` | does something [again and again](../always-open.md), by the clock: `now`, `stop`                   |
+| `toggleFullscreen()`                     | shows the page [over the whole screen](../always-open.md#over-the-whole-screen), or ends that      |
+| `openedAsApp()`                          | whether the page was [opened from its icon](../always-open.md#opened-as-an-app-or-in-a-browser)    |
+| `storageState()`                         | [how much is stored](../always-open.md#room-on-the-device): `usage`, `quota`, `persisted`          |
+| `askPersist()`                           | asks the browser not to clear it                                                                   |

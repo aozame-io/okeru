@@ -52,6 +52,10 @@
   "files": [
     "dist"
   ],
+  "sideEffects": [
+    "./dist/cli.js",
+    "./dist/cleanup-sw.js"
+  ],
   "engines": {
     "node": ">=22.12"
   },

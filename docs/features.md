@@ -50,19 +50,24 @@ Compared in December 2026 with vite-plugin-pwa 2.0.0, Workbox 7.4.1, Serwist 9.6
 
 ## Not in the others
 
-| Here                             | Why                                                                                        |
-| -------------------------------- | ------------------------------------------------------------------------------------------ |
-| `onReceived()`                   | taking a share needs a service worker, a place to keep it, and a page that asks for it     |
-| `keepAwake()`                    | the browser drops the lock whenever the page is hidden, which is easily missed             |
-| `okeru doctor`                   | finds what a build cannot see, such as a file the host does not serve                      |
-| `way: 'browser'` of `startPwa()` | inside LINE or Instagram the app cannot be installed, and the steps for Safari do not work |
+| Here                             | Why                                                                                         |
+| -------------------------------- | ------------------------------------------------------------------------------------------- |
+| `onReceived()`                   | taking a share needs a service worker, a place to keep it, and a page that asks for it      |
+| `keepAwake()`                    | the browser drops the lock whenever the page is hidden, which is easily missed              |
+| `every()`                        | a timer stands still while the device sleeps, so the page shows what is old once it wakes   |
+| `openedAsApp()`                  | an app whose window fills the screen looks like a tab, and an iPhone says it in its own way |
+| `toggleFullscreen()`             | Safari before 16.4 has other names, and does not say how it went                            |
+| `storageState()`, `askPersist()` | what the browser lacks or refuses is `undefined`, and not an error                          |
+| `okeru doctor`                   | finds what a build cannot see, such as a file the host does not serve                       |
+| `way: 'browser'` of `startPwa()` | inside LINE or Instagram the app cannot be installed, and the steps for Safari do not work  |
 
 Thought of and left out, because okeru would add nothing to the browser:
 
-| What                                    | Instead                                                                                   |
-| --------------------------------------- | ----------------------------------------------------------------------------------------- |
-| A share button                          | one line: `navigator.share({ url })`                                                      |
-| Shortcuts on a long press of the icon   | `shortcuts` in the manifest. The build warns when one is left out                         |
-| Links of a protocol                     | `protocol_handlers` in the manifest. The address is in the query of the page              |
-| A finished banner to install or update  | it would have to fit the look and the language of every app. `get()` says when to show it |
-| A tool to try the app without a network | stop the server of the finished build, or choose Offline in the developer tools           |
+| What                                    | Instead                                                                                                                                |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| A share button                          | one line: `navigator.share({ url })`                                                                                                   |
+| Shortcuts on a long press of the icon   | `shortcuts` in the manifest. The build warns when one is left out                                                                      |
+| Links of a protocol                     | `protocol_handlers` in the manifest. The address is in the query of the page                                                           |
+| A finished banner to install or update  | it would have to fit the look and the language of every app. `get()` says when to show it                                              |
+| Stopping people from zooming            | one line of CSS, `* { touch-action: pan-x pan-y }`, for a screen on the wall. Elsewhere it shuts out people who cannot read small text |
+| A tool to try the app without a network | stop the server of the finished build, or choose Offline in the developer tools                                                        |

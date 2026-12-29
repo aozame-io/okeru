@@ -1,14 +1,19 @@
 /** The page's side: starts the service worker, and says whether the app can be installed or updated. */
 import { ask } from './page/ask';
 import { sendWhenBack } from './page/data';
+import { openedAsApp } from './page/opened';
 import { reloadWhen } from './page/reload';
 import { tellUsed } from './page/used';
 import { tellPages } from './page/visited';
 
-export { keepAwake } from './page/awake';
+export { type AwakeOptions, type AwakeState, keepAwake } from './page/awake';
 export { onChanged, outbox, type Outbox } from './page/data';
+export { every, type EveryOptions, type Job } from './page/every';
+export { toggleFullscreen } from './page/fullscreen';
+export { openedAsApp } from './page/opened';
 export { canPush, startPush, stopPush } from './page/push';
 export { onReceived, type Received } from './page/receive';
+export { askPersist, storageState, type StorageState } from './page/storage';
 export type { WaitingRequest } from './waiting';
 
 export type PwaState = {
@@ -96,11 +101,7 @@ function stay(): void {
 
 function create(options: PwaOptions): Pwa {
   const listeners = new Set<(state: PwaState) => void>();
-  const inWindow =
-    matchMedia(
-      '(display-mode: standalone), (display-mode: minimal-ui), (display-mode: window-controls-overlay)',
-    ).matches ||
-    ('standalone' in navigator && navigator.standalone === true);
+  const inWindow = openedAsApp();
   let prompt: InstallPrompt | undefined;
   let state: PwaState = {
     way: inWindow ? undefined : byHand(),
