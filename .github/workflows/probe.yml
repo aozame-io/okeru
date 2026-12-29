@@ -1,0 +1,26 @@
+name: probe
+on: { push: { branches: [probe/mac-threads] } }
+permissions: { contents: read }
+concurrency: { group: probe-mac, cancel-in-progress: true }
+jobs:
+  probe:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with: { version: 2026.12.13, install_args: bun, cache: false }
+      - run: bun install --frozen-lockfile
+      - run: bun packages/webview/host.ts
+      - run: bunx --bun dev-tools rust lint
+      - run: bun packages/webview/pack.ts
+      - run: bun packages/webview/tests/makers.ts
+      - if: ${{ !cancelled() }}
+        run: bun packages/webview/tests/cold.ts
+      - if: ${{ !cancelled() }}
+        run: bun packages/webview/tests/launch.ts
+      - if: ${{ !cancelled() }}
+        run: bun packages/webview/tests/window.ts
+      - if: ${{ !cancelled() }}
+        run: bun packages/webview/tests/menus.ts

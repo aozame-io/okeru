@@ -73,7 +73,7 @@ export async function make(
     'app',
     '--command',
     'sample',
-    ...allow.flatMap((what) => ['--allow', what]),
+    ...['threads', ...allow].flatMap((what) => ['--allow', what]),
     ...more,
   );
   const program = programIn(app);
