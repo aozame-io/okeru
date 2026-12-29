@@ -1,4 +1,5 @@
 //! The menus of a window, the picture beside the clock and the keys that work everywhere, as the page asks for them.
+use crate::names::{ItemId, Keys, Label, PageAddress, WindowName};
 use crate::window::News;
 use global_hotkey::hotkey::HotKey;
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
@@ -19,12 +20,12 @@ type Outcome<T> = Result<T, Box<dyn Error>>;
 #[serde(rename_all = "camelCase", default)]
 pub struct Item {
     /// What the page knows it by.
-    pub id: String,
-    pub label: String,
+    pub id: ItemId,
+    pub label: Label,
     /// Such as `CmdOrCtrl+N`.
-    pub key: Option<String>,
-    /// What the system does itself, such as `copy`. A line between others is `separator`.
-    pub role: Option<String>,
+    pub key: Option<Keys>,
+    /// What the system does itself.
+    pub role: Option<Role>,
     /// Whether there is a mark at it. Without this there never is.
     pub checked: Option<bool>,
     pub disabled: bool,
@@ -34,71 +35,129 @@ pub struct Item {
 impl Item {
     /// Also in the menus in it.
     #[cfg(target_os = "macos")]
-    fn has(&self, role: &str) -> bool {
+    fn has(&self, role: Role) -> bool {
         let inside = self.items.iter().flatten().any(|item| item.has(role));
-        inside || self.role.as_deref() == Some(role)
+        inside || self.role == Some(role)
     }
 }
 
-/// Before the id that the page gave stands the name of its window, for all windows tell of their menus in one place.
-pub const BETWEEN: char = ' ';
-/// Of the picture beside the clock, when it is clicked itself.
-pub const TRAY: &str = "tray";
-/// What the window does itself where the system does not, and how it is called unless the page has another word.
-const ROLES: [(&str, &str); 10] = [
-    ("close", "Close"),
-    ("copy", "Copy"),
-    ("cut", "Cut"),
-    ("fullscreen", "Full Screen"),
-    ("minimize", "Minimize"),
-    ("paste", "Paste"),
-    ("quit", "Quit"),
-    ("redo", "Redo"),
-    ("selectAll", "Select All"),
-    ("undo", "Undo"),
-];
-
-/// Those that the system does. To close and to quit ask the page first, wherever they are.
-fn of_role(role: &str, label: &str) -> Option<PredefinedMenuItem> {
-    if role == "separator" {
-        return Some(PredefinedMenuItem::separator());
+/// What a line does without the page. The same words as in `MenuLine` in `src/page/system.ts`.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub enum Role {
+    Close,
+    Copy,
+    Cut,
+    Fullscreen,
+    Minimize,
+    Paste,
+    Quit,
+    Redo,
+    SelectAll,
+    /// A line between others.
+    Separator,
+    Undo,
+}
+impl Role {
+    /// Those that a line is made for here, by the word in the id of that line, and how it is called unless the page has another word.
+    const OWN: [(Self, &str, &str); 10] = [
+        (Self::Close, "close", "Close"),
+        (Self::Copy, "copy", "Copy"),
+        (Self::Cut, "cut", "Cut"),
+        (Self::Fullscreen, "fullscreen", "Full Screen"),
+        (Self::Minimize, "minimize", "Minimize"),
+        (Self::Paste, "paste", "Paste"),
+        (Self::Quit, "quit", "Quit"),
+        (Self::Redo, "redo", "Redo"),
+        (Self::SelectAll, "selectAll", "Select All"),
+        (Self::Undo, "undo", "Undo"),
+    ];
+    fn own(self) -> Option<(&'static str, &'static str)> {
+        let own = Self::OWN.iter().find(|(role, ..)| *role == self);
+        own.map(|(_, word, label)| (*word, *label))
     }
-    let text = Some(label).filter(|label| !label.is_empty());
-    match role {
-        _ if cfg!(target_os = "linux") => None,
-        "copy" => Some(PredefinedMenuItem::copy(text)),
-        "cut" => Some(PredefinedMenuItem::cut(text)),
-        "paste" => Some(PredefinedMenuItem::paste(text)),
-        "redo" => Some(PredefinedMenuItem::redo(text)),
-        "selectAll" => Some(PredefinedMenuItem::select_all(text)),
-        "undo" => Some(PredefinedMenuItem::undo(text)),
-        _ => None,
+    /// Those that the system does. To close and to quit ask the page first, wherever they are.
+    fn of_system(self, label: &str) -> Option<PredefinedMenuItem> {
+        let text = Some(label).filter(|label| !label.is_empty());
+        match self {
+            Self::Separator => Some(PredefinedMenuItem::separator()),
+            _ if cfg!(target_os = "linux") => None,
+            Self::Copy => Some(PredefinedMenuItem::copy(text)),
+            Self::Cut => Some(PredefinedMenuItem::cut(text)),
+            Self::Paste => Some(PredefinedMenuItem::paste(text)),
+            Self::Redo => Some(PredefinedMenuItem::redo(text)),
+            Self::SelectAll => Some(PredefinedMenuItem::select_all(text)),
+            Self::Undo => Some(PredefinedMenuItem::undo(text)),
+            Self::Close | Self::Fullscreen | Self::Minimize | Self::Quit => None,
+        }
+    }
+}
+
+/// What the person has chosen.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Chosen {
+    /// In the menu that every app of a Mac has.
+    Quit,
+    Of(WindowName, What),
+}
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum What {
+    /// A line of the page, or one of its keys.
+    Line(ItemId),
+    /// What the window does itself where the system does not.
+    Does(Role),
+    /// The picture beside the clock was clicked itself.
+    Tray,
+}
+/// The systems know a line only by a text, and tell of the menus of all windows in one place. The name of the window stands before the
+/// id that the page gave, and two of these before what is not of the page.
+const BETWEEN: char = ' ';
+const QUIT: &str = "quit";
+fn id_of(of: &WindowName, item: &Item) -> String {
+    match item.role.and_then(Role::own) {
+        Some((word, _)) => format!("{of}{BETWEEN}{BETWEEN}{word}"),
+        None => format!("{of}{BETWEEN}{}", item.id.as_ref()),
+    }
+}
+impl Chosen {
+    /// The id of a line, as the system gives it back.
+    fn read(id: &str) -> Option<Self> {
+        if id == QUIT {
+            return Some(Self::Quit);
+        }
+        let (of, what) = id.split_once(BETWEEN)?;
+        let what = match what.strip_prefix(BETWEEN) {
+            Some(word) => {
+                let own = Role::OWN.iter().find(|(_, own, _)| *own == word);
+                What::Does(own.map(|(role, ..)| *role)?)
+            }
+            None => What::Line(what.to_owned().try_into().ok()?),
+        };
+        Some(Self::Of(WindowName::given(of), what))
     }
 }
 
 /// `of`: the name of the window.
-fn made(item: &Item, of: &str) -> Outcome<Box<dyn IsMenuItem>> {
+fn made(item: &Item, of: &WindowName) -> Outcome<Box<dyn IsMenuItem>> {
     if let Some(items) = &item.items {
-        let menu = Submenu::new(&item.label, !item.disabled);
+        let menu = Submenu::new(item.label.as_ref(), !item.disabled);
         for item in items {
             menu.append(&*made(item, of)?)?;
         }
         return Ok(Box::new(menu));
     }
-    let role = item.role.as_deref().unwrap_or_default();
-    if let Some(item) = of_role(role, &item.label) {
-        return Ok(Box::new(item));
+    if let Some(line) = item
+        .role
+        .and_then(|role| role.of_system(item.label.as_ref()))
+    {
+        return Ok(Box::new(line));
     }
-    let own = ROLES.iter().find(|(name, _)| *name == role);
-    let id = if own.is_some() {
-        format!("{of}{BETWEEN}{BETWEEN}{role}")
-    } else {
-        format!("{of}{BETWEEN}{}", item.id)
-    };
-    let key = item.key.as_deref().map(str::parse).transpose()?;
-    let label = match own {
-        Some((_, name)) if item.label.is_empty() => name,
-        _ => item.label.as_str(),
+    let id = id_of(of, item);
+    let key = item.key.as_ref().map(|key| key.as_ref().parse());
+    let key = key.transpose()?;
+    let label = match item.role.and_then(Role::own) {
+        Some((_, label)) if item.label.as_ref().is_empty() => label,
+        _ => item.label.as_ref(),
     };
     Ok(match item.checked {
         Some(checked) => Box::new(CheckMenuItem::with_id(
@@ -113,7 +172,7 @@ fn made(item: &Item, of: &str) -> Outcome<Box<dyn IsMenuItem>> {
 }
 
 /// The menus of a window. A Mac has one place for them, and always the ones that every app has there.
-pub fn menu(items: &[Item], of: &str) -> Outcome<Menu> {
+pub fn menu(items: &[Item], of: &WindowName) -> Outcome<Menu> {
     let menu = Menu::new();
     #[cfg(target_os = "macos")]
     menu.append(&own_of_mac()?)?;
@@ -123,7 +182,7 @@ pub fn menu(items: &[Item], of: &str) -> Outcome<Menu> {
     #[cfg(target_os = "macos")]
     {
         // Without it there would be no keys for the clipboard
-        if !items.iter().any(|item| item.has("copy")) {
+        if !items.iter().any(|item| item.has(Role::Copy)) {
             menu.append(&edit_of_mac()?)?;
         }
         menu.append(&Submenu::with_items(
@@ -140,7 +199,7 @@ pub fn menu(items: &[Item], of: &str) -> Outcome<Menu> {
 #[cfg(target_os = "macos")]
 fn own_of_mac() -> Outcome<Submenu> {
     // The one that the system has ends the app without asking the pages, and what is not saved would be lost
-    let quit = MenuItem::with_id("quit", "Quit", true, Some("CmdOrCtrl+Q".parse()?));
+    let quit = MenuItem::with_id(QUIT, "Quit", true, Some("CmdOrCtrl+Q".parse()?));
     let hide = PredefinedMenuItem::hide(None);
     Ok(Submenu::with_items("App", true, &[&hide, &quit])?)
 }
@@ -162,10 +221,10 @@ fn edit_of_mac() -> Outcome<Submenu> {
 #[derive(Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Tray {
-    pub tooltip: String,
+    pub tooltip: Label,
     pub items: Vec<Item>,
     /// A PNG picture in the page, or that of the app.
-    pub icon: Option<String>,
+    pub icon: Option<PageAddress>,
     /// On a Mac: only its form is shown, in the colour of the others.
     #[cfg(target_os = "macos")]
     pub is_template: bool,
@@ -175,8 +234,8 @@ pub struct Tray {
 /// A key that works in every app.
 #[derive(Deserialize)]
 pub struct Shortcut {
-    pub id: String,
-    pub key: String,
+    pub id: ItemId,
+    pub key: Keys,
 }
 
 /// Width, height and the dots of a picture.
@@ -186,7 +245,7 @@ type Picture = (u32, u32, Vec<u8>);
 #[cfg(target_os = "linux")]
 struct Made {
     tray: Tray,
-    of: String,
+    of: WindowName,
     picture: Option<Picture>,
     tries: u8,
 }
@@ -203,9 +262,9 @@ fn show_icon(there: &TrayIcon, icon: Option<Icon>, tray: &Tray) -> tray_icon::Re
     there.set_icon(icon)
 }
 /// Whether the window of this name asked for it.
-fn is_of(tray: &TrayIcon, of: &str) -> bool {
+fn is_of(tray: &TrayIcon, of: &WindowName) -> bool {
     let of_which = tray.id().as_ref().split_once(BETWEEN);
-    of_which.is_some_and(|(window, _)| window == of)
+    of_which.is_some_and(|(window, _)| window == of.as_ref())
 }
 
 /// What an app has only once. Nothing of it is made before a page asks for it.
@@ -219,13 +278,13 @@ pub struct Shared {
     pub stays: bool,
     keys: Option<GlobalHotKeyManager>,
     /// By the name of the window that asked.
-    taken: HashMap<String, Vec<HotKey>>,
+    taken: HashMap<WindowName, Vec<HotKey>>,
 }
 impl Shared {
     pub fn set_tray(
         &mut self,
         tray: &Tray,
-        of: &str,
+        of: &WindowName,
         picture: Option<Picture>,
         news: &EventLoopProxy<News>,
     ) -> Outcome<()> {
@@ -234,7 +293,7 @@ impl Shared {
             self.trays,
             Made {
                 tray: tray.clone(),
-                of: of.to_owned(),
+                of: of.clone(),
                 picture: picture.clone(),
                 tries: 0,
             },
@@ -280,7 +339,7 @@ impl Shared {
     fn make_tray(
         &mut self,
         tray: &Tray,
-        of: &str,
+        of: &WindowName,
         picture: Option<Picture>,
         news: &EventLoopProxy<News>,
     ) -> Outcome<()> {
@@ -297,7 +356,7 @@ impl Shared {
         let there = self.tray.as_ref();
         if let Some(there) = there.filter(|there| can_change && is_of(there, of)) {
             there.set_menu(menu);
-            there.set_tooltip(Some(&tray.tooltip))?;
+            there.set_tooltip(Some(tray.tooltip.as_ref()))?;
             show_icon(there, icon, tray)?;
             self.stays = tray.stays;
             return Ok(());
@@ -307,7 +366,7 @@ impl Shared {
         let mut builder = TrayIconBuilder::new()
             // On Linux the one before keeps its name for good, and a second of that name is shown to nobody
             .with_id(format!("{of}{BETWEEN}{}", self.trays))
-            .with_tooltip(&tray.tooltip)
+            .with_tooltip(tray.tooltip.as_ref())
             // As the systems do it: on Windows a click is for the app, and the other button for the menu
             .with_menu_on_left_click(cfg!(target_os = "macos"));
         if let Some(menu) = menu {
@@ -323,7 +382,8 @@ impl Shared {
             } = event
             {
                 let (of, _) = id.as_ref().split_once(BETWEEN).unwrap_or_default();
-                let _ = news.send_event(News::Chosen(format!("{of}{BETWEEN}{BETWEEN}{TRAY}")));
+                let chosen = Chosen::Of(WindowName::given(of), What::Tray);
+                let _ = news.send_event(News::Chosen(chosen));
             }
         }));
         // A Linux without the library for this makes it panic
@@ -343,7 +403,7 @@ impl Shared {
         self.stays = false;
     }
     /// The window of this name is gone.
-    pub fn forget(&mut self, of: &str, news: &EventLoopProxy<News>) {
+    pub fn forget(&mut self, of: &WindowName, news: &EventLoopProxy<News>) {
         self.set_keys(&[], of, news);
         if self.tray.as_ref().is_some_and(|tray| is_of(tray, of)) {
             self.remove_tray();
@@ -353,9 +413,9 @@ impl Shared {
     pub fn set_keys(
         &mut self,
         shortcuts: &[Shortcut],
-        of: &str,
+        of: &WindowName,
         news: &EventLoopProxy<News>,
-    ) -> Vec<String> {
+    ) -> Vec<ItemId> {
         let had = self.taken.remove(of).unwrap_or_default();
         if let Some(keys) = &self.keys {
             for key in had {
@@ -372,7 +432,7 @@ impl Shared {
         let mut taken = vec![];
         let mut ids = HashMap::new();
         for shortcut in shortcuts {
-            let key = shortcut.key.parse::<HotKey>().ok();
+            let key = shortcut.key.as_ref().parse::<HotKey>().ok();
             let key = key.filter(|key| {
                 let keys = self.keys.as_ref();
                 keys.is_some_and(|keys| keys.register(*key).is_ok())
@@ -380,20 +440,21 @@ impl Shared {
             match key {
                 Some(key) => {
                     taken.push(key);
-                    ids.insert(key.id(), format!("{of}{BETWEEN}{}", shortcut.id));
+                    let what = What::Line(shortcut.id.clone());
+                    ids.insert(key.id(), Chosen::Of(of.clone(), what));
                 }
                 None => refused.push(shortcut.id.clone()),
             }
         }
-        self.taken.insert(of.to_owned(), taken);
+        self.taken.insert(of.clone(), taken);
         listen_to_keys(ids, news);
         refused
     }
 }
 /// Adds to those that are known. A key that no window has any more tells nobody, for the system does not tell of it.
-fn listen_to_keys(more: HashMap<u32, String>, news: &EventLoopProxy<News>) {
+fn listen_to_keys(more: HashMap<u32, Chosen>, news: &EventLoopProxy<News>) {
     use std::sync::{Mutex, Once, PoisonError};
-    static IDS: Mutex<Option<HashMap<u32, String>>> = Mutex::new(None);
+    static IDS: Mutex<Option<HashMap<u32, Chosen>>> = Mutex::new(None);
     static BEGUN: Once = Once::new();
     let mut ids = IDS.lock().unwrap_or_else(PoisonError::into_inner);
     ids.get_or_insert_default().extend(more);
@@ -402,9 +463,9 @@ fn listen_to_keys(more: HashMap<u32, String>, news: &EventLoopProxy<News>) {
     BEGUN.call_once(|| {
         GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| {
             let ids = IDS.lock().unwrap_or_else(PoisonError::into_inner);
-            let id = ids.as_ref().and_then(|ids| ids.get(&event.id()));
-            if let Some(id) = id.filter(|_| event.state() == HotKeyState::Pressed) {
-                let _ = news.send_event(News::Chosen(id.clone()));
+            let chosen = ids.as_ref().and_then(|ids| ids.get(&event.id()));
+            if let Some(chosen) = chosen.filter(|_| event.state() == HotKeyState::Pressed) {
+                let _ = news.send_event(News::Chosen(chosen.clone()));
             }
         }));
     });
@@ -413,6 +474,40 @@ fn listen_to_keys(more: HashMap<u32, String>, news: &EventLoopProxy<News>) {
 /// Tells of what is chosen in all menus.
 pub fn listen(news: EventLoopProxy<News>) {
     MenuEvent::set_event_handler(Some(std::sync::Arc::new(move |event: MenuEvent| {
-        let _ = news.send_event(News::Chosen(event.id().as_ref().to_owned()));
+        if let Some(chosen) = Chosen::read(event.id().as_ref()) {
+            let _ = news.send_event(News::Chosen(chosen));
+        }
     })));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_line_is_known_again_by_its_id() {
+        let of = WindowName::given("WindowId(1)");
+        let again = |item: &Item| Chosen::read(&id_of(&of, item));
+        let own = Item {
+            id: String::from("menu-1 a").try_into().unwrap(),
+            ..Item::default()
+        };
+        let line = What::Line(own.id.clone());
+        assert_eq!(again(&own), Some(Chosen::Of(of.clone(), line)));
+        for (role, word, _) in Role::OWN {
+            assert_eq!(
+                serde_json::from_str::<Role>(&format!("{word:?}")).unwrap(),
+                role
+            );
+            let item = Item {
+                role: Some(role),
+                ..Item::default()
+            };
+            assert_eq!(again(&item), Some(Chosen::Of(of.clone(), What::Does(role))));
+        }
+        assert_eq!(Chosen::read(QUIT), Some(Chosen::Quit));
+        assert_eq!(Chosen::read("WindowId(1)  tray"), None);
+        // The page cannot give a line an id by which it would be another one
+        assert!(ItemId::try_from(String::from(" quit")).is_err());
+    }
 }

@@ -1,0 +1,135 @@
+//! Text from outside. Each kind has a name of its own, so that the id of an app cannot be passed where its name is wanted, and limits,
+//! so that nothing of any length gets in. What is wrong is refused where it comes in, and nobody looks at it again after that.
+use serde::Deserialize;
+use std::path::{Component, Path};
+
+type Fits = fn(&str) -> Result<(), &'static str>;
+
+fn checked(text: String, least: usize, most: usize, fits: Fits) -> Result<String, String> {
+    let length = text.chars().count();
+    if length < least || length > most {
+        return Err(format!(
+            "it has {length} letters, and has to have {least} to {most}"
+        ));
+    }
+    fits(&text)?;
+    Ok(text)
+}
+/// `Name: 1..=10`, and what else has to be so.
+macro_rules! named {
+    ($($(#[$about:meta])* $name:ident: $least:literal..=$most:literal, $fits:expr;)*) => {$(
+        $(#[$about])*
+        #[derive(Clone, Debug, Default, Deserialize, Eq, Hash, PartialEq)]
+        #[serde(try_from = "String")]
+        pub struct $name(String);
+        impl TryFrom<String> for $name {
+            type Error = String;
+            fn try_from(text: String) -> Result<Self, String> {
+                checked(text, $least, $most, $fits).map(Self)
+            }
+        }
+        impl AsRef<str> for $name {
+            fn as_ref(&self) -> &str {
+                &self.0
+            }
+        }
+    )*};
+}
+named! {
+    /// What the app is called among all apps. The folder with what it stores has this name. `src/model/names.ts` has the same rule, and
+    /// a test puts some letters behind it.
+    AppId: 1..=255, |id| {
+        let is_part = |part: &str| {
+            !part.is_empty() && part.bytes().all(|letter| letter.is_ascii_alphanumeric() || letter == b'-')
+        };
+        let fits = id.contains('.') && id.split('.').all(is_part);
+        fits.then_some(()).ok_or("the id is to be like io.example.app")
+    };
+    /// What people call it.
+    AppName: 1..=1000, |_| Ok(());
+    /// Something right in a folder, and never a way out of it.
+    EntryName: 0..=1000, |name| {
+        let mut parts = Path::new(name).components();
+        let is_name = matches!((parts.next(), parts.next()), (Some(Component::Normal(part)), None) if part == name);
+        // On Windows a name with a colon is a part of a file that nobody sees
+        let fits = is_name && !(cfg!(windows) && name.contains(':'));
+        fits.then_some(()).ok_or("not a name")
+    };
+    /// What a new file is called, before the person has said it. The dialog of the system looks at it.
+    Suggested: 0..=1000, |_| Ok(());
+    /// What a kind of files is called.
+    KindName: 0..=1000, |_| Ok(());
+    /// How the names of files end, without the dot.
+    Ending: 0..=100, |_| Ok(());
+    /// What `alert` and `confirm` say.
+    Said: 0..=1_000_000, |_| Ok(());
+    /// What the page knows a line of a menu or a key by. One that begins with a space would be read as what the window does itself.
+    ItemId: 0..=1000, |id| (!id.starts_with(' ')).then_some(()).ok_or("an id cannot begin with a space");
+    /// What a line of a menu says, or the picture beside the clock.
+    Label: 0..=10_000, |_| Ok(());
+    /// Such as `CmdOrCtrl+N`.
+    Keys: 0..=1000, |_| Ok(());
+    /// Of a file in the page.
+    PageAddress: 0..=10_000, |_| Ok(());
+}
+#[cfg(target_os = "macos")]
+named! {
+    /// What the page knows a notification by.
+    NoticeId: 1..=100_000, |_| Ok(());
+    /// What a notification says.
+    NoticeText: 0..=100_000, |_| Ok(());
+}
+impl AppId {
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+/// What the web view of a window is called where requests come in, and the window in what the system tells of its menus.
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
+pub struct WindowName(String);
+impl From<tao::window::WindowId> for WindowName {
+    fn from(id: tao::window::WindowId) -> Self {
+        Self(format!("{id:?}"))
+    }
+}
+impl WindowName {
+    /// As the system gives it back.
+    pub fn given(name: &str) -> Self {
+        Self(name.to_owned())
+    }
+}
+impl AsRef<str> for WindowName {
+    fn as_ref(&self) -> &str {
+        &self.0
+    }
+}
+impl std::fmt::Display for WindowName {
+    fn fmt(&self, into: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        into.write_str(&self.0)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_id_is_no_way_to_another_folder() {
+        let is_id = |id: &str| AppId::try_from(id.to_owned()).is_ok();
+        assert!(is_id("io.example.app") && is_id("io.example.App-2.test-0a1b"));
+        for wrong in ["", "app", "../app", "a..b", ".a", "a.", "a/b.c", "a.b\n"] {
+            assert!(!is_id(wrong), "{wrong}");
+        }
+        assert!(!is_id(&format!("a.{}", "b".repeat(300))));
+    }
+
+    #[test]
+    fn a_name_is_of_something_right_in_the_folder() {
+        let is_name = |name: &str| EntryName::try_from(name.to_owned()).is_ok();
+        assert!(is_name("a.txt") && is_name("メモ") && is_name("..a"));
+        for wrong in ["", ".", "..", "../a", "a/b", "/etc", "a.txt/"] {
+            assert!(!is_name(wrong), "{wrong}");
+        }
+    }
+}

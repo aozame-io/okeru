@@ -13,6 +13,9 @@ mod host;
 mod icon;
 mod login;
 mod menus;
+#[cfg(test)]
+mod messages;
+mod names;
 #[cfg(target_os = "macos")]
 mod notified;
 mod page;
@@ -73,7 +76,7 @@ fn run() -> Result<(), Box<dyn Error>> {
 
     // Such as in a notification. It would be the name of the file
     #[cfg(target_os = "linux")]
-    gtk::glib::set_application_name(&about.name);
+    gtk::glib::set_application_name(about.name.as_ref());
     let events = EventLoopBuilder::<News>::with_user_event().build();
     #[cfg(target_os = "linux")]
     {

@@ -123,3 +123,28 @@ test('forget() で、残した返事も送り待ちも消える', async ({ page 
     }),
   ).toEqual([]);
 });
+
+test('読めない送り待ちが混ざっていても、ほかのものは届く', async ({ page }) => {
+  const { folder } = site;
+  site.folder = undefined;
+  expect(await send(page, '1')).toBe(202);
+  await page.evaluate(async () => {
+    const { scope } = await navigator.serviceWorker.ready;
+    const store = await caches.open(`okeru:${scope}:data:resend`);
+    const wrong = ['{', '{}', '{"url":1,"method":"POST","since":1}'];
+    await Promise.all(
+      wrong.map((text, at) =>
+        store.put(
+          new URL(`__okeru/waiting/wrong-${String(at)}`, scope),
+          new Response('', { headers: { 'okeru-waiting': text } }),
+        ),
+      ),
+    );
+  });
+  await page.reload();
+  await expect.poll(() => waiting(page)).toEqual(['waits']);
+  site.folder = folder;
+  expect(await send(page, '2')).toBe(200);
+  await expect.poll(() => waiting(page)).toEqual([]);
+  expect(got.map(({ body }) => body)).toEqual(['1', '2']);
+});

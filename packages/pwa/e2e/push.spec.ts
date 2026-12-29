@@ -85,12 +85,28 @@ addEventListener('message', (event) => {
       .poll(() => page.evaluate(() => fetch('/came.txt').then((answer) => answer.text())))
       .toBe(String(before));
   };
-  await push({ ほか: 'の形' });
-  await arrived();
+  // oxlint-disable-next-line no-restricted-syntax -- 1 つずつ届くのを待つ
+  for (const wrong of [
+    { ほか: 'の形' },
+    'ただの文字列',
+    { web_push: 8030, notification: { navigate: '/' } },
+    { web_push: 8030, notification: { title: 1, navigate: '/' } },
+    { web_push: 8030, notification: { title: '開けない', navigate: 'https://' } },
+  ]) {
+    await push(wrong);
+    await arrived();
+  }
   expect(await shown(page)).toEqual([]);
   await push({
     web_push: 8030,
-    notification: { title: '届いた', body: 'なかみ', navigate: '/about/', app_badge: 3 },
+    notification: {
+      title: '届いた',
+      body: 'なかみ',
+      navigate: '/about/',
+      app_badge: 3,
+      // 名前の無いボタンがあっても、通知は出る
+      actions: [{ title: '名前が無い' }, { action: 'open', title: '開く', navigate: 1 }],
+    },
   });
   await arrived();
   await expect.poll(() => shown(page)).toEqual([{ title: '届いた', body: 'なかみ' }]);

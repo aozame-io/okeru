@@ -1,8 +1,13 @@
 //! What a page asks of its window (`src/page.ts`). There are only these few things, and none of them takes a path.
-use crate::files::Files;
+use crate::files::{FileNumber, Files};
 use crate::menus::{Item, Shortcut, Tray};
+#[cfg(target_os = "macos")]
+use crate::names::NoticeId;
+use crate::names::{Ending, EntryName, KindName, Said, Suggested};
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
+use std::hash::{BuildHasher, Hasher, RandomState};
 use std::path::Path;
 use wry::http::{Request, Response, StatusCode};
 
@@ -12,7 +17,7 @@ pub type Answer = Response<Cow<'static, [u8]>>;
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Given {
-    number: usize,
+    number: FileNumber,
     name: String,
     is_folder: bool,
 }
@@ -28,8 +33,8 @@ impl Given {
 }
 #[derive(Deserialize)]
 pub struct Kind {
-    pub name: String,
-    pub endings: Vec<String>,
+    pub name: KindName,
+    pub endings: Vec<Ending>,
 }
 #[derive(Deserialize)]
 pub struct Choice {
@@ -38,13 +43,13 @@ pub struct Choice {
     /// A folder, and not files.
     #[serde(default)]
     pub folder: bool,
-    pub name: String,
+    pub name: Suggested,
     pub kinds: Vec<Kind>,
 }
 
 #[derive(Deserialize)]
 pub struct Saying {
-    pub text: String,
+    pub text: Said,
     /// Whether there is a choice.
     pub asks: bool,
 }
@@ -53,7 +58,7 @@ pub struct Saying {
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Inside {
-    pub name: String,
+    pub name: EntryName,
     #[serde(default)]
     pub is_folder: bool,
     /// Made when it is not there.
@@ -74,15 +79,15 @@ pub struct Login {
 pub enum Asked {
     /// The files that the window was opened with.
     Launched,
-    Read(usize),
-    Write(usize),
+    Read(FileNumber),
+    Write(FileNumber),
     Choose(Choice),
     /// What is in a folder.
-    List(usize),
-    Within(usize, Inside),
-    Remove(usize, Inside),
+    List(FileNumber),
+    Within(FileNumber, Inside),
+    Remove(FileNumber, Inside),
     /// The way from a folder to what is in it.
-    Way(usize, usize),
+    Way(FileNumber, FileNumber),
     #[cfg(not(windows))]
     Copied,
     #[cfg(not(windows))]
@@ -109,47 +114,54 @@ pub enum Asked {
     Notify(crate::notified::Notice),
     /// The notification is not needed any more.
     #[cfg(target_os = "macos")]
-    Unnotify(String),
+    Unnotify(NoticeId),
     Close,
 }
 impl Asked {
-    /// `name`: what comes after the place for questions in the address.
-    pub fn read(name: &str, body: &[u8]) -> Option<Self> {
+    /// `name`: what comes after the place for questions in the address. What is wrong is for whoever wrote the page.
+    pub fn read(name: &str, body: &[u8]) -> Result<Self, String> {
         let (name, number) = name.split_once('/').unwrap_or((name, ""));
-        Some(match name {
+        Ok(match name {
             "launched" => Self::Launched,
-            "read" => Self::Read(number.parse().ok()?),
-            "write" => Self::Write(number.parse().ok()?),
-            "choose" => Self::Choose(serde_json::from_slice(body).ok()?),
-            "list" => Self::List(number.parse().ok()?),
-            "within" => Self::Within(number.parse().ok()?, serde_json::from_slice(body).ok()?),
-            "remove" => Self::Remove(number.parse().ok()?, serde_json::from_slice(body).ok()?),
-            "way" => Self::Way(number.parse().ok()?, serde_json::from_slice(body).ok()?),
+            "read" => Self::Read(number.parse()?),
+            "write" => Self::Write(number.parse()?),
+            "choose" => Self::Choose(said(body)?),
+            "list" => Self::List(number.parse()?),
+            "within" => Self::Within(number.parse()?, said(body)?),
+            "remove" => Self::Remove(number.parse()?, said(body)?),
+            "way" => Self::Way(number.parse()?, said(body)?),
             #[cfg(not(windows))]
             "copied" => Self::Copied,
             #[cfg(not(windows))]
-            "copy" => Self::Copy(String::from_utf8(body.to_vec()).ok()?),
-            "say" => Self::Say(serde_json::from_slice(body).ok()?),
+            "copy" => Self::Copy(text(body)?),
+            "say" => Self::Say(said(body)?),
             #[cfg(target_os = "macos")]
             "maynotify" => Self::MayNotify,
             #[cfg(target_os = "macos")]
             "asktonotify" => Self::AskToNotify,
             #[cfg(target_os = "macos")]
-            "notify" => Self::Notify(serde_json::from_slice(body).ok()?),
+            "notify" => Self::Notify(said(body)?),
             #[cfg(target_os = "macos")]
-            "unnotify" => Self::Unnotify(String::from_utf8(body.to_vec()).ok()?),
-            "menu" => Self::Menu(serde_json::from_slice(body).ok()?),
-            "tray" => Self::Tray(serde_json::from_slice(body).ok()?),
-            "shortcuts" => Self::Shortcuts(serde_json::from_slice(body).ok()?),
-            "login" => Self::Login(serde_json::from_slice(body).ok()?),
+            "unnotify" => Self::Unnotify(text(body)?.try_into()?),
+            "menu" => Self::Menu(said(body)?),
+            "tray" => Self::Tray(said(body)?),
+            "shortcuts" => Self::Shortcuts(said(body)?),
+            "login" => Self::Login(said(body)?),
             "show" => Self::Show,
             "hide" => Self::Hide,
             "print" => Self::Print,
             "close" => Self::Close,
-            "closing" => Self::Closing(serde_json::from_slice(body).ok()?),
-            _ => return None,
+            "closing" => Self::Closing(said(body)?),
+            _ => return Err("there is no such question".into()),
         })
     }
+}
+fn said<T: DeserializeOwned>(body: &[u8]) -> Result<T, String> {
+    serde_json::from_slice(body).map_err(|error| error.to_string())
+}
+#[cfg(not(windows))]
+fn text(body: &[u8]) -> Result<String, String> {
+    String::from_utf8(body.to_vec()).map_err(|error| error.to_string())
 }
 
 pub fn answer(status: StatusCode, kind: &str, body: Vec<u8>) -> Answer {
@@ -181,12 +193,25 @@ pub fn failed(error: &std::io::Error) -> Answer {
     answer(status, "text/plain", error.to_string().into_bytes())
 }
 
-/// The header with the word that only the page itself was given. A frame of another site in the page does not know it.
-const PASS: &str = "x-okeru";
-pub fn is_from_page(request: &Request<Vec<u8>>, pass: &str) -> bool {
-    let given = request.headers().get(PASS);
-    given.is_some_and(|given| given.as_bytes() == pass.as_bytes())
+/// The word that only the page itself was given. A frame of another site in the page does not know it.
+pub struct Pass(String);
+impl Pass {
+    /// Another one for each window. Nobody can guess it: `RandomState` begins with numbers from the system.
+    pub fn new() -> Self {
+        let some = || RandomState::new().build_hasher().finish();
+        Self(format!("{:016x}{:016x}", some(), some()))
+    }
+    /// For the page.
+    pub fn word(&self) -> &str {
+        &self.0
+    }
+    pub fn is_with(&self, request: &Request<Vec<u8>>) -> bool {
+        let given = request.headers().get(PASS);
+        given.is_some_and(|given| given.as_bytes() == self.0.as_bytes())
+    }
 }
+/// The header that has it.
+const PASS: &str = "x-okeru";
 
 #[cfg(test)]
 mod tests {
@@ -194,21 +219,24 @@ mod tests {
 
     #[test]
     fn only_the_few_questions_are_known() {
-        assert!(matches!(Asked::read("read/3", b""), Some(Asked::Read(3))));
+        assert!(
+            matches!(Asked::read("read/3", b""), Ok(Asked::Read(number)) if Ok(number) == "3".parse())
+        );
         assert!(matches!(
             Asked::read("closing", b"true"),
-            Some(Asked::Closing(true))
+            Ok(Asked::Closing(true))
         ));
         for unknown in ["", "read", "read/../a", "read/-1", "run", "choose"] {
-            assert!(Asked::read(unknown, b"").is_none(), "{unknown}");
+            assert!(Asked::read(unknown, b"").is_err(), "{unknown}");
         }
     }
 
     #[test]
     fn a_question_without_the_word_is_not_from_the_page() {
         let with = |word: &str| Request::builder().header(PASS, word).body(vec![]).unwrap();
-        assert!(is_from_page(&with("abc"), "abc"));
-        assert!(!is_from_page(&with("abd"), "abc"));
-        assert!(!is_from_page(&Request::new(vec![]), "abc"));
+        let pass = Pass::new();
+        assert!(pass.is_with(&with(pass.word())));
+        assert!(!pass.is_with(&with(Pass::new().word())));
+        assert!(!pass.is_with(&Request::new(vec![])));
     }
 }

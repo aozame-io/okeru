@@ -1,5 +1,6 @@
 //! What the system shows for a page: windows to choose a file and to ask, and the browser.
 use crate::asked::Choice;
+use crate::names::{AppId, AppName, Ending, Said};
 use rfd::{AsyncFileDialog, AsyncMessageDialog, FileHandle, MessageButtons, MessageDialogResult};
 use std::error::Error;
 use std::future::Future;
@@ -14,10 +15,11 @@ pub type Later<T> = Pin<Box<dyn Future<Output = T> + Send>>;
 pub fn choose(window: &Window, choice: &Choice) -> Later<Vec<PathBuf>> {
     let mut dialog = AsyncFileDialog::new().set_parent(window);
     for kind in &choice.kinds {
-        dialog = dialog.add_filter(&kind.name, &kind.endings);
+        let endings: Vec<_> = kind.endings.iter().map(Ending::as_ref).collect();
+        dialog = dialog.add_filter(kind.name.as_ref(), &endings);
     }
-    if !choice.name.is_empty() {
-        dialog = dialog.set_file_name(&choice.name);
+    if !choice.name.as_ref().is_empty() {
+        dialog = dialog.set_file_name(choice.name.as_ref());
     }
     let paths = |files: Vec<FileHandle>| files.iter().map(|file| file.path().into()).collect();
     if choice.folder {
@@ -48,7 +50,7 @@ pub fn language() -> String {
 }
 
 /// The folder for what the page stores, by the id of the app: two apps may have one name.
-pub fn kept_in(id: &str) -> Result<PathBuf, Box<dyn Error>> {
+pub fn kept_in(id: &AppId) -> Result<PathBuf, Box<dyn Error>> {
     let from = |name: &str| std::env::var_os(name).map(PathBuf::from);
     let folder = if cfg!(windows) {
         from("LOCALAPPDATA")
@@ -59,11 +61,11 @@ pub fn kept_in(id: &str) -> Result<PathBuf, Box<dyn Error>> {
     };
     Ok(folder
         .ok_or("there is no folder for what the app stores")?
-        .join(id))
+        .join(id.as_str()))
 }
 
 /// Asks before what is not saved is lost, in the words of `language`.
-pub fn may_leave(window: &Window, name: &str, language: &str) -> Later<bool> {
+pub fn may_leave(window: &Window, name: &AppName, language: &str) -> Later<bool> {
     let (text, leave, stay) = match language.get(..2) {
         Some("ja") => ("保存していない変更は失われます。", "閉じる", "キャンセル"),
         Some("zh") => ("未保存的更改将会丢失。", "关闭", "取消"),
@@ -76,7 +78,7 @@ pub fn may_leave(window: &Window, name: &str, language: &str) -> Later<bool> {
     let buttons = MessageButtons::OkCancelCustom(leave.into(), stay.into());
     let shown = AsyncMessageDialog::new()
         .set_parent(window)
-        .set_title(name)
+        .set_title(name.as_ref())
         .set_description(text)
         .set_buttons(buttons)
         .show();
@@ -90,7 +92,7 @@ pub fn may_leave(window: &Window, name: &str, language: &str) -> Later<bool> {
 }
 
 /// `alert`, or `confirm` when it `asks`. The answer is whether the person agreed.
-pub fn say(window: &Window, name: &str, text: &str, asks: bool) -> Later<bool> {
+pub fn say(window: &Window, name: &AppName, text: &Said, asks: bool) -> Later<bool> {
     let buttons = if asks {
         MessageButtons::OkCancel
     } else {
@@ -98,8 +100,8 @@ pub fn say(window: &Window, name: &str, text: &str, asks: bool) -> Later<bool> {
     };
     let shown = AsyncMessageDialog::new()
         .set_parent(window)
-        .set_title(name)
-        .set_description(text)
+        .set_title(name.as_ref())
+        .set_description(text.as_ref())
         .set_buttons(buttons)
         .show();
     Box::pin(async move { shown.await == MessageDialogResult::Ok })

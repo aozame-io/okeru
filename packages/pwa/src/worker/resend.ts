@@ -1,6 +1,7 @@
 /** Sends what a page sent without a network, once there is one again. What puts it there is in hold.ts. */
 /* oxlint-disable no-await-in-loop -- what was sent first arrives first */
-import { WAITING, waitingIn, type WaitingRequest } from '../waiting';
+import { isTexts, tableIn } from '../shape';
+import { aboutOf, WAITING, waitingIn, type WaitingRequest } from '../waiting';
 import { DATA, stillKeeping, tellPages } from './data';
 import { absolute, scope } from './shared';
 
@@ -14,6 +15,17 @@ type Stored = Omit<WaitingRequest, 'id'> & {
   headers: [string, string][];
   credentials: RequestCredentials;
 };
+
+/** What put() wrote, or nothing for what cannot be sent. */
+function storedIn(answer: Response): Stored | undefined {
+  const about = aboutOf(answer);
+  const { headers, credentials } = tableIn(answer.headers.get(WAITING));
+  return about !== undefined && Array.isArray(headers) && headers.every(isPair)
+    ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- fetch() refuses any other text
+      { ...about, headers, credentials: credentials as RequestCredentials }
+    : undefined;
+}
+const isPair = (value: unknown): value is [string, string] => isTexts(value) && value.length === 2;
 
 const keyOf = (id: string): string => absolute(`__okeru/waiting/${id}`);
 export const changed = (): Promise<void> => tellPages({ okeru: 'waiting' });
@@ -30,10 +42,10 @@ export async function put(id: string, about: Stored, body: ArrayBuffer): Promise
 async function sendOne(id: string, again: boolean): Promise<boolean> {
   const store = await caches.open(STORE);
   const found = await store.match(keyOf(id));
+  const stored = found === undefined ? undefined : storedIn(found);
   // Dropped by the page in the meantime
-  if (found === undefined) return true;
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- this worker wrote it
-  const { stopped, ...about } = JSON.parse(found.headers.get(WAITING) ?? '{}') as Stored;
+  if (found === undefined || stored === undefined) return true;
+  const { stopped, ...about } = stored;
   if (stopped !== undefined && !again) return true;
   const body = await found.arrayBuffer();
   if (Date.now() - about.since > WEEK && !again) {

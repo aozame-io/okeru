@@ -1,6 +1,7 @@
 /** What comes from outside the app: what another app shared, and files opened with this one. */
 /* oxlint-disable no-await-in-loop -- what came first is given first */
-import { isStale, RECEIVED, receivedCache, type Fields } from '../received';
+import { isStale, RECEIVED, receivedCache } from '../received';
+import { isText, isTexts, tableIn } from '../shape';
 
 export type Received = {
   how: 'shared' | 'opened';
@@ -25,21 +26,20 @@ const addressIn = (text: string): string =>
   /https?:\/\/[^\s<>"「」（）、。]+/u.exec(text)?.[0] ?? '';
 
 async function read(answer: Response): Promise<Received> {
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the worker wrote it
-  const names = JSON.parse(decodeURIComponent(answer.headers.get(RECEIVED) ?? '{}')) as Fields;
+  const names = tableIn(decodeURIComponent(answer.headers.get(RECEIVED) ?? ''));
   const form = await answer.formData();
-  const textOf = (name: string | undefined): string => {
-    const value = name === undefined ? null : form.get(name);
+  const textOf = (name: unknown): string => {
+    const value = isText(name) ? form.get(name) : null;
     return typeof value === 'string' ? value : '';
   };
-  const text = textOf(names.text);
-  const title = textOf(names.title);
-  const files = (names.files ?? [])
+  const text = textOf(names['text']);
+  const title = textOf(names['title']);
+  const files = (isTexts(names['files']) ? names['files'] : [])
     .flatMap((name) => form.getAll(name))
     // A form without a file has an empty one in its place
     .filter((file) => typeof file !== 'string')
     .filter(({ name, size }) => name !== '' || size > 0);
-  const url = textOf(names.url) || addressIn(text) || addressIn(title);
+  const url = textOf(names['url']) || addressIn(text) || addressIn(title);
   return { how: 'shared', title, text, url, files, handles: [] };
 }
 
