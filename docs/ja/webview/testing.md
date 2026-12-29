@@ -1,6 +1,6 @@
-# アプリの試験をする
+# アプリのテスト
 
-`@okeru/webview/test` は、アプリを本物の窓で開いて、試験から動かします。Mac・Windows・Linux で同じ書き方です。どの試験の道具とも使えます。`bun test` ならこうです。
+`@okeru/webview/test` を使うと、アプリを実際のウィンドウで開き、テストコードから操作できます。書き方は macOS、Windows、Linux で共通です。どのテストランナーでも使えます。次は、保存ボタンのあるアプリを `bun test` でテストする例です。
 
 ```ts
 import { expect, test } from 'bun:test';
@@ -20,10 +20,10 @@ test('a note is kept', async () => {
 });
 ```
 
-- `click()`・`fill()`・`text()` は、指したものが出るまで最長 10 秒待ちます。`text()` は、2 つ目の言葉が入るまでも待ちます。`evaluate()` は、画面の中で関数を動かします
-- `app.choose()` は、次の `showOpenFilePicker()` や `showSaveFilePicker()` で本人が選ぶファイルです。`page.answer(true)` は、次の `confirm()` への返事です。書かなければ「キャンセル」になります。何を聞かれたかは `page.said()` で分かります
-- `app.window()` は次の窓、`app.ended` は終わったときの番号です
-- 試験にはアプリの写しを使い、何も保存していない状態から始めます。配るアプリに、試験のための入り口はありません
-- クリックはマウスではなく、画面の中から起こします。全画面のように本物のクリックが要るものと、`showDirectoryPicker()`、`<input type="file">` は試せません。Content Security Policy は、写しの中だけ、試験に要る分をゆるめます
-- 同時に使えるアプリの窓は 5 つまでです
-- 画面の無い Linux では、試験のコマンドの前に `xvfb-run -a` を付けます
+- `click()`、`fill()`、`text()` は、指定した要素が見つかるまで最長 10 秒待ちます。`text()` は、第 2 引数の文字列が要素のテキストに含まれるまで待ちます。`evaluate()` は、ページの中で関数を実行します
+- `app.choose()` では、次の `showOpenFilePicker()` や `showSaveFilePicker()` でユーザーが選択するファイルを指定します。`page.answer(true)` では、次の `confirm()` への応答を指定します。指定しない場合は「キャンセル」を選んだことになります。表示されたメッセージは `page.said()` で取得できます
+- `app.window()` は、まだ取得していない次のウィンドウを、`app.ended` は終了コードを返します
+- テストではアプリのコピーを使い、データが何も保存されていない状態から始めます。コピーでは、Content Security Policy をテストに必要な分だけ緩和します。配布するアプリに、テストから操作するための機能が含まれることはありません
+- クリックは、マウスではなくページの中で発生させます。そのため、全画面表示のように実際のマウス操作が必要な機能は動作しません。`showDirectoryPicker()` と `<input type="file">` もテストできません
+- 同時に操作できるアプリのウィンドウは 5 つまでです
+- ディスプレイのない Linux 環境では、テストのコマンドの前に `xvfb-run -a` を付けてください

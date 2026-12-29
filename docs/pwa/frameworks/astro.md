@@ -2,7 +2,7 @@
 
 ## Set up
 
-Put a square `icon.png` of 1024x1024 beside `package.json`, and add `okeru` to the scripts:
+[Install](../install.md) the package. Put a square `icon.png` of 1024x1024 beside `package.json`, and add `okeru` to the scripts:
 
 ```json
 { "scripts": { "dev": "okeru clean && astro dev", "build": "astro build && okeru" } }

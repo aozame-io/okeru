@@ -74,8 +74,8 @@ when somebody opens the app for the first time.
 
 ## When it looks
 
-When a page opens, every 60 minutes while it is open, and when someone comes back to it after 10 minutes or
-more. `startPwa({ every: 10 })` looks every 10 minutes, and
+When a page opens, every 60 minutes while it is open, and when someone comes back to it and the last look is
+10 minutes or more ago. `startPwa({ every: 10 })` looks every 10 minutes, and
 `every: 0` only when a page opens or somebody comes back to it.
 
 ## Pages your server draws

@@ -4,7 +4,7 @@ This is for Svelte with Vite. For SvelteKit, see [its own page](sveltekit.md).
 
 ## Set up
 
-Put a square `icon.png` of 1024x1024 beside `package.json`, and add the plugin. Leave `svelte()` and what else you have in `plugins`.
+[Install](../install.md) the package. Put a square `icon.png` of 1024x1024 beside `package.json`, and add the plugin. Leave `svelte()` and what else you have in `plugins`.
 
 ```ts
 // vite.config.ts

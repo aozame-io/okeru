@@ -1,23 +1,23 @@
-# 使うと言っておくもの
+# 権限の指定
 
-次のものは、アプリが使うと言っておいたときだけ動きます。だれかが画面に入りこんでも、言っていないものは使えません。
+次の機能は、アプリで使うことを作成時に指定した場合だけ動作します。悪意のあるコードがアプリのページに入り込んだ場合も、指定していない機能は使えません。
 
 ```sh
 npx @okeru/webview dist --id io.example.app --allow notifications --allow "camera=To show you to the others"
 ```
 
-| `--allow`       | 画面で使うもの                                     | Mac             | Windows    | Linux                 |
-| --------------- | -------------------------------------------------- | --------------- | ---------- | --------------------- |
-| `notifications` | `Notification`                                     | 使える          | 使える     | 使える                |
-| `clipboard`     | `navigator.clipboard.readText()`。毎回は確かめない | 使える          | 使える     | 使える                |
-| `camera`        | `getUserMedia({ video: true })`                    | OS が本人に聞く | 使える     | 使える                |
-| `microphone`    | `getUserMedia({ audio: true })`                    | OS が本人に聞く | 使える     | 使える                |
-| `screen`        | `getDisplayMedia()`                                | 本人が選ぶ      | 本人が選ぶ | 本人が選ぶ            |
-| `location`      | `navigator.geolocation`                            | 使えない        | 使える     | GeoClue があれば      |
-| `tray`          | `setTray()`（[トレイ](tray.md)）                   | 使える          | 使える     | AppIndicator があれば |
-| `shortcuts`     | `setShortcuts()`                                   | 使える          | 使える     | X11 なら              |
-| `login`         | `setOpensAtLogin()`                                | 使える          | 使える     | 使える                |
+| `--allow` の値  | ページで使う API                                       | macOS                  | Windows            | Linux               |
+| --------------- | ------------------------------------------------------ | ---------------------- | ------------------ | ------------------- |
+| `notifications` | `Notification`                                         | 対応                   | 対応               | 対応                |
+| `clipboard`     | `navigator.clipboard.readText()`。確認なしで読み取れる | 対応                   | 対応               | 対応                |
+| `camera`        | `getUserMedia({ video: true })`                        | ユーザーに許可を求める | 対応               | 対応                |
+| `microphone`    | `getUserMedia({ audio: true })`                        | ユーザーに許可を求める | 対応               | 対応                |
+| `screen`        | `getDisplayMedia()`                                    | ユーザーが選択する     | ユーザーが選択する | ユーザーが選択する  |
+| `location`      | `navigator.geolocation`                                | 非対応                 | 対応               | GeoClue が必要      |
+| `tray`          | `setTray()`（[トレイ](tray.md)）                       | 対応                   | 対応               | AppIndicator が必要 |
+| `shortcuts`     | `setShortcuts()`                                       | 対応                   | 対応               | X11 のみ対応        |
+| `login`         | `setOpensAtLogin()`                                    | 対応                   | 対応               | 対応                |
 
-`=` のあとの文は、Mac がカメラとマイクを使ってよいか聞くときに出ます。使う人の言葉で書いてください。コードからは `pack({ …, allow: { camera: '会議で顔を映すため', notifications: '' } })` です。
+`=` のあとの文は、macOS がカメラやマイクの許可を求めるときに表示されます。ほかの機能には必要ありません。コードから指定する場合は、`pack({ …, allow: { camera: '会議で顔を映すため', notifications: '' } })` のように書きます。
 
-Mac 用に hardened runtime で署名するときは、カメラとマイクに `com.apple.security.device.camera` と `com.apple.security.device.audio-input` も要ります。
+macOS 用のアプリを Hardened Runtime で署名する場合、カメラとマイクには、エンタイトルメント `com.apple.security.device.camera` と `com.apple.security.device.audio-input` も必要です。

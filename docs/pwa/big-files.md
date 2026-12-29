@@ -9,7 +9,7 @@ import { okeru } from '@okeru/pwa/vite';
 export default { plugins: [okeru({ needs: ['/*.wasm'] })] };
 ```
 
-The build now waits for these files like for all the others, however big they are. `*` stands for anything, and
+A new version now waits for these files like for all the others, however big they are. `*` stands for anything, and
 `/` is the folder of the app, so `/*.wasm` is every wasm in it. The build stops when no file fits.
 
 Without `needs`, a file of more than 5 MB is there offline only after a page has used it. That is not enough for

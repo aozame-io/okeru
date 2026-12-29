@@ -58,7 +58,7 @@ Playwright starts each test with an empty browser, so a test does not see what a
 
 ## In CI
 
-Run the test, and [okeru doctor](doctor.md) after the build. It ends with an error when it finds a mistake:
+Run [okeru doctor](doctor.md) after the build, and your test too. The doctor ends with an error when it finds a mistake:
 
 ```yaml
 - run: npm run build
