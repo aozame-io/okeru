@@ -3,7 +3,7 @@
 Makes a web app an app that opens in a window of its own, on macOS, Windows and Linux.
 
 The app stays as it is. Its pages are shown by the web view that the system already has, so no browser is packed with
-it, and the window itself is 1 to 3 MB. You need no Rust, and a settings file only if you want one.
+it, and the window itself is about 3 MB. You need no Rust, and a settings file only if you want one.
 
 **[Guide](https://aozame-io.github.io/okeru/webview/)** · **[ガイド（日本語）](https://aozame-io.github.io/okeru/ja/webview/)**
 
