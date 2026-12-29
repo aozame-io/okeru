@@ -62,6 +62,14 @@ export async function verdictIn(answer: Response): Promise<Verdict> {
   return verdict;
 }
 const PERMISSIONS = ['denied', 'granted'] as const;
+const KEY_STATES = ['free', 'taken', 'unknown', 'unusable'] as const;
+export type KeyState = (typeof KEY_STATES)[number];
+export async function keyStateIn(answer: Response): Promise<KeyState> {
+  const said = await jsonIn(answer);
+  const state = KEY_STATES.find((word) => word === said);
+  if (state === undefined) throw wrong();
+  return state;
+}
 /** Anything else is as if the person had not been asked yet. */
 export const permissionIn = (answer: string): NotificationPermission =>
   PERMISSIONS.find((word) => answer === JSON.stringify(word)) ?? 'default';

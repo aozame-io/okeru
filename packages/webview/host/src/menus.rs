@@ -6,7 +6,7 @@ use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
 use muda::{
     CheckMenuItem, ContextMenu, IsMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu,
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::error::Error;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -238,6 +238,26 @@ pub struct Shortcut {
     pub key: Keys,
 }
 
+/// What is known of a key before it is taken. The same words as in `../../src/page/given.ts`.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum KeyState {
+    Free,
+    Taken,
+    /// Nobody is known to have it, but the system does not tell of all.
+    Unknown,
+    /// There is no such key, or the system has no keys that work everywhere.
+    Unusable,
+}
+impl KeyState {
+    /// A Mac lets many apps have the same key, and says so only if each of them wants it for itself alone.
+    const NOBODY_HAS_IT: Self = if cfg!(target_os = "macos") {
+        Self::Unknown
+    } else {
+        Self::Free
+    };
+}
+
 /// Width, height and the dots of a picture.
 type Picture = (u32, u32, Vec<u8>);
 
@@ -409,6 +429,42 @@ impl Shared {
             self.remove_tray();
         }
     }
+    fn begin_keys(&mut self) {
+        if self.keys.is_none() && have_keys() {
+            self.keys = GlobalHotKeyManager::new().ok();
+        }
+    }
+    /// Whether the window of this name could have the key. Those that it has are free for it, as `set_keys` gives them back first.
+    pub fn look_at_key(&mut self, key: &Keys, of: &WindowName) -> KeyState {
+        let Ok(key) = key.as_ref().parse::<HotKey>() else {
+            return KeyState::Unusable;
+        };
+        #[cfg(target_os = "macos")]
+        if crate::symbolic::has(&key) {
+            return KeyState::Taken;
+        }
+        // The system is not asked for these: to give one back would take it from the window that has it
+        let mut all = self.taken.iter();
+        if let Some((window, _)) = all.find(|(_, keys)| keys.contains(&key)) {
+            return if window == of {
+                KeyState::NOBODY_HAS_IT
+            } else {
+                KeyState::Taken
+            };
+        }
+        self.begin_keys();
+        let Some(keys) = &self.keys else {
+            return KeyState::Unusable;
+        };
+        match keys.register(key) {
+            Ok(()) => {
+                let _ = keys.unregister(key);
+                KeyState::NOBODY_HAS_IT
+            }
+            Err(global_hotkey::Error::AlreadyRegistered(_)) => KeyState::Taken,
+            Err(_) => KeyState::Unusable,
+        }
+    }
     /// Those of a window take the place of the ones it had. Gives the ids of those that another app has, or that are none.
     pub fn set_keys(
         &mut self,
@@ -425,9 +481,7 @@ impl Shared {
         if shortcuts.is_empty() {
             return vec![];
         }
-        if self.keys.is_none() {
-            self.keys = GlobalHotKeyManager::new().ok();
-        }
+        self.begin_keys();
         let mut refused = vec![];
         let mut taken = vec![];
         let mut ids = HashMap::new();
@@ -450,6 +504,17 @@ impl Shared {
         listen_to_keys(ids, news);
         refused
     }
+}
+/// Only X11 has them on Linux. Without it, the library says that every key was had, and none of them would ever tell.
+fn have_keys() -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        use gtk::gdk::prelude::DisplayExtManual;
+        let display = gtk::gdk::Display::default();
+        display.is_some_and(|display| display.backend().is_x11())
+    }
+    #[cfg(not(target_os = "linux"))]
+    true
 }
 /// Adds to those that are known. A key that no window has any more tells nobody, for the system does not tell of it.
 fn listen_to_keys(more: HashMap<u32, Chosen>, news: &EventLoopProxy<News>) {

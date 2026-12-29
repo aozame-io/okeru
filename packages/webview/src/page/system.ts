@@ -1,6 +1,6 @@
 /** What the web has no name for: the functions of `@okeru/webview/page` (`../inPage.ts`) come here through `okeruWindow`. */
 import { ask, isAllowed, system } from './ask';
-import { isYes, textsIn, verdictIn, type Verdict } from './given';
+import { isYes, textsIn, verdictIn, type Verdict, keyStateIn, type KeyState } from './given';
 import { isPressed } from './keys';
 
 export type MenuLine = {
@@ -95,6 +95,9 @@ export const okeru = {
     const sent = [...wanted.keys].map(([id, { key }]) => ({ id, key }));
     const refused = await textsIn(await ask('shortcuts', JSON.stringify(sent)));
     return refused.map((id) => id.replace('key-', ''));
+  },
+  async checkShortcut(key: string): Promise<KeyState> {
+    return keyStateIn(await ask('shortcut', JSON.stringify(key)));
   },
   async opensAtLogin(): Promise<boolean> {
     return isYes(await ask('login', 'null'));

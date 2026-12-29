@@ -8,7 +8,7 @@ use crate::icon;
 use crate::identity::{self, Verify};
 use crate::launch::{self, Begin, Launch};
 use crate::menus::{self, Chosen, Item, Role, Shared, Shortcut, Tray, What};
-use crate::names::{AppName, WindowName};
+use crate::names::{AppName, Keys, WindowName};
 use crate::page::Page;
 use crate::placed::Placed;
 use crate::system;
@@ -69,6 +69,7 @@ pub enum News {
     SetShortcuts(WindowId, Vec<Shortcut>, RequestAsyncResponder),
     /// The system asks the person who they are.
     Verify(WindowId, Verify, RequestAsyncResponder),
+    LookAtKey(WindowId, Keys, RequestAsyncResponder),
     /// In a menu, by the picture beside the clock or by a key.
     Chosen(Chosen),
     Show(WindowId),
@@ -626,6 +627,9 @@ impl App {
                         responder.respond(json(&verdict));
                     });
                 }
+            }
+            News::LookAtKey(id, key, responder) => {
+                responder.respond(json(&self.shared.look_at_key(&key, &id.into())));
             }
             News::Chosen(chosen) => self.choose(chosen)?,
             News::Show(id) => self.show(id),

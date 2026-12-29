@@ -2,10 +2,10 @@
  * `@okeru/webview/page`: for the page of an app, what the web has no functions for. In a browser each does nothing, so that one app
  * can be used in both.
  */
-import type { Verdict } from './page/given';
+import type { Verdict, KeyState } from './page/given';
 import type { MenuLine, okeru, Tray } from './page/system';
 
-export type { Verdict } from './page/given';
+export type { Verdict, KeyState } from './page/given';
 export type { MenuLine, Tray } from './page/system';
 
 /** The window puts it there (`page.ts`). A browser has none. */
@@ -25,12 +25,25 @@ export async function setTray(tray: Tray | null): Promise<void> {
 }
 /**
  * Keys that work while other apps are in front, such as `{ 'CmdOrCtrl+Shift+K': search }`. They take the place of the ones before.
- * Gives those that could not be had, as another app has them. Needs `--allow shortcuts`.
+ * Gives those that could not be had, as another app has them. A Mac does not tell of all of these. Needs `--allow shortcuts`.
  */
 export async function setShortcuts(
   shortcuts: Readonly<Record<string, () => void>>,
 ): Promise<string[]> {
   return (await own()?.setShortcuts(shortcuts)) ?? Object.keys(shortcuts);
+}
+/**
+ * Whether `setShortcuts()` could have the key. It changes nothing. A key that this window has already is not `taken`.
+ *
+ * - `free`: no other app has it
+ * - `taken`: another app or the system has it
+ * - `unknown`: nobody is known to have it, but the system does not tell of all. A Mac never says `free`
+ * - `unusable`: there is no such key, or there are no such keys here, as on Wayland and in a browser
+ *
+ * Needs `--allow shortcuts`.
+ */
+export async function checkShortcut(key: string): Promise<KeyState> {
+  return (await own()?.checkShortcut(key)) ?? 'unusable';
 }
 /** Whether the app opens when the person logs in. Needs `--allow login`. */
 export async function opensAtLogin(): Promise<boolean> {

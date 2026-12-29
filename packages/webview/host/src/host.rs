@@ -159,7 +159,7 @@ impl Host {
         let empty = |status| answer(status, "text/plain", vec![]);
         let answer = match asked {
             Asked::Tray(_) if !self.allowed.has(What::Tray) => empty(StatusCode::FORBIDDEN),
-            Asked::Shortcuts(_) if !self.allowed.has(What::Shortcuts) => {
+            Asked::Shortcuts(_) | Asked::Shortcut(_) if !self.allowed.has(What::Shortcuts) => {
                 empty(StatusCode::FORBIDDEN)
             }
             Asked::Login(_) if !self.allowed.has(What::Login) => empty(StatusCode::FORBIDDEN),
@@ -174,6 +174,10 @@ impl Host {
             }
             Asked::Shortcuts(shortcuts) => {
                 self.tell(News::SetShortcuts(self.id, shortcuts, responder));
+                return None;
+            }
+            Asked::Shortcut(key) => {
+                self.tell(News::LookAtKey(self.id, key, responder));
                 return None;
             }
             Asked::Login(None) => json(&login::is_set(&self.about.id)),

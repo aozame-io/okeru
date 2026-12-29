@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 
 import {
+  checkShortcut,
   hideWindow,
   isInWindow,
   opensAtLogin,
@@ -40,4 +41,5 @@ test('in a browser the functions of the window do nothing', async () => {
   await hideWindow();
   expect(await opensAtLogin()).toBe(false);
   expect(await setShortcuts({ 'Ctrl+K': () => undefined })).toEqual(['Ctrl+K']);
+  expect(await checkShortcut('Ctrl+K')).toBe('unusable');
 });

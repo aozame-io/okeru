@@ -4,7 +4,7 @@
  */
 import { write, type Handle } from './file';
 import { afterReload, came, type Launch, showLink, withLaunches, withLink } from './launch';
-import { withMenus, withoutMenus } from './menus';
+import { withMenus, withoutMenus, withKey } from './menus';
 import { trySystem } from './system';
 import { upload } from './upload';
 
@@ -216,6 +216,7 @@ else
           'keys.txt': withKeys,
           'launches.txt': withLaunches,
           'link.txt': withLink,
+          'key.txt': withKey,
           'menus.txt': withMenus,
           'no-menus.txt': withoutMenus,
           'system.txt': trySystem,

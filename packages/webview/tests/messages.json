@@ -93,6 +93,7 @@
     },
     { "name": "tray", "body": null },
     { "name": "shortcuts", "body": [{ "id": "key-Ctrl+K", "key": "Ctrl+K" }] },
+    { "name": "shortcut", "body": "Ctrl+K" },
     { "name": "login", "body": null },
     { "name": "login", "body": { "wanted": true, "hidden": false } },
     { "name": "identity", "body": null },

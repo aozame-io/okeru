@@ -15,7 +15,7 @@ bunx @okeru/webview dist --id io.example.app --allow notifications --allow "came
 | `screen`        | `getDisplayMedia()`                                    | ユーザーが選択する     | ユーザーが選択する   | ユーザーが選択する  |
 | `location`      | `navigator.geolocation`                                | 非対応                 | 対応                 | GeoClue が必要      |
 | `tray`          | `setTray()`（[トレイ](tray.md)）                       | 対応                   | 対応                 | AppIndicator が必要 |
-| `shortcuts`     | `setShortcuts()`                                       | 対応                   | 対応                 | X11 のみ対応        |
+| `shortcuts`     | `setShortcuts()`、`checkShortcut()`                    | 対応                   | 対応                 | X11 のみ対応        |
 | `login`         | `setOpensAtLogin()`                                    | 対応                   | 対応                 | 対応                |
 | `identity`      | `verifyPerson()`（[本人確認](verify.md)）              | 対応                   | Windows Hello が必要 | 非対応              |
 

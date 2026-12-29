@@ -27,6 +27,8 @@ mod placed;
 mod quit;
 #[cfg(not(target_os = "macos"))]
 mod single;
+#[cfg(target_os = "macos")]
+mod symbolic;
 mod system;
 #[cfg(target_os = "linux")]
 mod tray;
