@@ -379,6 +379,7 @@ impl App {
             disk: self.disk.clone(),
             watching: disk::Watching::default(),
             launches: Launches::default(),
+            fetches: Arc::default(),
             mail: Arc::default(),
             pass: Pass::new(),
             about: self.about.clone(),

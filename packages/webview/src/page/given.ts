@@ -13,6 +13,9 @@ export type Given = {
   readonly isFolder?: boolean;
 };
 
+/** By which the window knows what `appFetch()` has begun. */
+export type FetchNumber = number & Brand<'FetchNumber'>;
+
 const isNumber = (value: unknown): value is FileNumber => Number.isSafeInteger(value);
 export const wrong = (): TypeError =>
   new TypeError('the window has given an answer of another form');
@@ -74,6 +77,29 @@ export type Reloaded = (typeof REASONS)[number];
 export async function reasonIn(answer: Response): Promise<Reloaded | null> {
   const why = await jsonIn(answer);
   return REASONS.find((reason) => reason === why) ?? null;
+}
+export async function fetchNumberIn(answer: Response): Promise<FetchNumber> {
+  const number = await jsonIn(answer);
+  if (!Number.isSafeInteger(number)) throw wrong();
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- it was looked at just now
+  return number as FetchNumber;
+}
+/** The beginning of the answer of a server. */
+export async function headIn(
+  answer: Response,
+): Promise<{ status: number; statusText: string; headers: Headers }> {
+  const { status, statusText, headers } = tableOf(await jsonIn(answer));
+  if (typeof status !== 'number' || !isText(statusText) || !Array.isArray(headers)) throw wrong();
+  const all = new Headers();
+  headers.forEach((line: unknown) => {
+    if (!isTexts(line)) throw wrong();
+    const [name = '', value = ''] = line;
+    // A server may send one that no browser takes
+    try {
+      all.append(name, value);
+    } catch {}
+  });
+  return { status, statusText, headers: all };
 }
 export type Arrived = { number: number; data: string; files: Given[] };
 export type DroppedAt = { left?: number; top?: number };

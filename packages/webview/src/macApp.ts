@@ -48,6 +48,34 @@ const REASONS = {
   network: ['NSLocalNetworkUsageDescription'],
 };
 
+const isWideOf = (rule: string): boolean => rule.startsWith('http://*.');
+/**
+ * A Mac lets an app speak to no server that is not encrypted, unless this says so. It has no way to say `local`, or an address of
+ * numbers on older ones, so all is let in then, and the window itself looks at each address (`host/src/fetch/addresses.rs`).
+ */
+function transportFor(rules: readonly string[], findsDevices: boolean): Value | undefined {
+  const plain = rules.filter((rule) => rule === 'local' || rule.startsWith('http://'));
+  // Without it a Mac lets the page speak to no device whose answers are not encrypted, and few devices can do that
+  const near: Record<string, Value> = findsDevices ? { NSAllowsLocalNetworking: true } : {};
+  if (plain.length === 0) return findsDevices ? near : undefined;
+  // One for the names under it says more than one for the name alone, so it comes last
+  const sorted = plain.toSorted((a, b) => Number(isWideOf(a)) - Number(isWideOf(b)));
+  const domains = sorted.map((rule): [string, Value] => {
+    const isWide = isWideOf(rule);
+    const host = URL.parse(rule.replace('*.', '').replace(/:\*$/u, ''))?.hostname ?? '';
+    return [
+      host,
+      {
+        NSExceptionAllowsInsecureHTTPLoads: true,
+        ...(isWide ? { NSIncludesSubdomains: true } : {}),
+      },
+    ];
+  });
+  // `local`, `http://*` and numbers
+  if (!domains.every(([host]) => /[^\d.]/u.test(host) && !/[*[]/u.test(host)))
+    return { NSAllowsArbitraryLoads: true };
+  return { ...near, NSExceptionDomains: Object.fromEntries(domains) };
+}
 /** What this Mac calls the files that end so. One that it does not know gets a name that begins with `dyn.` */
 export async function typesOf(endings: readonly string[]): Promise<ReadonlyMap<string, string>> {
   const all = [...new Set(endings)];
@@ -103,7 +131,7 @@ export function plistFor(
     types?: ReadonlyMap<string, string>;
   },
 ): string {
-  const { id, name, version, program, kinds: opened, links, services } = about;
+  const { id, name, version, program, kinds: opened, links, services, fetch = [] } = about;
   const kinds = opened.map(({ type, endings }) => ({
     CFBundleTypeName: type,
     CFBundleTypeExtensions: endings,
@@ -120,6 +148,7 @@ export function plistFor(
         keys.map((key) => [key, reason === '' ? `${name}: ${what}` : reason] as const),
       ),
   );
+  const transport = transportFor(fetch, services.length > 0);
   const info: Value = {
     CFBundleName: short,
     CFBundleDisplayName: name,
@@ -136,13 +165,12 @@ export function plistFor(
     NSHighResolutionCapable: true,
     LSMinimumSystemVersion: '11.0',
     ...Object.fromEntries(reasons),
+    ...(transport === undefined ? {} : { NSAppTransportSecurity: transport }),
     ...servicesOf(about, types),
     ...(services.length === 0
       ? {}
       : {
           NSBonjourServices: services,
-          // Without it a Mac lets the page speak to no device whose answers are not encrypted, and few devices can do that
-          NSAppTransportSecurity: { NSAllowsLocalNetworking: true },
         }),
   };
   return plist(info);

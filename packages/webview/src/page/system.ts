@@ -9,6 +9,7 @@ import {
   type UsbDevice,
   usbIn,
 } from './devices';
+import { appFetch } from './fetch';
 import {
   isYes,
   type Newer,
@@ -100,6 +101,7 @@ async function tellAwake(): Promise<void> {
 if (isAllowed('awake')) void tellAwake();
 
 export const okeru = {
+  appFetch,
   async preventSleep({ screen = false } = {}): Promise<() => Promise<void>> {
     const reason = { screen };
     reasons.add(reason);

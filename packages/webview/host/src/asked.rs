@@ -214,6 +214,8 @@ pub enum Asked {
     WhenClosed(WhenClosed),
     /// Whether the app opens when the person logs in, or that it is to.
     Login(Option<Login>),
+    /// Something of the web, or a part of it.
+    Fetch(crate::fetch::Asked),
     /// Into the app that was in front before: this, or what is in the clipboard already.
     Paste(Option<Pasted>),
     MayPaste,
@@ -377,7 +379,7 @@ impl Asked {
             "newer" => Self::Newer,
             "update" => Self::Update,
             "closing" => Self::Closing(said(body)?),
-            _ => return Err("there is no such question".into()),
+            _ => Self::Fetch(crate::fetch::Asked::read(name, number, body)?),
         })
     }
 }

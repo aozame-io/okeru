@@ -25,7 +25,10 @@ fn the_window_understands_all_that_the_page_asks() {
     assert!(asked.len() > 20);
     for question in asked {
         let name = question["name"].as_str().unwrap();
-        let is_text = name.contains("write/") || name == "copy" || name == "unnotify";
+        let is_text = name.contains("write/")
+            || name.starts_with("fetchsend")
+            || name == "copy"
+            || name == "unnotify";
         let body = match question.get("body") {
             None => String::new(),
             Some(Value::String(text)) if is_text => text.clone(),
@@ -35,6 +38,18 @@ fn the_window_understands_all_that_the_page_asks() {
         let is_here = question.get("only").is_none_or(|only| only == OS)
             && question.get("not").is_none_or(|other| other != OS);
         assert_eq!(read.is_ok(), is_here, "{name}: {:?}", read.err());
+    }
+}
+
+#[test]
+fn what_is_fetched_is_asked_for_in_a_line() {
+    for line in messages()["fetch"].as_array().unwrap() {
+        let read = Asked::read("fetch", format!("{line}\nmilk\n").as_bytes());
+        assert!(
+            matches!(read, Ok(Asked::Fetch(_))),
+            "{line}: {:?}",
+            read.err()
+        );
     }
 }
 

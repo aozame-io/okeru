@@ -21,6 +21,11 @@ export type PackOptions = {
    */
   files?: FileRules;
   /**
+   * Where `appFetch()` of the page may fetch from: `https://api.example.com`, `https://*.example.com`, or `https://*` for all of the web.
+   * What is on this computer and on the network at home is only there when its address is written, or `local` for all of it.
+   */
+  fetch?: readonly string[];
+  /**
    * What opens the app in a terminal, such as `notes` for `notes ./folder`. The page puts it there with `setCommand()` when the person
    * wants it. The file of the program is called the same.
    */

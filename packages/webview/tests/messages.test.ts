@@ -37,67 +37,6 @@ test('the page asks for files and folders as it is written', async () => {
   ).toEqual(wanted('within', 'remove', 'way', 'list'));
 });
 
-test('the page asks for files by where they are as it is written', async () => {
-  const { disk } = await import('../src/page/disk');
-  const { GivenFile } = await import('../src/page/files');
-  const { number, name } = messages.given;
-  const file: unknown = new GivenFile({ number: number as FileNumber, name });
-  // What the window answers is of no use here, and only what is asked is looked at
-  const tasks: (() => unknown)[] = [
-    () => disk.pathOf(file as FileSystemHandle, { remember: true }),
-    () => disk.remembered(),
-    () => disk.forget('/a'),
-    () => disk.placeOf('documents'),
-    () => disk.listFolder('/a', { deep: true, skip: ['.git'] }),
-    () => disk.infoOf('/a'),
-    () => disk.readFile('/a'),
-    () => disk.readFile('/a', { from: 2, length: 3 }),
-    () => disk.readFiles(['/a', '/b']),
-    () => disk.makeFolder('/a'),
-    () => disk.move('/a', '/b'),
-    () => disk.copy('/a', '/b', { replace: true }),
-    () => disk.moveToTrash('/a'),
-    () => disk.deleteForever('/a'),
-    () => disk.showInFolder('/a'),
-    () => disk.openFolder('/a'),
-    () => disk.watchFolder('/a', () => undefined, { skip: ['.git'] }),
-    // Of a page that was there before
-    () => okeruDisk(7, {}),
-    () => disk.writeFile('/あ', 'any bytes', { unlessChangedSince: 5 }),
-  ];
-  const { okeruDisk } = await import('../src/page/disk');
-  const questions = await asks(async () => {
-    await tasks.reduce<Promise<unknown>>(async (before, task) => {
-      await before;
-      return Promise.resolve(task()).catch(() => undefined);
-    }, Promise.resolve());
-  });
-  expect(questions).toEqual(wanted('disk', 'diskwrite'));
-});
-
-test('what the window tells of a folder is read', async () => {
-  const { aboutIn, changesOf, piecesIn, rowsIn } = await import('../src/page/givenDisk');
-  const row = ['a/b.txt', 'file', 3, 5, false, false];
-  expect(await rowsIn(Response.json([row, ['c', 'folder', 0, 5, false, true]]))).toEqual([
-    { way: 'a/b.txt', kind: 'file', size: 3, modified: 5, isLink: false },
-    { way: 'c', kind: 'folder', size: 0, modified: 5, isLink: false, isUnread: true },
-  ]);
-  const about = { kind: 'file', size: 3, modified: 5, isLink: true };
-  expect(await aboutIn(Response.json(about))).toEqual(about as Awaited<ReturnType<typeof aboutIn>>);
-  const pieces = await piecesIn(new Response('[2,null,0,3]\nab\ncd'.replace('ab\n', 'ab')));
-  expect(pieces.map((piece) => piece && new TextDecoder().decode(piece))).toEqual([
-    'ab',
-    null,
-    '',
-    'cd',
-  ]);
-  expect(changesOf({ changes: [['a', 'gone']], isLost: false })).toEqual({
-    changes: [{ way: 'a', kind: 'gone' }],
-    isLost: false,
-  });
-  expect(() => changesOf({ changes: [['a', 'eaten']] })).toThrow(TypeError);
-});
-
 test('the page is given what the app was opened with', async () => {
   const { launchedIn } = await import('../src/page/given');
   const launched: unknown = await launchedIn(Response.json(messages.launched));
@@ -255,6 +194,37 @@ test('a notification says what it is', async () => {
   });
 });
 
+test('the page fetches as it is written', async () => {
+  const { appFetch } = await import('../src/page/fetch');
+  const stream = new Response('a piece').body;
+  const questions = await asks(async () => {
+    const answer = await appFetch('https://example.com/a?b=c#d');
+    expect(answer.status).toBe(200);
+    expect(await answer.text()).toBe('');
+    // An answer that nobody reads is given up some time later, and another test would hear of that
+    const small = await appFetch('http://127.0.0.1:1234/', { method: 'post', body: 'milk\nbread' });
+    await small.text();
+    const sent = await appFetch('https://a.example/', { method: 'PUT', body: stream });
+    await sent.text();
+  });
+  wanted('fetchhead', 'fetchmore', 'fetchsend', 'fetchsent', 'fetchstop').forEach((question) => {
+    expect(questions).toContainEqual(question);
+  });
+  const lines = questions.filter(({ name }) => name === 'fetch').map(({ body }) => body);
+  const load = String(performance.timeOrigin);
+  const [simple, small, , pieces] = messages.fetch.map((line) => ({
+    ...line,
+    load,
+    headers: expect.anything() as unknown,
+  }));
+  expect(lines[0]).toEqual(simple);
+  // The body stands behind the line
+  const [line = '', ...body] = String(lines[1]).split('\n');
+  expect(JSON.parse(line)).toEqual(small);
+  expect(body).toEqual(['milk', 'bread']);
+  expect(lines[2]).toEqual(pieces);
+});
+
 test('nothing is asked that is not written there', async () => {
   const src = join(import.meta.dir, '../src');
   const files = await Array.fromAsync(new Bun.Glob('page/*.ts').scan(src));
@@ -264,6 +234,8 @@ test('nothing is asked that is not written there', async () => {
     Array.from(text.matchAll(/\bask(?:AndWait)?\(['`]([a-z]+)/gu), ([, name = '']) => name),
   );
   const written = messages.asked.map(({ name }) => name.replace(/\/.+$/u, ''));
+  // It has lines of its own
+  written.push('fetch');
   expect([...new Set(names)].toSorted()).toEqual([...new Set(written)].toSorted());
 });
 

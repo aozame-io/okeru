@@ -226,6 +226,9 @@ jobs:
         run: ${{ matrix.screen }} bun packages/webview/tests/disk.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
+      - name: CORS を許さないサーバーと話す
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/fetch.ts
       - name: パスワードなどを OS の保管庫に入れて、取り出す
         if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/secrets.ts

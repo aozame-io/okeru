@@ -17,7 +17,8 @@ import { prepareKey } from './update/key';
 const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a window of its own
 
   bunx @okeru/webview [folder] [--id <id>] [options]
-  bunx @okeru/webview dev [folder] [--id <id>] [--allow <what>] [--service <type>]
+  bunx @okeru/webview dev [folder] [--id <id>] [--allow <what>] [--fetch <address>]
+                               [--service <type>]
   bunx @okeru/webview installer [app] [--out <folder>] [--maker <name>] [--sign]
   bunx @okeru/webview signing [file ...] [--github <owner/name>]
   bunx @okeru/webview update-key [--id <id>]
@@ -41,6 +42,10 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
                    such as documents or documents/Notes, or all. It can be said again for more
   --write <folder>
                    the same, to read and to write
+  --fetch <address>
+                   where appFetch() of the page may fetch from, such as https://api.example.com,
+                   https://*.example.com, https://* for all of the web, or local for this computer
+                   and the network around it. It can be said again for more
   --service <type> with --allow network: what the app looks for on the network, such as _ipp._tcp
                    for printers. It can be said again for more
   --command <name> what opens the app in a terminal, such as notes for: notes ./folder
@@ -99,6 +104,7 @@ async function run(): Promise<void> {
       allow: { type: 'string', multiple: true },
       read: { type: 'string', multiple: true },
       write: { type: 'string', multiple: true },
+      fetch: { type: 'string', multiple: true },
       // Until 0.1.0. pack() says what to do instead
       service: { type: 'string', multiple: true },
       command: { type: 'string' },
@@ -145,7 +151,7 @@ async function run(): Promise<void> {
     const { id } = values;
     const helper = values.helper === undefined ? undefined : resolve(values.helper);
     process.exitCode = await develop(positionals[1] ?? '.', {
-      ...said({ id, command: values.command, helper }),
+      ...said({ id, command: values.command, fetch: values.fetch, helper }),
       ...uses,
     });
     return;
@@ -200,6 +206,7 @@ async function run(): Promise<void> {
     ...uses,
     ...said({ command: values.command }),
     ...said({ helper: values.helper }),
+    ...said({ fetch: values.fetch }),
     ...(version === undefined ? {} : { version }),
     ...(from === undefined && publicKey === undefined
       ? {}

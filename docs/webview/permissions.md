@@ -40,6 +40,8 @@ The text after `=` is what macOS shows when it asks for the camera, the micropho
 
 When you [sign the app](signing.md) with `--sign`, it gets the entitlements for the camera and the microphone that macOS wants besides.
 
+Which servers the page can reach without CORS is said in another place: [Fetch from other servers](fetch.md#say-where-the-app-may-go).
+
 ## Open the settings of the system
 
 Somebody who has said no is not asked again by most systems. Give them a button that opens the right page of the settings:

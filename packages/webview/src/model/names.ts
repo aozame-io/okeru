@@ -1,5 +1,15 @@
 /** What an app and its parts are called. The window reads the same names again, as `host/src/about.rs` has them. */
-import { check, type InferOutput, object, picklist, pipe, regex, unknown } from 'valibot';
+import {
+  array,
+  check,
+  type InferOutput,
+  object,
+  picklist,
+  pipe,
+  regex,
+  transform,
+  unknown,
+} from 'valibot';
 
 import { FilePath } from '../../../pwa/src/model/names';
 import { amount, text } from '../../../pwa/src/model/text';
@@ -119,6 +129,49 @@ export const ServiceType = pipe(
 /** Where a server on this computer listens. */
 export const Port = amount('Port', { min: 1, max: 65_535, whole: true });
 export type Port = InferOutput<typeof Port>;
+
+const isWebRule = (rule: string): boolean => {
+  const { host, star = '' } =
+    /^https?:\/\/(?<star>\*\.|\*(?=:|$))?(?<host>[^\s/?#@\\*:]*|\[[\d:.A-Fa-f]+\])(?::(?:\*|\d{1,5}))?$/u.exec(
+      rule,
+    )?.groups ?? {};
+  if (host === undefined || (host === '') !== (star === '*')) return false;
+  // The window reads it by the same rules
+  const url = rule
+    .replace('*', star === '*' ? 'a' : '')
+    .replace('//.', '//')
+    .replace(/:\*$/u, '');
+  if (!URL.canParse(url)) return false;
+  // One word would be all that ends in .com
+  return star !== '*.' || (host.includes('.') && !/^[\d.]+$|^\[/u.test(new URL(url).hostname));
+};
+/** `例え.jp` is `xn--r8jz45g.jp` to servers and to the page. The window is without the big table for that. */
+const inLetters = (rule: string): string =>
+  rule.replace(
+    /(?<=\/\/(?:\*\.)?)[^:*]*[^\s!-~][^:*]*/u,
+    (host) => new URL(`http://${host}`).hostname,
+  );
+/** Where the page may fetch from by way of the window. `host/src/fetch/addresses.rs` has the same rule. */
+export const FetchRule = pipe(
+  text('WrittenRule', { min: 1, max: 1000 }),
+  check(
+    (rule) => rule === 'local' || isWebRule(rule),
+    ({ input }) =>
+      `it is ${input}. Write an address without a path, such as https://api.example.com, https://*.example.com or https://*, or local`,
+  ),
+  transform((rule) => inLetters(rule)),
+  text('FetchRule', { min: 1, max: 1000 }),
+);
+export type FetchRule = InferOutput<typeof FetchRule>;
+export const FetchRules = pipe(
+  array(FetchRule),
+  check(
+    (rules) =>
+      rules.some((rule) => rule === 'local') ||
+      !rules.some((rule) => /^http:\/\/\*(?::|$)/u.test(rule)),
+    'http://* can lead to what is on this computer and on the network at home, so it takes local as well. Or write https://*',
+  ),
+);
 
 export const What = picklist(ALLOWABLE);
 /** Which Macs an app is for. It was an option until 0.1.0, so some still say it. */

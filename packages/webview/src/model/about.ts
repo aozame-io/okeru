@@ -11,6 +11,7 @@ import { MARK } from '../about';
 import {
   AppId,
   AppName,
+  FetchRule,
   CommandName,
   FileEnding,
   FolderName,
@@ -64,6 +65,8 @@ const About = object({
   allow: array(What),
   /** What it may use of the disk besides what the person chooses. */
   files: optional(object({ read: array(FolderName), write: array(FolderName) })),
+  /** Where the page may fetch from by way of the window. */
+  fetch: optional(array(FetchRule)),
   /** What the menu of its icon has. */
   shortcuts: optional(array(Shortcut), []),
   /** What the app has in the menu of a file. */

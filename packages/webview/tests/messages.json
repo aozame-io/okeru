@@ -52,7 +52,8 @@
       "from": "https://example.com/latest/download",
       "publicKey": "8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a",
       "file": "update-macos.json"
-    }
+    },
+    "fetch": ["https://api.example.com", "https://*", "local"]
   },
   "asked": [
     { "name": "launched", "body": true },
@@ -159,6 +160,11 @@
     { "name": "whenclosed", "body": "tray" },
     { "name": "login", "body": null },
     { "name": "login", "body": { "wanted": true, "hidden": false } },
+    { "name": "fetchhead/3" },
+    { "name": "fetchmore/3" },
+    { "name": "fetchsend/3", "body": "a piece" },
+    { "name": "fetchsent/3" },
+    { "name": "fetchstop/3" },
     { "name": "paste", "body": "any text" },
     { "name": "paste", "body": null },
     { "name": "maypaste" },
@@ -249,6 +255,37 @@
     },
     { "name": "unnotify", "body": "tnew%20mail", "only": "macos" }
   ],
+  "fetch": [
+    {
+      "load": "1",
+      "url": "https://example.com/a?b=c",
+      "method": "GET",
+      "headers": [["accept", "*/*"]],
+      "body": "nothing"
+    },
+    {
+      "load": "1",
+      "url": "http://127.0.0.1:1234/",
+      "method": "POST",
+      "headers": [],
+      "body": "whole"
+    },
+    {
+      "load": "1",
+      "url": "https://a.example/",
+      "method": "PUT",
+      "headers": [],
+      "body": { "pieces": 3 }
+    },
+    {
+      "load": "1",
+      "url": "https://a.example/",
+      "method": "PUT",
+      "headers": [],
+      "body": { "pieces": null }
+    }
+  ],
+  "fetchHead": { "status": 200, "statusText": "OK", "headers": [["content-type", "text/plain"]] },
   "arrived": {
     "number": 3,
     "data": "{\"okeru:file\":0}",

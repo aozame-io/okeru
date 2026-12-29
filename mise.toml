@@ -228,6 +228,11 @@ description = "本物の窓で、パスを指定してファイルとフォル�
 depends = ["build:webview"]
 run = "bun packages/webview/tests/disk.ts"
 
+[tasks."test:fetch"]
+description = "本物の窓のページから、CORS を許さないサーバーと appFetch() で話す。書いていないアドレスは断られるか"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/fetch.ts"
+
 [tasks."test:secrets"]
 description = "本物の窓で、パスワードなどを OS の保管庫（キーチェーン・資格情報・キーリング）に入れて、開き直して取り出す（Linux では dbus-daemon と gnome-keyring も要る）"
 depends = ["build:webview"]

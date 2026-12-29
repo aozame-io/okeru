@@ -2,6 +2,7 @@
 use crate::allowed::What;
 use crate::dev::DevServer;
 use crate::disk::Rules;
+use crate::fetch::Rule;
 use crate::launch::{Kind, Links};
 use crate::names::{AppId, AppName, AppVersion, CommandName, PageAddress, ServiceType};
 use crate::update::Source;
@@ -24,6 +25,9 @@ pub struct About {
     /// Which folders `files` is for, besides those that the person chooses.
     #[serde(default)]
     pub files: Rules,
+    /// Where the page may fetch from by way of the window.
+    #[serde(default)]
+    pub fetch: Vec<Rule>,
     /// What opens the app in a terminal, once the person wants it.
     pub command: Option<CommandName>,
     pub kinds: Vec<Kind>,

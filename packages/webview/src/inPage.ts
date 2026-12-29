@@ -114,6 +114,12 @@ export async function setShortcuts(
   return (await own()?.setShortcuts(shortcuts)) ?? Object.keys(shortcuts);
 }
 /**
+ * `fetch()`, but the window speaks to the server and not the page, so CORS does not matter. Only for the addresses in `fetch` of
+ * okeru.config.ts. In a browser it is `fetch()` itself.
+ */
+export const appFetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> =>
+  (own()?.appFetch ?? fetch)(input, init);
+/**
  * Whether `setShortcuts()` could have the key. It changes nothing. A key that this window has already is not `taken`.
  *
  * - `free`: no other app has it

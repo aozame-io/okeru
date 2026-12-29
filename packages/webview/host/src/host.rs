@@ -7,6 +7,7 @@ use crate::bluetooth;
 use crate::bounds::Change;
 use crate::command;
 use crate::disk::{self, Disk, Watching};
+use crate::fetch::Fetches;
 use crate::files::Files;
 use crate::helper::Helper;
 use crate::identity;
@@ -54,6 +55,7 @@ pub struct Host {
     /// For an app that uses files by where they are.
     pub disk: Option<Arc<Disk>>,
     pub watching: Watching,
+    pub fetches: Arc<Fetches>,
     pub mail: Arc<Mail>,
     pub launches: Launches,
     pub pass: Pass,
@@ -186,6 +188,12 @@ impl Host {
                 Ok(Asked::Unnotify(id)) => {
                     notified::take_back(&self.news, &self.notice(id));
                     empty(StatusCode::OK)
+                }
+                Ok(Asked::Fetch(asked)) => {
+                    let reply = Box::new(move |answer| responder.respond(answer));
+                    self.fetches
+                        .answer(asked, request.body(), &self.about, reply);
+                    return None;
                 }
                 Ok(asked) => return self.of_the_window(asked, responder),
             };
@@ -497,7 +505,10 @@ impl Hosts {
         self.all().insert(name, host);
     }
     pub fn remove(&self, name: &WindowName) {
-        self.all().remove(name);
+        let host = self.all().remove(name);
+        if let Some(host) = host {
+            host.fetches.stop_all();
+        }
     }
     pub fn answer(&self, name: &str, request: Request<Vec<u8>>, responder: RequestAsyncResponder) {
         let host = self.all().get(&WindowName::given(name)).cloned();
