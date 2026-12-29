@@ -4,49 +4,15 @@ on:
 permissions:
   contents: read
 jobs:
-  mac:
-    runs-on: macos-15
-    timeout-minutes: 25
-    env:
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      PICTURES: /tmp/pictures
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
-        with:
-          version: 2026.12.13
-          install_args: bun
-          cache: false
-      - run: bun install --frozen-lockfile
-      - run: bun packages/webview/host.ts
-      - run: bun packages/webview/pack.ts
-      - run: bun packages/webview/tests/paste.ts
-      - if: ${{ !cancelled() }}
-        run: bun packages/webview/tests/system.ts
-      - if: ${{ !cancelled() }}
-        run: defaults write -g AppleLanguages -array ja en
-      - if: ${{ !cancelled() }}
-        run: bun packages/webview/tests/guide.ts
   windows:
     runs-on: windows-2025
-    timeout-minutes: 25
-    env:
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      PICTURES: pictures
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
-        with:
-          version: 2026.12.13
-          install_args: bun
-          cache: false
-      - run: bun install --frozen-lockfile
-      - run: bun packages/webview/host.ts
-      - run: bun packages/webview/pack.ts
-      - run: bun packages/webview/tests/paste.ts
-      - if: ${{ !cancelled() }}
-        run: bun packages/webview/tests/system.ts
+      - shell: powershell
+        run: |
+          function Look($name) { 1..8 | ForEach-Object { Start-Sleep 2; $p = Get-Process SystemSettings -ErrorAction SilentlyContinue; "$name $($_*2)s: $(($p | ForEach-Object { "$($_.Id)/$($_.MainWindowTitle)/$($_.Responding)" }) -join ' ')" } }
+          foreach ($round in 1, 2) {
+            foreach ($page in 'privacy-webcam', 'privacy-location', 'startupapps', 'privacy-microphone') { Start-Process "ms-settings:$page"; Look "following $page" }
+          }
+          foreach ($page in 'privacy-webcam', 'privacy-location', 'startupapps', 'privacy-microphone') { Get-Process SystemSettings -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2; Start-Process "ms-settings:$page"; Look "anew $page" }
+          Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = (Get-Date).AddMinutes(-10) } -ErrorAction SilentlyContinue | Where-Object { $_.Message -match 'SystemSettings' } | ForEach-Object { "$($_.TimeCreated) $($_.ProviderName) $($_.Message)" }
