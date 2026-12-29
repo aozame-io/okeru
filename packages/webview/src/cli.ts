@@ -98,10 +98,6 @@ async function run(): Promise<void> {
     console.log(HELP);
     return;
   }
-  if (positionals[0] === 'signing') {
-    console.log(await prepare(positionals.slice(1), said(values)));
-    return;
-  }
   const allow =
     values.allow === undefined
       ? {}
@@ -117,6 +113,10 @@ async function run(): Promise<void> {
     const { id } = values;
     const helper = values.helper === undefined ? undefined : resolve(values.helper);
     process.exitCode = await develop(positionals[1] ?? '.', { ...said({ id, helper }), ...allow });
+    return;
+  }
+  if (positionals[0] === 'signing') {
+    console.log(await prepare(positionals.slice(1), said(values)));
     return;
   }
   if (positionals[0] === 'installer' && positionals.length <= 2) {
