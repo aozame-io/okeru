@@ -18,4 +18,7 @@ pub struct About {
     pub files: Rules,
     /// Where the page comes from while the app is being made. An app that is handed out has none.
     pub dev: Option<DevServer>,
+    /// A test chooses in place of a person. Only the copy that `@okeru/webview/test` makes for itself says so.
+    #[serde(default)]
+    pub test: bool,
 }

@@ -42,6 +42,8 @@ const About = object({
   files: optional(object({ read: array(FolderName), write: array(FolderName) })),
   /** The server that the page comes from while the app is being made (`dev.ts`). pack() never writes it. */
   dev: optional(Port),
+  /** A test chooses the files in place of a person. Only the copy of an app that `open()` makes for itself (`test/copy.ts`) has it. */
+  test: optional(boolean()),
 });
 export type About = InferOutput<typeof About>;
 

@@ -650,7 +650,7 @@ impl App {
                 let Some(shown) = self.windows.get(&id) else {
                     return Ok(());
                 };
-                let paths = system::choose(&shown.window, &choice);
+                let paths = system::choose(&shown.window, &choice, self.about.test);
                 let files = shown.files.clone();
                 let disk = self.disk.clone();
                 system::wait(paths, move |paths| {

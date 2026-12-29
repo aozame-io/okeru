@@ -3,7 +3,7 @@
  * `AT` stands before it: where the test listens.
  */
 /* oxlint-disable unicorn/prefer-dom-node-text-content -- 人に見えている文だけを読む */
-import { isText, jsonIn, tableOf } from '../../../pwa/src/shape';
+import { isText, jsonIn, tableIn, tableOf } from '../../../pwa/src/shape';
 import type { Command, Outcome } from './commands';
 
 declare const AT: string;
@@ -53,13 +53,15 @@ Object.entries({
   Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
 });
 
-/** The files are those that the test has chosen. All else goes to the window as before. */
-const FILES = /^\/~okeru\/(?:choose|(?:read|write)\/-)/u;
+/** The window is told what the test has chosen, and gives it to the page as if the person had. All else goes there as before. */
+async function choose(to: string, how: RequestInit): Promise<Response> {
+  const body = isText(how.body) ? how.body : '';
+  const chosen = await jsonIn(await ask(`${AT}/choose`, { method: 'POST', body }));
+  return ask(to, { ...how, body: JSON.stringify({ ...tableIn(body), chosen }) });
+}
 globalThis.fetch = Object.assign(
-  (to: RequestInfo | URL, how?: RequestInit): Promise<Response> =>
-    typeof to === 'string' && FILES.test(to)
-      ? ask(`${AT}/files${to.replace('/~okeru', '')}`, { method: 'POST', body: how?.body ?? '' })
-      : ask.call(globalThis, to, how),
+  (to: RequestInfo | URL, how: RequestInit = {}): Promise<Response> =>
+    to === '/~okeru/choose' ? choose(to, how) : ask.call(globalThis, to, how),
   ask,
 );
 

@@ -61,6 +61,8 @@ fn the_app_is_read_as_it_was_written() {
         serde_json::from_str::<Value>(&Allowed::new(about.allow).names()).unwrap(),
         written["allow"]
     );
+    // Nobody chooses in place of the person
+    assert!(!about.test);
     let mut other = written.clone();
     other["id"] = "../app".into();
     assert!(serde_json::from_value::<About>(other).is_err());

@@ -12,7 +12,11 @@ use tao::window::Window;
 pub type Later<T> = Pin<Box<dyn Future<Output = T> + Send>>;
 
 /// Begins on the first thread, as a Mac wants it. The answer may be waited for on another.
-pub fn choose(window: &Window, choice: &Choice) -> Later<Vec<PathBuf>> {
+/// `is_test`: a test may have chosen already, and nobody is there to press a button.
+pub fn choose(window: &Window, choice: &Choice, is_test: bool) -> Later<Vec<PathBuf>> {
+    if let Some(paths) = choice.chosen.as_ref().filter(|_| is_test) {
+        return Box::pin(std::future::ready(paths.clone()));
+    }
     let mut dialog = AsyncFileDialog::new().set_parent(window);
     for kind in &choice.kinds {
         let endings: Vec<_> = kind.endings.iter().map(Ending::as_ref).collect();
