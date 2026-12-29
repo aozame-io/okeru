@@ -36,10 +36,7 @@ LANGUAGES.forEach(({ code, folder }) => {
     const titles = await Promise.all(
       own.map(async ({ file }) => /^# (.+)$/mu.exec(await read(folder, file))?.[1]),
     );
-    // @najimu/docs は、目次の最初の字を大文字にする（hono → Hono）
-    expect(own.map(({ text }) => text)).toEqual(
-      titles.map((title = '') => title.replace(/^\w/u, (first) => first.toUpperCase())),
-    );
+    expect(own.map(({ text }) => text)).toEqual(titles.map((title = '') => title));
   });
 });
 
