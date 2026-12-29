@@ -13,7 +13,8 @@ const rules = (own.keep ?? []).map((rule) => Object.assign(rule, { takes: matche
 const tooOld = (copy: Response, { days }: KeepRule): boolean => {
   const at = copy.headers.get(KEPT_AT);
   // What another site gives without CORS cannot carry the time. Those are only limited in number
-  return at !== null && Date.now() - Number(at) > days * DAY;
+  // A time that is none is as if the copy were too old
+  return at !== null && !(Date.now() - Number(at) <= days * DAY);
 };
 
 async function find(rule: KeepRule, request: Request): Promise<Response | undefined> {

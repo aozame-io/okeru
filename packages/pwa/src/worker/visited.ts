@@ -2,6 +2,7 @@
  * Pages the server makes, kept once they were seen, so that they open again without a network. Only those the app
  * names are kept, and each with the files it was seen with: a later build has other files.
  */
+import { isMoment, type Moment } from '../shape';
 import { DATA, matcher, mayKeep, stillKeeping } from './data';
 import { own } from './shared';
 
@@ -13,6 +14,8 @@ const MOST = 50;
 const DAYS_30 = 30 * 24 * 60 * 60_000;
 /** A page that came through the worker is told of again by the page itself, a moment later. */
 const MOMENT = 30_000;
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the first moment that there is
+const NEVER = 0 as Moment;
 
 const rules = (own.visited ?? []).map(({ path, signedIn }) => ({
   matches: matcher(path),
@@ -21,7 +24,11 @@ const rules = (own.visited ?? []).map(({ path, signedIn }) => ({
 const ruleFor = (url: string): (typeof rules)[number] | undefined =>
   rules.find(({ matches }) => matches(url));
 
-const madeAt = (copy: Response): number => Number(copy.headers.get(AT));
+/** One without a time is as old as can be. */
+const madeAt = (copy: Response): Moment => {
+  const at = Number(copy.headers.get(AT));
+  return isMoment(at) ? at : NEVER;
+};
 
 async function put(cacheName: string, url: string, answer: Response): Promise<void> {
   const headers = new Headers(answer.headers);
@@ -31,12 +38,12 @@ async function put(cacheName: string, url: string, answer: Response): Promise<vo
 }
 
 /** What is in a cache, the newest first. */
-async function newest(cache: Cache): Promise<{ url: string; at: number }[]> {
+async function newest(cache: Cache): Promise<{ url: string; at: Moment }[]> {
   const requests = await cache.keys();
   const found = await Promise.all(
     requests.map(async ({ url }) => {
       const copy = await cache.match(url);
-      return { url, at: copy === undefined ? 0 : madeAt(copy) };
+      return { url, at: copy === undefined ? NEVER : madeAt(copy) };
     }),
   );
   return found.toSorted((one, other) => other.at - one.at);
@@ -146,7 +153,7 @@ export async function seen(address: string, files: readonly string[]): Promise<v
 }
 
 /** The copy of a page, and when it was made. */
-export async function copyOf(url: string): Promise<{ page: Response; at: number } | undefined> {
+export async function copyOf(url: string): Promise<{ page: Response; at: Moment } | undefined> {
   if (!isVisited(url)) return undefined;
   const cache = await caches.open(PAGES);
   const page = await cache.match(withoutHash(url), { ignoreVary: true });

@@ -91,7 +91,7 @@ describe('finish', () => {
     };
     const plain = await size({});
     // 超えたら、足したコードが全部のアプリに要るものかを見直してから上げる
-    expect(plain).toBeLessThan(5100);
+    expect(plain).toBeLessThan(5300);
     const others: FinishOptions[] = [
       { keep: { '/api/*': 'network-first' } },
       { resend: ['/api/messages'] },
@@ -105,7 +105,7 @@ describe('finish', () => {
       // oxlint-disable-next-line no-await-in-loop -- 同じフォルダに順に書く
       const more = await size(options);
       expect(more).toBeGreaterThan(plain + 1500);
-      expect(more).toBeLessThan(7600);
+      expect(more).toBeLessThan(7900);
     }
   });
 

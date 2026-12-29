@@ -7,6 +7,7 @@ import { join } from 'node:path';
 
 import { ALLOWABLE } from '../src/about';
 import { aboutOf } from '../src/model/about';
+import type { FileNumber } from '../src/page/given';
 import type { MenuLine } from '../src/page/system';
 import messages from './messages.json';
 
@@ -45,7 +46,7 @@ beforeAll(() => {
     (path: string, { body }: { body: BodyInit }) => {
       const name = path.replace('/~okeru/', '');
       asked.push({ name, body: said(body) });
-      const answer = ['choose', 'list/2', 'shortcuts'].includes(name) ? [] : messages.given;
+      const answer = ['list/2', 'shortcuts', 'way/2'].includes(name) ? [] : messages.given;
       return Promise.resolve(Response.json(name === 'choose' ? [messages.given] : answer));
     },
     { preconnect: () => undefined },
@@ -61,7 +62,7 @@ afterAll(() => {
 test('the page asks for files and folders as it is written', async () => {
   const { choose } = await import('../src/page/files');
   const { GivenFolder, showDirectoryPicker } = await import('../src/page/folder');
-  const folder = new GivenFolder({ number: 2, name: 'a' });
+  const folder = new GivenFolder({ number: 2 as FileNumber, name: 'a' });
   const file = { kind: 'file', number: 1 } as Parameters<typeof folder.resolve>[0];
   expect(
     await asks(async () => {

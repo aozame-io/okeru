@@ -1,11 +1,14 @@
 /** The builds in the caches: fetching one, knowing which page uses which, and dropping those nobody uses. */
 /* oxlint-disable no-await-in-loop -- caches are looked through in order, and files are fetched a few at a time */
 import type { Build } from '../build';
+import type { BuildId } from '../model/names';
+import { type ClientId, isMoment, isText, jsonIn, type Moment, now, tableOf } from '../shape';
 import { fromServer, isOf, UNSURE, type Whole } from './server';
 import { absolute, BUILDS, own, PINS, spelled, unredirected, wait, worker } from './shared';
 
 /** The build of a page that came from the server. Nobody but the server knows which build that is. */
 export const SERVER = 'server';
+type Of = BuildId | typeof SERVER;
 const MINUTE = 60_000;
 const LIST = absolute('__okeru/list');
 
@@ -30,6 +33,11 @@ export async function wholeNames(): Promise<string[]> {
   return names.filter((_, at) => lists[at] !== undefined);
 }
 
+/** What fill() wrote, perhaps that of an older version. */
+const isList = (files: unknown): files is Build['files'] =>
+  Array.isArray(files) &&
+  files.map(tableOf).every(({ path, hash }) => isText(path) && isText(hash));
+
 /** The same builds, with their files. With thousands of files these lists take a while to read. */
 async function whole(): Promise<Whole[]> {
   const names = await buildNames();
@@ -37,8 +45,8 @@ async function whole(): Promise<Whole[]> {
     names.map(async (name): Promise<Whole | undefined> => {
       const list = await caches.match(LIST, { cacheName: name });
       if (list === undefined) return undefined;
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- this worker wrote it
-      return { name, files: (await list.json()) as Build['files'] };
+      const files = await jsonIn(list);
+      return isList(files) ? { name, files } : undefined;
     }),
   );
   return found.filter((build) => build !== undefined);
@@ -142,31 +150,36 @@ export async function fill(): Promise<void> {
 }
 
 /** The build of one page, when the page asked for it, and when it was made if it is a copy from an earlier visit. */
-type Pin = { build: string; since: number; copied?: number };
-const pinned = new Map<string, Pin>();
-const pinUrl = (client: string): string => absolute(`__okeru/pin/${client}`);
+type Pin = { build: Of; since: Moment; copied?: Moment };
+async function pinIn(answer: Response | undefined): Promise<Pin | undefined> {
+  if (answer === undefined) return undefined;
+  const { build, since, copied } = tableOf(await jsonIn(answer));
+  if (!isText(build) || !isMoment(since)) return undefined;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- pin() writes no other text there
+  return { build: build as Of, since, ...(isMoment(copied) ? { copied } : {}) };
+}
+const pinned = new Map<ClientId, Pin>();
+const pinUrl = (client: ClientId | ''): string => absolute(`__okeru/pin/${client}`);
 
 /** Remembers the build of a page, also for when the browser stops this worker and starts it again. */
-export async function pin(client: string, build: string, copied?: number): Promise<void> {
+export async function pin(client: ClientId, build: Of, copied?: Moment): Promise<void> {
   if (client === '') return;
-  const made: Pin = { build, since: Date.now(), ...(copied === undefined ? {} : { copied }) };
+  const made: Pin = { build, since: now(), ...(copied === undefined ? {} : { copied }) };
   pinned.set(client, made);
   const pins = await caches.open(PINS);
   await pins.put(pinUrl(client), Response.json(made));
 }
 
-export async function pinOf(client: string): Promise<{ build: string; copied?: number }> {
+export async function pinOf(client: ClientId): Promise<Omit<Pin, 'since'>> {
   const known = pinned.get(client);
   if (known !== undefined) return known;
   const pins = await caches.open(PINS);
-  const found = await pins.match(pinUrl(client));
-  if (found === undefined) {
+  const made = await pinIn(await pins.match(pinUrl(client)));
+  if (made === undefined) {
     // The app's own code (addToWorker) answered this page. It is of the build that is here now, also once a newer one is
     await pin(client, own.id);
     return { build: own.id };
   }
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- this worker wrote it
-  const made = (await found.json()) as Pin;
   pinned.set(client, made);
   return made;
 }
@@ -175,17 +188,15 @@ export async function pinOf(client: string): Promise<{ build: string; copied?: n
 async function usedBuilds(): Promise<Set<string>> {
   const open = await worker.clients.matchAll({ includeUncontrolled: true, type: 'all' });
   const pins = await caches.open(PINS);
-  const alive = new Set(open.map(({ id }) => id));
+  const alive = new Set<string>(open.map(({ id }) => id));
   const used = new Set<string>();
   const written = await pins.keys();
   await Promise.all(
     written.map(async ({ url }) => {
-      const found = await pins.match(url);
-      if (found === undefined) return;
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- this worker wrote it
-      const { build, since } = (await found.json()) as Pin;
+      const found = await pinIn(await pins.match(url));
       // A page that is only just opening is not among the open ones yet
-      if (alive.has(url.slice(pinUrl('').length)) || Date.now() - since < MINUTE) used.add(build);
+      const stays = alive.has(url.slice(pinUrl('').length)) || now() - (found?.since ?? 0) < MINUTE;
+      if (stays && found !== undefined) used.add(found.build);
       else await pins.delete(url);
     }),
   );

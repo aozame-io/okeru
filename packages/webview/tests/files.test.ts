@@ -2,6 +2,7 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 
 import type { GivenFile } from '../src/page/files';
+import type { FileNumber } from '../src/page/given';
 
 let Given: typeof GivenFile;
 let stored = 'before';
@@ -22,7 +23,7 @@ beforeAll(async () => {
 afterAll(() => {
   globalThis.fetch = realFetch;
 });
-const file = (): GivenFile => new Given({ number: 1, name: 'a.txt' });
+const file = (): GivenFile => new Given({ number: 1 as FileNumber, name: 'a.txt' });
 
 test('it is written only once it is closed', async () => {
   stored = 'before';
