@@ -222,7 +222,8 @@ export default defineConfig({ mobile: { page: 'page', id: '${ID}', allow: { came
     await press(/^save$/iu);
     const note = await until('保存したファイル', async () => {
       const found = await Bun.$`${adb} shell cat /sdcard/Download/okeru-note.txt`.quiet().nothrow();
-      return found.exitCode === 0 ? found.text() : undefined;
+      // 名前が決まったところで空のファイルができ、そのあとに中身が入る
+      return found.exitCode === 0 && found.stdout.length > 0 ? found.text() : undefined;
     });
     expect(note).toBe('saved by the page');
 
