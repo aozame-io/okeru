@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test';
 
 import { moduleFrom } from '../src/helperTypes';
 
-const NOTHING = { functions: [], asked: [], types: [], wrong: [] };
+const NOTHING = { functions: [], asked: [], types: [], wrong: [], rust: [] };
 const one = (name: string): object => ({ name, docs: '', takes: [], gives: 'null' });
 const made = (told: object): { js: string; dts: string } =>
   moduleFrom(JSON.stringify({ ...NOTHING, ...told }));
