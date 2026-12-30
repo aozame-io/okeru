@@ -17,7 +17,7 @@ export default {
         'src/worker/less.ts',
         'e2e/*.{setup,spec,test}.ts',
       ],
-      project: ['src/**', 'e2e/*.ts', 'e2e/film/*.ts', 'tests/**'],
+      project: ['src/**', '*.ts', 'e2e/*.ts', 'e2e/film/*.ts', 'tests/**'],
     },
     'packages/webview': {
       entry: [

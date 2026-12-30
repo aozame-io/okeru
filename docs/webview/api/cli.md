@@ -10,7 +10,7 @@ okeru-webview update-key [--id <id>]
 
 Run it as `bunx @okeru/webview` (`npx @okeru/webview` with npm), or as `okeru-webview` in the scripts of `package.json`.
 
-All of it can be in [okeru.config.ts](config.md) instead, also the folder and the id. What is said here goes before it.
+All of it can be in [okeru.config.ts or okeru.config.toml](config.md) instead, also the folder and the id. What is said here goes before it.
 
 ## Make the app
 

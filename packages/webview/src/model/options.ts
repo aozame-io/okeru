@@ -5,7 +5,6 @@ import {
   check,
   type GenericSchema,
   type InferOutput,
-  lazy,
   literal,
   maxLength,
   object,
@@ -21,6 +20,7 @@ import {
   unknown,
 } from 'valibot';
 
+import { either } from '../../../pwa/src/model/either';
 import { DiskPath } from '../../../pwa/src/model/names';
 import { checked, type Checked } from '../../../pwa/src/model/read';
 import { text } from '../../../pwa/src/model/text';
@@ -138,13 +138,10 @@ const Install = object({
   license: optional(DiskPath),
   welcome: optional(DiskPath),
   picture: optional(DiskPath),
-  sign: optional(
-    lazy((value) => (typeof value === 'object' ? SignOptions : boolean())),
-    false,
-  ),
+  sign: optional(either(boolean(), SignOptions), false),
 });
 
-const Config = object({
+export const Config = object({
   ...partial(Pack).entries,
   installer: optional(partial(omit(Install, ['app']))),
 });
