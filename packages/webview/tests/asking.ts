@@ -46,6 +46,7 @@ export function beginAsking(): void {
     ALLOWED: ['awake', 'power', 'tray'],
     OVERLAY: false,
     LINKED: true,
+    ERRORS: false,
     document: {
       title: '',
       fullscreenElement: null,
