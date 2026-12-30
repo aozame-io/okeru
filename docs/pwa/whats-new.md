@@ -10,12 +10,19 @@ There is nothing you have to change. Most of this version is about [`@okeru/webv
 
 **Added:**
 
+- The options can also be in [`okeru.config.toml`](api/config.md). With the place of the schema on its first line, the editor offers the options, explains them and marks mistakes while you write
 - [`within`](updates.md#set-a-limit) of `startPwa()`: an open page is reloaded into a new version at the latest so many minutes after it found it. `until` says when. Nothing changes without it
 - The guide shows how to [decide with code of your own](updates.md#decide-with-code-of-your-own) when a page updates, such as with an API of your server
 
 **Fixed:**
 
 - When answers of the same address come shortly after one another, `keep` keeps the newest. Before, an older one could take its place, and was then shown offline
+
+## 0.1.1
+
+30 December 2026
+
+Nothing changed in `@okeru/pwa`. This version is about [`@okeru/webview`](../webview/whats-new.md#011).
 
 ## 0.1.0
 

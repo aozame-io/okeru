@@ -10,7 +10,7 @@ What an app such as an editor needs: files by path, tabs that become windows, a 
 
 **Security:**
 
-- On macOS and Linux, the window is stricter about which address is a page of the app. Only such a page can use what `@okeru/webview` adds. If your app is out there for macOS or Linux, make it again with this version. Windows is not affected
+- All of [0.1.1](#011) is in this version. If you do not want an alpha version, take 0.1.1
 
 **You may have to change:**
 
@@ -19,13 +19,15 @@ What an app such as an editor needs: files by path, tabs that become windows, a 
 
 **Added, for whoever makes the app:**
 
+- **The code of a web app with `@okeru/pwa` also runs in the window.** `@okeru/webview/page` has all functions of the page that `@okeru/pwa` has, so one import is enough
+- The options can also be in [`okeru.config.toml`](api/config.md). With the place of the schema on its first line, the editor offers the options, explains them and marks mistakes while you write
 - **The page changes as you write it.** `bunx @okeru/webview dev` runs your Vite and shows the page in the window of the app, with files, menus and all that a browser does not have. What you save is there at once. See [While you make the app](developing.md)
 - `okeru-webview installer --sign` [signs your app and its installer](signing.md), and on a Mac has Apple notarize it. `okeru-webview signing` tells you the next step in getting the certificates. Without `--sign`, nothing changes
 - `app.choose()` of [the tests](testing.md) takes a folder too
 
 **Added, the app itself:**
 
-- [Updates](updates.md): with `startUpdates()` and the option `update`, the app looks for a new version, downloads it and changes to it. It takes only what was signed with your key. A `.deb` of such an app needs `curl` and `ca-certificates`
+- [Updates](updates.md): `startPwa()`, the same call as in `@okeru/pwa`, updates the app itself when it runs in the window. With the option `update`, it looks for a new version, downloads it and changes to it. It takes only what was signed with your key. A `.deb` of such an app needs `curl` and `ca-certificates`
 - [Code of your own](helper.md): a program that you have written comes with the app, and the page calls it with `callHelper()`
 - [Commands and a terminal](commands.md): a page can run the programs of the computer, or show a terminal in the app. Read there [about safety](commands.md#safety) first: with it, code in the page can do nearly all that the person can
 - [Links that open the app](links.md), such as `notes://item/3`, and [a command for the terminal](command.md), such as `notes .`
@@ -69,6 +71,19 @@ What an app such as an editor needs: files by path, tabs that become windows, a 
 - On Linux, the menu bar can be read on a dark `background_color`
 
 **Not tried yet:** this is an alpha version. [What has been tried](introduction.md#what-has-been-tried) has the list.
+
+## 0.1.1
+
+30 December 2026
+
+This version is about security, and changes nothing else. If your app is out there, on any system, make it again with this version. There is nothing in your code that you have to change.
+
+**Security:**
+
+- On macOS and Linux, the window is stricter about which address is a page of the app. Only such a page can use what `@okeru/webview` adds
+- On Windows, what a page asks of its window is safer when another window opens
+
+**Good to know:** on Windows, close the old version of your app before you open the new one from another folder. The new one does not open otherwise.
 
 ## 0.1.0
 
