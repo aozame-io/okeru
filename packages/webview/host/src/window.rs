@@ -1269,7 +1269,7 @@ impl App {
             }
             News::Launch(launch) => self.launch(events, launch)?,
             News::Notice(notice, responder) => {
-                notices::show(*notice, &self.about, &self.folder, &self.news, responder);
+                notices::show(&notice, &self.about, &self.folder, &self.news, responder);
             }
             News::Unnotice(id) => notices::take_back(&id, &self.about, &self.news),
             News::Pressed(page) => self.pressed(events, page)?,

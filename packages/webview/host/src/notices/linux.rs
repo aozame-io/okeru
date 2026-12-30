@@ -90,7 +90,7 @@ fn plain(text: &str) -> String {
 }
 
 pub fn show(
-    notice: Notice,
+    notice: &Notice,
     about: &About,
     folder: &Path,
     news: &EventLoopProxy<News>,
@@ -99,14 +99,14 @@ pub fn show(
     let app = &about.name;
     stop_waiting(&notice.id);
     if notice.waits().is_none() {
-        return show_now(notice, app, folder, news, |said| match said {
+        return show_now(notice.clone(), app, folder, news, |said| match said {
             Ok(()) => then.respond(json(&Shown::On)),
             Err(why) => then.respond(crate::asked::failed(&std::io::Error::other(why))),
         });
     }
     let id = notice.id.clone();
     let (app, folder, news) = (app.clone(), folder.to_owned(), news.clone());
-    let mut notice = Some(notice);
+    let mut notice = Some(notice.clone());
     let first = notice.as_ref().and_then(Notice::waits).unwrap_or_default();
     let look = move || {
         if notice

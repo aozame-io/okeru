@@ -17,7 +17,7 @@ use objc2_user_notifications::{
     UNUserNotificationCenter as Center,
 };
 use std::cell::Cell;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::ptr::NonNull;
 use tao::event_loop::EventLoopProxy;
 use wry::RequestAsyncResponder;
@@ -36,7 +36,7 @@ type Then = Cell<Option<RequestAsyncResponder>>;
 
 /// The system asks the person first, once.
 pub fn show(
-    notice: Notice,
+    notice: &Notice,
     _: &About,
     folder: &Path,
     news: &EventLoopProxy<News>,
@@ -45,7 +45,7 @@ pub fn show(
     let Some(center) = center(news) else {
         return then.respond(json(&Shown::Refused));
     };
-    let given = Cell::new(Some((notice, then)));
+    let given = Cell::new(Some((notice.clone(), then)));
     let folder = folder.to_owned();
     let asked = center.clone();
     let block = RcBlock::new(move |granted: Bool, _: *mut NSError| {
@@ -124,7 +124,7 @@ fn content_of(notice: &Notice, folder: &Path) -> Retained<UNMutableNotificationC
     }
     // It shows one picture, and that of the app is always there
     let picture = notice.image.or(notice.icon);
-    if let Some(attached) = picture.and_then(|picture| attached(picture.path(folder))) {
+    if let Some(attached) = picture.and_then(|picture| attached(&picture.path(folder))) {
         content.setAttachments(&NSArray::from_retained_slice(&[attached]));
     }
     let buttons = notice.buttons.iter().enumerate();
@@ -141,7 +141,7 @@ fn content_of(notice: &Notice, folder: &Path) -> Retained<UNMutableNotificationC
     content
 }
 /// The system takes the file for itself.
-fn attached(path: PathBuf) -> Option<Retained<UNNotificationAttachment>> {
+fn attached(path: &Path) -> Option<Retained<UNNotificationAttachment>> {
     let path = NSString::from_str(path.to_str()?);
     let place = NSURL::fileURLWithPath(&path);
     // SAFETY: there are no options that could be of a wrong kind.

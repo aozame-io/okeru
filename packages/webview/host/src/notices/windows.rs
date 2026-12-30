@@ -36,7 +36,7 @@ const MOST: usize = 500;
 /// Windows finds one again by its tag, which is of a group.
 const GROUP: &str = "okeru";
 /// From 1601, where Windows begins to count, to 1970.
-const BEFORE_1970: Duration = Duration::from_secs(11_644_473_600);
+const BEFORE_1970: Duration = Duration::from_hours(3_234_576);
 
 /// Where a press leads: anywhere on it, and on each button.
 #[derive(Deserialize, Serialize)]
@@ -183,13 +183,13 @@ fn written(notice: &Notice, folder: &Path, link: &str) -> String {
 }
 
 pub fn show(
-    notice: Notice,
+    notice: &Notice,
     about: &About,
     folder: &Path,
     _: &EventLoopProxy<News>,
     then: RequestAsyncResponder,
 ) {
-    then.respond(match show_now(&notice, about, folder) {
+    then.respond(match show_now(notice, about, folder) {
         Ok(shown) => json(&shown),
         Err(error) => crate::asked::failed(&std::io::Error::other(error.to_string())),
     });

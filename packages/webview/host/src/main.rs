@@ -134,6 +134,36 @@ fn tell(done: Result<(), Box<dyn Error>>) {
     }
 }
 
+/// What a Mac tells the app of, other than by its events.
+#[cfg(target_os = "macos")]
+struct Told {
+    entries: Vec<about::Shortcut>,
+    has_file_menu: bool,
+    has_notices: bool,
+}
+#[cfg(target_os = "macos")]
+impl Told {
+    fn of(about: &About) -> Self {
+        Self {
+            entries: about.shortcuts.clone(),
+            has_file_menu: !about.file_menu.is_empty(),
+            has_notices: about.allow.contains(&allowed::What::Notifications),
+        }
+    }
+    fn listen(&self, events: &tao::event_loop::EventLoop<News>) -> Result<(), Box<dyn Error>> {
+        dock::set_menu(&self.entries)?;
+        quit::ask_first(events.create_proxy())?;
+        if self.has_notices {
+            // The Mac may have opened the app for a press on one, and tells whoever listens by the time it has begun
+            notified::center(&events.create_proxy());
+        }
+        if self.has_file_menu || self.has_notices {
+            services::listen(events.create_proxy())?;
+        }
+        Ok(())
+    }
+}
+
 fn run() -> Result<(), Box<dyn Error>> {
     let beside = folder()?;
     let about: About = serde_json::from_slice(&std::fs::read(beside.join("okeru.json"))?)?;
@@ -170,23 +200,13 @@ fn run() -> Result<(), Box<dyn Error>> {
         jump_list::set(about.shortcuts.clone(), system::kept_in(&about.id)?, vec![]);
     }
     #[cfg(target_os = "macos")]
-    let (entries, has_file_menu) = (about.shortcuts.clone(), !about.file_menu.is_empty());
-    #[cfg(target_os = "macos")]
-    let has_notices = about.allow.contains(&allowed::What::Notifications);
+    let told = Told::of(&about);
     let mut app = App::new(&beside, about, Arc::new(page), added, events.create_proxy())?;
     menus::listen(events.create_proxy());
     #[cfg(target_os = "macos")]
     {
         app.show_menu(None);
-        dock::set_menu(&entries)?;
-        quit::ask_first(events.create_proxy())?;
-        if has_notices {
-            // The Mac may have opened the app for a press on one, and tells whoever listens by the time it has begun
-            notified::center(&events.create_proxy());
-        }
-        if has_file_menu || has_notices {
-            services::listen(events.create_proxy())?;
-        }
+        told.listen(&events)?;
     }
     let has_begun = Cell::new(!first.is_plain());
     if has_begun.get() {
