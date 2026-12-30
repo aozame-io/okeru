@@ -2,6 +2,14 @@
 
 What changed for `@okeru/webview`, newest first. All packages get the same version at the same time. For the others, see what's new in [@okeru/pwa](../pwa/whats-new.md) and [@okeru/mobile](../mobile/whats-new.md). `bunx @okeru/webview --version` says which one you have.
 
+## 0.2.0-alpha.5
+
+Not released yet
+
+**Changed:**
+
+- On Windows, a large video or sound of the app begins to play and jumps to another place at once, and takes far less memory. All of the file from there on was read into memory first
+
 ## 0.2.0-alpha.4
 
 30 December 2026
@@ -9,10 +17,6 @@ What changed for `@okeru/webview`, newest first. All packages get the same versi
 **Fixed:**
 
 - While you develop on Windows, the build after you save [your Rust](rust.md) no longer stops now and then with `EPERM`
-
-**Changed:**
-
-- On Windows, a large video or sound of the app begins to play and jumps to another place at once, and takes far less memory. All of the file from there on was read into memory first
 
 ## 0.2.0-alpha.3
 
