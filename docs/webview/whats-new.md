@@ -10,6 +10,10 @@ Not released yet
 
 - On Linux, a video or a sound of the app did not play when its file stood in `src`, in `<source>` or in `new Audio()`. Now it [plays as on macOS and Windows](in-the-window.md#videos-and-sounds-on-linux)
 
+**Changed:**
+
+- On Windows, a large video or sound of the app begins to play and jumps to another place at once, and takes far less memory. All of the file from there on was read into memory first
+
 ## 0.2.0-alpha.4
 
 30 December 2026
