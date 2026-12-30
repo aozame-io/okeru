@@ -774,3 +774,66 @@ fn a_file_is_written_bit_by_bit() {
     assert_ne!(finish(&number, None).0, 200);
     one.end();
 }
+/// The page can see the draft, and put something else in its place or in the place of its folder.
+#[cfg(unix)]
+#[test]
+fn a_draft_leads_nowhere_else() {
+    use std::os::unix::fs::{PermissionsExt, symlink};
+    let one = tried("led");
+    let drafts = Drafts::default();
+    let step = |step: Value| {
+        let step = serde_json::from_value(step).unwrap();
+        let answer = one.disk.draft(step, b"", &drafts);
+        let value: Value = serde_json::from_slice(answer.body()).unwrap_or_default();
+        (answer.status().as_u16(), value)
+    };
+    let begin = |path: &str| step(json!({ "begin": { "path": one.at(path) } })).1;
+    let finish = |number: &Value| step(json!({ "finish": { "number": number } })).0;
+    let draft_in = |folder: &str| {
+        let mut all = fs::read_dir(one.at(folder)).unwrap().map(Result::unwrap);
+        all.find(|one| one.file_name().to_string_lossy().ends_with(".part"))
+            .unwrap()
+            .path()
+    };
+    let outside = PathBuf::from(one.at("other/a.txt"));
+    let mode = |path: &Path| fs::metadata(path).unwrap().permissions().mode() & 0o777;
+    fs::set_permissions(&outside, fs::Permissions::from_mode(0o600)).unwrap();
+    fs::set_permissions(one.at("write/a.txt"), fs::Permissions::from_mode(0o666)).unwrap();
+
+    let number = begin("write/a.txt");
+    let draft = draft_in("write");
+    fs::remove_file(&draft).unwrap();
+    symlink(&outside, &draft).unwrap();
+    assert_eq!(finish(&number), 403);
+    assert_eq!(mode(&outside), 0o600);
+    assert!(
+        !fs::symlink_metadata(one.at("write/a.txt"))
+            .unwrap()
+            .is_symlink()
+    );
+    fs::remove_file(&draft).unwrap();
+
+    fs::create_dir(one.at("write/sub")).unwrap();
+    let number = begin("write/sub/a.txt");
+    let same = Path::new(&one.at("other")).join(draft_in("write/sub").file_name().unwrap());
+    fs::write(&same, "of somebody else").unwrap();
+    fs::rename(one.at("write/sub"), one.at("write/moved")).unwrap();
+    symlink(one.at("other"), one.at("write/sub")).unwrap();
+    assert_eq!(step(json!({ "drop": { "number": number } })).0, 200);
+    assert!(same.exists());
+
+    // Nobody who has looked at a place is still about to use it
+    let number = begin("write/a.txt");
+    let turn = one.disk.together();
+    std::thread::scope(|scope| {
+        let finished = scope.spawn(|| {
+            let step = serde_json::from_value(json!({ "finish": { "number": number } })).unwrap();
+            one.disk.draft(step, b"", &drafts).status().as_u16()
+        });
+        std::thread::sleep(Duration::from_millis(200));
+        assert!(!finished.is_finished());
+        drop(turn);
+        assert_eq!(finished.join().unwrap(), 200);
+    });
+    one.end();
+}

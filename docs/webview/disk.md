@@ -136,7 +136,7 @@ export async function pack(path: string): Promise<void> {
 
 The body of an answer from [`appFetch()`](fetch.md) is such a stream, too, so you can store a download as it comes.
 
-Without `append`, the file has the new content only once all of it is there. When the stream fails, or the page is closed or loaded again, the old file is as it was, and nothing is left beside it. Only when the app itself is ended by force can a file with a name like `.okeru-….part` stay.
+Without `append`, the file has the new content only once all of it is there. When the stream fails, or the page is closed or loaded again, the old file is as it was, and nothing is left beside it. A file with a name like `.okeru-….part` can stay only when the app itself is ended by force, or when the folder is moved while it is written.
 
 ## Save without losing anything
 

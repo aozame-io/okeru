@@ -495,25 +495,34 @@ fn lower(path: &Path) -> String {
 /// What tells a file or a folder from all others, whatever it is called.
 #[cfg(unix)]
 #[derive(PartialEq)]
-struct Id(u64, u64);
+pub struct Id(u64, u64);
 #[cfg(unix)]
 impl Id {
-    fn of(path: &Path) -> Option<Self> {
+    pub fn of(path: &Path) -> Option<Self> {
         use std::os::unix::fs::MetadataExt;
         let about = fs::symlink_metadata(path).ok()?;
+        Some(Self(about.dev(), about.ino()))
+    }
+    pub fn of_file(file: &fs::File) -> Option<Self> {
+        use std::os::unix::fs::MetadataExt;
+        let about = file.metadata().ok()?;
         Some(Self(about.dev(), about.ino()))
     }
 }
 #[cfg(windows)]
 #[derive(PartialEq)]
-struct Id(same_file::Handle);
+pub struct Id(same_file::Handle);
 #[cfg(windows)]
 impl Id {
-    fn of(path: &Path) -> Option<Self> {
+    pub fn of(path: &Path) -> Option<Self> {
         let about = fs::symlink_metadata(path).ok()?;
         // It would be of what the link leads to
         let handle = || same_file::Handle::from_path(path).ok();
         (!about.is_symlink()).then(handle)?.map(Self)
+    }
+    pub fn of_file(file: &fs::File) -> Option<Self> {
+        let file = file.try_clone().ok()?;
+        same_file::Handle::from_file(file).ok().map(Self)
     }
 }
 

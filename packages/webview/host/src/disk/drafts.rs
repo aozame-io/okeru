@@ -1,4 +1,5 @@
 //! What a page writes bit by bit. It grows beside the file and takes its place in the end, so that a half-written file is never left.
+use super::reach::Id;
 use super::{Changed, Disk, doing};
 use crate::asked::{Answer, failed, json};
 use crate::files::beside;
@@ -45,10 +46,19 @@ struct Draft {
     beside: PathBuf,
     file: fs::File,
 }
+impl Draft {
+    /// The page can see its name, and may have put something else there since, such as a link.
+    fn is_there(&self) -> bool {
+        Id::of(&self.beside).is_some_and(|there| Id::of_file(&self.file) == Some(there))
+    }
+}
 impl Drop for Draft {
     fn drop(&mut self) {
-        // Nothing is there any more once it has taken the place of the file
-        let _ = fs::remove_file(&self.beside);
+        // It is not once it has taken the place of the file. This does not wait for the turn: a window that closes would stand still
+        // while a large folder is copied, and nothing of others has this name
+        if self.is_there() {
+            let _ = fs::remove_file(&self.beside);
+        }
     }
 }
 /// Of one window.
@@ -131,15 +141,16 @@ impl Disk {
         let draft = draft.lock().unwrap_or_else(PoisonError::into_inner);
         // It may take long, and nobody else should wait for it
         draft.file.sync_all()?;
-        let _turn = self.turn_for(since);
+        // Alone, for the page could put a link in the place of the draft until now
+        let _turn = self.reach.alone();
         // The folder may have been moved since, or the person has taken it from the app
         let real = self.reach.to_write(&draft.path)?;
-        if real != draft.real {
+        if real != draft.real || !draft.is_there() {
             return Err(doing::moved());
         }
         Changed::unless(&real, since, || {
             if let Ok(before) = fs::metadata(&real) {
-                fs::set_permissions(&draft.beside, before.permissions())?;
+                draft.file.set_permissions(before.permissions())?;
             }
             fs::rename(&draft.beside, &real)
         })
