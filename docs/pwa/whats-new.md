@@ -4,7 +4,7 @@ What changed for `@okeru/pwa`, newest first. All packages get the same version a
 
 ## 0.2.0-alpha.5
 
-Not released yet.
+30 December 2026
 
 **Added:**
 
