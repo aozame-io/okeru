@@ -1,5 +1,7 @@
 node_modules
 dist
+# scripts/release.ts pack が、npm に出す物を置く
+packed
 coverage
 *.log
 .DS_Store

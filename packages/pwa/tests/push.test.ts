@@ -169,11 +169,11 @@ describe('送る', () => {
     const [ok, gone, busy] = await Promise.all([at('ok'), at('gone'), at('busy')]);
     const inside = { ...ok.device, endpoint: 'http://169.254.169.254/latest' };
     const came = service((url) => (url.endsWith('ok') ? 201 : url.endsWith('gone') ? 410 : 429));
-    const removed: string[] = [];
-    const push = createPush({
+    const removed: unknown[] = [];
+    const push = createPush<string>({
       key: await makeKey(),
       site,
-      remove: (endpoint) => removed.push(endpoint),
+      remove: (endpoint, who) => removed.push([endpoint, who]),
     });
     const result = await push.send([ok.device, gone.device, busy.device, inside], { title: 'a' });
     expect(result).toEqual({
@@ -184,7 +184,7 @@ describe('送る', () => {
         { device: inside, reason: 'this is no device of a push service' },
       ],
     });
-    expect(removed).toEqual([gone.device.endpoint]);
+    expect(removed).toEqual([[gone.device.endpoint, undefined]]);
     expect(came).toHaveLength(3);
   });
 
@@ -210,7 +210,7 @@ describe('ページに答える', () => {
       key,
       site,
       save: (device, who) => log.push([device, who]),
-      remove: (endpoint) => log.push(endpoint),
+      remove: (endpoint, who) => log.push([endpoint, who]),
     });
     const given = await push.answer(ask('GET'), 'aoki');
     expect(await given.json()).toEqual({ key: key.split('.')[0] });
@@ -218,7 +218,10 @@ describe('ページに答える', () => {
     const saved = await push.answer(ask('POST', { ...device, expirationTime: null }), 'aoki');
     expect(saved.status).toBe(204);
     await push.answer(ask('DELETE', device), 'aoki');
-    expect(log).toEqual([[device, 'aoki'], device.endpoint]);
+    expect(log).toEqual([
+      [device, 'aoki'],
+      [device.endpoint, 'aoki'],
+    ]);
   });
 
   test('おかしなものは残さない', async () => {
