@@ -1,6 +1,6 @@
 /**
  * `okeru-webview dev`: runs the Vite of whoever makes the app, and shows its page in the window of the app. The window asks the server
- * for all that it would find in `page/` (`host/src/dev.rs`), so the page has its real address and all that the window adds. What opens
+ * for all that it would find in `page/` (`host/src/host/dev.rs`), so the page has its real address and all that the window adds. What opens
  * is an app of its own, among what is temporary: nothing of it is in the one that is handed out.
  */
 import { spawn } from 'node:child_process';

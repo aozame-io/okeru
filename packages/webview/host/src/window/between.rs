@@ -1,10 +1,13 @@
 //! What the windows of one app have to do with each other: a page opens another one at a place, sends it something, such as a tab, and
 //! knows which there are.
-use super::{App, Begin, News, Shown, answered, is_own};
-use crate::asked::{Answer, Listed, Opening, failed, json};
-use crate::dropped::Dropped;
+use super::hear::answered;
+use super::{App, News, Shown, is_own};
+use crate::app::launch::Begin;
+use crate::exchange::dropped::Dropped;
 use crate::files::Handle;
-use crate::mail;
+use crate::host::answer::{Answer, failed, json};
+use crate::host::asked::{Listed, Opening};
+use crate::host::mail;
 use crate::names::{Sent, WindowName};
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::{Sender, channel};

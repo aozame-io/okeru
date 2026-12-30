@@ -1,4 +1,4 @@
-/** Where the page may connect to. `host/src/connect.rs` reads the same file, so that both agree on what a rule is. */
+/** Where the page may connect to. `host/src/host/connect.rs` reads the same file, so that both agree on what a rule is. */
 import { expect, test } from 'bun:test';
 
 import { parse, safeParse } from 'valibot';

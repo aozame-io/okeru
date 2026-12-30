@@ -1,7 +1,7 @@
 /**
  * A package for the Microsoft Store (MSIX), made with MakePri and MakeAppx of the Windows SDK. It has the app as it is, and says in
  * `AppxManifest.xml` what the installer of `setup.ts` writes into the registry: the Store writes nothing there. The Store signs it.
- * What the app does in another way once it came from there is in `host/src/store.rs`.
+ * What the app does in another way once it came from there is in `host/src/app/store.rs`.
  * https://learn.microsoft.com/windows/apps/publish/publish-your-app/msix/app-package-requirements
  */
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -50,7 +50,7 @@ export function storeVersion(version: string): string {
 
 const extension = (category: string, program: string, inside: string): string =>
   `<uap5:Extension Category="windows.${category}" Executable="${program}.exe" EntryPoint="Windows.FullTrustApplication">${inside}</uap5:Extension>`;
-/** As the window reads it (`host/src/launch.rs`). */
+/** As the window reads it (`host/src/app/launch.rs`). */
 const words = (...all: string[]): string =>
   `Parameters="${escaped(all.join(' ')).replaceAll('"', '&quot;')}"`;
 

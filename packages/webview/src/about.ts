@@ -49,7 +49,7 @@ export const PLACES = [
 
 /** The picture of a window, which lies beside it when the app has an icon. A Mac takes it from the app instead. */
 export const ICON = 'icon.png';
-/** The program that comes with the app, beside its window. `host/src/helper.rs` looks for this name. */
+/** The program that comes with the app, beside its window. `host/src/programs/helper.rs` looks for this name. */
 export const helperOf = (program: string): string => `${program}-helper`;
 /** Of a program. */
 export const ENDING = process.platform === 'win32' ? '.exe' : '';

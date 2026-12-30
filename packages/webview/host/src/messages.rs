@@ -1,15 +1,15 @@
 //! What the page and the window say to each other is written twice: here in Rust, and in `src/` in TypeScript. `messages.json` has all of
 //! it. This looks at the side of the window, and `tests/messages.test.ts` at the side of the page.
-use crate::about::About;
-use crate::allowed::Allowed;
-use crate::asked::{Arrived, Asked, Given, Launched, Listed};
-use crate::bluetooth;
+use crate::app::about::About;
+use crate::app::allowed::Allowed;
+use crate::app::launch::{page_for_file, page_for_link};
+use crate::computer::bluetooth;
+use crate::computer::network::Device;
+use crate::computer::usb;
 use crate::files::{Files, Handle};
-use crate::launch::{page_for_file, page_for_link};
-use crate::mail::Handed;
+use crate::host::asked::{Arrived, Asked, Given, Launched, Listed};
+use crate::host::mail::Handed;
 use crate::names::WindowName;
-use crate::network::Device;
-use crate::usb;
 use serde_json::{Value, json};
 use std::env::consts::OS;
 use std::path::Path;
@@ -138,7 +138,7 @@ fn the_app_is_read_as_it_was_written() {
 
 #[test]
 fn the_power_is_told_as_it_is_written() {
-    let told = serde_json::to_value(crate::power::read()).unwrap();
+    let told = serde_json::to_value(crate::computer::power::read()).unwrap();
     let names = |value: &Value| {
         value
             .as_object()
@@ -157,9 +157,9 @@ fn the_computer_is_told_as_it_is_written() {
     }
     let messages = messages();
     let told = json!({
-        "system": crate::os::read(),
-        "device": crate::device::read().unwrap(),
-        "load": crate::load::read().unwrap(),
+        "system": crate::computer::os::read(),
+        "device": crate::computer::device::read().unwrap(),
+        "load": crate::computer::load::read().unwrap(),
     });
     for name in names(&told) {
         assert_eq!(names(&told[name]), names(&messages[name]), "{name}");

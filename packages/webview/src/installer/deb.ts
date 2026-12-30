@@ -117,7 +117,7 @@ const linkDesktopOf = (about: About, folder: string): string =>
   });
 
 /**
- * After the app is removed: takes away the links to it that people have put into their own folders (`host/src/command/unix.rs`). As that
+ * After the app is removed: takes away the links to it that people have put into their own folders (`host/src/app/command/unix.rs`). As that
  * person each time, so that nobody can lead an administrator elsewhere.
  */
 const afterOf = (command: string, folder: string): string => `#!/bin/sh

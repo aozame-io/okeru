@@ -1,6 +1,6 @@
 /**
  * The functions of a helper that is written with the crate `okeru` (`rust/`), and the functions of the page that it calls. Both sides
- * send frames (`rust/src/wire.rs`), by way of the window (`host/src/link.rs`): three numbers of 32 bits, which are the page and the
+ * send frames (`rust/src/wire.rs`), by way of the window (`host/src/programs/link.rs`): three numbers of 32 bits, which are the page and the
  * lengths of what follows, then a head in JSON, and then a body that begins with JSON and goes on with bytes.
  *
  * Each frame goes with a question of its own, several at once. What comes the other way is asked for again and again.

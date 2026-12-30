@@ -1,8 +1,8 @@
 //! The page runs in a process of its own. When that crashes, the page is loaded anew, and only that of the one window. When it only
 //! hangs, the person is asked: to load it anew would lose what is not saved.
 use super::{ADDRESS, App, Closing, News, Shown, is_own};
-use crate::log;
-use crate::system;
+use crate::app::log;
+use crate::window::system;
 use serde::Serialize;
 use std::error::Error;
 use std::sync::{Mutex, PoisonError};
@@ -358,7 +358,7 @@ impl App {
             }
         };
         #[cfg(windows)]
-        crate::find::watch(&view);
+        crate::window::find::watch(&view);
         let shown = Shown {
             kind,
             number,

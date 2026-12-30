@@ -1,4 +1,4 @@
-/** The program of whoever makes the app, which its page may talk to (`host/src/helper.rs`). It is built already, and only looked at here. */
+/** The program of whoever makes the app, which its page may talk to (`host/src/programs/helper.rs`). It is built already, and only looked at here. */
 import { readFile } from 'node:fs/promises';
 
 import { exists } from '../../core/src/folder';
