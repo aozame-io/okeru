@@ -2,6 +2,14 @@
 
 What changed for `@okeru/webview`, newest first. All packages get the same version at the same time. For the others, see what's new in [@okeru/pwa](../pwa/whats-new.md) and [@okeru/mobile](../mobile/whats-new.md). `bunx @okeru/webview --version` says which one you have.
 
+## 0.2.0-alpha.4
+
+30 December 2026
+
+**Fixed:**
+
+- While you develop on Windows, the build after you save [your Rust](rust.md) no longer stops now and then with `EPERM`
+
 ## 0.2.0-alpha.3
 
 30 December 2026
