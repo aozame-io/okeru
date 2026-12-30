@@ -113,6 +113,23 @@ export type InstallerOptions = {
    * goes in here. On Linux there is nothing to sign.
    */
   sign?: boolean | SignOptions;
+  /**
+   * Makes a package for the Microsoft Store instead, an `.msix`. The Store signs it, so it takes no certificate. Only on Windows. In
+   * `okeru.config.ts` this only says how the Store knows the app, and `okeru-webview installer --store` makes the package.
+   */
+  store?: StoreOptions;
+};
+
+/** Partner Center shows the first three under "Product identity", once you have reserved the name of the app there. */
+export type StoreOptions = {
+  /** `Package/Identity/Name`, such as `12345Example.Notes`. */
+  name: string;
+  /** `Package/Identity/Publisher`, such as `CN=01234567-89AB-CDEF-0123-456789ABCDEF`. */
+  publisher: string;
+  /** `Package/Properties/PublisherDisplayName`. */
+  publisherName: string;
+  /** The languages of the app, the main one first, such as `['ja', 'en-us']`. Left out, it is `lang` of the manifest, or else `en-us`. */
+  languages?: readonly string[];
 };
 
 /** Nothing of it is needed where there is only one certificate. */
