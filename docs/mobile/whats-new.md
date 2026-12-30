@@ -4,8 +4,11 @@ What changed for `@okeru/mobile`, newest first. All packages get the same versio
 
 ## 0.2.0-alpha.2
 
+Not released yet.
+
 **Fixed:**
 
+- Where a comment in a page had the text `<head>` in it, what the app adds for the page, such as saving files and sharing, did not work
 - On Android, a download opens in the browser only just after the person has touched the app
 
 ## 0.2.0-alpha.1
