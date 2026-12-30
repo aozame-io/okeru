@@ -4,16 +4,20 @@ What changed for `@okeru/webview`, newest first. All packages get the same versi
 
 ## 0.2.0-alpha.2
 
-Not released yet.
+30 December 2026
 
 **Added:**
 
+- [⌘F and Ctrl+F](in-the-window.md#find-in-the-page) look for a word in the page, as in a browser, with nothing to set. A page that takes the key itself keeps it. In a menu it is `role: 'find'`
 - [Functions in Rust](rust.md) that the page calls like its own, with their types: name the folder of your crate in the option `helper`, and import them from `@okeru/helper`. Bytes and streams go both ways, and Rust can call functions of the page. It is built with the app, and again as you save. `callHelper()` and programs in other languages work as before
 - [Rust for the page](../pwa/rust.md) is built to WebAssembly with the app, as in `@okeru/pwa`. It can call your functions in Rust outside of the page, and they can call it
 - [`writeFile()` takes a `ReadableStream`](disk.md#write-bit-by-bit) and writes what comes bit by bit, also a file that is larger than the memory
 
 **Fixed:**
 
+- On Linux, `Notification.permission` stayed `'default'` in an app with `--allow notifications` until it called `requestPermission()`. It is `'granted'` from the start now
+- On Linux, the keys of the menu did nothing in an app that draws its own title bar
+- On Windows, the page got no keys after the search bar was closed, until the person clicked into it
 - [Updates](updates.md): once a version could not be put in, `within` and `reload` did nothing more until the app was opened again. Now they go on when a version comes that is newer still, and try the same one again after a day
 
 ## 0.2.0-alpha.1
