@@ -1,8 +1,12 @@
 //! The menus of a window, the picture beside the clock and the keys that work everywhere, as the page asks for them.
+#[cfg(target_os = "macos")]
+use crate::find::Find;
 use crate::names::{ItemId, Keys, Label, PageAddress, WindowName};
 use crate::window::News;
 use global_hotkey::hotkey::HotKey;
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
+#[cfg(target_os = "macos")]
+use muda::accelerator::Accelerator;
 use muda::{
     CheckMenuItem, ContextMenu, IsMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu,
 };
@@ -39,6 +43,12 @@ impl Item {
         let inside = self.items.iter().flatten().any(|item| item.has(role));
         inside || self.role == Some(role)
     }
+    #[cfg(target_os = "macos")]
+    fn has_key(&self, key: &Accelerator) -> bool {
+        let inside = self.items.iter().flatten().any(|item| item.has_key(key));
+        let own = self.key.as_ref().and_then(|own| own.as_ref().parse().ok());
+        inside || own.as_ref() == Some(key)
+    }
 }
 
 /// What a line does without the page. The same words as in `MenuLine` in `src/page/system.ts`.
@@ -48,6 +58,8 @@ pub enum Role {
     Close,
     Copy,
     Cut,
+    /// Words in the page.
+    Find,
     Fullscreen,
     Minimize,
     Paste,
@@ -60,10 +72,11 @@ pub enum Role {
 }
 impl Role {
     /// Those that a line is made for here, by the word in the id of that line, and how it is called unless the page has another word.
-    const OWN: [(Self, &str, &str); 10] = [
+    const OWN: [(Self, &str, &str); 11] = [
         (Self::Close, "close", "Close"),
         (Self::Copy, "copy", "Copy"),
         (Self::Cut, "cut", "Cut"),
+        (Self::Find, "find", "Find…"),
         (Self::Fullscreen, "fullscreen", "Full Screen"),
         (Self::Minimize, "minimize", "Minimize"),
         (Self::Paste, "paste", "Paste"),
@@ -88,7 +101,7 @@ impl Role {
             Self::Redo => Some(PredefinedMenuItem::redo(text)),
             Self::SelectAll => Some(PredefinedMenuItem::select_all(text)),
             Self::Undo => Some(PredefinedMenuItem::undo(text)),
-            Self::Close | Self::Fullscreen | Self::Minimize | Self::Quit => None,
+            Self::Close | Self::Find | Self::Fullscreen | Self::Minimize | Self::Quit => None,
         }
     }
 }
@@ -101,6 +114,9 @@ pub enum Chosen {
     /// In the menu of its icon in the Dock.
     #[cfg(target_os = "macos")]
     Page(String),
+    /// The keys for it are there in every app of a Mac, whatever its menus are. It is for the window in front.
+    #[cfg(target_os = "macos")]
+    Find(Find),
     Of(WindowName, What),
 }
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -119,6 +135,18 @@ const QUIT: &str = "quit";
 /// No window is called so, and the address of a page of the app comes after it.
 #[cfg(target_os = "macos")]
 pub const PAGE: &str = "page:";
+/// The id, the word and the key of each.
+#[cfg(target_os = "macos")]
+const FINDS: [(&str, &str, &str, Find); 3] = [
+    ("find", "Find…", "CmdOrCtrl+F", Find::Open),
+    ("find-next", "Find Next", "CmdOrCtrl+G", Find::Next),
+    (
+        "find-previous",
+        "Find Previous",
+        "CmdOrCtrl+Shift+G",
+        Find::Previous,
+    ),
+];
 fn id_of(of: &WindowName, item: &Item) -> String {
     match item.role.and_then(Role::own) {
         Some((word, _)) => format!("{of}{BETWEEN}{BETWEEN}{word}"),
@@ -134,6 +162,10 @@ impl Chosen {
         #[cfg(target_os = "macos")]
         if let Some(page) = id.strip_prefix(PAGE) {
             return Some(Self::Page(page.to_owned()));
+        }
+        #[cfg(target_os = "macos")]
+        if let Some((_, _, _, find)) = FINDS.iter().find(|(own, ..)| *own == id) {
+            return Some(Self::Find(*find));
         }
         let (of, what) = id.split_once(BETWEEN)?;
         let what = match what.strip_prefix(BETWEEN) {
@@ -165,6 +197,12 @@ fn made(item: &Item, of: &WindowName) -> Outcome<Box<dyn IsMenuItem>> {
     let id = id_of(of, item);
     let key = item.key.as_ref().map(|key| key.as_ref().parse());
     let key = key.transpose()?;
+    // As the keys that the system gives to its own lines
+    #[cfg(target_os = "macos")]
+    let key = match key {
+        None if item.role == Some(Role::Find) => Some(FINDS[0].2.parse()?),
+        key => key,
+    };
     let label = match item.role.and_then(Role::own) {
         Some((_, label)) if item.label.as_ref().is_empty() => label,
         _ => item.label.as_ref(),
@@ -199,18 +237,33 @@ pub fn menu(items: &[Item], of: &WindowName) -> Outcome<Menu> {
     }
     #[cfg(target_os = "macos")]
     {
-        // Without it there would be no keys for the clipboard
-        if !items.iter().any(|item| item.has(Role::Copy)) {
-            menu.append(&edit_of_mac()?)?;
-        }
-        menu.append(&Submenu::with_items(
+        let finds = finds_of_mac(items)?;
+        let window = Submenu::with_items(
             "Window",
             true,
             &[
                 &PredefinedMenuItem::minimize(None),
                 &PredefinedMenuItem::close_window(None),
             ],
-        )?)?;
+        )?;
+        // Without it there would be no keys for the clipboard
+        let is_plain = !items.iter().any(|item| item.has(Role::Copy));
+        let edit = if is_plain {
+            edit_of_mac()?
+        } else {
+            window.clone()
+        };
+        for find in &finds {
+            edit.append(find)?;
+        }
+        if is_plain {
+            menu.append(&edit)?;
+        }
+        menu.append(&window)?;
+        // The menus are in the words of the app, so these are there only for their keys
+        if !is_plain {
+            hide_last(&menu, finds.len());
+        }
     }
     Ok(menu)
 }
@@ -220,6 +273,40 @@ fn own_of_mac() -> Outcome<Submenu> {
     let quit = MenuItem::with_id(QUIT, "Quit", true, Some("CmdOrCtrl+Q".parse()?));
     let hide = PredefinedMenuItem::hide(None);
     Ok(Submenu::with_items("App", true, &[&hide, &quit])?)
+}
+/// To look for words in the page: those for which the app has no line and no key itself.
+#[cfg(target_os = "macos")]
+fn finds_of_mac(items: &[Item]) -> Outcome<Vec<MenuItem>> {
+    let mut finds = vec![];
+    for (id, word, key, find) in FINDS {
+        let key: Accelerator = key.parse()?;
+        let is_there = items
+            .iter()
+            .any(|item| item.has_key(&key) || (find == Find::Open && item.has(Role::Find)));
+        if !is_there {
+            finds.push(MenuItem::with_id(id, word, true, Some(key)));
+        }
+    }
+    Ok(finds)
+}
+/// Hides so many lines at the end of the last menu. Their keys go on.
+#[cfg(target_os = "macos")]
+fn hide_last(menu: &Menu, count: usize) {
+    use objc2::msg_send;
+    use objc2::runtime::AnyObject;
+    let menu: *mut AnyObject = menu.ns_menu().cast();
+    // SAFETY: the menu is there, and all of it gives and takes what is written here. There are as many lines as were just put there.
+    unsafe {
+        let menus: usize = msg_send![menu, numberOfItems];
+        let last: *mut AnyObject = msg_send![menu, itemAtIndex: menus - 1];
+        let last: *mut AnyObject = msg_send![last, submenu];
+        let lines: usize = msg_send![last, numberOfItems];
+        for at in lines - count..lines {
+            let line: *mut AnyObject = msg_send![last, itemAtIndex: at];
+            let () = msg_send![line, setHidden: true];
+            let () = msg_send![line, setAllowsKeyEquivalentWhenHidden: true];
+        }
+    }
 }
 #[cfg(target_os = "macos")]
 fn edit_of_mac() -> Outcome<Submenu> {
@@ -231,6 +318,7 @@ fn edit_of_mac() -> Outcome<Submenu> {
         &PredefinedMenuItem::copy(None),
         &PredefinedMenuItem::paste(None),
         &PredefinedMenuItem::select_all(None),
+        &PredefinedMenuItem::separator(),
     ];
     let items = items.map(|item| item as &dyn IsMenuItem);
     Ok(Submenu::with_items("Edit", true, &items)?)

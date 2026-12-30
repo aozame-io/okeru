@@ -211,6 +211,11 @@ jobs:
         run: ${{ matrix.screen }} bun packages/webview/tests/keys.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
+      - name: ページの中の文字を検索する
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/find.ts
+        env:
+          PICTURES: ${{ runner.temp }}/pictures
       - name: ファイルを選んで、マウスで落として、サーバーへ送る
         if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/upload.ts

@@ -53,6 +53,7 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
     close: true,
     copy: true,
     cut: true,
+    find: true,
     fullscreen: true,
     minimize: true,
     paste: true,

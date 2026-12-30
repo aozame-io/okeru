@@ -213,6 +213,11 @@ description = "本物の窓でキーを打ち、OS のファイルを選ぶ画�
 depends = ["build:webview"]
 run = "bun packages/webview/tests/keys.ts"
 
+[tasks."test:find"]
+description = "本物の窓で、ページの中の文字を検索する。アプリが同じキーを使うときは、そちらが先か（Linux では xdotool も要る）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/find.ts"
+
 [tasks."test:upload"]
 description = "本物の窓でファイルを選び、マウスで落として、サーバーへ送る（Linux では xdotool・xclip・python3-gi が要る）"
 depends = ["build:webview"]

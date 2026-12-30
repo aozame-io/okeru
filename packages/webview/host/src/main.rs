@@ -21,6 +21,7 @@ mod drag;
 mod dropped;
 mod fetch;
 mod files;
+mod find;
 mod guide;
 mod helper;
 mod host;
