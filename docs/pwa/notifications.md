@@ -115,7 +115,12 @@ export const push = createPush<string>({
       person,
       JSON.stringify(device),
     ]),
-  remove: (endpoint) => db.run('DELETE FROM devices WHERE endpoint = ?', [endpoint]),
+  // Only their own. `send()` gives no person, for a device that is gone
+  remove: (endpoint, person) =>
+    db.run('DELETE FROM devices WHERE endpoint = ? AND person = ifnull(?, person)', [
+      endpoint,
+      person ?? null,
+    ]),
 });
 
 /** Sends to all devices of one person. */
@@ -181,8 +186,10 @@ export default defineEventHandler(async (event) => {
 - Each of these was tried in its development server. For the service worker there, run `okeru clean` before it starts, as
   the pages of the [frameworks](frameworks/index.md) say. The plugin of Vite and the module of Nuxt need no command
 - `answer()` takes a standard `Request` and gives a `Response`, so it fits other servers too. Its second argument is
-  handed on to `save()`. **Take it from the session, and never from what the page says**
-- `remove()` is called when somebody turns notifications off, and by `send()` for devices that are gone
+  handed on to `save()` and `remove()`. **Take it from the session, and never from what the page says**. For
+  somebody who is not signed in, answer 401 yourself and leave `answer()` out
+- `remove()` is called when somebody turns notifications off, and by `send()` for devices that are gone. Only `send()` gives it no
+  person
 - `send()` gives `{ sent, gone, failed }`. `gone` has the addresses of devices that are signed up no more, and `failed` the devices it did not work for this time, with the reason
 - The route may have another address: `startPush({ server: '/api/push' })`
 - Only the push services of Google, Mozilla, Microsoft and Apple are called. An address of any other host is refused, so
@@ -207,7 +214,10 @@ export const pushOf = ({ OKERU_PUSH_KEY, DB }: Env) =>
       DB.prepare('REPLACE INTO devices VALUES (?, ?, ?)')
         .bind(device.endpoint, person, JSON.stringify(device))
         .run(),
-    remove: (endpoint) => DB.prepare('DELETE FROM devices WHERE endpoint = ?').bind(endpoint).run(),
+    remove: (endpoint, person) =>
+      DB.prepare('DELETE FROM devices WHERE endpoint = ? AND person = ifnull(?, person)')
+        .bind(endpoint, person ?? null)
+        .run(),
   });
 ```
 
