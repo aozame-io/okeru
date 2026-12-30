@@ -34,7 +34,7 @@ muda = { version = "0.22.3", default-features = false, features = ["gtk3"] }
 soup3 = "0.9"
 tray-icon = { version = "0.29", default-features = false, features = ["libappindicator"] }
 webkit2gtk = { version = "3", features = ["v2_34"] }
-x11rb = { version = "0.13", features = ["screensaver", "xtest"] }
+x11rb = { version = "0.14", features = ["screensaver", "xtest"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.6"
