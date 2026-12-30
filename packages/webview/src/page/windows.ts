@@ -19,7 +19,8 @@ type Receiver = (data: unknown) => unknown;
 
 /** Stands in the JSON where a file was, with its place in the list of the files. */
 const MARK = 'okeru:file';
-function packed(data: unknown): { data?: string; files: number[] } {
+/** A line of what the window is to know, and then the data. Without data, only the line. */
+function packed(line: object, data: unknown): string {
   const files: number[] = [];
   const text = JSON.stringify(data, (_, value: unknown) => {
     if (value instanceof GivenFile || value instanceof GivenFolder)
@@ -29,34 +30,49 @@ function packed(data: unknown): { data?: string; files: number[] } {
       throw new DOMException('this folder cannot be sent to another window', 'DataCloneError');
     return value;
   }) as string | undefined;
-  return text === undefined ? { files } : { data: text, files };
+  const first = JSON.stringify({ ...line, files });
+  return text === undefined ? first : `${first}\n${text}`;
 }
-const unpacked = ({ data, files }: Arrived): unknown =>
+const unpacked = ({ text, files }: Arrived): unknown => {
+  // To look at each part of it takes several times as long
   // oxlint-disable-next-line outside-data/read-with-model -- このアプリの別のページが送ったもの。形を知っているのは、受け取るページだけ
-  JSON.parse(data, (_, value: unknown) => {
+  if (files.length === 0) return JSON.parse(text);
+  // oxlint-disable-next-line outside-data/read-with-model -- 同上
+  return JSON.parse(text, (_, value: unknown) => {
     if (typeof value !== 'object' || value === null || !(MARK in value)) return value;
     const file = files[Number(value[MARK])];
     if (file === undefined) return value;
     return file.isFolder === true ? new GivenFolder(file) : new GivenFile(file);
   });
+};
+
+async function take(arrived: Arrived, receive: Receiver): Promise<void> {
+  let failure: string | null = null;
+  try {
+    await receive(unpacked(arrived));
+  } catch (error) {
+    failure = String(error).slice(0, 1000);
+    reportError(error);
+  }
+  await ask(`took/${String(arrived.number)}`, JSON.stringify(failure));
+}
 
 let receiver: Receiver | undefined;
 let isBusy = false;
+/** Something may have come since the window was asked last. */
+let isNew = false;
+const hasNew = (): boolean => isNew;
 /** One after the other, in the order in which they were sent. Whoever sent it hears that it is there only after `receiver`. */
 async function takeAll(): Promise<void> {
+  isNew = true;
   if (receiver === undefined || isBusy) return;
   isBusy = true;
   try {
+    isNew = false;
     const arrived = await arrivedIn(await ask('take'));
-    if (arrived === null) return;
-    let failure: string | null = null;
-    try {
-      await receiver(unpacked(arrived));
-    } catch (error) {
-      failure = String(error).slice(0, 1000);
-      reportError(error);
-    }
-    await ask(`took/${String(arrived.number)}`, JSON.stringify(failure));
+    // Else it came while the window was answering that there is nothing, and nobody would ask for it
+    if (arrived !== null) await take(arrived, receiver);
+    else if (!hasNew()) return;
   } finally {
     isBusy = false;
   }
@@ -66,6 +82,8 @@ async function takeAll(): Promise<void> {
 export const okeruSent = (): void => void takeAll();
 
 const listeners = new Set<(windows: AppWindow[]) => void>();
+/** The window tells only a page that wants to know. */
+let hearing: Promise<unknown> | undefined;
 /** The window says it when one has opened or closed, or has another title. */
 export function okeruWindows(): void {
   if (listeners.size === 0) return;
@@ -79,13 +97,16 @@ export const windows = {
   windowId: (): string => ownId,
   async openWindow(address: string, { data, ...place }: NewWindow = {}): Promise<string> {
     const { href } = new URL(address, document.baseURI);
-    return textIn(await ask('open', JSON.stringify({ address: href, place, ...packed(data) })));
+    const asked = packed({ address: href, place }, data);
+    // Whoever listens is to hear of this one
+    await hearing;
+    return textIn(await ask('open', asked));
   },
   async appWindows(): Promise<AppWindow[]> {
     return listIn(await ask('windows'));
   },
   async sendToWindow(id: string, data: unknown): Promise<void> {
-    await ask('send', JSON.stringify({ to: id, ...packed(data ?? null) }));
+    await ask('send', packed({ to: id }, data ?? null));
   },
   onSent(wanted: Receiver): void {
     receiver = wanted;
@@ -93,6 +114,7 @@ export const windows = {
   },
   onWindowsChanged(listener: (windows: AppWindow[]) => void): () => void {
     listeners.add(listener);
+    hearing ??= ask('hearwindows');
     return () => void listeners.delete(listener);
   },
   async droppedAt(event: DragEvent): Promise<DroppedAt | null> {

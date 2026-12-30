@@ -16,6 +16,7 @@ import { chosen, GivenFile, kindsOf } from './files';
 import { GivenFolder } from './folder';
 import { givenIn, pathIn, textsIn } from './given';
 import { aboutIn, changesOf, piecesIn, placeIn, rowsIn, wholeNumberIn } from './givenDisk';
+import { inParts } from './large';
 
 const SEPARATOR = system === 'windows' ? '\\' : '/';
 /** What lies in a folder has its path with what the page has written before it. */
@@ -69,8 +70,11 @@ const readFile = async (
   path: string,
   { from = 0, length }: RangeOptions = {},
 ): Promise<Uint8Array<ArrayBuffer>> => {
-  const answer = await put('read', { path, from, length: length ?? null });
-  return new Uint8Array(await answer.arrayBuffer());
+  const { bytes } = await inParts((range) => put('read', { path, ...range }), {
+    from,
+    length: length ?? null,
+  });
+  return bytes;
 };
 
 export const disk = {
