@@ -4,7 +4,7 @@ What changed for `@okeru/mobile`, newest first. All packages get the same versio
 
 ## 0.2.0-alpha.4
 
-Not released yet
+30 December 2026
 
 **Fixed:**
 
