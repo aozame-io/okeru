@@ -25,8 +25,11 @@ export type PushOptions<Who = undefined> = {
   site: string;
   /** Keeps a device, in place of one with the same `endpoint`. It is called again now and then for the same one. */
   save?: (device: PushDevice, who: Who) => unknown;
-  /** Forgets a device that turned notifications off, or that is gone. */
-  remove?: (endpoint: string) => unknown;
+  /**
+   * Forgets a device that turned notifications off, or that is gone. `who` is the one that `answer()` was called with, and undefined
+   * when `send()` found the device gone.
+   */
+  remove?: (endpoint: string, who: Who | undefined) => unknown;
 };
 
 export type PushResult = {
@@ -39,7 +42,7 @@ export type PushResult = {
 };
 
 export type Push<Who = undefined> = {
-  /** Answers what `startPush()` of the page asks. `who` is handed on to `save`. */
+  /** Answers what `startPush()` of the page asks. `who` is handed on to `save` and `remove`. */
   answer: (
     ...given: undefined extends Who ? [request: Request, who?: Who] : [request: Request, who: Who]
   ) => Promise<Response>;
@@ -159,7 +162,7 @@ export function createPush<Who = undefined>({
     if (request.method === 'DELETE') {
       const endpoint = endpointIn(said['endpoint']);
       if (endpoint === undefined) return empty(400);
-      await remove?.(endpoint);
+      await remove?.(endpoint, who);
       return empty(204);
     }
     const device = deviceIn(said);
@@ -225,7 +228,7 @@ export function createPush<Who = undefined>({
         outcome === 'gone' ? [device.endpoint] : [],
       );
       await inTurns(gone, async (endpoint) => {
-        await remove?.(endpoint);
+        await remove?.(endpoint, undefined);
       });
       return {
         sent: results.filter(({ outcome }) => outcome === 'sent').length,

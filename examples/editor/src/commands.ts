@@ -41,17 +41,19 @@ let now: Doing | undefined;
 const names = (Object.keys(COMMANDS) as Name[]).filter(
   (name) => name !== 'terminal' || isInWindow(),
 );
+/** ボタンに添えるキー */
+export const keysOf = (name: Name): string => shown(COMMANDS[name][1]);
 export const commandsOf = (): Command[] =>
   names
     .filter((name) => name !== 'commands')
     .map((name) => ({
       id: name,
       title: COMMANDS[name][0],
-      keys: shown(COMMANDS[name][1]),
+      keys: keysOf(name),
       onRun: () => now?.[name](),
     }));
 
-/** `hasKeys` が false のメニューは、キーをターミナルに譲る。Ctrl+C などが、OS のメニューに取られないように */
+/** `hasKeys` が false のメニューは、キーをターミナルに譲る。Ctrl+W などが、OS のメニューに取られないように */
 function showMenu(hasKeys: boolean): void {
   const line = (name: Name) => {
     const [label, key] = COMMANDS[name];

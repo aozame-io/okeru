@@ -9,6 +9,7 @@ import type { open as Open } from '../src/test';
 import { limits } from './limits';
 import { make } from './made';
 import { cookies, friend, gone, stranger, strangers, TEN } from './servers';
+import { slow, slowPort, streams } from './streams';
 
 declare const appFetch: typeof AppFetch;
 
@@ -31,6 +32,7 @@ const app = await cli(
   '--id=io.example.talks',
   '--out=talks-app',
   `--fetch=http://127.0.0.1:${port}`,
+  `--fetch=http://127.0.0.1:${String(slowPort)}`,
   '--fetch=https://*',
   '--fetch=https://localhost:*',
 );
@@ -240,6 +242,7 @@ const at = `http://127.0.0.1:${port}`;
   same('no cookie was sent but the one that was said', cookies, [null, null, 'b=2']);
 
   await limits(page, same);
+  await streams(page, at, same);
   same(
     'many at once',
     await page.evaluate(async (url: string) => {
@@ -277,4 +280,5 @@ else {
   console.error(Bun.inspect(problems, { depth: 9 }));
   process.exitCode = 1;
 }
+slow.close();
 await Promise.all([friend.stop(true), stranger.stop(true)]);
