@@ -16,6 +16,7 @@ fn object<const N: usize>(entries: [(&str, JsValue); N]) -> JsValue {
     }
     made.into()
 }
+
 fn line(label: &str, key: &str, act: impl Fn() + 'static) -> JsValue {
     let act = Closure::<dyn Fn()>::new(act).into_js_value();
     object([
@@ -24,6 +25,7 @@ fn line(label: &str, key: &str, act: impl Fn() + 'static) -> JsValue {
         ("onClick", act),
     ])
 }
+
 fn role(label: &str, role: &str) -> JsValue {
     object([("label", label.into()), ("role", role.into())])
 }

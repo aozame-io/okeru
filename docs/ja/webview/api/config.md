@@ -11,7 +11,7 @@ import { defineConfig } from '@okeru/webview/config';
 export default defineConfig({
   webview: {
     id: 'io.example.app',
-    allow: { camera: 'To show you to the others', notifications: '' },
+    allow: { camera: 'To show you to the others', notifications: true },
     installer: { maker: 'Example <hello@example.com>', choices: true },
   },
 });
@@ -49,6 +49,7 @@ export default defineConfig({
 | `helper`       |                                                              | [Rust で書いた関数](../rust.md)のフォルダー、またはビルド済みの[独自のプログラム](../helper.md)のパス                                                                                                                                                                                                                     |
 | `clickThrough` | `false`                                                      | macOS で、[後ろにあるウィンドウの最初のクリック](../tabs.md#macos-の後ろにあるウィンドウ)をページにも送る                                                                                                                                                                                                                 |
 | `errorLog`     | `false`                                                      | アプリで起きたエラーやクラッシュを、ユーザーのパソコンの[ログ](../error-log.md)に記録する                                                                                                                                                                                                                                 |
+| `texts`        |                                                              | [Windows のインストーラーの文章](../languages.md#インストーラーの文章)を変える、またはほかの言語を追加する。`{ installer: { … } }`                                                                                                                                                                                        |
 | `update`       |                                                              | `{ from, publicKey }`。[自動更新](../updates.md)のファイルを公開する場所の URL と、公開鍵                                                                                                                                                                                                                                 |
 | `mayRun`       | なし                                                         | `any-command` を指定せずに、ページから[実行できるコマンド](../commands.md#実行できるコマンドの限定)。例: `[['ffprobe', '<file>']]`                                                                                                                                                                                        |
 | `installer`    |                                                              | `okeru-webview installer` の設定。`outdir`（`release`）、`maker`、`choices`、`license`、`welcome`、`picture`、[`sign`](../signing.md#証明書が複数ある場合)。内容は [`makeInstaller()`](pack.md#makeinstalleroptions) と同じ。`store` は [Microsoft Store でのアプリの情報](../store.md)で、`--store` を付けたときだけ使う |
@@ -68,7 +69,7 @@ id = "io.example.app"
 
 [webview.allow]
 camera = "To show you to the others"
-notifications = ""
+notifications = true
 
 [webview.installer]
 maker = "Example <hello@example.com>"

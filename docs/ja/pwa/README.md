@@ -34,6 +34,7 @@
 
 - [インストールボタン](./install-button.md)
 - [アプリ名・色・アイコン](./name-and-icon.md)
+- [多言語対応](./languages.md)
 
 ## 機能の追加
 

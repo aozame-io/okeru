@@ -1,6 +1,6 @@
 /** What both kinds of projects are made of. */
 import type { Manifest } from '../../core/src/app/manifest';
-import type { AppName } from '../../core/src/model/app';
+import type { AppName, Names } from '../../core/src/model/app';
 import type { Picture } from '../../core/src/picture/png';
 import type { AppId, Build, Language, StoreVersion, Team } from './model/names';
 import type { Settings } from './model/options';
@@ -10,6 +10,8 @@ export type App = {
   readonly name: AppName;
   /** Where there is little room. */
   readonly short: AppName;
+  /** `short` in other languages. */
+  readonly shorts: Names;
   readonly version: StoreVersion;
   readonly build: Build | undefined;
   readonly lang: Language | undefined;

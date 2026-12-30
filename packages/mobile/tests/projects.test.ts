@@ -3,14 +3,15 @@ import { describe, expect, test } from 'bun:test';
 
 import { parse } from 'valibot';
 
-import { Reason } from '../../core/src/model/app';
+import { AppName, Names, Reason } from '../../core/src/model/app';
+import { WhyUsed } from '../../core/src/model/localized';
 import { readPng, writePng } from '../../core/src/picture/png';
 import { square } from '../../core/tests/square';
-import { androidIdOf, codeOf, manifestOf, written } from '../src/android';
+import { androidIdOf, codeOf, manifestOf, valuesOf, written } from '../src/android';
 import { withScript } from '../src/files';
 import { androidIcon, appleIcon, isLight, pictureOf } from '../src/icon';
-import { infoOf } from '../src/ios';
-import { AppId, StoreVersion } from '../src/model/names';
+import { infoOf, stringsOf } from '../src/ios';
+import { AppId, Language, StoreVersion } from '../src/model/names';
 import { projectOf } from '../src/xcode';
 
 const appId = (text: string): AppId => parse(AppId, text);
@@ -56,6 +57,7 @@ describe('what the projects say', () => {
     id: appId('io.example.app'),
     name: 'My app',
     short: 'My',
+    shorts: {},
     version: versionOf('1.2'),
     build: undefined,
     lang: undefined,
@@ -92,6 +94,39 @@ describe('what the projects say', () => {
     const named = new Set(text.match(/\b[\dA-F]{24}\b/gu));
     expect([...named].filter((one) => !(one in objects))).toEqual([]);
     expect(text).toContain('"TARGETED_DEVICE_FAMILY":"2"');
+  });
+
+  test('the name and the reasons are in each language, and in English for all others', () => {
+    const reason = { ja: '近くの店を探すため', en: 'To find shops' };
+    const app = {
+      ...said,
+      lang: parse(Language, 'ja'),
+      short: parse(AppName, 'メモ'),
+      shorts: parse(Names, { en: 'Notes', 'zh-Hant': '筆記' }),
+      allow: { location: parse(WhyUsed, reason) },
+      orientation: undefined,
+    };
+    const { region, strings } = stringsOf(app);
+    expect([region, [...strings.keys()].toSorted()]).toEqual([
+      'en',
+      ['en', 'ja', 'zh-Hant'].map((folder) => `${folder}.lproj/InfoPlist.strings`),
+    ]);
+    expect(strings.get('ja.lproj/InfoPlist.strings')).toContain('"CFBundleDisplayName" = "メモ";');
+    expect(strings.get('zh-Hant.lproj/InfoPlist.strings')).toContain('"To find shops"');
+    expect(infoOf(app)).toMatchObject({
+      CFBundleDevelopmentRegion: 'en',
+      CFBundleDisplayName: 'Notes',
+      NSLocationWhenInUseUsageDescription: 'To find shops',
+    });
+    const project = JSON.stringify(projectOf(app, [...strings.keys()]));
+    expect(project).toContain('"knownRegions":["en","Base","ja","zh-Hant"]');
+    expect(project).toContain('PBXVariantGroup');
+    expect(JSON.stringify(projectOf(app))).not.toContain('PBXVariantGroup');
+    const values = valuesOf(app);
+    expect(values['values/values.xml']).toContain('<string name="name">Notes</string>');
+    expect(values['values-b+ja/values.xml']).toContain('<string name="name">メモ</string>');
+    expect(values['values-b+zh+Hant/values.xml']).toContain('筆記');
+    expect(Object.keys(valuesOf({ ...app, shorts: {} })).join(' ')).not.toContain('values-b+');
   });
 });
 

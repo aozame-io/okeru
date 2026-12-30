@@ -1,9 +1,17 @@
 {
+  "lang": "en",
   "name": "Sample",
+  "name_localized": { "ja": "見本" },
   "background_color": "#fe8",
   "icons": [{ "src": "./icon.png", "sizes": "512x512" }],
   "protocol_handlers": [{ "protocol": "okerusample", "url": "./index.html?link=%s" }],
-  "shortcuts": [{ "name": "Another window", "url": "./index.html?from=icon" }],
+  "shortcuts": [
+    {
+      "name": "Another window",
+      "name_localized": { "ja": "別のウィンドウ" },
+      "url": "./index.html?from=icon"
+    }
+  ],
   "file_handlers": [
     { "action": "./", "accept": { "application/x-okeru-sample": [".okerusample"] } }
   ]

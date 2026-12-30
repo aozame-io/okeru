@@ -5,6 +5,7 @@ export const TEXTS: Readonly<Record<string, string>> = {
     short_name: "あ's & <okeru>",
     background_color: '#0b3d2e',
     lang: 'ja',
+    name_localized: { en: 'Sample', 'zh-Hant': '範例' },
     icons: [{ src: 'icon.png', sizes: '512x512', type: 'image/png' }],
   }),
   '_app/main.js.gz': 'packed',

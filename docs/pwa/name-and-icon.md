@@ -16,6 +16,8 @@ SvelteKit). okeru fills in what you leave out:
 
 With Vite, Nuxt and SvelteKit on a server, the options can say the same: `okeru({ manifest: { name: 'Tea Timer' } })`.
 
+The name can be [in many languages](languages.md#the-name).
+
 > [!IMPORTANT]
 > A browser knows an app by its `id`, or by its `start_url` where there is no `id`. Never change it after you
 > published: the browser takes the app for another one. If you write an `id`, write the folder the app is

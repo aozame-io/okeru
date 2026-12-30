@@ -1,5 +1,5 @@
 /** What an app and its parts are called, in every kind of app that okeru makes. */
-import { array, check, type InferOutput, object, optional, pipe, regex } from 'valibot';
+import { array, check, type InferOutput, object, optional, pipe, record, regex } from 'valibot';
 
 import { FilePath } from './names';
 import { text } from './text';
@@ -87,5 +87,9 @@ export type Kind = InferOutput<typeof Kind>;
 export const Links = object({ scheme: LinkScheme, page: Place });
 export type Links = InferOutput<typeof Links>;
 
-export const Shortcut = object({ name: AppName, url: PageAddress });
+/** What something is called in other languages. */
+export const Names = record(Language, AppName);
+export type Names = InferOutput<typeof Names>;
+
+export const Shortcut = object({ name: AppName, names: optional(Names), url: PageAddress });
 export type Shortcut = InferOutput<typeof Shortcut>;

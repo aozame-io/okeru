@@ -22,15 +22,9 @@ import {
 } from 'valibot';
 
 import { pageOf } from '../../../core/src/app/manifestIn';
-import {
-  AppId,
-  AppName,
-  FileEnding,
-  Language,
-  PageAddress,
-  Reason,
-} from '../../../core/src/model/app';
+import { AppId, AppName, FileEnding, Language, PageAddress } from '../../../core/src/model/app';
 import { either } from '../../../core/src/model/either';
+import { localized, WhyUsed } from '../../../core/src/model/localized';
 import { DiskPath } from '../../../core/src/model/names';
 import { checked, type Checked } from '../../../core/src/model/read';
 import { text } from '../../../core/src/model/text';
@@ -56,6 +50,7 @@ import {
   Version,
   What,
 } from './names';
+import { Texts } from './texts';
 import { UpdateSettings } from './update';
 
 const Folders = pipe(
@@ -73,7 +68,7 @@ const Folders = pipe(
 const FileRules = strictObject({ read: optional(Folders, []), write: optional(Folders, []) });
 /** Strict: `accept` and others look as if they did something. */
 const FileMenu = strictObject({
-  name: AppName,
+  name: localized(AppName),
   url: pipe(
     text('WrittenAddress', { min: 1, max: 2000 }),
     transform((url) => pageOf(url)),
@@ -99,7 +94,7 @@ const Pack = object({
   root: optional(DiskPath),
   id: AppId,
   version: optional(Version, '0.0.0'),
-  allow: optional(record(What, Reason), {}),
+  allow: optional(record(What, WhyUsed), {}),
   mayRun: optional(array(Command)),
   files: optional(FileRules),
   connect: optional(ConnectRules, []),
@@ -112,6 +107,7 @@ const Pack = object({
   helper: optional(DiskPath),
   clickThrough: optional(boolean(), false),
   errorLog: optional(boolean(), false),
+  texts: optional(Texts),
   update: optional(UpdateSettings),
 });
 /** Strict: whoever writes a password into it is to hear that this does nothing. */
@@ -153,8 +149,8 @@ const Install = object({
   outdir: DiskPath,
   maker: optional(Maker),
   choices: optional(boolean(), false),
-  license: optional(DiskPath),
-  welcome: optional(DiskPath),
+  license: optional(localized(DiskPath)),
+  welcome: optional(localized(DiskPath)),
   picture: optional(DiskPath),
   sign: optional(either(boolean(), SignOptions), false),
   store: optional(StoreOptions),

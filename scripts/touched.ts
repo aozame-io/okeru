@@ -17,8 +17,8 @@ const APART = [
   /^docs\//u,
   /^[^/]+\.md$/u,
   // 設定の読み方など、packages/pwa が取り込む所だけは除く（足りなければ tests/touched.test.ts が落ちる）
-  /^packages\/webview\/(?!src\/(?:(?:about|options)\.ts$|model\/))/u,
-  /^packages\/mobile\/(?!src\/(?:(?:about|options)\.ts$|model\/))/u,
+  /^packages\/webview\/(?!src\/(?:(?:about|options|texts)\.ts$|model\/))/u,
+  /^packages\/mobile\/(?!src\/(?:(?:about|options|texts)\.ts$|model\/))/u,
   /^\.github\/workflows\/(?!ci\.yml$)/u,
   // デスクトップアプリだけのサンプル。ブラウザ用には作らない（scripts/examples.ts）
   /^examples\/(?:editor|photo)\//u,
@@ -31,7 +31,8 @@ const RUST = [
   // 検査の道具（@aozame/dev-tools）の版と設定
   /^(?:package\.json|bun\.lock|dev-tools\.config\.ts)$/u,
   /^\.github\/workflows\/ci\.yml$/u,
-  /^scripts\/(?:touched|mise|apt|otherSystems)\.ts$/u,
+  /^scripts\/(?:touched|mise|apt|clippy|lint\/rust)\.ts$/u,
+  /^scripts\/lint\/rust\//u,
 ];
 
 /** 窓のタスク（packages/webview を作る・動かす）は、ブラウザの試験と関わらない */

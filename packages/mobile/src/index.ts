@@ -13,6 +13,7 @@ import { isIn } from '../../core/src/isIn';
 import { read } from '../../core/src/model/read';
 import { drawingOf } from '../../core/src/picture/drawing';
 import { colourOf } from '../../core/src/picture/icons';
+import { ALLOWABLE } from './about';
 import { androidIdOf, codeOf, layAndroid } from './android';
 import type { App } from './app';
 import { pictureOf, squareOne } from './icon';
@@ -47,6 +48,11 @@ export async function pack(options: PackOptions): Promise<Projects> {
   if (isIos && icon.width < 1024)
     tell(
       `the icon is made of ${from}, which is only ${String(icon.width)} wide, and looks blurred in the App Store. Say \`icon\` with the path of an SVG or of a picture of 1024x1024`,
+    );
+  const silent = ALLOWABLE.filter((what) => what in settings.allow && settings.allow[what] === '');
+  if (isIos && silent.length > 0)
+    tell(
+      `iPhones ask people whether the app may use ${silent.join(', ')}, and show them why. Say it in \`allow\`, such as { ${silent[0] ?? ''}: 'To …' }`,
     );
   const app: App = {
     ...settings,

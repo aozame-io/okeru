@@ -27,11 +27,15 @@ shfmt = "3.15.0"
 # ワークフローの書き間違い（キー・式・ジョブやステップの参照・action の入力）と、run: のシェルを見る（lint:actions タスク）。
 # actionlint の後継（mise の registry が actionlint の代わりに勧めているもの）
 arbitre = "3.1.0"
+# Rust のカスタムルール（lint:rust:style タスク。決まりは scripts/lint/rust/rules）
+ast-grep = "0.51.4"
 
 [vars]
 # rust-toolchain.toml と同じ版（tests/rustVersion.test.ts が見る）。窓やサンプルを作るタスクだけが `tools` で使う。
 # Rust が無くても、mise で入れて版を決めていなくても、そのまま動くように
 rust = "1.100.1"
+# 整形だけに使う（rustfmt.toml）。組み立てと検査は上の版
+rustfmt = "nightly-2026-11-20"
 
 [hooks]
 # CI では --frozen-lockfile を足す（素の bun install は、食い違った bun.lock を黙って書き換える）
@@ -68,7 +72,8 @@ run = [
   "bun lint --no-script --type-aware --fix",
   "tombi format",
   "shfmt --write $(git ls-files '*.sh')",
-  "bunx --bun dev-tools rust fmt",
+  "rustup toolchain install {{vars.rustfmt}} --profile minimal --component rustfmt",
+  "rustfmt +{{vars.rustfmt}} $(git ls-files '*.rs')",
 ]
 
 [tasks."fmt:check"]
@@ -78,7 +83,8 @@ run = [
   "bun fmt --no-script --check .",
   "tombi format --check",
   "shfmt --diff $(git ls-files '*.sh')",
-  "bunx --bun dev-tools rust fmt:check",
+  "rustup toolchain install {{vars.rustfmt}} --profile minimal --component rustfmt",
+  "rustfmt +{{vars.rustfmt}} --check $(git ls-files '*.rs')",
 ]
 
 [tasks.lint]
@@ -224,19 +230,23 @@ depends = ["build:window"]
 run = "bun packages/webview/pack.ts"
 
 [tasks."lint:rust"]
-description = "窓の Rust の検査（clippy。警告も 1 件で落とす）"
+description = "Rust の検査（clippy。警告も 1 件で落とす。決まりは scripts/lint/rust.ts）"
+depends = ["setup"]
+run = ["bunx --bun dev-tools rust lint", "bun scripts/clippy.ts helper"]
+
+[tasks."lint:rust:style"]
+description = "Rust の書き方を 1 つにそろえるカスタムルール（ast-grep。決まりは scripts/lint/rust/rules、試験は scripts/lint/rust/tests）。どの OS のコードも 1 回で見る"
 depends = ["setup"]
 run = [
-  "bunx --bun dev-tools rust lint",
-  # 上は、クレート okeru を画面の側（features の page）だけで見る。ヘルパーの側も見る
-  "xargs cargo clippy --manifest-path packages/webview/rust/Cargo.toml --workspace --all-targets --locked -- < node_modules/@aozame/dev-tools/clippy.args",
+  "ast-grep test -c scripts/lint/rust/sgconfig.yml --skip-snapshot-tests",
+  "ast-grep scan -c scripts/lint/rust/sgconfig.yml --error",
 ]
 
 [tasks."lint:rust:others"]
 description = "窓の Rust のうち、Mac と Windows だけのコードを検査する（どの OS の上でもできる）"
 depends = ["setup"]
 tools = { rust = "{{vars.rust}}" }
-run = "bun scripts/otherSystems.ts"
+run = "bun scripts/clippy.ts others"
 
 [tasks."test:rust"]
 description = "窓の Rust の試験（cargo test）"
@@ -340,6 +350,11 @@ description = "ガイドのサイト（site/。docs/pwa・docs/webview と docs/
 depends = ["setup"]
 run = "bun --watch scripts/siteDev.ts"
 
+[tasks."docs:api"]
+description = "API のページ（docs/pwa/api/page.md、docs/webview/api の windows・menus・computer・programs と、docs/ja の同じ場所）にある型を、公開している関数の型から書き直す"
+depends = ["setup"]
+run = "bun scripts/apiTypes.ts"
+
 [tasks."site:build"]
 description = "ガイドのサイトを site/dist に書き出す。examples/.site があれば demo/、examples/.catalog があれば catalog/ に置く"
 depends = ["setup"]
@@ -403,6 +418,7 @@ depends = [
   "lint:conventions",
   "lint:unused",
   "lint:actions",
+  "lint:rust:style",
   "typecheck",
   "test",
 ]

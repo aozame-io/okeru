@@ -1,0 +1,8 @@
+id: string-from
+language: rust
+severity: error
+message: '文字列は `String::from("…")` でなく `"…".to_owned()`'
+note: '`to_string()` は clippy の str_to_string が止める'
+rule:
+  pattern: String::from($TEXT)
+  has: { field: arguments, has: { any: [{ kind: string_literal }, { kind: raw_string_literal }] } }

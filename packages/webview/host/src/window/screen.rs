@@ -1,5 +1,8 @@
 //! The screen, for an app that has not said that it uses it. The permission handler of wry is not asked for it on a Mac and on Windows,
 //! and the page could offer the person to share it.
+#[cfg(unix)]
+use std::mem;
+
 use wry::WebView;
 
 /// What the page asks for is refused, and the person is not asked. In the class of the delegate: it is so for every window of the app.
@@ -10,7 +13,7 @@ pub fn refuse(view: &WebView) {
     use objc2::rc::Retained;
     use objc2::runtime::{AnyObject, Bool, Imp, Sel};
     use objc2::{msg_send, sel};
-    use wry::WebViewExtMacOS;
+    use wry::WebViewExtMacOS as _;
 
     /// `WKDisplayCapturePermissionDecisionDeny`
     const DENY: isize = 0;
@@ -47,7 +50,7 @@ pub fn refuse(view: &WebView) {
     // SAFETY: the function takes what WebKit gives to this method, as the types say, and the class stays for as long as the app.
     // For the second window it is there already, and nothing happens.
     unsafe {
-        let deny = std::mem::transmute::<Deny, Imp>(deny);
+        let deny = mem::transmute::<Deny, Imp>(deny);
         class_addMethod(class.cast_mut(), name, deny, c"v@:@@@B@?".as_ptr());
     }
 }
@@ -57,8 +60,8 @@ pub fn refuse(view: &WebView) {
 pub fn refuse(view: &WebView) {
     use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2_27;
     use webview2_com::ScreenCaptureStartingEventHandler;
-    use windows_core::Interface;
-    use wry::WebViewExtWindows;
+    use windows_core::Interface as _;
+    use wry::WebViewExtWindows as _;
     let Ok(web) = view.webview().cast::<ICoreWebView2_27>() else {
         return;
     };

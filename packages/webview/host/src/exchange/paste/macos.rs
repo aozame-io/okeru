@@ -1,17 +1,20 @@
 //! A Mac lets an app press keys for others only when the person has allowed it in the settings: under "Accessibility", which macOS 27.3
 //! has named "System & App Protection Override" and split up. There it can be allowed for some apps only, and then keys for the others
 //! are thrown away without a word, so each app is asked for something harmless first.
-use super::Front;
-use crate::person::settings;
+use std::cell::RefCell;
+use std::ffi::c_void;
+use std::process;
+use std::ptr::{NonNull, null, null_mut};
+use std::rc::Rc;
+
 use block2::RcBlock;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, Bool};
 use objc2::{class, msg_send};
 use objc2_foundation::{NSString, ns_string};
-use std::cell::RefCell;
-use std::ffi::c_void;
-use std::ptr::{NonNull, null, null_mut};
-use std::rc::Rc;
+
+use super::Front;
+use crate::person::settings;
 
 type Ref = *const c_void;
 #[link(name = "AppKit", kind = "framework")]
@@ -19,6 +22,7 @@ unsafe extern "C" {
     static NSWorkspaceApplicationKey: &'static NSString;
     static NSWorkspaceDidActivateApplicationNotification: &'static NSString;
 }
+
 #[link(name = "ApplicationServices", kind = "framework")]
 unsafe extern "C" {
     static kAXTrustedCheckOptionPrompt: &'static NSString;
@@ -32,11 +36,13 @@ unsafe extern "C" {
     fn CGEventSetFlags(event: Ref, flags: u64);
     fn CGEventPost(place: u32, event: Ref);
 }
+
 #[link(name = "CoreFoundation", kind = "framework")]
 unsafe extern "C" {
     fn CFRelease(what: Ref);
     fn CFDataGetBytePtr(data: Ref) -> *const u8;
 }
+
 #[link(name = "Carbon", kind = "framework")]
 unsafe extern "C" {
     static kTISPropertyUnicodeKeyLayoutData: Ref;
@@ -56,6 +62,7 @@ unsafe extern "C" {
         text: *mut u16,
     ) -> i32;
 }
+
 /// `kAXErrorAPIDisabled`: not allowed for this app.
 const REFUSED: i32 = -25211;
 /// `kCGEventFlagMaskCommand`.
@@ -75,14 +82,17 @@ fn workspace() -> Retained<AnyObject> {
     // SAFETY: it takes nothing, and always gives the one that there is.
     unsafe { msg_send![class!(NSWorkspace), sharedWorkspace] }
 }
+
 fn in_front() -> Option<App> {
     // SAFETY: it takes nothing, and gives an app or nothing.
     unsafe { msg_send![&workspace(), frontmostApplication] }
 }
+
 fn process(app: &AnyObject) -> i32 {
     // SAFETY: it takes nothing, and gives a `pid_t`.
     unsafe { msg_send![app, processIdentifier] }
 }
+
 /// One with windows, and neither this one nor the settings.
 fn is_other(app: &AnyObject) -> bool {
     // SAFETY: both take nothing. The first gives an `NSInteger`, 0 for an app that is in the Dock, and the second a text or nothing.
@@ -92,7 +102,7 @@ fn is_other(app: &AnyObject) -> bool {
             msg_send![app, bundleIdentifier],
         )
     };
-    let is_own = u32::try_from(process(app)) == Ok(std::process::id());
+    let is_own = u32::try_from(process(app)) == Ok(process::id());
     !is_own && kind == 0 && id.is_none_or(|id| id.to_string() != SETTINGS)
 }
 
@@ -101,12 +111,13 @@ pub struct Others {
     /// Tells of each app that comes to the front, for as long as this is kept.
     _watch: Retained<AnyObject>,
 }
+
 impl Others {
     /// Looks from now on which app is in front. On the first thread.
     #[expect(clippy::unnecessary_wraps, reason = "Linux may have no way")]
     pub fn new() -> Option<Self> {
         let last = Rc::new(RefCell::new(in_front().filter(|app| is_other(app))));
-        let seen = last.clone();
+        let seen = Rc::clone(&last);
         let hear = RcBlock::new(move |news: NonNull<AnyObject>| {
             // SAFETY: a notification may have a dictionary, and this one has the app under this name.
             let app: Option<App> = unsafe {
@@ -133,12 +144,14 @@ impl Others {
             _watch: watch,
         })
     }
+
     /// Whether the person has allowed it, perhaps for some apps only.
     #[expect(clippy::unused_self, reason = "the other systems have to look")]
     pub fn may(&self) -> bool {
         // SAFETY: it takes nothing.
         unsafe { AXIsProcessTrusted() != 0 }
     }
+
     /// The Mac asks the person, and shows them where to allow it. From macOS 27.3 on it asks nothing: it only puts the app where it can be
     /// chosen, so the settings are opened here.
     pub fn ask(&self) -> bool {
@@ -164,6 +177,7 @@ impl Others {
         }
         false
     }
+
     /// The one that it goes to, if there is one and keys are allowed there.
     pub fn go(&self) -> Option<Target> {
         let last = self.last.borrow();
@@ -181,6 +195,7 @@ impl Others {
         let goes: bool = unsafe { msg_send![app, activateWithOptions: 0_usize] };
         goes.then_some(target)
     }
+
     #[expect(clippy::unused_self, reason = "the other systems have to look")]
     pub fn front(&self, target: Target) -> Front {
         match in_front() {
@@ -189,6 +204,7 @@ impl Others {
             _ => Front::Neither,
         }
     }
+
     #[expect(clippy::unused_self, reason = "Linux has to know where")]
     pub fn press(&self) -> bool {
         let key = key_of_v();

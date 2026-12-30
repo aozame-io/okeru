@@ -1,4 +1,6 @@
 //! `okeru.json`, which `src/index.ts` wrote from the manifest of the web app.
+use serde::Deserialize;
+
 use crate::app::allowed::What;
 use crate::app::launch::{Kind, Links};
 use crate::app::update::Source;
@@ -7,7 +9,6 @@ use crate::host::connect::Rule;
 use crate::host::dev::DevServer;
 use crate::names::{AppId, AppName, AppVersion, Argument, CommandName, PageAddress, ServiceType};
 use crate::programs::helper::Speaks;
-use serde::Deserialize;
 
 #[expect(
     clippy::struct_excessive_bools,
@@ -72,6 +73,7 @@ pub struct About {
     #[serde(default)]
     pub helper: Option<Speaks>,
 }
+
 #[derive(Clone, Deserialize)]
 pub struct Shortcut {
     #[cfg_attr(
@@ -82,11 +84,13 @@ pub struct Shortcut {
     /// It begins with a slash.
     pub url: PageAddress,
 }
+
 /// The rest of it is for the installer and for `Info.plist`.
 #[derive(Deserialize)]
 pub struct FileMenu {
     pub url: PageAddress,
 }
+
 impl About {
     /// Whether the app may be opened there. Any program can open the app with an address, and only these are made for that.
     pub fn has_page(&self, address: &str) -> bool {
@@ -94,6 +98,7 @@ impl About {
             .iter()
             .any(|shortcut| shortcut.url.as_ref() == address)
     }
+
     pub fn background(&self, is_dark: bool) -> Option<[u8; 3]> {
         self.background_dark.filter(|_| is_dark).or(self.background)
     }

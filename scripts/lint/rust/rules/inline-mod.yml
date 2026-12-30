@@ -1,0 +1,8 @@
+id: inline-mod
+language: rust
+severity: error
+message: 'モジュールは `mod a { … }` でなく、別のファイルに置く。試験は `a/tests.rs`、OS ごとのコードは `a/linux.rs` など'
+note: 'Rust の標準ライブラリと同じ置き方。試験だけを変えたとき、本体を読まずに済む'
+rule:
+  kind: mod_item
+  has: { field: body, kind: declaration_list }

@@ -1,7 +1,8 @@
 /** The parts of a web app manifest that okeru reads. */
-import { array, boolean, check, picklist, pipe, record } from 'valibot';
+import { array, boolean, check, object, optional, picklist, pipe, record } from 'valibot';
 
 import type { Manifest } from '../app/manifest';
+import { Language } from './app';
 import { either } from './either';
 import { listOf, one, oneOrList, withParts } from './parts';
 import { text } from './text';
@@ -32,6 +33,17 @@ const PictureAddress = pipe(
 );
 const Label = text('Label', { min: 0, max: 10_000 });
 const Word = text('Word', { min: 1, max: 1000 });
+const ByLanguage = record(
+  Language,
+  either(
+    Label,
+    object({
+      value: Label,
+      lang: optional(Language),
+      dir: optional(picklist(['ltr', 'rtl', 'auto'])),
+    }),
+  ),
+);
 const Words = either(Word, array(Word));
 
 const image = withParts(
@@ -48,7 +60,9 @@ const field = withParts({ name: one(Word), accept: one(Words) }, ['name']);
 
 export const manifest = withParts({
   name: one(Label),
+  name_localized: one(ByLanguage),
   short_name: one(Label),
+  short_name_localized: one(ByLanguage),
   start_url: one(Address),
   scope: one(Address),
   display: one(picklist(['standalone', 'fullscreen', 'minimal-ui', 'browser'])),
@@ -60,7 +74,15 @@ export const manifest = withParts({
   icons: listOf(image),
   screenshots: listOf(image),
   shortcuts: listOf(
-    withParts({ name: one(Label), url: one(Address), icons: listOf(image) }, ['name', 'url']),
+    withParts(
+      {
+        name: one(Label),
+        name_localized: one(ByLanguage),
+        url: one(Address),
+        icons: listOf(image),
+      },
+      ['name', 'url'],
+    ),
   ),
   share_target: withParts(
     {

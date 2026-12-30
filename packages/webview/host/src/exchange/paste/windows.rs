@@ -1,9 +1,10 @@
 //! Windows asks nobody, but throws away what is pressed for an app that runs as administrator, without a word. So that is looked at first.
-use super::Front;
 use std::cell::RefCell;
 use std::ffi::c_void;
-use std::mem::{size_of, zeroed};
+use std::mem::zeroed;
+use std::process;
 use std::ptr::null_mut;
+
 use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, HWND};
 use windows_sys::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
 use windows_sys::Win32::Security::{
@@ -24,10 +25,13 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WS_EX_TOOLWINDOW,
 };
 
+use super::Front;
+
 thread_local! {
     /// What was in front, the last one last. Windows also tells of what is there only while the person changes from one app to another.
     static SEEN: RefCell<Vec<HWND>> = const { RefCell::new(vec![]) };
 }
+
 const REMEMBERED: usize = 16;
 
 fn see(window: HWND) {
@@ -39,6 +43,7 @@ fn see(window: HWND) {
         }
     });
 }
+
 unsafe extern "system" fn hear(
     _: HWINEVENTHOOK,
     _: u32,
@@ -57,6 +62,7 @@ fn process(window: HWND) -> u32 {
     unsafe { GetWindowThreadProcessId(window, &raw mut process) };
     process
 }
+
 /// One that the person sees, and not the taskbar, the desktop or what is hidden on another one.
 fn is_of_app(window: HWND) -> bool {
     let mut cloaked = 0_u32;
@@ -73,7 +79,7 @@ fn is_of_app(window: HWND) -> bool {
             && IsIconic(window) == 0
             && cloaked == 0
             && style & WS_EX_TOOLWINDOW == 0
-            && process(window) != std::process::id()
+            && process(window) != process::id()
     }
 }
 
@@ -101,6 +107,7 @@ fn level(process: HANDLE) -> Option<u32> {
         Some(*GetSidSubAuthority(id, last))
     }
 }
+
 fn takes_keys(window: HWND) -> bool {
     // SAFETY: what is opened here is closed here.
     unsafe {
@@ -114,15 +121,18 @@ fn takes_keys(window: HWND) -> bool {
         theirs.is_some() && theirs <= own
     }
 }
+
 fn is_held(key: u16) -> bool {
     // SAFETY: it takes any number. The highest bit says that the key is down.
     unsafe { GetAsyncKeyState(key.into()) < 0 }
 }
 
 pub type Target = HWND;
+
 pub struct Others {
     hook: HWINEVENTHOOK,
 }
+
 impl Others {
     /// Looks from now on which app is in front. On the first thread, which hears what Windows tells.
     pub fn new() -> Option<Self> {
@@ -141,18 +151,22 @@ impl Others {
         };
         (!hook.is_null()).then_some(Self { hook })
     }
+
     #[expect(clippy::unused_self, reason = "the other systems have to look")]
     fn last(&self) -> Option<HWND> {
         SEEN.with_borrow(|seen| seen.iter().rev().copied().find(|window| is_of_app(*window)))
     }
+
     #[expect(clippy::unused_self, reason = "the other systems have to look")]
     pub fn may(&self) -> bool {
         true
     }
+
     #[expect(clippy::unused_self, reason = "the others are asked in the same way")]
     pub fn ask(&self) -> bool {
         true
     }
+
     /// The one that it goes to, if there is one and keys are allowed there.
     pub fn go(&self) -> Option<Target> {
         let window = self.last().filter(|window| takes_keys(*window))?;
@@ -160,6 +174,7 @@ impl Others {
         let goes = unsafe { GetForegroundWindow() == window || SetForegroundWindow(window) != 0 };
         goes.then_some(window)
     }
+
     /// The keys by which the person chose it would become a part of what is pressed.
     #[expect(clippy::unused_self, reason = "the other systems have to look")]
     pub fn front(&self, target: Target) -> Front {
@@ -179,6 +194,7 @@ impl Others {
             Front::Target
         }
     }
+
     #[expect(clippy::unused_self, reason = "Linux has to know where")]
     pub fn press(&self) -> bool {
         let key = |key, how| INPUT {
@@ -203,6 +219,7 @@ impl Others {
         unsafe { SendInput(4, all.as_ptr(), size) == 4 }
     }
 }
+
 impl Drop for Others {
     fn drop(&mut self) {
         // SAFETY: it is the one that was made, on the same thread.

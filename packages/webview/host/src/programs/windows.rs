@@ -1,39 +1,37 @@
-//! Programs on Windows. A command is in a job, so that what it has begun itself is stopped with it. A shell is in a pseudo console (`ConPTY`,
-//! which came with Windows 10 1809), and what runs in that ends when it closes, as with the window of a console.
-use super::{GRACE, Ready, Size, Started};
-use std::collections::BTreeMap;
-use std::ffi::{OsStr, OsString, c_void};
-use std::io::{self, Error, pipe};
-use std::mem::{size_of, zeroed};
-use std::os::windows::ffi::OsStrExt;
-use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
-use std::os::windows::process::CommandExt;
-use std::path::{Path, PathBuf};
+//! Programs on Windows. A command is in a job, so that what it has begun itself is stopped with it. A shell is in a pseudo console
+//! (`ConPTY`, which came with Windows 10 1809), and what runs in that ends when it closes, as with the window of a console.
+mod console;
+mod words;
+
+use std::io::Error;
+use std::mem::zeroed;
+use std::os::windows::io::{AsRawHandle as _, FromRawHandle as _, OwnedHandle};
+use std::os::windows::process::CommandExt as _;
 use std::process::{Command, Stdio};
-use std::ptr::{null, null_mut};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use windows_sys::Win32::Foundation::{HANDLE, INVALID_HANDLE_VALUE, WAIT_OBJECT_0};
-use windows_sys::Win32::System::Console::{
-    COORD, ClosePseudoConsole, CreatePseudoConsole, HPCON, ResizePseudoConsole,
-};
+use std::ptr::null;
+use std::sync::{Arc, Mutex};
+use std::{io, thread};
+
+use console::{Console, fine, in_console, shape};
+use windows_sys::Win32::Foundation::WAIT_OBJECT_0;
+use windows_sys::Win32::System::Console::ResizePseudoConsole;
 use windows_sys::Win32::System::JobObjects::{
     AssignProcessToJobObject, CreateJobObjectW, JOB_OBJECT_LIMIT,
     JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
     JobObjectExtendedLimitInformation, SetInformationJobObject, TerminateJobObject,
 };
 use windows_sys::Win32::System::Threading::{
-    CREATE_NO_WINDOW, CREATE_UNICODE_ENVIRONMENT, CreateProcessW, DeleteProcThreadAttributeList,
-    EXTENDED_STARTUPINFO_PRESENT, GetExitCodeProcess, INFINITE, InitializeProcThreadAttributeList,
-    PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE, PROCESS_INFORMATION, STARTF_USESTDHANDLES, STARTUPINFOEXW,
-    TerminateProcess, UpdateProcThreadAttribute, WaitForSingleObject,
+    CREATE_NO_WINDOW, GetExitCodeProcess, INFINITE, TerminateProcess, WaitForSingleObject,
 };
+use words::found;
+
+use super::start::{Ready, Started};
+use super::{GRACE, Size};
+use crate::app::locked::locked;
 
 /// What a program ends with when it was stopped here, as when its console closes (`STATUS_CONTROL_C_EXIT`).
-const STOPPED: u32 = 0xC000_013A;
+const STOPPED: u32 = 0xc000_013a;
 
-fn locked<T>(what: &Mutex<T>) -> MutexGuard<'_, T> {
-    what.lock().unwrap_or_else(PoisonError::into_inner)
-}
 /// Most functions of Windows give 0 when they fail.
 fn done(answer: i32) -> io::Result<()> {
     if answer == 0 {
@@ -50,6 +48,7 @@ fn length<T>() -> u32 {
 
 /// Ends all that is in it, also when this app ends without a word.
 struct Job(OwnedHandle);
+
 impl Job {
     fn new() -> io::Result<Self> {
         // SAFETY: both may be left out: a job without a name, for nobody else.
@@ -62,6 +61,7 @@ impl Job {
         job.limit(JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE)?;
         Ok(job)
     }
+
     fn limit(&self, limits: JOB_OBJECT_LIMIT) -> io::Result<()> {
         // SAFETY: zeros are "no limits". It is read with the size that it has.
         done(unsafe {
@@ -77,26 +77,19 @@ impl Job {
     }
 }
 
-/// A pseudo console, which closes only once.
-struct Console(HPCON);
-impl Drop for Console {
-    fn drop(&mut self) {
-        // SAFETY: it is open, as only this closes it. On an old Windows it waits until all was read, and somebody reads until the end.
-        unsafe { ClosePseudoConsole(self.0) };
-    }
-}
-
 #[derive(Default)]
 struct State {
     is_gone: bool,
     is_stopping: bool,
 }
+
 pub struct Running {
     process: OwnedHandle,
     job: Mutex<Option<Job>>,
     console: Mutex<Option<Console>>,
     state: Mutex<State>,
 }
+
 impl Running {
     pub fn stop(self: &Arc<Self>) {
         let mut state = locked(&self.state);
@@ -110,18 +103,19 @@ impl Running {
             unsafe { TerminateJobObject(job.0.as_raw_handle(), STOPPED) };
             return;
         }
-        let own = self.clone();
+        let own = Arc::clone(self);
         // Closing may wait for what is in it
-        std::thread::spawn(move || own.let_go());
-        let own = self.clone();
-        std::thread::spawn(move || {
-            std::thread::sleep(GRACE);
+        thread::spawn(move || own.let_go());
+        let own = Arc::clone(self);
+        thread::spawn(move || {
+            thread::sleep(GRACE);
             if !locked(&own.state).is_gone {
                 // SAFETY: it is open for as long as this is there.
                 unsafe { TerminateProcess(own.process.as_raw_handle(), STOPPED) };
             }
         });
     }
+
     /// Until it has ended. Gives its code, or nothing when it was stopped.
     pub fn wait(&self) -> Option<i64> {
         let mut code = 0;
@@ -144,10 +138,12 @@ impl Running {
         self.let_go();
         (is_known && !is_stopping).then_some(code.into())
     }
+
     pub fn let_go(&self) {
         let console = locked(&self.console).take();
         drop(console);
     }
+
     pub fn resize(&self, size: Size) -> io::Result<()> {
         let console = locked(&self.console);
         let Some(console) = &*console else {
@@ -157,51 +153,6 @@ impl Running {
         let answer = unsafe { ResizePseudoConsole(console.0, shape(size)) };
         fine(answer)
     }
-}
-/// What newer functions of Windows give: less than 0 when they fail.
-fn fine(answer: i32) -> io::Result<()> {
-    if answer < 0 {
-        Err(Error::from_raw_os_error(answer))
-    } else {
-        Ok(())
-    }
-}
-fn shape(size: Size) -> COORD {
-    COORD {
-        X: size.columns.into(),
-        Y: size.rows.into(),
-    }
-}
-
-/// Such as `npm`, which is a `npm.cmd`. Windows itself looks only for `.exe`. Nothing in the folder of the command is taken by its bare
-/// name, unlike in a console: it may be a folder that somebody else has filled.
-fn found(program: &OsStr) -> io::Result<PathBuf> {
-    let missing = || {
-        let text = format!("there is no program {}", program.display());
-        Error::new(io::ErrorKind::NotFound, text)
-    };
-    let path = Path::new(program);
-    let with_ending = |path: PathBuf| {
-        let endings = ["", ".exe", ".cmd", ".bat", ".com"];
-        endings.iter().find_map(|ending| {
-            // Without an ending it is no program for Windows, but such as the script of npm for other systems
-            if ending.is_empty() && path.extension().is_none() {
-                return None;
-            }
-            let mut whole = path.clone().into_os_string();
-            whole.push(ending);
-            let whole = PathBuf::from(whole);
-            whole.is_file().then_some(whole)
-        })
-    };
-    if path.is_absolute() {
-        return with_ending(path.to_owned()).ok_or_else(missing);
-    }
-    let all = std::env::var_os("PATH").unwrap_or_default();
-    std::env::split_paths(&all)
-        .filter(|folder| folder.is_absolute())
-        .find_map(|folder| with_ending(folder.join(path)))
-        .ok_or_else(missing)
 }
 
 pub fn start(ready: &Ready) -> io::Result<Started> {
@@ -252,195 +203,5 @@ pub fn start(ready: &Ready) -> io::Result<Started> {
     })
 }
 
-fn wide(text: &OsStr) -> io::Result<Vec<u16>> {
-    let mut all: Vec<u16> = text.encode_wide().collect();
-    if all.contains(&0) {
-        return Err(Error::new(
-            io::ErrorKind::InvalidInput,
-            "a text with a zero in it",
-        ));
-    }
-    all.push(0);
-    Ok(all)
-}
-/// As a program takes its line apart again (`CommandLineToArgvW`).
-fn quoted(part: &str) -> String {
-    if !part.is_empty() && !part.contains([' ', '\t', '\n', '\u{b}', '"']) {
-        return part.to_owned();
-    }
-    let mut all = String::from('"');
-    let mut slashes = 0;
-    for letter in part.chars() {
-        if letter == '\\' {
-            slashes += 1;
-        } else {
-            if letter == '"' {
-                // Those before it are doubled, and one more is for itself
-                all.extend(std::iter::repeat_n('\\', slashes + 1));
-            }
-            slashes = 0;
-        }
-        all.push(letter);
-    }
-    all.extend(std::iter::repeat_n('\\', slashes));
-    all.push('"');
-    all
-}
-/// What the program finds around it, as Windows wants it: `A=1\0B=2\0\0`, in order, and with names that are the same in any case.
-fn around(more: &[(String, String)]) -> io::Result<Vec<u16>> {
-    let own = std::env::vars_os();
-    let more = more.iter().map(|(name, value)| (name.into(), value.into()));
-    let all: BTreeMap<OsString, (OsString, OsString)> = own
-        .chain(more)
-        .map(|(name, value)| (name.to_ascii_uppercase(), (name, value)))
-        .collect();
-    let mut block = vec![];
-    for (name, value) in all.into_values() {
-        let mut line = name;
-        line.push("=");
-        line.push(value);
-        block.extend(wide(&line)?);
-    }
-    block.push(0);
-    Ok(block)
-}
-
-/// Tells Windows in which console the program begins.
-struct Attributes(Vec<usize>);
-impl Attributes {
-    fn of(console: &Console) -> io::Result<Self> {
-        let mut size = 0;
-        // SAFETY: without a list it only says how large one has to be, and fails.
-        unsafe { InitializeProcThreadAttributeList(null_mut(), 1, 0, &raw mut size) };
-        let mut list = vec![0_usize; size.div_ceil(size_of::<usize>())];
-        // SAFETY: the list is as large as was asked for.
-        done(unsafe {
-            InitializeProcThreadAttributeList(list.as_mut_ptr().cast(), 1, 0, &raw mut size)
-        })?;
-        let mut all = Self(list);
-        // SAFETY: the list is there now, and has room for one. A console stands for itself here, and not the place where it is.
-        done(unsafe {
-            UpdateProcThreadAttribute(
-                all.0.as_mut_ptr().cast(),
-                0,
-                PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE as usize,
-                console.0 as *const c_void,
-                size_of::<HPCON>(),
-                null_mut(),
-                null(),
-            )
-        })?;
-        Ok(all)
-    }
-}
-impl Drop for Attributes {
-    fn drop(&mut self) {
-        // SAFETY: it was made in `of`.
-        unsafe { DeleteProcThreadAttributeList(self.0.as_mut_ptr().cast()) };
-    }
-}
-
-fn in_console(program: &Path, ready: &Ready, size: Size) -> io::Result<Started> {
-    let ending = program.extension().unwrap_or_default();
-    if ["cmd", "bat"]
-        .iter()
-        .any(|one| ending.eq_ignore_ascii_case(one))
-    {
-        // cmd.exe reads their line in its own way, where a letter in an argument may begin another command
-        return Err(Error::new(
-            io::ErrorKind::InvalidInput,
-            "a .cmd or .bat file does not open in a terminal. Open the shell, and write its name there",
-        ));
-    }
-    let name = program.to_string_lossy();
-    let mut line: Vec<String> = vec![quoted(&name)];
-    line.extend(ready.args.iter().map(|part| quoted(part)));
-    let mut line = wide(OsStr::new(&line.join(" ")))?;
-    let program = wide(program.as_os_str())?;
-    let folder = wide(ready.folder.as_os_str())?;
-    let around = around(&ready.env)?;
-
-    let (its_input, input) = pipe()?;
-    let (output, its_output) = pipe()?;
-    let mut console: HPCON = 0;
-    // SAFETY: both are open, and the console is written to what it is given.
-    fine(unsafe {
-        CreatePseudoConsole(
-            shape(size),
-            its_input.as_raw_handle(),
-            its_output.as_raw_handle(),
-            0,
-            &raw mut console,
-        )
-    })?;
-    let console = Console(console);
-    let mut attributes = Attributes::of(&console)?;
-    // SAFETY: zeros are "nothing said", and what is said is there until the call is over.
-    let process = unsafe {
-        let mut start: STARTUPINFOEXW = zeroed();
-        start.StartupInfo.cb = length::<STARTUPINFOEXW>();
-        // Else it would write to where this app does, when that is a file
-        start.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
-        let none: HANDLE = INVALID_HANDLE_VALUE;
-        start.StartupInfo.hStdInput = none;
-        start.StartupInfo.hStdOutput = none;
-        start.StartupInfo.hStdError = none;
-        start.lpAttributeList = attributes.0.as_mut_ptr().cast();
-        let mut made: PROCESS_INFORMATION = zeroed();
-        done(CreateProcessW(
-            program.as_ptr(),
-            line.as_mut_ptr(),
-            null(),
-            null(),
-            0,
-            EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT,
-            around.as_ptr().cast(),
-            folder.as_ptr(),
-            (&raw const start).cast(),
-            &raw mut made,
-        ))?;
-        drop(OwnedHandle::from_raw_handle(made.hThread));
-        OwnedHandle::from_raw_handle(made.hProcess)
-    };
-    // The console has its own of these. Were they still open here, the output would never end
-    drop((its_input, its_output));
-    Ok(Started {
-        input: Box::new(input),
-        output: Box::new(output),
-        errors: None,
-        running: Running {
-            process,
-            job: Mutex::default(),
-            console: Mutex::new(Some(console)),
-            state: Mutex::default(),
-        },
-    })
-}
-
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_part_of_a_line_stays_one_part() {
-        for (part, wanted) in [
-            ("a", "a"),
-            ("", r#""""#),
-            ("a b", r#""a b""#),
-            (r"C:\a b\", r#""C:\a b\\""#),
-            (r#"a"b"#, r#""a\"b""#),
-            (r#"a\" & calc"#, r#""a\\\" & calc""#),
-        ] {
-            assert_eq!(quoted(part), wanted);
-        }
-    }
-
-    #[test]
-    fn programs_are_found_by_their_name() {
-        assert!(found(OsStr::new("cmd")).unwrap().is_absolute());
-        assert!(found(OsStr::new("cmd.exe")).is_ok());
-        for wrong in ["okeru-none", ""] {
-            assert!(found(OsStr::new(wrong)).is_err(), "{wrong}");
-        }
-    }
-}
+mod tests;

@@ -1,22 +1,29 @@
 //! "Quit" in the menu of the Dock, and logging out: a Mac then asks the app whether it may end, and tao has no answer to that, so the
 //! app would end without asking its pages.
-use crate::window::News;
+use std::error::Error;
+use std::mem;
+use std::ptr::{from_ref, null_mut};
+#[cfg(not(target_os = "macos"))]
+use std::sync::PoisonError;
+use std::sync::{Mutex, OnceLock};
+
 use objc2::ffi::class_addMethod;
 use objc2::runtime::{AnyClass, AnyObject, Imp, Sel};
 use objc2::{class, msg_send, sel};
-use std::error::Error;
-use std::ptr::{from_ref, null_mut};
-use std::sync::{Mutex, OnceLock, PoisonError};
 use tao::event_loop::EventLoopProxy;
+
+use crate::app::locked::locked;
+use crate::window::News;
 
 static NEWS: OnceLock<Mutex<EventLoopProxy<News>>> = OnceLock::new();
 /// `NSTerminateCancel`. The app ends by itself once its last window has closed.
 const NOT_YET: usize = 0;
 
 type Answer = extern "C-unwind" fn(&AnyObject, Sel, *mut AnyObject) -> usize;
+
 extern "C-unwind" fn should_terminate(_: &AnyObject, _: Sel, _: *mut AnyObject) -> usize {
     if let Some(news) = NEWS.get() {
-        let news = news.lock().unwrap_or_else(PoisonError::into_inner);
+        let news = locked(news);
         let _ = news.send_event(News::Quit);
     }
     NOT_YET
@@ -34,7 +41,7 @@ pub fn ask_first(news: EventLoopProxy<News>) -> Result<(), Box<dyn Error>> {
     let class = from_ref::<AnyClass>(delegate.class()).cast_mut();
     // SAFETY: a method is called with what its types say: `Q@:@` is a `usize` for the object, the selector and one more object.
     let is_added = unsafe {
-        let answer = std::mem::transmute::<Answer, Imp>(should_terminate);
+        let answer = mem::transmute::<Answer, Imp>(should_terminate);
         class_addMethod(
             class,
             sel!(applicationShouldTerminate:),

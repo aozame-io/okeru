@@ -69,7 +69,7 @@ export async function make(
     Bun.write(join(page, 'letters.txt'), 'abcdefghijklmnopqrstuvwxyz'),
     Bun.write(
       join(folder, 'okeru.config.ts'),
-      `export default { webview: { fileMenu: [{ name: '${ENTRY}', url: './index.html?from=files', files: ['.okerusample', '.txt'] }], installer: { store: ${JSON.stringify(STORE)} } } };`,
+      `export default { webview: { fileMenu: [{ name: { en: '${ENTRY}', ja: '見本' }, url: './index.html?from=files', files: ['.okerusample', '.txt'] }], installer: { store: ${JSON.stringify(STORE)} } } };`,
     ),
     Bun.write(join(folder, 'package.json'), '{ "private": true, "version": "1.2.3" }'),
   ]);

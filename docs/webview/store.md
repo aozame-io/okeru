@@ -28,12 +28,12 @@ export default defineConfig({
 });
 ```
 
-| Option          | In Partner Center                                                                                                                           |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `name`          | `Package/Identity/Name`                                                                                                                     |
-| `publisher`     | `Package/Identity/Publisher`                                                                                                                |
-| `publisherName` | `Package/Properties/PublisherDisplayName`                                                                                                   |
-| `languages`     | not there. The languages of the app, such as `['ja', 'en-us']`, the main one first. Left out, it is `lang` of the manifest, or else `en-us` |
+| Option          | In Partner Center                                                                                                                                                                                                   |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`          | `Package/Identity/Name`                                                                                                                                                                                             |
+| `publisher`     | `Package/Identity/Publisher`                                                                                                                                                                                        |
+| `publisherName` | `Package/Properties/PublisherDisplayName`                                                                                                                                                                           |
+| `languages`     | not there. The languages of the app, such as `['ja', 'en-us']`, the main one first. Left out, they are those of [the name of the app](languages.md#the-name-of-the-app), or else `lang` of the manifest, or `en-us` |
 
 None of it is secret.
 
