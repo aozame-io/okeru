@@ -86,6 +86,7 @@ export function beginAsking(): void {
         shortcut: has.key,
         run: 7,
         idle: 1.5,
+        notice: 'on',
         apps,
         device,
         load,

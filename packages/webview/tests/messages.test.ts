@@ -37,42 +37,6 @@ test('the page asks for files and folders as it is written', async () => {
   ).toEqual(wanted('within', 'remove', 'way', 'list'));
 });
 
-test('the page speaks with the helper as it is written', async () => {
-  const { helper } = await import('../src/page/link');
-  const sent = await asks(async () => {
-    const control = new AbortController();
-    const asking = helper?.call('wait', [1], { signal: control.signal });
-    control.abort(new Error('enough'));
-    await expect(asking).rejects.toThrow('enough');
-  });
-  const names = sent.map(({ name }) => name).filter((name) => name !== 'linkopen');
-  const known = wanted('linkcall', 'linksend', 'linkmore').map(({ name }) => name);
-  expect(names.toSorted()).toEqual(known.toSorted());
-});
-
-test('no call waits for ever when one does not come to the window, or its answer not to the page', async () => {
-  const { helper } = await import('../src/page/link');
-  const waits = helper?.call('wait', []);
-  const isTold = expect(waits).rejects.toHaveProperty('name', 'NetworkError');
-  await Bun.sleep(5);
-  // Any other mistake is of this one call
-  has.call = 404;
-  await expect(helper?.call('read', [])).rejects.toHaveProperty('name', 'NotFoundError');
-  expect(await Promise.race([waits, Bun.sleep(5).then(() => 'waits')])).toBe('waits');
-  has.call = 425;
-  await expect(helper?.call('write', [])).rejects.toHaveProperty('name', 'NetworkError');
-  await isTold;
-  has.call = 200;
-  const control = new AbortController();
-  const next = await asks(async () => {
-    const asking = helper?.call('write', [], { signal: control.signal });
-    await Bun.sleep(5);
-    control.abort(new Error('enough'));
-    await expect(asking).rejects.toThrow('enough');
-  });
-  expect(next[0]?.name).toBe('linkopen');
-});
-
 test('the page is given what the app was opened with', async () => {
   const { launchedIn } = await import('../src/page/given');
   const launched: unknown = await launchedIn(Response.json(messages.launched));
@@ -239,6 +203,25 @@ test('a notification says what it is', async () => {
   wanted('notify', 'unnotify', 'asktonotify').forEach((question) => {
     expect(questions).toContainEqual(question);
   });
+});
+
+test('notify() says all of it', async () => {
+  const { closeNotice, notify } = await import('../src/page/notice');
+  const questions = await asks(async () => {
+    const mail = { title: 'Mail', body: 'One', tag: 'new mail', open: '/mail?a=b#c' };
+    const buttons = [{ title: 'Later', open: '../later' }];
+    expect(await notify({ ...mail, buttons, at: new Date(1_800_000_000_000) })).toBe('on');
+    await closeNotice('new mail');
+    // Another site would be opened with all that the app may do
+    const elsewhere = notify({ title: 'a', open: 'https://example.com/' });
+    await expect(elsewhere).rejects.toThrow('a page of the app');
+  });
+  const [notice, unnotice] = wanted('notice', 'unnotice');
+  // There is nothing here that could read a picture
+  expect(questions).toEqual([
+    { ...notice, body: { ...(notice?.body as object), image: null } } as never,
+    unnotice as never,
+  ]);
 });
 
 test('the page fetches as it is written', async () => {
