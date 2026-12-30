@@ -4,7 +4,7 @@ This is for React with Vite. For Next.js, see [its own page](nextjs.md).
 
 ## Set up
 
-[Install](../install.md) the package. Put a square `icon.png` of 1024x1024 into `public`, and add the plugin. Leave `react()` and what else you have in `plugins`.
+[Install](../install.md) the package. Put a picture for the icon, `icon.svg` or a square `icon.png` of 1024x1024, into `public`, and add the plugin. Leave `react()` and what else you have in `plugins`.
 
 ```ts
 // vite.config.ts

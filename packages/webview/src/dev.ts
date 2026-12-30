@@ -11,9 +11,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import type { Manifest } from '../../pwa/src/manifest';
 import { manifestFrom } from '../../pwa/src/model/manifest';
-import { jsonIn, read } from '../../pwa/src/model/read';
+import { jsonIn } from '../../pwa/src/model/read';
 import { usualEnv } from '../../pwa/src/rust';
 import { MARK } from './about';
 import { toldIn } from './configFile';
@@ -21,7 +20,7 @@ import { isIn } from './folder';
 import { MODULE, prepared } from './helperTypes';
 import { helperIn, pack, programIn } from './index';
 import { aboutIn, aboutOf } from './model/about';
-import { PagePath } from './model/names';
+import { picturesOf } from './model/manifest';
 import { tell } from './model/options';
 import type { PackOptions } from './options';
 import { letIn } from './policy';
@@ -90,12 +89,7 @@ async function layAt(page: string, address: string): Promise<void> {
   await lay('index.html', new Uint8Array());
   if (bytes === undefined) return;
   await lay(names[at] ?? '', bytes);
-  const { icons = [] }: Manifest =
-    manifestFrom(jsonIn(new TextDecoder().decode(bytes))).manifest ?? {};
-  const paths = icons.flatMap(({ src }) => {
-    const path = read(PagePath, decodeURIComponent(src).replace(/^(?:\.?\/)+/u, ''));
-    return path?.endsWith('.png') === true ? [path] : [];
-  });
+  const paths = picturesOf(manifestFrom(jsonIn(new TextDecoder().decode(bytes))).manifest ?? {});
   await Promise.all([...new Set(paths)].map(async (path) => lay(path, await get(path))));
 }
 

@@ -13,7 +13,7 @@ bun add -d @okeru/webview
 
 ## 2. Give it a name and an icon
 
-Put a square PNG of 512x512 or more into `public` as `icon.png`, and write the name of the app into the `<title>` of `index.html`:
+Put a picture for the icon, `icon.svg` or a square `icon.png` of 1024x1024, into `public`, and write the name of the app into the `<title>` of `index.html`:
 
 ```html
 <title>Notes</title>
