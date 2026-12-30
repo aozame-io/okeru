@@ -211,7 +211,7 @@ features = [
 ]
 
 [profile.release]
-# 大きさを先に。窓は WebView に渡すだけなので、速さは 3 と変わらない（bench/tauri で測った）
+# 大きさを先に。窓は WebView に渡すだけなので、速さは 3 と変わらない（測る道具は https://github.com/aozame-io/oss-bench の okeru/webview）
 opt-level = "s"
 strip = true
 lto = true
