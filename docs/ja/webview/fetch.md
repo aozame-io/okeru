@@ -76,7 +76,44 @@ export async function read(show: (text: string) => void, signal: AbortSignal) {
 
 使用する `fetch` を指定できるライブラリには、`new Client({ fetch: appFetch })` のように `appFetch` を渡せます。
 
-大きなファイルの送受信でも、メモリーはあまり使いません。`File` は少しずつ読み込みながら送信します。`body` に `ReadableStream` を渡すと、データが追加されるたびに送信します。
+ページが読み取りを止めている間、ウィンドウが先に受信するのは約 1 MB までで、サーバーは送信を待ちます。そのため、大きなファイルを受信してもメモリーはあまり使いません。途中でやめるには、`signal` を中止するか、`reader.cancel()` を呼び出します。
+
+## データを作りながら送信する
+
+`body` には `ReadableStream` を渡せます。データを追加するたびに送信し、前のデータをサーバーが受け取ってから、次の `pull` を呼び出します。次の例では、大きなファイルを送信しながら進み具合を表示します。
+
+```ts
+import { appFetch } from '@okeru/webview/page';
+
+export async function upload(file: File, show: (part: number) => void, signal: AbortSignal) {
+  const reader = file.stream().getReader();
+  let sent = 0;
+  const body = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      const { done, value } = await reader.read();
+      if (done) {
+        controller.close();
+        return;
+      }
+      controller.enqueue(value);
+      sent += value.byteLength;
+      show(sent / file.size);
+    },
+    cancel: (reason) => reader.cancel(reason),
+  });
+  const answer = await appFetch('https://api.example.com/files', { method: 'POST', body, signal });
+  if (!answer.ok) throw new Error(`the server said ${answer.status}`);
+}
+```
+
+- ストリームに追加できるのは `Uint8Array` だけです。文字列を送信するには、`.pipeThrough(new TextEncoderStream())` で変換します
+- レスポンスを受け取れるのは、すべて送信し終えてからです。送受信を交互に続けるには、WebSocket を使ってください
+- 全体のサイズは、サーバーに事前に伝わりません。クラウドストレージなど、サイズが必要なサーバーには、ストリームではなく `File` をそのまま渡してください
+- ストリームは 1 回しか読み取れません。サーバーが同じデータを別の URL に送り直すよう求めた場合（307 と 308 のリダイレクト）は、`TypeError` で失敗します
+- ブラウザで開いた場合は通常の `fetch()` として動作するため、多くのブラウザではストリームを送信できません。Web サイトとしても公開するアプリでは、ブラウザ側では `File` をそのまま渡してください
+- 数バイトずつ追加すると、送信に時間がかかります。1 MB までは、まとめて追加するほど速くなります
+
+自分でストリームを作らなくても、`File`、`Blob`、ファイルを含む `FormData` は少しずつ送信するため、メモリーはあまり使いません。ただし、`Request` を渡した場合は、本文をすべて読み込んでから送信します。大きなデータは、上の例のように 2 番目の引数の `body` に渡してください。
 
 ## API キーとログイン
 

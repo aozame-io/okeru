@@ -76,7 +76,44 @@ export async function read(show: (text: string) => void, signal: AbortSignal) {
 
 A library that takes a `fetch` of your own takes this one as well: `new Client({ fetch: appFetch })`.
 
-Large files need little memory in both directions. A `File` is sent piece by piece, and a `ReadableStream` as `body` is sent as it is filled.
+While the page does not read on, the window takes no more than about 1 MB ahead, and the server waits. So a large download needs little memory. To stop midway, abort the `signal` or call `reader.cancel()`.
+
+## Send while you make it
+
+`body` can be a `ReadableStream`. Each piece leaves as soon as it is there, and `pull` is called again only when the server has taken what came before. This sends a large file and shows how far it is:
+
+```ts
+import { appFetch } from '@okeru/webview/page';
+
+export async function upload(file: File, show: (part: number) => void, signal: AbortSignal) {
+  const reader = file.stream().getReader();
+  let sent = 0;
+  const body = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      const { done, value } = await reader.read();
+      if (done) {
+        controller.close();
+        return;
+      }
+      controller.enqueue(value);
+      sent += value.byteLength;
+      show(sent / file.size);
+    },
+    cancel: (reason) => reader.cancel(reason),
+  });
+  const answer = await appFetch('https://api.example.com/files', { method: 'POST', body, signal });
+  if (!answer.ok) throw new Error(`the server said ${answer.status}`);
+}
+```
+
+- The pieces are `Uint8Array`. For text, add `.pipeThrough(new TextEncoderStream())`
+- The answer comes when everything has been sent, so this is no way to talk back and forth. Use a WebSocket for that
+- The server does not learn the length beforehand. Some want to know it, such as the storage of a cloud. Give those the `File` itself
+- A stream can be read only once. When the server sends the page to another address and wants the same body there (307 and 308), it fails with a `TypeError`
+- In a browser this is the usual `fetch()`, and most browsers do not send streams. When the app is also a website, give the `File` itself there
+- Pieces of a few bytes take long, as each goes to the window on its own. Up to 1 MB, larger ones are faster
+
+Without a stream of your own, a `File`, a `Blob` and a `FormData` with files in it are also sent piece by piece and need little memory. A `Request` is different: its body is read to the end before anything is sent. Give a large body in the second argument, as above.
 
 ## Keys and logins
 

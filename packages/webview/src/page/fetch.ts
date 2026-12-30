@@ -4,20 +4,20 @@
  * so it looks at each address.
  */
 import { ask } from './ask';
+import { blobOf } from './form';
 import { type FetchNumber, fetchNumberIn, headIn } from './given';
+import { type Bytes, joined, letGo, partOf, PIECE, piecesOf, sizeOf, type Whole } from './pieces';
 
 type Wanted = {
   readonly url: URL;
   readonly method: string;
   readonly headers: Headers;
-  readonly body: Blob | ReadableStream<Uint8Array> | null;
+  readonly body: Whole | ReadableStream<Uint8Array> | null;
   readonly redirect: RequestRedirect;
   readonly signal: AbortSignal | null;
 };
 /** As browsers have it. */
 const MOST = 20;
-/** What is sent at once. Less than this goes with the question. */
-const PIECE = 1024 * 1024;
 /** When the page is loaded again, the window ends what the one before has begun. */
 const LOAD = String(performance.timeOrigin);
 
@@ -70,18 +70,6 @@ class Answer extends Response {
   }
 }
 
-const piecesOf = (blob: Blob): ReadableStream<Uint8Array> => {
-  let at = 0;
-  return new ReadableStream({
-    async pull(controller) {
-      const piece = blob.slice(at, at + PIECE);
-      at += PIECE;
-      controller.enqueue(new Uint8Array(await piece.arrayBuffer()));
-      if (at >= blob.size) controller.close();
-    },
-  });
-};
-
 /** What the window has begun, until the page has all of it or wants no more. */
 class Exchange {
   readonly #name: string;
@@ -100,25 +88,44 @@ class Exchange {
     signal.addEventListener('abort', giveUp, { signal: this.#isOver.signal });
     if (signal.aborted) giveUp();
   }
-  end(): void {
-    this.#isOver.abort();
+  end(why?: unknown): void {
+    this.#isOver.abort(why);
     stop(this.#number);
   }
   giveUp(why: unknown): void {
     this.#ended.reject(why);
-    this.end();
+    this.end(why);
   }
-  async send(stream: ReadableStream<Uint8Array>): Promise<void> {
-    const into = new WritableStream<Uint8Array>({
-      write: async (piece) => {
-        if (!(piece instanceof Uint8Array)) throw new TypeError('a stream has to give Uint8Array');
-        // The server may answer before it has everything. What went wrong otherwise is said with the answer
-        this.#isRefused = !(await isDone(ask(`fetchsend/${this.#name}`, new Uint8Array(piece))));
-        if (this.#isRefused) throw new Error('nobody takes it any more');
-      },
-    });
+  async #give(piece: Bytes): Promise<void> {
+    // The server may answer before it has everything. What went wrong otherwise is said with the answer
+    this.#isRefused = !(await isDone(ask(`fetchsend/${this.#name}`, piece)));
+    if (this.#isRefused) throw new Error('nobody takes it any more');
+  }
+  async send(body: Whole | ReadableStream<Uint8Array>): Promise<void> {
+    /** One that is a copy, and nobody else's. */
+    const giveAway = async (piece: Bytes): Promise<void> => {
+      await this.#give(piece);
+      letGo(piece);
+    };
+    const options = { signal: this.#isOver.signal };
     try {
-      await stream.pipeTo(into, { signal: this.#isOver.signal });
+      await (body instanceof ReadableStream
+        ? body.pipeTo(
+            new WritableStream<Uint8Array>({
+              write(piece) {
+                if (!(piece instanceof Uint8Array))
+                  throw new TypeError('a stream has to give Uint8Array');
+                return giveAway(new Uint8Array(piece));
+              },
+            }),
+            options,
+          )
+        : piecesOf(body).pipeTo(
+            new WritableStream<Bytes>({
+              write: body instanceof Blob ? giveAway : (piece) => this.#give(piece),
+            }),
+            options,
+          ));
       await isDone(ask(`fetchsent/${this.#name}`));
     } catch (error) {
       if (!this.#isRefused && !this.#isOver.signal.aborted) this.giveUp(error);
@@ -164,20 +171,21 @@ async function once(wanted: Wanted, isRedirected: boolean): Promise<Response> {
   const { url, method, headers, body, signal } = wanted;
   signal?.throwIfAborted();
   const address = url.href.replace(/#.*$/u, '');
-  const isBlob = body instanceof Blob;
-  const isSmall = isBlob && body.size <= PIECE;
-  const pieces = { pieces: isBlob ? body.size : null };
+  const whole = body instanceof ReadableStream ? null : body;
+  const size = whole === null ? null : sizeOf(whole);
+  const isSmall = size !== null && size <= PIECE;
   const line = JSON.stringify({
     load: LOAD,
     url: address,
     method,
     headers: [...headers],
-    body: body === null ? 'nothing' : isSmall ? 'whole' : pieces,
+    body: body === null ? 'nothing' : isSmall ? 'whole' : { pieces: size },
   });
   // As memory: the web view of a Mac gives the window no body that is a Blob
-  const question = isSmall ? await new Blob([line, '\n', body]).arrayBuffer() : line;
+  const question =
+    isSmall && whole !== null ? joined(`${line}\n`, await partOf(whole, 0, PIECE)) : line;
   const exchange = new Exchange(await fetchNumberIn(await ask('fetch', question)), signal);
-  if (body !== null && !isSmall) void exchange.send(isBlob ? piecesOf(body) : body);
+  if (body !== null && !isSmall) void exchange.send(body);
   try {
     const head = await exchange.head();
     const about = { url: address, isRedirected };
@@ -241,19 +249,22 @@ export async function appFetch(
   const hasNone = method === 'GET' || method === 'HEAD';
   let body = init.body ?? null;
   if (body === null && given !== undefined && !hasNone) {
-    const bytes = await given.arrayBuffer();
-    if (bytes.byteLength > 0) body = bytes;
+    // Nothing says whether it was made of a stream, so all of it is read first
+    const whole = await given.blob();
+    if (whole.size > 0) body = whole;
   }
   if (body !== null && hasNone) throw new TypeError(`${method} cannot have a body`);
   const headers = new Headers(init.headers ?? given?.headers);
   let sent: Wanted['body'] = null;
   if (body instanceof ReadableStream) sent = body;
   else if (body !== null) {
-    // It knows what each kind is sent as
-    const whole = new Response(body);
+    const form = body instanceof FormData ? blobOf(body) : body;
+    // It knows what each kind is sent as. Only what is small goes through it, for it makes a copy of a file
+    const whole = new Response(form instanceof Blob ? form.slice(0, 0, form.type) : form);
     const type = whole.headers.get('content-type');
-    if (type !== null && !headers.has('content-type')) headers.set('content-type', type);
-    sent = await whole.blob();
+    if (type !== null && type !== '' && !headers.has('content-type'))
+      headers.set('content-type', type);
+    sent = form instanceof Blob ? form : new Uint8Array(await whole.arrayBuffer());
   }
   if (!headers.has('accept')) headers.set('accept', '*/*');
   if (!headers.has('user-agent')) headers.set('user-agent', navigator.userAgent);
