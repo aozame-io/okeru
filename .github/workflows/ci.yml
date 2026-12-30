@@ -10,9 +10,11 @@ permissions:
   contents: read
 
 concurrency:
-  # main では、前の commit の CI が終わるのを待たない
-  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # 新しいものが来たら、古いほうは止める。main でも、続けてマージした途中の commit は試さず、いちばん新しいものだけを全部試す
+  # （止めた commit の分まで試すことは、下の seen が見る）。
+  # 版を上げた commit（release/… の枝のマージ）だけは止めない。その commit の CI が通るのを、Release が待っている
+  group: ${{ github.workflow }}-${{ github.event_name == 'push' && contains(github.event.head_commit.message, '/release/') && github.sha || github.ref }}
+  cancel-in-progress: true
 
 env:
   # mise が GitHub の API を叩くときの制限を緩める（ツールの版の解決）
@@ -20,7 +22,9 @@ env:
 
 jobs:
   # main に入った中身が、PR で全部試したものとまったく同じなら、もう 1 回は試さない。
-  # 同じと言えるのは、PR が main の先頭を取り込んでいて（behind_by が 0）、ファイルが全部同じとき（tree）だけ。分からなければ試す
+  # 同じと言えるのは、PR が main の先頭を取り込んでいて（behind_by が 0）、ファイルが全部同じとき（tree）だけ。分からなければ試す。
+  # PR では関わる試験しか動かしていないので、その前の main の commit が通っていることも要る（止めた・落ちた・まだ途中なら試す）。
+  # 版を上げる PR（枝が release/…）は全部試すので、前の commit を待たない
   seen:
     name: PR で試した中身と同じか
     if: github.event_name == 'push'
@@ -40,15 +44,22 @@ jobs:
         run: |
           api="repos/$GITHUB_REPOSITORY"
           same=false
-          head=$(gh api "$api/commits/$GITHUB_SHA/pulls" --jq '[.[] | select(.merge_commit_sha == env.GITHUB_SHA and .head.repo.full_name == env.GITHUB_REPOSITORY)][0].head.sha // empty')
+          # その commit の CI で、all-green が通ったか
+          green() {
+            local run
+            run=$(gh api "$api/actions/workflows/ci.yml/runs?head_sha=$1&event=$2&per_page=1" --jq '.workflow_runs[0].id // empty')
+            [[ -n $run ]] || return 1
+            [[ $(gh api "$api/actions/runs/$run/jobs?per_page=100" --jq 'any(.jobs[]; .name == "all-green" and .conclusion == "success")') == true ]]
+          }
+          found=$(gh api "$api/commits/$GITHUB_SHA/pulls" --jq '[.[] | select(.merge_commit_sha == env.GITHUB_SHA and .head.repo.full_name == env.GITHUB_REPOSITORY)][0].head | select(.) | "\(.sha) \(.ref)"')
+          read -r head branch <<<"$found"
           if [[ -n $head ]]; then
             tree=$(gh api "$api/git/commits/$GITHUB_SHA" --jq .tree.sha)
             parent=$(gh api "$api/git/commits/$GITHUB_SHA" --jq '.parents[0].sha')
             tried=$(gh api "$api/git/commits/$head" --jq .tree.sha)
             behind=$(gh api "$api/compare/$parent...$head" --jq .behind_by)
-            run=$(gh api "$api/actions/workflows/ci.yml/runs?head_sha=$head&event=pull_request&per_page=1" --jq '.workflow_runs[0].id // empty')
-            if [[ $tree == "$tried" && $behind == 0 && -n $run ]]; then
-              same=$(gh api "$api/actions/runs/$run/jobs?per_page=100" --jq 'any(.jobs[]; .name == "all-green" and .conclusion == "success")')
+            if [[ $tree == "$tried" && $behind == 0 ]] && green "$head" pull_request && { [[ $branch == release/* ]] || green "$parent" push; }; then
+              same=true
             fi
           fi
           echo "same=$same" | tee -a "$GITHUB_OUTPUT"
@@ -183,8 +194,9 @@ jobs:
           install_args: bun
           cache: false
       # PR で試すのは、main に取り込んだ形（GitHub が作る commit）。その 1 つ目の親が、取り込む先の main
+      # 版を上げる PR では、比べずに全部試す（上の seen が、そのまま信じる）
       - id: onto
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release/')
         run: echo "commit=$(git rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
       - id: touched
         run: bun scripts/touched.ts "$ONTO"
