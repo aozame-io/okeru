@@ -1,16 +1,18 @@
 //! The page runs in a process of its own. When that crashes, the page is loaded anew, and only that of the one window. When it only
 //! hangs, the person is asked: to load it anew would lose what is not saved.
-use super::{ADDRESS, App, Closing, News, Shown, is_own};
-use crate::app::log;
-use crate::window::system;
-use serde::Serialize;
 use std::error::Error;
 use std::sync::{Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
+
+use serde::Serialize;
 use tao::event_loop::EventLoopProxy;
 use tao::window::WindowId;
 use wry::WebView;
+
+use super::{ADDRESS, App, Closing, News, Shown, is_own};
+use crate::app::log;
+use crate::window::system;
 
 /// Why the page was loaded anew, as it is told to the page.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]

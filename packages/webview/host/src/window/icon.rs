@@ -26,10 +26,13 @@ pub fn dots(file: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
     let rgba = match info.color_type {
         png::ColorType::Rgba => pixels,
         png::ColorType::GrayscaleAlpha => pixels
-            .chunks(2)
-            .flat_map(|one| [one[0], one[0], one[0], one[1]])
+            .as_chunks()
+            .0
+            .iter()
+            .flat_map(|&[grey, alpha]| [grey, grey, grey, alpha])
             .collect(),
-        _ => return None,
+        // The decoder was told to give none of these
+        png::ColorType::Grayscale | png::ColorType::Rgb | png::ColorType::Indexed => return None,
     };
     Some((info.width, info.height, rgba))
 }

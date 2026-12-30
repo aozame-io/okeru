@@ -1,18 +1,20 @@
 //! What comes or goes bit by bit. Whoever sends waits for whoever reads.
-use crate::Result;
-use crate::bytes::Bytes;
-use crate::pack::{Arrived, Came, Goes, give, pack, take};
-use crate::page::Link;
-use crate::wire::{Head, Id, PIECE, ROOM};
-use serde::de::DeserializeOwned;
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::any::Any;
 use std::collections::VecDeque;
 use std::fmt;
 use std::io::{self, Read, Write};
 use std::marker::PhantomData;
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
+
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use ts_rs::{Config, TS};
+
+use crate::Result;
+use crate::bytes::Bytes;
+use crate::pack::{Arrived, Came, Goes, give, pack, take};
+use crate::page::Link;
+use crate::wire::{Head, Id, PIECE, ROOM};
 
 /// A `ReadableStream` of the page. One that a function takes is read here, with `for` or as [`Read`], and one that it gives is made with
 /// [`Stream::new`] or [`Stream::read_from`]. Without a type it is of bytes.
@@ -34,6 +36,7 @@ pub struct Sink<T = Bytes> {
 // ---- What goes to the page
 
 /// How much may still be sent.
+#[derive(Debug)]
 pub struct Room {
     state: Mutex<(isize, bool)>,
     changed: Condvar,
@@ -136,21 +139,23 @@ impl Write for Sink<Bytes> {
 
 // ---- What comes from the page
 
+#[derive(Debug)]
 enum Chunk {
     Bytes(Vec<u8>),
     Value(Box<Arrived>, usize),
 }
+#[derive(Debug)]
 enum End {
     Good,
     Bad(String),
 }
-#[derive(Default)]
+#[derive(Debug, Default)]
 struct Queue {
     chunks: VecDeque<Chunk>,
     end: Option<End>,
 }
 /// What has come of a stream.
-#[derive(Default)]
+#[derive(Debug, Default)]
 pub struct Arriving {
     queue: Mutex<Queue>,
     changed: Condvar,
@@ -191,6 +196,7 @@ impl Arriving {
     }
 }
 /// The end of a stream that is read here. When it goes, the page is told to send no more.
+#[derive(Debug)]
 pub struct Incoming {
     pub link: Arc<Link>,
     pub id: Id,
@@ -260,7 +266,7 @@ impl Stream<Bytes> {
             loop {
                 match from.read(&mut piece) {
                     Ok(0) => return Ok(()),
-                    Ok(length) => into.write_all(&piece[..length])?,
+                    Ok(length) => into.write_all(piece.get(..length).unwrap_or_default())?,
                     Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
                     Err(error) => return Err(error.into()),
                 }
@@ -329,6 +335,16 @@ impl Read for Stream<Bytes> {
         }
     }
 }
+impl<T> fmt::Debug for Sink<T> {
+    fn fmt(&self, into: &mut fmt::Formatter<'_>) -> fmt::Result {
+        into.write_str("Sink")
+    }
+}
+impl fmt::Debug for Begin {
+    fn fmt(&self, into: &mut fmt::Formatter<'_>) -> fmt::Result {
+        into.write_str("Begin")
+    }
+}
 impl<T> fmt::Debug for Stream<T> {
     fn fmt(&self, into: &mut fmt::Formatter<'_>) -> fmt::Result {
         into.write_str("Stream")
@@ -368,7 +384,9 @@ impl<'de, T> Deserialize<'de> for Stream<T> {
                 let rest = io::Cursor::default();
                 Ok(Self(Mutex::new(Some(Kind::Came(Reading { from, rest })))))
             }
-            _ => Err(serde::de::Error::custom("this is to be a ReadableStream")),
+            Came::Bytes(_) | Came::Path(_) => {
+                Err(serde::de::Error::custom("this is to be a ReadableStream"))
+            }
         }
     }
 }

@@ -1,10 +1,12 @@
 //! Passwords and the like, in the place that each system has for them: the keychain of a Mac, the credentials of Windows, and on Linux
 //! whatever keeps the secrets of the desktop. What they are never goes into a message or an error, and never into a file of ours: where
 //! there is no such place, nothing is kept.
+use std::io::{Error, Result};
+
+use serde::Deserialize;
+
 use crate::names::{AppId, AppName, Prompt, SecretName};
 use crate::person::sealed;
-use serde::Deserialize;
-use std::io::{Error, Result};
 
 /// Windows takes no more (`CRED_MAX_CREDENTIAL_BLOB_SIZE`). It is the same everywhere, so that an app does not fail only there.
 const MOST: usize = 2560;
@@ -92,7 +94,9 @@ pub fn set(id: &AppId, app: &AppName, secret: &Secret) -> Result<()> {
     reason = "the constants of the system are written so"
 )]
 mod system {
-    use super::{Error, Result};
+    use std::io::ErrorKind;
+    use std::ptr::{NonNull, null_mut};
+
     use objc2_core_foundation::{
         CFBoolean, CFData, CFDictionary, CFRetained, CFString, CFType, kCFBooleanTrue,
     };
@@ -102,23 +106,28 @@ mod system {
         kSecAttrAccount, kSecAttrLabel, kSecAttrService, kSecClass, kSecClassGenericPassword,
         kSecReturnData, kSecValueData,
     };
-    use std::io::ErrorKind;
-    use std::ptr::{NonNull, null_mut};
+
+    use super::{Error, Result};
 
     /// What an empty text is kept as, which no text is (it is not UTF-8). The keychain does not put nothing in the place of something: it
     /// says that all went well, and keeps what was there.
     const EMPTY: &[u8] = &[0xff];
 
     type Entry<'a> = (&'a CFString, &'a CFType);
-    fn table(entries: &[Entry]) -> CFRetained<CFDictionary<CFString, CFType>> {
+    fn table(entries: &[Entry<'_>]) -> CFRetained<CFDictionary<CFString, CFType>> {
         let (keys, values): (Vec<_>, Vec<_>) = entries.iter().copied().unzip();
         CFDictionary::from_slices(&keys, &values)
     }
     /// The entry of this app with this name, and what else is said of it.
-    fn with<T>(id: &str, name: &str, more: &[Entry], run: impl FnOnce(&CFDictionary) -> T) -> T {
+    fn with<T>(
+        id: &str,
+        name: &str,
+        more: &[Entry<'_>],
+        run: impl FnOnce(&CFDictionary) -> T,
+    ) -> T {
         let (id, name) = (CFString::from_str(id), CFString::from_str(name));
         // SAFETY: these are constants of the system
-        let own: [Entry; 3] = unsafe {
+        let own: [Entry<'_>; 3] = unsafe {
             [
                 (kSecClass, kSecClassGenericPassword),
                 (kSecAttrService, &id),
@@ -168,7 +177,7 @@ mod system {
         // What the person sees in the list of the keychain
         let label = CFString::from_str(&format!("{app}: {name}"));
         // SAFETY: these are constants of the system
-        let new: [Entry; 2] = unsafe { [(kSecValueData, &text), (kSecAttrLabel, &label)] };
+        let new: [Entry<'_>; 2] = unsafe { [(kSecValueData, &text), (kSecAttrLabel, &label)] };
         // SAFETY: both tables have what the keychain wants in them
         let status = with(id, name, &[], |what| unsafe {
             SecItemUpdate(what, table(&new).as_opaque())
@@ -192,13 +201,14 @@ mod system {
 
 #[cfg(windows)]
 mod system {
-    use super::{Error, Result};
     use windows::Win32::Foundation::ERROR_NOT_FOUND;
     use windows::Win32::Security::Credentials::{
         CRED_PERSIST_LOCAL_MACHINE, CRED_TYPE_GENERIC, CREDENTIALW, CredDeleteW, CredFree,
         CredReadW, CredWriteW,
     };
     use windows::core::{HSTRING, PWSTR};
+
+    use super::{Error, Result};
 
     /// An id has no `/`, so no other app has the same.
     fn target(id: &str, name: &str) -> HSTRING {
@@ -263,14 +273,16 @@ mod system {
 /// view uses it too, so it is there already.
 #[cfg(target_os = "linux")]
 mod system {
-    use super::{Error, Result};
-    use gtk::glib;
-    use gtk::glib::translate::from_glib_full;
-    use libloading::{Library, Symbol};
     use std::ffi::{CStr, CString, c_char, c_int, c_void};
     use std::io::ErrorKind;
     use std::ptr::{null, null_mut};
     use std::sync::OnceLock;
+
+    use gtk::glib;
+    use gtk::glib::translate::from_glib_full;
+    use libloading::{Library, Symbol};
+
+    use super::{Error, Result};
 
     #[repr(C)]
     struct Attribute {
@@ -329,7 +341,7 @@ mod system {
         let library = LIBRARY.get_or_init(|| unsafe { Library::new("libsecret-1.so.0") }.ok());
         library.as_ref().ok_or_else(|| nowhere("no libsecret"))
     }
-    /// SAFETY: `T` has to be the form of the function.
+    /// # Safety `T` has to be the form of the function.
     unsafe fn function<T>(name: &CStr) -> Result<Symbol<'static, T>> {
         // SAFETY: whoever calls this says so
         unsafe { library()?.get(name.to_bytes_with_nul()) }.map_err(Error::other)
@@ -441,6 +453,6 @@ mod tests {
             let error = Secret::read(wrong.as_bytes()).err().unwrap_or_default();
             assert!(error.contains("2560") && !error.contains("hunter2"));
         }
-        assert!(Secret::read(br#"{ "name": "a", "text": null }"#).is_ok());
+        Secret::read(br#"{ "name": "a", "text": null }"#).unwrap();
     }
 }

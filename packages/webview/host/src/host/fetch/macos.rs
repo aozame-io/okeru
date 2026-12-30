@@ -1,6 +1,12 @@
 //! `NSURLSession`. It tells of what comes on a queue. Only one that does one thing after the other keeps the order (says Apple), and a
 //! page that does not read has to hold it up. So each request that runs has a session and a queue to itself, and nobody else waits.
-use super::{Body, Exchange, Head, Outgoing, latin, taken};
+use std::collections::VecDeque;
+use std::ptr::{NonNull, null_mut};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::task::{Wake, Waker};
+use std::time::Duration;
+
 use block2::DynBlock;
 use objc2::rc::Retained;
 use objc2::runtime::{NSObject, NSObjectProtocol, ProtocolObject};
@@ -13,12 +19,8 @@ use objc2_foundation::{
     NSURLSessionDataTask, NSURLSessionDelegate, NSURLSessionResponseDisposition, NSURLSessionTask,
     NSURLSessionTaskDelegate,
 };
-use std::collections::VecDeque;
-use std::ptr::{NonNull, null_mut};
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
-use std::task::{Wake, Waker};
-use std::time::Duration;
+
+use super::{Body, Exchange, Head, Outgoing, latin, taken};
 
 /// So many sessions that nobody uses are kept, with their connections, for the next request to the same server.
 const IDLE: usize = 16;
@@ -385,10 +387,11 @@ impl Writing {
                 self.0
                     .write_maxLength(NonNull::from(left).cast::<u8>(), left.len())
             };
-            match usize::try_from(written) {
-                Ok(written) if written > 0 => left = &left[written..],
-                _ => return false,
-            }
+            let written = usize::try_from(written).ok().filter(|written| *written > 0);
+            let Some(rest) = written.and_then(|written| left.get(written..)) else {
+                return false;
+            };
+            left = rest;
         }
         true
     }

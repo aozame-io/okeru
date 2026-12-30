@@ -13,10 +13,6 @@ mod system;
 #[path = "fetch/windows.rs"]
 mod system;
 
-use crate::app::about::About;
-use crate::host::answer::{Answer, answer, json};
-use crate::host::connect::{self, Rule, WebAddress};
-use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, VecDeque};
 #[cfg(not(target_os = "macos"))]
 use std::pin::pin;
@@ -25,7 +21,13 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 #[cfg(not(target_os = "macos"))]
 use std::task::Context;
 use std::task::{Poll, Waker};
+
+use serde::{Deserialize, Serialize};
 use wry::http::{HeaderMap, HeaderName, HeaderValue, Method, StatusCode};
+
+use crate::app::about::About;
+use crate::host::answer::{Answer, answer, json};
+use crate::host::connect::{self, Rule, WebAddress};
 
 /// What takes the answer to the page.
 type Give = Box<dyn FnOnce(Answer) + Send>;

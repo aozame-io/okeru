@@ -1,4 +1,9 @@
 //! Does what the first thread is told.
+use std::error::Error;
+
+use tao::event_loop::EventLoopWindowTarget;
+use tao::window::Window;
+
 use super::{App, News, bounds, title_bar};
 use crate::app::launch::Begin;
 #[cfg(target_os = "macos")]
@@ -8,15 +13,12 @@ use crate::host::answer::{Answer, failed, json};
 use crate::menus::Chosen;
 use crate::notices;
 use crate::person::identity;
-use std::error::Error;
-use tao::event_loop::EventLoopWindowTarget;
-use tao::window::Window;
 
 /// Whether the text is in the clipboard now.
 #[cfg(windows)]
 pub(super) fn copy(window: &Window, text: &str) -> bool {
     use tao::platform::windows::WindowExtWindows;
-    crate::exchange::clipboard::write(text, window.hwnd() as _)
+    crate::exchange::clipboard::write(text, window.hwnd() as *mut std::ffi::c_void)
 }
 #[cfg(not(windows))]
 pub(super) fn copy(_: &Window, text: &str) -> bool {

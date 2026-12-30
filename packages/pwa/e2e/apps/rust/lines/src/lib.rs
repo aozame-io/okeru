@@ -1,3 +1,4 @@
+//! Functions of each kind that a page may call.
 use wasm_bindgen::prelude::*;
 
 /// Counts them.
@@ -14,19 +15,25 @@ pub fn sum(first: u8, others: Vec<u8>) -> u32 {
     others.into_iter().map(u32::from).sum::<u32>() + u32::from(first)
 }
 
+/// An `enum` of the page.
 #[wasm_bindgen]
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 pub enum Side {
+    /// Not 0, so that a page which counts from there is seen to be wrong.
     Left = 1,
+    /// The other one.
     Right,
 }
 /// Something of each kind that a number can become without a word.
 #[wasm_bindgen]
+#[derive(Debug)]
 pub struct Sizes {
+    /// A field that the page can change.
     pub count: u8,
 }
 #[wasm_bindgen]
 impl Sizes {
+    /// `new Sizes(…)`.
     #[wasm_bindgen(constructor)]
     #[must_use]
     pub fn new(count: u8, side: Side, large: Option<u64>) -> Self {

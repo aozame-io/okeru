@@ -1,6 +1,7 @@
 //! What the window answers with.
-use serde::Serialize;
 use std::borrow::Cow;
+
+use serde::Serialize;
 use wry::http::{HeaderValue, Response, StatusCode};
 
 pub type Answer = Response<Cow<'static, [u8]>>;
@@ -19,6 +20,10 @@ pub fn json(value: &impl Serialize) -> Answer {
         Err(error) => failed(&error.into()),
     }
 }
+#[expect(
+    clippy::wildcard_enum_match_arm,
+    reason = "the system has dozens, and the page tells only these apart"
+)]
 pub fn failed(error: &std::io::Error) -> Answer {
     let status = match error.kind() {
         std::io::ErrorKind::NotFound => StatusCode::NOT_FOUND,

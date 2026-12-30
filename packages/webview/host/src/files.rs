@@ -2,9 +2,6 @@
 //! a number and a name, never by where they are.
 pub mod disk;
 
-use crate::host::asked::{Inside, Range};
-use crate::names::EntryName;
-use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io::{self, Write};
@@ -12,6 +9,11 @@ use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use serde::{Deserialize, Serialize};
+
+use crate::host::asked::{Inside, Range};
+use crate::names::EntryName;
 
 /// What the page knows a file by. Only `Files::give` makes one that stands for a file.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
@@ -316,8 +318,9 @@ pub fn write_beside(path: &Path, bytes: &[u8]) -> io::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use std::cell::Cell;
+
+    use super::*;
 
     fn folder(name: &str) -> PathBuf {
         let folder =

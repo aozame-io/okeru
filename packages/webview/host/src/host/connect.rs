@@ -1,8 +1,9 @@
 //! Where the page may connect to (`connect` in the settings of the app). What it loads and sends by itself is held to that by a policy
 //! that comes with each of its files (`policy`). What it asks of the window (`src/page/fetch.ts`) is looked at here for each request, and
 //! again wherever an answer leads on to: nothing in the page can go around it.
-use serde::Deserialize;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, ToSocketAddrs};
+
+use serde::Deserialize;
 use url::{Host, Url};
 
 /// An address on the web, as every part of this program and of the system is told it: nobody reads the text of the page again.
@@ -106,11 +107,11 @@ impl TryFrom<String> for Rule {
             Some(rest) => (rest, true),
             None => (rest, false),
         };
-        let (is_wide, name) = match rest.strip_prefix('*') {
-            None => (false, rest),
-            Some(after) if after.starts_with('.') => (true, &after[1..]),
+        let (is_wide, name) = match (rest.strip_prefix('*'), rest.strip_prefix("*.")) {
+            (None, _) => (false, rest),
+            (_, Some(name)) => (true, name),
             // Only a name to read the port of
-            Some(after) if after.is_empty() || after.starts_with(':') => {
+            (Some(after), None) if after.is_empty() || after.starts_with(':') => {
                 let port = port_of(&format!("{scheme}://a.example{after}")).ok_or_else(wrong)?;
                 return Ok(Self::Web {
                     is_secure,
@@ -118,7 +119,7 @@ impl TryFrom<String> for Rule {
                     port: (!is_any_port).then_some(port.1),
                 });
             }
-            Some(_) => return Err(wrong()),
+            (Some(_), None) => return Err(wrong()),
         };
         let (host, port) = port_of(&format!("{scheme}://{name}")).ok_or_else(wrong)?;
         let host = match (is_wide, host) {
@@ -322,19 +323,13 @@ fn is_public_v4(ip: Ipv4Addr) -> bool {
         || (a == 203 && b == 0 && c == 113))
 }
 fn is_public_v6(ip: Ipv6Addr) -> bool {
-    let all = ip.octets();
-    let v4 = |at: usize| {
-        is_public_v4(Ipv4Addr::new(
-            all[at],
-            all[at + 1],
-            all[at + 2],
-            all[at + 3],
-        ))
+    let v4 = |first: u16, last: u16| {
+        let ([a, b], [c, d]) = (first.to_be_bytes(), last.to_be_bytes());
+        is_public_v4(Ipv4Addr::new(a, b, c, d))
     };
     match ip.segments() {
         // Those of IPv4, behind what translates them
-        [0x64, 0xff9b, 0, 0, 0, 0, ..] => v4(12),
-        [0x2002, ..] => v4(2),
+        [0x64, 0xff9b, 0, 0, 0, 0, first, last] | [0x2002, first, last, ..] => v4(first, last),
         // Teredo and others that are no address of a computer, and what is for examples
         [0x2001, 0..0x200 | 0xdb8, ..] | [0x3fff, 0..0x1000, ..] => false,
         // All others that are given out begin like this. `::1`, `fc00::`, `fe80::` and `::ffff:127.0.0.1` do not

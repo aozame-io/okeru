@@ -1,11 +1,13 @@
 //! All of it happens in a folder of its own among what is temporary. Whether the disk itself, or a folder with others in it, may be taken
 //! away is only asked (`Reach::itself`) and never tried: were the answer wrong, the test would do it.
-use super::*;
-use reach::Said;
-use serde_json::{Value, json};
 use std::path::PathBuf;
 use std::sync::mpsc;
 use std::time::Duration;
+
+use reach::Said;
+use serde_json::{Value, json};
+
+use super::*;
 
 struct Tried {
     disk: Arc<Disk>,
@@ -151,7 +153,7 @@ fn a_path_is_whole_and_has_no_way_up() {
         let question = json!({ "do": "read", "path": path, "from": 0, "length": null });
         assert_eq!(one.ask(question).0, 400, "{path}");
     }
-    assert!(DiskPath::try_from("/a\0b".to_owned()).is_err());
+    DiskPath::try_from("/a\0b".to_owned()).unwrap_err();
     for wrong in ["../a", "documents/../..", "here", "", "homes/a"] {
         let said: Result<Said, _> = serde_json::from_value(json!(wrong));
         assert!(said.is_err(), "{wrong}");
@@ -226,14 +228,14 @@ fn a_link_in_the_place_of_a_folder_is_not_that_folder() {
     assert_eq!(one.go("move", "write/out", "write/sub"), 200);
     assert_eq!(one.status("read", "write/sub/a.txt"), 403);
     let new = inside(json!({ "name": "new", "create": true }));
-    assert!(one.files.within(folder, &new).is_err());
-    assert!(one.files.inside(folder).is_err());
-    assert!(one.files.read(file, Range::default()).is_err());
+    one.files.within(folder, &new).unwrap_err();
+    one.files.inside(folder).unwrap_err();
+    one.files.read(file, Range::default()).unwrap_err();
     assert!(one.files.write(file, b"bad").is_err());
     let question = json!({ "do": "path", "number": folder, "remember": true });
     assert_eq!(one.ask(question).0, 403);
     assert_eq!(one.status("list", "other"), 403);
-    assert!(one.files.read(stays, Range::default()).is_ok());
+    one.files.read(stays, Range::default()).unwrap();
 
     // The folder of the app is no link either
     fs::remove_dir(one.at("kept/files")).unwrap();
@@ -309,7 +311,7 @@ fn a_folder_that_was_said_can_be_made_through_a_handle() {
     let both = tried_in(one.folder.clone(), &[], &["write", "write/new"]);
     let new = json!({ "name": "new", "create": true, "isFolder": true });
     let folder = both.number("write");
-    assert!(both.files.within(folder, &inside(new)).is_ok());
+    both.files.within(folder, &inside(new)).unwrap();
     let gone = inside(json!({ "name": "new", "recursive": true }));
     assert!(both.files.remove(folder, &gone).is_err());
     one.end();
@@ -325,7 +327,7 @@ fn a_pipe_is_no_file() {
         .status();
     assert!(made.unwrap().success());
     let pipe = one.files.give(&one.folder.join("write/pipe"));
-    assert!(one.files.read(pipe, Range::default()).is_err());
+    one.files.read(pipe, Range::default()).unwrap_err();
     assert_ne!(one.status("read", "write/pipe"), 200);
     one.end();
 }
@@ -449,7 +451,7 @@ fn the_app_itself_is_never_changed() {
     ))));
     let app = files.give(&one.folder.join("app"));
     let new = inside(json!({ "name": "new", "create": true }));
-    assert!(files.within(app, &new).is_err());
+    files.within(app, &new).unwrap_err();
     let there = inside(json!({ "name": "a.txt" }));
     assert!(files.remove(app, &there).is_err());
     one.end();
@@ -464,15 +466,15 @@ fn a_handle_may_do_what_its_path_may() {
     let path = one.files.within(read, &there).unwrap();
     let given = serde_json::to_value(Given::inside(&one.files, read, &path)).unwrap();
     let file: FileNumber = serde_json::from_value(given["number"].clone()).unwrap();
-    assert!(one.files.read(file, Range::default()).is_ok());
+    one.files.read(file, Range::default()).unwrap();
     assert!(one.files.write(file, b"").is_err());
-    assert!(one.files.within(read, &new).is_err());
+    one.files.within(read, &new).unwrap_err();
     assert!(one.files.remove(read, &there).is_err());
     // And its path is no way to more
     let (_, path) = one.ask(json!({ "do": "path", "number": file, "remember": true }));
     assert_eq!(path, one.at("read/a.txt"));
     assert_eq!(one.write("read/a.txt", None).0, 403);
-    assert!(one.files.within(one.number("write"), &new).is_ok());
+    one.files.within(one.number("write"), &new).unwrap();
     one.end();
 }
 

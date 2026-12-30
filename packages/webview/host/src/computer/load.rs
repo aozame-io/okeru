@@ -1,6 +1,7 @@
 //! How much this computer has to do, and how much room it has left (`load`). Only numbers, and nothing about who uses it.
-use serde::Serialize;
 use std::io::{Error, Result};
+
+use serde::Serialize;
 
 /// The page makes `systemLoad()` of two of them (`src/page/load.ts`): what the processors do is known only between two moments.
 #[derive(Debug, Serialize)]
@@ -97,12 +98,14 @@ mod mac {
         deprecated,
         reason = "the other crate has the same, and would be one more"
     )]
-    // SAFETY: it takes nothing
-    static HOST: LazyLock<libc::mach_port_t> = LazyLock::new(|| unsafe { libc::mach_host_self() });
+    static HOST: LazyLock<libc::mach_port_t> = LazyLock::new(|| {
+        // SAFETY: it takes nothing
+        unsafe { libc::mach_host_self() }
+    });
 
     /// What the system counts about the whole computer, in a form of `T`.
     ///
-    /// SAFETY: `T` is the form of `flavor`, and has only numbers.
+    /// # Safety `T` is the form of `flavor`, and has only numbers.
     pub unsafe fn count<T>(flavor: libc::c_int) -> Result<T> {
         // SAFETY: only numbers, which may be 0
         let mut said: T = unsafe { std::mem::zeroed() };
@@ -189,7 +192,7 @@ fn cpu() -> Result<Part> {
     // SAFETY: there is room for the three
     done(unsafe { GetSystemTimes(&raw mut idle, &raw mut system, &raw mut apps) })?;
     let [idle, system, apps] = [idle, system, apps]
-        .map(|time| u64::from(time.dwHighDateTime) << 32 | u64::from(time.dwLowDateTime));
+        .map(|time| (u64::from(time.dwHighDateTime) << 32) | u64::from(time.dwLowDateTime));
     // That of the system has the idle one in it
     let total = system + apps;
     Ok(Part {

@@ -1,12 +1,14 @@
 //! Where the window was when it was closed, so that it is there again the next time.
-use crate::files::write_beside;
-use crate::window::bounds::{Side, Wanted};
-use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Serialize};
 use tao::dpi::{LogicalPosition, LogicalSize, PhysicalPosition};
 use tao::monitor::MonitorHandle;
 use tao::window::Window;
+
+use crate::files::write_beside;
+use crate::window::bounds::{Side, Wanted};
 
 /// How wide or high a window is.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
@@ -228,7 +230,7 @@ mod tests {
         assert_eq!(Placed::read(&folder, &first), Some(placed.clone()));
         let small = Placed {
             maximized: false,
-            ..placed.clone()
+            ..placed
         };
         small.clone().keep(&folder, &other);
         assert_eq!(Placed::read(&folder, &first), Some(placed));

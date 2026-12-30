@@ -1,10 +1,12 @@
 //! What JSON has no room for. Each may stand anywhere in what a function takes or gives.
-use crate::bytes::Bytes;
-use crate::pack::{Came, Goes, give, take};
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::ops::Deref;
 use std::path::{Path, PathBuf};
+
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use ts_rs::{Config, TS};
+
+use crate::bytes::Bytes;
+use crate::pack::{Came, Goes, give, take};
 
 impl Serialize for Bytes {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
@@ -16,7 +18,9 @@ impl<'de> Deserialize<'de> for Bytes {
         match take(deserializer)? {
             Came::Bytes(bytes) => Ok(bytes.into()),
             Came::Long(stream, size) => stream.whole(size).map_err(serde::de::Error::custom),
-            _ => Err(serde::de::Error::custom("this is to be a Uint8Array")),
+            Came::Stream(_) | Came::Path(_) => {
+                Err(serde::de::Error::custom("this is to be a Uint8Array"))
+            }
         }
     }
 }
@@ -25,6 +29,7 @@ impl<'de> Deserialize<'de> for Bytes {
 #[derive(Clone, Debug, Eq, Hash, PartialEq)]
 pub struct File(PathBuf);
 impl File {
+    /// Where it is on this computer.
     #[must_use]
     pub fn path(&self) -> &Path {
         &self.0
@@ -45,7 +50,9 @@ impl<'de> Deserialize<'de> for File {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         match take(deserializer)? {
             Came::Path(path) => Ok(Self(path.into())),
-            _ => Err(serde::de::Error::custom("this is to be a FileSystemHandle")),
+            Came::Bytes(_) | Came::Long(..) | Came::Stream(_) => {
+                Err(serde::de::Error::custom("this is to be a FileSystemHandle"))
+            }
         }
     }
 }

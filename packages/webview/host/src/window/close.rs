@@ -1,11 +1,13 @@
 //! How windows close: by hand, with the app, or not after all.
-use super::{App, News, Shown, system};
-use crate::host::Host;
-use crate::menus::WhenClosed;
 use std::time::{Duration, Instant};
+
 use tao::window::WindowId;
 #[cfg(target_os = "macos")]
 use wry::{WebView, WebViewExtMacOS};
+
+use super::{App, News, Shown, system};
+use crate::host::Host;
+use crate::menus::WhenClosed;
 
 /// How far the closing of a window has come. It is asked for again and again when a key is held, or when the page is slow.
 pub(super) enum Closing {

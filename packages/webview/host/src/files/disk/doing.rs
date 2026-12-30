@@ -1,19 +1,21 @@
 //! What is done to files and folders, once `reach.rs` has said that it may be.
-use super::reach::{Reach, is_still};
-use crate::files::beside;
-use crate::names::EntryName;
-use serde::Serialize;
 use std::fs::{self, Metadata};
 use std::io::{self, ErrorKind, Read as _, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
+
+use serde::Serialize;
+
+use super::reach::{Reach, is_still};
+use crate::files::beside;
+use crate::names::EntryName;
 
 /// What a page can hold at once. More than that is read in parts.
 const LARGEST: u64 = 1 << 31;
 /// A list that is longer would only fill the memory: somebody has asked for the whole disk.
 const LONGEST: usize = 1_000_000;
 
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
     File,
@@ -74,7 +76,9 @@ pub fn list(
             (Ok(inside), _) => inside,
             (Err(error), None) => return Err(error),
             (Err(_), Some(own)) => {
-                rows[own].5 = true;
+                if let Some(row) = rows.get_mut(own) {
+                    row.5 = true;
+                }
                 continue;
             }
         };

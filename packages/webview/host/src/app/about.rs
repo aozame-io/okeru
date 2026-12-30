@@ -1,4 +1,6 @@
 //! `okeru.json`, which `src/index.ts` wrote from the manifest of the web app.
+use serde::Deserialize;
+
 use crate::app::allowed::What;
 use crate::app::launch::{Kind, Links};
 use crate::app::update::Source;
@@ -7,7 +9,6 @@ use crate::host::connect::Rule;
 use crate::host::dev::DevServer;
 use crate::names::{AppId, AppName, AppVersion, Argument, CommandName, PageAddress, ServiceType};
 use crate::programs::helper::Speaks;
-use serde::Deserialize;
 
 #[expect(
     clippy::struct_excessive_bools,

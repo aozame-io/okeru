@@ -4,19 +4,20 @@
     clippy::missing_errors_doc,
     reason = "each says itself what went wrong"
 )]
-use crate::bytes::Bytes;
-use crate::{Error, Result};
+use std::cell::{Cell, RefCell};
+use std::collections::BTreeMap;
+use std::fmt;
+use std::marker::PhantomData;
+
 use js_sys::{Array, Function, Object, Promise, Reflect};
 use serde::de::{DeserializeOwned, Visitor};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_wasm_bindgen::preserve;
-use std::cell::{Cell, RefCell};
-use std::collections::BTreeMap;
-use std::fmt;
-use std::future::Future;
-use std::marker::PhantomData;
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::{JsFuture, future_to_promise, spawn_local};
+
+use crate::bytes::Bytes;
+use crate::{Error, Result};
 
 #[wasm_bindgen]
 extern "C" {
@@ -153,6 +154,7 @@ impl Drop for Waits {
         }
     }
 }
+/// Calls a function of the helper, and waits for what it gives.
 pub async fn ask<T: DeserializeOwned>(name: &str, values: &impl Serialize) -> Result<T> {
     let helper = helper()?;
     // A function that takes nothing has no list
@@ -203,8 +205,10 @@ fn tell_of_panics() {
     }));
 }
 /// What the helper gives, one after the other.
+#[derive(Debug)]
 pub struct Arguments(Array);
 impl Arguments {
+    /// The next one. `name` is for the error.
     pub fn take<T: DeserializeOwned>(&self, name: &str) -> Result<T> {
         let value = self.0.shift();
         // What is left out is `null`, which an `Option` can be
@@ -215,6 +219,7 @@ impl Arguments {
         };
         read(value).map_err(|error| format!("`{name}` does not fit: {error}").into())
     }
+    /// There are no more than were taken.
     pub fn end(&self) -> Result<()> {
         match self.0.length() {
             0 => Ok(()),
@@ -247,9 +252,11 @@ pub fn on<F: Future<Output = Result<JsValue>> + 'static>(name: &str, run: fn(Arg
     // As long as the page is there
     handler.forget();
 }
+/// What a function gives that cannot fail.
 pub fn sure(value: impl Serialize) -> Result<JsValue> {
     given(&value)
 }
+/// What a function gives that may fail.
 pub fn perhaps<E: Into<Error>>(value: Result<impl Serialize, E>) -> Result<JsValue> {
     sure(value.map_err(Into::into)?)
 }
@@ -326,6 +333,11 @@ pub struct Sink<T = Bytes> {
     writer: Writer,
     kind: PhantomData<fn(T)>,
 }
+impl<T> fmt::Debug for Sink<T> {
+    fn fmt(&self, into: &mut fmt::Formatter<'_>) -> fmt::Result {
+        into.write_str("Sink")
+    }
+}
 impl<T: Serialize> Sink<T> {
     /// Waits until the other side has read it. It fails when that wants no more, so end with `?`.
     pub async fn send(&mut self, value: T) -> Result<()> {
@@ -375,6 +387,7 @@ impl<T> From<Stream<T>> for JsValue {
     }
 }
 impl<T: DeserializeOwned> Stream<T> {
+    /// Waits for the next value. Nothing when it is over, which it also is after an error.
     pub async fn next(&mut self) -> Option<Result<T>> {
         if self.is_given.get() {
             return None;

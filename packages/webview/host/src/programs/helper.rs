@@ -3,12 +3,6 @@
 //!
 //! It begins when the page needs it first, and stays. Each question is a line of JSON on its standard input, and each answer a line on its
 //! standard output, in any order. When the app ends, its input does too.
-use crate::app::about::About;
-use crate::app::log;
-use crate::files::{FileNumber, Files};
-use crate::names::HelpName;
-use serde::{Deserialize, Serialize};
-use serde_json::Value;
 use std::collections::HashMap;
 use std::env::consts::EXE_SUFFIX;
 use std::fmt::Write as _;
@@ -18,6 +12,14 @@ use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::{self, JoinHandle};
+
+use serde::{Deserialize, Serialize};
+use serde_json::Value;
+
+use crate::app::about::About;
+use crate::app::log;
+use crate::files::{FileNumber, Files};
+use crate::names::HelpName;
 
 /// What the page wants. The files are those that the person has given to it.
 #[derive(Deserialize)]
@@ -74,7 +76,7 @@ struct Answer {
     #[serde(flatten)]
     said: Said,
 }
-#[derive(Debug, Deserialize, PartialEq, Serialize)]
+#[derive(Debug, Deserialize, PartialEq, Eq, Serialize)]
 pub struct Said {
     #[serde(default)]
     value: Value,
@@ -305,9 +307,10 @@ fn read_all(from: impl BufRead, waiting: &Waiting) {
 
 #[cfg(test)]
 mod tests {
+    use serde_json::json;
+
     use super::*;
     use crate::files::usual;
-    use serde_json::json;
 
     fn help(name: &str, value: &Value, files: &[usize]) -> Help {
         serde_json::from_value(json!({ "name": name, "value": value, "files": files })).unwrap()

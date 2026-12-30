@@ -1,16 +1,18 @@
 //! What differs in an app that came from the Microsoft Store (`src/installer/store.ts`). Windows has installed it as a package: its folder
 //! has another name in each version, only Windows itself can begin what is in it, and what it writes into the registry nobody else sees. So
 //! what other apps write there is said in the package, and Windows is asked for the rest.
-use crate::app::about::Shortcut;
-use crate::app::launch::OPEN;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
+
 use windows::ApplicationModel::Activation::ActivationKind;
 use windows::ApplicationModel::{AppInstance, StartupTask, StartupTaskState};
 use windows::UI::StartScreen::{JumpList, JumpListItem, JumpListSystemGroupKind};
 use windows::core::{HSTRING, Result, h};
 use windows_sys::Win32::Storage::Packaging::Appx::GetCurrentPackageFamilyName;
+
+use crate::app::about::Shortcut;
+use crate::app::launch::OPEN;
 
 /// There while the app is to open without its window. What Windows opens at the login has no words of its own.
 const HIDDEN: &str = "login-hidden";
@@ -25,7 +27,8 @@ fn family() -> Option<&'static str> {
         // SAFETY: it writes no more than there is room for, and says how much it was.
         let done = unsafe { GetCurrentPackageFamilyName(&raw mut length, room.as_mut_ptr()) };
         let end = room.iter().position(|letter| *letter == 0)?;
-        (done == 0).then(|| String::from_utf16_lossy(&room[..end]))
+        let name = room.get(..end)?;
+        (done == 0).then(|| String::from_utf16_lossy(name))
     });
     family.as_deref()
 }

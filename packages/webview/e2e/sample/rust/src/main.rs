@@ -1,8 +1,9 @@
 //! A helper as somebody may write it, with every kind of thing that a function takes and gives.
-use okeru::{Bytes, File, Page, Result, Stream};
 use std::io::{Read, Write};
 use std::thread::sleep;
 use std::time::Duration;
+
+use okeru::{Bytes, File, Page, Result, Stream};
 
 #[okeru::value]
 struct Note {
@@ -71,10 +72,12 @@ fn fail(why: String) -> Result<u32, String> {
     Err(why)
 }
 #[okeru::function]
+#[expect(clippy::panic, reason = "the page is to hear of it")]
 fn panics() {
     panic!("on purpose");
 }
 #[okeru::function]
+#[expect(clippy::exit, reason = "the page is to hear of it")]
 fn end() {
     std::process::exit(3);
 }
@@ -84,6 +87,10 @@ fn process() -> u32 {
 }
 /// Prints, and runs a program that would read what is for this one.
 #[okeru::function]
+#[expect(
+    clippy::print_stdout,
+    reason = "it must not break what goes to the page"
+)]
 fn print() -> Result<bool> {
     println!("this is no frame");
     let mut child = std::process::Command::new(std::env::current_exe()?);
@@ -187,6 +194,7 @@ fn shorten_twice(note: Note, page: Page) -> Result<Note> {
 }
 /// Asks the page, and ends before it can answer.
 #[okeru::function]
+#[expect(clippy::exit, reason = "as in `end`")]
 fn ask_and_end(page: Page) -> Result<Note> {
     std::thread::spawn(|| {
         sleep(Duration::from_millis(200));

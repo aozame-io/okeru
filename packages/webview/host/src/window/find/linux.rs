@@ -1,17 +1,19 @@
 //! The bar of Linux, below the page: there it moves neither the page nor a title bar that the page paints.
-use super::Find;
-use crate::window::News;
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use gtk::gdk::ModifierType;
 use gtk::gdk::keys::{Key, constants as keys};
 use gtk::glib::Propagation;
 use gtk::prelude::*;
-use std::cell::RefCell;
-use std::rc::Rc;
 use tao::event_loop::EventLoopProxy;
 use tao::platform::unix::WindowExtUnix;
 use tao::window::Window;
 use webkit2gtk::{FindController, FindControllerExt, FindOptions, WebViewExt};
 use wry::{WebView, WebViewExtUnix};
+
+use super::Find;
+use crate::window::News;
 
 /// More are not counted, for that would hold up a long page.
 const MOST: u32 = 10_000;

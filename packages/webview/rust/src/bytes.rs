@@ -7,6 +7,7 @@ use std::sync::Arc;
 #[derive(Clone, Default, Eq, Hash, PartialEq)]
 pub struct Bytes(Arc<Vec<u8>>);
 impl Bytes {
+    /// Without a copy when nobody else has them.
     #[must_use]
     pub fn into_vec(self) -> Vec<u8> {
         Arc::unwrap_or_clone(self.0)

@@ -1,8 +1,9 @@
-use super::*;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::mpsc::{Receiver, channel};
 use std::time::Duration;
+
+use super::*;
 
 fn wanted(url: &str, more: &str) -> Begin {
     let line = format!(
@@ -278,7 +279,9 @@ fn a_request_that_is_stopped_ends_for_both() {
     let beginning = asked(|reply| head(&fetches, number, reply));
     // Stopped before that, it never gets to the server, which would wait for it forever
     told.recv_timeout(Duration::from_secs(20)).unwrap();
-    assert!(beginning.recv_timeout(Duration::from_millis(500)).is_err());
+    beginning
+        .recv_timeout(Duration::from_millis(500))
+        .unwrap_err();
     fetches.stop(number);
     let answer = beginning.recv_timeout(Duration::from_secs(5)).unwrap();
     assert_eq!(answer.status(), 400);
@@ -481,5 +484,5 @@ fn there_is_an_end_to_how_many_run_at_once() {
     let all: Vec<_> = (0..MOST).map(|_| fetches.enter(&load).unwrap()).collect();
     assert!(fetches.enter(&load).is_err());
     all[0].1.stop();
-    assert!(fetches.enter(&load).is_ok());
+    fetches.enter(&load).unwrap();
 }

@@ -1,4 +1,23 @@
 //! A new window, with its web view.
+use std::error::Error;
+use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, Mutex};
+
+#[cfg(target_os = "macos")]
+use objc2::rc::Retained;
+#[cfg(target_os = "macos")]
+use objc2::runtime::AnyObject;
+use recover::{Health, Reloaded};
+use tao::error::OsError;
+use tao::event_loop::EventLoopWindowTarget;
+#[cfg(windows)]
+use tao::platform::windows::WindowBuilderExtWindows;
+use tao::window::{Window, WindowBuilder, WindowId};
+#[cfg(target_os = "macos")]
+use wry::WebViewExtMacOS;
+use wry::http::HeaderValue;
+use wry::{NewWindowResponse, PageLoadEvent, WebView, WebViewBuilder};
+
 use super::address::{ADDRESS, WRITTEN, in_frames, is_own, of_page_itself};
 use super::bounds::Wanted;
 use super::close::Closing;
@@ -17,23 +36,6 @@ use crate::host::{Host, Stands, connect};
 use crate::names::WindowName;
 use crate::programs::Programs;
 use crate::programs::link::Linked;
-#[cfg(target_os = "macos")]
-use objc2::rc::Retained;
-#[cfg(target_os = "macos")]
-use objc2::runtime::AnyObject;
-use recover::{Health, Reloaded};
-use std::error::Error;
-use std::sync::atomic::AtomicBool;
-use std::sync::{Arc, Mutex};
-use tao::error::OsError;
-use tao::event_loop::EventLoopWindowTarget;
-#[cfg(windows)]
-use tao::platform::windows::WindowBuilderExtWindows;
-use tao::window::{Window, WindowBuilder, WindowId};
-#[cfg(target_os = "macos")]
-use wry::WebViewExtMacOS;
-use wry::http::HeaderValue;
-use wry::{NewWindowResponse, PageLoadEvent, WebView, WebViewBuilder};
 
 /// The address is no server. A page that asks for something of it gets it from the window, or not at all. The rest is what wry says when
 /// nobody says anything.
@@ -353,7 +355,7 @@ impl App {
         #[cfg(windows)]
         leaving::guard(&view, &guarded);
         #[cfg(not(target_os = "linux"))]
-        if !self.allowed.has(crate::app::allowed::What::Screen) {
+        if !self.allowed.has(allowed::What::Screen) {
             screen::refuse(&view);
         }
         #[cfg(target_os = "macos")]

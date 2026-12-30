@@ -3,11 +3,13 @@
 #[cfg(target_os = "macos")]
 pub mod notified;
 
-use crate::names::{NoticeId, NoticeText, Place};
-use serde::{Deserialize, Serialize};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use serde::{Deserialize, Serialize};
+
+use crate::names::{NoticeId, NoticeText, Place};
 
 #[cfg(target_os = "linux")]
 #[path = "notices/linux.rs"]

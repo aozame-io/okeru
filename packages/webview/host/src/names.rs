@@ -1,7 +1,8 @@
 //! Text from outside. Each kind has a name of its own, so that the id of an app cannot be passed where its name is wanted, and limits,
 //! so that nothing of any length gets in. What is wrong is refused where it comes in, and nobody looks at it again after that.
-use serde::{Deserialize, Serialize};
 use std::path::{Component, Path};
+
+use serde::{Deserialize, Serialize};
 
 type Fits = fn(&str) -> Result<(), &'static str>;
 

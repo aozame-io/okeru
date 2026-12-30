@@ -1,12 +1,13 @@
 //! What a page does with its own window: how large it is, where it is, and whether it fills the screen.
 //! All numbers are those of the page: the dots of CSS, and the frame of the window belongs to it.
-use crate::window::placed::is_reachable;
 use serde::{Deserialize, Serialize};
 use tao::dpi::{LogicalPosition, LogicalSize};
 use tao::window::{Fullscreen, Window};
 
+use crate::window::placed::is_reachable;
+
 /// The same words as `WindowState` in `src/page/system.ts`.
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum State {
     Normal,
@@ -198,15 +199,16 @@ fn move_to(window: &Window, (x, y): (Along, Along)) {
 
 #[cfg(target_os = "macos")]
 mod mac {
+    use std::cell::RefCell;
+    use std::ptr::{NonNull, null};
+    use std::rc::Rc;
+
     use block2::RcBlock;
     use dispatch2::DispatchQueue;
     use objc2::rc::Retained;
     use objc2::runtime::AnyObject;
     use objc2::{class, msg_send};
     use objc2_foundation::ns_string;
-    use std::cell::RefCell;
-    use std::ptr::{NonNull, null};
-    use std::rc::Rc;
     use tao::platform::macos::WindowExtMacOS;
     use tao::window::Window;
 

@@ -119,10 +119,11 @@ impl Said {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use std::sync::Arc;
     use std::sync::mpsc::channel;
     use std::thread;
+
+    use super::*;
 
     fn next(said: &Said) -> Vec<u8> {
         let (give, take) = channel();

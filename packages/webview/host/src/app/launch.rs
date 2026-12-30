@@ -1,13 +1,15 @@
 //! What the app is opened with: files, or a link of its own such as `notes://item/3`. Any page in a browser can open such a link, so it is
 //! only text for the page of the app, and nothing here does anything because of it.
-use crate::host::asked::Launched;
-use crate::names::{Ending, Place, Scheme};
-use crate::window::ADDRESS;
-use serde::{Deserialize, Serialize};
 use std::ffi::OsString;
 use std::fmt::Write;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
+
+use serde::{Deserialize, Serialize};
+
+use crate::host::asked::Launched;
+use crate::names::{Ending, Place, Scheme};
+use crate::window::ADDRESS;
 
 /// The window is not shown until the page or the person asks for it.
 pub const HIDDEN: &str = "--hidden";
@@ -180,9 +182,10 @@ impl Launches {
 
 #[cfg(test)]
 mod tests {
+    use serde_json::json;
+
     use super::*;
     use crate::files::Files;
-    use serde_json::json;
 
     fn read(words: &[&str]) -> Launch {
         Launch::read(words.iter().map(OsString::from))

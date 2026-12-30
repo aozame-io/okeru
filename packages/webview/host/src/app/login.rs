@@ -1,10 +1,11 @@
 //! Opens the app when the person logs in: an entry in the place that each system has for it. It is of this person only.
+use std::error::Error;
+use std::path::PathBuf;
+
 use crate::app::launch::HIDDEN;
 #[cfg(windows)]
 use crate::app::store;
 use crate::names::{AppId, AppName};
-use std::error::Error;
-use std::path::PathBuf;
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
 
@@ -118,7 +119,8 @@ pub fn set(id: &AppId, _: &AppName, wanted: bool, hidden: bool) -> Outcome<()> {
     Ok(())
 }
 
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(test)]
+#[cfg(target_os = "linux")]
 mod tests {
     use super::entry;
 

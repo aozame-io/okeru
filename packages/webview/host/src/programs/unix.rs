@@ -1,6 +1,4 @@
 //! Programs on macOS and Linux. Each has a session of its own, by which what it has begun itself is found when it is stopped.
-use super::family::{Family, One};
-use super::{GRACE, Ready, Size, Started};
 use std::fs::File;
 use std::io::{self, Error, Read};
 use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
@@ -9,6 +7,9 @@ use std::process::{Child, Command, Stdio};
 use std::ptr::null_mut;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
+
+use super::family::{Family, One};
+use super::{GRACE, Ready, Size, Started};
 
 /// `ioctl` takes it with more bits than a Mac writes it with.
 #[cfg(target_os = "macos")]

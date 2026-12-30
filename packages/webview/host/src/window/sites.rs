@@ -1,20 +1,21 @@
 //! The sites of other people that the maker of the app has written down (`sites`), each in a window of its own instead of in the browser.
 //! Such a page is as in a browser and knows nothing of the app: the window has no answer to it, and it stores things in a place of its own.
-use crate::app::about::About;
-use crate::app::allowed::Allowed;
-use crate::host::connect::{WebAddress, is_listed};
-use crate::window::News;
-use crate::window::bounds::Wanted;
-use crate::window::leaving::{self, Ways};
-use crate::window::placed::Placed;
-use crate::window::system;
 use std::collections::HashMap;
 use std::error::Error;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+
 use tao::event_loop::{EventLoopProxy, EventLoopWindowTarget};
 use tao::window::{Icon, Window, WindowBuilder, WindowId};
 use wry::{NewWindowResponse, WebContext, WebView, WebViewBuilder};
+
+use crate::app::about::About;
+use crate::app::allowed::Allowed;
+use crate::host::connect::{WebAddress, is_listed};
+use crate::window::bounds::Wanted;
+use crate::window::leaving::{self, Ways};
+use crate::window::placed::Placed;
+use crate::window::{News, system};
 
 struct Site {
     // Before the window, which it lies in
@@ -151,7 +152,7 @@ impl Sites {
         };
         #[cfg(not(target_os = "linux"))]
         let builder = {
-            let ways = ways.clone();
+            let ways = ways;
             builder.with_navigation_handler(move |address| ways.goes(address))
         };
         #[cfg(target_os = "linux")]

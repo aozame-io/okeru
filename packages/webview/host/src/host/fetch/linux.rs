@@ -1,11 +1,4 @@
 //! `libsoup`, which the web view of Linux uses itself, so it is there. All of it is on one thread, where the connections are kept.
-use super::{Body, Exchange, Head, Outgoing, letters, taken};
-use gtk::gio::prelude::*;
-use gtk::gio::{IOStream, InputStream, Socket, SocketConnection};
-use gtk::glib::translate::ToGlibPtr;
-use gtk::glib::{self, Bytes, MainContext, MainLoop, Priority};
-use soup::prelude::*;
-use soup::{Message, MessageFlags, Session, ffi};
 use std::cell::RefCell;
 use std::ffi::{CStr, c_char};
 use std::mem::MaybeUninit;
@@ -13,6 +6,15 @@ use std::os::fd::OwnedFd;
 use std::os::unix::net::UnixStream;
 use std::rc::Rc;
 use std::sync::{Arc, OnceLock};
+
+use gtk::gio::prelude::*;
+use gtk::gio::{IOStream, InputStream, Socket, SocketConnection};
+use gtk::glib::translate::ToGlibPtr;
+use gtk::glib::{self, Bytes, MainContext, MainLoop, Priority};
+use soup::prelude::*;
+use soup::{Message, MessageFlags, Session, ffi};
+
+use super::{Body, Exchange, Head, Outgoing, letters, taken};
 
 /// What is read at once.
 const PIECE: usize = 64 * 1024;

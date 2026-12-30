@@ -6,24 +6,25 @@ mod drafts;
 mod reach;
 mod watch;
 
-use crate::files::{FileNumber, Files, Handle, write_beside};
-use crate::host::answer::{Answer, answer, failed, json};
-use crate::host::asked::{Given, Range};
-use crate::names::{DiskPath, EntryName};
-use doing::About;
-use reach::{Place, Reach, is_still, written};
-use serde::Deserialize;
 use std::collections::HashMap;
 use std::fs;
 use std::io::{self, ErrorKind};
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, RwLockReadGuard, RwLockWriteGuard};
-use wry::http::StatusCode;
 
+use doing::About;
 pub use doing::Read;
 pub use drafts::{Drafts, Step};
+use reach::{Place, Reach, is_still, written};
 pub use reach::{Rules, leads_to_another_computer, settled};
+use serde::Deserialize;
+use wry::http::StatusCode;
+
+use crate::files::{FileNumber, Files, Handle, write_beside};
+use crate::host::answer::{Answer, answer, failed, json};
+use crate::host::asked::{Given, Range};
+use crate::names::{DiskPath, EntryName};
 
 /// What a page asks, as `{"list": {…}}`. With the name among the rest instead, the program would be larger.
 #[derive(Deserialize)]
@@ -154,7 +155,15 @@ impl Disk {
             Question::Move { from, to, replace } => self.go(&from, &to, replace),
             Question::Copy { from, to, replace } => self.copy(&from, &to, replace),
             Question::ThrowAway { path } => self.throw_away(&path),
-            asked => self.say(asked, files),
+            asked @ (Question::About { .. }
+            | Question::MakeFolder { .. }
+            | Question::Delete { .. }
+            | Question::Show { .. }
+            | Question::Place { .. }
+            | Question::Handle { .. }
+            | Question::Path { .. }
+            | Question::Remembered {}
+            | Question::Forget { .. }) => self.say(asked, files),
         };
         done.unwrap_or_else(|error| failed(&error))
     }
@@ -226,7 +235,7 @@ impl Disk {
             }
             Question::MakeFolder { path } => fs::create_dir_all(reach.to_write(&path)?)?,
             Question::Delete { path } => doing::remove(&reach.itself(&path)?)?,
-            Question::Show { path } => bin::show(&reach.to_read(&path)?)?,
+            Question::Show { path } => show(&reach.to_read(&path)?)?,
             Question::Place { name } => {
                 return Ok(json(&reach.place(name).map(|place| written(&place))));
             }

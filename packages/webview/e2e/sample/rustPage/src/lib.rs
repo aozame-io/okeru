@@ -53,6 +53,7 @@ fn load_from_page(name: String) -> u64;
 fn end();
 
 #[okeru::function]
+#[expect(clippy::panic, reason = "the helper is to hear of it")]
 async fn shorten(mut note: Note, most: u32) -> Result<Note> {
     // It asks the helper while that waits for it
     say_nothing().await?;
@@ -94,6 +95,11 @@ async fn all_of(mut stream: Stream) -> Result<Vec<u8>> {
     }
     Ok(all)
 }
+/// What it says when it fails.
+fn why<T>(done: Result<T>) -> String {
+    done.err()
+        .map_or_else(|| "it did not fail".into(), |error| error.to_string())
+}
 async fn values(files: Vec<JsValue>) -> Result<String> {
     // Other data cannot name a value of this page
     let outside =
@@ -102,7 +108,7 @@ async fn values(files: Vec<JsValue>) -> Result<String> {
     let own = Given {
         file: File::from(JsValue::TRUE),
     };
-    assert!(serde_json::to_string(&own).is_err());
+    assert!(serde_json::to_string(&own).err().is_some());
     assert_eq!(
         echo(note("牛乳 \"\u{2028}")).await?,
         note("牛乳 \"\u{2028}")
@@ -115,7 +121,7 @@ async fn values(files: Vec<JsValue>) -> Result<String> {
             .all(|(one, other)| *one == 255 - other)
     );
     assert_eq!(back.len(), bytes.len());
-    assert_eq!(fail("no".into()).await.unwrap_err().to_string(), "no");
+    assert_eq!(why(fail("no".into()).await), "no");
     Ok(read(files.into_iter().map(File::from).collect())
         .await?
         .join(","))
@@ -140,7 +146,7 @@ async fn streams() -> Result<String> {
         into.send(vec![1].into()).await?;
         Err("it broke".into())
     });
-    assert_eq!(length(broken).await.unwrap_err().to_string(), "it broke");
+    assert_eq!(why(length(broken).await), "it broke");
     // Nobody reads the rest of it
     let mut few = count_up(1 << 30).await?;
     assert!(few.next().await.is_some());
@@ -169,8 +175,8 @@ async fn stopped() -> Result<String> {
 async fn asked() -> Result<String> {
     let short = shorten_twice(note("123456789")).await?;
     assert_eq!(short, note("123"));
-    let refused = shorten_twice(note("refuse")).await.unwrap_err();
-    assert_eq!(refused.to_string(), "not today");
+    let refused = shorten_twice(note("refuse")).await;
+    assert_eq!(why(refused), "not today");
     assert_eq!(load_from_page("abc".into()).await?, 3000);
     tell_later().await?;
     while TOLD.with_borrow(Vec::len) < 2 {
@@ -178,6 +184,7 @@ async fn asked() -> Result<String> {
     }
     Ok(TOLD.take().join(","))
 }
+/// What `rustPage.ts` calls.
 #[wasm_bindgen]
 pub async fn try_it(what: String, files: Vec<JsValue>) -> String {
     let done = match what.as_str() {

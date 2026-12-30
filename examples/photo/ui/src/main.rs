@@ -5,6 +5,7 @@ mod menu;
 
 use std::rc::Rc;
 
+use edit::{BARS, Look, apply, sample};
 use image::RgbaImage;
 use leptos::ev::DragEvent;
 use leptos::html::{Canvas, Input};
@@ -13,8 +14,6 @@ use leptos::task::spawn_local;
 use wasm_bindgen::prelude::Closure;
 use wasm_bindgen::{Clamped, JsCast};
 use web_sys::{CanvasRenderingContext2d, File, HtmlCanvasElement, ImageData, MediaQueryListEvent};
-
-use edit::{BARS, Look, apply, sample};
 
 /// 画面に出す写真の、長いほうの辺。大きい写真も、直すのは保存のときまで縮めた写しで済ませる。
 const SCREEN: u32 = 1600;
@@ -69,7 +68,7 @@ const READY: [(&str, Look); 4] = [
 fn main() {
     console_error_panic_hook::set_once();
     follow_theme();
-    leptos::mount::mount_to_body(App);
+    mount_to_body(App);
 }
 
 /// Najimu の色を、OS の明るい・暗いに合わせる。Najimu の部品（JavaScript）なら `UiProvider` がすること。

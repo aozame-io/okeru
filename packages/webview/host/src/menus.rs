@@ -13,10 +13,10 @@ pub mod symbolic;
 #[cfg(target_os = "linux")]
 pub mod tray;
 
-use crate::names::{ItemId, Keys, Label, PageAddress, WindowName};
-use crate::window::News;
-#[cfg(target_os = "macos")]
-use crate::window::find::Find;
+use std::collections::HashMap;
+use std::error::Error;
+use std::panic::{AssertUnwindSafe, catch_unwind};
+
 use global_hotkey::hotkey::HotKey;
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
 #[cfg(target_os = "macos")]
@@ -25,11 +25,13 @@ use muda::{
     CheckMenuItem, ContextMenu, IsMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu,
 };
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
-use std::error::Error;
-use std::panic::{AssertUnwindSafe, catch_unwind};
 use tao::event_loop::EventLoopProxy;
 use tray_icon::{Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
+
+use crate::names::{ItemId, Keys, Label, PageAddress, WindowName};
+use crate::window::News;
+#[cfg(target_os = "macos")]
+use crate::window::find::Find;
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
 
@@ -48,7 +50,7 @@ pub struct Item {
     pub checked: Option<bool>,
     pub disabled: bool,
     /// Those of a menu in the menu.
-    pub items: Option<Vec<Item>>,
+    pub items: Option<Vec<Self>>,
 }
 impl Item {
     /// Also in the menus in it.
@@ -566,7 +568,7 @@ impl Shared {
         let is_seen = self.tray.is_some();
         match self.when_closed {
             WhenClosed::Tray if !is_seen => WhenClosed::Dock,
-            wanted => wanted,
+            wanted @ (WhenClosed::Quit | WhenClosed::Dock | WhenClosed::Tray) => wanted,
         }
     }
     /// The window of this name is gone.
@@ -735,6 +737,6 @@ mod tests {
         assert_eq!(Chosen::read(QUIT), Some(Chosen::Quit));
         assert_eq!(Chosen::read("WindowId(1)  tray"), None);
         // The page cannot give a line an id by which it would be another one
-        assert!(ItemId::try_from(String::from(" quit")).is_err());
+        ItemId::try_from(String::from(" quit")).unwrap_err();
     }
 }

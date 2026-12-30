@@ -1,4 +1,10 @@
 //! What a page asks of its window (`src/page.ts`). There are only these few things, and only those of `disk.rs` take a path.
+use std::path::{Path, PathBuf};
+
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
+use wry::http::StatusCode;
+
 use super::answer::{Answer, answer, failed};
 use crate::app::allowed::What;
 use crate::app::launch::Begin;
@@ -22,10 +28,6 @@ use crate::programs::helper::Help;
 use crate::programs::{self, link};
 use crate::window::bounds::{Change, State, Wanted};
 use crate::window::title_bar::{Bar, Hold};
-use serde::de::DeserializeOwned;
-use serde::{Deserialize, Serialize};
-use std::path::{Path, PathBuf};
-use wry::http::StatusCode;
 
 /// A file as the page knows it.
 #[derive(Clone, Serialize)]

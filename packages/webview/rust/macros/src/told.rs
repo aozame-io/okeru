@@ -100,6 +100,10 @@ pub fn function(is: &str, name: &str, signature: &Signature) -> String {
         quoted(&given(&signature.output)),
     )
 }
+#[expect(
+    clippy::wildcard_enum_match_arm,
+    reason = "`known` has refused the others"
+)]
 pub fn value(item: &Item) -> String {
     let mut item = item.clone();
     Plain.visit_item_mut(&mut item);

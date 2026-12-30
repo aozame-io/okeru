@@ -1,18 +1,19 @@
 //! What the page and the window say to each other is written twice: here in Rust, and in `src/` in TypeScript. `messages.json` has all of
 //! it. This looks at the side of the window, and `tests/messages.test.ts` at the side of the page.
+use std::env::consts::OS;
+use std::path::Path;
+
+use serde_json::{Value, json};
+
 use crate::app::about::About;
 use crate::app::allowed::Allowed;
 use crate::app::launch::{page_for_file, page_for_link};
-use crate::computer::bluetooth;
 use crate::computer::network::Device;
-use crate::computer::usb;
+use crate::computer::{bluetooth, usb};
 use crate::files::{Files, Handle};
 use crate::host::asked::{Arrived, Asked, Given, Launched, Listed};
 use crate::host::mail::Handed;
 use crate::names::WindowName;
-use serde_json::{Value, json};
-use std::env::consts::OS;
-use std::path::Path;
 
 fn messages() -> Value {
     serde_json::from_str(include_str!("../../tests/messages.json")).unwrap()

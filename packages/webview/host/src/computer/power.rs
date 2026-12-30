@@ -20,8 +20,9 @@ pub use system::{read, watch};
 
 #[cfg(target_os = "macos")]
 mod system {
-    use super::{Power, WITHOUT};
-    use crate::window::News;
+    use std::io::Result;
+    use std::ptr::{NonNull, null};
+
     use block2::RcBlock;
     use objc2::rc::Retained;
     use objc2::runtime::AnyObject;
@@ -30,9 +31,10 @@ mod system {
         CFArray, CFBoolean, CFDictionary, CFNumber, CFRetained, CFString, CFType,
     };
     use objc2_foundation::NSString;
-    use std::io::Result;
-    use std::ptr::{NonNull, null};
     use tao::event_loop::EventLoopProxy;
+
+    use super::{Power, WITHOUT};
+    use crate::window::News;
 
     #[link(name = "IOKit", kind = "framework")]
     unsafe extern "C" {
@@ -113,11 +115,10 @@ mod system {
 
 #[cfg(windows)]
 mod system {
-    use super::{Power, WITHOUT};
-    use crate::window::News;
     use std::ffi::c_void;
     use std::io::{Error, Result};
     use std::sync::{Mutex, OnceLock, PoisonError};
+
     use tao::event_loop::EventLoopProxy;
     use windows::Win32::Foundation::HANDLE;
     use windows::Win32::System::Power::{
@@ -127,6 +128,9 @@ mod system {
     use windows::Win32::UI::WindowsAndMessaging::{
         DEVICE_NOTIFY_CALLBACK, PBT_APMRESUMEAUTOMATIC, PBT_APMSUSPEND,
     };
+
+    use super::{Power, WITHOUT};
+    use crate::window::News;
 
     const CHARGES: u8 = 8;
     const NO_BATTERY: u8 = 128;
@@ -176,13 +180,15 @@ mod system {
 
 #[cfg(target_os = "linux")]
 mod system {
-    use super::{Power, WITHOUT};
-    use crate::window::News;
-    use gtk::gio::{BusType, Cancellable, DBusSignalFlags, bus_get_sync};
     use std::fs::read_to_string;
     use std::io::{Error, ErrorKind, Result};
     use std::path::Path;
+
+    use gtk::gio::{BusType, Cancellable, DBusSignalFlags, bus_get_sync};
     use tao::event_loop::EventLoopProxy;
+
+    use super::{Power, WITHOUT};
+    use crate::window::News;
 
     pub fn read() -> Power {
         read_in(Path::new("/sys/class/power_supply"))
@@ -240,16 +246,19 @@ mod system {
                 }
             },
         );
-        // For as long as the app runs
+        #[expect(clippy::mem_forget, reason = "for as long as the app runs")]
         std::mem::forget(listens);
         Ok(())
     }
 }
 
-#[cfg(all(test, target_os = "linux"))]
+#[cfg(test)]
+#[cfg(target_os = "linux")]
 mod tests {
-    use super::{Power, WITHOUT, system::read_in};
     use std::path::Path;
+
+    use super::system::read_in;
+    use super::{Power, WITHOUT};
 
     fn supply(folder: &Path, name: &str, files: &[(&str, &str)]) {
         let folder = folder.join(name);

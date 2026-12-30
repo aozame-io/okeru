@@ -62,11 +62,11 @@ fn all() -> std::io::Result<Vec<App>> {
 use on_windows::all;
 #[cfg(windows)]
 mod on_windows {
-    use super::App;
     use std::ffi::c_void;
     use std::io::Result;
     use std::path::Path;
     use std::ptr::null_mut;
+
     use windows_sys::Win32::Foundation::{CloseHandle, HWND, LPARAM};
     use windows_sys::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
     use windows_sys::Win32::Storage::FileSystem::{
@@ -82,6 +82,8 @@ mod on_windows {
         IsWindowVisible, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
     };
     use windows_sys::core::BOOL;
+
+    use super::App;
 
     /// Has the windows of the apps from the store.
     const FRAME: &str = "ApplicationFrameHost.exe";
@@ -108,7 +110,7 @@ mod on_windows {
             })
             .collect())
     }
-    /// SAFETY: `list` is a list of windows that nobody else uses now.
+    /// # Safety `list` is a list of windows that nobody else uses now.
     unsafe extern "system" fn add(window: HWND, list: LPARAM) -> BOOL {
         let list = list as *mut Vec<HWND>;
         // SAFETY: it is given so
@@ -172,7 +174,8 @@ mod on_windows {
             CloseHandle(process);
             is_known != 0
         };
-        is_known.then(|| String::from_utf16_lossy(&path[..length as usize]))
+        let path = path.get(..length as usize)?;
+        is_known.then(|| String::from_utf16_lossy(path))
     }
 
     /// What the maker wrote into the program: `Google Chrome` for `chrome.exe`. The Task Manager shows the same.
@@ -233,11 +236,13 @@ fn all() -> std::io::Result<Vec<App>> {
 }
 #[cfg(target_os = "linux")]
 mod on_linux {
-    use super::App;
-    use gtk::gio::{AppInfo, prelude::AppInfoExt};
+    use gtk::gio::AppInfo;
+    use gtk::gio::prelude::AppInfoExt;
     use x11rb::connection::Connection;
     use x11rb::protocol::xproto::{AtomEnum, ConnectionExt, Window};
     use x11rb::rust_connection::RustConnection;
+
+    use super::App;
 
     type Failure = Box<dyn std::error::Error + Send + Sync>;
 
@@ -273,7 +278,7 @@ mod on_linux {
     /// The windows that the taskbar of X11 has.
     pub fn shown(known: &Known) -> Result<Vec<App>, Failure> {
         let (display, screen) = x11rb::connect(None)?;
-        let root = display.setup().roots[screen].root;
+        let root = display.setup().roots.get(screen).ok_or("no screen")?.root;
         let numbers = |window, name: &str| numbers(&display, window, name);
         let front = numbers(root, "_NET_ACTIVE_WINDOW")?.first().copied();
         let hidden = [

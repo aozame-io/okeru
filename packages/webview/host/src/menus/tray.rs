@@ -2,11 +2,12 @@
 //!
 //! libayatana-appindicator (0.5.93) asks for the bus and for the one who shows the pictures at the same time. When it hears
 //! of the second first, it has no bus to call them on, never tries again, and tells nobody. Then a new one has to be made.
+use std::time::Duration;
+
 use gtk::gio::prelude::*;
 use gtk::gio::{BusType, Cancellable, DBusCallFlags, bus_get_sync};
 use gtk::glib::translate::from_glib_none;
 use gtk::glib::{self, VariantTy};
-use std::time::Duration;
 use tray_icon::TrayIcon;
 
 /// After this long it is known: what may go wrong does so at once.
@@ -43,7 +44,7 @@ pub fn has_watcher() -> bool {
         "org.freedesktop.DBus",
         "NameHasOwner",
         Some(&("org.kde.StatusNotifierWatcher",).to_variant()),
-        Some(VariantTy::new("(b)").expect("a type")),
+        VariantTy::new("(b)").ok(),
         DBusCallFlags::NONE,
         500,
         Cancellable::NONE,

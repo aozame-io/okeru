@@ -1,6 +1,7 @@
 //! Keeps the computer awake while the app works. Each system ends it by itself when the app is gone, also after a crash.
-use crate::names::AppName;
 use serde::Deserialize;
+
+use crate::names::AppName;
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
 #[serde(rename_all = "lowercase")]
@@ -15,9 +16,11 @@ pub use system::Held;
 
 #[cfg(target_os = "macos")]
 mod system {
-    use super::{AppName, Awake};
-    use objc2_core_foundation::CFString;
     use std::io::{Error, Result};
+
+    use objc2_core_foundation::CFString;
+
+    use super::{AppName, Awake};
 
     #[link(name = "IOKit", kind = "framework")]
     unsafe extern "C" {
@@ -60,8 +63,8 @@ mod system {
 
 #[cfg(windows)]
 mod system {
-    use super::{AppName, Awake};
     use std::io::{Error, Result};
+
     use windows::Win32::Foundation::HANDLE;
     use windows::Win32::System::Power::{
         PowerCreateRequest, PowerRequestDisplayRequired, PowerRequestSystemRequired,
@@ -72,6 +75,8 @@ mod system {
         POWER_REQUEST_CONTEXT_SIMPLE_STRING, REASON_CONTEXT, REASON_CONTEXT_0,
     };
     use windows::core::{HSTRING, Owned, PWSTR};
+
+    use super::{AppName, Awake};
 
     /// Closing it takes back what was asked with it.
     pub struct Held {
@@ -113,11 +118,13 @@ mod system {
 /// Over the bus of the desktop, which ends it when the connection of the app ends.
 #[cfg(target_os = "linux")]
 mod system {
-    use super::{AppName, Awake};
+    use std::io::{Error, ErrorKind, Result};
+
     use gtk::gio::{BusType, Cancellable, DBusCallFlags, DBusConnection, bus_get_sync};
     use gtk::glib::Variant;
     use gtk::glib::variant::ToVariant;
-    use std::io::{Error, ErrorKind, Result};
+
+    use super::{AppName, Awake};
 
     /// Where to ask, and what the way back is called there.
     struct Place {

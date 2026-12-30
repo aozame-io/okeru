@@ -1,5 +1,6 @@
-use super::*;
 use std::os::unix::fs::PermissionsExt;
+
+use super::*;
 
 /// What a page gets for each of so many frames that it sends to a program that reads nothing.
 #[test]

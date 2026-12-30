@@ -1,8 +1,8 @@
 //! On X11, as every desktop there tells which window is in front. On Wayland no app may know that, or press keys for another.
-use super::Front;
 use std::error::Error;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
+
 use x11rb::connection::Connection;
 use x11rb::protocol::Event;
 use x11rb::protocol::xproto::{
@@ -12,6 +12,8 @@ use x11rb::protocol::xproto::{
 use x11rb::protocol::xtest::ConnectionExt as _;
 use x11rb::rust_connection::RustConnection;
 use x11rb::wrapper::ConnectionExt as _;
+
+use super::Front;
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
 
@@ -34,7 +36,7 @@ struct X {
 impl X {
     fn new() -> Outcome<Self> {
         let (way, screen) = x11rb::connect(None)?;
-        let root = way.setup().roots[screen].root;
+        let root = way.setup().roots.get(screen).ok_or("no screen")?.root;
         let named = |name: &str| -> Outcome<Atom> {
             Ok(way.intern_atom(false, name.as_bytes())?.reply()?.atom)
         };

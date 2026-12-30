@@ -1,10 +1,11 @@
 //! A link to the script. On Linux it is in a folder of the person. A Mac looks into none of those, so it is where all people of the
 //! computer have it, and the Mac asks for the password.
-use super::first;
-use crate::names::CommandName;
 use std::io::{self, ErrorKind};
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
+
+use super::first;
+use crate::names::CommandName;
 
 fn place(name: &CommandName) -> io::Result<PathBuf> {
     if cfg!(target_os = "macos") {

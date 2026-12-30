@@ -1,6 +1,4 @@
 //! `windns.h` (Windows 10 and later). Windows itself listens, so that its firewall has nothing to ask the person.
-use super::{ANSWER, Device, MOST, details, without_dot};
-use crate::names::ServiceType;
 use std::collections::{BTreeMap, HashMap};
 use std::ffi::c_void;
 use std::io::{Error, Result};
@@ -9,6 +7,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
+
 use windows::Win32::Foundation::DNS_REQUEST_PENDING;
 use windows::Win32::NetworkManagement::Dns::{
     DNS_QUERY_REQUEST_VERSION1, DNS_RECORDW, DNS_SERVICE_BROWSE_REQUEST,
@@ -18,6 +17,9 @@ use windows::Win32::NetworkManagement::Dns::{
     DnsServiceFreeInstance, DnsServiceResolve, DnsServiceResolveCancel,
 };
 use windows::core::{HSTRING, PCWSTR, PWSTR};
+
+use super::{ANSWER, Device, MOST, details, without_dot};
+use crate::names::ServiceType;
 
 /// All of the name, with the service, as Windows wants it back, and where it is when the device said so along with it. Mostly it does
 /// (RFC 6763, 12.1), and some versions of Windows do not answer when they are asked for it again.
@@ -72,7 +74,7 @@ fn tell(context: *const c_void, said: Said) {
         let _ = waiter.send(said);
     }
 }
-/// SAFETY: `text` ends with a zero, or is null.
+/// # Safety `text` ends with a zero, or is null.
 unsafe fn text(text: PWSTR) -> String {
     if text.is_null() {
         return String::new();
@@ -81,7 +83,7 @@ unsafe fn text(text: PWSTR) -> String {
     String::from_utf16_lossy(unsafe { text.as_wide() })
 }
 
-/// SAFETY: it is one that Windows made.
+/// # Safety it is one that Windows made.
 unsafe fn heard(record: &DNS_RECORDW) -> Option<Record> {
     let kind = record.wType;
     // SAFETY: what a record has goes by its kind. An address lies there as it is sent
@@ -255,7 +257,7 @@ unsafe extern "system" fn on_resolve(
     }
     tell(context, Said::Is(device));
 }
-/// SAFETY: it is one that Windows made.
+/// # Safety it is one that Windows made.
 unsafe fn read(one: &DNS_SERVICE_INSTANCE) -> Option<Device> {
     // SAFETY: as above. An address lies there as it is sent
     let (host, older, newer) = unsafe {

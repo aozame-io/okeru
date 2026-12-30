@@ -1,17 +1,18 @@
 //! Tells the page what changes in a folder and in all folders in it.
-use super::reach::{Reach, is_still};
-use crate::files::BESIDE;
-use crate::names::EntryName;
-use notify::event::{EventKind, ModifyKind};
-use notify::{Config, Event, RecommendedWatcher, RecursiveMode, Watcher};
-use serde::Serialize;
 use std::collections::BTreeMap;
-use std::fs;
-use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
+use std::{fs, io};
+
+use notify::event::{EventKind, ModifyKind};
+use notify::{Config, Event, RecommendedWatcher, RecursiveMode, Watcher};
+use serde::Serialize;
+
+use super::reach::{Reach, is_still};
+use crate::files::BESIDE;
+use crate::names::EntryName;
 
 /// Changes that come within this time of one another are told together.
 const QUIET: Duration = Duration::from_millis(80);
@@ -20,7 +21,7 @@ const LATEST: Duration = Duration::from_millis(500);
 /// With more than this, the page is better off reading the folder again.
 const MOST: usize = 5000;
 
-#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Change {
     Made,
@@ -38,7 +39,7 @@ pub struct News {
 
 /// It ends when this is dropped.
 pub struct Watched {
-    _watcher: std::sync::Arc<std::sync::Mutex<RecommendedWatcher>>,
+    _watcher: Arc<std::sync::Mutex<RecommendedWatcher>>,
 }
 
 /// The way in the folder, unless it goes through what is to be skipped.
@@ -68,6 +69,10 @@ fn folders(folder: &Path, skip: &[EntryName]) -> Vec<PathBuf> {
     }
     all
 }
+#[expect(
+    clippy::wildcard_enum_match_arm,
+    reason = "the others say themselves what is wrong"
+)]
 fn wrong(error: notify::Error) -> io::Error {
     match error.kind {
         notify::ErrorKind::Io(error) => error,
@@ -91,10 +96,10 @@ pub fn watch(
     let (give, take) = channel();
     let config = Config::default().with_follow_symlinks(false);
     let watcher = RecommendedWatcher::new(give, config).map_err(wrong)?;
-    let watcher = std::sync::Arc::new(std::sync::Mutex::new(watcher));
+    let watcher = Arc::new(std::sync::Mutex::new(watcher));
     let add = {
         // Else they would hold each other, and it would never end
-        let watcher = std::sync::Arc::downgrade(&watcher);
+        let watcher = Arc::downgrade(&watcher);
         move |folder: &Path, skip: &[EntryName]| -> notify::Result<()> {
             let Some(watcher) = watcher.upgrade() else {
                 return Ok(());

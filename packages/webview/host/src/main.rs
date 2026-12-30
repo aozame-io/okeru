@@ -15,6 +15,14 @@ mod person;
 mod programs;
 mod window;
 
+use std::cell::Cell;
+use std::error::Error;
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+use std::sync::Arc;
+#[cfg(not(target_os = "macos"))]
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use app::about::About;
 use app::launch::Launch;
 #[cfg(not(target_os = "macos"))]
@@ -33,13 +41,6 @@ use menus::jump_list;
 use menus::{dock, services};
 #[cfg(target_os = "macos")]
 use notices::notified;
-use std::cell::Cell;
-use std::error::Error;
-use std::path::{Path, PathBuf};
-use std::process::ExitCode;
-use std::sync::Arc;
-#[cfg(not(target_os = "macos"))]
-use std::sync::atomic::{AtomicBool, Ordering};
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
 use window::{App, News, system};

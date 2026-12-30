@@ -3,34 +3,48 @@
     clippy::missing_errors_doc,
     reason = "only the macros write calls of these"
 )]
-use crate::pack::{self, Arrived, Parcel};
-use crate::page::Page;
-use crate::{Error, Result};
+use std::any::TypeId;
+use std::collections::{BTreeMap, HashSet};
+
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::value::RawValue;
-use std::any::TypeId;
-use std::collections::{BTreeMap, HashSet};
 use ts_rs::{Config, TS, TypeVisitor};
 
+use crate::pack::{self, Arrived, Parcel};
+use crate::page::Page;
+use crate::{Error, Result};
+
+/// A function of the helper that the page calls.
+#[derive(Debug)]
 pub struct Function {
     /// As the page calls it.
     pub name: &'static str,
+    /// What the maker has written above it.
     pub docs: &'static str,
+    /// Takes what the page has sent, and calls it.
     pub run: fn(&mut Arguments) -> Result<Parcel>,
+    /// For TypeScript.
     pub shape: fn(&mut Types) -> Shape,
     /// How it is written, for the Rust of the page (`src/fits.ts`).
     pub rust: &'static str,
 }
 /// A function that the page has.
+#[derive(Debug)]
 pub struct Asked {
+    /// As the page has it.
     pub name: &'static str,
+    /// What the maker has written above it.
     pub docs: &'static str,
+    /// For TypeScript.
     pub shape: fn(&mut Types) -> Shape,
+    /// As in [`Function`].
     pub rust: &'static str,
 }
 /// A type of the maker.
+#[derive(Debug)]
 pub struct Value {
+    /// As in [`Function`].
     pub rust: &'static str,
 }
 inventory::collect!(Function);
@@ -38,6 +52,7 @@ inventory::collect!(Asked);
 inventory::collect!(Value);
 
 /// What the page gives, one after the other.
+#[derive(Debug)]
 pub struct Arguments {
     values: std::vec::IntoIter<Box<RawValue>>,
     page: Page,
@@ -46,7 +61,7 @@ impl Arguments {
     pub fn take<T: Argument>(&mut self, name: &str) -> Result<T> {
         T::take(self).map_err(|error| format!("`{name}` does not fit: {error}").into())
     }
-    pub fn end(&mut self) -> Result<()> {
+    pub fn end(&self) -> Result<()> {
         match self.values.len() {
             0 => {
                 // What no value has a place for is not kept until the function is done
@@ -87,16 +102,20 @@ impl Argument for Page {
     }
 }
 
+/// What a function gives that cannot fail.
 pub fn sure(value: impl Serialize, arguments: &Arguments) -> Result<Parcel> {
     arguments.page.parcel(&value)
 }
+/// What a function gives that may fail.
 pub fn perhaps<E: Into<Error>>(
     value: Result<impl Serialize, E>,
     arguments: &Arguments,
 ) -> Result<Parcel> {
     sure(value.map_err(Into::into)?, arguments)
 }
+/// So that the macros can name what is in a `Result`, however the maker has written that.
 pub trait Fallible {
+    /// What is there when it went well.
     type Value;
 }
 impl<T, E> Fallible for Result<T, E> {
@@ -119,8 +138,12 @@ pub fn call(name: &str, arrived: Arrived, page: Page) -> Result<Parcel> {
 
 // ---- For TypeScript
 
+/// What a function takes and gives, in TypeScript.
+#[derive(Debug)]
 pub struct Shape {
+    /// Names and types.
     pub takes: Vec<(&'static str, String)>,
+    /// A type.
     pub gives: String,
 }
 /// Without what the page does not give.
@@ -132,7 +155,7 @@ pub fn takes<const COUNT: usize>(
         .filter_map(|(name, kind)| Some((name, kind?)))
         .collect()
 }
-#[derive(Default)]
+#[derive(Default, Debug)]
 pub struct Types {
     seen: HashSet<TypeId>,
     /// How each is declared, by its name.
@@ -164,7 +187,7 @@ impl TypeVisitor for Types {
             return;
         }
         let (name, text) = (T::ident(&config()), T::decl(&config()));
-        let text = T::docs().unwrap_or_default() + "export " + &text;
+        let text = format!("{}export {text}", T::docs().unwrap_or_default());
         let before = self.all.insert(name.clone(), text.clone());
         if before.is_some_and(|before| before != text) {
             self.wrong.push(format!("there are two different types {name}. Give one another name, for TypeScript has them side by side"));

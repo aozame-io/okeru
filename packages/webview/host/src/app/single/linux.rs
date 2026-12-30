@@ -1,9 +1,10 @@
 //! A socket that only this person can reach.
-use crate::names::AppId;
 use std::fs::{self, File, TryLockError};
 use std::io;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
+
+use crate::names::AppId;
 
 pub struct Door {
     listener: UnixListener,
@@ -42,6 +43,7 @@ impl Door {
             _lock: lock,
         }))
     }
+    #[expect(clippy::needless_pass_by_ref_mut, reason = "on Windows it changes")]
     pub fn next(&mut self) -> io::Result<UnixStream> {
         self.listener.accept().map(|(stream, _)| stream)
     }

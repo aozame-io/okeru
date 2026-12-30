@@ -1,0 +1,17 @@
+# Rust の整形の決まり。字下げや 1 行の長さ（100 文字）は既定のまま。`mise run fmt` が当てる。
+# import の並べ方などは、まだ nightly の rustfmt にしか無い。nightly は整形だけに使い、版は mise.toml に書く
+# （組み立てと検査は rust-toolchain.toml の版）
+unstable_features = true
+# 直に呼ぶと Cargo.toml の edition は読まれない
+edition = "2024"
+style_edition = "2024"
+newline_style = "Unix"
+
+# import は、標準・ほかから入れたもの・自分の 3 つに分けて並べ、同じモジュールの分は 1 行にまとめる（TypeScript の sortImports と同じ考え）
+group_imports = "StdExternalCrate"
+imports_granularity = "Module"
+# `Foo { a: a }` は `Foo { a }`
+use_field_init_shorthand = true
+use_try_shorthand = true
+# 説明の中のコードも整形する
+format_code_in_doc_comments = true

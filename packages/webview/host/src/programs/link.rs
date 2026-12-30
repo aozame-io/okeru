@@ -4,10 +4,6 @@
 //!
 //! A page sends each frame on its own (`src/page/link.ts`), several at once, so they are put in order here. It asks for what comes the
 //! other way, and gets all that is there. Who sends more than the other side takes has to wait there, so nothing piles up here.
-use crate::files::{FileNumber, Files};
-use crate::host::answer::{Answer, answer, failed};
-use crate::programs::helper;
-use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::io::{self, BufReader, Error, Read, Write};
 use std::path::PathBuf;
@@ -17,7 +13,13 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::SystemTime;
+
+use serde::{Deserialize, Serialize};
 use wry::http::StatusCode;
+
+use crate::files::{FileNumber, Files};
+use crate::host::answer::{Answer, answer, failed};
+use crate::programs::helper;
 
 /// Of a page that is open. When it is loaded again, it is another one.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, Serialize)]
@@ -201,7 +203,9 @@ fn framed(link: LinkNumber, head: &impl Serialize, body: &[u8]) -> io::Result<Ve
 pub fn checked(link: LinkNumber, frame: &[u8], files: &Files) -> io::Result<Vec<u8>> {
     let wrong = |why: &str| Error::new(io::ErrorKind::InvalidInput, why.to_owned());
     let (_, head, body) = first(frame).ok_or_else(|| wrong("this is no frame"))?;
-    let rest = &frame[FIRST..];
+    let rest = frame
+        .get(FIRST..)
+        .ok_or_else(|| wrong("this is no frame"))?;
     if head.checked_add(body) != Some(rest.len()) {
         return Err(wrong("the frame is not as long as it says"));
     }
@@ -592,13 +596,15 @@ impl Linked {
     /// The page before is gone.
     pub fn open(&self, links: &Links) -> LinkNumber {
         let number = links.open();
-        if let Some(before) = locked(&self.0).replace(number) {
+        let before = locked(&self.0).replace(number);
+        if let Some(before) = before {
             links.close(before);
         }
         number
     }
     pub fn close(&self, links: &Links) {
-        if let Some(number) = locked(&self.0).take() {
+        let number = locked(&self.0).take();
+        if let Some(number) = number {
             links.close(number);
         }
     }
@@ -608,5 +614,6 @@ impl Linked {
     }
 }
 
-#[cfg(all(test, unix))]
+#[cfg(test)]
+#[cfg(unix)]
 mod tests;
