@@ -4,15 +4,11 @@ What changed for `@okeru/webview`, newest first. All packages get the same versi
 
 ## 0.2.0-alpha.2
 
-**Added:**
-
-- **The person can search in the page**, with Command + F on macOS and Ctrl + F on Windows and Linux, as in a browser. You write nothing for it, and a search of your own goes first. For a line in the menu there is `role: 'find'`. See [Find in the page](in-the-window.md#find-in-the-page)
+Not released yet.
 
 **Fixed:**
 
-- On Windows, the page did not get the keys after the bar for searching was closed, until the person clicked in it
-- On Linux, the keys of the menu did nothing in a window with a title bar of its own
-- On Linux, `pasteIntoOtherApp()` right after `showWindow()` sometimes pasted nothing on a busy computer
+- [Updates](updates.md): once a version could not be put in, `within` and `reload` did nothing more until the app was opened again. Now they go on when a version comes that is newer still, and try the same one again after a day
 
 ## 0.2.0-alpha.1
 
