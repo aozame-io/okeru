@@ -663,8 +663,14 @@ impl App {
             leaving::guard(&view.webview(), &ways);
             view
         };
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(target_os = "macos")]
         let view = builder.build(window)?;
+        #[cfg(windows)]
+        let view = builder.build(window).inspect_err(|error| {
+            if system::has_older_open(error) {
+                system::tell_of_older(window, &self.name, &self.language);
+            }
+        })?;
         #[cfg(target_os = "macos")]
         leaving::guard(&view);
         #[cfg(windows)]
