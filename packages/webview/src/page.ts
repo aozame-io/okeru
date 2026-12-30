@@ -19,6 +19,7 @@ import { launchQueue, okeruLaunched } from './page/launch';
 import { helper } from './page/link';
 import { getUserMediaOfLinux } from './page/media';
 import { Notice, okeruNotified } from './page/notification';
+import { playOwnFiles } from './page/playing';
 import { okeruSlept } from './page/power';
 import { okeru, okeruChosen } from './page/system';
 import { overlay } from './page/titleBar';
@@ -166,6 +167,7 @@ if (system === 'linux' && 'MediaDevices' in globalThis) {
     writable: true,
   });
 }
+if (system === 'linux') playOwnFiles();
 if (isAllowed('badge'))
   Object.entries(badge).forEach(([name, value]) => {
     Object.defineProperty(navigator, name, { value, configurable: true });

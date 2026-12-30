@@ -9,6 +9,7 @@ What changed for `@okeru/webview`, newest first. All packages get the same versi
 **Fixed:**
 
 - While you develop on Windows, the build after you save [your Rust](rust.md) no longer stops now and then with `EPERM`
+- On Linux, a video or a sound of the app did not play when its file stood in `src`, in `<source>` or in `new Audio()`. Now it [plays as on macOS and Windows](in-the-window.md#videos-and-sounds-on-linux)
 
 ## 0.2.0-alpha.3
 

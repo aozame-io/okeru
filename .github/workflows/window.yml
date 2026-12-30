@@ -258,6 +258,9 @@ jobs:
         run: ${{ matrix.screen }} bun packages/webview/tests/media.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
+      - name: アプリに入れた動画と音を再生する
+        if: ${{ !cancelled() && matrix.half != '後半' }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/playing.ts
       - name: パスを指定して、ファイルとフォルダーを使う（速さも測る）
         if: ${{ !cancelled() && matrix.half != '後半' }}
         run: ${{ matrix.screen }} bun packages/webview/tests/disk.ts
