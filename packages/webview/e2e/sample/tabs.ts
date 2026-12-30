@@ -121,6 +121,13 @@ export async function withTabs(handle: Handle): Promise<void> {
   const { x, y, width, height } = await getWindowBounds();
   const edge = (width - innerWidth) / 2;
   const from = [x + edge + 40, y + height - edge - innerHeight + 30];
+  /**
+   * Where the last drag went. On a busy computer it is known to have ended only after it was begun again (`untilTaken`), and the
+   * second one ends when the page already waits for the next. That one is not to count, and it is known by where it ends.
+   */
+  let last: readonly number[] = [];
+  const isLate = ({ screenX, screenY }: DragEvent): boolean =>
+    Math.hypot(screenX - (last[0] ?? Infinity), screenY - (last[1] ?? Infinity)) < 20;
   /** What is known of the drag once it has ended. */
   const drag = async <T>(
     step: string,
@@ -134,9 +141,17 @@ export async function withTabs(handle: Handle): Promise<void> {
       await write(handle, JSON.stringify({ next: `after ${step}` }));
       return seen;
     };
-    tab.addEventListener('dragend', (event) => resolve(end(event)), { once: true });
+    const once = new AbortController();
+    const hear = (event: DragEvent) => {
+      if (isLate(event)) return;
+      once.abort();
+      resolve(end(event));
+    };
+    tab.addEventListener('dragend', hear, { signal: once.signal });
     await write(handle, JSON.stringify({ next: step, drag: { from, to } }));
-    return promise;
+    const seen = await promise;
+    last = to;
+    return seen;
   };
   const middle = [place.left + place.width / 2, place.top + place.height / 2] as const;
   const taken = next();
