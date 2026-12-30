@@ -45,6 +45,7 @@ export function beginAsking(): void {
     SYSTEM: 'linux',
     ALLOWED: ['awake', 'power', 'tray'],
     OVERLAY: false,
+    ERRORS: false,
     document: {
       title: '',
       fullscreenElement: null,
