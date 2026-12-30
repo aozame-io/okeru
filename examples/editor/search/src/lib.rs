@@ -45,6 +45,7 @@ pub fn forget(file: u32) {
 }
 /// `most` か所まで探す。大文字と小文字は、英字だけ同じと見ることができる
 #[wasm_bindgen]
+#[must_use]
 pub fn find(words: &str, ignores_case: bool, most: usize) -> Vec<Hit> {
     let mut found = vec![];
     FILES.with_borrow(|files| {
