@@ -20,14 +20,12 @@ afterEach(async () => {
 });
 /** フックの中で動くと、git がこのリポジトリを指す環境変数を渡してくる。外さないと、こちらを書き換える */
 const git = async (...words: readonly string[]): Promise<void> => {
-  await Bun.$`git ${words}`
-    .cwd(root)
-    .env({
-      ...process.env,
-      GIT_DIR: undefined,
-      GIT_WORK_TREE: undefined,
-      GIT_INDEX_FILE: undefined,
-    });
+  await Bun.$`git ${words}`.cwd(root).env({
+    ...process.env,
+    GIT_DIR: undefined,
+    GIT_WORK_TREE: undefined,
+    GIT_INDEX_FILE: undefined,
+  });
 };
 const textOf = (name: string): Promise<string> => readFile(join(root, name), 'utf8');
 
