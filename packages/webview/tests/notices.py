@@ -1,6 +1,8 @@
 """What a desktop of Linux has to show notifications, for one without a desktop. It writes what it is to show, and clicks on it."""
 
+import itertools
 import json
+import os
 
 from gi.repository import Gio, GLib
 
@@ -18,14 +20,22 @@ SHAPE = """<node><interface name='org.freedesktop.Notifications'>
 </interface></node>"""
 
 
+numbers = itertools.count(1)
+
+
 def answer(bus, sender, path, interface, method, given, invocation) -> None:
     if method == "Notify":
-        app, _, _, title, body, *_ = given.unpack()
-        print(json.dumps([app, title, body], ensure_ascii=False, separators=(",", ":")), flush=True)
-        invocation.return_value(GLib.Variant("(u)", (1,)))
+        app, before, _, title, body, actions, hints, _ = given.unpack()
+        buttons = [one for one in zip(actions[::2], actions[1::2]) if one[0] != "default"]
+        # Those of the web have none of it
+        more = [buttons, os.path.isfile(hints["image-path"])] if "image-path" in hints else []
+        print(json.dumps([app, title, body, *more], ensure_ascii=False, separators=(",", ":")), flush=True)
+        number = before or next(numbers)
+        invocation.return_value(GLib.Variant("(u)", (number,)))
+        pressed = buttons[-1][0] if buttons else "default"
 
         def click() -> None:
-            bus.emit_signal(None, path, NAME, "ActionInvoked", GLib.Variant("(us)", (1, "default")))
+            bus.emit_signal(None, path, NAME, "ActionInvoked", GLib.Variant("(us)", (number, pressed)))
 
         GLib.timeout_add_seconds(2, click)
     elif method == "GetCapabilities":

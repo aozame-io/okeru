@@ -16,7 +16,7 @@ export { type AwakeOptions, type AwakeState, keepAwake } from './page/awake';
 export { onChanged, outbox, type Outbox } from './page/data';
 export { every, type EveryOptions, type Job } from './page/every';
 export { toggleFullscreen } from './page/fullscreen';
-export { type NoticeMessage, notify } from './page/notify';
+export { closeNotice, type NoticeMessage, notify, type NotifyOptions } from './page/notify';
 export { openedAsApp } from './page/opened';
 export {
   canPush,

@@ -22,6 +22,7 @@
 - [録画と録音](./recording.md)
 - [メニュー](./menus.md)
 - [トレイ](./tray.md)
+- [通知](./notifications.md)
 - [ウィンドウを閉じたときの動作](./closing.md)
 - [アイコンの右クリックメニュー](./icon-menu.md)
 - [グローバルショートカット](./shortcuts.md)

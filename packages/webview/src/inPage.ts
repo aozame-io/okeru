@@ -10,6 +10,7 @@ import type { WhenClosed } from './page/system';
 export {
   askPersist,
   canPush,
+  closeNotice,
   every,
   keepAwake,
   notify,
@@ -30,6 +31,7 @@ export type {
   EveryOptions,
   Job,
   NoticeMessage,
+  NotifyOptions,
   Outbox,
   Pwa,
   PwaOptions,

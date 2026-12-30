@@ -20,6 +20,7 @@ use crate::menus::WhenClosed;
 use crate::names::NoticeId;
 use crate::names::WindowName;
 use crate::network;
+use crate::notices::Picture;
 #[cfg(target_os = "macos")]
 use crate::notified;
 use crate::page::Page;
@@ -216,6 +217,7 @@ impl Host {
                     notified::take_back(&self.news, &self.notice(id));
                     empty(StatusCode::OK)
                 }
+                Ok(Asked::NoticePicture) => self.picture(request.body()),
                 Ok(Asked::Fetch(asked)) => {
                     let reply = Box::new(move |answer| responder.respond(answer));
                     self.fetches
@@ -270,6 +272,12 @@ impl Host {
             _ => empty(StatusCode::BAD_REQUEST),
         })
     }
+    /// For a notification.
+    fn picture(&self, bytes: &[u8]) -> Answer {
+        let folder = crate::system::kept_in(&self.about.id)
+            .map_err(|error| std::io::Error::other(error.to_string()));
+        said(folder.and_then(|folder| Picture::keep(&folder, bytes)))
+    }
     fn write(
         &self,
         number: FileNumber,
@@ -305,6 +313,11 @@ impl Host {
         let news = match asked {
             Asked::Menu(items) => News::SetMenu(self.id, items, responder),
             Asked::Popup(popup) => News::ShowPopup(self.id, popup, responder),
+            Asked::Notice(notice) => News::Notice(notice, responder),
+            Asked::Unnotice(id) => {
+                self.tell(News::Unnotice(id));
+                return Some((empty(StatusCode::OK), responder));
+            }
             Asked::Tray(tray) => News::SetTray(self.id, tray, responder),
             Asked::Shortcuts(shortcuts) => News::SetShortcuts(self.id, shortcuts, responder),
             Asked::Shortcut(key) => News::LookAtKey(self.id, key, responder),
@@ -555,6 +568,7 @@ fn needed(asked: &Asked) -> Option<What> {
     Some(match asked {
         Asked::Disk(_) | Asked::DiskWrite(_) => What::Files,
         Asked::Tray(_) | Asked::WhenClosed(WhenClosed::Tray) => What::Tray,
+        Asked::Notice(_) | Asked::NoticePicture | Asked::Unnotice(_) => What::Notifications,
         Asked::Shortcuts(_) | Asked::Shortcut(_) => What::Shortcuts,
         Asked::Login(_) => What::Login,
         Asked::Identity(_) => What::Identity,

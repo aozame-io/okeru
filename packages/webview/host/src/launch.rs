@@ -14,6 +14,9 @@ pub const HIDDEN: &str = "--hidden";
 /// What comes next is a link, and all else is left alone: whoever writes a link could put a quotation mark into it, and Windows would then
 /// make several words of it. None of them may become a file that the page is given.
 const LINK: &str = "--link";
+/// The same before what a notification of Windows was given (`notices/windows.rs`).
+#[cfg(windows)]
+pub const NOTICE: &str = "--notice";
 /// Before the address of a page of the app. The entries in the menu of its icon (`shortcuts` of the manifest) have it.
 pub const OPEN: &str = "--open=";
 /// Before the number of an entry of the app in the menu of a file. Windows would change an address: it has `%`.
@@ -27,6 +30,10 @@ pub struct Launch {
     pub open: Option<String>,
     /// Which entry of `fileMenu` was chosen for the files.
     pub menu: Option<usize>,
+    /// The person has pressed this notification.
+    #[cfg(windows)]
+    #[serde(default)]
+    pub notice: Option<String>,
     /// The person has only logged in.
     pub is_hidden: bool,
 }
@@ -38,6 +45,13 @@ impl Launch {
             let link = words.next().and_then(|link| link.into_string().ok());
             return Self {
                 links: link.into_iter().collect(),
+                ..Self::default()
+            };
+        }
+        #[cfg(windows)]
+        if words.next_if(|word| word == NOTICE).is_some() {
+            return Self {
+                notice: words.next().and_then(|link| link.into_string().ok()),
                 ..Self::default()
             };
         }
@@ -65,6 +79,10 @@ impl Launch {
         }
     }
     pub fn is_plain(&self) -> bool {
+        #[cfg(windows)]
+        if self.notice.is_some() {
+            return false;
+        }
         self.paths.is_empty() && self.links.is_empty() && self.open.is_none() && self.menu.is_none()
     }
 }

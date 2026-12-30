@@ -1,12 +1,14 @@
 import {
   canVerifyPerson,
+  closeNotice,
   verifyPerson,
   deviceInfo,
+  notify,
   openApps,
   systemInfo,
   systemLoad,
 } from '../../src/inPage';
-import { write, type Handle } from './file';
+import { pause, until, write, type Handle } from './file';
 import { outcome } from './outcome';
 
 /** As much of a folder as the page uses. `FileSystemDirectoryHandle` of the web has the same. */
@@ -66,6 +68,34 @@ async function tryRich(what: 'html' | 'picture'): Promise<unknown> {
           'text/plain': text('text/plain', '太字'),
         },
   );
+}
+
+/** Where the button of the notification leads. That window writes it down and closes itself. */
+export const PRESSED = '#pressed';
+/** `notify()`, with all that it can have. Only the desktop of the test presses the button (../notices.py), and on Windows it opens the program as a press does. */
+async function tryNotice(): Promise<unknown> {
+  // A Mac keeps it from one test to the next
+  localStorage.removeItem('pressed');
+  const state = await notify({
+    title: '画面から',
+    body: '1 < 2',
+    icon: './icon.png',
+    tag: 'new mail',
+    buttons: [{ title: '開く', open: `./index.html${PRESSED}` }],
+  });
+  if (state !== 'on' || navigator.userAgent.includes('Macintosh')) return state;
+  return until(() => localStorage.getItem('pressed') ?? undefined);
+}
+/** Two that wait for their time, of which one is taken back before. */
+async function tryLater(): Promise<unknown> {
+  const at = new Date(Date.now() + 2000);
+  const states = [
+    await notify({ title: 'あとで', tag: 'later', at }),
+    await notify({ title: '出ない', tag: 'gone', at }),
+  ];
+  await closeNotice('gone');
+  await pause(4000);
+  return states;
 }
 
 /** Uses what the system has, each when ../system.ts is ready for it. */
@@ -143,6 +173,8 @@ export async function trySystem(handle: Handle): Promise<void> {
     notice?.addEventListener('click', () => resolve('click'));
     return promise;
   });
+  await step('notice', tryNotice);
+  await step('later', tryLater);
   const { promise, resolve } = Promise.withResolvers<unknown>();
   addEventListener(
     'keydown',

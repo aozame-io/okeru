@@ -297,7 +297,23 @@
       "body": { "id": "tnew%20mail", "title": "Mail", "body": "One", "silent": false },
       "only": "macos"
     },
-    { "name": "unnotify", "body": "tnew%20mail", "only": "macos" }
+    { "name": "unnotify", "body": "tnew%20mail", "only": "macos" },
+    { "name": "noticepicture", "body": "dots" },
+    {
+      "name": "notice",
+      "body": {
+        "id": "tnew%20mail",
+        "title": "Mail",
+        "body": "One",
+        "silent": false,
+        "open": "/mail?a=b#c",
+        "icon": null,
+        "image": 5,
+        "buttons": [{ "title": "Later", "open": "/later" }],
+        "at": 1800000000000
+      }
+    },
+    { "name": "unnotice", "body": "tnew%20mail" }
   ],
   "fetch": [
     {

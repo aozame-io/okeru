@@ -17,7 +17,8 @@ use crate::identity::{self, Verify};
 use crate::launch::{self, Begin, Launch, Launches};
 use crate::leaving::{self, Ways};
 use crate::menus::{self, Chosen, Item, Popup, Role, Shared, Shortcut, Tray, What, WhenClosed};
-use crate::names::{AppName, Keys, Pasted, WindowName};
+use crate::names::{AppName, Keys, NoticeId, Pasted, Place, WindowName};
+use crate::notices::{self, Notice};
 use crate::page::Page;
 use crate::paste::Paster;
 use crate::placed::{Kind, Placed};
@@ -78,6 +79,12 @@ pub enum News {
     /// The person clicked on this notification.
     #[cfg(target_os = "macos")]
     Notified(crate::notified::Name),
+    /// `notify()` of the page.
+    Notice(Box<Notice>, RequestAsyncResponder),
+    Unnotice(NoticeId),
+    /// The person pressed one of those, and this page is to open. Without one, only the app comes to the front.
+    #[cfg_attr(windows, expect(dead_code, reason = "the program is opened once more"))]
+    Pressed(Option<Place>),
     /// What is in the clipboard.
     #[cfg(not(windows))]
     Copied(RequestAsyncResponder),
@@ -418,6 +425,11 @@ impl App {
     }
     /// The app ends now. No window is there any more, so nobody loses anything by a newer version.
     pub fn leave(&mut self) {
+        // Nobody could open what `okeru-webview dev` showed
+        #[cfg(windows)]
+        if self.about.dev.is_some() {
+            notices::forget(&self.about.id);
+        }
         if let Some(updates) = self.updates.take()
             && let Err(error) = updates.install(self.is_updating)
         {
@@ -695,6 +707,10 @@ impl App {
         events: &EventLoopWindowTarget<News>,
         launch: Launch,
     ) -> Result<(), Box<dyn Error>> {
+        #[cfg(windows)]
+        if let Some(link) = &launch.notice {
+            return self.pressed(events, notices::page_for(&self.folder, link));
+        }
         let is_there = !self.windows.is_empty();
         if !is_there {
             // On a Mac it may have been about to end
@@ -730,6 +746,47 @@ impl App {
             }
         }
         Ok(())
+    }
+    /// The person pressed a notification of `notify()`. It stays in the window that shows the page already.
+    pub fn pressed(
+        &mut self,
+        events: &EventLoopWindowTarget<News>,
+        page: Option<Place>,
+    ) -> Result<(), Box<dyn Error>> {
+        let Some(page) = page else {
+            return if let Some(id) = self.used_last() {
+                self.show(id);
+                Ok(())
+            } else {
+                self.launch(events, Launch::default())
+            };
+        };
+        let begin = Begin::at(page.as_ref().to_owned());
+        let address = begin.address();
+        let has_it = |shown: &Shown| shown.view.url().is_ok_and(|url| url == address);
+        let there = self.windows.iter().find(|(_, shown)| has_it(shown));
+        if let Some(id) = there.map(|(id, _)| *id) {
+            self.show(id);
+            Ok(())
+        } else if self.about.reuses && !self.windows.is_empty() {
+            self.hand_in(begin)
+        } else {
+            self.is_back_again();
+            self.open(events, begin, None, false).map(drop)
+        }
+    }
+    /// On a Mac it may have been about to end.
+    fn is_back_again(&mut self) {
+        if self.windows.is_empty() {
+            self.is_leaving = false;
+            self.is_updating = false;
+        }
+        #[cfg(target_os = "macos")]
+        crate::dock::come_forward();
+    }
+    fn used_last(&self) -> Option<WindowId> {
+        let front = self.front.filter(|id| self.windows.contains_key(id));
+        front.or_else(|| self.windows.keys().next().copied())
     }
     /// The person finds these again beside the app, when it is one that opens files.
     fn used(&self, paths: Vec<PathBuf>) {
@@ -783,8 +840,7 @@ impl App {
     }
     /// The window that was used last gets it, and comes to the front.
     fn hand_in(&mut self, begin: Begin) -> Result<(), Box<dyn Error>> {
-        let front = self.front.filter(|id| self.windows.contains_key(id));
-        let Some(id) = front.or_else(|| self.windows.keys().next().copied()) else {
+        let Some(id) = self.used_last() else {
             return Ok(());
         };
         self.show(id);
@@ -1331,6 +1387,11 @@ impl App {
             }
             News::SiteAt(id, address) => self.sites.is_at(id, &address),
             News::Launch(launch) => self.launch(events, launch)?,
+            News::Notice(notice, responder) => {
+                notices::show(&notice, &self.about, &self.folder, &self.news, responder);
+            }
+            News::Unnotice(id) => notices::take_back(&id, &self.about, &self.news),
+            News::Pressed(page) => self.pressed(events, page)?,
             #[cfg(target_os = "macos")]
             News::Quit => self.quit(),
             #[cfg(target_os = "macos")]

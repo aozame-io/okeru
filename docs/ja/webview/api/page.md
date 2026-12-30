@@ -12,6 +12,8 @@
 | `appFetch(input, init)`                |                        | [CORS の許可がなくても使える](../fetch.md) `fetch()`。[`connect`](../connect.md) で指定した接続先と通信できる。ブラウザでは通常の `fetch()` として動作する   |
 | `setMenu(menus)`                       |                        | [メニュー](../menus.md)を設定する                                                                                                                            |
 | `showContextMenu(event, items)`        |                        | クリックした位置に[右クリックメニュー](../menus.md#右クリックメニュー)を開く                                                                                 |
+| `notify({ title, body, at })`          | `notifications`        | OS の[通知](../notifications.md)を、すぐに、または `at` の日時に表示する。`'on'` か `'refused'` を返す                                                       |
+| `closeNotice(tag)`                     | `notifications`        | この `tag` の通知を消す。予約した通知も取り消す                                                                                                              |
 | `setTray(tray)`                        | `tray`                 | [トレイ](../tray.md)にアイコンを表示する。`null` を渡すと削除する                                                                                            |
 | `setWhenClosed(what)`                  | `'tray'` のとき `tray` | [最後のウィンドウを閉じたときの動作](../closing.md)を、`'quit'`、`'dock'`、`'tray'` から選ぶ                                                                 |
 | `setShortcuts(keys)`                   | `shortcuts`            | [グローバルショートカット](../shortcuts.md)を登録し、登録できなかったキーを返す                                                                              |

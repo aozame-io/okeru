@@ -22,6 +22,7 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 - [Record pictures and sound](./recording.md)
 - [Menus](./menus.md)
 - [The tray](./tray.md)
+- [Notifications](./notifications.md)
 - [When the window is closed](./closing.md)
 - [The menu of the icon](./icon-menu.md)
 - [Keys that work everywhere](./shortcuts.md)
