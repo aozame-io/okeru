@@ -37,6 +37,7 @@ Bun と Node のどちらでも実行できます。作成されるのは、実�
 | `command`      | なし                                                         | [ターミナルからアプリを開く](../command.md)ためのコマンド名。例: `notes`                                                            |
 | `helper`       |                                                              | [Rust で書いた関数](../rust.md)のフォルダー、またはビルド済みの[独自のプログラム](../helper.md)のパス                               |
 | `clickThrough` | `false`                                                      | macOS で、[後ろにあるウィンドウの最初のクリック](../tabs.md#macos-の後ろにあるウィンドウ)をページにも送る                           |
+| `errorLog`     | `false`                                                      | アプリで起きたエラーやクラッシュを、ユーザーのパソコンの[ログ](../error-log.md)に記録する                                           |
 | `update`       |                                                              | `{ from, publicKey }`。[自動更新](../updates.md)のファイルを公開する場所の URL と、公開鍵                                           |
 | `mayRun`       | なし                                                         | `any-command` を指定せずに、ページから[実行できるコマンド](../commands.md#実行できるコマンドの限定)。例: `[['ffprobe', '<file>']]`  |
 

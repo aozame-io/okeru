@@ -4,6 +4,7 @@
  */
 import { join } from 'node:path';
 
+import { errorLogOf } from './errorLogOf';
 import { closeWindow } from './frame';
 import { events, hands, picture } from './hands';
 import { found, make } from './made';
@@ -88,7 +89,9 @@ async function reload(): Promise<void> {
   }
 }
 
-await using made = await make([], { LANG: 'en_US.UTF-8', LC_ALL: 'en_US.UTF-8' });
+await using made = await make([], { LANG: 'en_US.UTF-8', LC_ALL: 'en_US.UTF-8' }, {}, () => [
+  '--error-log',
+]);
 const { folder, open } = made;
 const file = async (name: string): Promise<string> => {
   const path = join(folder, `recover-${name}.txt`);
@@ -196,6 +199,16 @@ try {
   await hands.press('Enter');
   const opened = await next(path, twice.load);
   same('the person can open it again', opened.why, 'crashed');
+  const log = await errorLogOf(made.kept);
+  same(
+    'all of it is written down',
+    [
+      'The page crashed',
+      'The page did not answer, and the person was asked',
+      'The person chose to load the page anew',
+    ].filter((what) => !log.some(({ title }) => title === what)),
+    [],
+  );
   app.kill();
 } catch (error) {
   await picture('recover');
