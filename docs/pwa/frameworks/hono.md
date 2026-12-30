@@ -4,7 +4,7 @@ hono can draw in the browser (`hono/jsx/dom`) or on a server. okeru works with b
 
 ## In the browser
 
-Put a square `icon.png` of 1024x1024 into `public`, and run `okeru` after the build. This one builds with Bun:
+Put a picture for the icon, `icon.svg` or a square `icon.png` of 1024x1024, into `public`, and run `okeru` after the build. This one builds with Bun:
 
 ```json
 { "scripts": { "build": "bun build index.html --outdir dist --minify && okeru" } }
@@ -22,12 +22,12 @@ import { useSyncExternalStore } from 'hono/jsx/dom';
 const pwa = startPwa();
 
 export function PwaNotice() {
-  const { online, ready, way } = useSyncExternalStore(pwa.subscribe, pwa.get, pwa.get);
+  const { online, ready, canInstall } = useSyncExternalStore(pwa.subscribe, pwa.get, pwa.get);
   return (
     <aside>
       {!online && <p>You are offline. You can go on.</p>}
       {ready && <button onClick={() => pwa.update()}>Show the new version</button>}
-      {way === 'prompt' && <button onClick={() => pwa.install()}>Install</button>}
+      {canInstall && <button onClick={() => pwa.install()}>Install</button>}
     </aside>
   );
 }

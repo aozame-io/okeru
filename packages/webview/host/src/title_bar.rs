@@ -98,8 +98,9 @@ pub mod mac {
     use objc2::rc::Retained;
     use objc2::runtime::AnyObject;
     use objc2::{class, msg_send};
-    use objc2_foundation::{NSPoint, NSRect, NSUserDefaults, ns_string};
-    use tao::dpi::LogicalPosition;
+    use objc2_foundation::{NSPoint, NSRect, NSSize, NSUserDefaults, ns_string};
+    use tao::dpi::{LogicalPosition, PhysicalPosition};
+    use tao::monitor::MonitorHandle;
     use tao::platform::macos::WindowExtMacOS;
     use tao::window::Window;
     use wry::{WebView, WebViewExtMacOS};
@@ -109,6 +110,28 @@ pub mod mac {
         let defaults = NSUserDefaults::standardUserDefaults();
         let chosen = defaults.stringForKey(ns_string!("AppleActionOnDoubleClick"));
         chosen.map(|chosen| chosen.to_string())
+    }
+    /// Where the inside of a window begins that has its corner at `at`: below the bar that the system paints.
+    pub fn below(
+        at: PhysicalPosition<i32>,
+        mut screens: impl Iterator<Item = MonitorHandle>,
+    ) -> PhysicalPosition<i32> {
+        const TITLED: usize = 1;
+        let inside = NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(100.0, 100.0));
+        // SAFETY: it only counts. It takes a rectangle and what the window has around it, and gives a rectangle.
+        let whole: NSRect = unsafe {
+            msg_send![class!(NSWindow), frameRectForContentRect: inside, styleMask: TITLED]
+        };
+        let bar = whole.size.height - inside.size.height;
+        let screen = screens.find(|screen| {
+            let from = screen.position();
+            let to = screen.size().cast::<i32>();
+            (from.x..from.x + to.width).contains(&at.x)
+                && (from.y..from.y + to.height).contains(&at.y)
+        });
+        let scale = screen.map_or(1.0, |screen| screen.scale_factor());
+        let down = LogicalPosition::new(0.0, bar).to_physical::<i32>(scale);
+        PhysicalPosition::new(at.x, at.y + down.y)
     }
     fn native(window: &Window) -> *mut AnyObject {
         window.ns_window().cast()

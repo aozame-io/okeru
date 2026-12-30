@@ -2,7 +2,16 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { array, boolean, type InferOutput, literal, object, optional, parse, tuple } from 'valibot';
+import {
+  array,
+  boolean,
+  type InferOutput,
+  object,
+  optional,
+  parse,
+  picklist,
+  tuple,
+} from 'valibot';
 
 import { DiskPath } from '../../../pwa/src/model/names';
 import { checked, jsonIn } from '../../../pwa/src/model/read';
@@ -12,8 +21,9 @@ import {
   AppId,
   AppName,
   Command,
-  FetchRule,
   CommandName,
+  ConnectRule,
+  SiteRule,
   FileEnding,
   FolderName,
   LinkScheme,
@@ -56,6 +66,10 @@ const About = object({
   command: optional(CommandName),
   /** The page paints the title bar itself. */
   overlay: optional(boolean()),
+  /** On a Mac the page gets the click that brings its window to the front. */
+  clickThrough: optional(boolean()),
+  /** What goes wrong is written down (`host/src/log.rs`). */
+  errorLog: optional(boolean()),
   backgroundDark: optional(tuple([Shade, Shade, Shade])),
   /** The files that the app opens. */
   kinds: array(Kind),
@@ -68,8 +82,10 @@ const About = object({
   runs: optional(array(Command)),
   /** What it may use of the disk besides what the person chooses. */
   files: optional(object({ read: array(FolderName), write: array(FolderName) })),
-  /** Where the page may fetch from by way of the window. */
-  fetch: optional(array(FetchRule)),
+  /** Where the page may connect to. Without it, it stays with the files of the app. */
+  connect: optional(array(ConnectRule)),
+  /** Which sites open in a window of the app. */
+  sites: optional(array(SiteRule)),
   /** What the menu of its icon has. */
   shortcuts: optional(array(Shortcut), []),
   /** What the app has in the menu of a file. */
@@ -82,8 +98,8 @@ const About = object({
   dev: optional(Port),
   /** A test chooses the files in place of a person. Only the copy of an app that `open()` makes for itself (`test/copy.ts`) has it. */
   test: optional(boolean()),
-  /** Whether a program of whoever makes the app lies beside the window (`helperOf`). */
-  helper: optional(literal(true)),
+  /** How the program of whoever makes the app speaks, which lies beside the window (`helperOf`). `frames`: as the crate `okeru` does. */
+  helper: optional(picklist(['lines', 'frames'])),
 });
 export type About = InferOutput<typeof About>;
 

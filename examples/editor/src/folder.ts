@@ -53,8 +53,8 @@ export class Folder {
   }
   static async of(root: FileSystemDirectoryHandle): Promise<Folder> {
     // 次に開いたときも使えるように、覚えてもらう
-    const place = isInWindow() ? await pathOf(root, { remember: true }) : null;
-    return new Folder(root, place ?? undefined);
+    const place = isInWindow() ? await pathOf(root, { remember: true }) : undefined;
+    return new Folder(root, place);
   }
   /** OS の区切り。名前に `\` を使える OS もあるので、場所の形で決める */
   get #between(): string {
@@ -122,8 +122,8 @@ export class Folder {
     };
     return inside('');
   }
-  /** まとめて読む。読めないものは null */
-  read(paths: readonly string[]): Promise<(Uint8Array<ArrayBuffer> | null)[]> {
+  /** まとめて読む。読めないものは undefined */
+  read(paths: readonly string[]): Promise<(Uint8Array<ArrayBuffer> | undefined)[]> {
     if (this.place !== undefined) return readFiles(paths.map((path) => this.#placeOf(path)));
     return Promise.all(
       paths.map(async (path) => {
@@ -131,7 +131,7 @@ export class Folder {
           const file = await (await this.file(path)).getFile();
           return new Uint8Array(await file.arrayBuffer());
         } catch {
-          return null;
+          return undefined;
         }
       }),
     );
@@ -151,6 +151,8 @@ export class Folder {
   }
 }
 
+/** ブラウザではなく、アプリの窓の中 */
+export const isInApp = isInWindow();
 export const canOpenFolder = window.showDirectoryPicker !== undefined;
 /** 選ばなかったときは undefined */
 export async function chooseFolder(): Promise<Folder | undefined> {
@@ -161,11 +163,14 @@ export async function chooseFolder(): Promise<Folder | undefined> {
     throw error;
   }
 }
+/** 一度開いたことのあるフォルダーを、場所で開く */
+export const folderAt = async (place: string): Promise<Folder> =>
+  new Folder(await openFolder(place), place);
 /** 前に開いていたフォルダー。無くなっていたら undefined */
 export async function lastFolder(): Promise<Folder | undefined> {
   const [last] = isInWindow() ? await remembered() : [];
-  if (last === undefined || (await infoOf(last)) === null) return undefined;
-  return new Folder(await openFolder(last), last);
+  if (last === undefined || (await infoOf(last)) === undefined) return undefined;
+  return folderAt(last);
 }
 
 /** `editor ./my-folder` のように、フォルダーを渡して開いたとき */

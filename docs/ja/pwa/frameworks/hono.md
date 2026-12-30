@@ -4,7 +4,7 @@ hono は、ブラウザ（`hono/jsx/dom`）とサーバーのどちらでもレ�
 
 ## ブラウザでレンダリングする場合
 
-`public` に 1024x1024 の正方形の `icon.png` を置き、ビルドのあとに `okeru` を実行します。次の例では Bun でビルドしています。
+`public` に アイコンの画像（`icon.svg`、または 1024x1024 の `icon.png`）を置き、ビルドのあとに `okeru` を実行します。次の例では Bun でビルドしています。
 
 ```json
 { "scripts": { "build": "bun build index.html --outdir dist --minify && okeru" } }
@@ -22,12 +22,12 @@ import { useSyncExternalStore } from 'hono/jsx/dom';
 const pwa = startPwa();
 
 export function PwaNotice() {
-  const { online, ready, way } = useSyncExternalStore(pwa.subscribe, pwa.get, pwa.get);
+  const { online, ready, canInstall } = useSyncExternalStore(pwa.subscribe, pwa.get, pwa.get);
   return (
     <aside>
       {!online && <p>You are offline. You can go on.</p>}
       {ready && <button onClick={() => pwa.update()}>Show the new version</button>}
-      {way === 'prompt' && <button onClick={() => pwa.install()}>Install</button>}
+      {canInstall && <button onClick={() => pwa.install()}>Install</button>}
     </aside>
   );
 }

@@ -4,7 +4,7 @@
  */
 import { join } from 'node:path';
 
-import { goThrough, picture } from './hands';
+import { goThrough, type IsWaiting, picture, untilTaken } from './hands';
 import { found, make } from './made';
 import type { Tabs } from './sample/tabs';
 
@@ -39,16 +39,17 @@ async function drag(place: Drag, escapes: boolean): Promise<void> {
 await using desk =
   platform === 'linux' ? Bun.spawn(['openbox'], { stdio: ['ignore', 'ignore', 'ignore'] }) : null;
 if (desk !== null) await Bun.sleep(1000);
-await using made = await make();
+// The first drag begins in a window that is behind another one
+await using made = await make([], {}, {}, () => ['--click-through']);
 const file = join(made.folder, 'tabs.txt');
 await Bun.write(file, 'first');
 made.open(file);
 const step =
   (escapes = false) =>
-  async () => {
+  async (isWaiting: IsWaiting) => {
     const said = (await Bun.file(file).json()) as { drag: Drag };
     console.error(said.drag);
-    await drag(said.drag, escapes);
+    await untilTaken(isWaiting, () => drag(said.drag, escapes));
   };
 await goThrough(file, [
   ['over', step()],
@@ -73,8 +74,9 @@ const expected = {
   over: { tab: 'moved', to: 'other' },
   left: 1,
   gone: 'NotFoundError',
-  inside: null,
-  escape: null,
+  inside: undefined,
+  escape: undefined,
+  lost: [0, 0, 0, 0],
   next: 'end',
 };
 if (!Bun.deepEquals(said, expected)) problems.push({ said, expected });

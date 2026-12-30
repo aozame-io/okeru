@@ -13,6 +13,14 @@ export const ID = 'io.example.sample';
 /** What the app has in the menu of a file. */
 export const ENTRY = 'Try it & more';
 
+/** As Partner Center would say it. */
+export const STORE = {
+  name: 'okeru.Sample',
+  publisher: 'CN=okeru store test',
+  publisherName: 'Example',
+  languages: ['ja', 'en-us'],
+};
+
 export type Made = {
   /** For all that the test writes. It goes away with the app. */
   readonly folder: string;
@@ -23,10 +31,15 @@ export type Made = {
   readonly kept: string;
   /** What the app is opened with. Another program that opens it has to have the same. */
   readonly env: Readonly<Record<string, string | undefined>>;
+  /** What the command said. */
+  readonly run: (...args: string[]) => Promise<string>;
+  /** Where the command says that the app is. */
   readonly cli: (...args: string[]) => Promise<string>;
   readonly open: (...files: string[]) => Bun.Subprocess;
   /** The same for a program that lies elsewhere. */
   readonly openAt: (program: string, ...files: string[]) => Bun.Subprocess;
+  /** What it says goes into the file `log`. */
+  readonly openLogged: (log: string, program: string, ...files: string[]) => Bun.Subprocess;
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 };
 
@@ -56,7 +69,7 @@ export async function make(
     Bun.write(join(page, 'letters.txt'), 'abcdefghijklmnopqrstuvwxyz'),
     Bun.write(
       join(folder, 'okeru.config.ts'),
-      `export default { webview: { fileMenu: [{ name: '${ENTRY}', url: './index.html?from=files', files: ['.okerusample', '.txt'] }] } };`,
+      `export default { webview: { fileMenu: [{ name: '${ENTRY}', url: './index.html?from=files', files: ['.okerusample', '.txt'] }], installer: { store: ${JSON.stringify(STORE)} } } };`,
     ),
     Bun.write(join(folder, 'package.json'), '{ "private": true, "version": "1.2.3" }'),
   ]);
@@ -64,8 +77,10 @@ export async function make(
   await Bun.$`${BUN} pm pack --cwd ${PACKAGE} --filename ${file} --quiet`.quiet();
   await Bun.$`${BUN} add ${file}`.cwd(folder).quiet();
   const path = join(folder, 'node_modules/@okeru/webview/dist/cli.js');
+  const run = (...args: string[]): Promise<string> =>
+    Bun.$`${BUN} ${path} ${args}`.cwd(folder).text();
   const cli = async (...args: string[]): Promise<string> => {
-    const said = await Bun.$`${BUN} ${path} ${args}`.cwd(folder).text();
+    const said = await run(...args);
     return join(folder, said.replace(/ is ready to .*\s*$/u, ''));
   };
   const app = await cli(
@@ -97,19 +112,23 @@ export async function make(
       ? join(homedir(), 'Library/Application Support', ID)
       : join(data, ID);
   const opened: Bun.Subprocess[] = [];
-  const openAt = (where: string, ...files: string[]): Bun.Subprocess => {
-    const one = Bun.spawn([where, ...files], { stdio: ['ignore', 'inherit', 'inherit'], env: own });
+  const begin = (command: string[], says: 'inherit' | Bun.BunFile): Bun.Subprocess => {
+    const one = Bun.spawn(command, { stdio: ['ignore', 'inherit', says], env: own });
     opened.push(one);
     return one;
   };
+  const openAt = (where: string, ...files: string[]): Bun.Subprocess =>
+    begin([where, ...files], 'inherit');
   return {
     folder,
     app,
     program,
     kept,
     env: own,
+    run,
     cli,
     openAt,
+    openLogged: (log, where, ...files) => begin([where, ...files], Bun.file(log)),
     open: (...files) => openAt(program, ...files),
     async [Symbol.asyncDispose]() {
       opened.forEach((one) => one.kill());

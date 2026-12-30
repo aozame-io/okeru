@@ -8,6 +8,7 @@ import { isFine } from '../notices';
 import type { pack as Pack, PackOptions } from '../src/index';
 import { plistFor } from '../src/macApp';
 import { aboutOf } from '../src/model/about';
+import { packIn } from './onlyPack';
 
 const isMac = process.platform === 'darwin';
 const id = 'io.example.app';
@@ -28,20 +29,7 @@ async function app(name: string, manifest: object): Promise<PackOptions> {
 
 beforeAll(async () => {
   folder = await mkdtemp(join(tmpdir(), 'okeru-pack-'));
-  const own = join(folder, 'package');
-  await Bun.build({
-    entrypoints: [join(import.meta.dir, '../src/index.ts')],
-    target: 'node',
-    outdir: own,
-  });
-  const ending = process.platform === 'win32' ? '.exe' : '';
-  const names = ['darwin', 'win32-x64', `${process.platform}-${process.arch}`];
-  await Promise.all([
-    ...names.map((name) => Bun.write(join(own, 'bin', name, `okeru-webview${ending}`), 'window')),
-    Bun.write(join(own, 'page.js'), 'added'),
-    Bun.write(join(own, 'NOTICES.txt'), 'notices'),
-  ]);
-  ({ pack } = (await import(join(own, 'index.js'))) as { pack: typeof Pack });
+  pack = await packIn(join(folder, 'package'));
 });
 afterAll(async () => {
   await rm(folder, { recursive: true, force: true });
@@ -66,7 +54,7 @@ test.skipIf(isMac)('the app lies beside its window, with the largest icon', asyn
     ],
   });
   const fileMenu = [{ name: '縮める', url: './small?by=2', files: ['.png', 'jpg'] }];
-  const program = await pack({ ...options, fileMenu });
+  const program = await pack({ ...options, fileMenu, clickThrough: true });
   expect(program).toStartWith(join(options.outdir, 'a-b'));
   expect(await Bun.file(program).text()).toBe('window');
   const names = await readdir(options.outdir);
@@ -88,6 +76,7 @@ test.skipIf(isMac)('the app lies beside its window, with the largest icon', asyn
     icon: 'icons/large.png',
     background: [255, 0, 170],
     backgroundDark: [17, 17, 17],
+    clickThrough: true,
     allow: [],
     services: [],
     kinds: [{ type: 'text/plain', endings: ['txt', 'text'] }],
@@ -115,7 +104,7 @@ test.skipIf(isMac)('it takes the place of what it made, and of nothing else', as
 });
 
 test('what cannot be right is said', async () => {
-  const options = await app('wrong', { short_name: 'no name' });
+  const options = { ...(await app('wrong', {})), root: join(folder, 'wrong') };
   await mkdir(join(folder, 'empty'));
   await expect(pack(options)).rejects.toThrow('has no name');
   await expect(pack({ ...options, id: '../app' })).rejects.toThrow('io.example.app');
@@ -277,13 +266,16 @@ test.skipIf(isMac)('a helper lies beside the window, and is said to be there', a
   expect(await beside.text()).toBe('helper');
   const { mode } = await beside.stat();
   if (process.platform !== 'win32') expect(mode % 0o1000).toBe(0o755);
-  expect(await Bun.file(join(options.outdir, 'okeru.json')).json()).toMatchObject({ helper: true });
+  const about = Bun.file(join(options.outdir, 'okeru.json'));
+  expect(await about.json()).toMatchObject({ helper: 'lines' });
   // It would be gone before it is looked at
   const inside = pack({ ...options, helper: join(options.outdir, 'works') });
   await expect(inside).rejects.toThrow('written anew');
   await pack(options);
   expect(await beside.exists()).toBe(false);
-  expect(await Bun.file(join(options.outdir, 'okeru.json')).json()).not.toHaveProperty('helper');
+  const after: unknown = await about.json();
+  expect(after).not.toHaveProperty('helper');
+  expect(after).not.toHaveProperty('clickThrough');
 });
 
 test('only licenses that are known to be fine are let in', () => {

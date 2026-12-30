@@ -24,17 +24,9 @@ import {
   writeFile,
 } from '../../src/files';
 import { type Handle, write } from './file';
+import { inPieces, wrong } from './pieces';
 
-/** The name of what went wrong. */
-async function wrong(task: () => Promise<unknown>): Promise<string> {
-  try {
-    await task();
-    return 'nothing';
-  } catch (error) {
-    return error instanceof Error ? error.name : String(error);
-  }
-}
-const text = (bytes: Uint8Array | null | undefined): string | null =>
+const text = (bytes: Uint8Array | undefined): string | null =>
   bytes ? new TextDecoder().decode(bytes) : null;
 /** Where the file is that the app was opened with, and how a path goes on there. */
 async function placeOfTest(handle: Handle): Promise<(name: string) => string> {
@@ -175,7 +167,7 @@ async function speed(at: (name: string) => string): Promise<object> {
     const files = all.filter(({ kind }) => kind === 'file').slice(0, 5000);
     const bytes = await time(async () => {
       const found = await readFiles(files.map(({ path }) => path));
-      read = found.filter((one) => one !== null).length;
+      read = found.filter((one) => one !== undefined).length;
     });
     times['readFiles'] = bytes;
   });
@@ -187,6 +179,7 @@ async function speed(at: (name: string) => string): Promise<object> {
     stop();
   });
   times['write'] = await time(() => writeFile(at('work/large'), large));
+  times['writePieces'] = await time(() => writeFile(at('work/large'), new Blob([large]).stream()));
   await writeFile(at('work/middle'), large.subarray(0, 20 * 1024 * 1024));
   times['readMiddle'] = await time(() => readFile(at('work/middle')));
   times['read'] = await time(() => readFile(at('work/large')));
@@ -204,7 +197,7 @@ const times: Record<string, number> = {};
 export async function tryDisk(handle: Handle): Promise<void> {
   const at = await placeOfTest(handle);
   const done: Record<string, unknown> = {};
-  const parts = { readAndWrite, refused, asHandles, changes, speed };
+  const parts = { readAndWrite, inPieces, refused, asHandles, changes, speed };
   await Object.entries(parts).reduce(async (before, [name, part]) => {
     await before;
     await write(handle, JSON.stringify({ ...done, now: name }));
@@ -218,7 +211,7 @@ export async function tryDisk(handle: Handle): Promise<void> {
     () => {
       void (async () => {
         const path = await chooseFolder({ remember: true });
-        const all = path === null ? [] : await listFolder(path);
+        const all = path === undefined ? [] : await listFolder(path);
         resolve(all.map(({ name }) => name));
       })();
     },

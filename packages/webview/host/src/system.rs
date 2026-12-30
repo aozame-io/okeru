@@ -115,7 +115,10 @@ pub fn is_dark() -> bool {
 pub fn kept_in(id: &AppId) -> Result<PathBuf, Box<dyn Error>> {
     let from = |name: &str| std::env::var_os(name).map(PathBuf::from);
     let folder = if cfg!(windows) {
-        from("LOCALAPPDATA")
+        let local = from("LOCALAPPDATA");
+        #[cfg(windows)]
+        let local = local.map(|local| crate::store::folder(&local).unwrap_or(local));
+        local
     } else if cfg!(target_os = "macos") {
         from("HOME").map(|home| home.join("Library/Application Support"))
     } else {
@@ -146,6 +149,28 @@ pub fn may_leave(window: &Window, name: &AppName, language: &str) -> Later<bool>
             _ => false,
         }
     })
+}
+/// Whether the web view does not begin because an app with the same folder has it open with other `ARGUMENTS` (`ERROR_INVALID_STATE`).
+#[cfg(windows)]
+pub fn has_older_open(error: &wry::Error) -> bool {
+    use webview2_com::Error::WindowsError;
+    matches!(error, wry::Error::WebView2Error(WindowsError(error)) if error.code().0.cast_unsigned() == 0x8007_139F)
+}
+/// The person would see nothing at all. Returns once they have read it.
+#[cfg(windows)]
+pub fn tell_of_older(window: &Window, name: &AppName, language: &str) {
+    let text = match language.get(..2) {
+        Some("ja") => {
+            "このアプリの別のバージョンが開いています。閉じてから、もう一度開いてください。"
+        }
+        Some("zh") => "此应用的另一个版本正在运行。请先关闭，然后重新打开。",
+        _ => "Another version of this app is open. Close it, and open this one again.",
+    };
+    rfd::MessageDialog::new()
+        .set_parent(window)
+        .set_title(name.as_ref())
+        .set_description(text)
+        .show();
 }
 fn shown(
     window: &Window,
@@ -278,15 +303,10 @@ pub fn as_elsewhere(
     allowed: &crate::allowed::Allowed,
     host: &Arc<Host>,
 ) {
-    use webkit2gtk::{SettingsExt, WebViewExt};
     use wry::WebViewExtUnix;
     crate::drag::tell(view);
     allowed.tell(view);
     say_as_app(&view.webview(), window, name, host);
-    // A page of the app opens another window also when it was not a click that made it do so
-    if let Some(settings) = WebViewExt::settings(&view.webview()) {
-        settings.set_javascript_can_open_windows_automatically(true);
-    }
 }
 
 /// `alert` and `confirm` in the words of GTK. The web view would give the address of the page as a title, and often English buttons: its
@@ -300,28 +320,44 @@ fn say_as_app(view: &webkit2gtk::WebView, window: &Window, name: &AppName, host:
     let name = name.clone();
     let host = host.clone();
     view.connect_script_dialog(move |_, dialog| {
-        let buttons = match dialog.dialog_type() {
+        let kind = dialog.dialog_type();
+        let buttons = match kind {
             ScriptDialogType::Alert => gtk::ButtonsType::Ok,
-            ScriptDialogType::Confirm => gtk::ButtonsType::OkCancel,
+            ScriptDialogType::Confirm | ScriptDialogType::Prompt => gtk::ButtonsType::OkCancel,
             _ => return false,
         };
         let text = dialog.message().unwrap_or_default();
+        // One of a frame would look as if the app said it. It is as if the person had closed it at once
+        let Some(text) = text.strip_prefix(host.pass.word()) else {
+            return true;
+        };
         let shown = gtk::MessageDialog::new(
             above.upgrade().as_ref(),
             gtk::DialogFlags::MODAL | gtk::DialogFlags::DESTROY_WITH_PARENT,
             gtk::MessageType::Other,
             buttons,
-            &text,
+            text,
         );
         shown.set_title(name.as_ref());
         shown.set_position(gtk::WindowPosition::CenterOnParent);
         shown.set_default_response(gtk::ResponseType::Ok);
+        let entry = (kind == ScriptDialogType::Prompt).then(|| {
+            let entry = gtk::Entry::new();
+            entry.set_text(&dialog.prompt_get_default_text().unwrap_or_default());
+            entry.set_activates_default(true);
+            shown.content_area().add(&entry);
+            entry.show();
+            entry
+        });
         host.stands.begin();
         let host = host.clone();
-        let (dialog, asks) = (dialog.clone(), buttons == gtk::ButtonsType::OkCancel);
+        let dialog = dialog.clone();
         shown.connect_response(move |shown, said| {
-            if asks {
-                dialog.confirm_set_confirmed(said == gtk::ResponseType::Ok);
+            let agrees = said == gtk::ResponseType::Ok;
+            if kind == ScriptDialogType::Confirm {
+                dialog.confirm_set_confirmed(agrees);
+            } else if let Some(entry) = entry.as_ref().filter(|_| agrees) {
+                dialog.prompt_set_text(&entry.text());
             }
             // The page goes on
             host.stands.end();

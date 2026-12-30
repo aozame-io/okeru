@@ -2,7 +2,7 @@
 
 ## Set up
 
-[Install](../install.md) the package. Put a square `icon.png` of 1024x1024 into `public`, and add the plugin. Leave `preact()` and what else you have in `plugins`.
+[Install](../install.md) the package. Put a picture for the icon, `icon.svg` or a square `icon.png` of 1024x1024, into `public`, and add the plugin. Leave `preact()` and what else you have in `plugins`.
 
 ```ts
 // vite.config.ts
@@ -23,19 +23,19 @@ import { useEffect, useState } from 'preact/hooks';
 const pwa = startPwa();
 
 export function PwaNotice() {
-  const [{ online, ready, way }, setState] = useState(pwa.get());
+  const [{ online, ready, canInstall }, setState] = useState(pwa.get());
   useEffect(() => pwa.subscribe(setState), []);
   return (
     <aside>
       {!online && <p>You are offline. You can go on.</p>}
       {ready && <button onClick={() => pwa.update()}>Show the new version</button>}
-      {way === 'prompt' && <button onClick={() => pwa.install()}>Install</button>}
+      {canInstall && <button onClick={() => pwa.install()}>Install</button>}
     </aside>
   );
 }
 ```
 
-- In Safari and inside other apps, `way` is another word, and you show steps in place of a button: [An install button](../install-button.md)
+- Safari cannot be asked to install an app, so `install()` shows the person the steps there: [An install button](../install-button.md)
 - `update()` reloads the page. Call it from a button only: [Updates](../updates.md)
 
 ## Try it

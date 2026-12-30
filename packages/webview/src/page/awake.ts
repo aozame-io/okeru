@@ -1,5 +1,11 @@
 /** Keeps the computer awake for as long as somebody in the page wants it. */
+import type { AwakeOptions } from '../../../pwa/src/page/awake';
 import { ask, isAllowed } from './ask';
+
+export type SleepOptions = AwakeOptions & {
+  /** Keeps the screen on, too. */
+  screen?: boolean;
+};
 
 /** Why the computer is to stay awake, one for each that asked. */
 const reasons = new Set<{ readonly screen: boolean }>();
@@ -19,16 +25,24 @@ async function tellAwake(): Promise<void> {
 // The page before this one in the window may have asked for it
 if (isAllowed('awake')) void tellAwake();
 
-export async function preventSleep({ screen = false } = {}): Promise<() => Promise<void>> {
+export function preventSleep({ screen = false, onChange }: SleepOptions = {}): () => void {
+  if (!isAllowed('awake'))
+    throw new DOMException('the app does not keep the computer awake', 'NotAllowedError');
   const reason = { screen };
   reasons.add(reason);
-  try {
-    await tellAwake();
-  } catch (error) {
-    reasons.delete(reason);
-    throw error;
-  }
-  return async () => {
-    if (reasons.delete(reason)) await tellAwake();
+  const begin = async (): Promise<void> => {
+    try {
+      await tellAwake();
+      if (reasons.has(reason)) onChange?.('on');
+    } catch (error) {
+      // It was stopped in the meantime, and then nobody wants to know
+      if (!reasons.delete(reason)) return;
+      const isMissing = error instanceof DOMException && error.name === 'NotSupportedError';
+      onChange?.(isMissing ? 'unsupported' : 'refused');
+    }
+  };
+  void begin();
+  return () => {
+    if (reasons.delete(reason)) void Promise.allSettled([tellAwake()]);
   };
 }

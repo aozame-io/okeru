@@ -11,6 +11,7 @@ mod bluetooth;
 mod bounds;
 mod clipboard;
 mod command;
+mod connect;
 mod dev;
 mod device;
 mod disk;
@@ -21,6 +22,7 @@ mod drag;
 mod dropped;
 mod fetch;
 mod files;
+mod find;
 mod guide;
 mod helper;
 mod host;
@@ -30,7 +32,10 @@ mod idle;
 #[cfg(windows)]
 mod jump_list;
 mod launch;
+mod leaving;
+mod link;
 mod load;
+mod log;
 mod login;
 mod mail;
 mod menus;
@@ -38,6 +43,7 @@ mod menus;
 mod messages;
 mod names;
 mod network;
+mod notices;
 #[cfg(target_os = "macos")]
 mod notified;
 mod os;
@@ -48,6 +54,10 @@ mod power;
 mod programs;
 #[cfg(target_os = "macos")]
 mod quit;
+#[cfg(not(windows))]
+mod recent;
+#[cfg(not(target_os = "linux"))]
+mod screen;
 mod screens;
 mod sealed;
 mod secrets;
@@ -56,6 +66,9 @@ mod services;
 mod settings;
 #[cfg(not(target_os = "macos"))]
 mod single;
+mod sites;
+#[cfg(windows)]
+mod store;
 #[cfg(target_os = "macos")]
 mod symbolic;
 mod system;
@@ -112,7 +125,8 @@ fn errand(about: &About, _: &Path) -> Option<Result<(), Box<dyn Error>>> {
     let is_one = std::env::args_os().nth(1).is_some_and(|one| one == FORGET);
     is_one.then(|| {
         command::forget(about.command.as_ref());
-        jump_list::forget();
+        notices::forget(&about.id);
+        jump_list::forget(system::kept_in(&about.id).ok());
         Ok(())
     })
 }
@@ -124,7 +138,52 @@ fn errand(about: &About, beside: &Path) -> Option<Result<(), Box<dyn Error>>> {
 /// The app goes on after it.
 fn tell(done: Result<(), Box<dyn Error>>) {
     if let Err(error) = done {
-        eprintln!("okeru-webview: {error}");
+        log::failed(&*error);
+    }
+}
+
+fn launched(about: &About) -> Launch {
+    let first = Launch::read(std::env::args_os().skip(1));
+    // An app from the Store gets no arguments at the login
+    #[cfg(windows)]
+    if first.is_plain() && system::kept_in(&about.id).is_ok_and(|kept| store::is_hidden(&kept)) {
+        return Launch {
+            is_hidden: true,
+            ..first
+        };
+    }
+    #[cfg(not(windows))]
+    let _ = about;
+    first
+}
+
+/// What a Mac tells the app of, other than by its events.
+#[cfg(target_os = "macos")]
+struct Told {
+    entries: Vec<about::Shortcut>,
+    has_file_menu: bool,
+    has_notices: bool,
+}
+#[cfg(target_os = "macos")]
+impl Told {
+    fn of(about: &About) -> Self {
+        Self {
+            entries: about.shortcuts.clone(),
+            has_file_menu: !about.file_menu.is_empty(),
+            has_notices: about.allow.contains(&allowed::What::Notifications),
+        }
+    }
+    fn listen(&self, events: &tao::event_loop::EventLoop<News>) -> Result<(), Box<dyn Error>> {
+        dock::set_menu(&self.entries)?;
+        quit::ask_first(events.create_proxy())?;
+        if self.has_notices {
+            // The Mac may have opened the app for a press on one, and tells whoever listens by the time it has begun
+            notified::center(&events.create_proxy());
+        }
+        if self.has_file_menu || self.has_notices {
+            services::listen(events.create_proxy())?;
+        }
+        Ok(())
     }
 }
 
@@ -137,7 +196,7 @@ fn run() -> Result<(), Box<dyn Error>> {
     threads::allow(&about.allow);
     let page = Page::new(beside.join("page"));
     let added = std::fs::read_to_string(beside.join("page.js"))?;
-    let mut first = Launch::read(std::env::args_os().skip(1));
+    let mut first = launched(&about);
 
     #[cfg(not(target_os = "macos"))]
     let door = match single::begin(&about.id, &system::kept_in(&about.id)?, &first) {
@@ -146,6 +205,7 @@ fn run() -> Result<(), Box<dyn Error>> {
         Begun::HandedOver => return Ok(()),
     };
 
+    log::begin(&about, &system::kept_in(&about.id)?);
     // Such as in a notification. It would be the name of the file
     #[cfg(target_os = "linux")]
     gtk::glib::set_application_name(about.name.as_ref());
@@ -161,20 +221,16 @@ fn run() -> Result<(), Box<dyn Error>> {
     // Windows keeps it, and the app that `okeru-webview dev` opens is soon gone
     #[cfg(windows)]
     if about.dev.is_none() {
-        jump_list::set(about.shortcuts.clone());
+        jump_list::set(about.shortcuts.clone(), system::kept_in(&about.id)?, vec![]);
     }
     #[cfg(target_os = "macos")]
-    let (entries, has_file_menu) = (about.shortcuts.clone(), !about.file_menu.is_empty());
+    let told = Told::of(&about);
     let mut app = App::new(&beside, about, Arc::new(page), added, events.create_proxy())?;
     menus::listen(events.create_proxy());
     #[cfg(target_os = "macos")]
     {
         app.show_menu(None);
-        dock::set_menu(&entries)?;
-        quit::ask_first(events.create_proxy())?;
-        if has_file_menu {
-            services::listen(events.create_proxy())?;
-        }
+        told.listen(&events)?;
     }
     let has_begun = Cell::new(!first.is_plain());
     if has_begun.get() {
@@ -225,6 +281,8 @@ fn run() -> Result<(), Box<dyn Error>> {
             Event::MainEventsCleared if !has_begun.get() => {
                 launch(&mut app, std::mem::take(&mut first));
             }
+            // Also when Windows logs the person out
+            Event::LoopDestroyed => log::end(),
             _ => {}
         }
         if has_begun.get() && app.is_done() {
@@ -242,7 +300,8 @@ fn main() -> ExitCode {
     match run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("okeru-webview: {error}");
+            log::failed(&*error);
+            log::end();
             ExitCode::FAILURE
         }
     }

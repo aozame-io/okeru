@@ -151,20 +151,31 @@ const inLetters = (rule: string): string =>
     /(?<=\/\/(?:\*\.)?)[^:*]*[^\s!-~][^:*]*/u,
     (host) => new URL(`http://${host}`).hostname,
   );
-/** Where the page may fetch from by way of the window. `host/src/fetch/addresses.rs` has the same rule. */
-export const FetchRule = pipe(
-  text('WrittenRule', { min: 1, max: 1000 }),
+/** A site that opens in a window of the app. */
+export const SiteRule = pipe(
+  text('WrittenSite', { min: 1, max: 1000 }),
   check(
-    (rule) => rule === 'local' || isWebRule(rule),
+    (rule) => isWebRule(rule),
     ({ input }) =>
-      `it is ${input}. Write an address without a path, such as https://api.example.com, https://*.example.com or https://*, or local`,
+      `it is ${input}. Write an address without a path, such as https://help.example.com or https://*.example.com`,
   ),
   transform((rule) => inLetters(rule)),
-  text('FetchRule', { min: 1, max: 1000 }),
+  text('SiteRule', { min: 1, max: 1000 }),
 );
-export type FetchRule = InferOutput<typeof FetchRule>;
-export const FetchRules = pipe(
-  array(FetchRule),
+/** Where the page may connect to, by itself or by way of the window. `host/src/connect.rs` has the same rule. */
+export const ConnectRule = pipe(
+  text('WrittenRule', { min: 1, max: 1000 }),
+  check(
+    (rule) => rule === 'local' || rule === 'all' || isWebRule(rule),
+    ({ input }) =>
+      `it is ${input}. Write an address without a path, such as https://api.example.com, https://*.example.com or https://*, or local, or all`,
+  ),
+  transform((rule) => inLetters(rule)),
+  text('ConnectRule', { min: 1, max: 1000 }),
+);
+export type ConnectRule = InferOutput<typeof ConnectRule>;
+export const ConnectRules = pipe(
+  array(ConnectRule),
   check(
     (rules) =>
       rules.some((rule) => rule === 'local') ||
@@ -186,11 +197,8 @@ export const Mac = pipe(
 /** A folder that the app may use: `all`, one of `PLACES` or a folder in it, or a whole path. */
 export const FolderName = pipe(
   text('FolderName', { min: 1, max: 4000 }),
-  check(
-    (name) =>
-      name === 'all' ||
-      PLACES.some((place) => name === place || name.startsWith(`${place}/`)) ||
-      /^(?:\/|[A-Za-z]:[/\\]|\\\\)/u.test(name),
+  regex(
+    new RegExp(String.raw`^(?:all$|(?:${PLACES.join('|')})(?:/|$)|/|[A-Za-z]:[/\\]|\\\\)`, 'u'),
     ({ input }) =>
       `${input} is no folder that an app can have. Write all, ${PLACES.join(', ')}, a folder in one of them such as documents/Notes, or a whole path`,
   ),
@@ -202,6 +210,38 @@ export const Reason = text('Reason', { min: 0, max: 1000 });
 /** `Example <hello@example.com>` */
 export const Maker = text('Maker', { min: 1, max: 1000 });
 export type Maker = InferOutput<typeof Maker>;
+
+/** What the Microsoft Store calls the app: `12345Example.Notes`. */
+export const StoreName = pipe(
+  text('StoreName', { min: 3, max: 50 }),
+  regex(
+    /^[\dA-Za-z.-]+$/u,
+    ({ input }) =>
+      `it is Package/Identity/Name in Partner Center, such as 12345Example.Notes, and not ${input}`,
+  ),
+);
+export type StoreName = InferOutput<typeof StoreName>;
+/** What it calls whoever makes the app. */
+export const StorePublisher = pipe(
+  text('StorePublisher', { min: 4, max: 8192 }),
+  regex(
+    /^CN=./u,
+    ({ input }) =>
+      `it is Package/Identity/Publisher in Partner Center, which begins with CN=, and not ${input}`,
+  ),
+);
+export type StorePublisher = InferOutput<typeof StorePublisher>;
+export const StorePublisherName = text('StorePublisherName', { min: 1, max: 256 });
+export type StorePublisherName = InferOutput<typeof StorePublisherName>;
+/** Such as `ja` or `en-us`. */
+export const Language = pipe(
+  text('Language', { min: 2, max: 35 }),
+  regex(
+    /^[A-Za-z]{2,3}(?:-[\dA-Za-z]{2,8})*$/u,
+    ({ input }) => `a language is written like ja or en-us, and not ${input}`,
+  ),
+);
+export type Language = InferOutput<typeof Language>;
 
 /** As Apple writes it behind the name of a certificate. */
 export const TeamId = pipe(

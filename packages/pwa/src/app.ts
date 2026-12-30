@@ -1,7 +1,9 @@
 /** The manifest, the icons and the head of the pages, worked out from what there is. Writes nothing. */
-import { readdir, readFile } from 'node:fs/promises';
+import { readdir, readFile, stat } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 
+import { drawingOf, unfit } from './drawing';
+import { ENDINGS } from './drawing/kinds';
 import { addressFrom, type Tag } from './head';
 import { FAVICON, MADE, makeIcons, TOUCH_ICON } from './icons';
 import type { Manifest } from './manifest';
@@ -19,8 +21,8 @@ export type App = {
   files: Map<FilePath, () => string | Uint8Array>;
   /** Of those, what only a phone asks for, and only while it installs the app. */
   atInstall: Set<FilePath>;
-  /** The picture the icons are made of, where they are made. */
-  picture?: string;
+  /** The picture the icons are made of, where they are made, and those that it was chosen from. */
+  pictures: readonly string[];
   /** Icons in the folder that a build before made of another picture. */
   old: FilePath[];
   /** What goes into the head of a page, by its path in the folder. */
@@ -66,15 +68,19 @@ function parsed(text: string, path: string): Record<string, unknown> {
   return all;
 }
 
-/** A name for an app that has said none. */
-async function nameFor(folder: string, root: string): Promise<string | undefined> {
-  const page =
-    (await textOf(join(folder, 'index.html'))) ?? (await textOf(join(root, 'index.html')));
+async function titleIn(folder: string): Promise<string | undefined> {
+  const page = await textOf(join(folder, 'index.html'));
   const title = /<title\b[^>]*>([^<]*)<\/title>/iu
     .exec(page ?? '')?.[1]
     ?.replaceAll(/&(amp|lt|gt|quot|#39);/gu, (all, name: string) => ENTITIES[name] ?? all)
     .trim();
-  if (title !== undefined && title !== '') return title;
+  return title === '' ? undefined : title;
+}
+
+/** A name for an app that has said none. */
+export async function nameFor(folder: string, root: string): Promise<string | undefined> {
+  const title = (await titleIn(folder)) ?? (await titleIn(root));
+  if (title !== undefined) return title;
   const text = await textOf(join(root, 'package.json'));
   if (text === undefined) return undefined;
   return read(PackageJson, parsed(text, 'package.json'))?.name ?? undefined;
@@ -86,30 +92,74 @@ const ASSETS = ['public', 'static'];
 const moved = (name: FilePath): string =>
   `the icons are made of ${name} beside package.json. Its place is now the folder of files that are served as they are (public, or static in SvelteKit). Move it there, or name it as \`icon\``;
 
-const firstOf = (places: readonly string[]): Promise<string | undefined> =>
-  places.reduce<Promise<string | undefined>>(async (before, path) => {
-    const found = await before;
-    return found ?? ((await textOf(path)) === undefined ? undefined : path);
-  }, Promise.resolve(undefined));
+const NAMES = ENDINGS.map((ending) => filePath(`icon.${ending}`));
+/** Those that were looked for beside package.json, in their order. */
+const OLD = ['icon.png', 'icon.svg'].map(filePath);
+
+async function thoseThere(paths: readonly string[]): Promise<string[]> {
+  const found = await Promise.all(
+    paths.map(async (path) => {
+      const [file] = await Promise.allSettled([stat(path)]);
+      return file.status === 'fulfilled' && file.value.isFile();
+    }),
+  );
+  return paths.filter((_, at) => found[at] === true);
+}
+
+/** The pictures that icons may be made of, where nobody said which: those in the built folder, and those that builds copy into it. */
+export async function picturesIn(folder: string, root: string): Promise<string[]> {
+  const places = [folder, ...ASSETS.map((assets) => join(root, assets))];
+  const found = await thoseThere(places.flatMap((place) => NAMES.map((name) => join(place, name))));
+  // A copy of one is not another one
+  return found.filter(
+    (path, at) => found.findIndex((one) => basename(one) === basename(path)) === at,
+  );
+}
+
+type Found = { path: string; notes: string[] };
+/** The finest one: an SVG, which is sharp in every size, or else the largest. */
+async function finestOf(paths: readonly string[], root: string): Promise<Found | undefined> {
+  const [first] = paths;
+  // With one there is nothing to choose, and whoever makes icons of it says what is wrong with it
+  if (first === undefined || paths.length === 1) {
+    return first === undefined ? undefined : { path: first, notes: [] };
+  }
+  const looked = await Promise.all(
+    paths.map(async (path) => {
+      try {
+        const drawing = await drawingOf(path, root);
+        const wrong = unfit(drawing);
+        return wrong === undefined
+          ? { path, sharpTo: drawing.sharpTo }
+          : { path, wrong: `${path} is not taken for the icons. It ${wrong}` };
+      } catch (error) {
+        return { path, wrong: error instanceof Error ? error.message : String(error) };
+      }
+    }),
+  );
+  const [finest] = looked
+    .flatMap(({ path, sharpTo }) => (sharpTo === undefined ? [] : [{ path, sharpTo }]))
+    .toSorted((one, other) => (one.sharpTo === other.sharpTo ? 0 : other.sharpTo - one.sharpTo));
+  if (finest === undefined) return { path: first, notes: [] };
+  const others = paths.filter((path) => path !== finest.path).map((path) => basename(path));
+  return {
+    path: finest.path,
+    notes: [
+      ...looked.flatMap(({ wrong }) => wrong ?? []),
+      `the icons are made of ${basename(finest.path)}, the finest picture, and not of ${others.join(', ')}. Name another one as \`icon\` to change it`,
+    ],
+  };
+}
 
 /**
  * The picture to make icons of, where nobody said which. One beside package.json comes first, since it did before the
  * others were looked at, and another picture would change the icon of an app that people have.
  */
-async function pictureIn(
-  there: ReadonlySet<FilePath>,
-  folder: string,
-  root: string,
-): Promise<{ path: string; note?: string } | undefined> {
-  const names = ['icon.png', 'icon.svg'].map(filePath);
-  const beside = resolve(root) === resolve(folder) ? [] : names;
-  const old = await firstOf(beside.map((name) => join(root, name)));
-  if (old !== undefined) return { path: old, note: moved(filePath(basename(old))) };
-  const path = await firstOf([
-    ...names.filter((name) => there.has(name)).map((name) => join(folder, name)),
-    ...ASSETS.flatMap((assets) => names.map((name) => join(root, assets, name))),
-  ]);
-  return path === undefined ? undefined : { path };
+export async function pictureIn(folder: string, root: string): Promise<Found | undefined> {
+  const beside = resolve(root) === resolve(folder) ? [] : OLD;
+  const [old] = await thoseThere(beside.map((name) => join(root, name)));
+  if (old !== undefined) return { path: old, notes: [moved(filePath(basename(old)))] };
+  return finestOf(await picturesIn(folder, root), root);
 }
 
 const meta = (name: string, content: string | undefined): Tag[] =>
@@ -145,13 +195,13 @@ export async function makeApp(
   const theirs = (manifest.icons ?? []).filter(({ src }) => !MADE.test(src));
   const splash =
     options.splash === true ? {} : options.splash === false ? undefined : options.splash;
-  const { path: picture, note } =
+  const { path: picture, notes: chosen = [] } =
     options.icon === undefined
       ? ((theirs.length === 0 || splash !== undefined
-          ? await pictureIn(there, folder, root)
+          ? await pictureIn(folder, root)
           : undefined) ?? {})
-      : { path: resolve(root, options.icon) };
-  if (note !== undefined) notes.push(note);
+      : { path: resolve(root, options.icon), notes: [] };
+  notes.push(...chosen);
   if (picture !== undefined) {
     const made = await makeIcons(picture, {
       root,
@@ -180,7 +230,7 @@ export async function makeApp(
     });
   } else if (splash !== undefined) {
     throw new Error(
-      'okeru: `splash` needs a picture. Name it as `icon`, or put an icon.png into public (static in SvelteKit)',
+      'okeru: `splash` needs a picture. Name it as `icon`, or put an icon.svg or icon.png into public (static in SvelteKit)',
     );
   }
   const body = `${JSON.stringify(manifest, null, 2)}\n`;
@@ -220,7 +270,8 @@ export async function makeApp(
     manifestPath,
     files,
     atInstall,
-    ...(picture === undefined ? {} : { picture }),
+    pictures:
+      picture === undefined ? [] : [...new Set([picture, ...(await picturesIn(folder, root))])],
     old,
     tags,
     notes,

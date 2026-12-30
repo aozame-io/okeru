@@ -103,6 +103,23 @@ Exec="/opt/io.example.memo/memo" "--open=/new?a=%%20&b=\\$1"
   },
 );
 
+test.skipIf(process.platform !== 'linux')(
+  'a package for Debian asks for what the app is allowed to use',
+  async () => {
+    const recommended = async (...allow: (typeof about.allow)[number][]): Promise<string> => {
+      const outdir = await mkdtemp(join(folder, 'asks-'));
+      const all = { about: { ...about, allow }, home: home(), maker: 'Example', choices: false };
+      const path = await makeDeb(installerOf({ ...all, outdir }));
+      const field = await Bun.$`dpkg-deb --field ${path} Recommends`.text();
+      return field.trim();
+    };
+    expect(await recommended('notifications')).toBe('');
+    expect(await recommended('tray')).toBe('libayatana-appindicator3-1');
+    expect(await recommended('microphone')).toBe('gstreamer1.0-plugins-bad');
+    expect(await recommended('camera')).toBe('gstreamer1.0-plugins-bad, gstreamer1.0-pipewire');
+  },
+);
+
 test('a version before 1.2.3 is before it in a package, too', () => {
   const versionOf = (version: string): string => debVersion(aboutOf({ ...about, version }).version);
   expect(versionOf('1.2.3-rc.1')).toBe('1.2.3~rc.1');
@@ -159,7 +176,7 @@ test.skipIf(Bun.which('makensis') === null)('NSIS makes an installer of the scri
       const script = join(folder, `memo-${String(at)}.nsi`);
       const text = scriptFor({
         ...installerOf({
-          about: { ...about, ...(options.choices ? { helper: true } : {}) },
+          about: { ...about, ...(options.choices ? { helper: 'lines' } : {}) },
           home: home(),
           maker: 'A',
           outdir: folder,
@@ -178,7 +195,7 @@ test.skipIf(Bun.which('makensis') === null)('NSIS makes an installer of the scri
 
 test('the helper is put there where the app has one, and always removed', () => {
   const parts = { home: '/app', maker: 'A', choices: false, outdir: '/' };
-  const scripts = [about, { ...about, helper: true }].map((one) =>
+  const scripts = [about, { ...about, helper: 'lines' }].map((one) =>
     scriptFor({ ...installerOf({ about: one, ...parts }), path: '/out.exe' }),
   );
   expect(scripts.map((script) => /^File .*memo-helper\.exe"$/mu.test(script))).toEqual([

@@ -12,10 +12,12 @@ import type {
   WriteOptions,
 } from '../filesTypes';
 import { ask, system } from './ask';
+import { bytesOf, eachOf, writePieces } from './draft';
 import { chosen, GivenFile, kindsOf } from './files';
 import { GivenFolder } from './folder';
 import { givenIn, pathIn, textsIn } from './given';
 import { aboutIn, changesOf, piecesIn, placeIn, rowsIn, wholeNumberIn } from './givenDisk';
+import { inParts } from './large';
 
 const SEPARATOR = system === 'windows' ? '\\' : '/';
 /** What lies in a folder has its path with what the page has written before it. */
@@ -26,14 +28,6 @@ const nameOf = (path: string): string =>
 
 const put = (what: string, given: object = {}): Promise<Response> =>
   ask('disk', JSON.stringify({ [what]: given }));
-const bytesOf = async (data: Data): Promise<Uint8Array<ArrayBuffer>> => {
-  if (typeof data === 'string') return new TextEncoder().encode(data);
-  // The web view of a Mac gives the window no body that is a Blob
-  if (data instanceof Blob) return new Uint8Array(await data.arrayBuffer());
-  return ArrayBuffer.isView(data)
-    ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
-    : new Uint8Array(data);
-};
 
 const watching = new Map<number, (news: unknown) => void>();
 /** Changes may come before the page knows the number of what it watches. */
@@ -69,21 +63,30 @@ const readFile = async (
   path: string,
   { from = 0, length }: RangeOptions = {},
 ): Promise<Uint8Array<ArrayBuffer>> => {
-  const answer = await put('read', { path, from, length: length ?? null });
-  return new Uint8Array(await answer.arrayBuffer());
+  const { bytes } = await inParts((range) => put('read', { path, ...range }), {
+    from,
+    length: length ?? null,
+  });
+  return bytes;
 };
 
+const writeAll = async (
+  bytes: Uint8Array<ArrayBuffer>,
+  how: { path: string; append: boolean; since: number | null },
+): Promise<number> =>
+  wholeNumberIn(await ask(`diskwrite/${encodeURIComponent(JSON.stringify(how))}`, bytes));
+
 export const disk = {
-  async chooseFolder(options: Pick<Choice, 'remember'> = {}): Promise<string | null> {
+  async chooseFolder(options: Pick<Choice, 'remember'> = {}): Promise<string | undefined> {
     const [path] = await pathsFrom(options, true);
-    return path ?? null;
+    return path;
   },
   chooseFiles: (options: Choice = {}): Promise<string[]> => pathsFrom(options, false),
   remembered: async (): Promise<string[]> => textsIn(await put('remembered')),
   async forget(path: string): Promise<void> {
     await put('forget', { path });
   },
-  async placeOf(name: Place): Promise<string | null> {
+  async placeOf(name: Place): Promise<string | undefined> {
     return placeIn(await put('place', { name }));
   },
   async listFolder(path: string, { deep = false, skip = [] }: ListOptions = {}): Promise<Entry[]> {
@@ -93,12 +96,12 @@ export const disk = {
       return isUnread === true ? Object.assign(entry, { isUnread }) : entry;
     });
   },
-  async infoOf(path: string): Promise<Entry | null> {
+  async infoOf(path: string): Promise<Entry | undefined> {
     try {
       const about = await aboutIn(await put('about', { path }));
       return { path, name: nameOf(path), ...about };
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'NotFoundError') return null;
+      if (error instanceof DOMException && error.name === 'NotFoundError') return undefined;
       throw error;
     }
   },
@@ -106,7 +109,7 @@ export const disk = {
   async readText(path: string): Promise<string> {
     return new TextDecoder().decode(await readFile(path));
   },
-  readFiles: async (paths: readonly string[]): Promise<(Uint8Array<ArrayBuffer> | null)[]> =>
+  readFiles: async (paths: readonly string[]): Promise<(Uint8Array<ArrayBuffer> | undefined)[]> =>
     piecesIn(await put('readAll', { paths })),
   streamFile(path: string): ReadableStream<Uint8Array<ArrayBuffer>> {
     let from = 0;
@@ -122,11 +125,19 @@ export const disk = {
   },
   async writeFile(
     path: string,
-    data: Data,
+    data: Data | ReadableStream<Data>,
     { append = false, unlessChangedSince: since }: WriteOptions = {},
   ): Promise<number> {
-    const how = encodeURIComponent(JSON.stringify({ path, append, since: since ?? null }));
-    return wholeNumberIn(await ask(`diskwrite/${how}`, await bytesOf(data)));
+    if (!(data instanceof ReadableStream))
+      return writeAll(await bytesOf(data), { path, append, since: since ?? null });
+    if (!append) return writePieces(path, data, since ?? null);
+    let last: number | undefined;
+    const add = (piece: Uint8Array<ArrayBuffer>): Promise<number> =>
+      writeAll(piece, { path, append, since: since === undefined ? null : (last ?? since) });
+    await eachOf(data, async (piece) => {
+      last = await add(piece);
+    });
+    return last ?? add(new Uint8Array());
   },
   async makeFolder(path: string): Promise<void> {
     await put('makeFolder', { path });
@@ -178,9 +189,9 @@ export const disk = {
     asFile(new GivenFile(await givenIn(await put('handle', { path, isFolder: false })))),
   openFolder: async (path: string): Promise<FileSystemDirectoryHandle> =>
     asFolder(new GivenFolder(await givenIn(await put('handle', { path, isFolder: true })))),
-  async pathOf(handle: FileSystemHandle, { remember = false } = {}): Promise<string | null> {
+  async pathOf(handle: FileSystemHandle, { remember = false } = {}): Promise<string | undefined> {
     const given: unknown = handle;
-    if (!(given instanceof GivenFile || given instanceof GivenFolder)) return null;
+    if (!(given instanceof GivenFile || given instanceof GivenFolder)) return undefined;
     return pathIn(await put('path', { number: given.number, remember }));
   },
 };

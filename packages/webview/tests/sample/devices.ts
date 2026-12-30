@@ -1,9 +1,17 @@
-import { bluetoothDevices, networkDevices, type NetworkDevice, usbDevices } from '../../src/inPage';
+import {
+  appFetch,
+  bluetoothDevices,
+  networkDevices,
+  type NetworkDevice,
+  usbDevices,
+} from '../../src/inPage';
 import { write, type Handle } from './file';
 import { outcome } from './outcome';
 
-/** Looks for the device that ../devices.ts has put on the network, speaks to it, and asks what is plugged in. */
+/** Looks for the device that ../devices.ts has put on the network, speaks to it at the address in the file, and asks what is plugged in. */
 export async function findDevices(handle: Handle): Promise<void> {
+  const file = await handle.getFile();
+  const address = await file.text();
   let all: NetworkDevice[] = [];
   const network = await outcome(async () => {
     all = await networkDevices('_okeru-test._tcp');
@@ -17,8 +25,7 @@ export async function findDevices(handle: Handle): Promise<void> {
     other: await outcome(() => networkDevices('_ipp._tcp')),
     wrong: await outcome(() => networkDevices('everything')),
     answer: await outcome(async () => {
-      if (device === undefined) return 'no device';
-      const answer = await fetch(`http://${device.address}:${String(device.port)}/`);
+      const answer = await appFetch(address);
       return answer.text();
     }),
     usb: await outcome(usbDevices),

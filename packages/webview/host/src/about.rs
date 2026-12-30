@@ -1,8 +1,9 @@
 //! `okeru.json`, which `src/index.ts` wrote from the manifest of the web app.
 use crate::allowed::What;
+use crate::connect::Rule;
 use crate::dev::DevServer;
 use crate::disk::Rules;
-use crate::fetch::Rule;
+use crate::helper::Speaks;
 use crate::launch::{Kind, Links};
 use crate::names::{AppId, AppName, AppVersion, Argument, CommandName, PageAddress, ServiceType};
 use crate::update::Source;
@@ -21,6 +22,9 @@ pub struct About {
     /// The page paints the title bar itself.
     #[serde(default)]
     pub overlay: bool,
+    /// On a Mac the page gets the click that brings its window to the front.
+    #[serde(default, rename = "clickThrough")]
+    pub click_through: bool,
     /// The same where the system is dark.
     #[serde(rename = "backgroundDark")]
     background_dark: Option<[u8; 3]>,
@@ -32,9 +36,12 @@ pub struct About {
     /// Which folders `files` is for, besides those that the person chooses.
     #[serde(default)]
     pub files: Rules,
-    /// Where the page may fetch from by way of the window.
+    /// Where the page may connect to, by itself or by way of the window.
     #[serde(default)]
-    pub fetch: Vec<Rule>,
+    pub connect: Vec<Rule>,
+    /// The sites that open in a window of their own, and not in the browser (`sites.rs`).
+    #[serde(default)]
+    pub sites: Vec<Rule>,
     /// What opens the app in a terminal, once the person wants it.
     pub command: Option<CommandName>,
     pub kinds: Vec<Kind>,
@@ -58,9 +65,12 @@ pub struct About {
     /// What the app has in the menu of a file.
     #[serde(default, rename = "fileMenu")]
     pub file_menu: Vec<FileMenu>,
-    /// Whether a program of whoever makes the app lies beside this one (`helper.rs`).
+    /// Whether what goes wrong is written down (`log.rs`).
+    #[serde(default, rename = "errorLog")]
+    pub error_log: bool,
+    /// How the program of whoever makes the app speaks, which lies beside this one (`helper.rs`). Nothing where there is none.
     #[serde(default)]
-    pub helper: bool,
+    pub helper: Option<Speaks>,
 }
 #[derive(Clone, Deserialize)]
 pub struct Shortcut {

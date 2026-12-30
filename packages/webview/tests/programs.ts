@@ -29,20 +29,8 @@ const fine = (output: string, more: object = {}): object => ({
 });
 
 async function open(allow: readonly string[], mode: string): Promise<Said> {
-  await using made = await make(
-    allow,
-    process.platform === 'linux' ? { LANG: 'C.UTF-8' } : {},
-    {},
-    () =>
-      mode === 'little'
-        ? ['--may-run', `${BUN} --print *`, '--may-run', `${BUN} -e ${IS_THERE} <file>`]
-        : [],
-  );
-  const { folder } = made;
-  const [file, heart, bad] = ['programs.txt', 'heart.txt', 'bad.txt'].map((name) =>
-    join(folder, name),
-  ) as [string, string, string];
   const origin = isWindows ? 'http://app.localhost' : 'app://localhost';
+  const at = { folder: '' };
   using server = Bun.serve({
     port: 0,
     hostname: '127.0.0.1',
@@ -50,12 +38,27 @@ async function open(allow: readonly string[], mode: string): Promise<Said> {
       console.error(
         `okeru-webview: the other site was asked: ${method} ${headers.get('user-agent') ?? ''}`,
       );
-      return new Response(attack(origin, { bun: BUN, bad }), {
+      return new Response(attack(origin, { bun: BUN, bad: join(at.folder, 'bad.txt') }), {
         headers: { 'content-type': 'text/html' },
       });
     },
   });
-  const told = { bun: BUN, heart, bad, mode, site: `http://127.0.0.1:${String(server.port)}/` };
+  const site = `http://127.0.0.1:${String(server.port)}`;
+  await using made = await make(
+    allow,
+    process.platform === 'linux' ? { LANG: 'C.UTF-8' } : {},
+    {},
+    () =>
+      mode === 'little'
+        ? ['--may-run', `${BUN} --print *`, '--may-run', `${BUN} -e ${IS_THERE} <file>`]
+        : [`--connect=${site}`],
+  );
+  const { folder } = made;
+  at.folder = folder;
+  const [file, heart, bad] = ['programs.txt', 'heart.txt', 'bad.txt'].map((name) =>
+    join(folder, name),
+  ) as [string, string, string];
+  const told = { bun: BUN, heart, bad, mode, site: `${site}/` };
   await Bun.write(file, JSON.stringify(told));
   const app = made.open(file);
   const said = await found(file, isAt('end'));
@@ -96,7 +99,7 @@ Object.entries({
   aborted: 'TimeoutError',
   talk: ['2 牛乳', '1 b', 'ready', { code: 0 }],
   many: [26, 12],
-  flood: { code: null },
+  flood: { code: undefined },
   terminal: { code: 5 },
   sandbox: refused,
 }).forEach(([name, wanted]) => same(name, all[name], wanted));

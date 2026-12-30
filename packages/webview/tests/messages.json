@@ -9,6 +9,8 @@
     "background": [255, 0, 170],
     "backgroundDark": [17, 17, 17],
     "overlay": true,
+    "clickThrough": true,
+    "errorLog": true,
     "kinds": [
       { "type": "text/plain", "endings": ["txt", "tar.gz"], "page": "/open" },
       { "type": "text/markdown", "endings": ["md"] }
@@ -52,19 +54,26 @@
     "shortcuts": [{ "name": "新しいメモ", "url": "/new?a=%20#b" }],
     "fileMenu": [{ "name": "開く", "url": "/open", "files": ["png"] }],
     "services": ["_ipp._tcp"],
-    "helper": true,
+    "helper": "frames",
     "update": {
       "from": "https://example.com/latest/download",
       "publicKey": "8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a",
       "file": "update-macos.json"
     },
-    "fetch": ["https://api.example.com", "https://*", "local"]
+    "connect": ["https://api.example.com", "https://*", "local"]
   },
   "asked": [
+    { "name": "linkopen" },
+    { "name": "linkcall/7-0" },
+    { "name": "linksend/7-1" },
+    { "name": "linkmore/7" },
     { "name": "launched", "body": true },
     { "name": "launched", "body": false },
     { "name": "reloaded" },
-    { "name": "read/1" },
+    { "name": "blocked", "body": "https://example.com" },
+    { "name": "error", "body": "Error: no" },
+    { "name": "showerrors" },
+    { "name": "read/1", "body": { "from": 0, "length": 1048576 } },
     { "name": "write/1", "body": "any bytes" },
     { "name": "overwrite/1", "body": "any bytes" },
     {
@@ -90,7 +99,7 @@
     { "name": "disk", "body": { "place": { "name": "documents" } } },
     { "name": "disk", "body": { "list": { "path": "/a", "deep": true, "skip": [".git"] } } },
     { "name": "disk", "body": { "about": { "path": "/a" } } },
-    { "name": "disk", "body": { "read": { "path": "/a", "from": 0, "length": null } } },
+    { "name": "disk", "body": { "read": { "path": "/a", "from": 0, "length": 1048576 } } },
     { "name": "disk", "body": { "read": { "path": "/a", "from": 2, "length": 3 } } },
     { "name": "disk", "body": { "readAll": { "paths": ["/a", "/b"] } } },
     { "name": "disk", "body": { "makeFolder": { "path": "/a" } } },
@@ -106,6 +115,13 @@
       "name": "diskwrite/%7B%22path%22%3A%22%2F%E3%81%82%22%2C%22append%22%3Afalse%2C%22since%22%3A5%7D",
       "body": "any bytes"
     },
+    { "name": "diskdraft/%7B%22begin%22%3A%7B%22path%22%3A%22%2Fa%22%7D%7D" },
+    { "name": "diskdraft/%7B%22add%22%3A%7B%22number%22%3A7%7D%7D", "body": "bits" },
+    { "name": "diskdraft/%7B%22finish%22%3A%7B%22number%22%3A7%2C%22since%22%3A5%7D%7D" },
+    {
+      "name": "diskwrite/%7B%22path%22%3A%22%2Fa%22%2C%22append%22%3Atrue%2C%22since%22%3Anull%7D",
+      "body": "bits"
+    },
     {
       "name": "menu",
       "body": [
@@ -116,20 +132,21 @@
             { "role": "close", "id": "menu-1" },
             { "role": "copy", "id": "menu-2" },
             { "role": "cut", "id": "menu-3" },
-            { "role": "fullscreen", "id": "menu-4" },
-            { "role": "minimize", "id": "menu-5" },
-            { "role": "paste", "id": "menu-6" },
-            { "role": "quit", "id": "menu-7" },
-            { "role": "redo", "id": "menu-8" },
-            { "role": "selectAll", "id": "menu-9" },
-            { "role": "separator", "id": "menu-10" },
-            { "role": "undo", "id": "menu-11" },
+            { "role": "find", "id": "menu-4" },
+            { "role": "fullscreen", "id": "menu-5" },
+            { "role": "minimize", "id": "menu-6" },
+            { "role": "paste", "id": "menu-7" },
+            { "role": "quit", "id": "menu-8" },
+            { "role": "redo", "id": "menu-9" },
+            { "role": "selectAll", "id": "menu-10" },
+            { "role": "separator", "id": "menu-11" },
+            { "role": "undo", "id": "menu-12" },
             {
               "label": "New",
               "key": "CmdOrCtrl+N",
               "checked": true,
               "disabled": false,
-              "id": "menu-12"
+              "id": "menu-13"
             }
           ]
         }
@@ -242,12 +259,18 @@
     { "name": "state", "body": "fullscreen" },
     { "name": "state", "body": "normal" },
     {
-      "name": "open",
+      "name": "visit",
+      "body": { "address": "app://localhost/notes.html", "place": { "left": 5, "width": 400 } }
+    },
+    {
+      "name": "visit",
       "body": {
         "address": "app://localhost/notes.html",
         "place": { "width": 400, "height": 300, "top": 20 }
       }
     },
+    { "name": "visit", "body": { "address": "https://example.com/", "place": {} } },
+    { "name": "visit", "body": { "address": "mailto:a@example.com", "place": {} } },
     { "name": "resize", "body": [640, 480.5] },
     { "name": "move", "body": [-20, 40] },
     { "name": "top", "body": true },
@@ -262,13 +285,14 @@
       "body": {
         "address": "app://localhost/tab.html",
         "place": { "left": 500, "top": 300.5, "width": 400, "height": 300 },
-        "data": "{\"text\":\"メモ\",\"file\":{\"okeru:file\":0}}",
         "files": [0]
-      }
+      },
+      "sent": "{\"text\":\"メモ\",\"file\":{\"okeru:file\":0}}"
     },
     { "name": "open", "body": { "address": "app://localhost/", "place": {}, "files": [] } },
     { "name": "windows" },
-    { "name": "send", "body": { "to": "WindowId(1)", "data": "null", "files": [] } },
+    { "name": "hearwindows" },
+    { "name": "send", "body": { "to": "WindowId(1)", "files": [] }, "sent": "null" },
     { "name": "take" },
     { "name": "took/3", "body": null },
     { "name": "took/3", "body": "Error: no room" },
@@ -288,7 +312,23 @@
       "body": { "id": "tnew%20mail", "title": "Mail", "body": "One", "silent": false },
       "only": "macos"
     },
-    { "name": "unnotify", "body": "tnew%20mail", "only": "macos" }
+    { "name": "unnotify", "body": "tnew%20mail", "only": "macos" },
+    { "name": "noticepicture", "body": "dots" },
+    {
+      "name": "notice",
+      "body": {
+        "id": "tnew%20mail",
+        "title": "Mail",
+        "body": "One",
+        "silent": false,
+        "open": "/mail?a=b#c",
+        "icon": null,
+        "image": 5,
+        "buttons": [{ "title": "Later", "open": "/later" }],
+        "at": 1800000000000
+      }
+    },
+    { "name": "unnotice", "body": "tnew%20mail" }
   ],
   "fetch": [
     {
@@ -323,7 +363,6 @@
   "fetchHead": { "status": 200, "statusText": "OK", "headers": [["content-type", "text/plain"]] },
   "arrived": {
     "number": 3,
-    "data": "{\"okeru:file\":0}",
     "files": [{ "number": 0, "name": "メモ.txt", "isFolder": false }]
   },
   "listed": { "id": "WindowId(1)", "title": "メモ", "isOwn": true },

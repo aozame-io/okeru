@@ -41,7 +41,7 @@ const FEATURES = {
   top: ['top', 'screeny'],
 };
 /** `width=400,height=300`: only what is a number. */
-function placeIn(features: string): Record<string, number> {
+export function placeIn(features: string): Record<string, number> {
   const said = new Map(
     features
       .toLowerCase()
@@ -55,15 +55,3 @@ function placeIn(features: string): Record<string, number> {
   });
   return Object.fromEntries(found);
 }
-/** `open()` for Linux, whose web view does not tell the window where the page wanted the other one. */
-export const opening =
-  (open: typeof globalThis.open) =>
-  (url: string | URL = '', target = '', features = ''): Window | null => {
-    const { href, protocol, host } = new URL(url, document.baseURI);
-    const place = placeIn(features);
-    const isOwn = protocol === location.protocol && host === location.host;
-    const isHere = ['_self', '_parent', '_top'].includes(target);
-    if (!isOwn || isHere || Object.keys(place).length === 0) return open(url, target, features);
-    void ask('open', JSON.stringify({ address: href, place }));
-    return null;
-  };

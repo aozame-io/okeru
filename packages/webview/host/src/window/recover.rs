@@ -1,6 +1,7 @@
 //! The page runs in a process of its own. When that crashes, the page is loaded anew, and only that of the one window. When it only
 //! hangs, the person is asked: to load it anew would lose what is not saved.
 use super::{ADDRESS, App, Closing, News, Shown, is_own};
+use crate::log;
 use crate::system;
 use serde::Serialize;
 use std::error::Error;
@@ -225,7 +226,7 @@ pub fn watch(view: &WebView, id: WindowId, news: &EventLoopProxy<News>) {
     let mut token = 0;
     // SAFETY: the web view is there, and keeps the handler.
     if let Err(error) = unsafe { view.webview().add_ProcessFailed(&handler, &raw mut token) } {
-        eprintln!("okeru-webview: {error}");
+        log::failed(&error);
     }
 }
 /// Only `App::beat` finds out that a page hangs. That it has ended is said to what makes the web view.
@@ -279,6 +280,8 @@ impl App {
             return Ok(());
         }
         eprintln!("okeru-webview: the page has crashed");
+        let what = if whole { "all of the web view" } else { "" };
+        log::note("The page crashed", what);
         // It cannot say any more whether it would lose something
         if matches!(shown.closing, Closing::PageIsAsked(_)) {
             self.close(id);
@@ -304,6 +307,8 @@ impl App {
             kind,
             number,
             window,
+            #[cfg(not(windows))]
+            finder,
             view,
             host,
             closing,
@@ -326,6 +331,8 @@ impl App {
             use wry::WebViewExtUnix;
             view.webview().terminate_web_process();
         }
+        #[cfg(not(windows))]
+        drop(finder);
         drop(view);
         health.begin();
         host.reloaded.next(why);
@@ -350,10 +357,14 @@ impl App {
                 return Err(error);
             }
         };
+        #[cfg(windows)]
+        crate::find::watch(&view);
         let shown = Shown {
             kind,
             number,
             window,
+            #[cfg(not(windows))]
+            finder: None,
             view,
             host,
             closing,
@@ -407,6 +418,7 @@ impl App {
                 look_later(id, turn, &self.news);
             }
             Look::Ask => {
+                log::note("The page did not answer, and the person was asked", "");
                 let [text, wait, reload] = questions(&self.language).frozen;
                 let said = system::ask(&shown.window, &self.name, text, [wait, reload]);
                 let news = self.news.clone();
@@ -426,6 +438,7 @@ impl App {
             return Ok(());
         }
         if reloads {
+            log::note("The person chose to load the page anew", "");
             // Only the page that goes was asked whether the window may close
             if matches!(shown.closing, Closing::PageIsAsked(_)) {
                 self.stay(id);

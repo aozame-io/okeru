@@ -28,6 +28,11 @@ shfmt = "3.15.0"
 # actionlint の後継（mise の registry が actionlint の代わりに勧めているもの）
 arbitre = "3.1.0"
 
+[vars]
+# rust-toolchain.toml と同じ版（tests/rustVersion.test.ts が見る）。窓やサンプルを作るタスクだけが `tools` で使う。
+# Rust が無くても、mise で入れて版を決めていなくても、そのまま動くように
+rust = "1.100.1"
+
 [hooks]
 # CI では --frozen-lockfile を足す（素の bun install は、食い違った bun.lock を黙って書き換える）
 # SKIP_DEPS があれば依存を入れない（書き込める権限で動く Release のジョブで、依存のコードを動かさないため）
@@ -166,6 +171,26 @@ description = "サンプルのアプリを Chromium で動かす"
 depends = ["examples"]
 run = "bunx --bun playwright test -c packages/pwa/e2e/playwright.config.ts --project examples"
 
+[tasks.catalog]
+description = "サンプルの部品のカタログ（examples/catalog、Soroe）を開く。引数で選ぶ（例: `mise run catalog -- react`。無ければ hono）"
+depends = ["build"]
+run = "bun scripts/catalogDev.ts"
+
+[tasks."catalog:build"]
+description = "カタログを全部ビルドして examples/.catalog にまとめる"
+depends = ["build"]
+run = "bun scripts/catalog.ts"
+
+[tasks."test:catalog"]
+description = "カタログの見本を全部 Chrome で描いて、操作と読み上げやすさを確かめる"
+depends = ["build"]
+run = "bun scripts/catalogTest.ts"
+
+[tasks."site:pr"]
+description = "PR のプレビュー（カタログ・サンプルアプリ・ガイド）を site/.preview に作る。引数は比べる相手のブランチ（無ければ origin/main）"
+depends = ["build"]
+run = "bun scripts/prPreview.ts"
+
 [tasks."test:install"]
 description = "公開する形に固めた物を入れ、入口・型・CLI を動かす"
 depends = ["build"]
@@ -181,6 +206,7 @@ run = "bunx --bun playwright install --with-deps chromium"
 [tasks."build:window"]
 description = "この OS の窓を Rust から組み立てて、packages/webview/bin に置く"
 depends = ["setup"]
+tools = { rust = "{{vars.rust}}" }
 run = "bun packages/webview/host.ts"
 
 [tasks."build:webview"]
@@ -191,7 +217,17 @@ run = "bun packages/webview/pack.ts"
 [tasks."lint:rust"]
 description = "窓の Rust の検査（clippy。警告も 1 件で落とす）"
 depends = ["setup"]
-run = "bunx --bun dev-tools rust lint"
+run = [
+  "bunx --bun dev-tools rust lint",
+  # 上は、クレート okeru を画面の側（features の page）だけで見る。ヘルパーの側も見る
+  "xargs cargo clippy --manifest-path packages/webview/rust/Cargo.toml --workspace --all-targets --locked -- < node_modules/@aozame/dev-tools/clippy.args",
+]
+
+[tasks."lint:rust:others"]
+description = "窓の Rust のうち、Mac と Windows だけのコードを検査する（どの OS の上でもできる）"
+depends = ["setup"]
+tools = { rust = "{{vars.rust}}" }
+run = "bun scripts/otherSystems.ts"
 
 [tasks."test:rust"]
 description = "窓の Rust の試験（cargo test）"
@@ -213,15 +249,25 @@ description = "本物の窓でキーを打ち、OS のファイルを選ぶ画�
 depends = ["build:webview"]
 run = "bun packages/webview/tests/keys.ts"
 
+[tasks."test:find"]
+description = "本物の窓で、ページの中の文字を検索する。アプリが同じキーを使うときは、そちらが先か（Linux では xdotool も要る）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/find.ts"
+
 [tasks."test:upload"]
 description = "本物の窓でファイルを選び、マウスで落として、サーバーへ送る（Linux では xdotool・xclip・python3-gi が要る）"
 depends = ["build:webview"]
 run = "bun packages/webview/tests/upload.ts"
 
 [tasks."test:system"]
-description = "本物の窓で、フォルダー・クリップボード・通知・カメラ・場所を使う。使うと言っていないアプリでは断られるか（Linux では dbus-daemon も要る）"
+description = "本物の窓で、フォルダー・クリップボード・通知・カメラ・場所を使う。使うと言っていないアプリでは断られるか（Linux では dbus-daemon と openbox も要る）"
 depends = ["build:webview"]
 run = "bun packages/webview/tests/system.ts"
+
+[tasks."test:media"]
+description = "本物の窓で、カメラ・マイク・画面を録画・録音して保存する。撮るものは仮。使うと言っていないアプリでは断られるか（Linux では pipewire・wireplumber・pipewire-pulse・gstreamer1.0-tools なども要る。一覧は window.yml）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/media.ts"
 
 [tasks."test:disk"]
 description = "本物の窓で、パスを指定してファイルとフォルダーを使い、変化に気づき、次に開いたときも選んだフォルダーを使う（Linux では xdotool・xclip も要る）"
@@ -232,6 +278,16 @@ run = "bun packages/webview/tests/disk.ts"
 description = "本物の窓のページから、CORS を許さないサーバーと appFetch() で話す。書いていないアドレスは断られるか"
 depends = ["build:webview"]
 run = "bun packages/webview/tests/fetch.ts"
+
+[tasks."test:outside"]
+description = "本物の窓のページが、書いたサイトにだけつながるか。iframe に出したサイトに、アプリの物が届かないか"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/outside.ts"
+
+[tasks."test:sites"]
+description = "設定に書いたほかのサイトが、アプリの機能のない別の窓で開くか。画面が要る"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/sites.ts"
 
 [tasks."test:secrets"]
 description = "本物の窓で、パスワードなどを OS の保管庫（キーチェーン・資格情報・キーリング）に入れて、開き直して取り出す（Linux では dbus-daemon と gnome-keyring も要る）"
@@ -293,6 +349,11 @@ description = "アプリを作る人が使う試験の道具（@okeru/webview/te
 depends = ["build:webview"]
 run = "bun packages/webview/tests/makers.ts"
 
+[tasks."test:together"]
+description = "@okeru/pwa・@okeru/webview・@okeru/mobile を固めて 1 つの新しいアプリに入れ、PWA・ウィンドウ・インストーラー・スマホのプロジェクトを作る（CI では samples.yml が毎晩動かす）"
+depends = ["build", "build:webview", "build:mobile"]
+run = "bun packages/webview/tests/together.ts"
+
 [tasks."test:dev"]
 description = "okeru-webview dev で、Vite の画面を本物の窓に出し、書き換えるとすぐ映ることを試す"
 depends = ["build:webview"]
@@ -303,19 +364,89 @@ description = "本物の窓で、コマンドとターミナルを動かす。�
 depends = ["build:webview"]
 run = "bun packages/webview/tests/programs.ts"
 
-[tasks."test:editor"]
-description = "サンプルのエディター（examples/editor）を作り、本物の窓で使う（画面と Rust が要る。CI では動かさない）"
+[tasks.editor]
+description = "サンプルの小さいエディター（examples/editor）を、ウィンドウで開く。初めは Rust のビルドで数分かかる"
 depends = ["build:webview"]
+tools = { rust = "{{vars.rust}}" }
+run = ["bun install --cwd examples --frozen-lockfile", "bun --bun run --cwd examples/editor dev"]
+
+[tasks."editor:app"]
+description = "サンプルのエディターから、この OS で実行できるアプリ（examples/editor/native）とインストーラー（examples/editor/release）を作る。Windows では NSIS が要る"
+depends = ["build:webview"]
+tools = { rust = "{{vars.rust}}" }
 run = [
   "bun install --cwd examples --frozen-lockfile",
-  "bun run --cwd examples/editor app",
-  "bun run --cwd examples/editor test",
+  "bun --bun run --cwd examples/editor app",
+  "bun --bun run --cwd examples/editor installer",
+  "echo アプリ: {{config_root}}/examples/editor/native インストーラー: {{config_root}}/examples/editor/release",
+]
+
+[tasks.photo]
+description = "画面を全部 Rust で作った写真のサンプル（examples/photo）を、ウィンドウで開く。初めは道具のビルドもあり、さらに数分かかる"
+depends = ["build:webview"]
+tools = { rust = "{{vars.rust}}" }
+run = ["bun install --cwd examples --frozen-lockfile", "bun --bun run --cwd examples/photo dev"]
+
+[tasks."photo:app"]
+description = "写真のサンプルから、この OS で実行できるアプリ（examples/photo/native）とインストーラー（examples/photo/release）を作る。Windows では NSIS が要る"
+depends = ["build:webview"]
+tools = { rust = "{{vars.rust}}" }
+run = [
+  "bun install --cwd examples --frozen-lockfile",
+  "bun --bun run --cwd examples/photo app",
+  "bun --bun run --cwd examples/photo installer",
+  "echo アプリ: {{config_root}}/examples/photo/native インストーラー: {{config_root}}/examples/photo/release",
+]
+
+[tasks."test:editor"]
+description = "サンプルのエディター（examples/editor）を作り、本物の窓で使う（画面と Rust が要る。CI では samples.yml が毎晩動かす）"
+depends = ["build:webview"]
+tools = { rust = "{{vars.rust}}" }
+run = [
+  "bun install --cwd examples --frozen-lockfile",
+  "bun --bun run --cwd examples/editor app",
+  "bun --bun run --cwd examples/editor test",
+]
+
+[tasks."test:editor:drag"]
+description = "サンプルのエディターのタブを、本物のマウスで別のウィンドウへ運ぶ（Linux では xdotool と openbox も要る。動いている間はマウスに触らない）"
+depends = ["build:webview"]
+tools = { rust = "{{vars.rust}}" }
+run = [
+  "bun install --cwd examples --frozen-lockfile",
+  "bun --bun run --cwd examples/editor app",
+  "bun --bun run --cwd examples/editor test:drag",
+]
+
+[tasks."test:photo"]
+description = "画面を全部 Rust で作ったサンプル（examples/photo）を作り、本物の窓で使う（画面と Rust が要る。初めは道具のビルドで数分かかる。CI では samples.yml が毎晩動かす）"
+depends = ["build:webview"]
+tools = { rust = "{{vars.rust}}" }
+run = [
+  "bun install --cwd examples --frozen-lockfile",
+  "cargo test --locked --manifest-path examples/photo/ui/Cargo.toml",
+  "bun --bun run --cwd examples/photo app",
+  "bun --bun run --cwd examples/photo test",
 ]
 
 [tasks."test:helper"]
 description = "アプリに同梱したプログラムを、本物の窓の画面から呼ぶ"
 depends = ["build:webview"]
 run = "bun packages/webview/tests/helper.ts"
+
+[tasks."test:rust:helper"]
+description = "Rust で書いたサイドカーと画面（TypeScript と Rust）が呼び合うのと、開発モードで入れ替わるのを、本物の窓で試す"
+depends = ["build:webview"]
+run = [
+  "bun packages/webview/tests/rust.ts",
+  "bun packages/webview/tests/rustPage.ts",
+  "bun packages/webview/tests/rustDev.ts",
+]
+
+[tasks."test:errors"]
+description = "本物の窓でエラーを起こし、アプリとヘルパーを落として、ログに残るか試す。ログに入れないものが入っていないかも見る"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/errorLog.ts"
 
 [tasks."test:installer"]
 description = "インストーラーを作り、このパソコンに入れ、使って、消す（管理者の権限を使うことがあるので、ふだんは CI だけで）"
@@ -345,7 +476,7 @@ depends = ["setup"]
 run = "bun --watch scripts/siteDev.ts"
 
 [tasks."site:build"]
-description = "ガイドのサイトを site/dist に書き出す。examples/.site があれば demo/ に置く"
+description = "ガイドのサイトを site/dist に書き出す。examples/.site があれば demo/、examples/.catalog があれば catalog/ に置く"
 depends = ["setup"]
 run = "bun scripts/site.ts"
 
@@ -384,7 +515,7 @@ run = [
 
 [tasks.audit]
 description = "依存に既知の脆弱性が無いか（ネットワークが要る）"
-run = "osv-scanner scan source --config osv-scanner.toml -L bun.lock -L examples/bun.lock -L packages/webview/host/Cargo.lock"
+run = "osv-scanner scan source --config osv-scanner.toml -L bun.lock -L examples/bun.lock -L packages/webview/host/Cargo.lock -L examples/photo/ui/Cargo.lock"
 
 [tasks."secrets:staged"]
 description = "コミットしようとしている差分に鍵が無いか（pre-commit）"

@@ -2,7 +2,7 @@
 
 ## Set up
 
-[Install](../install.md) the package. Put a square `icon.png` of 1024x1024 into `public`, and add `okeru` to the scripts:
+[Install](../install.md) the package. Put a picture for the icon, `icon.svg` or a square `icon.png` of 1024x1024, into `public`, and add `okeru` to the scripts:
 
 ```json
 { "scripts": { "dev": "okeru clean && astro dev", "build": "astro build && okeru" } }
@@ -16,7 +16,9 @@ An Astro component needs no framework in the browser. Put `<PwaNotice />` into y
 
 ```astro
 <!-- src/components/PwaNotice.astro -->
-<button id="update" hidden>Show the new version</button>
+<button id="update" hidden>
+  Show the new version
+</button>
 <script>
   import { startPwa } from '@okeru/pwa';
 

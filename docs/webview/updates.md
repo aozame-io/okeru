@@ -1,6 +1,6 @@
 # Updates
 
-An app can look for its newer versions, get them, and go on as the newer one. What the page does is the same as in [`@okeru/pwa`](../pwa/updates.md), with `startUpdates()` in the place of `startPwa()`.
+An app can look for its newer versions, get them, and go on as the newer one. The page does the same as in a browser: it calls [`startPwa()`](../pwa/updates.md).
 
 You need a place on the web for the files, such as the releases of GitHub, and a key. The key is free. An app only takes a version that was signed with it, so nobody else can send your users a program, not even someone who gets into your server.
 
@@ -12,7 +12,7 @@ Make the key:
 bunx @okeru/webview update-key --id io.example.app
 ```
 
-It says what to write into `okeru.config.ts`. `from` is the folder on the web that the files will be in:
+It says what to write into `okeru.config.ts` or `okeru.config.toml`. `from` is the folder on the web that the files will be in:
 
 ```ts
 // okeru.config.ts
@@ -38,17 +38,17 @@ export default defineConfig({
 `ready` becomes `true` when a newer version has been downloaded and checked. `update()` closes the app and opens it again as the newer one:
 
 ```ts
-import { startUpdates } from '@okeru/webview/page';
+import { startPwa } from '@okeru/webview/page';
 
-const updates = startUpdates();
+const app = startPwa();
 const button = document.querySelector<HTMLButtonElement>('#update')!;
 
-updates.subscribe(({ ready, version }) => {
+app.subscribe(({ ready, version }) => {
   button.hidden = !ready;
   button.textContent = `Update to ${version}`;
 });
 button.addEventListener('click', () => {
-  updates.update();
+  app.update();
 });
 ```
 
@@ -57,19 +57,13 @@ If nobody presses the button, the newer version is put in when the app is closed
 > [!WARNING]
 > `update()` closes all windows of the app, and what was typed and not saved is lost. A page that asks with `beforeunload` asks here too, and the app stays as it is if the person says so.
 
-`startUpdates()` has to be called, or the app does not look for anything. In a browser it does nothing, so one build is enough for both:
+`startPwa()` has to be called, or the app does not look for anything. The same code is right in a browser: there it starts the service worker, and `update()` reloads the page into the new version. Only `version` is `undefined` there, for a browser does not tell it.
 
-```ts
-import { startPwa } from '@okeru/pwa';
-import { isInWindow, startUpdates } from '@okeru/webview/page';
-
-const options = { every: 30 };
-const app = isInWindow() ? startUpdates(options) : startPwa(options);
-```
+If the page takes `startPwa()` from `@okeru/pwa`, leave it so. In the window it does the same.
 
 ## Choose when
 
-The options are those of `startPwa()`, and mean the same:
+The options are the same as in a browser:
 
 | Option   | Left out | What it does                                                                                                                                   |
 | -------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -78,12 +72,12 @@ The options are those of `startPwa()`, and mean the same:
 | `reload` |          | a function that is asked every 5 seconds once a new version is ready. The app updates when it gives `true`, such as on a screen nobody touches |
 
 ```ts
-import { startUpdates } from '@okeru/webview/page';
+import { startPwa } from '@okeru/webview/page';
 
-const updates = startUpdates({ every: 10, within: 50 });
+const app = startPwa({ every: 10, within: 50 });
 const notice = document.querySelector('#notice')!;
 
-updates.subscribe(({ until }) => {
+app.subscribe(({ until }) => {
   notice.textContent =
     until === undefined ? '' : `Updates by itself at ${until.toLocaleTimeString()}`;
 });
@@ -138,6 +132,8 @@ Try it before you hand the app out: install one version, publish the next, and p
 | macOS   | the app is replaced where it is. It has to be in a folder that the person can write to, such as the applications of an administrator, and be theirs |
 | Windows | the installer runs without its windows. If the app was installed for everyone, Windows asks for an administrator                                    |
 | Linux   | the `.deb` is installed with `apt-get`. The system asks for a password each time, through `pkexec`                                                  |
+
+An app from the [Microsoft Store](store.md) gets its new versions from there.
 
 These do not update themselves, and take the new installer by hand:
 

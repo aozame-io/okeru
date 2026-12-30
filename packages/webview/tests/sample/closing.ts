@@ -10,6 +10,8 @@ export async function whenClosed(handle: Handle): Promise<void> {
     await promise;
   };
   await setMenu([{ label: 'Things', items: [{ label: 'Nothing' }] }]);
+  // A Mac keeps it from one test to the next
+  localStorage.removeItem('child');
   await setWhenClosed('dock');
   await step('dock');
   await write(handle, JSON.stringify({ next: 'icon' }));

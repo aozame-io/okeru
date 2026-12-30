@@ -47,7 +47,7 @@ await Bun.write(file, 'first');
 const app = made.open(file);
 const pid = String(app.pid);
 
-const IN_MENU = ['By hand', 'All'];
+const IN_MENU = ['By hand', 'All', 'Find'];
 /** The keys to get to an entry of a menu in which nothing is chosen yet. */
 const downTo = (label: string): string[] =>
   Array.from({ length: IN_MENU.indexOf(label) + 1 }, () => 'Down');
@@ -120,6 +120,17 @@ let entry = '';
 const steps: readonly Step[] = [
   ['byHand', () => person.inWindow('Things', 'By hand')],
   ['bySystem', () => person.inWindow('Things', 'All')],
+  [
+    'find',
+    async () => {
+      await person.inWindow('Things', 'Find');
+      await Bun.sleep(1500);
+      await hands.type('needle');
+      await Bun.sleep(1500);
+      await picture('find');
+      await hands.press('Escape');
+    },
+  ],
   ['inPage', () => person.inPage('By hand', 'mouse')],
   // A Mac has no key for it
   ['inPageByKey', () => person.inPage('By hand', platform === 'darwin' ? 'mouse' : 'key')],
@@ -166,6 +177,7 @@ const nobody = platform === 'darwin' ? 'unknown' : 'free';
 const expected = {
   inWindow: true,
   bySystem: 'all of it',
+  find: 'needle',
   inPageBySystem: 'all of the page',
   // The page hears of it once the menu is closed
   isClosed: true,

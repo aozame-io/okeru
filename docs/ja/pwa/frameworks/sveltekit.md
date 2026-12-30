@@ -27,7 +27,7 @@ export default { plugins: [sveltekit({ adapter: okeru(node()) })] };
 
 ## アイコンとマニフェスト
 
-先に[パッケージをインストール](../install.md)してください。`static` に 1024x1024 の正方形の `icon.png` を置き、`src/app.html` の `<head>` に次のタグを追加します。
+先に[パッケージをインストール](../install.md)してください。`static` に アイコンの画像（`icon.svg`、または 1024x1024 の `icon.png`）を置き、`src/app.html` の `<head>` に次のタグを追加します。
 
 ```html
 <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />
@@ -50,7 +50,7 @@ SvelteKit は、存在しないファイルへのリンクがあるとエラー�
 <aside>
   {#if !$pwa.online}<p>You are offline. You can go on.</p>{/if}
   {#if $pwa.ready}<button onclick={pwa.update}>Show the new version</button>{/if}
-  {#if $pwa.way === 'prompt'}<button onclick={pwa.install}>Install</button>{/if}
+  {#if $pwa.canInstall}<button onclick={pwa.install}>Install</button>{/if}
 </aside>
 ```
 

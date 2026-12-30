@@ -1,15 +1,29 @@
 /** 何を開いていて、どう並べているか。画面は、ここを見て描く */
+import { appWindows } from '@okeru/webview/page';
+
 import { Document } from './documents';
 import {
   type Changed,
   chooseFolder,
   type Entry,
   type Folder,
+  folderAt,
   lastFolder,
   onLaunched,
 } from './folder';
-import { dropDraft, keepDraft, keepLayout, keptDrafts, keptLayout } from './kept';
+import {
+  type Draft,
+  dropDraft,
+  isPart,
+  keepDraft,
+  keepLayout,
+  keepPlace,
+  keptDrafts,
+  keptLayout,
+  keptPlace,
+} from './kept';
 import { Search } from './search/search';
+import { Shell } from './terminal';
 
 /** エディターの 1 つの欄。分けると 2 つになる */
 export type Group = { id: number; tabs: readonly string[]; shown: string | undefined };
@@ -29,6 +43,9 @@ export type Desk = {
   /** 開いたら、ここへ行く */
   goTo: Place | undefined;
   problem: string | undefined;
+  shell: Shell | undefined;
+  /** 隠しても、シェルは動いている */
+  showsShell: boolean;
 };
 
 const EMPTY: Desk = {
@@ -43,6 +60,8 @@ const EMPTY: Desk = {
   focused: 0,
   goTo: undefined,
   problem: undefined,
+  shell: undefined,
+  showsShell: false,
 };
 
 let desk = EMPTY;
@@ -50,6 +69,8 @@ let search: Search | undefined;
 let isOpening = false;
 /** 置ききれなかった書きかけ。閉じると無くなる */
 const unkept = new Set<string>();
+/** このウィンドウが置いた書きかけ。ほかのウィンドウのものは消さない */
+const kept = new Set<string>();
 let unwatch: () => void = () => {};
 const listeners = new Set<() => void>();
 export const get = (): Desk => desk;
@@ -70,7 +91,7 @@ const changeGroup = (id: number, to: (group: Group) => Group): void =>
   change({ groups: desk.groups.map((one) => (one.id === id ? to(one) : one)) });
 
 /** 失敗したら、その理由を見せる */
-async function trying(what: string, task: () => Promise<void>): Promise<void> {
+export async function trying(what: string, task: () => Promise<void>): Promise<void> {
   try {
     await task();
   } catch (error) {
@@ -79,65 +100,79 @@ async function trying(what: string, task: () => Promise<void>): Promise<void> {
 }
 export const forgetProblem = (): void => change({ problem: undefined });
 
-/** 書きかけを残せていれば、閉じても無くならないので聞かない */
+/** 書きかけを残せていれば、閉じても無くならないので聞かない。切り離したウィンドウは、次に開くと戻るわけではないので聞く */
 const isLosing = (): boolean =>
-  desk.unsaved.size > 0 && (desk.folder?.place === undefined || unkept.size > 0);
+  desk.unsaved.size > 0 && (isPart || desk.folder?.place === undefined || unkept.size > 0);
 const isFine = (): boolean =>
   !isLosing() || confirm(`${desk.unsaved.size} つのファイルが未保存です。保存しないで閉じますか？`);
 function keepText(document: Document): void {
   const place = desk.folder?.place;
   if (place === undefined) return;
   const { path, isSaved, draft } = document;
-  if (isSaved) dropDraft(place, path);
-  if (isSaved || keepDraft(place, path, draft)) unkept.delete(path);
+  if (isSaved) return forget(place, path);
+  kept.add(path);
+  if (keepDraft(place, path, draft)) unkept.delete(path);
   else unkept.add(path);
+}
+function forget(place: string, path: string): void {
+  if (kept.delete(path)) dropDraft(place, path);
+  unkept.delete(path);
 }
 const keepAll = (): void => desk.open.forEach(keepText);
 
 const show = (from: () => Promise<Folder | undefined>): Promise<void> =>
   trying('フォルダーを開けませんでした', async () => {
     const folder = await from();
-    if (folder === undefined || !isFine()) return;
-    const top = await folder.list('');
-    keepAll();
-    search?.end();
-    unwatch();
-    unwatch = () => {};
-    unkept.clear();
-    const own = new Search();
-    search = own;
-    isOpening = true;
-    change({ ...EMPTY, folder, listed: new Map([['', top]]) });
-    try {
-      await restore(folder);
-    } finally {
-      isOpening = false;
-    }
-    // 読んでいる間の変化も、あとで合わせる
-    let line = Promise.resolve();
-    await trying('ほかのアプリの変更に気づけません', async () => {
-      const end = await folder.watch((changed) => {
-        const before = line;
-        line = trying('ほかのアプリの変更に合わせられませんでした', async () => {
-          await before;
-          if (search === own) await follow(own, folder, changed);
-        });
-      });
-      if (search === own) unwatch = end;
-      else end();
-    });
-    line = trying('ファイルを読めませんでした', async () => {
-      const files = await folder.files();
-      if (search !== own) return;
-      change({ files });
-      await own.read(folder, files, (read) => {
-        if (search === own) change({ read });
-      });
-      // 書きかけは、ファイルの中身より後に
-      if (search === own) desk.unsaved.forEach((path) => putText(desk.open.get(path)!));
-    });
-    await line;
+    if (folder !== undefined && isFine()) await enter(folder);
   });
+/** タブが戻ったら終わる。検索の準備は、そのあとも続く */
+async function enter(folder: Folder): Promise<void> {
+  const top = await folder.list('');
+  keepAll();
+  search?.end();
+  unwatch();
+  unwatch = () => {};
+  unkept.clear();
+  kept.clear();
+  if (folder.place !== undefined) keepPlace(folder.place);
+  const own = new Search();
+  search = own;
+  isOpening = true;
+  const { shell, showsShell } = desk;
+  change({ ...EMPTY, folder, listed: new Map([['', top]]), shell, showsShell });
+  try {
+    await restore(folder);
+  } finally {
+    isOpening = false;
+  }
+  void prepare(own, folder);
+}
+async function prepare(own: Search, folder: Folder): Promise<void> {
+  // 読んでいる間の変化も、あとで合わせる
+  let line = Promise.resolve();
+  await trying('ほかのアプリの変更に気づけません', async () => {
+    const end = await folder.watch((changed) => {
+      const before = line;
+      line = trying('ほかのアプリの変更に合わせられませんでした', async () => {
+        await before;
+        if (search === own) await follow(own, folder, changed);
+      });
+    });
+    if (search === own) unwatch = end;
+    else end();
+  });
+  line = trying('ファイルを読めませんでした', async () => {
+    const files = await folder.files();
+    if (search !== own) return;
+    change({ files });
+    await own.read(folder, files, (read) => {
+      if (search === own) change({ read });
+    });
+    // 書きかけは、ファイルの中身より後に
+    if (search === own) desk.unsaved.forEach((path) => putText(desk.open.get(path)!));
+  });
+  await line;
+}
 
 /** 前に開いていたタブと、書きかけ */
 async function restore(folder: Folder): Promise<void> {
@@ -146,7 +181,9 @@ async function restore(folder: Folder): Promise<void> {
   const layout = keptLayout(folder.place);
   const groups = layout?.groups ?? [];
   const tabs = new Set(groups.flatMap((one) => one.tabs));
-  const loose = [...drafts.keys()].filter((path) => !tabs.has(path));
+  // タブの無い書きかけは、切り離したウィンドウと一緒に閉じたもの。まだ開いているウィンドウがあれば、そこにある
+  const isAlone = !isPart && (await appWindows()).length <= 1;
+  const loose = isAlone ? [...drafts.keys()].filter((path) => !tabs.has(path)) : [];
   const lost: string[] = [];
   const opened = await Promise.all(
     [...tabs, ...loose].map(async (path) => {
@@ -172,6 +209,7 @@ async function restore(folder: Folder): Promise<void> {
   if (desk.folder !== folder) return;
   const open = new Map(opened.flat());
   open.forEach(hear);
+  [...open.values()].filter((one) => !one.isSaved).forEach(({ path }) => kept.add(path));
   const left = groups
     .map(({ id, tabs: all, shown: at }) => {
       const kept = all.filter((path) => open.has(path));
@@ -236,8 +274,11 @@ onLaunched((folder) => {
   isLaunched = true;
   void show(() => folder);
 });
-// 何も渡されずに開いたら、前の続きから
+// 何も渡されずに開いたら、前の続きから。切り離したウィンドウには、このあとタブが届く
 void show(async () => {
+  const place = keptPlace();
+  if (place !== undefined) return folderAt(place);
+  if (isPart) return undefined;
   const last = await lastFolder();
   return isLaunched ? undefined : last;
 });
@@ -270,10 +311,10 @@ function hear(opened: Document): void {
     }, 300);
   };
 }
-async function document(path: string): Promise<void> {
+async function document(path: string, draft?: Draft): Promise<void> {
   const { folder } = desk;
   if (folder === undefined || desk.open.has(path)) return;
-  const opened = await Document.open(path, await folder.file(path));
+  const opened = await Document.open(path, await folder.file(path), draft);
   if (desk.folder !== folder || desk.open.has(path)) return;
   hear(opened);
   change({ open: new Map([...desk.open, [path, opened]]) });
@@ -303,34 +344,111 @@ export const shown = (): Document | undefined => {
   return group?.shown === undefined ? undefined : desk.open.get(group.shown);
 };
 
-export function closeTab(group: number, path: string): void {
-  const isElsewhere = desk.groups.some(({ id, tabs }) => id !== group && tabs.includes(path));
-  const isLost = !isElsewhere && desk.unsaved.has(path);
-  if (isLost && !confirm(`「${path}」は未保存です。保存しないで閉じますか？`)) return;
-  changeGroup(group, (one) => {
-    const at = one.tabs.indexOf(path);
-    const tabs = one.tabs.filter((tab) => tab !== path);
-    return { ...one, tabs, shown: one.shown === path ? (tabs[at] ?? tabs[at - 1]) : one.shown };
-  });
-  // 空になった欄は片付ける。最後の 1 つは残す
-  const left = desk.groups.filter(({ tabs }) => tabs.length > 0);
-  const groups = left.length === 0 ? desk.groups.slice(0, 1) : left;
-  const focused = groups.some(({ id }) => id === desk.focused) ? desk.focused : groups[0]!.id;
-  change({ groups, focused });
-  if (isElsewhere) return;
-  // 書きかけを捨てたので、検索もファイルの中身に戻す
-  if (isLost) {
-    if (desk.folder?.place !== undefined) dropDraft(desk.folder.place, path);
-    unkept.delete(path);
+function without(group: Group, path: string): Group {
+  const at = group.tabs.indexOf(path);
+  const tabs = group.tabs.filter((tab) => tab !== path);
+  return { ...group, tabs, shown: group.shown === path ? (tabs[at] ?? tabs[at - 1]) : group.shown };
+}
+/** 空になった欄は片付ける。最後の 1 つは残す */
+function arrange(all: readonly Group[], focused: number): void {
+  const left = all.filter(({ tabs }) => tabs.length > 0);
+  const groups = left.length === 0 ? all.slice(0, 1) : left;
+  const isThere = groups.some(({ id }) => id === focused);
+  change({ groups, focused: isThere ? focused : groups[0]!.id });
+}
+/** どの欄にも無くなったファイルを手放す */
+function release(path: string): void {
+  if (desk.groups.some(({ tabs }) => tabs.includes(path))) return;
+  // 書きかけは捨てたか、ほかのウィンドウに渡したので、検索もファイルの中身に戻す
+  if (desk.unsaved.has(path))
     void desk.open
       .get(path)
       ?.handle.getFile()
       .then(async (file) => search?.put(path, new Uint8Array(await file.arrayBuffer())));
-  }
   change({
     open: new Map([...desk.open].filter(([one]) => one !== path)),
     unsaved: new Set([...desk.unsaved].filter((one) => one !== path)),
   });
+  // 送った先に、届いたという返事が行ってから閉じる
+  if (isPart && desk.open.size === 0) setTimeout(() => window.close(), 100);
+}
+export function closeTab(group: number, path: string): void {
+  const isElsewhere = desk.groups.some(({ id, tabs }) => id !== group && tabs.includes(path));
+  const isLost = !isElsewhere && desk.unsaved.has(path);
+  if (isLost && !confirm(`「${path}」は未保存です。保存しないで閉じますか？`)) return;
+  if (isLost && desk.folder?.place !== undefined) forget(desk.folder.place, path);
+  arrange(
+    desk.groups.map((one) => (one.id === group ? without(one, path) : one)),
+    desk.focused,
+  );
+  release(path);
+}
+
+/** タブを入れる所。`index` は、動かすタブを除いて数える */
+export type Spot = { group: number; index: number };
+function put(path: string, { group, index }: Spot, from?: number): void {
+  const groups = desk.groups.map((one) => {
+    if (one.id !== group) return one.id === from ? without(one, path) : one;
+    const { tabs } = without(one, path);
+    // 移る先にも同じファイルがあれば、1 つにまとめる
+    const isBefore = from !== group && one.tabs.slice(0, index).includes(path);
+    return { ...one, tabs: tabs.toSpliced(isBefore ? index - 1 : index, 0, path), shown: path };
+  });
+  arrange(groups, group);
+}
+export const moveTab = (path: string, from: number, to: Spot): void => put(path, to, from);
+
+/** ほかのウィンドウに渡すタブ。書きかけとカーソルの所も一緒に */
+export type Carried = {
+  place: string;
+  path: string;
+  draft: Draft | undefined;
+  at: Omit<Place, 'path'>;
+};
+/** 相手に届いてから、こちらのタブを消す */
+export async function give(
+  group: number,
+  path: string,
+  hand: (tab: Carried) => Promise<unknown>,
+): Promise<void> {
+  const place = desk.folder?.place;
+  const opened = desk.open.get(path);
+  if (place === undefined || opened === undefined) throw new Error('そのタブは、もうありません');
+  const draft = opened.isSaved ? undefined : opened.draft;
+  await hand({ place, path, draft, at: opened.selected });
+  if (desk.open.get(path) !== opened) return;
+  // 渡している間に書いた分は、相手に無い
+  if ((draft === undefined) !== opened.isSaved || (draft && draft.text !== opened.text)) return;
+  // 書きかけが 2 つのウィンドウに分かれないように、隣の欄のタブも渡したことにする
+  const isGone = ({ id }: Group): boolean => id === group || draft !== undefined;
+  // 残した書きかけは、もう相手のもの
+  kept.delete(path);
+  unkept.delete(path);
+  arrange(
+    desk.groups.map((one) => (isGone(one) ? without(one, path) : one)),
+    desk.focused,
+  );
+  release(path);
+}
+export async function take({ place, path, draft, at }: Carried, to?: Spot): Promise<void> {
+  if (desk.folder === undefined && isPart) await enter(await folderAt(place));
+  if (desk.folder?.place !== place) throw new Error('ほかのフォルダーを開いているウィンドウです');
+  const own = desk.open.get(path);
+  if (own === undefined) await document(path, draft);
+  else if (draft !== undefined) {
+    if (!own.isSaved) throw new Error('このウィンドウにも、同じファイルの書きかけがあります');
+    own.take(draft);
+  }
+  const opened = desk.open.get(path);
+  if (opened === undefined) throw new Error('フォルダーが変わりました');
+  if (draft !== undefined) {
+    opened.onChange();
+    keepText(opened);
+  }
+  const isThere = desk.groups.some(({ id }) => id === to?.group);
+  const group = desk.groups.find(({ id }) => id === desk.focused)!;
+  put(path, to !== undefined && isThere ? to : { group: group.id, index: group.tabs.length });
+  change({ goTo: { path, ...at } });
 }
 /** 見ているファイルを、隣にも出す。もう分かれていれば、隣で開く */
 export function split(): void {
@@ -382,6 +500,21 @@ export const createFile = (path: string): Promise<void> =>
     });
     await openFile(path);
   });
+export function toggleTerminal(): void {
+  if (desk.shell !== undefined) return change({ showsShell: !desk.showsShell });
+  const shell = new Shell();
+  change({ shell, showsShell: true });
+  void trying('ターミナルを開けませんでした', async () => {
+    try {
+      // 画面に出て、大きさが決まってから
+      await new Promise(requestAnimationFrame);
+      await shell.run(desk.folder?.place);
+    } finally {
+      shell.end();
+      change({ shell: undefined, showsShell: false });
+    }
+  });
+}
 export const find = async (
   words: string,
   ignoresCase: boolean,

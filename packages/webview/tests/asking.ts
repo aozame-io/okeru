@@ -3,7 +3,8 @@ import { mock, spyOn } from 'bun:test';
 
 import messages from './messages.json';
 
-type Asked = { name: string; body: unknown };
+/** `sent`: what comes after the line of `body`, for another window. */
+type Asked = { name: string; body: unknown; sent?: string };
 const asked: Asked[] = [];
 export const { fetch: realFetch } = globalThis;
 
@@ -24,12 +25,12 @@ const fetched = (name: string): Response => {
   if (name === 'fetch') return Response.json(3);
   return name.startsWith('fetchhead') ? Response.json(messages.fetchHead) : new Response('');
 };
-/** What the window says of a key. */
-export const has = { key: 'free' };
+/** What the window says of a key, and of a call of the helper. */
+export const has = { key: 'free', call: 200 };
 export const wanted = (...names: string[]): Asked[] =>
   messages.asked
     .filter(({ name }) => names.includes(name.replace(/\/.+$/u, '')))
-    .map(({ name, body }) => ({ name, body }));
+    .map(({ name, body, sent }) => (sent === undefined ? { name, body } : { name, body, sent }));
 /** What the page asks while it does this. */
 export async function asks(task: () => Promise<unknown>): Promise<Asked[]> {
   asked.length = 0;
@@ -42,9 +43,16 @@ export function beginAsking(): void {
     PASS: 'word',
     WINDOW: 'WindowId(1)',
     SYSTEM: 'linux',
-    ALLOWED: ['power', 'tray'],
+    ALLOWED: ['awake', 'power', 'tray'],
     OVERLAY: false,
-    document: { title: '', fullscreenElement: null, baseURI: 'app://localhost/index.html' },
+    LINKED: true,
+    ERRORS: false,
+    document: {
+      title: '',
+      fullscreenElement: null,
+      baseURI: 'app://localhost/index.html',
+      querySelectorAll: () => [{ name: '' }, { name: 'inner' }],
+    },
     RUNS: true,
     location: new URL('app://localhost/deep/page'),
   });
@@ -56,8 +64,18 @@ export function beginAsking(): void {
   globalThis.fetch = Object.assign(
     (path: string, { body }: { body: BodyInit }) => {
       const name = path.replace('app://localhost/~okeru/', '');
-      asked.push({ name, body: said(body) });
+      const isSending = name === 'open' || name === 'send';
+      const [line, sent] = typeof body === 'string' && isSending ? body.split('\n') : [];
+      if (sent === undefined) asked.push({ name, body: said(body) });
+      else asked.push({ name, body: said(line), sent });
+      // The helper never has anything to say
+      if (name.startsWith('linkmore')) return Promise.withResolvers<Response>().promise;
+      if (/^link(?:call|send)/u.test(name))
+        return Promise.resolve(
+          new Response('', { status: name.startsWith('linkcall') ? has.call : 200 }),
+        );
       if (name.endsWith('/7')) return Promise.resolve(new Response(name === 'end/7' ? '0' : ''));
+      if (name.startsWith('diskdraft/')) return Promise.resolve(Response.json(7));
       if (name.startsWith('fetch')) return Promise.resolve(fetched(name));
       const answer = ['bluetooth', 'find', 'list/2', 'shortcuts', 'usb', 'way/2'].includes(name)
         ? []
@@ -65,10 +83,12 @@ export function beginAsking(): void {
       const { apps, device, load, power, screens, system } = messages;
       const known: Record<string, unknown> = {
         choose: [messages.given],
+        linkopen: 7,
         identity: body === 'null' ? true : 'verified',
         shortcut: has.key,
         run: 7,
         idle: 1.5,
+        notice: 'on',
         apps,
         device,
         load,

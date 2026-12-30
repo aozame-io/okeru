@@ -15,6 +15,9 @@ const COMMANDS = {
   findInFolder: ['フォルダーを検索', 'CmdOrCtrl+Shift+F'],
   showFiles: ['ファイルの一覧', 'CmdOrCtrl+Shift+E'],
   split: ['隣にも開く', 'CmdOrCtrl+\\'],
+  toNewWindow: ['タブを新しいウィンドウへ', 'CmdOrCtrl+Shift+N'],
+  toOtherWindow: ['タブをほかのウィンドウへ', 'CmdOrCtrl+Shift+M'],
+  terminal: ['ターミナル', 'CmdOrCtrl+J'],
   commands: ['コマンドを探す…', 'CmdOrCtrl+Shift+P'],
 } as const;
 type Name = keyof typeof COMMANDS;
@@ -36,64 +39,86 @@ function keyOf(event: KeyboardEvent): string {
   return parts.filter(Boolean).join('+');
 }
 
+/** ブラウザではできないこと */
+const IN_APP: ReadonlySet<Name> = new Set(['terminal', 'toNewWindow', 'toOtherWindow']);
 let now: Doing | undefined;
-const names = Object.keys(COMMANDS) as Name[];
+const names = (Object.keys(COMMANDS) as Name[]).filter((name) => isInWindow() || !IN_APP.has(name));
+/** ボタンに添えるキー */
+export const keysOf = (name: Name): string => shown(COMMANDS[name][1]);
 export const commandsOf = (): Command[] =>
   names
     .filter((name) => name !== 'commands')
     .map((name) => ({
       id: name,
       title: COMMANDS[name][0],
-      keys: shown(COMMANDS[name][1]),
+      keys: keysOf(name),
       onRun: () => now?.[name](),
     }));
+
+/** `hasKeys` が false のメニューは、キーをターミナルに譲る。Ctrl+W などが、OS のメニューに取られないように */
+function showMenu(hasKeys: boolean): void {
+  const line = (name: Name) => {
+    const [label, key] = COMMANDS[name];
+    const onClick = (): void => now?.[name]();
+    return hasKeys || name === 'terminal' ? { label, key, onClick } : { label, onClick };
+  };
+  const between = { role: 'separator' } as const;
+  const editing = [
+    { role: 'cut', label: '切り取り' },
+    { role: 'copy', label: 'コピー' },
+    { role: 'paste', label: '貼り付け' },
+    { role: 'selectAll', label: '全部選ぶ' },
+    between,
+  ] as const;
+  void setMenu([
+    {
+      label: 'ファイル',
+      items: [
+        line('newFile'),
+        line('openFolder'),
+        between,
+        line('save'),
+        line('saveAll'),
+        between,
+        line('closeTab'),
+        { role: 'quit', label: '終わる' },
+      ],
+    },
+    {
+      label: '編集',
+      items: [...(hasKeys ? editing : []), line('findInFolder')],
+    },
+    {
+      label: '表示',
+      items: [
+        line('commands'),
+        line('goToFile'),
+        between,
+        line('showFiles'),
+        line('split'),
+        line('toNewWindow'),
+        line('toOtherWindow'),
+        line('terminal'),
+        { role: 'fullscreen', label: '全画面' },
+      ],
+    },
+  ]);
+}
+let hasKeys = true;
+function give(keys: boolean): void {
+  // Mac のメニューのキーは ⌘ なので、ターミナルとぶつからない
+  if (isMac || !isInWindow() || keys === hasKeys) return;
+  hasKeys = keys;
+  showMenu(keys);
+}
+export const keysOff = (): void => give(false);
+export const keysOn = (): void => give(true);
 
 /** 片付ける関数を返す */
 export function addKeys(doing: Doing): () => void {
   now = doing;
   if (isInWindow()) {
-    const line = (name: Name) => {
-      const [label, key] = COMMANDS[name];
-      return { label, key, onClick: () => now?.[name]() };
-    };
-    const between = { role: 'separator' } as const;
-    void setMenu([
-      {
-        label: 'ファイル',
-        items: [
-          line('newFile'),
-          line('openFolder'),
-          between,
-          line('save'),
-          line('saveAll'),
-          between,
-          line('closeTab'),
-          { role: 'quit', label: '終わる' },
-        ],
-      },
-      {
-        label: '編集',
-        items: [
-          { role: 'cut', label: '切り取り' },
-          { role: 'copy', label: 'コピー' },
-          { role: 'paste', label: '貼り付け' },
-          { role: 'selectAll', label: '全部選ぶ' },
-          between,
-          line('findInFolder'),
-        ],
-      },
-      {
-        label: '表示',
-        items: [
-          line('commands'),
-          line('goToFile'),
-          between,
-          line('showFiles'),
-          line('split'),
-          { role: 'fullscreen', label: '全画面' },
-        ],
-      },
-    ]);
+    showMenu(hasKeys);
     return () => {};
   }
   const hear = (event: KeyboardEvent): void => {

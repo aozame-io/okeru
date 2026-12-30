@@ -8,6 +8,7 @@ import { delimiter, join } from 'node:path';
 
 import { goThrough, type Step } from './hands';
 import { ends, found, make, type Made } from './made';
+import { areRecent } from './recent';
 
 const isMac = process.platform === 'darwin';
 /**
@@ -65,6 +66,9 @@ async function inOneWindow(): Promise<void> {
   };
   if (!Bun.deepEquals(said, expected)) problems.push({ said, expected });
   if (!(await ends(app))) problems.push('the app with one window did not end');
+  // The others came right before the end, and the system may not have got to them
+  if (!(await areRecent(made, [join(made.folder, 'launches.txt')])))
+    problems.push('the system does not have the file as recent');
 }
 async function inAnother(): Promise<void> {
   await using made = await make();

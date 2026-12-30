@@ -1,13 +1,19 @@
 # ページで使う関数
 
-すべて `@okeru/webview/page` から import します。ブラウザでは、`pasteIntoOtherApp()` がコピーだけをするほかは何も起こらないので、同じビルドをウィンドウとブラウザの両方で使えます。ただし、次の関数はブラウザではエラーになります。`sendToWindow()` は送れていない内容を消してしまわないため、`callHelper()` とプログラムを実行する関数は結果を返す必要があるためです。
+すべて `@okeru/webview/page` から import します。`startPwa()` や `keepAwake()` など、[`@okeru/pwa` のページ用の関数](../../pwa/api/page.md)もすべて含まれているので、アプリで必要な import はこれだけです。
+
+同じビルドを、ウィンドウとブラウザの両方で使えます。ブラウザでは、`@okeru/pwa` の関数は通常どおり動作し、次の表の関数は何もしません。ただし、`pasteIntoOtherApp()` はテキストのコピーだけを行い、`preventSleep({ screen: true })` は画面が消えるのを防ぎます。
+
+次の関数は、ブラウザではエラーになります。`sendToWindow()` は送れていない内容を消してしまわないため、`callHelper()` とプログラムを実行する関数は結果を返す必要があるためです。
 
 | 関数                                   | 必要な `--allow`       | 説明                                                                                                                                                         |
 | -------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `isInWindow()`                         |                        | ページが okeru のウィンドウで開かれているかどうかを返す                                                                                                      |
-| `appFetch(input, init)`                |                        | [CORS の許可がなくても使える](../fetch.md) `fetch()`。`fetch` で指定した接続先と通信できる。ブラウザでは通常の `fetch()` として動作する                      |
+| `appFetch(input, init)`                |                        | [CORS の許可がなくても使える](../fetch.md) `fetch()`。[`connect`](../connect.md) で指定した接続先と通信できる。ブラウザでは通常の `fetch()` として動作する   |
 | `setMenu(menus)`                       |                        | [メニュー](../menus.md)を設定する                                                                                                                            |
 | `showContextMenu(event, items)`        |                        | クリックした位置に[右クリックメニュー](../menus.md#右クリックメニュー)を開く                                                                                 |
+| `notify({ title, body, at })`          | `notifications`        | OS の[通知](../notifications.md)を、すぐに、または `at` の日時に表示する。`'on'` か `'refused'` を返す                                                       |
+| `closeNotice(tag)`                     | `notifications`        | この `tag` の通知を消す。予約した通知も取り消す                                                                                                              |
 | `setTray(tray)`                        | `tray`                 | [トレイ](../tray.md)にアイコンを表示する。`null` を渡すと削除する                                                                                            |
 | `setWhenClosed(what)`                  | `'tray'` のとき `tray` | [最後のウィンドウを閉じたときの動作](../closing.md)を、`'quit'`、`'dock'`、`'tray'` から選ぶ                                                                 |
 | `setShortcuts(keys)`                   | `shortcuts`            | [グローバルショートカット](../shortcuts.md)を登録し、登録できなかったキーを返す                                                                              |
@@ -23,25 +29,25 @@
 | `networkDevices(service, { wait })`    | `network`              | 同じネットワークにある、指定した種類の[機器](../devices.md)を返す                                                                                            |
 | `usbDevices()`                         | `usb`                  | [USB でつながっている機器](../devices.md#usb-の機器)を返す                                                                                                   |
 | `bluetoothDevices()`                   | `bluetooth`            | [Bluetooth でペアリングした機器](../devices.md#bluetooth-の機器)と、接続の状態を返す                                                                         |
-| `systemInfo()`                         |                        | [OS の種類、バージョン、CPU の種類](../computer.md)を返す。ブラウザでは `null` を返す                                                                        |
-| `deviceInfo()`                         | `device`               | [パソコンの名前と IP アドレス](../computer.md#パソコンの名前と-ip-アドレス)を返す。ブラウザでは `null` を返す                                                |
-| `systemLoad()`                         | `load`                 | 現在の[負荷と空き容量](../computer.md#負荷と空き容量)を返す。ブラウザでは `null` を返す                                                                      |
-| `watchSystemLoad(tell, { every })`     | `load`                 | 負荷と空き容量を繰り返し取得する。停止する関数を返す                                                                                                         |
+| `systemInfo()`                         |                        | [OS の種類、バージョン、CPU の種類](../computer.md)を返す。ブラウザでは `undefined` を返す                                                                   |
+| `deviceInfo()`                         | `device`               | [パソコンの名前と IP アドレス](../computer.md#パソコンの名前と-ip-アドレス)を返す。ブラウザでは `undefined` を返す                                           |
+| `systemLoad()`                         | `load`                 | 現在の[負荷と空き容量](../computer.md#負荷と空き容量)を返す。ブラウザでは `undefined` を返す                                                                 |
+| `onSystemLoad(listener, { every })`    | `load`                 | 負荷と空き容量を繰り返し取得する。停止する関数を返す                                                                                                         |
 | `openApps()`                           | `apps`                 | [開いているアプリ](../computer.md#開いているアプリ)の一覧を返す                                                                                              |
-| `preventSleep({ screen })`             | `awake`                | 戻り値の関数を呼び出すまで、[自動スリープを防ぐ](../awake.md)。`screen` を指定すると、画面も消えないようにする                                               |
+| `preventSleep({ screen, onChange })`   | `awake`                | 戻り値の関数を呼び出すまで、[自動スリープを防ぐ](../awake.md)。`screen` を指定すると、画面も消えないようにする                                               |
 | `powerInfo()`                          | `power`                | [バッテリー](../power.md)の残量と、電源に接続されているかどうかを返す                                                                                        |
-| `watchPower(tell, { every })`          | `power`                | 上の情報を、最初と変わるたびに `tell` に渡す。戻り値の関数を呼び出すと終了する                                                                               |
-| `watchSleep(tell)`                     | `power`                | [スリープ](../power.md#スリープ)の直前に `sleep`、復帰後に `wake` を `tell` に渡す                                                                           |
+| `onPowerChanged(listener, { every })`  | `power`                | 上の情報を、最初と変わるたびに `listener` に渡す。戻り値の関数を呼び出すと終了する                                                                           |
+| `onSleepChanged(listener)`             | `power`                | [スリープ](../power.md#スリープ)の直前に `sleep`、復帰後に `wake` を `listener` に渡す                                                                       |
 | `idleTime()`                           | `idle`                 | [操作されていない時間](../power.md#離席)を秒数で返す                                                                                                         |
 | `screens()`                            |                        | [すべての画面](../display.md)のサイズと位置を返す                                                                                                            |
-| `getSecret(name)`                      | `secrets`              | [保存したパスワードやトークン](../secrets.md)を返す。なければ `null` を返す                                                                                  |
+| `getSecret(name)`                      | `secrets`              | [保存したパスワードやトークン](../secrets.md)を返す。なければ `undefined` を返す                                                                             |
 | `setSecret(name, text, { verify }?)`   | `secrets`              | パスワードやトークンを OS の保管場所に保存する。`null` を渡すと削除する。`verify` で[本人だけが取り出せる](../secrets.md)                                    |
 | `canVerifyPerson()`                    | `identity`             | [本人確認](../verify.md)を使えるかどうかを返す                                                                                                               |
 | `verifyPerson(reason)`                 | `identity`             | 本人確認を行い、`'verified'`、`'refused'`、`'unavailable'` のいずれかを返す                                                                                  |
 | `showWindow()`                         |                        | ウィンドウを最前面に表示する                                                                                                                                 |
 | `hideWindow()`                         | `tray`                 | ウィンドウを隠す。アプリは動作を続ける                                                                                                                       |
-| `whyReloaded()`                        |                        | [クラッシュやフリーズ](../recovery.md)のあとに再読み込みされた理由（`'crashed'`、`'frozen'`）を返す。それ以外は `null`                                       |
-| `startUpdates(options)`                |                        | アプリの[新しいバージョン](../updates.md)を確認し、更新する                                                                                                  |
+| `whyReloaded()`                        |                        | [クラッシュやフリーズ](../recovery.md)のあとに再読み込みされた理由（`'crashed'`、`'frozen'`）を返す。それ以外は `undefined`                                  |
+| `showErrorLog()`                       |                        | [エラーのログ](../error-log.md)のファイルを Finder やエクスプローラーなどで表示する。まだなければ `false` を返す。`errorLog` の指定が必要                    |
 | `callHelper(name, value, files)`       |                        | `--helper` でアプリに同梱した[独自のプログラム](../helper.md)を呼び出し、その結果を返す                                                                      |
 | `getWindowBounds()`                    |                        | ウィンドウの[状態、位置、大きさ](../window-and-icon.md#大きさと位置)を返す                                                                                   |
 | `setWindowState(state)`                |                        | ウィンドウを `maximized`、`minimized`、`fullscreen`、`normal` のいずれかにする                                                                               |
@@ -60,6 +66,6 @@
 | `startCommand(program, args, options)` | `any-command`          | プログラムを起動し、入出力をストリームで返す                                                                                                                 |
 | `openTerminal(options)`                | `any-command`          | ユーザーのシェルを[ターミナル](../commands.md#ターミナルの表示)で起動する                                                                                    |
 
-`isInWindow()`、`windowId()`、`onSent()`、`onWindowsChanged()`、`startUpdates()` と、`watch` で始まる関数以外は、Promise を返します。必要な権限を指定していない場合は、`NotAllowedError` で失敗します。`watch` で始まる関数は、終了するための関数を返し、権限がない場合はその場で例外を投げます。`runCommand()` と `startCommand()` は、[`mayRun`](../commands.md#実行できるコマンドの限定) に指定したコマンドであれば `any-command` がなくても使えます。
+`isInWindow()`、`windowId()`、`preventSleep()` と、`on` で始まる関数以外は、Promise を返します。必要な権限を指定していない場合は、`NotAllowedError` で失敗します。`preventSleep()` と `on` で始まる関数は、終了するための関数を返し、権限がない場合はその場で例外を投げます。`runCommand()` と `startCommand()` は、[`mayRun`](../commands.md#実行できるコマンドの限定) に指定したコマンドであれば `any-command` がなくても使えます。
 
 ファイル、通知、クリップボード、カメラなどは、Web 標準と同じ名前の API で使えます。詳しくは[ウィンドウで使える機能](../in-the-window.md)と[権限の指定](../permissions.md)を参照してください。

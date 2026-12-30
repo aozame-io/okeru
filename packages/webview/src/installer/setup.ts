@@ -51,7 +51,7 @@ export function scriptFor(options: Script): string {
   const scripts = about.command === undefined ? [] : Object.keys(scriptsOf(about.command, 'win32'));
   const pictures = about.icon === undefined ? [] : [ICON];
   const helper = `${helperOf(program)}.exe`;
-  const helpers = about.helper === true ? [helper] : [];
+  const helpers = about.helper === undefined ? [] : [helper];
   const files = [`${program}.exe`, 'page.js', 'NOTICES.txt', 'okeru.json', ...pictures, ...helpers];
   const endings = [...new Set(kinds.flatMap((kind) => kind.endings))];
   const openWith = (ending: string): string =>
@@ -102,10 +102,10 @@ export function scriptFor(options: Script): string {
       String.raw`RMDir "$INSTDIR\bin"`,
     ]),
     // The app takes itself out of the Path: a text there may be longer than NSIS can read, and would be cut off.
-    // And Windows knows the menu in the taskbar only by the program that has made it
+    // And Windows knows the menu in the taskbar, which also has the files that were opened last, only by the program that has made it
     macro(
       'FORGET',
-      scripts.length === 0 && shortcuts.length === 0
+      scripts.length + shortcuts.length + kinds.length === 0
         ? []
         : [String.raw`ExecWait '"$INSTDIR\${PROGRAM}" --forget'`],
     ),

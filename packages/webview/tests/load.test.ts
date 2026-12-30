@@ -39,6 +39,8 @@ beforeAll(async () => {
     SYSTEM: 'linux',
     ALLOWED: ['load'],
     OVERLAY: false,
+    LINKED: true,
+    ERRORS: false,
     document: page,
     location: { href: 'app://localhost/' },
   });

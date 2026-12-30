@@ -4,7 +4,7 @@ okeru runs after `next build`, so it works with Turbopack and with webpack. It f
 
 ## Set up
 
-[Install](../install.md) the package. Put a square `icon.png` of 1024x1024 into `public`, and add `okeru` to the scripts:
+[Install](../install.md) the package. Put a picture for the icon, `icon.svg` or a square `icon.png` of 1024x1024, into `public`, and add `okeru` to the scripts:
 
 ```json
 { "scripts": { "dev": "okeru clean && next dev", "build": "next build && okeru" } }
@@ -27,12 +27,12 @@ const pwa = startPwa();
 const first = pwa.get();
 
 export function PwaNotice() {
-  const { online, ready, way } = useSyncExternalStore(pwa.subscribe, pwa.get, () => first);
+  const { online, ready, canInstall } = useSyncExternalStore(pwa.subscribe, pwa.get, () => first);
   return (
     <aside>
       {!online && <p>You are offline. You can go on.</p>}
       {ready && <button onClick={() => pwa.update()}>Show the new version</button>}
-      {way === 'prompt' && <button onClick={() => pwa.install()}>Install</button>}
+      {canInstall && <button onClick={() => pwa.install()}>Install</button>}
     </aside>
   );
 }

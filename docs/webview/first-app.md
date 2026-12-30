@@ -13,15 +13,13 @@ bun add -d @okeru/webview
 
 ## 2. Give it a name and an icon
 
-Put a square PNG of 512x512 into `public` as `icon.png`, and this beside it as `manifest.webmanifest`:
+Put a picture for the icon, `icon.svg` or a square `icon.png` of 1024x1024, into `public`, and write the name of the app into the `<title>` of `index.html`:
 
-```json
-{
-  "name": "Notes",
-  "background_color": "#ffffff",
-  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
-}
+```html
+<title>Notes</title>
 ```
+
+That is all it takes, as in [`@okeru/pwa`](../pwa/first-app.md). A manifest is only needed [for more](install.md#what-the-build-has-to-have).
 
 ## 3. Write the page
 
@@ -69,7 +67,7 @@ The page opens in its window, and changes [as you save](developing.md).
 
 ```sh
 bun run build
-bunx @okeru/webview dist --id io.example.notes
+bunx @okeru/webview --id io.example.notes
 ```
 
 Now open what is in `native`: `Notes.app` on macOS, `notes.exe` on Windows, and the program `notes` on Linux. Write a note, press Enter, and close the window. When you open the app again, the note is there, and the window is where it was.

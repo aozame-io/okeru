@@ -7,14 +7,16 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { drawingOf } from '../../pwa/src/drawing';
 import { colourOf } from '../../pwa/src/icons';
+import { isIn } from '../../pwa/src/isIn';
 import { read } from '../../pwa/src/model/read';
 import { MARK } from '../../webview/src/about';
-import { clear, isIn } from '../../webview/src/folder';
+import { clear } from '../../webview/src/folder';
 import { manifestIn } from '../../webview/src/model/manifest';
 import { androidIdOf, codeOf, layAndroid } from './android';
 import type { App } from './app';
-import { pictureOf } from './icon';
+import { pictureOf, squareOne } from './icon';
 import { layIos } from './ios';
 import { Language } from './model/names';
 import { settingsOf, tell } from './model/options';
@@ -31,19 +33,21 @@ export async function pack(options: PackOptions): Promise<Projects> {
   const { page, outdir, devices } = settings;
   if (isIn(outdir, page) || isIn(page, outdir))
     throw new Error('the web app and what is made of it cannot lie in one another');
-  const said = await manifestIn(page);
+  const said = await manifestIn(page, { root: '.' });
   said.notes.forEach((note) => tell(note));
   const from = settings.icon ?? (said.icon === undefined ? undefined : join(page, said.icon));
   if (from === undefined)
     throw new Error(
-      'the app has no icon. Put a PNG into `icons` of the manifest, or say `icon` with the path of one of 1024x1024',
+      'the app has no icon. Put a picture into `icons` of the manifest, or say `icon` with the path of an SVG or of a picture of 1024x1024',
     );
-  const icon = pictureOf(await readFile(from), from);
+  const drawing = settings.icon === undefined ? said.drawing : await drawingOf(from, '.');
+  const icon =
+    drawing === undefined ? pictureOf(await readFile(from), from) : squareOne(drawing.whole, from);
   const isIos = devices.includes('iphone') || devices.includes('ipad');
   const isAndroid = devices.includes('android');
   if (isIos && icon.width < 1024)
     tell(
-      `the icon is made of ${from}, which is only ${String(icon.width)} wide, and looks blurred in the App Store. Say \`icon\` with the path of one of 1024x1024`,
+      `the icon is made of ${from}, which is only ${String(icon.width)} wide, and looks blurred in the App Store. Say \`icon\` with the path of an SVG or of a picture of 1024x1024`,
     );
   const app: App = {
     ...settings,

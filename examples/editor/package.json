@@ -6,7 +6,8 @@
     "app": "bun search/build.ts && bun check && vite build",
     "dev": "bun search/build.ts && okeru-webview dev",
     "installer": "okeru-webview installer",
-    "test": "bun test.ts"
+    "test": "bun test.ts",
+    "test:drag": "bun drag.ts"
   },
   "dependencies": {
     "@codemirror/autocomplete": "6.20.4",
@@ -22,9 +23,11 @@
     "@codemirror/state": "6.7.6",
     "@codemirror/view": "6.44.5",
     "@lezer/highlight": "1.2.5",
-    "@najimu/icons": "0.2.0-alpha.9",
-    "@najimu/ui": "0.2.0-alpha.9",
+    "@najimu/icons": "0.2.0",
+    "@najimu/ui": "0.2.0",
     "@okeru/webview": "file:../../packages/webview",
+    "@xterm/addon-fit": "0.11.0",
+    "@xterm/xterm": "6.0.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

@@ -5,7 +5,9 @@
 import { chmod, cp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { valibotNotice } from '../pwa/publishedTypes';
+import { writeConfigSchema } from '../pwa/configSchema';
+import { pictureDecoders } from '../pwa/pictureDecoders';
+import { bundledNotices } from '../pwa/publishedTypes';
 import { notices } from './notices';
 import { writeTypes } from './types';
 
@@ -35,12 +37,16 @@ await bundle({
   ),
   target: 'node',
   splitting: true,
+  plugins: [pictureDecoders],
   outdir: DIST,
 });
 await bundle({
-  entrypoints: [join(OWN, 'src/page.ts'), join(OWN, 'src/inPage.ts'), join(OWN, 'src/files.ts')],
+  entrypoints: ['page', 'inPage', 'files', 'inPage/helper'].map((name) =>
+    join(OWN, `src/${name}.ts`),
+  ),
   target: 'browser',
   minify: { whitespace: true, syntax: true },
+  naming: '[name].[ext]',
   outdir: DIST,
 });
 // 試験のときだけ、アプリの写しに足す（src/test.ts）
@@ -53,7 +59,8 @@ await bundle({
 });
 await writeTypes(DIST);
 // 作るときに動く所の分。アプリに入る NOTICES.txt とは別
-await Bun.write(join(DIST, 'THIRD_PARTY_NOTICES.md'), await valibotNotice('@okeru/webview'));
+await Bun.write(join(DIST, 'THIRD_PARTY_NOTICES.md'), await bundledNotices('@okeru/webview'));
+await writeConfigSchema(DIST);
 await Bun.write(join(DIST, 'NOTICES.txt'), await notices());
 await cp(join(OWN, 'bin'), join(DIST, 'bin'), { recursive: true });
 // Actions の受け渡しでは、動かしてよいという印が落ちる

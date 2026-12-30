@@ -1,12 +1,14 @@
 # Native code of your own
 
-When the web and the window are not enough, you can add a program of your own: a **helper**. It goes into the app, and the page calls it like a function. Write it in any language that makes a program: Rust, Go, Swift, C#, or TypeScript with Bun.
+When the web and the window are not enough, you can add a program of your own: a **helper**. It goes into the app, and the page calls it like a function.
+
+**In Rust, begin with [Functions in Rust](rust.md).** okeru builds the helper there, and the page gets its functions with their types. This page is about a helper in any other language that makes a program, such as Go, Swift, C#, or TypeScript with Bun. It can also be a program that you have already.
 
 Tauri, another tool that makes apps with a web view, has the same idea under the name sidecar.
 
 For programs that the computer already has, such as `git`, and for a terminal, there are [commands](commands.md).
 
-okeru does not build the helper, and it does not build the window again for it. An app without one stays as it is.
+okeru does not build such a helper, and it does not build the window again for it. An app without one stays as it is.
 
 ## The page
 
@@ -26,7 +28,7 @@ const lines = await callHelper('count', { empty: false }, [file]);
 | `value`  | anything that JSON can have. It can be left out                                                                                   |
 | `files`  | handles, as the [file dialogs](files.md) give them, and not the `File` of `getFile()`. The helper gets the paths. Can be left out |
 
-It gives what the helper answers, as `unknown`: look at it before you use it.
+It gives what the helper answers, as `unknown`: look at it before you use it. Bytes have to go as text, such as Base64, which is slow from about 1 MB on. A helper [in Rust](rust.md) gets them as they are.
 
 ## The helper
 
@@ -79,7 +81,7 @@ createInterface({ input: process.stdin }).on('line', async (line) => {
 bun build --compile helper/main.ts --outfile build/helper
 ```
 
-In Rust, with `serde_json`:
+The same in Rust, with `serde_json` and without what [okeru has for Rust](rust.md):
 
 ```rust
 use serde_json::{Value, json};
@@ -121,7 +123,7 @@ Or with `--helper build/helper` on the command line. Do not build it into the fo
 
 - The helper is for the system that it was built on, as the app is. On Windows you can leave out `.exe`
 - On macOS, the app is for Macs with Apple silicon, and the helper has to be as well. One that is not is an error. On a Mac with Intel, build it for them. For Bun that target is `bun-darwin-arm64`
-- [`okeru-webview dev`](developing.md) takes the helper too. After you build it again, run the command again
+- [`okeru-webview dev`](developing.md) takes the helper too. After you build it again, run the command again. Only one [in Rust](rust.md) is renewed by itself
 
 ## How it runs
 

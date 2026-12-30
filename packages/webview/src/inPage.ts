@@ -1,25 +1,62 @@
 /**
- * `@okeru/webview/page`: for the page of an app, what the web has no functions for. In a browser each does nothing, so that one app
- * can be used in both.
+ * `@okeru/webview/page`: for the page of an app. It has all of `@okeru/pwa`, which works in the window as in a browser, and beside it what
+ * only a window can do. In a browser that does nothing, so that one app can be used in both.
  */
 import { own } from './inPage/own';
 import type { KeyState, Reloaded, Verdict } from './page/given';
 import type { MenuLine, Tray } from './page/menu';
 import type { WhenClosed } from './page/system';
-import { start, type UpdateOptions, type Updates } from './updates';
 
+export {
+  askPersist,
+  canPush,
+  closeNotice,
+  createTask,
+  every,
+  keepAwake,
+  notify,
+  onChanged,
+  onReceived,
+  openedAsApp,
+  outbox,
+  renewPush,
+  startPush,
+  startPwa,
+  stopPush,
+  storageState,
+  toggleFullscreen,
+} from '../../pwa/src/page';
+export type {
+  AwakeOptions,
+  AwakeState,
+  EveryOptions,
+  Job,
+  NoticeMessage,
+  NotifyOptions,
+  Outbox,
+  Pwa,
+  PwaOptions,
+  PwaState,
+  PushServer,
+  PushState,
+  Received,
+  StorageState,
+  Task,
+  TaskState,
+  WaitingRequest,
+} from '../../pwa/src/page';
 export type { MenuLine, Tray } from './page/menu';
 export type { Guide, WindowBounds, WindowState, WhenClosed } from './page/system';
 export type { BluetoothDevice, NetworkDevice, UsbDevice } from './page/devices';
 export type { SleepState } from './page/power';
 export type { SystemLoad } from './page/load';
 export type { AppWindow, NewWindow } from './page/windows';
-export type { UpdateOptions, Updates, UpdateState } from './updates';
+export type { SleepOptions } from './page/awake';
 export {
   preventSleep,
   powerInfo,
-  watchPower,
-  watchSleep,
+  onPowerChanged,
+  onSleepChanged,
   idleTime,
   screens,
   getSecret,
@@ -27,7 +64,7 @@ export {
   systemInfo,
   deviceInfo,
   systemLoad,
-  watchSystemLoad,
+  onSystemLoad,
   openApps,
   networkDevices,
   usbDevices,
@@ -124,7 +161,7 @@ export async function setShortcuts(
   return (await own()?.setShortcuts(shortcuts)) ?? Object.keys(shortcuts);
 }
 /**
- * `fetch()`, but the window speaks to the server and not the page, so CORS does not matter. Only for the addresses in `fetch` of
+ * `fetch()`, but the window speaks to the server and not the page, so CORS does not matter. Only for the addresses in `connect` of
  * okeru.config.ts. In a browser it is `fetch()` itself.
  */
 export const appFetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> =>
@@ -155,10 +192,18 @@ export async function setOpensAtLogin(
 }
 /**
  * Why the window has loaded the page anew: it had `'crashed'`, or it was `'frozen'` and the person chose to reload it. Otherwise it
- * is `null`, also after the page has reloaded itself.
+ * is `undefined`, also after the page has reloaded itself.
  */
-export async function whyReloaded(): Promise<Reloaded | null> {
-  return (await own()?.whyReloaded()) ?? null;
+export async function whyReloaded(): Promise<Reloaded | undefined> {
+  const found = await own()?.whyReloaded();
+  return found;
+}
+/**
+ * Shows the person the file with what went wrong in the app, in their file manager. They can look at it and send it to you. `false` when
+ * nothing went wrong yet, and in a browser. Needs `errorLog` in the options.
+ */
+export async function showErrorLog(): Promise<boolean> {
+  return (await own()?.showErrorLog()) ?? false;
 }
 /**
  * Whether `verifyPerson()` can ask: Touch ID or the password of the Mac, or Windows Hello. Not on Linux, and not in a browser. Needs
@@ -203,8 +248,3 @@ export function callHelper(
     );
   return window.callHelper(name, value, files);
 }
-/**
- * Looks for newer versions of the app, and says when one is ready. Call it once, early; every call returns the same thing. Needs
- * `update` in `okeru.config.ts`.
- */
-export const startUpdates = (options: UpdateOptions = {}): Updates => start(own(), options);

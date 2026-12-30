@@ -8,18 +8,18 @@ All but `streamFile()` give a promise.
 
 | Function                     | What it does                                                                                                                                                                                  |
 | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `chooseFolder({ remember })` | Asks the person for a folder, and gives its path. `null` when they press Cancel                                                                                                               |
+| `chooseFolder({ remember })` | Asks the person for a folder, and gives its path. `undefined` when they press Cancel                                                                                                          |
 | `chooseFiles(options)`       | Asks the person for files, and gives their paths, or an empty array when they press Cancel. The options are `several` (more than one), `types` (as for `showOpenFilePicker()`) and `remember` |
 | `remembered()`               | The paths that were chosen with `remember`, the newest first                                                                                                                                  |
 | `forget(path)`               | The app can no longer reach what was chosen                                                                                                                                                   |
-| `placeOf(name)`              | The path of `documents`, `data` and the like. `null` where there is none                                                                                                                      |
+| `placeOf(name)`              | The path of `documents`, `data` and the like. `undefined` where there is none                                                                                                                 |
 
 ## Listing and watching
 
 | Function                                | What it does                                                                                                                                            |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `listFolder(path, { deep, skip })`      | What is in a folder. `deep` goes into the folders in it, but not through links. What has a name in `skip` is left out. It fails above a million entries |
-| `infoOf(path)`                          | What there is at a path, or `null` where there is nothing                                                                                               |
+| `infoOf(path)`                          | What there is at a path, or `undefined` where there is nothing                                                                                          |
 | `watchFolder(path, onChange, { skip })` | Tells of changes, and gives the function that ends it. A window watches up to 64 folders at the same time                                               |
 
 `listFolder()` and `infoOf()` give these:
@@ -36,13 +36,13 @@ All but `streamFile()` give a promise.
 
 ## Reading and writing
 
-| Function                           | What it does                                                                                                                                                                                                  |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `readText(path)`                   | The file as UTF-8 text                                                                                                                                                                                        |
-| `readFile(path, { from, length })` | The file as a `Uint8Array`, up to 2 GB at once                                                                                                                                                                |
-| `readFiles(paths)`                 | Several files at once, up to 2 GB together. `null` for each that cannot be read                                                                                                                               |
-| `streamFile(path)`                 | A `ReadableStream` of 1 MB pieces                                                                                                                                                                             |
-| `writeFile(path, data, options)`   | Writes text, bytes or a `Blob`, and gives when it was written. `append` adds to the end. With `unlessChangedSince`, it fails with a `VersionError` when the file was last written at any other time than that |
+| Function                           | What it does                                                                                                                                                                                                                               |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `readText(path)`                   | The file as UTF-8 text                                                                                                                                                                                                                     |
+| `readFile(path, { from, length })` | The file as a `Uint8Array`, up to 2 GB at once                                                                                                                                                                                             |
+| `readFiles(paths)`                 | Several files at once, up to 2 GB together. `undefined` for each that cannot be read                                                                                                                                                       |
+| `streamFile(path)`                 | A `ReadableStream` of 1 MB pieces                                                                                                                                                                                                          |
+| `writeFile(path, data, options)`   | Writes text, bytes, a `Blob` or a `ReadableStream` of these, and gives when it was written. `append` adds to the end. With `unlessChangedSince`, it fails with a `VersionError` when the file was last written at any other time than that |
 
 ## Making, moving and deleting
 
@@ -59,11 +59,11 @@ When there is something at `to`, they fail with an `InvalidModificationError`. W
 
 ## Handles
 
-| Function                       | What it does                                                  |
-| ------------------------------ | ------------------------------------------------------------- |
-| `openFile(path)`               | Gives a `FileSystemFileHandle`                                |
-| `openFolder(path)`             | Gives a `FileSystemDirectoryHandle`                           |
-| `pathOf(handle, { remember })` | The path of a handle. `null` when it is not a handle of okeru |
+| Function                       | What it does                                                       |
+| ------------------------------ | ------------------------------------------------------------------ |
+| `openFile(path)`               | Gives a `FileSystemFileHandle`                                     |
+| `openFolder(path)`             | Gives a `FileSystemDirectoryHandle`                                |
+| `pathOf(handle, { remember })` | The path of a handle. `undefined` when it is not a handle of okeru |
 
 ## Errors
 

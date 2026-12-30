@@ -1,0 +1,95 @@
+# サイトと、開いている PR のプレビューをそろえて GitHub Pages に出す（scripts/pages.ts）。
+# pages.yml（サイトを作り直したとき）と publish-preview.yml（PR のプレビューができたとき）が呼ぶ。
+#
+# Pages は 1 回のデプロイで全体が入れ替わるので、どちらから呼ばれても全部をそろえる。2 つが同時に出すと古いほうが勝つことが
+# あるので、呼ぶ側は必ず `concurrency: pages` を付ける。
+name: Pages deploy
+
+on:
+  workflow_call:
+    inputs:
+      site_run:
+        description: サイトを作った実行の番号。無ければ、main で前に作ったサイトを使う
+        type: string
+        default: ''
+
+permissions: {}
+
+jobs:
+  assemble:
+    name: サイトと PR のプレビューをそろえる
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # サイトとプレビューの artifact を読む
+      actions: read
+      # 開いている PR を読む
+      pull-requests: read
+    outputs:
+      comments: ${{ steps.assemble.outputs.comments }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: bun（依存は入れない）
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SKIP_DEPS: '1'
+        with:
+          version: 2026.12.13
+          install_args: bun
+          cache: false
+      - id: assemble
+        run: bun scripts/pages.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SITE_RUN: ${{ inputs.site_run }}
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: site/.pages
+
+  deploy:
+    name: GitHub Pages に出す
+    needs: assemble
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  # PR に書く権限は、PR のコードを動かさないこのジョブだけが持つ
+  comment:
+    name: プレビューのリンクを PR に書く
+    needs: [assemble, deploy]
+    if: ${{ needs.assemble.outputs.comments != '[]' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: コメントを書き換える（無ければ付ける。同じ文なら触らない）
+        # サイトはもう出ているので、書けなくても落とさない
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMENTS: ${{ needs.assemble.outputs.comments }}
+        run: |
+          mine='map(select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- okeru-pr-preview -->")))) | .[0] // empty'
+          while read -r entry; do
+            pr=$(jq -r .pr <<<"$entry")
+            body=$(jq -r .body <<<"$entry")
+            found=$(gh api "repos/$GITHUB_REPOSITORY/issues/$pr/comments?per_page=100" --jq "$mine")
+            if [[ -z $found ]]; then
+              gh api "repos/$GITHUB_REPOSITORY/issues/$pr/comments" -f body="$body" --silent
+            elif [[ $(jq -r .body <<<"$found") != "$body" ]]; then
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$(jq -r .id <<<"$found")" -f body="$body" --silent
+            fi
+          done < <(jq -c '.[]' <<<"$COMMENTS")

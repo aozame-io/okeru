@@ -6,6 +6,8 @@ okeru is only the way to the outside of the window: files, menus, notifications.
 const { instance } = await WebAssembly.instantiateStreaming(fetch('/search.wasm'));
 ```
 
+In Rust, you need not even that line: okeru [builds it with the app](../pwa/rust.md), and the page imports its functions with their types.
+
 - Long work belongs in a `Worker`, so that the window keeps answering. The functions of `@okeru/webview/page` work only in the page: read a file there, and send what is in it to the worker
 - Several workers can share a job without sharing memory. Give each its own files, or its own part of one
 - With a Content Security Policy, WebAssembly needs `script-src 'self' 'wasm-unsafe-eval'`

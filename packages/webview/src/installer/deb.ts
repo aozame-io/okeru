@@ -33,6 +33,14 @@ function arOf(
   return Buffer.concat([Buffer.from('!<arch>\n'), ...all]);
 }
 
+/** What only some apps need, by what they say that they use. Without the part of GStreamer, the web view cannot record (`MediaRecorder`). */
+const RECOMMENDED: Readonly<Record<string, About['allow']>> = {
+  'libayatana-appindicator3-1': ['tray'],
+  'avahi-daemon': ['network'],
+  'gstreamer1.0-plugins-bad': ['camera', 'microphone', 'screen'],
+  'gstreamer1.0-pipewire': ['camera', 'screen'],
+};
+
 /** All folders above these files, each before what is in it. */
 function foldersOf(files: readonly Entry[]): Entry[] {
   const above = files.flatMap(({ name }) => {
@@ -142,11 +150,6 @@ const inFront = (entries: readonly Entry[]): Entry[] =>
 
 export async function makeDeb({ about, home, maker, license, outdir }: Installer): Promise<string> {
   const { id, name, program, version, icon, kinds, links, allow, command, update } = about;
-  const recommended = [
-    ...(allow.includes('tray') ? ['libayatana-appindicator3-1'] : []),
-    ...(allow.includes('network') ? ['avahi-daemon'] : []),
-    ...(update === undefined ? [] : ['pkexec | policykit-1']),
-  ];
   const own = id.toLowerCase();
   const folder = `opt/${own}`;
   const arch = { x64: 'amd64', arm64: 'arm64' }[process.arch as string] ?? process.arch;
@@ -198,6 +201,12 @@ export async function makeDeb({ about, home, maker, license, outdir }: Installer
       : [{ name: `usr/share/doc/${own}/copyright`, bytes: await readFile(license) }]),
   ];
   const size = files.reduce((sum, { bytes }) => sum + (bytes?.length ?? 0), 0);
+  const recommended = [
+    ...Object.entries(RECOMMENDED).flatMap(([other, uses]) =>
+      uses.some((what) => allow.includes(what)) ? [other] : [],
+    ),
+    ...(update === undefined ? [] : ['pkexec | policykit-1']),
+  ];
   const control = [
     `Package: ${own}`,
     `Version: ${debVersion(version)}`,

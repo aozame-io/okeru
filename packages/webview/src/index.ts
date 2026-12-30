@@ -9,10 +9,12 @@ import { chmod, copyFile, cp, mkdir, readFile, writeFile } from 'node:fs/promise
 import { basename, dirname, join } from 'node:path';
 
 import { colourOf } from '../../pwa/src/icons';
-import { ICON, MARK, helperOf } from './about';
+import { isIn } from '../../pwa/src/isIn';
+import { ENDING, ICON, MARK, helperOf } from './about';
 import { scriptsOf } from './command';
+import { notConnected } from './connect';
 import { dressed } from './exe';
-import { clear, isIn } from './folder';
+import { clear } from './folder';
 import { helperFor } from './helper';
 import { icnsOf, plistFor, typesOf } from './macApp';
 import { aboutOf } from './model/about';
@@ -20,16 +22,15 @@ import { exists, manifestIn } from './model/manifest';
 import { packSettings, tell } from './model/options';
 import { orderedOf, updateFileFor } from './model/update';
 import type { PackOptions } from './options';
-import { smallerOnes } from './pictures';
+import { drawnAt, smallerOnes } from './pictures';
 import { hasPolicy } from './policy';
 import { run } from './run';
 
 export { makeInstaller } from './installer/index';
-export type { InstallerOptions, PackOptions, UpdateSource } from './options';
+export type { InstallerOptions, PackOptions, StoreOptions, UpdateSource } from './options';
 
 /** What this package has beside its code: `page.js`, `NOTICES.txt` and `bin/`. */
 const OWN = import.meta.dirname;
-const ENDING = process.platform === 'win32' ? '.exe' : '';
 
 /** The window for this computer. The one for a Mac is for Apple silicon, and a Windows on ARM runs the one for x64. */
 async function windowProgram(): Promise<string> {
@@ -63,13 +64,19 @@ export async function pack(options: PackOptions): Promise<string> {
     allow,
     mayRun,
     files,
-    fetch,
+    connect,
+    sites,
     command,
     services,
     fileMenu,
     helper: path,
+    clickThrough,
+    errorLog,
     update,
+    icon: picture,
+    root = '.',
   } = packSettings(options);
+  const { manifest } = options;
   if (isIn(outdir, page) || isIn(page, outdir))
     throw new Error('the web app and what is made of it cannot lie in one another');
   if (files !== undefined && allow.files === undefined)
@@ -85,7 +92,7 @@ export async function pack(options: PackOptions): Promise<string> {
     throw new Error(`the helper lies in ${outdir}, which is written anew. Build it elsewhere`);
   const [host, said, helper] = await Promise.all([
     windowProgram(),
-    manifestIn(page),
+    manifestIn(page, { manifest, icon: picture, root }),
     path === undefined ? undefined : helperFor(path),
   ]);
   said.notes.forEach((note) => tell(note));
@@ -96,7 +103,9 @@ export async function pack(options: PackOptions): Promise<string> {
         'the page may run commands, and index.html has no Content-Security-Policy. With one, code that gets into the page does not run: https://aozame-io.github.io/okeru/webview/commands#safety',
       );
   }
-  const { name, short, icon, kinds, links, reuses, shortcuts } = said;
+  const lost = await notConnected(page, connect);
+  if (lost !== undefined) tell(lost);
+  const { name, short, icon, made, drawing, kinds, links, reuses, shortcuts } = said;
   const about = aboutOf({
     id,
     name,
@@ -108,6 +117,8 @@ export async function pack(options: PackOptions): Promise<string> {
     icon,
     background: colourOf(said.background),
     overlay: said.overlay || undefined,
+    clickThrough: clickThrough || undefined,
+    errorLog: errorLog || undefined,
     backgroundDark: colourOf(said.backgroundDark),
     kinds,
     links,
@@ -115,16 +126,19 @@ export async function pack(options: PackOptions): Promise<string> {
     allow: Object.keys(allow),
     runs: mayRun,
     files,
-    fetch: fetch.length > 0 ? fetch : undefined,
+    connect: connect.length > 0 ? connect : undefined,
+    sites: sites.length > 0 ? sites : undefined,
     shortcuts,
     fileMenu,
     services,
-    helper: helper === undefined ? undefined : true,
+    helper: helper?.speaks,
     ...(update === undefined ? {} : { update: { ...update, file: updateFileFor() } }),
   });
   const { program } = about;
-  const iconsOf = async (sizes: readonly number[]): Promise<ReadonlyMap<number, Uint8Array>> =>
-    icon === undefined ? new Map() : smallerOnes(await readFile(join(page, icon)), sizes);
+  const iconsOf = async (sizes: readonly number[]): Promise<ReadonlyMap<number, Uint8Array>> => {
+    if (drawing !== undefined) return drawnAt(drawing, sizes);
+    return icon === undefined ? new Map() : smallerOnes(await readFile(join(page, icon)), sizes);
+  };
 
   const lay = async (inside: string, executable: string): Promise<void> => {
     await Promise.all([inside, dirname(executable)].map((one) => mkdir(one, { recursive: true })));
@@ -135,10 +149,11 @@ export async function pack(options: PackOptions): Promise<string> {
       writeFile(join(inside, MARK), JSON.stringify(about)),
       copyFile(host, executable),
     ]);
+    if (icon !== undefined && made !== undefined) await writeFile(join(inside, 'page', icon), made);
     await chmod(executable, 0o755);
     if (helper !== undefined) {
       const beside = join(dirname(executable), `${helperOf(program)}${ENDING}`);
-      await writeFile(beside, helper);
+      await writeFile(beside, helper.program);
       await chmod(beside, 0o755);
     }
     if (command === undefined) return;
@@ -150,11 +165,10 @@ export async function pack(options: PackOptions): Promise<string> {
   };
   const layIcon = async (inside: string): Promise<void> => {
     if (icon === undefined) return;
-    const file = join(page, icon);
     // One that cannot be made smaller may still be one that the window can read
     const [small] = await iconsOf([WINDOW_ICON]).then(
       (icons) => [...icons.values()],
-      async () => [await readFile(file)],
+      async () => [made ?? (await readFile(join(page, icon)))],
     );
     if (small !== undefined) await writeFile(join(inside, ICON), small);
   };
@@ -199,6 +213,11 @@ export async function pack(options: PackOptions): Promise<string> {
   }
   await run('codesign', '--force', '--sign', '-', app);
   return app;
+}
+/** Where the helper lies in what `pack` made. */
+export function helperIn(packed: string): string {
+  const program = programIn(packed);
+  return join(dirname(program), `${helperOf(basename(program, ENDING))}${ENDING}`);
 }
 /** The program in what `pack` made. */
 export const programIn = (packed: string): string =>

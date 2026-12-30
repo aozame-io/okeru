@@ -41,7 +41,7 @@ export type Finished = {
 
 /** What a host reads and does not serve, and what only a developer opens. */
 const NEVER =
-  /(?:^|\/)(?:\.|_headers$|_redirects$|_routes\.json$|_worker\.js|404\.html$|500\.html$)|\.map$/u;
+  /(?:^|\/)(?:\.|_headers$|_redirects$|_routes\.json$|_worker\.js|mockServiceWorker\.js$|404\.html$|500\.html$)|\.map$/u;
 const MEGABYTE = 1024 * 1024;
 
 const encoded = (path: string): string => path.split('/').map(encodeURIComponent).join('/');
@@ -105,21 +105,20 @@ function patternOf(pattern: Needed): { pattern: Needed; fits: (path: FilePath) =
 }
 
 /**
- * The picture the icons were made of, where the build copied it into the folder. Often it is large, and nobody but okeru
+ * A picture the icons were made of, or could have been, where the build copied it into the folder. Often it is large, and nobody but okeru
  * looks at it, so it is not brought to everyone. Where a file of the app names it, it is like any other.
  */
 async function onlyForIcons(
-  picture: string | undefined,
+  picture: string,
   files: readonly { name: FilePath; at: string }[],
-): Promise<ReadonlySet<FilePath>> {
-  if (picture === undefined) return new Set();
+): Promise<readonly FilePath[]> {
   const file = basename(picture);
   const same = files.filter(({ name }) => basename(name) === file);
-  if (same.length === 0) return new Set();
+  if (same.length === 0) return [];
   const source = await readFile(picture);
   const equal = await Promise.all(same.map(async ({ at }) => source.equals(await readFile(at))));
   const copies = same.filter((_, at) => equal[at] === true).map(({ name }) => name);
-  if (copies.length === 0) return new Set();
+  if (copies.length === 0) return [];
   // Not the end of another name, such as apple-touch-icon.png
   const named = new RegExp(
     `(?<![\\w.-])(?:${[file, encodeURIComponent(file)].map(escaped).join('|')})`,
@@ -127,9 +126,9 @@ async function onlyForIcons(
   );
   // oxlint-disable-next-line no-restricted-syntax -- reads one file at a time, and stops at the first that names it
   for (const { at } of files.filter(({ name }) => TEXTS.test(name))) {
-    if (named.test(await readFile(at, 'utf8'))) return new Set();
+    if (named.test(await readFile(at, 'utf8'))) return [];
   }
-  return new Set(copies);
+  return copies;
 }
 /** The files in which an app names its pictures. */
 const TEXTS = /\.(?:html|m?js|css|json|webmanifest|svg)$/u;
@@ -204,7 +203,7 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
   };
   if (!started) {
     if ([...now].some((name) => name.endsWith('.html') && !NEVER.test(name))) {
-      await write(join(folder, START), startSource(worker));
+      await write(join(folder, START), startSource(worker, all));
       now.add(START);
     } else {
       warnings.push(
@@ -233,10 +232,9 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
   }
   check(kept);
   const atOf = (path: FilePath): string => elsewhere.get(path) ?? join(folder, path);
-  const spare = await onlyForIcons(
-    app.picture,
-    kept.map((name) => ({ name, at: atOf(name) })),
-  );
+  const lying = kept.map((name) => ({ name, at: atOf(name) }));
+  const spares = await Promise.all(app.pictures.map((picture) => onlyForIcons(picture, lying)));
+  const spare = new Set(spares.flat());
   // oxlint-disable-next-line no-restricted-syntax -- the order of the files decides the hash, and only one is in memory at a time
   for (const path of kept) {
     let bytes: Uint8Array = await readFile(atOf(path));

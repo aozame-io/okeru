@@ -4,8 +4,9 @@ import { write, type Handle } from './file';
 
 export async function recover(handle: Handle): Promise<void> {
   const load = crypto.randomUUID();
-  const why = await whyReloaded();
-  const again = await whyReloaded();
+  // JSON has no other word for nothing
+  const why = (await whyReloaded()) ?? null;
+  const again = (await whyReloaded()) ?? null;
   /** `said`: what came of the last thing that it was told to do. */
   const tell = (said: unknown): Promise<void> =>
     write(handle, JSON.stringify({ load, why, isSame: why === again, said }));

@@ -4,6 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { square } from '../../mobile/tests/square';
 import type { Config } from '../src/config';
 import { toldIn, webviewConfigIn } from '../src/configFile';
 import type { webview as Webview } from '../src/vite';
@@ -127,6 +128,51 @@ test.skipIf(isMac)(
   },
 );
 
+test.skipIf(isMac)('an id is enough: the folder, the name and the icon are found', async () => {
+  const root = join(folder, 'bare');
+  await Promise.all([
+    Bun.write(join(root, 'dist/index.html'), '<title>Notes &amp; more</title>'),
+    Bun.write(join(root, 'dist/icon.png'), square(512)),
+    Bun.write(join(root, 'assets/other.png'), square(600)),
+    Bun.write(join(root, 'assets/small.png'), square(100)),
+  ]);
+  const id = ['--id', 'io.example.bare'];
+  const drawnIn = (place: string): string[] => [
+    ...new Bun.Glob('icon-512.*.png').scanSync(join(root, place)),
+  ];
+  expect(await command(root, ...id)).toMatchObject({ code: 0 });
+  const [icon] = drawnIn('native/page');
+  // The installer takes it from the page, and the folder of the build stays as it was
+  expect(await about(root, 'native')).toMatchObject({ name: 'Notes & more', icon });
+  expect(drawnIn('dist')).toEqual([]);
+
+  const file = { webview: { manifest: { name: 'Other' }, icon: 'assets/other.png' } };
+  await Bun.write(join(root, 'okeru.config.mjs'), `export default ${JSON.stringify(file)};`);
+  expect(await command(root, ...id)).toMatchObject({ code: 0 });
+  const [other] = drawnIn('native/page');
+  expect(other).not.toBe(icon);
+  expect(await about(root, 'native')).toMatchObject({ name: 'Other', icon: other });
+  const { code, said } = await command(root, ...id, '--icon', 'assets/small.png');
+  expect(code).toBe(1);
+  expect(said).toContain('100x100');
+});
+
+test.skipIf(isMac)('a picture that nobody named and that is too small stops nothing', async () => {
+  const root = await app('small');
+  await Bun.write(join(root, 'dist/icon.png'), square(100));
+  const { code, said } = await command(root, '--id', 'io.example.small');
+  expect(code).toBe(0);
+  expect(said).toContain('100x100');
+  expect(await about(root, 'native')).not.toHaveProperty('icon');
+});
+
+test('where nothing was built, that is said', async () => {
+  await Bun.write(join(folder, 'unbuilt/package.json'), '{}');
+  const { code, said } = await command(join(folder, 'unbuilt'), '--id', 'io.example.app');
+  expect(code).toBe(1);
+  expect(said).toContain('Build it first');
+});
+
 test.skipIf(process.platform !== 'linux')('the installer is told by the file too', async () => {
   const root = await app('installer', {
     webview: {
@@ -170,7 +216,7 @@ const config = (
 test.skipIf(isMac)('Vite makes the app of what it built', async () => {
   const root = await app('vite', { webview: { id: 'io.example.file', allow: { tray: '' } } });
   const plugin = webview({ id: 'io.example.told' });
-  plugin.configResolved(config(root));
+  await plugin.configResolved(config(root));
   await plugin.closeBundle.handler();
   expect(await about(root, 'native')).toMatchObject({
     id: 'io.example.told',
@@ -182,20 +228,20 @@ test.skipIf(isMac)('Vite makes the app of what it built', async () => {
 test('the server of Vite makes no app', async () => {
   const root = await app('served', { webview: { id: 'io.example.app' } });
   const plugin = webview();
-  plugin.configResolved({ ...config(root), command: 'serve', base: '/app/' });
+  await plugin.configResolved({ ...config(root), command: 'serve', base: '/app/' });
   await plugin.closeBundle.handler();
   expect(await Bun.file(join(root, 'native/okeru.json')).exists()).toBe(false);
 });
 
 test('Vite is told what cannot work', async () => {
   const root = await app('refused');
-  expect(() => {
-    webview().configResolved({ ...config(root), base: '/app/' });
-  }).toThrow('`base` is /app/');
-  expect(() => {
-    webview().configResolved(config(root, ['okeru-webview', 'okeru']));
-  }).toThrow('after okeru()');
+  await expect(webview().configResolved({ ...config(root), base: '/app/' })).rejects.toThrow(
+    '`base` is /app/',
+  );
+  await expect(webview().configResolved(config(root, ['okeru-webview', 'okeru']))).rejects.toThrow(
+    'after okeru()',
+  );
   const plugin = webview();
-  plugin.configResolved(config(root));
+  await plugin.configResolved(config(root));
   await expect(plugin.closeBundle.handler()).rejects.toThrow('okeru-webview: `id` is missing');
 });

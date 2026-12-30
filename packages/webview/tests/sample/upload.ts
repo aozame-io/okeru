@@ -16,6 +16,12 @@ export async function upload(handle: Handle): Promise<void> {
     await write(handle, JSON.stringify({ ...done, next: name }));
     done[name] = await task();
   };
+  /** Tells at once that the files are here, so that nobody brings them again. */
+  const taken = async <T>(name: string, files: Promise<T>): Promise<T> => {
+    const all = await files;
+    await write(handle, JSON.stringify({ ...done, next: `after ${name}` }));
+    return all;
+  };
   const input = document.createElement('input');
   input.type = 'file';
   document.body.append(input);
@@ -55,14 +61,14 @@ export async function upload(handle: Handle): Promise<void> {
       },
       { once: true },
     );
-    return [known, await send(await promise), known];
+    return [known, await send(await taken('zone', promise)), known];
   });
   // On the button of the browser itself, which needs no code
   input.style.cssText = 'position: fixed; inset: 0 0 0 50%; background: #edc';
   await step('field', async () => {
     const { promise, resolve } = Promise.withResolvers<FileList | null>();
     input.addEventListener('change', () => resolve(input.files), { once: true });
-    return send((await promise) ?? []);
+    return send((await taken('field', promise)) ?? []);
   });
   // With how far it has come, which `fetch` does not tell
   await step('large', async () => {

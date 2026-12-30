@@ -43,6 +43,7 @@ The contents of the guide to `@okeru/pwa`. It is also a site: <https://aozame-io
 - [Sharing and files](./sharing.md)
 - [Keeping the screen on](./keep-awake.md)
 - [Apps that stay open](./always-open.md)
+- [Rust in the page](./rust.md)
 - [Code of your own in the service worker](./worker-code.md)
 
 ## Test and publish

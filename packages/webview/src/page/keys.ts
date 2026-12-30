@@ -1,4 +1,4 @@
-/** Whether these are the keys that are pressed. They are written as for the systems: `CmdOrCtrl+Shift+N`. Only for Windows. */
+/** Whether these are the keys that are pressed. They are written as for the systems: `CmdOrCtrl+Shift+N`. Where the menu does not hear them. */
 type Pressed = Pick<KeyboardEvent, 'altKey' | 'code' | 'ctrlKey' | 'key' | 'metaKey' | 'shiftKey'>;
 const CONTROL = /^(?:cmdorctrl|cmdorcontrol|commandorcontrol|commandorctrl|control|ctrl)$/u;
 

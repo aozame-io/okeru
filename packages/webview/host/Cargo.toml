@@ -38,6 +38,7 @@ x11rb = { version = "0.13", features = ["screensaver", "xtest"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.6"
+dispatch2 = "0.3"
 libc = "0.2"
 objc2 = "0.6"
 
@@ -62,6 +63,7 @@ features = [
   "NSRunningApplication",
   "NSScreen",
   "NSTextField",
+  "NSTextFinder",
   "NSView",
   "NSWindow",
   "NSWorkspace",
@@ -108,6 +110,9 @@ version = "0.3"
 default-features = false
 features = [
   "UNNotification",
+  "UNNotificationAction",
+  "UNNotificationAttachment",
+  "UNNotificationCategory",
   "UNNotificationContent",
   "UNNotificationRequest",
   "UNNotificationResponse",
@@ -136,19 +141,25 @@ libc = "0.2"
 [target."cfg(windows)".dependencies]
 same-file = "1"
 webview2-com = "0.39"
+windows-core = "0.62"
 windows-future = "0.3"
-windows-registry = "0.6"
+windows-registry = "0.101"
 
 [target."cfg(windows)".dependencies.windows]
 version = "0.62"
 default-features = false
 features = [
+  "ApplicationModel",
+  "ApplicationModel_Activation",
+  "Data_Xml_Dom",
   "Devices_Bluetooth",
   "Devices_Enumeration",
   "Foundation_Collections",
   "Security_Credentials_UI",
   "Security_Cryptography_Core",
   "Storage_Streams",
+  "UI_Notifications",
+  "UI_StartScreen",
   "Win32_Foundation",
   "Win32_Graphics_Gdi",
   "Win32_NetworkManagement_Dns",
@@ -185,6 +196,7 @@ features = [
   "Win32_Networking_WinSock",
   "Win32_Security",
   "Win32_Storage_FileSystem",
+  "Win32_Storage_Packaging_Appx",
   "Win32_System_Console",
   "Win32_System_DataExchange",
   "Win32_System_JobObjects",

@@ -6,7 +6,7 @@ import { mkdir, readdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 import { helperOf } from '../about';
-import { aboutIn, type Installer, installerOf } from '../model/about';
+import { type About, aboutIn, type Installer, installerOf } from '../model/about';
 import { installerSettings, type SignSettings } from '../model/options';
 import type { InstallerOptions } from '../options';
 import { signWith } from '../signing/command';
@@ -17,11 +17,10 @@ import { makeDeb } from './deb';
 import { makeDmg } from './dmg';
 import { makePkg } from './pkg';
 import { makeSetup } from './setup';
+import { makeForStore, tryForStore } from './store';
 
-/** Gives the path of the installer: a `.dmg` or a `.pkg` on a Mac, `-setup.exe` on Windows and a `.deb` on Linux. */
-export async function makeInstaller(options: InstallerOptions): Promise<string> {
-  const { app, outdir, maker, choices, license, welcome, picture, sign } =
-    installerSettings(options);
+/** What `pack` wrote, and where it lies. `bundle`: the app of a Mac. */
+async function appIn(app: string): Promise<{ about: About; home: string; bundle: string }> {
   const names = await readdir(app).catch(() => []);
   const [bundle = app] = names
     .filter((name) => name.endsWith('.app'))
@@ -34,6 +33,25 @@ export async function makeInstaller(options: InstallerOptions): Promise<string> 
     throw new Error(
       `the app in ${app} is one of \`okeru-webview dev\`. Hand out one that is built`,
     );
+  return { about, home, bundle };
+}
+
+/** Has Windows open the app as if it came from the Store, without making a package. Gives the folder that it is in. */
+export async function tryInstaller(options: InstallerOptions): Promise<string> {
+  const { app, outdir, store } = installerSettings(options);
+  if (store === undefined) throw new Error('only an app for the Store can be tried like this');
+  return tryForStore({ ...(await appIn(app)), outdir, store });
+}
+
+/** Gives the path of the installer: a `.dmg` or a `.pkg` on a Mac, `-setup.exe` on Windows and a `.deb` on Linux. With `store`, an `.msix`. */
+export async function makeInstaller(options: InstallerOptions): Promise<string> {
+  const { app, outdir, maker, choices, license, welcome, picture, sign, store } =
+    installerSettings(options);
+  const { about, home, bundle } = await appIn(app);
+  if (store !== undefined) {
+    await mkdir(outdir, { recursive: true });
+    return makeForStore({ about, home, outdir, store });
+  }
   const key = await updateKeyOf(about);
   await mkdir(outdir, { recursive: true });
   const installer = installerOf({
@@ -75,7 +93,7 @@ function forWindows(installer: Installer, how: How): Promise<string> {
   return withWindowsSigner(how.windows, async (command) => {
     const { home, about } = installer;
     await signWith(command, join(home, `${about.program}.exe`));
-    if (about.helper === true)
+    if (about.helper !== undefined)
       await signWith(command, join(home, `${helperOf(about.program)}.exe`));
     const path = await makeSetup(installer, command);
     await signWith(command, path);

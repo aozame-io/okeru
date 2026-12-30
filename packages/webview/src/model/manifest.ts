@@ -2,11 +2,24 @@
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { said } from '../../../pwa/src/configFile';
+import type { Drawing } from '../../../pwa/src/drawing';
+import { ENDINGS } from '../../../pwa/src/drawing/kinds';
 import type { Manifest } from '../../../pwa/src/manifest';
 import { manifestFrom } from '../../../pwa/src/model/manifest';
 import { checked, type Checked, jsonIn, read } from '../../../pwa/src/model/read';
+import { iconFor, iconIfGood, nameOf, sourceOf } from '../complete';
 import type { Kind, Links, Shortcut } from './about';
-import { AppName, FileEnding, LinkScheme, MediaType, PagePath, Place, PageAddress } from './names';
+import {
+  AppName,
+  FileEnding,
+  Language,
+  LinkScheme,
+  MediaType,
+  PagePath,
+  Place,
+  PageAddress,
+} from './names';
 
 export async function exists(path: string): Promise<boolean> {
   try {
@@ -32,8 +45,12 @@ type Said = {
   readonly shortcuts: readonly Shortcut[];
   /** Whether the page wants to paint the title bar itself. */
   readonly overlay: boolean;
-  /** The path of the largest PNG picture. */
+  /** The path of the picture, which is a PNG. */
   readonly icon: PagePath | undefined;
+  /** Where no picture was in the page: the one that was made, which has to be put there. */
+  readonly made: Uint8Array | undefined;
+  /** What that one was made of, for the other sizes. */
+  readonly drawing: Drawing | undefined;
   /** What was left out. */
   readonly notes: readonly string[];
 };
@@ -46,20 +63,38 @@ function jsonOf(text: string, name: string): unknown {
   }
 }
 
-type Picture = { readonly path: PagePath; readonly width: number };
-/** The PNG pictures of the app. One that the system cuts to a form has too much room around it. */
-async function iconOf(page: string, { icons = [] }: Manifest): Promise<PagePath | undefined> {
-  const whole = icons.filter(({ purpose = 'any' }) => purpose.split(' ').includes('any'));
-  const pictures = whole.flatMap(({ src, sizes = '' }): Picture[] => {
-    const path = read(PagePath, decodeURIComponent(src).replace(/^(?:\.?\/)+/u, ''));
-    const widths = sizes.split(' ').map((size) => Number.parseInt(size, 10) || 0);
-    return path?.endsWith('.png') === true ? [{ path, width: Math.max(...widths) }] : [];
-  });
-  const there = await Promise.all(pictures.map(({ path }) => exists(join(page, path))));
-  const [largest] = pictures
-    .filter((_, at) => there[at] === true)
-    .toSorted((one, other) => other.width - one.width);
-  return largest?.path;
+const PICTURE = new RegExp(`\\.(?:${ENDINGS.join('|')})$`, 'iu');
+/** The pictures that the icon can be made of, by their paths. One that the system cuts to a form has too much room around it. */
+export const picturesOf = ({ icons = [] }: Manifest): readonly PagePath[] =>
+  icons
+    .filter(({ purpose = 'any' }) => purpose.split(' ').includes('any'))
+    .flatMap(({ src, sizes = '' }) => {
+      const path = read(PagePath, decodeURIComponent(src).replace(/^(?:\.?\/)+/u, ''));
+      if (path === undefined || !PICTURE.test(path)) return [];
+      const widths = sizes.split(' ').map((size) => Number.parseInt(size, 10) || 0);
+      return [{ path, width: path.endsWith('.svg') ? Infinity : Math.max(...widths) }];
+    })
+    .toSorted((one, other) => (one.width === other.width ? 0 : other.width - one.width))
+    .map(({ path }) => path);
+
+type Icon = Awaited<ReturnType<typeof iconFor>> & { readonly path?: PagePath | undefined };
+/** The finest icon that the manifest names, or else the picture that `@okeru/pwa` would take. */
+async function iconIn(
+  page: string,
+  manifest: Manifest,
+  { icon, root }: Pick<Told, 'icon' | 'root'>,
+): Promise<Icon> {
+  const how = { root, ...said({ background: manifest.background_color }) };
+  if (icon !== undefined) return iconFor(page, { ...how, icon });
+  const all = picturesOf(manifest);
+  const found = await Promise.all(all.map((path) => exists(join(page, path))));
+  const [finest, ...others] = all.filter((_, at) => found[at] === true);
+  if (finest === undefined) return iconFor(page, how);
+  const png = [finest, ...others].find((path) => path.endsWith('.png'));
+  const source = finest === png ? await sourceOf(finest, page, root) : join(page, finest);
+  if (source === undefined) return { path: finest, notes: [] };
+  const made = await iconIfGood(source, how);
+  return made.made === undefined ? { ...made, path: png } : made;
 }
 
 /** What is right, in a list of its own. */
@@ -138,19 +173,50 @@ function shortcutsOf({ shortcuts = [] }: Manifest, notes: string[]): Shortcut[] 
   });
 }
 
-export async function manifestIn(page: string): Promise<Said> {
-  if (!(await exists(join(page, 'index.html')))) throw new Error(`${page} has no index.html`);
+type Told = {
+  /** Goes before the one in the page. */
+  readonly manifest?: Manifest | undefined;
+  /** The picture that the icon is made of. */
+  readonly icon?: string | undefined;
+  /** The folder with package.json. */
+  readonly root: string;
+};
+async function writtenIn(page: string): Promise<unknown> {
   const names = ['manifest.webmanifest', 'manifest.json'];
   const found = await Promise.all(names.map((name) => exists(join(page, name))));
   const file = names.find((_, at) => found[at] === true);
-  if (file === undefined) throw new Error(`${page} has no manifest.webmanifest`);
-  const { manifest, notes } = manifestFrom(jsonOf(await readFile(join(page, file), 'utf8'), file));
-  const name = read(AppName, manifest?.name);
-  if (manifest === undefined || name === undefined) throw new Error(`${file} has no name`);
+  return file === undefined ? {} : jsonOf(await readFile(join(page, file), 'utf8'), file);
+}
+
+/** The language that the app itself says it is in. */
+export async function langIn(page: string): Promise<Language | undefined> {
+  const { manifest } = manifestFrom(await writtenIn(page));
+  return read(Language, manifest?.lang);
+}
+
+export async function manifestIn(
+  page: string,
+  { manifest: told, icon, root }: Told,
+): Promise<Said> {
+  if (!(await exists(join(page, 'index.html')))) throw new Error(`${page} has no index.html`);
+  const { manifest = {}, notes } = manifestFrom(told ?? (await writtenIn(page)));
+  const short = read(AppName, manifest.short_name);
+  const name = read(AppName, manifest.name) ?? short ?? (await nameOf(page, root));
+  if (name === undefined)
+    throw new Error(
+      'the app has no name. Write a <title> into index.html, or a `name` into the manifest',
+    );
+  if (manifest.name === undefined && short === undefined)
+    notes.push(
+      `the app is called "${name}". To change it, write another <title>, or \`name\` in the manifest`,
+    );
+  const background = manifest.background_color;
+  const { made, drawing, path, notes: more } = await iconIn(page, manifest, { icon, root });
+  notes.push(...more);
   return {
     name,
-    short: read(AppName, manifest.short_name) ?? name,
-    background: manifest.background_color,
+    short: short ?? name,
+    background,
     backgroundDark: manifest.color_scheme_dark?.background_color,
     lang: manifest.lang,
     orientation: manifest.orientation,
@@ -160,7 +226,9 @@ export async function manifestIn(page: string): Promise<Said> {
     shortcuts: shortcutsOf(manifest, notes),
     overlay:
       manifest.display_override?.find((one) => one !== 'tabbed') === 'window-controls-overlay',
-    icon: await iconOf(page, manifest),
+    icon: made?.path ?? path,
+    made: made?.bytes,
+    drawing,
     notes,
   };
 }

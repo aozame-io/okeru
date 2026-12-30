@@ -9,6 +9,7 @@ import type { open as Open } from '../src/test';
 import { limits } from './limits';
 import { make } from './made';
 import { cookies, friend, gone, stranger, strangers, TEN } from './servers';
+import { slow, slowPort, streams } from './streams';
 
 declare const appFetch: typeof AppFetch;
 
@@ -30,9 +31,10 @@ const app = await cli(
   'talks',
   '--id=io.example.talks',
   '--out=talks-app',
-  `--fetch=http://127.0.0.1:${port}`,
-  '--fetch=https://*',
-  '--fetch=https://localhost:*',
+  `--connect=http://127.0.0.1:${port}`,
+  `--connect=http://127.0.0.1:${String(slowPort)}`,
+  '--connect=https://*',
+  '--connect=https://localhost:*',
 );
 const silent = await cli('talks', '--id', 'io.example.silent', '--out', 'silent-app');
 const { open } = (await import(join(folder, 'node_modules/@okeru/webview/dist/test.js'))) as {
@@ -240,6 +242,7 @@ const at = `http://127.0.0.1:${port}`;
   same('no cookie was sent but the one that was said', cookies, [null, null, 'b=2']);
 
   await limits(page, same);
+  await streams(page, at, same);
   same(
     'many at once',
     await page.evaluate(async (url: string) => {
@@ -277,4 +280,5 @@ else {
   console.error(Bun.inspect(problems, { depth: 9 }));
   process.exitCode = 1;
 }
+slow.close();
 await Promise.all([friend.stop(true), stranger.stop(true)]);

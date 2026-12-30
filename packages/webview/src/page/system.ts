@@ -13,8 +13,6 @@ import {
 import { appFetch } from './fetch';
 import {
   isYes,
-  type Newer,
-  newerIn,
   reasonIn,
   type Reloaded,
   textsIn,
@@ -39,9 +37,12 @@ import {
 import { isPressed } from './keys';
 import { loadNow, type SystemLoad, watchLoad } from './load';
 import type { MenuLine, Tray } from './menu';
+import { closeNotice, notify } from './notice';
 import { powerNow, watchPower, watchSleep } from './power';
 import { openTerminal, runCommand, runInShell, startCommand } from './programs';
-import { setTitleBarHeight } from './titleBar';
+import { renewPush, startPush, stopPush } from './push';
+import { overlay, setTitleBarHeight } from './titleBar';
+import { startUpdates } from './updates';
 
 /** How a window fills the screen. */
 export type WindowState = 'fullscreen' | 'maximized' | 'minimized' | 'normal';
@@ -93,6 +94,11 @@ export function okeruChosen(id: string, isTray: boolean): void {
 
 export const okeru = {
   appFetch,
+  notify,
+  closeNotice,
+  startPush,
+  renewPush,
+  stopPush,
   preventSleep,
   async setMenu(menus: readonly MenuLine[]): Promise<void> {
     wanted.menu.clear();
@@ -147,8 +153,11 @@ export const okeru = {
   runInShell,
   startCommand,
   openTerminal,
-  async whyReloaded(): Promise<Reloaded | null> {
+  async whyReloaded(): Promise<Reloaded | undefined> {
     return reasonIn(await ask('reloaded'));
+  },
+  async showErrorLog(): Promise<boolean> {
+    return isYes(await ask('showerrors'));
   },
   async canVerifyPerson(): Promise<boolean> {
     return isYes(await ask('identity', 'null'));
@@ -165,7 +174,7 @@ export const okeru = {
   async screens(): Promise<ScreenInfo[]> {
     return screensIn(await ask('screens'));
   },
-  async getSecret(name: string): Promise<string | null> {
+  async getSecret(name: string): Promise<string | undefined> {
     return secretIn(await ask('secret', JSON.stringify({ name })));
   },
   async setSecret(
@@ -229,13 +238,8 @@ export const okeru = {
   async showWindow(): Promise<void> {
     await ask('show');
   },
-  /** The newer version that is on this computer now. */
-  async newer(): Promise<Newer | undefined> {
-    return newerIn(await ask('newer'));
-  },
-  async update(): Promise<void> {
-    await ask('update');
-  },
+  /** `startPwa()` of `@okeru/pwa` calls it. */
+  startUpdates,
   async hideWindow(): Promise<void> {
     // Without the picture there would be no way back
     if (!isAllowed('tray'))
@@ -262,8 +266,9 @@ export const okeru = {
   },
 };
 
-// The web view of Windows has the keys, and the menu does not come to know of them
-if (system === 'windows')
+// The web view of Windows has the keys, and the menu does not come to know of them. On Linux a menu that the title bar of the page
+// takes the place of has none
+if (system === 'windows' || (system === 'linux' && overlay !== undefined))
   addEventListener('keydown', (event: KeyboardEvent) => {
     const line = [...wanted.menu.values()].find(
       ({ key, disabled }) => key !== undefined && disabled !== true && isPressed(key, event),

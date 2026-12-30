@@ -5,9 +5,9 @@ import {
   check,
   type GenericSchema,
   type InferOutput,
-  lazy,
   literal,
   maxLength,
+  minLength,
   object,
   type ObjectEntries,
   omit,
@@ -18,8 +18,10 @@ import {
   strictObject,
   transform,
   union,
+  unknown,
 } from 'valibot';
 
+import { either } from '../../../pwa/src/model/either';
 import { DiskPath } from '../../../pwa/src/model/names';
 import { checked, type Checked } from '../../../pwa/src/model/read';
 import { text } from '../../../pwa/src/model/text';
@@ -33,15 +35,20 @@ import {
   Command,
   CommandName,
   CommandPart,
-  FetchRules,
+  ConnectRules,
+  SiteRule,
   FileEnding,
   FolderName,
+  Language,
   Mac,
   Maker,
   PageAddress,
   ProfileName,
   Reason,
   ServiceType,
+  StoreName,
+  StorePublisher,
+  StorePublisherName,
   TeamId,
   TimestampAddress,
   Version,
@@ -84,18 +91,25 @@ const FileMenu = strictObject({
 const Pack = object({
   page: DiskPath,
   outdir: DiskPath,
+  // What is in it is looked at in manifest.ts, where a wrong part stops nothing
+  manifest: optional(record(text('Key', { min: 0, max: 1000 }), unknown())),
+  icon: optional(DiskPath),
+  root: optional(DiskPath),
   id: AppId,
   version: optional(Version, '0.0.0'),
   allow: optional(record(What, Reason), {}),
   mayRun: optional(array(Command)),
   files: optional(FileRules),
-  fetch: optional(FetchRules, []),
+  connect: optional(ConnectRules, []),
+  sites: optional(array(SiteRule), []),
   services: optional(array(ServiceType), []),
   command: optional(CommandName),
   mac: optional(Mac),
   // As many as `setup.nsi` removes again
   fileMenu: optional(pipe(array(FileMenu), maxLength(16, 'there can be 16 entries at most')), []),
   helper: optional(DiskPath),
+  clickThrough: optional(boolean(), false),
+  errorLog: optional(boolean(), false),
   update: optional(UpdateSettings),
 });
 /** Strict: whoever writes a password into it is to hear that this does nothing. */
@@ -124,6 +138,14 @@ const SignOptions = strictObject({
   ),
 });
 export type SignSettings = InferOutput<typeof SignOptions>;
+/** Strict: all of it is copied by hand from another place. */
+const StoreOptions = strictObject({
+  name: StoreName,
+  publisher: StorePublisher,
+  publisherName: StorePublisherName,
+  languages: optional(pipe(array(Language), minLength(1))),
+});
+export type StoreSettings = InferOutput<typeof StoreOptions>;
 const Install = object({
   app: DiskPath,
   outdir: DiskPath,
@@ -132,13 +154,11 @@ const Install = object({
   license: optional(DiskPath),
   welcome: optional(DiskPath),
   picture: optional(DiskPath),
-  sign: optional(
-    lazy((value) => (typeof value === 'object' ? SignOptions : boolean())),
-    false,
-  ),
+  sign: optional(either(boolean(), SignOptions), false),
+  store: optional(StoreOptions),
 });
 
-const Config = object({
+export const Config = object({
   ...partial(Pack).entries,
   installer: optional(partial(omit(Install, ['app']))),
 });

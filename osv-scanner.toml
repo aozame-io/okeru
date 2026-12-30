@@ -7,3 +7,7 @@
 # [[IgnoredVulns]]
 # id = "GHSA-xxxx-xxxx-xxxx"
 # reason = "開発時だけ使う CLI が引く経路で、配るカタログには入らない。上流の修正待ち"
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2024-0436"
+reason = "脆弱性ではなく、paste がもう手入れされないという知らせ。サンプル（examples/photo）の Leptos が、ビルドのときにだけ使うマクロで、npm に出す物には入らない。直した版は無く、Leptos が使うのをやめるのを待っている"

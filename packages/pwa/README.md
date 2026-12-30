@@ -13,7 +13,7 @@ manifest and the icons from one picture, links them from every page, and writes 
 bun add -d @okeru/pwa
 ```
 
-**1. Add a picture.** Put a square `icon.png` of 1024x1024 into `public` (`static` in SvelteKit).
+**1. Add a picture.** Put a picture for the icon, `icon.svg` or a square `icon.png` of 1024x1024, into `public` (`static` in SvelteKit).
 
 **2. Finish the build.** With Vite (React, Preact, Vue, Svelte):
 
@@ -50,7 +50,7 @@ That is all: the app can be installed, and opens without a network. If it does n
 - [Send later](https://aozame-io.github.io/okeru/pwa/sending) what was sent without a network
 - [Notifications](https://aozame-io.github.io/okeru/pwa/notifications)
 - [Take what other apps share, and open files](https://aozame-io.github.io/okeru/pwa/sharing)
-- [All options in one file](https://aozame-io.github.io/okeru/pwa/api/config), `okeru.config.ts`, if you want one
+- [All options in one file](https://aozame-io.github.io/okeru/pwa/api/config), `okeru.config.ts` or `okeru.config.toml`, if you want one
 - [Every option and function](https://aozame-io.github.io/okeru/pwa/api/)
 
 > [!CAUTION]

@@ -9,6 +9,8 @@ export type MenuLine = {
     | 'close'
     | 'copy'
     | 'cut'
+    /** Words in the page, as with the keys for it. */
+    | 'find'
     | 'fullscreen'
     | 'minimize'
     | 'paste'

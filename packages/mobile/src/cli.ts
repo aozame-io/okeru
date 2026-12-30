@@ -17,8 +17,8 @@ const HELP = `okeru-mobile ${own}: makes a built web app an app for iPhone, iPad
   npx @okeru/mobile [folder] [--id <id>] [options]
   npx @okeru/mobile run <iphone|ipad|android> [--on <name>]
 
-  All of it can be in \`mobile\` of okeru.config.ts instead, in the folder this runs in. What is said
-  here goes before it.
+  All of it can be in \`mobile\` of okeru.config.ts or okeru.config.toml instead, in the folder
+  this runs in. What is said here goes before it.
 
   <folder>         the built web app, with index.html and manifest.webmanifest in it
   --id <id>        what the app is called among all apps, such as io.example.app. It can never be
@@ -31,7 +31,7 @@ const HELP = `okeru-mobile ${own}: makes a built web app an app for iPhone, iPad
   --allow <what>   what the app uses; the page gets nothing else. One of camera, location and
                    microphone, and it can be said again for more. iPhones ask with your words:
                    --allow "camera=To show you to the others"
-  --icon <file>    a square PNG of 1024x1024 (the largest icon of the manifest)
+  --icon <file>    an SVG, or a square picture of 1024x1024 (the largest icon of the manifest)
   --team <id>      the team at Apple that signs the app, such as A1B2C3D4E5
   --help, --version
 
@@ -86,14 +86,14 @@ async function run(): Promise<void> {
   const page = folder ?? file.page;
   if (page === undefined || more.length > 0)
     throw new Error(
-      'name one folder: npx @okeru/mobile dist --id io.example.app. Or say it as `page` in okeru.config.ts',
+      'name one folder: npx @okeru/mobile dist --id io.example.app. Or say it as `page` in okeru.config.ts or okeru.config.toml',
     );
   const other = folder === undefined ? undefined : await passedOver(folder);
   if (other !== undefined) tell(other);
   const id = values.id ?? file.id;
   if (id === undefined)
     throw new Error(
-      '--id is missing, and there is no `id` in okeru.config.ts: what the app is called among all apps, such as io.example.app',
+      '--id is missing, and there is no `id` in okeru.config.ts or okeru.config.toml: what the app is called among all apps, such as io.example.app',
     );
   const version = values['app-version'] ?? file.version ?? (await versionIn('.'));
   const { icon, team } = values;

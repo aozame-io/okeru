@@ -11,13 +11,12 @@ use crate::identity::Verify;
 use crate::launch::Begin;
 use crate::mail::Handed;
 use crate::menus::{Item, Popup, Shortcut, Tray, WhenClosed};
-#[cfg(target_os = "macos")]
-use crate::names::NoticeId;
 use crate::names::{
-    Ending, EntryName, Failure, Keys, KindName, PageAddress, Pasted, Said, Sent, Suggested,
-    WindowName,
+    Ending, EntryName, Failure, Keys, KindName, NoticeId, PageAddress, PageError, Pasted, Said,
+    Sent, Suggested, WindowName,
 };
 use crate::network::Search;
+use crate::notices::Notice;
 use crate::page::plain;
 use crate::programs;
 use crate::secrets::{Named, Secret};
@@ -25,9 +24,11 @@ use crate::title_bar::{Bar, Hold};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
+use std::collections::VecDeque;
 use std::hash::{BuildHasher, Hasher, RandomState};
 use std::path::{Path, PathBuf};
-use wry::http::{Request, Response, StatusCode};
+use std::sync::{Mutex, MutexGuard, PoisonError};
+use wry::http::{HeaderValue, Request, Response, StatusCode};
 
 pub type Answer = Response<Cow<'static, [u8]>>;
 
@@ -90,12 +91,13 @@ pub struct Listed {
     pub is_own: bool,
 }
 
-/// What another window has sent.
+/// What another window has sent. The page gets this in one line, and then what was sent as it is.
 #[derive(Serialize)]
 pub struct Arrived {
     number: u64,
-    data: String,
     files: Vec<Given>,
+    #[serde(skip)]
+    text: String,
 }
 impl Arrived {
     /// Lets the page touch the files that came with it.
@@ -107,7 +109,17 @@ impl Arrived {
         Self {
             number: handed.number,
             files: given.collect(),
-            data: handed.text,
+            text: handed.text,
+        }
+    }
+    pub fn told(&self) -> Answer {
+        match serde_json::to_vec(self) {
+            Ok(mut body) => {
+                body.push(b'\n');
+                body.extend_from_slice(self.text.as_bytes());
+                answer(StatusCode::OK, "text/plain; charset=utf-8", body)
+            }
+            Err(error) => failed(&error.into()),
         }
     }
 }
@@ -157,21 +169,33 @@ pub struct Login {
     pub hidden: bool,
 }
 
+/// A part of a file. Nothing for its length is to the end.
+#[derive(Clone, Copy, Default, Deserialize)]
+pub struct Range {
+    pub from: u64,
+    pub length: Option<u64>,
+}
+
 /// Another window for a page of the app, and what that page is to have.
 #[derive(Deserialize)]
 pub struct Opening {
     pub address: PageAddress,
     #[serde(default)]
     pub place: Wanted,
-    pub data: Option<Sent>,
     /// Those that are in what is sent. The other page may touch them from then on.
     #[serde(default)]
     pub files: Vec<FileNumber>,
 }
+/// As the web view of Windows would say it of a link: a page of the app gets a window, and the browser opens all others.
+#[derive(Deserialize)]
+pub struct Visit {
+    pub address: PageAddress,
+    #[serde(default)]
+    pub place: Wanted,
+}
 #[derive(Deserialize)]
 pub struct Sending {
     pub to: WindowName,
-    pub data: Sent,
     #[serde(default)]
     pub files: Vec<FileNumber>,
 }
@@ -182,7 +206,9 @@ pub enum Asked {
     Launched(bool),
     /// Whether the page was loaded anew, as the one before crashed or hung.
     Reloaded,
-    Read(FileNumber),
+    /// The page wanted to connect to this one, and its policy has kept it from that.
+    Blocked(Said),
+    Read(FileNumber, Range),
     /// Not when somebody else has changed it since the page last had it.
     Write(FileNumber),
     Overwrite(FileNumber),
@@ -196,6 +222,7 @@ pub enum Asked {
     /// Files and folders by where they are.
     Disk(disk::Question),
     DiskWrite(disk::Writing),
+    DiskDraft(disk::Step),
     #[cfg(not(windows))]
     Copied,
     #[cfg(not(windows))]
@@ -222,6 +249,8 @@ pub enum Asked {
     Program(Box<programs::Question>),
     /// Something of the web, or a part of it.
     Fetch(crate::fetch::Asked),
+    /// To and from the helper (`link.rs`).
+    Link(crate::link::Asked),
     /// Into the app that was in front before: this, or what is in the clipboard already.
     Paste(Option<Pasted>),
     MayPaste,
@@ -259,12 +288,17 @@ pub enum Asked {
     Command(Option<bool>),
     /// Something that the helper of the app does.
     Help(Help),
+    /// For the file with what went wrong.
+    Error(PageError),
+    /// Shows the person where that file is.
+    ShowErrors,
     Show,
     Hide,
     /// How the window is, and how large.
     Bounds,
     Change(Change),
-    Open(Opening),
+    Open(Opening, Option<Sent>),
+    Visit(Visit),
     /// The title bar that the page paints. The answer is how far from the left the buttons of a Mac reach.
     Bar(Bar),
     Hold(Hold),
@@ -274,7 +308,9 @@ pub enum Asked {
     Mark(Mark),
     /// All windows of the app.
     Windows,
-    Send(Sending),
+    /// The page wants to know when they change.
+    HearWindows,
+    Send(Sending, Sent),
     /// What has been sent to this window.
     Take,
     /// It is there, or why it is not.
@@ -290,25 +326,41 @@ pub enum Asked {
     /// The notification is not needed any more.
     #[cfg(target_os = "macos")]
     Unnotify(NoticeId),
+    /// `notify()`, which all three systems have.
+    Notice(Box<Notice>),
+    /// The PNG in the question is for the next one.
+    NoticePicture,
+    /// The same for `notify()` as `Unnotify`.
+    Unnotice(NoticeId),
     Close,
     /// Whether there is a newer version. It is on this computer by the time that the page is told.
     Newer,
     /// The app is to end, and to open again as that version.
     Update,
 }
+/// What a question says in its address.
+fn in_address<T: DeserializeOwned>(text: &str) -> Result<T, String> {
+    said(
+        plain(text)
+            .ok_or("it is not written as an address")?
+            .as_bytes(),
+    )
+}
 impl Asked {
     /// `name`: what comes after the place for questions in the address. What is wrong is for whoever wrote the page.
     pub fn read(name: &str, body: &[u8]) -> Result<Self, String> {
-        if let Some(how) = name.strip_prefix("diskwrite/") {
-            // The file itself is the body
-            let how = plain(how).ok_or("it is not written as an address")?;
-            return Ok(Self::DiskWrite(said(how.as_bytes())?));
+        // The bytes of the file itself are the body
+        match name.split_once('/') {
+            Some(("diskwrite", how)) => return in_address(how).map(Self::DiskWrite),
+            Some(("diskdraft", step)) => return in_address(step).map(Self::DiskDraft),
+            _ => {}
         }
         let (name, number) = name.split_once('/').unwrap_or((name, ""));
         Ok(match name {
             "launched" => Self::Launched(said(body)?),
             "reloaded" => Self::Reloaded,
-            "read" => Self::Read(number.parse()?),
+            "blocked" => Self::Blocked(said(body)?),
+            "read" => Self::Read(number.parse()?, said(body)?),
             "write" => Self::Write(number.parse()?),
             "overwrite" => Self::Overwrite(number.parse()?),
             "choose" => Self::Choose(said(body)?),
@@ -330,6 +382,9 @@ impl Asked {
             "notify" => Self::Notify(said(body)?),
             #[cfg(target_os = "macos")]
             "unnotify" => Self::Unnotify(text(body)?.try_into()?),
+            "notice" => Self::Notice(Box::new(said(body)?)),
+            "noticepicture" => Self::NoticePicture,
+            "unnotice" => Self::Unnotice(text(body)?.try_into()?),
             "menu" => Self::Menu(said(body)?),
             "popup" => Self::Popup(said(body)?),
             "tray" => Self::Tray(said(body)?),
@@ -358,6 +413,8 @@ impl Asked {
             "bluetooth" => Self::Bluetooth,
             "command" => Self::Command(said(body)?),
             "help" => Self::Help(said(body)?),
+            "error" => Self::Error(said(body)?),
+            "showerrors" => Self::ShowErrors,
             "show" => Self::Show,
             "hide" => Self::Hide,
             "state" => said::<Option<State>>(body)?
@@ -370,22 +427,20 @@ impl Asked {
             "zoom" => Self::Zoom,
             "badge" => Self::Mark(Mark::Badge(said(body)?)),
             "progress" => Self::Mark(Mark::Progress(said(body)?)),
-            "open" => Self::Open(said(body)?),
+            "open" => Self::open(body)?,
+            "visit" => Self::Visit(said(body)?),
             "windows" => Self::Windows,
-            "send" => Self::Send(said(body)?),
+            "hearwindows" => Self::HearWindows,
+            "send" => Self::send(body)?,
             "take" => Self::Take,
-            "took" => Self::Took(
-                number
-                    .parse()
-                    .map_err(|_| "there is no number".to_owned())?,
-                said(body)?,
-            ),
+            "took" => Self::took(number, body)?,
             "dropped" => Self::Dropped,
             "print" => Self::Print,
             "close" => Self::Close,
             "newer" => Self::Newer,
             "update" => Self::Update,
             "closing" => Self::Closing(said(body)?),
+            _ if name.starts_with("link") => Self::Link(crate::link::Asked::read(name, number)?),
             _ if name.starts_with("fetch") => {
                 Self::Fetch(crate::fetch::Asked::read(name, number, body)?)
             }
@@ -396,10 +451,32 @@ impl Asked {
         })
     }
 }
+impl Asked {
+    fn open(body: &[u8]) -> Result<Self, String> {
+        let (opening, data) = with_sent(body)?;
+        Ok(Self::Open(opening, data))
+    }
+    fn send(body: &[u8]) -> Result<Self, String> {
+        let (sending, data) = with_sent(body)?;
+        Ok(Self::Send(sending, data.ok_or("nothing is sent")?))
+    }
+    fn took(number: &str, body: &[u8]) -> Result<Self, String> {
+        let number = number.parse();
+        let number = number.map_err(|_| "there is no number".to_owned())?;
+        Ok(Self::Took(number, said(body)?))
+    }
+}
 pub fn said<T: DeserializeOwned>(body: &[u8]) -> Result<T, String> {
     serde_json::from_slice(body).map_err(|error| error.to_string())
 }
-#[cfg(not(windows))]
+/// A line of JSON, and then what goes to another window. That is large, and stays as it is: as a text in the JSON, each of the two pages and
+/// the window would have to write all of it anew.
+fn with_sent<T: DeserializeOwned>(body: &[u8]) -> Result<(T, Option<Sent>), String> {
+    let end = body.iter().position(|byte| *byte == b'\n');
+    let (line, rest) = body.split_at(end.unwrap_or(body.len()));
+    let sent = rest.get(1..).map(|sent| Sent::try_from(text(sent)?));
+    Ok((said(line)?, sent.transpose()?))
+}
 fn text(body: &[u8]) -> Result<String, String> {
     String::from_utf8(body.to_vec()).map_err(|error| error.to_string())
 }
@@ -461,14 +538,102 @@ impl Pass {
 /// The header that has it.
 const PASS: &str = "x-okeru";
 
+/// What a page has asked last, and what it was told, for it asks once more when the answer has not come.
+#[derive(Default)]
+pub struct Once(Mutex<VecDeque<(HeaderValue, Option<Answer>)>>);
+impl Once {
+    /// How many are kept: far more than there are in the moment after which the page asks again.
+    const LAST: usize = 500;
+    /// How long an answer may be that is kept.
+    const SHORT: usize = 1000;
+    fn number(request: &Request<Vec<u8>>) -> Option<&HeaderValue> {
+        request.headers().get("x-okeru-number")
+    }
+    fn last(&self) -> MutexGuard<'_, VecDeque<(HeaderValue, Option<Answer>)>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+    /// What to say to a question that has been here before. The window does it again only when it just looks something up.
+    pub fn again(&self, name: &str, request: &Request<Vec<u8>>) -> Option<Answer> {
+        let number = Self::number(request)?;
+        let mut last = self.last();
+        if let Some((_, kept)) = last.iter().find(|(known, _)| known == number) {
+            let unknown = || {
+                let why = "it is not known whether this was done";
+                answer(StatusCode::TOO_EARLY, "text/plain", why.into())
+            };
+            return kept.clone().or_else(|| (!only_looks(name)).then(unknown));
+        }
+        if last.len() == Self::LAST {
+            last.pop_front();
+        }
+        last.push_back((number.clone(), None));
+        None
+    }
+    pub fn keep(&self, request: &Request<Vec<u8>>, answer: &Answer) {
+        if answer.body().len() > Self::SHORT {
+            return;
+        }
+        let mut last = self.last();
+        let own = last
+            .iter_mut()
+            .rev()
+            .find(|(known, _)| Some(known) == Self::number(request));
+        if let Some((_, kept)) = own {
+            *kept = Some(answer.clone());
+        }
+    }
+}
+/// Whether the window can do this twice.
+fn only_looks(name: &str) -> bool {
+    let (name, _) = name.split_once('/').unwrap_or((name, ""));
+    matches!(
+        name,
+        "read"
+            | "list"
+            | "way"
+            | "windows"
+            | "screens"
+            | "power"
+            | "idle"
+            | "system"
+            | "device"
+            | "apps"
+            // The page before is gone by then in any case
+            | "linkopen"
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
+    fn a_question_is_heard_once() {
+        let with = |number: &str| {
+            let request = Request::builder().header("x-okeru-number", number);
+            request.body(vec![]).unwrap()
+        };
+        let once = Once::default();
+        let told = |name: &str, number: &str| {
+            let answer = once.again(name, &with(number))?;
+            Some((answer.status().as_u16(), answer.body().to_vec()))
+        };
+        let is_ok = |body| answer(StatusCode::OK, "text/plain", body);
+        assert_eq!(told("write/3", "1-1"), None);
+        assert_eq!(told("write/3", "1-2"), None);
+        assert_eq!(told("write/3", "1-1").unwrap().0, 425);
+        once.keep(&with("1-1"), &is_ok(vec![1]));
+        assert_eq!(told("write/3", "1-1"), Some((200, vec![1])));
+        once.keep(&with("1-2"), &is_ok(vec![1; 2000]));
+        assert_eq!(told("write/3", "1-2").unwrap().0, 425);
+        assert_eq!(told("read/3", "1-2"), None);
+        assert!(once.again("write/3", &Request::new(vec![])).is_none());
+    }
+
+    #[test]
     fn only_the_few_questions_are_known() {
         assert!(
-            matches!(Asked::read("read/3", b""), Ok(Asked::Read(number)) if Ok(number) == "3".parse())
+            matches!(Asked::read("read/3", b"{\"from\":0}"), Ok(Asked::Read(number, _)) if Ok(number) == "3".parse())
         );
         assert!(matches!(
             Asked::read("closing", b"true"),

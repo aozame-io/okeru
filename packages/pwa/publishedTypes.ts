@@ -1,5 +1,5 @@
 /** Writes the types that are published. Those of every file are made, and only what the entries lead to is for others. */
-import { dirname, join } from 'node:path';
+import { join, posix } from 'node:path';
 
 type Wanted = {
   entrypoints: readonly string[];
@@ -22,7 +22,7 @@ export async function writePublishedTypes({
   const types = new Map(
     built.outputs
       .filter(({ kind }) => kind === 'declaration')
-      .map((file) => [join('.', file.path), file] as const),
+      .map((file) => [posix.join('.', file.path.replaceAll('\\', '/')), file] as const),
   );
   const published = new Set<string>();
   const publish = async (path: string): Promise<void> => {
@@ -41,14 +41,34 @@ export async function writePublishedTypes({
     await Promise.all(
       leads
         .filter((to) => to.startsWith('.'))
-        .map((to) => publish(join(dirname(path), to.replace(/\.js$/u, '.d.ts')))),
+        .map((to) => publish(posix.join(posix.dirname(path), to.replace(/\.js$/u, '.d.ts')))),
     );
   };
   await Promise.all(names.map((name) => publish(`${name}.d.ts`)));
 }
 
-/** The licence of Valibot asks to go with what is made of it, and it is bundled into what runs while building. */
-export async function valibotNotice(name: string): Promise<string> {
-  const at = new URL('LICENSE.md', import.meta.resolve('valibot/package.json'));
-  return `# Third-party notices\n\n${name} has parts of [Valibot](https://valibot.dev) in it. They run while the app is built, and none of them goes to the browser.\n\n${await Bun.file(at).text()}`;
+const licenceIn = (path: string, module: string): Promise<string> =>
+  Bun.file(new URL(path, import.meta.resolve(module))).text();
+const ownLicence = (name: string): Promise<string> =>
+  Bun.file(join(import.meta.dir, `licenses/${name}.txt`)).text();
+/** All of these ask that their licences go with what is made of them, and all are bundled into what runs while building. */
+export async function bundledNotices(name: string): Promise<string> {
+  const parts: [string, string][] = [
+    ['Valibot', await licenceIn('LICENSE.md', 'valibot/package.json')],
+    ['smol-toml', await licenceIn('LICENSE', 'smol-toml/package.json')],
+    ['omggif', await licenceIn('README', 'omggif/package.json')],
+    ['jSquash (Apache License 2.0)', await licenceIn('LICENSE', '@jsquash/webp/package.json')],
+    ['libwebp', await licenceIn('codec/LICENSE.codec.md', '@jsquash/webp/package.json')],
+    ['MozJPEG', await licenceIn('codec/LICENSE.codec.md', '@jsquash/jpeg/package.json')],
+    ['libavif', await ownLicence('libavif')],
+    ['libaom', await ownLicence('libaom')],
+    ['tiny-skia', await ownLicence('tiny-skia')],
+  ];
+  return `# Third-party notices
+
+${name} has parts of [Valibot](https://valibot.dev) and [smol-toml](https://github.com/squirrelchat/smol-toml) in it. The pictures for the icons are read with [resvg](https://github.com/linebender/resvg) and [tiny-skia](https://github.com/linebender/tiny-skia), [jSquash](https://github.com/jamsinclair/jSquash) (libwebp, MozJPEG, libavif and libaom) and [omggif](https://github.com/deanm/omggif). They run while the app is built, and none of them goes to the browser.
+
+resvg-wasm is under the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/) and was not changed. Its source: <https://github.com/yisibl/resvg-js/tree/v2.6.2>. This software is based in part on the work of the Independent JPEG Group.
+
+${parts.map(([part, text]) => `## ${part}\n\n${text.trim()}\n`).join('\n')}`;
 }

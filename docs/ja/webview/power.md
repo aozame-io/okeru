@@ -9,30 +9,30 @@ bunx @okeru/webview dist --id io.example.app --allow power --allow idle
 ## バッテリー
 
 ```ts
-import { watchPower } from '@okeru/webview/page';
+import { onPowerChanged } from '@okeru/webview/page';
 
-const stop = watchPower(({ battery, isPluggedIn }) => {
-  const isLow = battery !== null && battery < 0.2 && !isPluggedIn;
+const stop = onPowerChanged(({ battery, isPluggedIn }) => {
+  const isLow = battery !== undefined && battery < 0.2 && !isPluggedIn;
   document.body.classList.toggle('saves-power', isLow);
 });
 ```
 
 渡した関数は、最初に 1 回呼び出され、その後は状態が変わるたびに呼び出されます。`stop()` を呼び出すと終了します。1 回だけ取得する場合は、`await powerInfo()` を使います。
 
-| 名前          | 内容                                                                                                |
-| ------------- | --------------------------------------------------------------------------------------------------- |
-| `battery`     | 残量。0 から 1 までの数値で、42% なら `0.42`。デスクトップパソコンなど、バッテリーがなければ `null` |
-| `isCharging`  | 充電中かどうか。満充電のときは `false`                                                              |
-| `isPluggedIn` | 電源に接続されているかどうか。バッテリーがなければ `true`                                           |
+| 名前          | 内容                                                                                                     |
+| ------------- | -------------------------------------------------------------------------------------------------------- |
+| `battery`     | 残量。0 から 1 までの数値で、42% なら `0.42`。デスクトップパソコンなど、バッテリーがなければ `undefined` |
+| `isCharging`  | 充電中かどうか。満充電のときは `false`                                                                   |
+| `isPluggedIn` | 電源に接続されているかどうか。バッテリーがなければ `true`                                                |
 
-状態は 10 秒ごとに確認します。`watchPower(tell, { every: 60_000 })` のように指定すると、1 分ごとになります。
+状態は 10 秒ごとに確認します。`onPowerChanged(listener, { every: 60_000 })` のように指定すると、1 分ごとになります。
 
 ## スリープ
 
 ```ts
-import { watchSleep } from '@okeru/webview/page';
+import { onSleepChanged } from '@okeru/webview/page';
 
-const stop = watchSleep((state) => {
+const stop = onSleepChanged((state) => {
   if (state === 'sleep') localStorage.setItem('slept-at', String(Date.now()));
   else location.reload();
 });
@@ -55,7 +55,7 @@ const FIVE_MINUTES = 5 * 60;
 
 setInterval(async () => {
   const seconds = await idleTime();
-  if (seconds !== null && seconds > FIVE_MINUTES) document.body.classList.add('is-locked');
+  if (seconds !== undefined && seconds > FIVE_MINUTES) document.body.classList.add('is-locked');
 }, 10_000);
 ```
 
@@ -63,4 +63,4 @@ setInterval(async () => {
 - 動画を見ているときや文章を読んでいるときも、操作していない時間として数えられます
 - Linux では、GNOME と X11 に対応しています。Wayland で動く KDE など、それ以外の環境では `NotSupportedError` で失敗します
 
-ブラウザでは、`powerInfo()` と `idleTime()` は `null` を返し、ほかの関数は何も通知しません。
+ブラウザでは、`powerInfo()` と `idleTime()` は `undefined` を返し、ほかの関数は何も通知しません。

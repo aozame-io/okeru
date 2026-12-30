@@ -1,6 +1,7 @@
 /** The icons that the systems want, all made of one picture. */
-import { reach, plate, shrink } from '../../pwa/src/icons';
+import { reach, plate } from '../../pwa/src/icons';
 import { readPng, writePng, type Picture } from '../../pwa/src/png';
+import { shrink } from '../../pwa/src/shrink';
 
 const WHITE = [255, 255, 255];
 /** What Apple wants of the one picture that all sizes are made of. */
@@ -9,6 +10,7 @@ const APPLE = 1024;
 const ANDROID = 432;
 const SHOWN = 72 / 108;
 
+/** What is wrong with it is said with `name`, the path it has. */
 export function pictureOf(bytes: Uint8Array, name: string): Picture {
   let picture: Picture;
   try {
@@ -17,6 +19,10 @@ export function pictureOf(bytes: Uint8Array, name: string): Picture {
     const why = error instanceof Error ? error.message : String(error);
     throw new Error(`the icon cannot be made of ${name}: ${why}`, { cause: error });
   }
+  return squareOne(picture, name);
+}
+
+export function squareOne(picture: Picture, name: string): Picture {
   const { width, height } = picture;
   if (width !== height)
     throw new Error(

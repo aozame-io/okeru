@@ -49,7 +49,7 @@ try {
   same('ファイルを開く', await tabs(), ['main.ts']);
 
   await type('// 🥛\n');
-  await page.text('[role=tab]', '●');
+  await page.text('[role=tab]', '未保存');
   same('書くと、未保存の印が付く', await page.evaluate(() => document.title.startsWith('●')), true);
   await page.click('[aria-label="隣にも開く"]');
   await type('// 隣\n');
@@ -128,6 +128,75 @@ try {
     (await page.text('[role=tree]')).includes('new'),
     false,
   );
+
+  // ターミナル。開いたフォルダーで動き、作ったファイルが一覧に出る
+  const press = (key: string, code: number): Promise<void> =>
+    page.evaluate(
+      (name: string, number: number) => {
+        const at = document.querySelector('.xterm-helper-textarea');
+        at?.dispatchEvent(new KeyboardEvent('keydown', { key: name, keyCode: number }));
+        at?.dispatchEvent(new KeyboardEvent('keyup', { key: name, keyCode: number }));
+      },
+      key,
+      code,
+    );
+  await page.click('footer button');
+  await page.click('.xterm-screen');
+  await Bun.sleep(1500);
+  await page.evaluate(() => document.querySelector<HTMLElement>('.xterm-helper-textarea')?.focus());
+  await type('echo made > here.txt && echo 6 x 7 is $((6*7))');
+  await press('Enter', 13);
+  const isWindows = process.platform === 'win32';
+  await page.text('.xterm-rows', isWindows ? 'x 7 is' : 'x 7 is 42');
+  await page.text('footer', '5 ファイル');
+  same('ターミナルが、開いたフォルダーで動く', (await read('here.txt')).trim(), 'made');
+  await page.click('[aria-label="ターミナルを隠す"]');
+  await page.click('footer button');
+  same('隠しても、中身は残る', (await page.text('.xterm-rows')).includes('7 is'), true);
+  await page.evaluate(() => document.querySelector<HTMLElement>('.xterm-helper-textarea')?.focus());
+  await type('exit');
+  await press('Enter', 13);
+  // 欄が消えると、下のボタンも押されていない形に戻る
+  await page.text('footer button[aria-pressed=false]');
+  const left = await page.evaluate(() => document.querySelectorAll('.xterm').length);
+  same('シェルが終わると、欄も閉じる', left, 0);
+
+  // タブを新しいウィンドウへ。書きかけも一緒に移る（マウスで移すのは drag.ts）
+  await pick('README.md');
+  await page.text('.cm-content', 'はじめに');
+  await type('はなれ\n');
+  await page.click('[aria-haspopup=menu]');
+  await page.evaluate(() => {
+    const items = [...document.querySelectorAll<HTMLElement>('[role=menuitem]')];
+    items.find((one) => one.textContent.includes('新しいウィンドウ'))?.click();
+  });
+  const part = await opened.window();
+  await part.text('.cm-content', 'はなれ');
+  await part.text('[role=tab]', '未保存');
+  const isThere = (await tabs()).some((one) => one.startsWith('README.md'));
+  same('切り離したタブは、元のウィンドウから消える', isThere, false);
+  const texts = await part.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('.cm-content')].map((one) => one.innerText),
+  );
+  same('書きかけも移る', texts.length === 1 && texts[0]?.includes('はなれ\n'), true);
+  // 未保存だと閉じる前に聞くので、画面が落ちたときと同じく、聞かずに読み直す
+  await part.evaluate(() => {
+    BeforeUnloadEvent.prototype.preventDefault = () => {};
+    setTimeout(() => location.reload(), 50);
+  });
+  await Bun.sleep(1500);
+  await part.text('.cm-content', 'はなれ');
+  same(
+    '切り離したウィンドウも、読み直すと戻る',
+    (await part.text('[role=tab]')).replaceAll(/\s+/gu, ' ').trim(),
+    'README.md 未保存',
+  );
+  await part.answer(true);
+  await part.evaluate(() =>
+    document.querySelector<HTMLElement>('[role=tab] ~ button[title$="を閉じる"]')?.click(),
+  );
+  await Bun.sleep(500);
+  same('捨てた書きかけは、ファイルに入らない', await read('README.md'), '# はじめに\n');
 
   // 開き直す。画面が落ちて読み直したときも同じ
   await pick('README.md');

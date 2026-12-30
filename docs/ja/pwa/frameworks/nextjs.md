@@ -4,7 +4,7 @@ okeru は `next build` のあとに実行するため、Turbopack と webpack �
 
 ## セットアップ
 
-先に[パッケージをインストール](../install.md)してください。`public` に 1024x1024 の正方形の `icon.png` を置き、`scripts` に `okeru` を追加します。
+先に[パッケージをインストール](../install.md)してください。`public` に アイコンの画像（`icon.svg`、または 1024x1024 の `icon.png`）を置き、`scripts` に `okeru` を追加します。
 
 ```json
 { "scripts": { "dev": "okeru clean && next dev", "build": "next build && okeru" } }
@@ -27,12 +27,12 @@ const pwa = startPwa();
 const first = pwa.get();
 
 export function PwaNotice() {
-  const { online, ready, way } = useSyncExternalStore(pwa.subscribe, pwa.get, () => first);
+  const { online, ready, canInstall } = useSyncExternalStore(pwa.subscribe, pwa.get, () => first);
   return (
     <aside>
       {!online && <p>You are offline. You can go on.</p>}
       {ready && <button onClick={() => pwa.update()}>Show the new version</button>}
-      {way === 'prompt' && <button onClick={() => pwa.install()}>Install</button>}
+      {canInstall && <button onClick={() => pwa.install()}>Install</button>}
     </aside>
   );
 }

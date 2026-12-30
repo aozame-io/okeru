@@ -60,7 +60,7 @@ export function makeDraggable(tab: HTMLElement, id: string): void {
   });
   tab.addEventListener('dragend', async (event) => {
     const place = await droppedAt(event);
-    if (place !== null) await toNewWindow(id, place);
+    if (place !== undefined) await toNewWindow(id, place);
   });
 }
 
@@ -78,7 +78,7 @@ export function takeTabs(bar: HTMLElement): void {
 ```
 
 - データの種類の名前（`TYPE`）は自由に決められます。独自の名前にすると、ほかのアプリがタブをテキストとして受け取りません
-- `droppedAt()` は、`openWindow()` にそのまま渡せる `{ left, top }` を返します。ほかの要素がタブを受け取った場合、アプリのウィンドウの上で放した場合、<kbd>Esc</kbd> で取り消した場合は `null` を返します
+- `droppedAt()` は、`openWindow()` にそのまま渡せる `{ left, top }` を返します。ほかの要素がタブを受け取った場合、アプリのウィンドウの上で放した場合、<kbd>Esc</kbd> で取り消した場合は `undefined` を返します
 - `droppedAt()` は、`dragend` の処理の中で、ほかの `await` より先に呼び出してください
 - `dragend` が発生するまで、ドラッグ中のタブの要素をページから削除しないでください。削除すると、`dragend` が発生しません
 
@@ -101,6 +101,21 @@ await showOthers();
 
 `onWindowsChanged()` に渡した関数は、ウィンドウが開いたとき、閉じたとき、`document.title` が変わったときに呼び出されます。
 
+## macOS の後ろにあるウィンドウ
+
+macOS では、ほかのウィンドウの後ろにあるウィンドウをクリックすると、最初のクリックはウィンドウを手前に出すだけで、ページには届きません。そのため、後ろのウィンドウのタブは、一度クリックしてからでないとドラッグできません。Safari も同じ動作です。`clickThrough` を指定すると、VS Code と同じように、最初のクリックがページにも届きます。
+
+```ts
+// okeru.config.ts
+import { defineConfig } from '@okeru/webview/config';
+
+export default defineConfig({
+  webview: { id: 'io.example.app', clickThrough: true },
+});
+```
+
+指定すると、**後ろにあるウィンドウのボタンも、1 回のクリックで押せるようになります**。ウィンドウを手前に出すつもりのクリックでボタンを押してしまうことがあるため、既定では無効です。Windows と Linux では、指定しなくても最初のクリックがページに届くため、動作は変わりません。
+
 ## ウィンドウを閉じるとき
 
 ウィンドウを閉じると、そのページだけにある内容は失われます。ブラウザと同じように、`beforeunload` イベントで `preventDefault()` を呼び出すと、閉じる前にユーザーへ確認します。タブをほかのウィンドウに戻すには、`window.close()` の前に `sendToWindow()` で送ってください。
@@ -109,4 +124,4 @@ await showOthers();
 
 - **Linux の Wayland**: 動作は未確認です。Wayland では、アプリがマウスやウィンドウの位置を知る方法がありません。そのため、`droppedAt()` は `{}` を返し、新しいウィンドウの位置は OS が決めます。また、ウィンドウの外で放したのか、ほかのウィンドウの上で放したのか、<kbd>Esc</kbd> で取り消したのかを区別できず、いずれの場合もウィンドウが開きます。ドラッグ以外の方法も用意してください
 - **ほかのアプリがウィンドウに重なっているとき**: 重なっている部分でタブを放すと、下にあるアプリのウィンドウの上で放したとみなし、切り離しません
-- **ブラウザ**: `openWindow()` は何もせず、`appWindows()` は空の配列、`droppedAt()` は `null` を返します。切り離しの操作を表示するかどうかは、`isInWindow()` で判断できます
+- **ブラウザ**: `openWindow()` は何もせず、`appWindows()` は空の配列、`droppedAt()` は `undefined` を返します。切り離しの操作を表示するかどうかは、`isInWindow()` で判断できます

@@ -1,12 +1,16 @@
 import {
   canVerifyPerson,
+  closeNotice,
   verifyPerson,
   deviceInfo,
+  notify,
+  startPush,
+  stopPush,
   openApps,
   systemInfo,
   systemLoad,
 } from '../../src/inPage';
-import { write, type Handle } from './file';
+import { pause, until, write, type Handle } from './file';
 import { outcome } from './outcome';
 
 /** As much of a folder as the page uses. `FileSystemDirectoryHandle` of the web has the same. */
@@ -68,6 +72,44 @@ async function tryRich(what: 'html' | 'picture'): Promise<unknown> {
   );
 }
 
+/** Where the button of the notification leads. That window writes it down and closes itself. */
+export const PRESSED = '#pressed';
+/** `notify()`, with all that it can have. Only the desktop of the test presses the button (../notices.py), and on Windows it opens the program as a press does. */
+async function tryNotice(): Promise<unknown> {
+  // A Mac keeps it from one test to the next
+  localStorage.removeItem('pressed');
+  const state = await notify({
+    title: '画面から',
+    body: '1 < 2',
+    icon: './icon.png',
+    tag: 'new mail',
+    buttons: [{ title: '開く', open: `./index.html${PRESSED}` }],
+  });
+  if (state !== 'on' || navigator.userAgent.includes('Macintosh')) return state;
+  return until(() => localStorage.getItem('pressed') ?? undefined);
+}
+/** Two that wait for their time, of which one is taken back before. */
+async function tryLater(): Promise<unknown> {
+  const at = new Date(Date.now() + 2000);
+  const states = [
+    await notify({ title: 'あとで', tag: 'later', at }),
+    await notify({ title: '出ない', tag: 'gone', at }),
+  ];
+  await closeNotice('gone');
+  await pause(4000);
+  return states;
+}
+
+/** From a server (../system.ts), which speaks with no page of another site. */
+async function tryPush(): Promise<unknown> {
+  const answer = await fetch('./manifest.webmanifest');
+  const { push = 'http://127.0.0.1:1/' } = (await answer.json()) as { push?: string };
+  const state = await startPush({ server: push });
+  await pause(5000);
+  await stopPush();
+  return state;
+}
+
 /** Uses what the system has, each when ../system.ts is ready for it. */
 export async function trySystem(handle: Handle): Promise<void> {
   const done: Record<string, unknown> = {};
@@ -116,6 +158,8 @@ export async function trySystem(handle: Handle): Promise<void> {
     }
     return openApps();
   });
+  // What an app reads to know whether they are on, before it has asked
+  await step('known', async () => Notification.permission);
   // An app asks when the person has turned them on
   await step('permission', async () => {
     const { promise, resolve } = Promise.withResolvers<unknown>();
@@ -143,6 +187,9 @@ export async function trySystem(handle: Handle): Promise<void> {
     notice?.addEventListener('click', () => resolve('click'));
     return promise;
   });
+  await step('notice', tryNotice);
+  await step('later', tryLater);
+  await step('pushed', tryPush);
   const { promise, resolve } = Promise.withResolvers<unknown>();
   addEventListener(
     'keydown',

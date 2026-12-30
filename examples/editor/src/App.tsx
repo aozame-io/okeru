@@ -10,6 +10,7 @@ import {
   CommandPalette,
   Dialog,
   DialogActions,
+  DragArea,
   Empty,
   FormField,
   Notice,
@@ -18,24 +19,28 @@ import {
   TextField,
   ToolButton,
 } from '@najimu/ui/react';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 
-import { addKeys, commandsOf, type Doing } from './commands';
+import { addKeys, commandsOf, type Doing, keysOf } from './commands';
 import * as desk from './desk';
 import { Files } from './Files';
-import { canOpenFolder } from './folder';
+import { canOpenFolder, isInApp } from './folder';
+import { isPart } from './kept';
 import { Pane } from './Pane';
 import { SearchPanel } from './SearchPanel';
+import { TerminalPanel } from './TerminalPanel';
+import * as windows from './windows';
 
 export function App() {
-  const { folder, files, read, groups, unsaved, problem, focused } = useSyncExternalStore(
-    desk.subscribe,
-    desk.get,
+  const { folder, files, read, groups, unsaved, problem, focused, shell, showsShell } =
+    useSyncExternalStore(desk.subscribe, desk.get);
+  const [side, setSide] = useState<'files' | 'search' | undefined>(
+    // 切り離したウィンドウは、まずファイルだけを見せる
+    isPart ? undefined : 'files',
   );
-  const [side, setSide] = useState<'files' | 'search'>('files');
   const [asked, setAsked] = useState<'file' | 'command' | 'name'>();
-  const [widths, setWidths] = useState({ side: 24, first: 50 });
+  const [widths, setWidths] = useState({ side: 28, first: 50, above: 65 });
   const [first, second] = groups;
   const at = groups.find(({ id }) => id === focused)?.shown;
 
@@ -46,9 +51,8 @@ export function App() {
       save: () => void desk.save(),
       saveAll: () => void desk.saveAll(),
       closeTab: () => {
-        const { groups: now, focused: own } = desk.get();
-        const path = now.find(({ id }) => id === own)?.shown;
-        if (path !== undefined) desk.closeTab(own, path);
+        const path = desk.shown()?.path;
+        if (path !== undefined) desk.closeTab(desk.get().focused, path);
       },
       goToFile: () => setAsked('file'),
       findInFolder: () => {
@@ -58,6 +62,9 @@ export function App() {
       },
       showFiles: () => setSide('files'),
       split: desk.split,
+      toNewWindow: () => void windows.toNewWindow(),
+      toOtherWindow: () => void windows.toOtherWindow(),
+      terminal: desk.toggleTerminal,
       commands: () => setAsked('command'),
     };
     return addKeys(doing);
@@ -66,6 +73,60 @@ export function App() {
     const mark = unsaved.size > 0 ? '● ' : '';
     document.title = `${mark}${[at, folder?.name ?? 'エディター'].filter(Boolean).join(' — ')}`;
   }, [at, folder, unsaved]);
+
+  const panes =
+    second === undefined ? (
+      <Pane group={first!} />
+    ) : (
+      <Splitter
+        label="左のファイル"
+        value={widths.first}
+        min={20}
+        max={80}
+        onChange={(value) => setWidths({ ...widths, first: value })}
+        first={<Pane group={first!} />}
+        second={<Pane group={second} />}
+      />
+    );
+  const editors = (
+    <DragArea
+      className="panes"
+      onMove={windows.onMove}
+      {...(isInApp ? { transfer: windows.transfer } : {})}
+    >
+      {panes}
+    </DragArea>
+  );
+  const withBelow = (above: ReactNode, below: ReactNode): ReactNode =>
+    below === false ? (
+      above
+    ) : (
+      <Splitter
+        label="エディター"
+        vertical
+        value={widths.above}
+        min={20}
+        max={85}
+        onChange={(value) => setWidths({ ...widths, above: value })}
+        first={above}
+        second={below}
+      />
+    );
+
+  const withSide = (aside: ReactNode, main: ReactNode): ReactNode =>
+    side === undefined ? (
+      <main className="main">{main}</main>
+    ) : (
+      <Splitter
+        label="横の欄"
+        value={widths.side}
+        min={12}
+        max={50}
+        onChange={(value) => setWidths({ ...widths, side: value })}
+        first={aside}
+        second={main}
+      />
+    );
 
   return (
     <div className="app">
@@ -77,9 +138,10 @@ export function App() {
       {folder === undefined ? (
         <main className="start">
           <Empty
-            title="フォルダーを開いてね"
+            title={isPart ? 'タブを待っています' : 'フォルダーを開いてね'}
             actions={
-              canOpenFolder && (
+              canOpenFolder &&
+              !isPart && (
                 <Button emphasis="strong" size="l" onClick={() => void desk.openFolder()}>
                   フォルダーを開く
                 </Button>
@@ -92,74 +154,58 @@ export function App() {
           </Empty>
         </main>
       ) : (
-        <Splitter
-          label="横の欄"
-          value={widths.side}
-          min={12}
-          max={50}
-          onChange={(value) => setWidths({ ...widths, side: value })}
-          first={
-            <aside className="side">
-              <PanelHeader>
-                <strong className="name">{folder.name}</strong>
-                <ToolButton
-                  icon={<FolderOpenIcon />}
-                  label="ファイル"
-                  pressed={side === 'files'}
-                  onClick={() => setSide('files')}
-                />
-                <ToolButton
-                  icon={<SearchIcon />}
-                  label="フォルダーを検索"
-                  pressed={side === 'search'}
-                  onClick={() => setSide('search')}
-                />
-                <ToolButton
-                  icon={<FilePlusIcon />}
-                  label="新しいファイル"
-                  onClick={() => setAsked('name')}
-                />
-                <ToolButton
-                  icon={<SaveIcon />}
-                  label="保存"
-                  disabled={at === undefined || !unsaved.has(at)}
-                  onClick={() => void desk.save()}
-                />
-                <ToolButton
-                  icon={<ColumnsIcon />}
-                  label="隣にも開く"
-                  disabled={at === undefined}
-                  onClick={desk.split}
-                />
-              </PanelHeader>
-              <div className="fill" hidden={side !== 'files'}>
-                <Files />
-              </div>
-              <div className="fill" hidden={side !== 'search'}>
-                <SearchPanel />
-              </div>
-            </aside>
-          }
-          second={
-            second === undefined ? (
-              <Pane group={first!} />
-            ) : (
-              <Splitter
-                label="左のファイル"
-                value={widths.first}
-                min={20}
-                max={80}
-                onChange={(value) => setWidths({ ...widths, first: value })}
-                first={<Pane group={first!} />}
-                second={<Pane group={second} />}
+        withSide(
+          <aside className="side">
+            <PanelHeader>
+              <strong className="name">{folder.name}</strong>
+              <ToolButton
+                icon={<FolderOpenIcon />}
+                label="ファイル"
+                pressed={side === 'files'}
+                onClick={() => setSide('files')}
               />
-            )
-          }
-        />
+              <ToolButton
+                icon={<SearchIcon />}
+                label="フォルダーを検索"
+                pressed={side === 'search'}
+                onClick={() => setSide('search')}
+              />
+              <ToolButton
+                icon={<FilePlusIcon />}
+                label="新しいファイル"
+                onClick={() => setAsked('name')}
+              />
+              <ToolButton
+                icon={<SaveIcon />}
+                label="保存"
+                disabled={at === undefined || !unsaved.has(at)}
+                onClick={() => void desk.save()}
+              />
+              <ToolButton
+                icon={<ColumnsIcon />}
+                label="隣にも開く"
+                disabled={at === undefined}
+                onClick={desk.split}
+              />
+            </PanelHeader>
+            <div className="fill" hidden={side !== 'files'}>
+              <Files />
+            </div>
+            <div className="fill" hidden={side !== 'search'}>
+              <SearchPanel />
+            </div>
+          </aside>,
+          withBelow(editors, showsShell && shell !== undefined && <TerminalPanel shell={shell} />),
+        )
       )}
       {folder !== undefined && (
         <footer>
           <span>{at ?? folder.name}</span>
+          {isInApp && (
+            <Button size="s" aria-pressed={showsShell} onClick={desk.toggleTerminal}>
+              ターミナル {keysOf('terminal')}
+            </Button>
+          )}
           <span role="status">
             {read < files.length
               ? `検索の準備 ${read} / ${files.length}`

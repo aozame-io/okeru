@@ -2,10 +2,10 @@
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { ran } from '../../../pwa/src/ran';
 import { FILE } from '../about';
 import { exists } from '../model/manifest';
 import type { SignSettings } from '../model/options';
-import { ran } from '../run';
 import { certificateFor, type Pkcs12 } from './secrets';
 
 /** Any will do. Without it, what was signed is worth nothing once the certificate has ended. */
@@ -100,8 +100,8 @@ export function chosenOf(found: readonly StoredCertificate[], wanted?: string): 
   return first.thumbprint;
 }
 
-/** `signtool` of the newest Windows SDK. It does not put itself where programs are found. */
-export async function signtool(): Promise<string | undefined> {
+/** A program of the newest Windows SDK, which does not put itself where programs are found. */
+export async function kitProgram(program: string): Promise<string | undefined> {
   const kits = join(
     process.env['ProgramFiles(x86)'] ?? 'C:/Program Files (x86)',
     'Windows Kits/10/bin',
@@ -110,10 +110,11 @@ export async function signtool(): Promise<string | undefined> {
   const paths = names
     .filter((name) => /^\d+(?:\.\d+)+$/u.test(name))
     .toSorted((a, b) => b.localeCompare(a, 'en', { numeric: true }))
-    .map((name) => join(kits, name, 'x64/signtool.exe'));
+    .map((name) => join(kits, name, 'x64', `${program}.exe`));
   const there = await Promise.all(paths.map(exists));
   return paths.find((_, at) => there[at] === true);
 }
+export const signtool = (): Promise<string | undefined> => kitProgram('signtool');
 
 async function withStored<T>(
   { bytes, password }: Pkcs12,

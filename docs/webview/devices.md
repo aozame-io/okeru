@@ -64,14 +64,14 @@ It looks for 3 seconds, and then gives all that it has found. `networkDevices('_
 
 ### Permission, and what it takes
 
-- **macOS**: from macOS 15 on, the Mac asks the person the first time, with the text after `=` in `--allow`. After a no, or when there was no answer while it looked, you get a `NotAllowedError`. Let the person look again. They can change it in System Settings, under Privacy & Security, Local Network
+- **macOS**: from macOS 15 on, the Mac asks the person the first time, with the text after `=` in `--allow`. After a no, you get a `NotAllowedError`. Until there is an answer, you get that or an empty list. Let the person look again. They can change it in System Settings, under Privacy & Security, Local Network
 - **Windows**: Windows 10 or later
 - **Linux**: it takes [Avahi](https://avahi.org/). When that is not running, you get an `InvalidStateError`. The `.deb` recommends it
 - **In a browser**: the list is always empty
 
 ### Speaking to a device
 
-`fetch()` and `WebSocket` in the page reach a device only when it lets other sites in. For `fetch()`, its answers need the header `Access-Control-Allow-Origin`. Many devices that you can buy do not send it, and then the page cannot speak to them itself.
+Write [`--connect local`](connect.md), or the app reaches no device. [`appFetch()`](fetch.md) then speaks to all of them. `fetch()` in the page speaks only to those whose name ends in `.local`, and only when they let other sites in. They do that with the header `Access-Control-Allow-Origin`, which many devices that you can buy do not send.
 
 ## Devices on USB
 

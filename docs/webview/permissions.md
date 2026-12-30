@@ -8,7 +8,7 @@ bunx @okeru/webview dist --id io.example.app --allow notifications --allow "came
 
 | `--allow`       | The page uses                                                                                                                          | macOS                                | Windows            | Linux                          |
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | ------------------ | ------------------------------ |
-| `notifications` | `Notification`                                                                                                                         | yes                                  | yes                | yes                            |
+| `notifications` | `notify()` ([Notifications](notifications.md)), `Notification`                                                                         | yes                                  | yes                | yes                            |
 | `clipboard`     | `navigator.clipboard.readText()`, without a prompt                                                                                     | yes                                  | yes                | yes                            |
 | `files`         | `@okeru/webview/files` ([Files and folders by path](disk.md))                                                                          | the person is asked for some folders | yes                | yes                            |
 | `camera`        | `getUserMedia({ video: true })`                                                                                                        | the person is asked                  | yes                | yes                            |
@@ -26,22 +26,24 @@ bunx @okeru/webview dist --id io.example.app --allow notifications --allow "came
 | `login`         | `setOpensAtLogin()`                                                                                                                    | yes                                  | yes                | yes                            |
 | `threads`       | `SharedArrayBuffer`, for [WebAssembly in several threads](wasm.md)                                                                     | yes                                  | yes                | yes                            |
 | `device`        | `deviceInfo()` ([The computer](computer.md))                                                                                           | yes                                  | yes                | yes                            |
-| `load`          | `systemLoad()`, `watchSystemLoad()`                                                                                                    | yes                                  | yes                | yes                            |
+| `load`          | `systemLoad()`, `onSystemLoad()`                                                                                                       | yes                                  | yes                | yes                            |
 | `apps`          | `openApps()`                                                                                                                           | yes                                  | yes                | on X11, and in part on Wayland |
 | `awake`         | `preventSleep()` ([Keep the computer awake](awake.md))                                                                                 | yes                                  | yes                | on GNOME, KDE and the like     |
 | `paste`         | `pasteIntoOtherApp()` ([Paste into other apps](paste.md))                                                                              | the person has to allow it           | yes                | on X11                         |
-| `power`         | `powerInfo()`, `watchPower()`, `watchSleep()` ([Battery, sleep and being away](power.md))                                              | yes                                  | yes                | sleep with systemd             |
+| `power`         | `powerInfo()`, `onPowerChanged()`, `onSleepChanged()` ([Battery, sleep and being away](power.md))                                      | yes                                  | yes                | sleep with systemd             |
 | `idle`          | `idleTime()` ([Being away](power.md#being-away))                                                                                       | yes                                  | yes                | on GNOME and X11               |
 | `secrets`       | `getSecret()`, `setSecret()` ([Passwords and tokens](secrets.md))                                                                      | yes                                  | yes                | with a keyring                 |
 | `identity`      | `verifyPerson()` ([Ask who it is](verify.md))                                                                                          | yes                                  | with Windows Hello | no                             |
 | `any-command`   | `runCommand()`, `openTerminal()` and others ([Commands and terminals](commands.md)). **The page can then do anything on the computer** | yes                                  | yes                | yes                            |
+
+How to record and save with them is in [Record pictures and sound](recording.md).
 
 The text after `=` is what macOS shows when it asks for the camera, the microphone, the local network, Bluetooth or a folder. In [okeru.config.ts](api/config.md) and from code, it is
 `allow: { camera: 'To show you to the others', notifications: '' }`.
 
 When you [sign the app](signing.md) with `--sign`, it gets the entitlements for the camera and the microphone that macOS wants besides.
 
-Which servers the page can reach without CORS is said in another place: [Fetch from other servers](fetch.md#say-where-the-app-may-go).
+Which servers the page can reach is said in another place: [Say where the app may connect to](connect.md).
 
 ## Open the settings of the system
 

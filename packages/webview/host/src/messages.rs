@@ -29,11 +29,17 @@ fn the_window_understands_all_that_the_page_asks() {
             || name.starts_with("fetchsend")
             || name == "copy"
             || name.starts_with("type")
-            || name == "unnotify";
+            || name == "noticepicture"
+            || name.starts_with("unnoti");
         let body = match question.get("body") {
             None => String::new(),
             Some(Value::String(text)) if is_text => text.clone(),
             Some(body) => body.to_string(),
+        };
+        // What goes to another window comes after the line
+        let body = match question.get("sent") {
+            None => body,
+            Some(sent) => format!("{body}\n{}", sent.as_str().unwrap()),
         };
         let read = Asked::read(name, body.as_bytes());
         let is_here = question.get("only").is_none_or(|only| only == OS)
@@ -115,7 +121,7 @@ fn the_app_is_read_as_it_was_written() {
     assert_eq!(about.file_menu[0].url.as_ref(), "/open");
     // Any program can open the app with an address
     assert!(!about.has_page("/new?a=%20#c") && !about.has_page("https://example.com/"));
-    assert!(about.overlay);
+    assert!(about.overlay && about.click_through && about.error_log);
     assert_eq!(
         serde_json::from_str::<Value>(&Allowed::new(about.allow).names()).unwrap(),
         written["allow"]
@@ -210,14 +216,15 @@ fn what_another_window_has_sent_is_given_as_it_is_written() {
     let written = &messages()["arrived"];
     let handed = Handed {
         number: 3,
-        text: written["data"].as_str().unwrap().to_owned(),
+        text: "[1]".into(),
         files: vec![Handle {
             path: "/none/メモ.txt".into(),
             is_for_reading: false,
         }],
     };
     let arrived = Arrived::new(&Files::default(), handed);
-    assert_eq!(serde_json::to_value(arrived).unwrap(), *written);
+    assert_eq!(serde_json::to_value(&arrived).unwrap(), *written);
+    assert!(arrived.told().body().ends_with(b"\n[1]"));
     let listed = Listed {
         id: WindowName::given("WindowId(1)"),
         title: "メモ".into(),

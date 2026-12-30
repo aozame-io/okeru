@@ -1,6 +1,6 @@
 //! The files that a page may touch: those that the person chose for it or opened it with, and no others. The page knows them by
 //! a number and a name, never by where they are.
-use crate::asked::Inside;
+use crate::asked::{Inside, Range};
 use crate::disk;
 use crate::names::EntryName;
 use serde::{Deserialize, Serialize};
@@ -10,7 +10,7 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
 use std::sync::{Mutex, MutexGuard, PoisonError};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 /// What the page knows a file by. Only `Files::give` makes one that stands for a file.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
@@ -54,6 +54,25 @@ type State = (SystemTime, u64);
 fn state(path: &Path) -> io::Result<State> {
     let about = fs::metadata(path)?;
     Ok((about.modified()?, about.len()))
+}
+
+/// What is in a file, and the state that belongs to it. Another program may write it at this moment, and is given a little time to end.
+/// If it takes longer, the state is the older one of the two, so that the page sees a file that has changed since.
+fn settled<S: PartialEq, T>(
+    state: impl Fn() -> io::Result<S>,
+    read: impl Fn() -> io::Result<T>,
+) -> io::Result<(T, S)> {
+    let mut before = state()?;
+    for _ in 0..5 {
+        let all = read()?;
+        let after = state()?;
+        if after == before {
+            return Ok((all, before));
+        }
+        before = after;
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    Ok((read()?, before))
 }
 
 /// When the file was last written, in milliseconds as a page counts them.
@@ -161,6 +180,10 @@ impl Files {
         }
         Ok(())
     }
+    /// The path when nothing is there yet.
+    pub fn not_there(&self, number: FileNumber) -> Option<PathBuf> {
+        self.path(number).ok().filter(|path| !path.exists())
+    }
     /// For another program. The page never learns it.
     pub fn usual_path(&self, number: FileNumber) -> io::Result<String> {
         let path = self.path(number)?.into_os_string().into_string();
@@ -213,14 +236,12 @@ impl Files {
             names.collect()
         }))
     }
-    /// What is in the file, and when it was written.
-    pub fn read(&self, number: FileNumber) -> io::Result<(Vec<u8>, u64)> {
+    /// What is in the file, or in a part of it, and when it was written.
+    pub fn read(&self, number: FileNumber, range: Range) -> io::Result<(disk::Read, u64)> {
         let path = self.path(number)?;
-        // In this order: when it is written between the two, the page sees a file that has changed since
-        let now = state(&path)?;
-        let bytes = disk::read(&path)?;
+        let (read, now) = settled(|| state(&path), || disk::read(&path, range))?;
         self.list().known.insert(number.0, now);
-        Ok((bytes, in_millis(now.0)))
+        Ok((read, in_millis(now.0)))
     }
     /// Not when another window or another app has written it since the page last had it: that would be lost, and nobody would know.
     pub fn write(&self, number: FileNumber, bytes: &[u8]) -> io::Result<()> {
@@ -295,12 +316,37 @@ pub fn write_beside(path: &Path, bytes: &[u8]) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::cell::Cell;
 
     fn folder(name: &str) -> PathBuf {
         let folder =
             std::env::temp_dir().join(format!("okeru-webview-{name}-{}", std::process::id()));
         fs::create_dir_all(&folder).unwrap();
         folder
+    }
+
+    #[test]
+    fn a_file_is_read_again_when_it_was_written_in_the_meantime() {
+        // Emptied and then written, as most programs do it
+        let sizes = Cell::new(0);
+        let state = || {
+            let size = [0, 2].get(sizes.get()).copied().unwrap_or(2);
+            sizes.set(sizes.get() + 1);
+            Ok(size)
+        };
+        let reads = Cell::new(0);
+        let read = || {
+            reads.set(reads.get() + 1);
+            Ok(reads.get())
+        };
+        assert_eq!(settled(state, read).unwrap(), (2, 2));
+        // One that never comes to rest is not waited for
+        let always = Cell::new(0);
+        let changing = || {
+            always.set(always.get() + 1);
+            Ok(always.get())
+        };
+        assert_eq!(settled(changing, || Ok("a")).unwrap(), ("a", 6));
     }
 
     #[test]
@@ -319,7 +365,10 @@ mod tests {
             ),
             number
         );
-        assert_eq!(files.read(number).unwrap().0, b"one");
+        assert_eq!(
+            files.read(number, Range::default()).unwrap().0.bytes,
+            b"one"
+        );
         files.write(number, b"two").unwrap();
         assert_eq!(fs::read(&path).unwrap(), b"two");
         assert_eq!(fs::read_dir(&folder).unwrap().count(), 1);
@@ -333,8 +382,8 @@ mod tests {
         fs::write(&path, "one").unwrap();
         let (here, there) = (Files::default(), Files::default());
         let (mine, theirs) = (here.give(&path), there.give(&path));
-        here.read(mine).unwrap();
-        there.read(theirs).unwrap();
+        here.read(mine, Range::default()).unwrap();
+        there.read(theirs, Range::default()).unwrap();
         there.write(theirs, b"theirs").unwrap();
         there.write(theirs, b"theirs again").unwrap();
         let error = here.write(mine, b"mine").unwrap_err();
@@ -344,7 +393,7 @@ mod tests {
         here.write(mine, b"mine again").unwrap();
         assert!(there.write(theirs, b"theirs").is_err());
         // Whoever has read it knows what it writes over
-        there.read(theirs).unwrap();
+        there.read(theirs, Range::default()).unwrap();
         there.write(theirs, b"theirs").unwrap();
         fs::remove_file(&path).unwrap();
         here.write(mine, b"new").unwrap();
@@ -355,7 +404,7 @@ mod tests {
     #[test]
     fn what_was_not_given_is_not_touched() {
         let files = Files::default();
-        let error = files.read(FileNumber(0)).unwrap_err();
+        let error = files.read(FileNumber(0), Range::default()).unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::PermissionDenied);
         assert!(files.write(FileNumber(3), b"").is_err());
     }

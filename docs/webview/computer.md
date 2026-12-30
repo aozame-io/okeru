@@ -1,6 +1,6 @@
 # The computer
 
-A page in the window can find out about the computer it runs on. In a browser these functions give `null` or an empty list.
+A page in the window can find out about the computer it runs on. In a browser these functions give `undefined` or an empty list.
 
 | Function                                  | `--allow` | What it says                                  |
 | ----------------------------------------- | --------- | --------------------------------------------- |
@@ -49,7 +49,7 @@ console.log(device?.addresses); // ['192.168.1.5', '2001:db8::5']
 
 ### The address that others see
 
-On the internet, the computer mostly has another address: that of the router. Only a server out there can tell it, so ask one of your own with `fetch`. With [Hono](https://hono.dev) on Bun (`bun add hono @hono/bun`), it is:
+On the internet, the computer mostly has another address: that of the router. Only a server out there can tell it, so ask one of your own with `fetch`, and write its address into [`connect`](connect.md). With [Hono](https://hono.dev) on Bun (`bun add hono @hono/bun`), it is:
 
 ```ts
 import { getConnInfo } from '@hono/bun';
@@ -74,11 +74,11 @@ const { address } = await answer.json();
 Allow it with `--allow load`:
 
 ```ts
-import { systemLoad, watchSystemLoad } from '@okeru/webview/page';
+import { systemLoad, onSystemLoad } from '@okeru/webview/page';
 
 const load = await systemLoad();
 
-const stop = watchSystemLoad(
+const stop = onSystemLoad(
   ({ cpu, memory, disk }) => {
     console.log(`CPU: ${Math.round(cpu * 100)}%`);
     console.log(`Memory: ${memory.used} / ${memory.total}`);
@@ -91,7 +91,7 @@ stop();
 ```
 
 - `systemLoad()` tells it once. It takes half a second, for `cpu` is what the processors did in that time
-- `watchSystemLoad()` tells it again and again, every 2 seconds, or `every` so many milliseconds. Less than 1000 is taken as 1000. While the window is hidden or minimized it measures nothing, so your app does not become a load itself
+- `onSystemLoad()` tells it again and again, every 2 seconds, or `every` so many milliseconds. Less than 1000 is taken as 1000. While the window is hidden or minimized it measures nothing, so your app does not become a load itself
 - `cpu` goes from 0 to 1, for all processors together
 - `memory` and `disk` are in bytes. `memory.used` leaves out what the system can take back at any time. On a Mac that is how the Activity Monitor counts it
 - `disk` is the one with the home folder of the person. The Finder may show more free space, for it adds what macOS could delete
@@ -112,7 +112,7 @@ const front = apps.find(({ isFront }) => isFront);
 | --------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `id`      | what the system knows it by: `com.apple.Safari` on macOS, `chrome.exe` on Windows, `org.mozilla.firefox` on Linux. Compare this |
 | `name`    | what people call it, and may be in their language                                                                               |
-| `isFront` | whether the person is using it now. `null` where the system does not tell                                                       |
+| `isFront` | whether the person is using it now. `undefined` where the system does not tell                                                  |
 
 - The apps are those in the Dock of macOS or in the taskbar of Windows and Linux, and your own is one of them. What only runs in the background is not there
 - It has no titles of windows, for these have the names of files and people in them. Other apps cannot be closed or used with it

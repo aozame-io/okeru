@@ -1,6 +1,7 @@
 /** The program of whoever makes the app, which its page may talk to (`host/src/helper.rs`). It is built already, and only looked at here. */
 import { readFile } from 'node:fs/promises';
 
+import { builtProgram, isCrate } from '../../pwa/src/rust';
 import { exists } from './model/manifest';
 
 const isWindows = process.platform === 'win32';
@@ -30,12 +31,32 @@ export function isForApple(program: Uint8Array): boolean {
   return places.some((at) => view.getUint32(at) === APPLE);
 }
 
-/** Its bytes. */
-export async function helperFor(path: string): Promise<Uint8Array> {
+/** What the crate `okeru` has in its programs (`rust/src/run.rs`), with how it speaks. */
+const SPEAKS = /okeru-helper-speaks:([a-z0-9]+);;/u;
+const NOW = 'v1';
+
+export type Helper = { readonly program: Uint8Array; readonly speaks: 'lines' | 'frames' };
+/** One of another version would not be understood by the window, and that would only show when the page calls it. */
+export function speaks(program: Uint8Array): Helper['speaks'] {
+  const [, version] = SPEAKS.exec(Buffer.from(program).toString('latin1')) ?? [];
+  if (version === undefined) return 'lines';
+  if (version !== NOW)
+    throw new Error(
+      'the helper was built with the crate `okeru` of another version of @okeru/webview. Build it again',
+    );
+  return 'frames';
+}
+
+/** The path of a program, or a folder with a crate, which is built first. */
+export async function helperFor(path: string): Promise<Helper> {
+  if (await isCrate(path)) {
+    const { program } = await builtProgram(path, false);
+    return helperFor(program);
+  }
   const named = isWindows && !/\.exe$/iu.test(path) ? `${path}.exe` : path;
   if (!(await exists(named))) throw new Error(`there is no helper ${named}. Build it first`);
   const program = await readFile(named);
   if (process.platform === 'darwin' && !isForApple(program))
     throw new Error(`the helper ${named} is no program for Macs with Apple silicon`);
-  return program;
+  return { program, speaks: speaks(program) };
 }

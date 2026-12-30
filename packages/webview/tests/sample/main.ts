@@ -10,17 +10,20 @@ import { findDevices } from './devices';
  */
 import { tryDisk, tryRemembered } from './disk';
 import { write, type Handle, pause, until } from './file';
+import { searches } from './find';
 import { BEHIND, lies, showsGlass } from './glass';
 import { guided } from './guide';
 import { afterReload, came, type Launch, showLink, withLaunches, withLink } from './launch';
 import { showsLook, lookRefused } from './look';
+import { tryMedia } from './media';
 import { withMenus, withoutMenus, withKey } from './menus';
 import { pastes, pastesNot } from './paste';
 import { tryPower } from './power';
 import { runPrograms } from './programs';
 import { recover } from './recover';
 import { trySecrets } from './secrets';
-import { trySystem } from './system';
+import { fromStore } from './store';
+import { PRESSED, trySystem } from './system';
 import { TAB, takeTabs, withTabs } from './tabs';
 import { showsBar } from './titleBar';
 import { upload } from './upload';
@@ -148,6 +151,8 @@ async function withKeys(handle: Handle): Promise<void> {
     const file = await chosen?.getFile();
     return `${file?.name ?? ''}: ${(await file?.text()) ?? ''}`;
   };
+  // A Mac keeps it from one test to the next
+  localStorage.removeItem('child');
   await step('another', async () => {
     addEventListener('keydown', () => void window.open(`./index.html${CHILD}`), { once: true });
     return until(() => localStorage.getItem('child') ?? undefined);
@@ -214,7 +219,10 @@ else if (location.hash === OTHER) tellBounds();
 else if (location.hash === BEHIND) lies();
 else if (location.hash === RUNS) void runs();
 else if (location.hash === TAB) takeTabs();
-else
+else if (location.hash === PRESSED) {
+  localStorage.setItem('pressed', 'opened');
+  window.close();
+} else
   launchQueue.setConsumer((launch) => {
     const {
       files: [handle],
@@ -236,8 +244,11 @@ else
           'badge.txt': showsBadge,
           'command.txt': withCommand,
           'bar.txt': showsBar,
+          'find.txt': searches,
+          'find-below.txt': searches,
           'glass.txt': showsGlass,
           'keys.txt': withKeys,
+          'media.txt': tryMedia,
           'launches.txt': withLaunches,
           'link.txt': withLink,
           'key.txt': withKey,
@@ -256,6 +267,7 @@ else
           'secrets-again.txt': trySecrets,
           'no-secrets.txt': trySecrets,
           'tabs.txt': withTabs,
+          'store.txt': fromStore,
           'system.txt': trySystem,
           'programs.txt': runPrograms,
           'refused.txt': trySystem,

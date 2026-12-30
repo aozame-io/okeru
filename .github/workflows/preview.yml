@@ -1,0 +1,71 @@
+# PR ごとに、カタログ（変更前と見くらべられる）・サンプルアプリ・変えたガイドを作る（scripts/prPreview.ts）。
+# できたものは pages-deploy.yml が https://aozame-io.github.io/okeru/pr/<番号>/ に出し、リンクを PR にコメントする。
+#
+# PR のコードを動かすので、このワークフローは読む権限しか持たない。出すのは、終わったあとに main の側で動く publish-preview.yml。
+# フォークの PR と Dependabot の PR では作らない（サイトと同じ場所で、知らない人の JavaScript を公開しないため）。
+# **必須チェックにはしない。** 作れなくても PR は止めない。カタログの試験は ci.yml がする。
+name: Preview
+
+on:
+  pull_request:
+    paths:
+      - 'examples/**'
+      - '!examples/editor/**'
+      - '!examples/photo/**'
+      - 'packages/pwa/src/**'
+      - 'docs/index.md'
+      - 'docs/images/**'
+      - 'docs/ja/**'
+      - 'docs/pwa/**'
+      - 'docs/webview/**'
+      - 'site/**'
+      - 'scripts/catalog.ts'
+      - 'scripts/examples.ts'
+      - 'scripts/prPreview.ts'
+      - 'scripts/worktree.ts'
+      - 'bun.lock'
+      - 'mise.toml'
+      - '.github/workflows/preview.yml'
+
+permissions: {}
+
+concurrency:
+  group: preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: PR のプレビューを作る
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # 変わった見本の一覧は、分かれた所までの git の履歴から作る
+          fetch-depth: 0
+      - name: mise（ツールと依存関係）
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.13
+          # 公開するものを作るので、ほかの実行が書いたキャッシュは使わない（zizmor の cache-poisoning）
+          cache: false
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: mise run site:pr -- "origin/$BASE"
+        env:
+          BASE: ${{ github.base_ref }}
+          PREVIEW_PR: ${{ github.event.pull_request.number }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          # 名前は scripts/previews.ts の artifactName と同じ
+          name: pr-preview-${{ github.event.pull_request.number }}
+          path: site/.preview
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30

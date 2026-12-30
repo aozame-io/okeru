@@ -60,7 +60,7 @@ export function makeDraggable(tab: HTMLElement, id: string): void {
   });
   tab.addEventListener('dragend', async (event) => {
     const place = await droppedAt(event);
-    if (place !== null) await toNewWindow(id, place);
+    if (place !== undefined) await toNewWindow(id, place);
   });
 }
 
@@ -78,7 +78,7 @@ export function takeTabs(bar: HTMLElement): void {
 ```
 
 - The name of the kind of data (`TYPE`) is up to you. With one of your own, no other app takes the tab for text
-- `droppedAt()` gives `{ left, top }` for `openWindow()`. It gives `null` when the tab is to stay: an element took it, it was let go over a window of the app, or the person pressed <kbd>Esc</kbd>
+- `droppedAt()` gives `{ left, top }` for `openWindow()`. It gives `undefined` when the tab is to stay: an element took it, it was let go over a window of the app, or the person pressed <kbd>Esc</kbd>
 - Call it in `dragend` before any other `await`
 - Leave the tab in the page until `dragend`. Without its element, the page does not get that event
 
@@ -101,6 +101,21 @@ await showOthers();
 
 `onWindowsChanged()` tells when a window opens, closes, or has another `document.title`.
 
+## Windows behind another one, on macOS
+
+On macOS, a click into a window that is behind another one only brings that window to the front. The page does not get it, so a tab there can be dragged only after a click. Safari does the same. With `clickThrough`, as in VS Code, the page gets that first click, too:
+
+```ts
+// okeru.config.ts
+import { defineConfig } from '@okeru/webview/config';
+
+export default defineConfig({
+  webview: { id: 'io.example.app', clickThrough: true },
+});
+```
+
+Buttons in a window behind another one are then pressed with that one click as well, also by somebody who only wanted to bring the window to the front. So it is off unless you say so. On Windows and Linux nothing changes, as pages there always get that click.
+
 ## When a window closes
 
 What is only in that window is gone with it. As in a browser, a page that listens to `beforeunload` and calls `preventDefault()` has the person asked first. To take tabs back, send them to another window with `sendToWindow()` before `window.close()`.
@@ -109,4 +124,4 @@ What is only in that window is gone with it. As in a browser, a page that listen
 
 - **Wayland (Linux)**, where we have not tried this yet, tells no app where the mouse or its windows are. `droppedAt()` then gives `{}`, and the system chooses the place of the new window. It also cannot tell a tab that was let go over one of your windows, or given up with <kbd>Esc</kbd>, from one that was let go outside: in all of these a window opens. So the way without the mouse matters there
 - **Another app in front of your window**: a tab that is let go there stays, as your window is still below
-- **In a browser**, `openWindow()` does nothing, `appWindows()` gives nothing, and `droppedAt()` gives `null`. `isInWindow()` tells you whether to offer the move at all
+- **In a browser**, `openWindow()` does nothing, `appWindows()` gives nothing, and `droppedAt()` gives `undefined`. `isInWindow()` tells you whether to offer the move at all

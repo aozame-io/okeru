@@ -80,6 +80,23 @@ impl From<&wry::NewWindowFeatures> for Wanted {
         }
     }
 }
+/// How large the page is: the window without its frame.
+#[cfg(not(target_os = "macos"))]
+pub fn inside(window: &Window) -> LogicalSize<f64> {
+    window.inner_size().to_logical(window.scale_factor())
+}
+/// `inner_size()` stays at what it was at first, for it asks the view that the web view has taken the place of. The frame of a Mac is only
+/// the title bar, and where the inside begins is told rightly.
+#[cfg(target_os = "macos")]
+pub fn inside(window: &Window) -> LogicalSize<f64> {
+    let scale = window.scale_factor();
+    let whole: LogicalSize<f64> = window.outer_size().to_logical(scale);
+    let top = |at: Result<tao::dpi::PhysicalPosition<i32>, _>| -> f64 {
+        at.unwrap_or_default().to_logical::<f64>(scale).y
+    };
+    let bar = top(window.inner_position()) - top(window.outer_position());
+    LogicalSize::new(whole.width, whole.height - bar.max(0.0))
+}
 pub fn of(window: &Window) -> Bounds {
     let scale = window.scale_factor();
     let size: LogicalSize<f64> = window.outer_size().to_logical(scale);
@@ -128,6 +145,16 @@ fn set(window: &Window, wanted: State) {
     if is_full != (wanted == State::Fullscreen) {
         window.set_fullscreen((!is_full).then_some(Fullscreen::Borderless(None)));
     }
+    // A Mac takes a second or so to leave it, and may fill the screen again when it is told more until then
+    #[cfg(target_os = "macos")]
+    if is_full && wanted != State::Fullscreen {
+        return mac::once_left(window, wanted == State::Maximized);
+    }
+    // Linux does not say so of a window that fills the whole screen, though it goes back to it
+    #[cfg(not(target_os = "macos"))]
+    if is_full && wanted == State::Normal {
+        return window.set_maximized(false);
+    }
     let is_large = window.is_maximized();
     if wanted != State::Fullscreen && is_large != (wanted == State::Maximized) {
         window.set_maximized(!is_large);
@@ -150,7 +177,7 @@ fn resize(window: &Window, (width, height): (Side, Side)) {
     free(window);
     let scale = window.scale_factor();
     let whole: LogicalSize<f64> = window.outer_size().to_logical(scale);
-    let inside: LogicalSize<f64> = window.inner_size().to_logical(scale);
+    let inside: LogicalSize<f64> = inside(window);
     // The frame. The system is only told how large the inside is to be
     let within = |wanted: Side, whole: f64, inside: f64| wanted.0 - (whole - inside).max(0.0);
     window.set_inner_size(LogicalSize::new(
@@ -166,6 +193,67 @@ fn move_to(window: &Window, (x, y): (Along, Along)) {
     if is_reachable(on_screens.into(), window.available_monitors()) {
         free(window);
         window.set_outer_position(at);
+    }
+}
+
+#[cfg(target_os = "macos")]
+mod mac {
+    use block2::RcBlock;
+    use dispatch2::DispatchQueue;
+    use objc2::rc::Retained;
+    use objc2::runtime::AnyObject;
+    use objc2::{class, msg_send};
+    use objc2_foundation::ns_string;
+    use std::cell::RefCell;
+    use std::ptr::{NonNull, null};
+    use std::rc::Rc;
+    use tao::platform::macos::WindowExtMacOS;
+    use tao::window::Window;
+
+    struct Native(Retained<AnyObject>);
+    // SAFETY: it only goes from the first thread to the first thread, through the queue of that one.
+    unsafe impl Send for Native {}
+    impl Native {
+        fn make(&self, is_large: bool) {
+            // SAFETY: the first gives a yes or no, and the second takes the one who asks, or nothing. This is the first thread.
+            unsafe {
+                let is_so: bool = msg_send![&*self.0, isZoomed];
+                if is_so != is_large {
+                    let () = msg_send![&*self.0, zoom: null::<AnyObject>()];
+                }
+            }
+        }
+    }
+    /// Makes the window as large as it should be, once it does not fill the whole screen any more.
+    pub fn once_left(window: &Window, is_large: bool) {
+        let native: *mut AnyObject = window.ns_window().cast();
+        let held: Rc<RefCell<Option<Retained<AnyObject>>>> = Rc::default();
+        let own = held.clone();
+        let block = RcBlock::new(move |news: NonNull<AnyObject>| {
+            // SAFETY: the notification is there while this runs, and its object is the window that it is about.
+            let native: Option<Retained<AnyObject>> = unsafe { msg_send![news.as_ref(), object] };
+            if let Some(native) = native.map(Native) {
+                // tao hears of it too, and puts into the queue to go back to how large the window was. `zoom:` only changes from one to the
+                // other, so this has to come after that, whoever hears of it first
+                let first = DispatchQueue::main();
+                first.exec_async(move || first.exec_async(move || native.make(is_large)));
+            }
+            if let Some(own) = own.take() {
+                // SAFETY: it is what the center has given for this block, and is taken away once.
+                unsafe {
+                    let center: Retained<AnyObject> =
+                        msg_send![class!(NSNotificationCenter), defaultCenter];
+                    let () = msg_send![&*center, removeObserver: &*own];
+                }
+            }
+        });
+        // SAFETY: the window is one of ours, and lives while this runs. The center keeps the block, and gives what it is taken away by.
+        let observer: Retained<AnyObject> = unsafe {
+            let center: Retained<AnyObject> =
+                msg_send![class!(NSNotificationCenter), defaultCenter];
+            msg_send![&*center, addObserverForName: ns_string!("NSWindowDidExitFullScreenNotification"), object: native, queue: null::<AnyObject>(), usingBlock: &*block]
+        };
+        held.replace(Some(observer));
     }
 }
 

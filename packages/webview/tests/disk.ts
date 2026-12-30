@@ -12,7 +12,14 @@ import { found, make } from './made';
 const FOLDERS = 100;
 const FILES = 300;
 /** In milliseconds, and far above what it takes: a computer of the CI may be slow. */
-const LIMITS = { list: 10_000, readFiles: 10_000, write: 10_000, read: 10_000, stream: 20_000 };
+const LIMITS = {
+  list: 10_000,
+  readFiles: 10_000,
+  write: 10_000,
+  writePieces: 20_000,
+  read: 10_000,
+  stream: 20_000,
+};
 
 type Said = Record<string, unknown> & { next: 'end' };
 const isEnd = (what: object): what is Said => 'next' in what && what.next === 'end';
@@ -76,9 +83,19 @@ try {
           list: ['d', 'd/b', 'd/e.txt', 'メモ.txt'],
           info: ['メモ.txt', 'file', 9, false],
           isNew: true,
-          missing: null,
+          missing: undefined,
           together: ['two+three', null, 'look'],
           taken: 'InvalidModificationError',
+        },
+        inPieces: {
+          text: '1か2か3か',
+          during: ['before'],
+          broken: 'RangeError',
+          late: 'VersionError',
+          kept: '1か2か3か',
+          added: '1か2か3か1か2か3か',
+          look: 'NotAllowedError',
+          left: 0,
         },
         refused: {
           readSecret: 'NotAllowedError',
