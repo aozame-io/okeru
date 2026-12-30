@@ -113,7 +113,7 @@ export function scriptFor(options: Script): string {
       'ADD_KINDS',
       endings.map((ending) => `WriteRegStr SHCTX ${openWith(ending)} ${quoted(id)} ""`),
     ),
-    // The number is what `host/src/launch.rs` reads
+    // The number is what `host/src/app/launch.rs` reads
     macro(
       'ADD_FILE_MENU',
       fileMenu.flatMap(({ name: called, files: ofWhich }, at) =>

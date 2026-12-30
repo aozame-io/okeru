@@ -1,7 +1,7 @@
 /** The mark on the icon of the app, by the names of the web: `navigator.setAppBadge()`. No web view of a system shows one. */
 import { ask, system } from './ask';
 
-/** As large as the window wants it (`host/src/badge.rs`). Windows shows it at half of that, or at all of it on a fine screen. */
+/** As large as the window wants it (`host/src/menus/badge.rs`). Windows shows it at half of that, or at all of it on a fine screen. */
 const SIDE = 32;
 /** The taskbar of Windows takes a picture and no number. */
 function drawn(count: number | null): number[] {

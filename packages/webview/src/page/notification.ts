@@ -1,4 +1,4 @@
-/** `Notification` for a Mac, whose web view has none (`host/src/notified.rs`). */
+/** `Notification` for a Mac, whose web view has none (`host/src/notices/notified.rs`). */
 import { ask, askAndWait } from './ask';
 import { isYes, permissionIn } from './given';
 

@@ -1,4 +1,4 @@
-/** Where the page may connect to is up to a policy that the window sends with it (`host/src/connect.rs`). */
+/** Where the page may connect to is up to a policy that the window sends with it (`host/src/host/connect.rs`). */
 import { ask } from './ask';
 
 /** Whether there is one. Without it, the page may go anywhere. */

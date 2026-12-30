@@ -1,6 +1,6 @@
 /**
  * Files that are dragged into a window on Linux. The web view there tells the page of a drop and leaves out the files
- * (`host/src/drag.rs`), except for a field for files. So while files are over the window, a field that nobody sees lies over all of
+ * (`host/src/exchange/drag.rs`), except for a field for files. So while files are over the window, a field that nobody sees lies over all of
  * the page. The page gets the events that it would have had, with the files that the field was given.
  */
 const FIELD = `all: initial; position: fixed; inset: 0; width: 100vw; height: 100vh; opacity: 0; z-index: ${String(2 ** 31 - 1)}`;

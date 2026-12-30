@@ -5,12 +5,12 @@
 //! An app without a package has to be written into the registry before Windows shows its name (`AppUserModelId`). One from the Store says
 //! all of it in its package (`src/installer/store.ts`), and Windows knows which app asks.
 use super::{Notice, Shown};
-use crate::about::About;
-use crate::asked::json;
+use crate::app::about::About;
+use crate::app::launch::NOTICE;
+use crate::app::store;
 use crate::files::write_beside;
-use crate::launch::NOTICE;
+use crate::host::answer::json;
 use crate::names::{AppId, NoticeId, Place};
-use crate::store;
 use crate::window::News;
 use serde::{Deserialize, Serialize};
 use std::error::Error;
@@ -197,7 +197,7 @@ pub fn show(
 ) {
     then.respond(match show_now(notice, about, folder) {
         Ok(shown) => json(&shown),
-        Err(error) => crate::asked::failed(&std::io::Error::other(error.to_string())),
+        Err(error) => crate::host::answer::failed(&std::io::Error::other(error.to_string())),
     });
 }
 fn show_now(notice: &Notice, about: &About, folder: &Path) -> Result<Shown, Box<dyn Error>> {
