@@ -56,6 +56,8 @@ mise run release:version -- patch         # 0.1.0-rc.1 → 0.1.0（正式版）
 
 正式版に上げる PR は、あおきさんが GitHub の画面で承認するまでマージできないようにする（`.github/workflows/release-gate.yml`）。承認は PR の Checks → Release gate → **Review deployments** → `release-approval` → **Approve and deploy**。Claude は承認もマージもしない。プレリリース（`-alpha.N`・`-beta.N`・`-rc.N`）に上げる PR は承認なしで、Claude がマージしてよい（あおきさんの決定、2026-12-25）。
 
+マージの前だけでなく、npm に出す直前にも、Release がその PR の承認の記録を確かめる（`scripts/releaseApproval.ts`）。記録が無ければ何も出さない。プレリリースでは見ない。
+
 マージのボタンも、承認のあとにあおきさんが押す。承認したあとに commit を足すと、承認はもう一度要る。
 
 GitHub の設定は 2026-12-26 に済ませた。
@@ -102,6 +104,7 @@ main のルール（Settings → Rules）で必須にするチェックは **all
 ## うまくいかないとき
 
 - **途中で落ちた**: 直してから Release を手で起動し直す。公開済みなら飛ばし、dist-tag とタグとリリースの足りない分だけを作る
+- **正式版で「リリースの承認」の記録が無いと言われた**: 承認されていない commit から出そうとしている。前の公開が落ちたあと、ほかの PR が先に main に入ったときなど。承認した PR をマージした commit の Release を回し直す。直しが要るなら、直しの PR も承認してもらってからマージする
 - **`ENEEDAUTH`**: npm の設定の組織・リポジトリ・ファイル名・環境名が一字一句合っているか
 - **dist-tag で落ちる**: npm の設定で Allow npm dist-tag が入っているか
 - **同じ版を出し直したい**: できない。版を上げて出す
