@@ -134,11 +134,13 @@ export class Document {
   static async open(path: string, handle: FileSystemFileHandle, draft?: Draft): Promise<Document> {
     const file = await handle.getFile();
     const opened = new Document(path, handle, file, await textOf(file));
-    if (draft !== undefined) {
-      opened.#replace(draft.text);
-      opened.#writtenAt = draft.writtenAt;
-    }
+    if (draft !== undefined) opened.take(draft);
     return opened;
+  }
+  /** 書きかけを、今の中身の代わりに入れる */
+  take({ text, writtenAt }: Draft): void {
+    this.#replace(text);
+    this.#writtenAt = writtenAt;
   }
   #replace(text: string): Text {
     this.#change({ effects: this.#endings.reconfigure(endingsOf(text)) });
@@ -165,6 +167,12 @@ export class Document {
   }
   get text(): string {
     return this.#now.sliceDoc();
+  }
+  /** 選んでいる所。何も選んでいなければ、カーソルの所 */
+  get selected(): { line: number; column: number; length: number } {
+    const { from, to } = this.#now.selection.main;
+    const line = this.#now.doc.lineAt(from);
+    return { line: line.number, column: from - line.from, length: to - from };
   }
   get isSaved(): boolean {
     return this.#now.doc.eq(this.#saved);

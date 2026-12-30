@@ -148,3 +148,39 @@ test('読めない送り待ちが混ざっていても、ほかのものは届�
   await expect.poll(() => waiting(page)).toEqual([]);
   expect(got.map(({ body }) => body)).toEqual(['1', '2']);
 });
+
+/** 送り待ちの 1 つ目が届いたところで、答えを止める */
+function holdAnswer(): { come: Promise<unknown>; answer: (as: number) => void } {
+  const come = Promise.withResolvers<true>();
+  const held = Promise.withResolvers<number>();
+  site.api = async ({ method, path, body }) => {
+    if (method === 'GET' || !path.startsWith('/api/')) return undefined;
+    got.push({ body, key: undefined });
+    come.resolve(true);
+    return { status: await held.promise, body: 'ok' };
+  };
+  return { come: come.promise, answer: held.resolve };
+}
+
+test('送っている途中で捨てたものは、サーバーが断っても戻ってこない', async ({ page }) => {
+  const { folder } = site;
+  site.folder = undefined;
+  expect(await send(page, '1')).toBe(202);
+  await expect.poll(() => waiting(page)).toEqual(['waits']);
+  const { come, answer } = holdAnswer();
+  site.folder = folder;
+  const sent = page.evaluate(() => okeru.outbox().send());
+  await come;
+  await page.evaluate(() => {
+    const box = okeru.outbox();
+    return box.drop(box.get()[0]?.id ?? '');
+  });
+  answer(422);
+  await sent;
+  await page.reload();
+  await controlled(page);
+  // もう 1 つ送り待ちにして、読み終わったのを確かめる
+  site.folder = undefined;
+  expect(await send(page, '2')).toBe(202);
+  await expect.poll(() => waiting(page)).toEqual(['waits']);
+});

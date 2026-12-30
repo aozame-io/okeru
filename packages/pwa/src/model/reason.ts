@@ -11,7 +11,7 @@ export const placeOf = (keys: readonly unknown[]): string =>
   }, '');
 
 const kindOf = (value: unknown): string => {
-  if (value === null || value === undefined) return String(value);
+  if (value === null || value === undefined || Number.isNaN(value)) return String(value);
   if (Array.isArray(value)) return 'a list';
   if (typeof value === 'object') return 'an object';
   return typeof value === 'function' ? 'a function' : `a ${typeof value}`;
