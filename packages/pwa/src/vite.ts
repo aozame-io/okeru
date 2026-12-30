@@ -6,13 +6,13 @@ import { said } from '../../core/src/configFile';
 import { baseOf, filePath, INDEX, ROOT } from '../../core/src/model/names';
 import type { Serving } from '../../core/src/rust/again';
 import { type Resolved, wasmPart, type WasmPart } from '../../core/src/rust/viteWasm';
-import { makeApp, TYPES, type App } from './app';
-import { pwaConfigIn } from './configFile';
+import { makeApp, TYPES, type App } from './build/app';
+import { pwaConfigIn } from './build/configFile';
+import { settingsOf, workerOf } from './build/model/options';
+import { report } from './build/report';
 import { answerDev, type DevRequest } from './dev/push';
 import { devWorker } from './dev/source';
 import { finish, type FinishOptions } from './finish';
-import { settingsOf, workerOf } from './model/options';
-import { report } from './report';
 
 /** The part of Vite's plugin this uses, written here so that Vite is not a dependency. */
 export type VitePlugin = {

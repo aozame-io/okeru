@@ -1,5 +1,5 @@
 /**
- * Errors that nobody has caught go into the file that the person can hand to the maker of the app (`host/src/log.rs`). An error often
+ * Errors that nobody has caught go into the file that the person can hand to the maker of the app (`host/src/app/log.rs`). An error often
  * quotes what it stumbled over, such as a text of the person, and that stays out of it.
  */
 import { ask, system } from './ask';

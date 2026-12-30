@@ -2,7 +2,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { cleanupSource } from '../src/cleanup';
+import { cleanupSource } from '../src/build/cleanup';
 import type { App } from './apps';
 import { codeIn } from './guide';
 

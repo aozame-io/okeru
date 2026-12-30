@@ -1,5 +1,5 @@
 /** Tells a worker that has just started which big files the page loaded without it, so that it can keep them. */
-import { BIG } from '../build';
+import { BIG } from '../shared/build';
 import { ask } from './ask';
 
 /** What is played comes in parts, and is not kept for having been played. */

@@ -3,6 +3,9 @@
 //!
 //! They belong to the page that began them. When the window closes, or the page is loaded again, they are stopped with all that they have
 //! begun. On Windows and with terminals the system sees to that even when this app is killed.
+pub mod helper;
+pub mod link;
+
 #[cfg(unix)]
 mod family;
 mod output;
@@ -11,9 +14,10 @@ mod unix;
 #[cfg(windows)]
 mod windows;
 
-use crate::allowed::{Allowed, What};
-use crate::asked::{answer, failed, json, said};
+use crate::app::allowed::{Allowed, What};
 use crate::files::{FileNumber, Files};
+use crate::host::answer::{answer, failed, json};
+use crate::host::asked::said;
 use crate::names::{Argument, PageWord, ShellText, ToRun, VariableName};
 use output::Said;
 use serde::Deserialize;
@@ -516,7 +520,7 @@ pub struct May<'a> {
     pub commands: &'a [Vec<Argument>],
     pub files: &'a Files,
     /// For an app that uses files by where they are.
-    pub disk: Option<&'a crate::disk::Shared>,
+    pub disk: Option<&'a crate::files::disk::Shared>,
 }
 
 /// What the page knows a program by.

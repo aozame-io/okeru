@@ -1,4 +1,4 @@
-//! What the helper and the window say to each other, and by way of the window the page (`src/page/link.ts`, `host/src/link.rs`).
+//! What the helper and the window say to each other, and by way of the window the page (`src/page/link.ts`, `host/src/programs/link.rs`).
 //!
 //! Each frame is three numbers of 32 bits, the smallest byte first: which page, and how long the head and the body are. The head is JSON.
 use serde::{Deserialize, Serialize};

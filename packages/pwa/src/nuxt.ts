@@ -7,12 +7,12 @@ import { extname, resolve } from 'node:path';
 import { kindOf } from '../../core/src/app/head';
 import { said } from '../../core/src/configFile';
 import { baseOf, INDEX } from '../../core/src/model/names';
-import { makeApp, TYPES } from './app';
-import { pwaConfigIn } from './configFile';
+import { makeApp, TYPES } from './build/app';
+import { pwaConfigIn } from './build/configFile';
+import { settingsOf, workerOf } from './build/model/options';
+import { report } from './build/report';
 import { devWorker } from './dev/source';
 import { finish, type FinishOptions } from './finish';
-import { settingsOf, workerOf } from './model/options';
-import { report } from './report';
 
 type DevEvent = { node: { res: { setHeader: (name: string, value: string) => unknown } } };
 type Attributes = Record<string, unknown>;

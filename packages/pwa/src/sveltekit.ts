@@ -3,9 +3,9 @@
  * changed after it is served cut off, or not at all. The app is finished just before the adapter instead.
  */
 import { said } from '../../core/src/configFile';
-import { pwaConfigIn } from './configFile';
+import { pwaConfigIn } from './build/configFile';
+import { report } from './build/report';
 import { finish, type FinishOptions } from './finish';
-import { report } from './report';
 
 /** The part of SvelteKit's builder this uses, written here so that SvelteKit is not a dependency. */
 type Builder = {

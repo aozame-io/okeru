@@ -105,7 +105,7 @@ export async function headIn(
 /** `text` is JSON, and may be large. */
 export type Arrived = { number: number; text: string; files: Given[] };
 export type DroppedAt = { left?: number; top?: number };
-/** The same words as `Verdict` in `host/src/identity.rs`. */
+/** The same words as `Verdict` in `host/src/person/identity.rs`. */
 const VERDICTS = ['verified', 'refused', 'unavailable'] as const;
 export type Verdict = (typeof VERDICTS)[number];
 export async function verdictIn(answer: Response): Promise<Verdict> {

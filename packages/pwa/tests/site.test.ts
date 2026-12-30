@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 
 import { serve, type Site } from '../e2e/site';
-import { diagnose } from '../src/doctor';
+import { diagnose } from '../src/doctor/doctor';
 import type { FinishOptions } from '../src/finish';
 import { clear, finished, found, page, says } from './apps';
 

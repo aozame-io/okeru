@@ -11,7 +11,7 @@ test-results
 playwright-report
 lefthook-local.yml
 # packages/pwa/pack.ts が worker.ts から書き出す
-packages/pwa/src/workerSource.ts
+packages/pwa/src/build/workerSource.ts
 
 # 開発レポート（pages.yml が Sodatsu で作る）の道具、控え、出力
 .sodatsu

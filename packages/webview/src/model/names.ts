@@ -1,4 +1,4 @@
-/** What an app and its parts are called. The window reads the same names again, as `host/src/about.rs` has them. */
+/** What an app and its parts are called. The window reads the same names again, as `host/src/app/about.rs` has them. */
 import {
   array,
   check,
@@ -93,7 +93,7 @@ export const SiteRule = pipe(
   transform((rule) => inLetters(rule)),
   text('SiteRule', { min: 1, max: 1000 }),
 );
-/** Where the page may connect to, by itself or by way of the window. `host/src/connect.rs` has the same rule. */
+/** Where the page may connect to, by itself or by way of the window. `host/src/host/connect.rs` has the same rule. */
 export const ConnectRule = pipe(
   text('WrittenRule', { min: 1, max: 1000 }),
   check(

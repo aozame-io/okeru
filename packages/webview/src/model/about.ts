@@ -1,4 +1,4 @@
-/** `okeru.json`, which lies beside the window: what the window (`host/src/about.rs`) and the installers have to know of the app. */
+/** `okeru.json`, which lies beside the window: what the window (`host/src/app/about.rs`) and the installers have to know of the app. */
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -60,7 +60,7 @@ const About = object({
   overlay: optional(boolean()),
   /** On a Mac the page gets the click that brings its window to the front. */
   clickThrough: optional(boolean()),
-  /** What goes wrong is written down (`host/src/log.rs`). */
+  /** What goes wrong is written down (`host/src/app/log.rs`). */
   errorLog: optional(boolean()),
   backgroundDark: optional(tuple([Shade, Shade, Shade])),
   /** The files that the app opens. */

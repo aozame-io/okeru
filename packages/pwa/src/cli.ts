@@ -10,14 +10,14 @@ import { exists } from '../../core/src/folder';
 import { read as readAs } from '../../core/src/model/read';
 import { wasmCommand } from '../../core/src/rust/wasm';
 import { version } from '../package.json';
-import { cleanupSource } from './cleanup';
-import { pwaConfigIn } from './configFile';
+import { cleanupSource } from './build/cleanup';
+import { pwaConfigIn } from './build/configFile';
+import { How } from './build/model/options';
+import { report } from './build/report';
 import { sendDev, writeKey } from './dev/push';
 import { devWorker } from './dev/source';
-import { diagnose, textOf } from './doctor';
+import { diagnose, textOf } from './doctor/doctor';
 import { finish } from './finish';
-import { How } from './model/options';
-import { report } from './report';
 
 const HELP = `okeru ${version}: makes a built web app installable and usable offline
 
