@@ -1,6 +1,6 @@
 /** `okeru.config.ts`, for whoever writes it. All packages have this same file, so that one of them is enough. */
 import type { MobileConfig } from '../../mobile/src/options';
-import type { FinishOptions } from '../../pwa/src/options';
+import type { FinishOptions } from '../../pwa/src/build/options';
 import type { WebviewConfig } from '../../webview/src/options';
 
 export type Config = {

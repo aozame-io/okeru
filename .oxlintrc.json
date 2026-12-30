@@ -13,7 +13,7 @@
     "packages/pwa/e2e/apps",
     "examples",
     "**/test-results",
-    "packages/pwa/src/workerSource.ts"
+    "packages/pwa/src/build/workerSource.ts"
   ],
   "overrides": [
     {

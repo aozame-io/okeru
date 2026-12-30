@@ -2,6 +2,8 @@
 import { expect, test } from 'bun:test';
 import { dirname, join, relative, resolve } from 'node:path';
 
+import packageJson from '../packages/pwa/package.json';
+
 const ROOT = resolve(import.meta.dir, '..');
 const packageOf = (file: string): string =>
   /^packages\/(?<name>[^/]+)\//u.exec(file)?.groups?.['name'] ?? '';
@@ -61,8 +63,8 @@ test('ほかのパッケージの中を、決めた所のほかは使わない',
 /** ブラウザで動く物の入口。pack.ts が、それぞれを 1 つの JavaScript にする */
 const IN_BROWSER = [
   'packages/pwa/src/page.ts',
-  'packages/pwa/src/worker.ts',
-  'packages/pwa/src/dev/worker.ts',
+  'packages/pwa/src/worker/worker.ts',
+  'packages/pwa/src/worker/dev.ts',
   'packages/webview/src/page.ts',
   'packages/webview/src/inPage.ts',
   'packages/webview/src/inPage/helper.ts',
@@ -89,4 +91,38 @@ test('ブラウザで動く所から、Node の物とほかから入れた物に
   });
   const wrong = [...reached(IN_BROWSER)].filter((to) => !to.startsWith('packages/'));
   expect(wrong).toEqual([]);
+});
+
+/** `packages/pwa/src` の、ビルドの外で動くフォルダと、そこから使ってよいフォルダ。型はどこから取ってもよい */
+const RUNS: Readonly<Record<string, readonly string[]>> = {
+  page: ['page', 'push', 'shared'],
+  worker: ['worker', 'push', 'shared'],
+  push: ['push', 'shared'],
+  shared: ['shared'],
+};
+const PWA = /^packages\/pwa\/src\/(?:(?<folder>[^/]+)\/)?[^/]+/u;
+const folderOf = (file: string): string => PWA.exec(file)?.groups?.['folder'] ?? '';
+
+test('@okeru/pwa の画面・ワーカー・サーバーは、ビルドのコードを使わない', () => {
+  expect(new Set(files.map(folderOf))).toContain('worker');
+  const wrong = all.filter((link) => {
+    const may = RUNS[folderOf(link.from)];
+    return (
+      may !== undefined && !link.isType && PWA.test(link.to) && !may.includes(folderOf(link.to))
+    );
+  });
+  expect(wrong.map(said)).toEqual([]);
+});
+
+test('packages/pwa/src の直下にあるのは、公開する入口だけ', () => {
+  const { exports, bin } = packageJson;
+  const shown = [...Object.values(exports), ...Object.values(bin)]
+    .map((one) => (typeof one === 'string' ? one : one.default))
+    .filter((path) => /^(?:\.\/)?dist\/(?!cleanup-sw)/u.test(path))
+    .map((path) =>
+      path.replace(/^(?:\.\/)?dist\/(?<name>.+)\.js$/u, 'packages/pwa/src/$<name>.ts'),
+    );
+  expect(files.filter((file) => /^packages\/pwa\/src\/[^/]+$/u.test(file)).toSorted()).toEqual(
+    shown.toSorted(),
+  );
 });

@@ -3,7 +3,7 @@
  * would take the place of that one, and the page would get no more answers from it.
  */
 import { tableOf } from '../../../core/src/shape';
-import { MOCKS, SAID, WAIT } from '../mocks';
+import { MOCKS, SAID, WAIT } from '../shared/mocks';
 
 export const isMocks = (worker: ServiceWorker | null | undefined): boolean =>
   MOCKS.test(worker?.scriptURL ?? '');

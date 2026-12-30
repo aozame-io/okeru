@@ -3,8 +3,8 @@ import { rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { manifest, png } from '../e2e/site';
-import { cleanupSource } from '../src/cleanup';
-import { diagnose, textOf } from '../src/doctor';
+import { cleanupSource } from '../src/build/cleanup';
+import { diagnose, textOf } from '../src/doctor/doctor';
 import { finish } from '../src/finish';
 import {
   built,

@@ -3,9 +3,9 @@ import { createHash } from 'node:crypto';
 
 import type { FileHash } from '../../../core/src/model/names';
 import { readJson } from '../../../core/src/model/read';
-import { cleanupSource } from '../cleanup';
-import { WrittenBuild } from '../model/buildFile';
-import { pushWorkerSource } from '../workerSource';
+import { cleanupSource } from '../build/cleanup';
+import { WrittenBuild } from '../build/model/buildFile';
+import { pushWorkerSource } from '../build/workerSource';
 
 export type Finding = {
   /** A mistake stops something from working. A warning may be meant that way. */

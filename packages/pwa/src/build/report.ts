@@ -1,4 +1,4 @@
-import type { Finished } from './finish';
+import type { Finished } from '../finish';
 
 /** Says in the output of the build what finish() did. */
 export function report({ files, bytes, offline, warnings }: Finished): void {

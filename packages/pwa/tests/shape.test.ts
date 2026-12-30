@@ -2,7 +2,7 @@
 import { expect, test } from 'bun:test';
 
 import { isMoment, isTexts, tableIn, tableOf } from '../../core/src/shape';
-import { aboutOf, WAITING } from '../src/waiting';
+import { aboutOf, WAITING } from '../src/shared/waiting';
 
 test('入れ物でないものは、何も入っていない入れ物として読む', () => {
   [null, undefined, 'a', 1, true].forEach((value) => {

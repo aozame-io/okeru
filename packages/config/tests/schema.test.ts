@@ -7,9 +7,9 @@ import type { InferInput } from 'valibot';
 
 import type { Config as MobileModel } from '../../mobile/src/model/options';
 import type { MobileConfig } from '../../mobile/src/options';
-import { pwaConfigIn } from '../../pwa/src/configFile';
-import type { Settings } from '../../pwa/src/model/options';
-import type { FinishOptions } from '../../pwa/src/options';
+import { pwaConfigIn } from '../../pwa/src/build/configFile';
+import type { Settings } from '../../pwa/src/build/model/options';
+import type { FinishOptions } from '../../pwa/src/build/options';
 import { clear, projectOf } from '../../pwa/tests/apps';
 import { webviewConfigIn } from '../../webview/src/configFile';
 import type { Config as WebviewModel } from '../../webview/src/model/options';

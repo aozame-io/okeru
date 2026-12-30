@@ -1,4 +1,4 @@
-import { isMoment, isText, tableIn } from '../../core/src/shape';
+import { isMoment, isText, tableIn } from '../../../core/src/shape';
 
 /** What was sent without a network, as the worker writes it down and the page reads it. */
 export type WaitingRequest = {

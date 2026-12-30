@@ -13,7 +13,7 @@ import {
   unknown,
 } from 'valibot';
 
-import { either } from '../../../core/src/model/either';
+import { either } from '../../../../core/src/model/either';
 import {
   DiskPath,
   FilePath,
@@ -21,9 +21,9 @@ import {
   OwnPattern,
   Pattern,
   WORKER,
-} from '../../../core/src/model/names';
-import { checked, type Checked, read } from '../../../core/src/model/read';
-import { amount, text } from '../../../core/src/model/text';
+} from '../../../../core/src/model/names';
+import { checked, type Checked, read } from '../../../../core/src/model/read';
+import { amount, text } from '../../../../core/src/model/text';
 import type { FinishOptions } from '../options';
 
 export const How = picklist(['network-first', 'cache-first', 'stale-while-revalidate']);

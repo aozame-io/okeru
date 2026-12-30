@@ -11,7 +11,7 @@ import { manifest } from '../core/src/model/manifest';
 import type { Part } from '../core/src/model/parts';
 import { Wasm } from '../core/src/model/rust';
 import { Config as Mobile } from '../mobile/src/model/options';
-import { Settings } from '../pwa/src/model/options';
+import { Settings } from '../pwa/src/build/model/options';
 import { Config as Webview } from '../webview/src/model/options';
 import { wordsOf } from './words';
 

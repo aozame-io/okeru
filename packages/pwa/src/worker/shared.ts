@@ -1,6 +1,6 @@
 /** What every part of the service worker uses: the build, the names of the caches, and addresses. */
 import type { ClientId } from '../../../core/src/shape';
-import type { Build } from '../build';
+import type { Build } from '../shared/build';
 
 declare const BUILD: Build;
 /** The build this worker came with. finish.ts writes it above the code. */
