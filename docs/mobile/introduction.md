@@ -56,6 +56,7 @@ A small app is made and opened on a simulator of an iPhone 17 and of an iPad (A1
 - It keeps the screen on, and is asked whether the colours are dark
 - A page of another site, shown inside the page, cannot use what the app gives to its own page
 - [`dev`](developing.md) shows the page of Vite in it, and what is saved is there at once
+- [`signInAt()`](signing-in.md) opens a page over the app, and the link at its end leads back. The service is a small server of the test
 - The app is built as for a store. It is not signed for one
 - On Android, a file is saved, `confirm()` is answered, the camera is allowed, the back button goes back, and a link to another site opens the browser
 

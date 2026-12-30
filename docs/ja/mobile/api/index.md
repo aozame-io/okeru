@@ -61,3 +61,10 @@ await open({ app: 'mobile', device: 'iphone' });
 ```
 
 `pack()` には上の表のオプションを渡します。`page`、`outdir`、`id` は必須です。`okeru.config.ts` と、`package.json` のバージョンは読み込まないので、`version` も渡してください。
+
+## ページで使う関数
+
+`@okeru/mobile/page` には、アプリの中だけで使える機能があります。
+
+- `appSystem()` は、アプリの中では `'ios'` か `'android'`、ブラウザでは `undefined` を返します。詳しくは[アプリで開いているかを調べる](../in-the-app.md#アプリで開いているかを調べる)を参照してください
+- `signInAt(address, back)` は、サービスのページ `address` を端末のブラウザで開き、`back` で始まるリンクでアプリに戻ると、そのリンクを返します。ユーザーが途中で閉じた場合は `undefined` を返します。詳しくは[ログイン](../signing-in.md)を参照してください

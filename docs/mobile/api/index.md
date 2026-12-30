@@ -61,3 +61,10 @@ await open({ app: 'mobile', device: 'iphone' });
 ```
 
 `pack()` takes the options above, and needs `page`, `outdir` and `id`. It does not read `okeru.config.ts`, and takes no version from `package.json`: say `version`, too.
+
+## In the page
+
+`@okeru/mobile/page` has what only the app can do:
+
+- `appSystem()` gives `'ios'` or `'android'` in the app, and `undefined` in a browser. See [Whether the page is in the app](../in-the-app.md#whether-the-page-is-in-the-app)
+- `signInAt(address, back)` opens the page of a service at `address` in the browser of the device, and gives the link beginning with `back` that it ended with, or `undefined` when the person closed it. See [Signing in](../signing-in.md)
