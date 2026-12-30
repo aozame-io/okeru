@@ -9,6 +9,7 @@ The contents of the guide to `@okeru/mobile`. It is also a site: <https://aozame
 - [Development](./developing.md)
 - [What works in the app](./in-the-app.md)
 - [Connect to your server](./server.md)
+- [Signing in](./signing-in.md)
 - [Put it into the stores](./stores.md)
 
 ## API

@@ -74,7 +74,7 @@ export const items = () =>
 ```
 
 - `localStorage` is not encrypted by okeru, and script that somebody else got into your page can read it. Let the token run out after a while, and let the server end it when the person signs out
-- **Signing in with Google, Apple and the like by a redirect does not work yet.** The link opens the browser, and there is no link back into the app. Use a password, or a code that you send by mail. If you cannot do without it, take [Capacitor](https://capacitorjs.com)
+- With an account of Google, Apple or another service: [Signing in](signing-in.md)
 
 ## Without a network
 

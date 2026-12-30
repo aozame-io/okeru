@@ -197,6 +197,8 @@ test('while the app is made, it asks the Vite of the project, and nothing of it 
   const manifest = await textIn(main, 'AndroidManifest.xml');
   expect(manifest).toContain('usesCleartextTraffic="true"');
   expect(manifest).toContain('permission.CAMERA');
+  // Signing in comes back to the address of the finished app
+  expect(manifest).toContain(`android:scheme="${id}"`);
   expect(await textIn(main, 'res/values/values.xml')).toContain('>Mine<');
   const page = await fetch(`http://127.0.0.1:${port}/`);
   expect(await page.text()).toContain(`content="connect-src ws://localhost:${port}"`);

@@ -76,6 +76,8 @@ public final class MainActivity extends Activity {
     private final Map<Integer, Consumer<Boolean>> asked = new HashMap<>();
     private final Map<Integer, Consumer<Intent>> started = new HashMap<>();
     private int number = 1;
+    /** Waits for the link that ends signing in, and is given nothing when the person closed it. */
+    private Consumer<Uri> signedIn;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -231,6 +233,19 @@ public final class MainActivity extends Activity {
         }
     }
 
+    /** The link at the end of signing in, from a browser that does not hand it back itself. */
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        if (intent.getData() != null) endSigningIn(intent.getData());
+    }
+
+    private void endSigningIn(Uri link) {
+        Consumer<Uri> then = signedIn;
+        signedIn = null;
+        if (then != null) then.accept(link);
+    }
+
     /** `answer` is nothing when the person went back. */
     @Override
     protected void onActivityResult(int code, int result, Intent answer) {
@@ -288,8 +303,33 @@ public final class MainActivity extends Activity {
                 else getWindow().clearFlags(flag);
                 reply(from, id, true);
             }
+            case "signIn" -> signIn(from, id, said);
             default -> reply(from, id, false);
         }
+    }
+
+    /** Shows the page of a service over the app, in the browser of the person, where they may be signed in already. */
+    private void signIn(WebMessagePort from, int id, JSONObject said) throws JSONException {
+        String scheme = said.getString("scheme");
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(said.getString("address")));
+        // Chrome from 137 on hands the link back itself (Auth Tab). To others it is a Custom Tab, and the link opens the app
+        Bundle session = new Bundle();
+        session.putBinder("android.support.customtabs.extra.SESSION", null);
+        intent.putExtras(session);
+        intent.putExtra("androidx.browser.auth.extra.LAUNCH_AUTH_TAB", true);
+        intent.putExtra("androidx.browser.auth.extra.REDIRECT_SCHEME", scheme);
+        // Always a browser. The app of the service would open its own addresses otherwise, and nothing leads back from there
+        Uri any = Uri.fromParts("https", "", null);
+        intent.setSelector(new Intent(Intent.ACTION_VIEW, any).addCategory(Intent.CATEGORY_BROWSABLE));
+        endSigningIn(null);
+        Consumer<Uri> then = link -> reply(from, id, link != null && scheme.equalsIgnoreCase(link.getScheme()) ? link.toString() : false);
+        signedIn = then;
+        start(intent, answer -> {
+            Uri link = answer == null ? null : answer.getData();
+            if (link != null) endSigningIn(link);
+            // A Custom Tab says that it was closed also when a link has just opened the app, which comes a moment later
+            else root.postDelayed(() -> { if (signedIn == then) endSigningIn(null); }, 1000);
+        });
     }
 
     /** Where a file waits until the page has given all of it, and the person has said where to. */
@@ -337,9 +377,9 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void reply(WebMessagePort to, int id, boolean isDone) {
+    private void reply(WebMessagePort to, int id, Object done) {
         try {
-            to.postMessage(new WebMessage("{\"id\":" + id + ",\"done\":" + isDone + "}"));
+            to.postMessage(new WebMessage(new JSONObject(Map.of("id", id, "done", done)).toString()));
         } catch (IllegalStateException error) {
             // The page that asked is gone
         }

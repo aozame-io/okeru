@@ -4,12 +4,14 @@
  */
 import { tableIn } from '../../core/src/shape';
 
-type Said = Part | Save | Shared | Awake;
+type Said = Part | Save | Shared | Awake | SignIn;
 /** A piece of a file, for the end of what the app has of it. `of` is the number of the file. */
 type Part = { name: 'part'; of: number; data: string };
 type Save = { name: 'save'; of: number; file: string; type: string };
 type Shared = { name: 'share'; text: string; title?: string };
 type Awake = { name: 'awake'; on: boolean };
+/** `scheme`: how the link begins that ends it. */
+type SignIn = { name: 'signIn'; address: string; scheme: string };
 
 type Handler = { postMessage: (said: Said) => Promise<unknown> };
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the app puts it there, and a page that has none is on Android
@@ -21,7 +23,7 @@ const WAITS = 'okeruWaits';
 
 /** The app on Android gives the page alone a port, and no page that is shown inside it. */
 function onAndroid(): (said: Said) => Promise<unknown> {
-  const waiting = new Map<number, (isDone: boolean) => void>();
+  const waiting = new Map<number, (done: unknown) => void>();
   const port = new Promise<MessagePort>((resolve) => {
     const take = (event: MessageEvent): void => {
       const [given] = event.ports;
@@ -33,7 +35,7 @@ function onAndroid(): (said: Said) => Promise<unknown> {
       given.addEventListener('message', ({ data }) => {
         const { id, done } = tableIn(String(data));
         if (typeof id !== 'number') return;
-        waiting.get(id)?.(done === true);
+        waiting.get(id)?.(done);
         waiting.delete(id);
       });
       given.start();
@@ -48,7 +50,7 @@ function onAndroid(): (said: Said) => Promise<unknown> {
     const to = await port;
     last += 1;
     const id = last;
-    return new Promise<boolean>((resolve) => {
+    return new Promise<unknown>((resolve) => {
       waiting.set(id, resolve);
       // oxlint-disable-next-line unicorn/require-post-message-target-origin -- a port has no origin
       to.postMessage(JSON.stringify({ ...said, id }));
@@ -162,6 +164,10 @@ class Lock extends EventTarget {
 
 const system = apple === undefined ? 'android' : 'ios';
 add(globalThis, 'okeruApp', system);
+// For `signInAt()` in inPage.ts, which has looked at both
+add(globalThis, 'okeruSignIn', (address: string, scheme: string) =>
+  ask({ name: 'signIn', address, scheme }),
+);
 // As in an app that was put on the home screen. `@okeru/pwa` then does not offer to install it
 add(navigator, 'standalone', true);
 if (!('share' in navigator)) {

@@ -1,5 +1,5 @@
 /** 端末の中で動く試験。結果を 1 行ずつ画面に出し、このパソコンのサーバーへ送る（../device.ts） */
-import { appSystem } from '../../src/inPage';
+import { appSystem, signInAt } from '../../src/inPage';
 import { LARGE, piece } from './large';
 
 const SERVER = 'http://localhost:4815';
@@ -177,6 +177,10 @@ const next = async (): Promise<void> => {
     const frame = document.createElement('iframe');
     frame.src = `${SERVER}/file.zip`;
     document.body.append(frame);
+  }
+  if (what === 'signIn' || what === 'close') {
+    const link = await signInAt(`${SERVER}/${what}`, 'io.example.okeru-sample://signed-in');
+    await tell('signedIn', String(link));
   }
   if (what === 'leave') location.href = 'https://example.com/';
   if (what === 'dark')

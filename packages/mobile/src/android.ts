@@ -53,7 +53,7 @@ const NEEDED = {
   microphone: { permissions: ['RECORD_AUDIO', 'MODIFY_AUDIO_SETTINGS'], features: ['microphone'] },
 } as const;
 
-export function manifestOf(app: Pick<App, 'allow' | 'orientation'>): string {
+export function manifestOf(app: Pick<App, 'id' | 'allow' | 'orientation'>): string {
   const needed = Object.entries(NEEDED)
     .filter(([name]) => name in app.allow)
     .map(([, one]) => one);
@@ -84,6 +84,12 @@ ${permissions.map((name) => `    <uses-permission android:name="android.permissi
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="${app.id.toLowerCase()}" />
             </intent-filter>
         </activity>
     </application>

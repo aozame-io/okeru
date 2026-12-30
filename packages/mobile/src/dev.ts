@@ -28,7 +28,7 @@ async function change(path: string, from: string, to: string): Promise<void> {
 }
 
 /** Only here does an app come to know of a server: its own files (`PageFiles`) are taken out, and those of the server put in. */
-async function pointTo({ ios, android }: Projects, port: number): Promise<void> {
+async function pointTo({ ios, android }: Projects, port: number, id: string): Promise<void> {
   const place = `http://127.0.0.1:${String(port)}`;
   const lay = async (name: string, path: string): Promise<void> => {
     await writeFile(path, await readFile(join(OWN, 'native/dev', name)));
@@ -51,6 +51,13 @@ async function pointTo({ ios, android }: Projects, port: number): Promise<void> 
       join(main, 'AndroidManifest.xml'),
       '<application',
       '<application\n        android:usesCleartextTraffic="true"',
+    );
+    // The page names the finished app as the place to come back to after signing in
+    const scheme = id.toLowerCase();
+    await change(
+      join(main, 'AndroidManifest.xml'),
+      `android:scheme="${scheme}.dev"`,
+      `android:scheme="${scheme}"`,
     );
   }
 }
@@ -87,7 +94,7 @@ export async function develop({ device, on, ...given }: DevOptions): Promise<voi
       page,
       outdir: app,
     });
-    await pointTo(made, port);
+    await pointTo(made, port, told.id);
     tell('building the app, which takes a while');
     const opening = openWith({ app, device, ...(on === undefined ? {} : { on }) }, port);
     const opened = await Promise.race([opening, ended.promise]);
