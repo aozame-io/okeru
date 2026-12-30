@@ -63,6 +63,11 @@ jobs:
           cache: false
       - id: plan
         run: bun scripts/release.ts plan
+      - name: 正式版なら、PR が承認されているか
+        if: steps.plan.outputs.publish == 'true'
+        run: bun scripts/release.ts approved
+        env:
+          GH_TOKEN: ${{ github.token }}
       # CI 全体の結果では見ない。Mac の機械が 1 回でも空かないと、試し直して全部通っても success にならない。
       # all-green は、ほかのジョブが全部通ったときだけ通る
       - name: この commit の CI（all-green）が通るまで待つ。通らなければ出さない

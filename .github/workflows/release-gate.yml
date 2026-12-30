@@ -4,7 +4,7 @@
 #      次に出してよい版でなければ落とす
 #   2. approval: 正式版に上げる PR のときだけ、環境 release-approval の承認を待つ。それ以外ではスキップ（必須チェックとしては通る扱い）
 #
-# 承認は、リポジトリの変数 RELEASE_APPROVAL が true のときだけ動く。
+# 承認は、リポジトリの変数 RELEASE_APPROVAL が true のときだけ動く。true でなければ、正式版に上げる PR は 1 で落とす。
 # 必須チェックは毎回報告されないと PR が止まるので、paths で絞らずにすべての PR で動かす。
 name: Release gate
 
@@ -55,6 +55,7 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          APPROVAL: ${{ vars.RELEASE_APPROVAL }}
           SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
         run: |
           version_at() {
@@ -79,6 +80,11 @@ jobs:
             release) echo "version: $base → $head（正式版。マージには承認が要る）" | tee -a "$GITHUB_STEP_SUMMARY" ;;
             prerelease) echo "version: $base → $head（プレリリース。承認なしでマージできる）" | tee -a "$GITHUB_STEP_SUMMARY" ;;
           esac
+          # 変数が無いと、下の approval が飛ばされ、必須チェックとしては通ってしまう
+          if [[ $kind == release && $APPROVAL != true ]]; then
+            echo "::error::正式版の承認が働いていない。リポジトリの変数 RELEASE_APPROVAL を true にする（docs/RELEASE.md）"
+            exit 1
+          fi
           echo "release=$([[ $kind == release ]] && echo true || echo false)" >>"$GITHUB_OUTPUT"
           # ラベルは目印だけ（マージを止めるのは approval ジョブ）。フォークの PR はトークンが読み取りだけなので付けない
           if [[ $SAME_REPO == true ]]; then
