@@ -27,6 +27,7 @@ What changed for `@okeru/webview`, newest first. All packages get the same versi
 - On Linux, the keys of the menu did nothing in an app that draws its own title bar
 - On Windows, the page got no keys after the search bar was closed, until the person clicked into it
 - [Updates](updates.md): once a version could not be put in, `within` and `reload` did nothing more until the app was opened again. Now they go on when a version comes that is newer still, and try the same one again after a day
+- On Linux, `pasteIntoOtherApp()` right after `showWindow()` sometimes pasted nothing on a busy computer
 
 ## 0.2.0-alpha.1
 
