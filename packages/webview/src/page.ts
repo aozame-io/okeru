@@ -5,7 +5,7 @@
  * The window puts the word that only this page knows before it, as `PASS` (`page/ask.ts`).
  */
 import { listenForLeaving, openingElsewhere, showsElsewhere } from './page/another';
-import { ask, askAndWait, asOwn, isAllowed, system } from './page/ask';
+import { ask, askAndWait, asOwn, isAllowed, keepOwn, system } from './page/ask';
 import { badge } from './page/badge';
 import { sized } from './page/bounds';
 import { tellOfPolicy } from './page/connect';
@@ -22,6 +22,9 @@ import { okeruSlept } from './page/power';
 import { okeru, okeruChosen } from './page/system';
 import { overlay } from './page/titleBar';
 import { okeruSent, okeruWindows, windows } from './page/windows';
+
+// Once this script has ended, for in a copy for tests `test/driver.ts` comes after it with a fetch() of its own
+queueMicrotask(keepOwn);
 
 /** A download asks where to: a web view has no list of downloads, and the person would not find it. */
 async function download({ href, download: name }: HTMLAnchorElement): Promise<void> {

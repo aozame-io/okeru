@@ -31,3 +31,10 @@ test('a note is kept', async () => {
   `showDirectoryPicker()` and `<input type="file">`. In the copy, a Content Security Policy is loosened just enough for the test
 - It can use up to five windows of the app at a time
 - On a Linux without a screen, put `xvfb-run -a` before the command of the test
+
+## Without your server, with MSW
+
+[MSW](https://mswjs.io) (Mock Service Worker) answers the requests of the page in place of your server. In the window it works as it is, with the same code as [in the browser](../pwa/testing.md#without-your-server-with-msw). There it needs no service worker, so `mockServiceWorker.js` is not used.
+
+- `fetch()` and `XMLHttpRequest` are answered, also for addresses that are not in [`connect`](connect.md)
+- `appFetch()` is not, when it goes to another server: the window sends that request, and MSW does not see it. Use `fetch()` where you want an answer of MSW

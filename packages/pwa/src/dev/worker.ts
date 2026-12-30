@@ -1,10 +1,13 @@
+import { MOCKED } from '../mocks';
 import { pressed, pushed } from '../worker/push';
 /**
  * The worker of a development server: that of Vite and Nuxt, and what `okeru clean` writes for others. It is the one of `cleanup.ts` until the person has allowed notifications,
- * and then stays to show them. It keeps no files, so that every change is seen at once.
+ * and then stays to show them. It stays beside MSW too. It keeps no files, so that every change is seen at once.
  */
 import { type Pressed, type Pushed, worker } from '../worker/shared';
 
+/** Going away would take the worker of MSW along, which comes to the same place while this one begins. */
+const mocked = MOCKED in globalThis;
 const PREFIX = `okeru:${worker.registration.scope}:`;
 
 /** A build that was tried at this address may have left its files, and a page that is made of them. */
@@ -13,8 +16,9 @@ async function clear(): Promise<void> {
   const old = names.filter((name) => name.startsWith(PREFIX));
   await Promise.all(old.map((name) => caches.delete(name)));
   const stays = Notification.permission === 'granted';
-  await (stays ? worker.clients.claim() : worker.registration.unregister());
-  if (stays && old.length === 0) return;
+  if (stays) await worker.clients.claim();
+  else if (!mocked) await worker.registration.unregister();
+  if ((stays || mocked) && old.length === 0) return;
   const pages = await worker.clients.matchAll({ type: 'window' });
   // Not waited for: the pages wait until this worker is active
   pages.forEach((page) => void page.navigate(page.url));

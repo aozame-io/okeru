@@ -41,7 +41,7 @@ export type Finished = {
 
 /** What a host reads and does not serve, and what only a developer opens. */
 const NEVER =
-  /(?:^|\/)(?:\.|_headers$|_redirects$|_routes\.json$|_worker\.js|404\.html$|500\.html$)|\.map$/u;
+  /(?:^|\/)(?:\.|_headers$|_redirects$|_routes\.json$|_worker\.js|mockServiceWorker\.js$|404\.html$|500\.html$)|\.map$/u;
 const MEGABYTE = 1024 * 1024;
 
 const encoded = (path: string): string => path.split('/').map(encodeURIComponent).join('/');
@@ -203,7 +203,7 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
   };
   if (!started) {
     if ([...now].some((name) => name.endsWith('.html') && !NEVER.test(name))) {
-      await write(join(folder, START), startSource(worker));
+      await write(join(folder, START), startSource(worker, all));
       now.add(START);
     } else {
       warnings.push(

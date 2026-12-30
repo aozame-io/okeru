@@ -9,12 +9,12 @@ import { cleanupSource } from './cleanup';
 import { passedOver, pwaConfigIn, said } from './configFile';
 import { detect, exists, type Found } from './detect';
 import { sendDev, writeKey } from './dev/push';
+import { devWorker } from './dev/source';
 import { diagnose, textOf } from './doctor';
 import { finish } from './finish';
 import { How } from './model/options';
 import { read as readAs } from './model/read';
 import { report } from './report';
-import { pushWorkerSource } from './workerSource';
 
 const HELP = `okeru ${version}: makes a built web app installable and usable offline
 
@@ -127,7 +127,7 @@ async function refuseBuiltServer(at: string): Promise<void> {
 async function cleanIn(folder: string | undefined, worker = 'sw.js'): Promise<void> {
   const into = folder ?? ((await exists('static')) ? 'static' : 'public');
   if (!(await exists(into))) throw new Error(`okeru: there is no folder ${into}`);
-  await writeFile(join(into, worker), folder === undefined ? pushWorkerSource : cleanupSource);
+  await writeFile(join(into, worker), folder === undefined ? await devWorker(into) : cleanupSource);
 }
 
 /** Prints what is wrong. A mistake makes the command fail, so that CI can run it. */
