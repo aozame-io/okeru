@@ -21,7 +21,7 @@ All of it can be in [okeru.config.ts or okeru.config.toml](config.md) instead, a
 | Option                                | What it is                                                                                                                                                                                            |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--id <id>`                           | what the app is called among all apps, such as `io.example.app`. It has to be here or in the file. Do not change it later                                                                             |
-| `--icon <file>`                       | the picture that [the icon](../install.md#what-the-build-has-to-have) is made of (the icon in the manifest, or else `public/icon.png`)                                                                |
+| `--icon <file>`                       | the picture that [the icon](../install.md#what-the-build-has-to-have) is made of (the icon in the manifest, or else `public/icon.svg`, `icon.png` or another)                                         |
 | `--out <folder>`                      | the folder to write into (`native`). A folder with other things in it is left alone, and is an error                                                                                                  |
 | `--app-version <version>`             | the version that the systems show (the one in `package.json`)                                                                                                                                         |
 | `--allow <what>`                      | what the app uses of the computer ([list](../permissions.md)). Say it again for more                                                                                                                  |
@@ -38,7 +38,7 @@ All of it can be in [okeru.config.ts or okeru.config.toml](config.md) instead, a
 
 ## See it while you make it
 
-`dev` runs the Vite of `[folder]` (`.`), and shows its page in the window of the app. `--id`, `--allow`, `--connect`, `--site`, `--service` and `--helper` are those above. More in [While you make the app](../developing.md).
+`dev` runs the Vite of `[folder]` (`.`), and shows its page in the window of the app. `--id`, `--allow`, `--connect`, `--site`, `--service` and `--helper` are those above. More in [Development](../developing.md).
 
 `helper [folder]` builds the [functions in Rust](../rust.md) in that folder, or in the one that `helper` names in okeru.config.ts, and writes `@okeru/helper` for the page.
 

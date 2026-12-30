@@ -10,7 +10,7 @@ it, and the window itself is about 3 MB. You need no Rust, and a settings file o
 ## Start
 
 ```sh
-bun add -d @okeru/webview
+bun add -d @okeru/webview@alpha
 bunx @okeru/webview --id io.example.app
 ```
 

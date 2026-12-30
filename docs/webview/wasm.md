@@ -17,7 +17,7 @@ In Rust, you need not even that line: okeru [builds it with the app](../pwa/rust
 Some WebAssembly, such as what Emscripten builds with `-pthread` or Rust with `wasm-bindgen-rayon`, shares one memory between its workers. It needs `SharedArrayBuffer`, which the app asks for when it is made:
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow threads
+bunx @okeru/webview --id io.example.app --allow threads
 ```
 
 - Look for `typeof SharedArrayBuffer === 'function'`, not for `crossOriginIsolated`, which stays `false` on macOS and Linux. Some libraries look at the latter, and then use one thread

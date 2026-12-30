@@ -30,7 +30,7 @@ okeru push <title> [--open <page>]
 | `--pages <address=page>`     | [対応するファイルのない URL](../offline.md#url-ごとに表示するページを指定する) で表示するページ。例: `'/boards/*=index.html'`  |
 | `--ignore <address>`         | [サービスワーカーの対象から外す](../offline.md#サービスワーカーの対象から外す) URL。例: `'/api/*'`                             |
 | `--needs <files>`            | 初回アクセス時からキャッシュする[大きなファイル](../big-files.md)。例: `'/*.wasm'`                                             |
-| `--icon <picture>`           | [各サイズのアイコン](../name-and-icon.md#アイコン)の元になる画像（`public/icon.png`）                                          |
+| `--icon <picture>`           | [各サイズのアイコン](../name-and-icon.md#アイコン)の元になる画像（`public` の `icon.svg`、`icon.png` など）                    |
 | `--splash`                   | iPhone と iPad でアプリの起動中に表示するスプラッシュ画面を生成する                                                            |
 | `--base <address>`           | フォルダーを配信する URL のパス（`/`）                                                                                         |
 | `--worker <file>`            | サービスワーカーのファイル名（`sw.js`）                                                                                        |

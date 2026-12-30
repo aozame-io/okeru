@@ -4,7 +4,7 @@ Vite を使う React アプリ向けの説明です。Next.js については[�
 
 ## セットアップ
 
-先に[パッケージをインストール](../install.md)してください。`public` に アイコンの画像（`icon.svg`、または 1024x1024 の `icon.png`）を置き、プラグインを追加します。`react()` など、すでに `plugins` にあるものは残してください。
+先に[パッケージをインストール](../install.md)してください。`public` に、アイコンの画像（`icon.svg`、または 1024x1024 の `icon.png`）を置き、プラグインを追加します。`react()` など、すでに `plugins` にあるものは残してください。
 
 ```ts
 // vite.config.ts

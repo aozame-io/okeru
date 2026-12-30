@@ -55,12 +55,12 @@ makes. `ignore` goes before `pages`, `keep`, `resend` and `visited`.
 
 ## Keep more
 
-| What                                                            | Page                                       |
-| --------------------------------------------------------------- | ------------------------------------------ |
-| a file of more than 5 MB the app needs, from the first visit on | [Big files the app needs](big-files.md)    |
-| what an API or another site answers                             | [Answers of an API](api-answers.md)        |
-| pages that a server draws                                       | [Pages your server draws](server-pages.md) |
-| what people send while there is no network                      | [Sending later](sending.md)                |
+| What                                                            | Page                                     |
+| --------------------------------------------------------------- | ---------------------------------------- |
+| a file of more than 5 MB the app needs, from the first visit on | [Big files the app needs](big-files.md)  |
+| what an API or another site answers                             | [Cache API responses](api-answers.md)    |
+| pages that a server draws                                       | [Server-rendered pages](server-pages.md) |
+| what people send while there is no network                      | [Sending later](sending.md)              |
 
 ## On the command line
 
@@ -71,4 +71,4 @@ okeru --keep '/api/articles/*=network-first' --visited '/articles/*'
 okeru --pages '/boards/*=index.html' --offline '/settings/*=settings/index.html' --ignore '/api/*'
 ```
 
-A big wasm is `okeru --needs '/*.wasm'`. `days`, `entries` and the like need [a script of your own](api/options.md#more-than-the-command-line-can-say).
+A big wasm is `okeru --needs '/*.wasm'`. The command line does not have `days`, `entries` and the like. Write those into [okeru.config.ts](api/options.md#more-than-the-command-line-can-say).

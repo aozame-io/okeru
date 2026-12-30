@@ -1,4 +1,4 @@
-# Questions
+# FAQ
 
 ## The command does not make an app
 
@@ -37,7 +37,7 @@ Yes. Give the same folder to both. The service worker of [`@okeru/pwa`](../pwa/i
 
 ## Can it have a server or run commands?
 
-Commands: yes, when the app says so. It can [run commands and open a terminal](commands.md). A server is a program that you begin this way, and it has to be on the computer already, or come with the app as [a program of your own](helper.md). What is left out is in [What does not work](limits.md).
+Commands: yes, when the app says so. It can [run commands and open a terminal](commands.md). A server is a program that you begin this way, and it has to be on the computer already, or come with the app as [a program of your own](helper.md). What is left out is in [Limitations](limits.md).
 
 ## Why no Electron or Tauri?
 

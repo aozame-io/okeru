@@ -5,7 +5,7 @@ macOS and Windows warn about an app that was downloaded and is not signed, or do
 Once [macOS](#macos) and [Windows](#windows) are prepared, one option makes an installer that is signed:
 
 ```sh
-bunx @okeru/webview dist --id io.example.app
+bunx @okeru/webview --id io.example.app
 bunx @okeru/webview installer native --sign
 ```
 

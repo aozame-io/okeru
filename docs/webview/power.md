@@ -3,7 +3,7 @@
 The app can do less on battery, save before the computer goes to sleep, and lock itself while nobody is there.
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow power --allow idle
+bunx @okeru/webview --id io.example.app --allow power --allow idle
 ```
 
 ## The battery

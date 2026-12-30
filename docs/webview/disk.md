@@ -9,7 +9,7 @@ An app that only opens a file and saves it does not need this. See [Open and sav
 It works only in an app that was made with `files`:
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow "files=To edit the files in your folders"
+bunx @okeru/webview --id io.example.app --allow "files=To edit the files in your folders"
 ```
 
 macOS shows the text after `=` when the app first goes into Documents, Downloads and the like.

@@ -41,6 +41,6 @@ Astro writes `src/pages/offline.astro` to `offline/index.html`, which is not fou
 
 ## With a server
 
-Pages drawn on the server need the [link to the manifest](../name-and-icon.md#pages-your-server-draws) in their head. Name those that open again once they were seen: `okeru --visited '/articles/*'` ([Pages your server draws](../server-pages.md)). This has been tried with `@astrojs/node`.
+Pages drawn on the server need the [link to the manifest](../name-and-icon.md#pages-your-server-draws) in their head. Name those that open again once they were seen: `okeru --visited '/articles/*'` ([Server-rendered pages](../server-pages.md)). This has been tried with `@astrojs/node`.
 
 The sample app [reader](https://github.com/aozame-io/okeru/tree/main/examples/reader) is made with Astro. It keeps only the pages that were read.

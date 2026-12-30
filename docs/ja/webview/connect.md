@@ -18,7 +18,7 @@ export default defineConfig({
 コマンドラインでも指定できます。複数ある場合は、`--connect` を繰り返します。
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --connect https://api.example.com
+bunx @okeru/webview --id io.example.app --connect https://api.example.com
 ```
 
 この指定は、ページのすべての通信に適用されます。`fetch()`、`WebSocket`、スクリプト、CSS、フォント、画像、動画、`<iframe>` が対象です。[`appFetch()`](fetch.md) も同じ指定に従います。

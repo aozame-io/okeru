@@ -24,17 +24,17 @@ In a browser, the functions of `@okeru/pwa` work as they always do, and those be
 | `openSettings(what)`                   | `what` itself       | opens [the page of the system's settings](../permissions.md#open-the-settings-of-the-system) for it. Gives whether there is one                        |
 | `hasCommand()`                         |                     | whether a [terminal finds the app](../command.md)                                                                                                      |
 | `setCommand(wanted)`                   |                     | changes that. Needs the option `command`                                                                                                               |
-| `networkDevices(service, { wait })`    | `network`           | the [devices on the network](../devices.md) of this kind                                                                                               |
+| `networkDevices(service, { wait })`    | `network`           | the [devices on the network](../devices.md) of this kind. `wait` is in milliseconds                                                                    |
 | `usbDevices()`                         | `usb`               | the [devices on USB](../devices.md#devices-on-usb)                                                                                                     |
 | `bluetoothDevices()`                   | `bluetooth`         | what is [paired over Bluetooth](../devices.md#devices-on-bluetooth), and whether it is connected                                                       |
 | `systemInfo()`                         |                     | which [system, version and processor](../computer.md) there is. `undefined` in a browser                                                               |
 | `deviceInfo()`                         | `device`            | the [name and the addresses](../computer.md#its-name-and-addresses) of the computer. `undefined` in a browser                                          |
 | `systemLoad()`                         | `load`              | [how busy](../computer.md#how-busy-it-is) the computer is now. `undefined` in a browser                                                                |
-| `onSystemLoad(listener, { every })`    | `load`              | tells it again and again. Gives a function that ends it                                                                                                |
+| `onSystemLoad(listener, { every })`    | `load`              | tells it again and again, `every` so many milliseconds. Gives a function that ends it                                                                  |
 | `openApps()`                           | `apps`              | the [apps that are open](../computer.md#the-apps-that-are-open)                                                                                        |
 | `preventSleep({ screen, onChange })`   | `awake`             | [keeps the computer awake](../awake.md) until the function that it gives is called. With `screen`, the screen stays on too                             |
 | `powerInfo()`                          | `power`             | the [battery](../power.md), and whether the computer is plugged in                                                                                     |
-| `onPowerChanged(listener, { every })`  | `power`             | tells that at once and after each change, until the function that it gives is called                                                                   |
+| `onPowerChanged(listener, { every })`  | `power`             | tells that at once and after each change, looking `every` so many milliseconds, until the function that it gives is called                             |
 | `onSleepChanged(listener)`             | `power`             | tells `sleep` and `wake` when the computer [goes to sleep](../power.md#sleep) and wakes up                                                             |
 | `idleTime()`                           | `idle`              | for how many seconds [nobody has touched the computer](../power.md#being-away)                                                                         |
 | `screens()`                            |                     | the size and the place of [all screens](../display.md)                                                                                                 |
@@ -66,4 +66,4 @@ In a browser, the functions of `@okeru/pwa` work as they always do, and those be
 
 All but `isInWindow()`, `windowId()`, `preventSleep()` and those that begin with `on` give a promise. It fails with a `NotAllowedError` when the app did not say that it uses the thing. `preventSleep()` and those with `on` give the function that ends them, and throw that error at once. `runCommand()` and `startCommand()` also take a command that is in [`mayRun`](../commands.md#only-some-commands).
 
-Files, notifications, the clipboard, the camera and the others have the names of the web: [In the window](../in-the-window.md) and [What the app has to ask for](../permissions.md).
+Files, notifications, the clipboard, the camera and the others have the names of the web: [In the window](../in-the-window.md) and [Permissions](../permissions.md).

@@ -15,7 +15,7 @@ const signOut = () => setSecret('token', null);
 アプリの作成時に `secrets` の権限を指定します。
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow secrets
+bunx @okeru/webview --id io.example.app --allow secrets
 ```
 
 | OS      | 保存先                                                               | ほかのプログラムからの読み取り                                       |
@@ -44,7 +44,7 @@ const takeToken = () => getSecret('bank');
 ```
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow secrets --allow identity
+bunx @okeru/webview --id io.example.app --allow secrets --allow identity
 ```
 
 [`verifyPerson()`](verify.md) は、アプリの画面で確認するだけの機能です。一方、`verify` を指定した値は暗号化され、復号に使う鍵は、OS が本人を確認するまで使えません。そのため、ほかのプログラムが保存先を読み取っても、本人確認なしでは元の値を取り出せません。

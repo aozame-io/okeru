@@ -62,7 +62,7 @@ if (typeof launchQueue !== 'undefined') {
 リンクが OS に登録されるのは、アプリを[インストール](installer.md)したときです。インストールする前に確認するには、リンクを指定してアプリを起動します。
 
 ```sh
-bunx @okeru/webview dist --id io.example.app
+bunx @okeru/webview --id io.example.app
 native/notes --link "web+notes://item/3"
 ```
 

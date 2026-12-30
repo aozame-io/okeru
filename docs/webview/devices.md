@@ -16,7 +16,7 @@ printers.forEach(({ name, address, port }) => console.log(name, address, port));
 Say when you make the app that it uses `network`, and which kinds of devices it looks for. The page can look for no others.
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow "network=To find your printer" --service _ipp._tcp
+bunx @okeru/webview --id io.example.app --allow "network=To find your printer" --service _ipp._tcp
 ```
 
 In [okeru.config.ts](api/config.md) it is:
@@ -85,7 +85,7 @@ const devices = await usbDevices();
 ```
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow usb
+bunx @okeru/webview --id io.example.app --allow usb
 ```
 
 | Part        | What it is                                                               |
@@ -113,7 +113,7 @@ const devices = await bluetoothDevices();
 ```
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow "bluetooth=To show whether your headphones are connected"
+bunx @okeru/webview --id io.example.app --allow "bluetooth=To show whether your headphones are connected"
 ```
 
 | Part        | What it is                              |

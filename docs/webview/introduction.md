@@ -15,7 +15,7 @@ The page has what an installed web app has in Chrome and Edge, under the same na
 | [Install](install.md)             | add it to a project that you have                       |
 | [Your first app](first-app.md)    | make a small app, open it, and make an installer for it |
 | [In the window](in-the-window.md) | what the page can use, and what differs from a browser  |
-| [What does not work](limits.md)   | see whether it fits your app before you begin           |
+| [Limitations](limits.md)          | see whether it fits your app before you begin           |
 | [Make an installer](installer.md) | `.dmg`, `-setup.exe` and `.deb`                         |
 | [Sign the app](signing.md)        | what to do before you hand it to others                 |
 | [Updates](updates.md)             | let the app get its new versions by itself              |

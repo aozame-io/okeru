@@ -3,7 +3,7 @@
 The camera, the microphone and the screen are used as in a browser: `getUserMedia()`, `getDisplayMedia()` and `MediaRecorder`. There is nothing of okeru to learn. The app only has to say what it uses:
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow "camera=To record you" --allow "microphone=To record your voice"
+bunx @okeru/webview --id io.example.app --allow "camera=To record you" --allow "microphone=To record your voice"
 ```
 
 ## Record and save

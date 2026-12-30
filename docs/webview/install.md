@@ -3,8 +3,10 @@
 Add the package to the project as a development dependency.
 
 ```sh
-bun add -d @okeru/webview
+bun add -d @okeru/webview@alpha
 ```
+
+If a command here has a tag such as `@alpha`, keep it: this guide describes that version. Without the tag, you get the latest stable release, which does not have everything that is described here.
 
 It has the windows for all systems in it, about 8 MB together. Your app gets only the one for the system you make it on. For npm, see [With npm](#with-npm).
 
@@ -55,9 +57,12 @@ When the options become many, put them into [okeru.config.ts](api/config.md). Wi
 > [!IMPORTANT]
 > `--id` is what the app is called among all apps, such as `io.example.app`. Never change it after you handed the app out: what the app stores is found by it, and people would lose sight of what they made.
 
+> [!IMPORTANT]
+> The page connects to no server until you write it down. If your app calls an API, or loads fonts, scripts or pictures from another site, add those to [`connect`](connect.md).
+
 ## The version
 
-`@okeru/webview` and [`@okeru/pwa`](../pwa/install.md#packages) are released at the same time under the same version, and you can use one without the other. Before 1.0.0, names may still change, but only in a version such as 0.2.0. [What's new](whats-new.md) lists what came with each version.
+All [packages of okeru](../pwa/install.md#packages) are released at the same time under the same version, and you can use each without the others. Before 1.0.0, names may still change, but only in a version such as 0.2.0. [What's new](whats-new.md) lists what came with each version.
 
 ## With npm
 

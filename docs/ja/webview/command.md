@@ -3,7 +3,7 @@
 エディターやビューアーでは、`notes .` のように入力して、ターミナルで作業中のフォルダーを開けると便利です。アプリにコマンド名を付け、ユーザーが設定で有効にできるようにします。
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --command notes
+bunx @okeru/webview --id io.example.app --command notes
 ```
 
 [`okeru.config.ts`](api/config.md) では `command: 'notes'` と書きます。コマンド名に使えるのは、英小文字、数字、`-` です。プログラムのファイル名も、同じ名前になります。

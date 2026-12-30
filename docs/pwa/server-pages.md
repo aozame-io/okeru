@@ -1,4 +1,4 @@
-# Pages your server draws
+# Server-rendered pages
 
 Name the pages that open again once they were seen. The newest 50 stay, for up to 30 days:
 

@@ -24,7 +24,7 @@ features:
     details: An open page keeps the version it was opened with. It is not reloaded behind the back of someone who is typing.
     link: /pwa/updates
   - title: A button to install
-    details: Know whether a browser can install with a press or needs steps to follow. The icons are made from one picture.
+    details: One call asks the browser to install the app, or shows the steps where a browser cannot ask. The icons are made from one picture.
     link: /pwa/install-button
   - title: Any framework
     details: React, Preact, Vue and Svelte with Vite, hono, Next.js, Astro, SvelteKit and Nuxt, each tried with a real app on every change.
@@ -40,7 +40,7 @@ features:
 ## Add it to an app made with Vite
 
 ```sh
-bun add -d @okeru/pwa
+bun add -d @okeru/pwa@alpha
 ```
 
 Put a picture for the icon, `icon.svg` or a square `icon.png` of 1024x1024, into `public`, and add the plugin:

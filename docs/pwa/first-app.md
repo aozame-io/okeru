@@ -13,12 +13,18 @@ bun install
 ## 2. Add okeru
 
 ```sh
-bun add -d @okeru/pwa
+bun add -d @okeru/pwa@alpha
 ```
+
+If the command has a tag such as `@alpha`, keep it: this guide describes that version. Without the tag, you get the latest stable release, which does not have everything that is described here.
 
 The name is `@okeru/pwa`. The command it brings is `okeru`.
 
-Put a picture for the icon into the folder `public`: an SVG named `icon.svg`, or a square picture of 1024x1024 named `icon.png`. Every icon is made of it.
+Put a picture for the icon into the folder `public`: an SVG named `icon.svg`, or a square picture of 1024x1024 named `icon.png`. Every icon is made of it. If you have none at hand, take the one that came with the project:
+
+```sh
+cp public/favicon.svg public/icon.svg
+```
 
 Make a `vite.config.ts` beside `package.json`:
 

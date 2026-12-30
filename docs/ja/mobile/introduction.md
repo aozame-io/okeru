@@ -10,8 +10,8 @@
 ## 必要な環境
 
 - Bun、または Node 22.12 以降
-- `index.html` と `manifest.webmanifest` のあるフォルダーを出力し、`/` での配信を前提としたビルド（Vite では `base: '/'`）
-- アイコンの画像。SVG か、1024x1024 の正方形の画像を、マニフェストか[設定](api/index.md)で指定します。このサイズは App Store で必要になります
+- `index.html` のあるフォルダーを出力し、`/` での配信を前提としたビルド（Vite では `base: '/'`）
+- アイコンの画像。`icon.svg`、または 1024x1024 の正方形の `icon.png` を、`public`（SvelteKit では `static`）に置きます。このサイズは App Store で必要になります。別の場所の画像は、[設定](api/index.md)で指定できます
 - iPhone と iPad のアプリを作る場合は、[Xcode](https://developer.apple.com/xcode/) の入った Mac
 - Android のアプリを作る場合は、[Android Studio](https://developer.android.com/studio)。パソコンの OS は問いません
 
@@ -20,12 +20,12 @@
 ## プロジェクトを作る
 
 ```sh
-bun add -d @okeru/mobile
+bun add -d @okeru/mobile@alpha
 bun run build
 bunx @okeru/mobile dist --id io.example.app
 ```
 
-`dist` は、ビルドの出力先のフォルダーです。アプリの名前、色、アイコンはマニフェストから読み取ります。`--id` には、ほかのアプリと重複しない ID を指定します。ストアに公開したあとは変更できません。
+`dist` は、ビルドの出力先のフォルダーです。アプリの名前には、ページの `<title>` を使います。フォルダーに `manifest.webmanifest` があれば、名前、色、アイコンをそこから読み取ります。`--id` には、ほかのアプリと重複しない ID を指定します。ストアに公開したあとは変更できません。
 
 プロジェクトは `mobile` に出力されます。
 

@@ -1,9 +1,9 @@
-# What the app has to ask for
+# Permissions
 
 These work only when you say that the app uses them. A page that somebody else got into your app gets nothing more either.
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow notifications --allow "camera=To show you to the others"
+bunx @okeru/webview --id io.example.app --allow notifications --allow "camera=To show you to the others"
 ```
 
 | `--allow`       | The page uses                                                                                                                          | macOS                                | Windows            | Linux                          |
@@ -25,7 +25,7 @@ bunx @okeru/webview dist --id io.example.app --allow notifications --allow "came
 | `transparent`   | a transparent background in CSS ([The window and its icon](window-and-icon.md#a-window-to-see-through))                                | yes                                  | yes                | with a compositor              |
 | `login`         | `setOpensAtLogin()`                                                                                                                    | yes                                  | yes                | yes                            |
 | `threads`       | `SharedArrayBuffer`, for [WebAssembly in several threads](wasm.md)                                                                     | yes                                  | yes                | yes                            |
-| `device`        | `deviceInfo()` ([The computer](computer.md))                                                                                           | yes                                  | yes                | yes                            |
+| `device`        | `deviceInfo()` ([System information](computer.md))                                                                                     | yes                                  | yes                | yes                            |
 | `load`          | `systemLoad()`, `onSystemLoad()`                                                                                                       | yes                                  | yes                | yes                            |
 | `apps`          | `openApps()`                                                                                                                           | yes                                  | yes                | on X11, and in part on Wayland |
 | `awake`         | `preventSleep()` ([Keep the computer awake](awake.md))                                                                                 | yes                                  | yes                | on GNOME, KDE and the like     |
@@ -33,7 +33,7 @@ bunx @okeru/webview dist --id io.example.app --allow notifications --allow "came
 | `power`         | `powerInfo()`, `onPowerChanged()`, `onSleepChanged()` ([Battery, sleep and being away](power.md))                                      | yes                                  | yes                | sleep with systemd             |
 | `idle`          | `idleTime()` ([Being away](power.md#being-away))                                                                                       | yes                                  | yes                | on GNOME and X11               |
 | `secrets`       | `getSecret()`, `setSecret()` ([Passwords and tokens](secrets.md))                                                                      | yes                                  | yes                | with a keyring                 |
-| `identity`      | `verifyPerson()` ([Ask who it is](verify.md))                                                                                          | yes                                  | with Windows Hello | no                             |
+| `identity`      | `verifyPerson()` ([Touch ID and Windows Hello](verify.md))                                                                             | yes                                  | with Windows Hello | no                             |
 | `any-command`   | `runCommand()`, `openTerminal()` and others ([Commands and terminals](commands.md)). **The page can then do anything on the computer** | yes                                  | yes                | yes                            |
 
 How to record and save with them is in [Record pictures and sound](recording.md).
@@ -43,7 +43,7 @@ The text after `=` is what macOS shows when it asks for the camera, the micropho
 
 When you [sign the app](signing.md) with `--sign`, it gets the entitlements for the camera and the microphone that macOS wants besides.
 
-Which servers the page can reach is said in another place: [Say where the app may connect to](connect.md).
+Which servers the page can reach is said in another place: [Allowed connections](connect.md).
 
 ## Open the settings of the system
 

@@ -12,7 +12,7 @@ if (!isPasted) alert('It is copied. Paste it with Ctrl+V, or ⌘V on a Mac.');
 The app has to say that it does this:
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow paste
+bunx @okeru/webview --id io.example.app --allow paste
 ```
 
 - It goes back to the app that was in front last, and pastes where the cursor is. If your app was not in front, as with a [key that works everywhere](shortcuts.md), it pastes where the person is

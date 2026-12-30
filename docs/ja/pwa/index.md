@@ -24,7 +24,7 @@ features:
     details: 開いているページは、開いた時点のバージョンのまま動き続けます。入力中に勝手に再読み込みされることはありません。
     link: /ja/pwa/updates
   - title: インストールボタンとアイコン
-    details: ボタンでインストールできるブラウザか、手順の案内が必要なブラウザかを判別できます。アイコンは 1 枚の画像から生成します。
+    details: ボタンを押すとインストールの確認を表示し、確認を出せないブラウザでは手順を案内します。アイコンは 1 枚の画像から生成します。
     link: /ja/pwa/install-button
   - title: フレームワークを選ばない
     details: Vite（React、Preact、Vue、Svelte）、hono、Next.js、Astro、SvelteKit、Nuxt に対応。変更のたびに実際のアプリでテストしています。
@@ -40,10 +40,10 @@ features:
 ## Vite のアプリに追加する
 
 ```sh
-bun add -d @okeru/pwa
+bun add -d @okeru/pwa@alpha
 ```
 
-`public` に アイコンの画像（`icon.svg`、または 1024x1024 の `icon.png`）を置き、プラグインを追加します。
+`public` に、アイコンの画像（`icon.svg`、または 1024x1024 の `icon.png`）を置き、プラグインを追加します。
 
 ```ts
 // vite.config.ts

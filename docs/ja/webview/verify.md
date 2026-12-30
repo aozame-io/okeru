@@ -16,7 +16,7 @@ button.addEventListener('click', async () => {
 アプリの作成時に `identity` の権限を指定します。
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow identity
+bunx @okeru/webview --id io.example.app --allow identity
 ```
 
 この機能を使うために、アプリに署名する必要はありません。

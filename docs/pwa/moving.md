@@ -34,7 +34,7 @@ Compared with version 2.0.0.
 
 ```sh
 bun remove vite-plugin-pwa workbox-window
-bun add -d @okeru/pwa
+bun add -d @okeru/pwa@alpha
 ```
 
 In `vite.config.ts`, `okeru()` takes the place of `VitePWA()`:

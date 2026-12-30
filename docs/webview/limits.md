@@ -1,4 +1,4 @@
-# What does not work
+# Limitations
 
 The window shows a folder of files, and gives the page what the person has chosen. These things are left out on purpose, or are not there yet.
 

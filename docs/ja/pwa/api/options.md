@@ -36,6 +36,22 @@
 | `orElse`      |            | オフラインでキャッシュもないときに返す、ビルドの出力に含まれるファイル                                             |
 | `signedIn`    | `false`    | [特定のユーザー専用のレスポンス](../signing-in.md)もキャッシュする。ログアウト時に `forget()` を呼び出す必要がある |
 
+## ほかのライブラリの用語との対応
+
+| Workbox・vite-plugin-pwa                | okeru                                                                                            |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| プリキャッシュ、`globPatterns`          | 指定は不要。ビルドしたファイルを自動でキャッシュする。5 MB を超えるファイルは `needs` に指定する |
+| `globIgnores`                           | `leaveOut`                                                                                       |
+| ランタイムキャッシュ、`runtimeCaching`  | API のレスポンスは `keep`、ページは `visited`                                                    |
+| `networkTimeoutSeconds`                 | `keep` の `seconds`                                                                              |
+| `maxEntries`、`maxAgeSeconds`           | `keep` の `entries` と `days`                                                                    |
+| `navigateFallback`                      | `pages` と `offline`                                                                             |
+| `navigateFallbackDenylist`              | `ignore`                                                                                         |
+| Background Sync（バックグラウンド同期） | `resend`                                                                                         |
+| `importScripts`                         | `addToWorker`                                                                                    |
+
+これらのライブラリをすでに使っているアプリでは、[ほかのライブラリからの移行](../moving.md)を参照してください。
+
 ## コマンドラインで指定できない設定
 
 `manifest`、`leaveOut`、`keep` の `days` などは、コマンドラインでは指定できません。これらを使う場合は、[okeru.config.ts](config.md) に書いてください。

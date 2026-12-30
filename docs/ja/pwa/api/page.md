@@ -2,7 +2,7 @@
 
 すべて `@okeru/pwa` から import します。サーバーでのレンダリング中は何もしません。
 
-`startPwa({ every, within, reload, worker, texts })` は、サービスワーカーを起動します。何度呼び出しても同じオブジェクトを返します。`every`、`within`、`reload` については[更新](../updates.md)、okeru が表示する文章を変える `texts` については[多言語対応](../languages.md#インストール手順)を参照してください。ビルドのオプション `worker` でファイル名を変更した場合は、`startPwa({ worker: '/worker.js' })` のように、ここでもその URL を指定します。公開したあとでファイル名を変更しないでください。以前アクセスしたユーザーの端末には、古いファイル名のサービスワーカーが残り続けます。
+`startPwa({ every, within, reload, worker, texts })` は、サービスワーカーを起動します。何度呼び出しても同じオブジェクトを返します。`every` と `within` の単位は分です。`reload` も含め、詳しくは[更新](../updates.md)を参照してください。`texts` では、okeru が表示する文章を変更できます（[多言語対応](../languages.md#インストール手順)）。ビルドのオプション `worker` でファイル名を変更した場合は、`startPwa({ worker: '/worker.js' })` のように、ここでもその URL を指定します。公開したあとでファイル名を変更しないでください。以前アクセスしたユーザーの端末には、古いファイル名のサービスワーカーが残り続けます。
 
 | 戻り値のメソッド      | 説明                                                                                       |
 | --------------------- | ------------------------------------------------------------------------------------------ |
@@ -30,7 +30,7 @@
 | `renewPush({ headers })`                        | 許可を求めずに状態を返し、端末の現在の送信先をサーバーに伝える                                                                                                                                         |
 | `stopPush()`                                    | 通知の受け取りをやめ、サーバーに伝える                                                                                                                                                                 |
 | `keepAwake({ onChange })`                       | [画面のスリープを防ぐ](../keep-awake.md)                                                                                                                                                               |
-| `every(pause, task, { first, retry, timeout })` | 時刻に合わせて処理を[繰り返す](../always-open.md)。`now`、`stop` がある                                                                                                                                |
+| `every(pause, task, { first, retry, timeout })` | 時刻に合わせて処理を[繰り返す](../always-open.md)。`now`、`stop` がある。時間の単位はすべてミリ秒                                                                                                      |
 | `createTask((signal, ...given) => result)`      | 時間のかかる処理の状態 `{ isRunning, value, error }` を管理し、[どのフレームワークでも表示できる](../../webview/rust.md#reactvuesvelte-で表示する)ようにする。`get`、`subscribe`、`run`、`stop` がある |
 | `toggleFullscreen()`                            | ページの[全画面表示](../always-open.md#全画面で表示する)を切り替える                                                                                                                                   |
 | `openedAsApp()`                                 | ページが[アイコンから開かれた](../always-open.md#アプリとして開かれているかを判定する)かどうかを返す                                                                                                   |

@@ -8,12 +8,20 @@
 bun create vite notes --template vanilla-ts
 cd notes
 bun install
-bun add -d @okeru/webview
+bun add -d @okeru/webview@alpha
 ```
+
+最後のコマンドに `@alpha` などのタグが付いている場合は、付けたまま実行してください。このガイドは、そのタグで入るバージョンを説明しています。タグを外すと最新の正式版が入り、このガイドの機能の一部は使えません。
 
 ## 2. 名前とアイコンを設定する
 
-アイコンの画像（`icon.svg`、または 1024x1024 の `icon.png`）を `public` に置きます。`index.html` の `<title>` には、アプリの名前を書きます。
+アイコンの画像（`icon.svg`、または 1024x1024 の `icon.png`）を `public` に置きます。画像がまだなければ、プロジェクトに最初から入っている画像を使います。
+
+```sh
+cp public/favicon.svg public/icon.svg
+```
+
+`index.html` の `<title>` には、アプリの名前を書きます。
 
 ```html
 <title>Notes</title>
@@ -73,6 +81,9 @@ bunx @okeru/webview --id io.example.notes
 `native` に出力されたアプリを開きます。macOS では `Notes.app`、Windows では `notes.exe`、Linux では実行ファイルの `notes` です。メモを入力して Enter を押し、ウィンドウを閉じてください。もう一度アプリを開くと、メモが残っており、ウィンドウも閉じたときと同じ位置に表示されます。
 
 ページを変更したら、2 つのコマンドをもう一度実行します。`native` の内容は毎回作り直されます。
+
+> [!IMPORTANT]
+> ページからの外部への通信は、既定ではすべて止まります。API を呼び出すアプリや、フォント、スクリプト、画像をほかのサイトから読み込むアプリでは、接続先を [`connect`](connect.md) に指定してください。
 
 ## 5. インストーラーを作成する
 

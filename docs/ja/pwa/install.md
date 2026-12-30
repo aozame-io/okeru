@@ -3,8 +3,10 @@
 okeru を開発用の依存パッケージ（devDependencies）としてプロジェクトに追加します。
 
 ```sh
-bun add -d @okeru/pwa
+bun add -d @okeru/pwa@alpha
 ```
+
+コマンドに `@alpha` などのタグが付いている場合は、付けたまま実行してください。このガイドは、そのタグで入るバージョンを説明しています。タグを外すと最新の正式版が入り、このガイドの機能の一部は使えません。
 
 パッケージ名は `@okeru/pwa` ですが、一緒にインストールされるコマンドの名前は `okeru` です。まだプロジェクトがない場合は、[最初のアプリ](first-app.md)から始めてください。npm のコマンドは [npm を使う場合](#npm-を使う場合)にあります。
 
@@ -58,8 +60,9 @@ bunx okeru doctor
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | [`@okeru/pwa`](https://www.npmjs.com/package/@okeru/pwa)         | ブラウザからインストールでき、オフラインでも動くアプリ                    |
 | [`@okeru/webview`](https://www.npmjs.com/package/@okeru/webview) | ファイルとして配布し、[専用のウィンドウ](../webview/index.md)で開くアプリ |
+| [`@okeru/mobile`](https://www.npmjs.com/package/@okeru/mobile)   | [ストア](../mobile/index.md)で公開する、iPhone・iPad・Android のアプリ    |
 
-どちらか一方だけでも使えます。2 つのパッケージは、常に同じバージョン番号で同時にリリースします。`@okeru/pwa` は、0.1.0-alpha.2 までは `@okeru/okeru` という名前でした。
+どれか 1 つだけでも使えます。3 つのパッケージは、常に同じバージョン番号で同時にリリースします。`@okeru/pwa` は、0.1.0-alpha.2 までは `@okeru/okeru` という名前でした。
 
 ### プレリリース
 

@@ -5,7 +5,7 @@ The page can run programs of the computer, and open a terminal in the app with t
 For work that only your app does, [a program of your own](helper.md) is safer: it comes with the app, and the page can run nothing else.
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow any-command
+bunx @okeru/webview --id io.example.app --allow any-command
 ```
 
 ## Run a command

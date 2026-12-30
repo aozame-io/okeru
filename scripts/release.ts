@@ -20,6 +20,7 @@
 import { appendFile, mkdir, readdir, stat } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 
+import { tagCommands } from './installCommands';
 import { requireApproval } from './releaseApproval';
 import { notesOf } from './releaseNotes';
 import {
@@ -160,6 +161,7 @@ async function bump(how = ''): Promise<void> {
       await Bun.write(file, text.replace(`"version": "${version}"`, `"version": "${next}"`));
     }),
   );
+  await tagCommands('.', next);
   await Bun.$`bun install`.quiet();
   console.log(`${version} → ${next}（npm の dist-tag: ${distTag(next)}）`);
   console.log(`枝の名前は release/${next} にする（マージの前に、全部の OS で窓を試しておくため）`);

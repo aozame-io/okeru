@@ -15,7 +15,7 @@ await setWhenClosed('tray');
 The app has to say that it uses the tray:
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow tray
+bunx @okeru/webview --id io.example.app --allow tray
 ```
 
 | Field        | What it is                                                                              |

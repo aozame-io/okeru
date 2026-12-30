@@ -1,4 +1,4 @@
-# Say where the app may connect to
+# Allowed connections
 
 The page has only the files of the app. It connects to no other place until you write down which ones:
 
@@ -18,7 +18,7 @@ export default defineConfig({
 Or on the command line, once for each:
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --connect https://api.example.com
+bunx @okeru/webview --id io.example.app --connect https://api.example.com
 ```
 
 It counts for all that a page loads and sends: `fetch()`, `WebSocket`, scripts, styles, fonts, pictures, video and `<iframe>`. [`appFetch()`](fetch.md) goes by the same list.
