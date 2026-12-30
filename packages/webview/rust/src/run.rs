@@ -115,7 +115,7 @@ pub fn thread(task: impl FnOnce() + Send + 'static) {
         }
     });
 }
-fn next() -> Option<Task> {
+pub(super) fn next() -> Option<Task> {
     let mut rest = lock(&REST.0);
     if let Some(task) = rest.tasks.pop_front() {
         return Some(task);

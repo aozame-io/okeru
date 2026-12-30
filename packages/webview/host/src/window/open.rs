@@ -1,4 +1,5 @@
 //! A new window, with its web view.
+mod view;
 use std::error::Error;
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
@@ -13,20 +14,19 @@ use tao::event_loop::EventLoopWindowTarget;
 #[cfg(windows)]
 use tao::platform::windows::WindowBuilderExtWindows;
 use tao::window::{Window, WindowBuilder, WindowId};
+#[cfg(unix)]
+use wry::WebView;
 #[cfg(target_os = "macos")]
 use wry::WebViewExtMacOS;
 use wry::http::HeaderValue;
-use wry::{NewWindowResponse, PageLoadEvent, WebView, WebViewBuilder};
 
-use super::address::{ADDRESS, WRITTEN, in_frames, is_own, of_page_itself};
+use super::address::{ADDRESS, WRITTEN, is_own, of_page_itself};
 use super::bounds::Wanted;
 use super::close::Closing;
 #[cfg(not(target_os = "macos"))]
 use super::find;
-use super::leaving::{self, Ways};
+use super::leaving::Ways;
 use super::placed::{Kind, Placed};
-#[cfg(not(target_os = "linux"))]
-use super::screen;
 use super::{App, News, Shown, recover, system, title_bar};
 use crate::app::allowed;
 use crate::app::launch::{Begin, Launches};
@@ -64,7 +64,7 @@ fn inspectable(view: &WebView) {
 }
 /// To show the web view takes a while, in which the page can begin already.
 #[cfg(target_os = "linux")]
-fn begin(view: &WebView, address: &str) -> wry::Result<()> {
+pub(super) fn begin(view: &WebView, address: &str) -> wry::Result<()> {
     view.load_url(address)?;
     view.set_visible(true)?;
     view.focus()
@@ -253,132 +253,5 @@ impl App {
         self.windows.insert(id, shown);
         self.tell_of_windows();
         Ok(id)
-    }
-    /// The web view that fills the window, with the page.
-    pub(super) fn view(
-        &mut self,
-        window: &Window,
-        host: &Arc<Host>,
-        address: &str,
-    ) -> Result<WebView, Box<dyn Error>> {
-        #[cfg(not(target_os = "macos"))]
-        let painted = self.painted();
-        let (id, name) = (host.id, WindowName::from(host.id));
-        let (ways, opening) = (ways_of(host), ways_of(host));
-        let added = self.added_for(host)?;
-        let (titled, loaded) = (host.clone(), host.clone());
-        let allowed = self.allowed.clone();
-        // On Linux the first window takes the requests of all, for they share the context
-        let is_taken = self.context.is_custom_protocol_registered("app");
-        let mut builder =
-            WebViewBuilder::new_with_web_context(&mut self.context).with_id(name.as_ref());
-        if !is_taken {
-            let hosts = self.hosts.clone();
-            builder = builder.with_asynchronous_custom_protocol(
-                "app".into(),
-                move |name, request, responder| hosts.answer(name, request, responder),
-            );
-        }
-        #[cfg(windows)]
-        let meant = leaving::Meant::default();
-        #[cfg(windows)]
-        let guarded = meant.clone();
-        let builder = builder
-            .with_initialization_script_for_main_only(added, true)
-            // On Linux the page asks the window for it (`src/page.ts`)
-            .with_clipboard(cfg!(not(target_os = "linux")))
-            .with_initialization_script_for_main_only(in_frames(host.policy.is_some()), false)
-            .with_accept_first_mouse(self.about.click_through)
-            .with_permission_handler(move |kind| allowed.answer(kind))
-            .with_devtools(cfg!(debug_assertions) || self.about.dev.is_some())
-            .with_document_title_changed_handler(move |title| titled.tell(News::Title(id, title)))
-            .with_new_window_req_handler(move |address, said| {
-                #[cfg(windows)]
-                if !meant.next() {
-                    return NewWindowResponse::Deny;
-                }
-                opening.visit(address, Wanted::from(&said));
-                NewWindowResponse::Deny
-            })
-            .with_on_page_load_handler(move |event, _| {
-                if matches!(event, PageLoadEvent::Started) {
-                    loaded.page_begins();
-                }
-            })
-            .with_hotkeys_zoom(true)
-            .with_transparent(self.allowed.has(allowed::What::Transparent));
-        #[cfg(not(target_os = "linux"))]
-        let builder = builder
-            .with_url(address)
-            .with_navigation_handler(move |address| ways.goes(address));
-        #[cfg(target_os = "macos")]
-        let builder = {
-            use wry::WebViewBuilderExtDarwin;
-            let crashed = host.clone();
-            builder.with_on_web_content_process_terminate_handler(move || {
-                crashed.tell(News::Crashed(id, false));
-            })
-        };
-        // On a Mac it would need what is not public there, and the window has it already
-        #[cfg(not(target_os = "macos"))]
-        let builder = match painted {
-            Some([red, green, blue]) => builder.with_background_color((red, green, blue, 255)),
-            None => builder,
-        };
-        #[cfg(windows)]
-        let builder = {
-            use wry::WebViewBuilderExtWindows;
-            builder.with_additional_browser_args(ARGUMENTS)
-        };
-        #[cfg(target_os = "linux")]
-        let view = {
-            use tao::platform::unix::WindowExtUnix;
-            use wry::{WebViewBuilderExtUnix, WebViewExtUnix};
-            let room = window.default_vbox().ok_or("the window has no room")?;
-            let view = builder.with_visible(false).build_gtk(room)?;
-            system::as_elsewhere(&view, window, &self.name, &self.allowed, host);
-            leaving::guard(&view.webview(), &ways);
-            // Only now: with the first page begins the process that asks what is allowed (`Allowed::tell`), and it asks once
-            begin(&view, address)?;
-            view
-        };
-        #[cfg(target_os = "macos")]
-        let view = builder.build(window)?;
-        #[cfg(windows)]
-        let view = builder.build(window).inspect_err(|error| {
-            if system::has_older_open(error) {
-                system::tell_of_older(window, &self.name, &self.language);
-            }
-        })?;
-        #[cfg(target_os = "macos")]
-        leaving::guard(&view);
-        #[cfg(windows)]
-        leaving::guard(&view, &guarded);
-        #[cfg(not(target_os = "linux"))]
-        if !self.allowed.has(allowed::What::Screen) {
-            screen::refuse(&view);
-        }
-        #[cfg(target_os = "macos")]
-        if self.about.dev.is_some() {
-            inspectable(&view);
-        }
-        #[cfg(not(target_os = "macos"))]
-        recover::watch(&view, id, &self.news);
-        Ok(view)
-    }
-    #[cfg(windows)]
-    pub(super) fn unseen(
-        &self,
-        window: &Window,
-    ) -> Result<title_bar::windows::Both, Box<dyn Error>> {
-        use title_bar::windows::{Both, Over};
-        let (id, news) = (window.id(), self.news.clone());
-        Both::new(window, move |over| {
-            let _ = news.send_event(match over {
-                Over::Comes => News::Over(id, true),
-                Over::Goes => News::Over(id, false),
-                Over::Clicks => News::Zoom(id),
-            });
-        })
     }
 }

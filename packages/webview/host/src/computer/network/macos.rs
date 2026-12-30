@@ -1,74 +1,22 @@
 //! `dns_sd.h`, which every Mac has. The Mac asks the person the first time, with the text of `NSLocalNetworkUsageDescription`, and
 //! refuses until there is an answer (Apple TN3179).
+#[path = "macos/bonjour.rs"]
+mod bonjour;
 use std::cell::RefCell;
-use std::ffi::{CStr, CString, c_char, c_void};
+use std::ffi::{CStr, CString, c_char};
 use std::io::{Error, ErrorKind, Result};
 use std::net::IpAddr;
 use std::ptr::null_mut;
 use std::time::{Duration, Instant};
 
+use bonjour::{
+    Context, DNSServiceBrowse, DNSServiceGetAddrInfo, DNSServiceProcessResult,
+    DNSServiceRefDeallocate, DNSServiceRefSockFD, DNSServiceResolve, Service,
+};
+
 use super::{ANSWER, Device, details, without_dot};
 use crate::names::ServiceType;
 
-type Service = *mut c_void;
-type Context = *mut c_void;
-type OnBrowse = unsafe extern "C" fn(
-    Service,
-    u32,
-    u32,
-    i32,
-    *const c_char,
-    *const c_char,
-    *const c_char,
-    Context,
-);
-type OnResolve = unsafe extern "C" fn(
-    Service,
-    u32,
-    u32,
-    i32,
-    *const c_char,
-    *const c_char,
-    u16,
-    u16,
-    *const u8,
-    Context,
-);
-type OnAddress =
-    unsafe extern "C" fn(Service, u32, u32, i32, *const c_char, *const u8, u32, Context);
-unsafe extern "C" {
-    fn DNSServiceBrowse(
-        service: *mut Service,
-        flags: u32,
-        network: u32,
-        kind: *const c_char,
-        domain: *const c_char,
-        then: OnBrowse,
-        context: Context,
-    ) -> i32;
-    fn DNSServiceResolve(
-        service: *mut Service,
-        flags: u32,
-        network: u32,
-        name: *const c_char,
-        kind: *const c_char,
-        domain: *const c_char,
-        then: OnResolve,
-        context: Context,
-    ) -> i32;
-    fn DNSServiceGetAddrInfo(
-        service: *mut Service,
-        flags: u32,
-        network: u32,
-        protocol: u32,
-        host: *const c_char,
-        then: OnAddress,
-        context: Context,
-    ) -> i32;
-    fn DNSServiceRefSockFD(service: Service) -> i32;
-    fn DNSServiceProcessResult(service: Service) -> i32;
-    fn DNSServiceRefDeallocate(service: Service);
-}
 const ADD: u32 = 2;
 const IPV4: u32 = 1;
 const IPV6: u32 = 2;
@@ -329,13 +277,5 @@ pub fn resolve(service: &ServiceType, name: &str, network: Way) -> Option<Device
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn parts_that_are_cut_off_are_left_out() {
-        assert_eq!(parts(b"\x03a=1\x01b"), [&b"a=1"[..], b"b"]);
-        assert_eq!(parts(b"\x03a=1\x09b"), [&b"a=1"[..]]);
-        assert_eq!(parts(b"\x05"), [] as [&[u8]; 0]);
-    }
-}
+#[path = "macos/tests.rs"]
+mod tests;

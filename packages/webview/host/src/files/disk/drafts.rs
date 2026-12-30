@@ -109,7 +109,7 @@ impl Disk {
         };
         done.unwrap_or_else(|error| failed(&error))
     }
-    fn begin(&self, path: DiskPath, drafts: &Drafts) -> io::Result<usize> {
+    pub(super) fn begin(&self, path: DiskPath, drafts: &Drafts) -> io::Result<usize> {
         /// A page that has been loaded again must not write into what the one before has begun.
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         let _turn = self.reach.together();

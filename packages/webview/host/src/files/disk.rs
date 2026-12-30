@@ -1,111 +1,33 @@
 //! Files and folders by where they are, for an app that says that it uses them (`--allow files`).
 mod bin;
-pub use bin::show;
 mod doing;
 mod drafts;
+mod question;
 mod reach;
+mod run;
 mod watch;
-
 use std::collections::HashMap;
-use std::fs;
-use std::io::{self, ErrorKind};
+use std::io::ErrorKind;
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, PoisonError, RwLockReadGuard, RwLockWriteGuard};
+use std::sync::{Arc, Mutex, PoisonError, RwLockReadGuard};
+use std::{fs, io};
 
+pub use bin::show;
 use doing::About;
 pub use doing::Read;
 pub use drafts::{Drafts, Step};
-use reach::{Place, Reach, is_still, written};
+use question::{Changed, Turn};
+pub use question::{Question, Writing};
+use reach::{Reach, is_still, written};
 pub use reach::{Rules, leads_to_another_computer, settled};
-use serde::Deserialize;
+pub use run::run;
 use wry::http::StatusCode;
 
-use crate::files::{FileNumber, Files, Handle, write_beside};
+use crate::files::{Files, Handle, write_beside};
 use crate::host::answer::{Answer, answer, failed, json};
 use crate::host::asked::{Given, Range};
 use crate::names::{DiskPath, EntryName};
-
-/// What a page asks, as `{"list": {…}}`. With the name among the rest instead, the program would be larger.
-#[derive(Deserialize)]
-#[serde(
-    rename_all = "camelCase",
-    rename_all_fields = "camelCase",
-    deny_unknown_fields
-)]
-pub enum Question {
-    List {
-        path: DiskPath,
-        deep: bool,
-        skip: Vec<EntryName>,
-    },
-    About {
-        path: DiskPath,
-    },
-    Read {
-        path: DiskPath,
-        from: u64,
-        length: Option<u64>,
-    },
-    ReadAll {
-        paths: Vec<DiskPath>,
-    },
-    MakeFolder {
-        path: DiskPath,
-    },
-    Move {
-        from: DiskPath,
-        to: DiskPath,
-        replace: bool,
-    },
-    Copy {
-        from: DiskPath,
-        to: DiskPath,
-        replace: bool,
-    },
-    ThrowAway {
-        path: DiskPath,
-    },
-    Delete {
-        path: DiskPath,
-    },
-    Show {
-        path: DiskPath,
-    },
-    Place {
-        name: Place,
-    },
-    /// A file or a folder as the web has it.
-    Handle {
-        path: DiskPath,
-        is_folder: bool,
-    },
-    /// Where a file or a folder is that the person has given to the page. From then on the page may use its path, too.
-    Path {
-        number: FileNumber,
-        remember: bool,
-    },
-    Remembered {},
-    Forget {
-        path: DiskPath,
-    },
-    Watch {
-        path: DiskPath,
-        skip: Vec<EntryName>,
-    },
-    Unwatch {
-        number: usize,
-    },
-}
-/// What is to be written comes with it, as it is.
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct Writing {
-    path: DiskPath,
-    append: bool,
-    /// When it was written as the page has read it. If it has been written since, it stays as it is.
-    since: Option<u64>,
-}
 
 /// A page has no use for more at once, and each takes some of what the system has for all apps.
 const MOST_WATCHED: usize = 64;
@@ -280,7 +202,12 @@ impl Disk {
         }
         Ok(json(&()))
     }
-    fn read(&self, path: &DiskPath, from: u64, length: Option<u64>) -> io::Result<Answer> {
+    pub(super) fn read(
+        &self,
+        path: &DiskPath,
+        from: u64,
+        length: Option<u64>,
+    ) -> io::Result<Answer> {
         doing::read(self.open(path)?, from, length).map(Read::told)
     }
     /// With `since`, two that have read the same must not both write.
@@ -332,46 +259,6 @@ impl Disk {
         Ok(json(&number))
     }
 }
-/// Held until it is done.
-#[expect(dead_code, reason = "it is there to be held")]
-enum Turn<'a> {
-    Alone(RwLockWriteGuard<'a, ()>),
-    Together(RwLockReadGuard<'a, ()>),
-}
-/// What has become of a file that was to be written.
-enum Changed {
-    At(u64),
-    /// Somebody else has written it since the page has read it.
-    ByAnother,
-}
-impl Changed {
-    fn unless(
-        path: &Path,
-        since: Option<u64>,
-        write: impl FnOnce() -> io::Result<()>,
-    ) -> io::Result<Self> {
-        let before = fs::metadata(path);
-        if before.as_ref().is_ok_and(fs::Metadata::is_dir) {
-            return Err(ErrorKind::IsADirectory.into());
-        }
-        let modified = |about: &fs::Metadata| About::of(about, false).modified;
-        if since.is_some_and(|since| before.as_ref().map_or(0, modified) != since) {
-            return Ok(Self::ByAnother);
-        }
-        write()?;
-        Ok(Self::At(modified(&fs::metadata(path)?)))
-    }
-    fn told(self) -> Answer {
-        match self {
-            Self::At(at) => json(&at),
-            Self::ByAnother => answer(
-                StatusCode::GONE,
-                "text/plain",
-                b"the file has been written by another app since".to_vec(),
-            ),
-        }
-    }
-}
 /// All of a file, or a part of it. It does not wait for ever for what is no file.
 pub fn read(path: &Path, Range { from, length }: Range) -> io::Result<Read> {
     doing::read(doing::open(path)?, from, length)
@@ -394,28 +281,6 @@ fn bytes(all: Vec<u8>) -> Answer {
 impl Watching {
     fn all(&self) -> std::sync::MutexGuard<'_, HashMap<usize, watch::Watched>> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-}
-/// More threads than these are not made, however much the page asks for at once.
-const THREADS: usize = 32;
-/// In a thread of its own: a large folder must not hold up what the page asks besides.
-pub fn run(task: impl FnOnce() + Send + 'static) {
-    static RUNNING: AtomicUsize = AtomicUsize::new(0);
-    struct Place;
-    impl Drop for Place {
-        fn drop(&mut self) {
-            RUNNING.fetch_sub(1, Ordering::Relaxed);
-        }
-    }
-    let place = Place;
-    if RUNNING.fetch_add(1, Ordering::Relaxed) < THREADS {
-        std::thread::spawn(move || {
-            let _place = place;
-            task();
-        });
-    } else {
-        drop(place);
-        crate::host::workers::run(task);
     }
 }
 pub type Shared = Arc<Disk>;

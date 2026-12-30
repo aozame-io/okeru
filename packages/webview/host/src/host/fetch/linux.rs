@@ -9,12 +9,15 @@ use std::sync::{Arc, OnceLock};
 
 use gtk::gio::prelude::*;
 use gtk::gio::{IOStream, InputStream, Socket, SocketConnection};
+use gtk::glib;
 use gtk::glib::translate::ToGlibPtr;
-use gtk::glib::{self, Bytes, MainContext, MainLoop, Priority};
+use gtk::glib::{Bytes, MainContext, MainLoop, Priority};
 use soup::prelude::*;
 use soup::{Message, MessageFlags, Session, ffi};
 
-use super::{Body, Exchange, Head, Outgoing, letters, taken};
+use super::asked::{Body, Outgoing};
+use super::exchange::letters;
+use super::{Exchange, Head, taken};
 
 /// What is read at once.
 const PIECE: usize = 64 * 1024;

@@ -12,11 +12,9 @@ use super::{App, News, screens, system};
 use crate::host::answer::json;
 use crate::host::asked::{Choice, Given, Saying};
 use crate::menus::badge::Mark;
-#[cfg(target_os = "macos")]
-use crate::person::guide::Begun;
-#[cfg(target_os = "macos")]
-use crate::person::guide::Guide;
 use crate::person::guide::Look;
+#[cfg(target_os = "macos")]
+use crate::person::guide::{Begun, Guide};
 
 impl App {
     /// Whether the app may paste already.

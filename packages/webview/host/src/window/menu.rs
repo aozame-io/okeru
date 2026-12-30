@@ -6,9 +6,7 @@ use tao::window::{Fullscreen, WindowId};
 #[cfg(windows)]
 use super::find;
 #[cfg(not(windows))]
-use super::find::Find;
-#[cfg(not(windows))]
-use super::find::Finder;
+use super::find::{Find, Finder};
 use super::{App, Shown, icon};
 use crate::menus::{self, Chosen, Item, Popup, Role, Tray, What};
 

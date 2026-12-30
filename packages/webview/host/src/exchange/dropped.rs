@@ -60,7 +60,7 @@ fn counted(at: f64, scale: f64) -> f64 {
         at
     }
 }
-fn is_over(window: &Window, at: (f64, f64)) -> bool {
+pub(super) fn is_over(window: &Window, at: (f64, f64)) -> bool {
     let Ok(from) = window.outer_position() else {
         return false;
     };
