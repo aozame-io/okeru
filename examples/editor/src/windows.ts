@@ -95,7 +95,7 @@ onSent(async (data) => {
 });
 
 /**
- * WebKitGTK は、ドラッグのあとの 1 回目に pointerdown を出さず、mousedown だけを出す。Najimu は pointerdown で
+ * Mac と Linux の WebView（WebKit）は、ドラッグのあとの 1 回目に pointerdown を出さず、mousedown だけを出す。Najimu は pointerdown で
  * タブをつかめるようにするので、出なかったときだけ代わりに出す。Najimu で直ったら消す。
  */
 let isPressed = false;
