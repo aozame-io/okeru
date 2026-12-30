@@ -67,6 +67,24 @@ export async function lost(handle: Handle): Promise<void> {
     await pause(900);
     await round(left - 1);
   };
-  await round(ROUNDS);
+  if (how === 'answers') {
+    const frame = document.createElement('iframe');
+    frame.src = './index.html#child';
+    document.body.append(frame);
+    await pause(1000);
+    const inner = frame.contentWindow as (Window & typeof globalThis) | null;
+    const told = (got: Window | null | undefined): string =>
+      got === null ? 'null' : `${typeof got} ${String(got?.closed)}`;
+    const answers = [
+      inner?.open('./index.html#child'),
+      inner?.open('./index.html#child', '_blank', 'noopener'),
+      inner?.open('./index.html#child', '_blank', 'width=300,height=200'),
+      inner?.open('https://example.invalid/'),
+      window.open('./index.html#child'),
+    ];
+    const now = answers.map(told);
+    await pause(2000);
+    failed.push(...now.map((got) => `${got} 0/0/0`), ...answers.map((got) => `${told(got)} 1/0/0`));
+  } else await round(ROUNDS);
   await write(handle, JSON.stringify({ how, count, failed, next: 'end' }));
 }
