@@ -13,6 +13,7 @@ import { ends, found, ID, make, type Made } from './made';
 import { hasNoCommand, opensFromOutside, SERVICES } from './openCommand';
 import { LINK } from './openLink';
 import { signedOnMac, signedOnWindows } from './signing';
+import { fromStore } from './store';
 
 const problems: string[] = [];
 const check = (what: string, isRight: boolean): void => {
@@ -226,6 +227,7 @@ async function onWindows(made: Made, installer: string): Promise<void> {
   await shell(`Remove-Item '${taken}' -Recurse`);
   await withChoices(made, place);
   await signedOnWindows(made, check);
+  await fromStore(check);
 }
 
 async function withChoices(made: Made, usual: string): Promise<void> {

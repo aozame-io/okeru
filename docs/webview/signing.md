@@ -45,6 +45,8 @@ A certificate that Xcode made works too, when it is in the keychain. The certifi
 
 ## Windows
 
+If you publish the app only [in the Microsoft Store](store.md), you need none of this: the Store signs it, for free.
+
 Signing takes [SignTool of the Windows SDK](https://developer.microsoft.com/windows/downloads/windows-sdk) and a certificate that Windows trusts. `bunx @okeru/webview signing` says whether both are there.
 
 You buy the certificate, and whoever sells it checks who you are. Microsoft [compares the ways](https://learn.microsoft.com/windows/apps/package-and-deploy/code-signing-options), with what they cost and in which countries they are sold. The key comes on a device, or stays with a service:
