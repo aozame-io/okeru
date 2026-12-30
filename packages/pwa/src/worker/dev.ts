@@ -1,9 +1,9 @@
-import { MOCKED } from '../shared/mocks';
-import { pressed, pushed } from './push';
 /**
  * The worker of a development server: that of Vite and Nuxt, and what `okeru clean` writes for others. It is the one of `cleanup.ts` until the person has allowed notifications,
  * and then stays to show them. It stays beside MSW too. It keeps no files, so that every change is seen at once.
  */
+import { MOCKED } from '../shared/mocks';
+import { pressed, pushed } from './push';
 import { type Pressed, type Pushed, worker } from './shared';
 
 /** Going away would take the worker of MSW along, which comes to the same place while this one begins. */

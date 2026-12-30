@@ -44,7 +44,8 @@ const MAY: Readonly<Record<string, readonly string[]>> = {
   config: ['core'],
 };
 /** 設定を合わせる所だけは、3 つの設定の型とモデルを読む */
-const isOptions = (file: string): boolean => /\/src\/(?:model\/)?options\.ts$/u.test(file);
+const isOptions = (file: string): boolean =>
+  /\/src\/(?:build\/)?(?:model\/)?options\.ts$/u.test(file);
 /** 窓の画面は、`@okeru/pwa` の画面の関数を全部含む */
 const isPageOfPwa = ({ from, to }: Link): boolean =>
   /^packages\/webview\/src\/(?:inPage|page)(?:\.ts$|\/)/u.test(from) &&
