@@ -15,7 +15,7 @@
     },
     "packages/mobile": {
       "name": "@okeru/mobile",
-      "version": "0.1.0",
+      "version": "0.1.1-alpha.1",
       "bin": {
         "okeru-mobile": "dist/cli.js",
       },
@@ -25,7 +25,7 @@
     },
     "packages/pwa": {
       "name": "@okeru/pwa",
-      "version": "0.1.0",
+      "version": "0.1.1-alpha.1",
       "bin": {
         "okeru": "dist/cli.js",
       },
@@ -45,7 +45,7 @@
     },
     "packages/webview": {
       "name": "@okeru/webview",
-      "version": "0.1.0",
+      "version": "0.1.1-alpha.1",
       "bin": {
         "okeru-webview": "dist/cli.js",
       },
