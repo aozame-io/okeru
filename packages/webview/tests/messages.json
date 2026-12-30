@@ -250,6 +250,11 @@
         "place": { "width": 400, "height": 300, "top": 20 }
       }
     },
+    {
+      "name": "visit",
+      "body": { "address": "app://localhost/notes.html", "place": { "left": 5, "width": 400 } }
+    },
+    { "name": "visit", "body": { "address": "https://example.com/", "place": {} } },
     { "name": "resize", "body": [640, 480.5] },
     { "name": "move", "body": [-20, 40] },
     { "name": "top", "body": true },
@@ -291,7 +296,23 @@
       "body": { "id": "tnew%20mail", "title": "Mail", "body": "One", "silent": false },
       "only": "macos"
     },
-    { "name": "unnotify", "body": "tnew%20mail", "only": "macos" }
+    { "name": "unnotify", "body": "tnew%20mail", "only": "macos" },
+    { "name": "noticepicture", "body": "dots" },
+    {
+      "name": "notice",
+      "body": {
+        "id": "tnew%20mail",
+        "title": "Mail",
+        "body": "One",
+        "silent": false,
+        "open": "/mail?a=b#c",
+        "icon": null,
+        "image": 5,
+        "buttons": [{ "title": "Later", "open": "/later" }],
+        "at": 1800000000000
+      }
+    },
+    { "name": "unnotice", "body": "tnew%20mail" }
   ],
   "fetch": [
     {

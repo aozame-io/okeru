@@ -1,0 +1,62 @@
+# 版を上げる PR の枝（release/…）で、npm に出す窓を組み立て、全部の OS で動かしておく。
+# main に入れたあとの Release は、ここで試した窓をそのまま出す（決めるのは scripts/window.ts の prepared）。
+# ここで試していなければ、Release が自分で組み立てて試すので、飛ばしても、試していない物は出ない。
+#
+# pull_request ではなく push で動かす。push なら、動いた commit とその中身が必ず同じになる。
+name: 公開する窓を先に試す
+
+on:
+  push:
+    branches: ['release/**']
+
+permissions: {}
+
+concurrency:
+  group: release-window-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    name: これから出す版か
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      publish: ${{ steps.plan.outputs.publish }}
+      tag: ${{ steps.plan.outputs.tag }}
+      base: ${{ steps.window.outputs.base }}
+      tested: ${{ steps.window.outputs.tested }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # 窓を、前に公開した版のタグと比べる
+          fetch-depth: 0
+      - name: bun（依存は入れない）
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        env:
+          SKIP_DEPS: '1'
+        with:
+          version: 2026.12.13
+          install_args: bun
+          # ここで作った窓を公開するので、Release と同じく、ほかのジョブが書いたキャッシュを信じない
+          cache: false
+      - id: plan
+        run: bun scripts/release.ts plan
+      - id: window
+        run: bun scripts/window.ts compare
+
+  # 名前と渡す物は release.yml の window と同じにする
+  window:
+    name: 自分の窓（@okeru/webview）
+    needs: plan
+    if: needs.plan.outputs.publish == 'true'
+    permissions:
+      contents: read
+    uses: $/.github/workflows/window.yml
+    with:
+      every: true
+      mac: ${{ needs.plan.outputs.tag != 'alpha' }}
+      base: ${{ needs.plan.outputs.base }}
+      tested: ${{ needs.plan.outputs.tested == 'true' }}

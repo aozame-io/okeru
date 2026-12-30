@@ -37,6 +37,7 @@ import {
 import { isPressed } from './keys';
 import { loadNow, type SystemLoad, watchLoad } from './load';
 import type { MenuLine, Tray } from './menu';
+import { closeNotice, notify } from './notice';
 import { powerNow, watchPower, watchSleep } from './power';
 import { openTerminal, runCommand, runInShell, startCommand } from './programs';
 import { overlay, setTitleBarHeight } from './titleBar';
@@ -92,6 +93,8 @@ export function okeruChosen(id: string, isTray: boolean): void {
 
 export const okeru = {
   appFetch,
+  notify,
+  closeNotice,
   preventSleep,
   async setMenu(menus: readonly MenuLine[]): Promise<void> {
     wanted.menu.clear();
