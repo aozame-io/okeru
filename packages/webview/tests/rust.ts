@@ -5,6 +5,9 @@ import { join } from 'node:path';
 import type { open as Open } from '../src/test';
 import { make } from './made';
 import {
+  answerLate,
+  leaveBytes,
+  twice,
   call,
   callOld,
   calledBack,
@@ -115,6 +118,12 @@ await Bun.write(file, 'from the disk');
     isCancelled: true,
   });
   same('a call can be stopped', await page.evaluate(stopping), ['Error: enough', 1]);
+  same('what nobody takes any more holds nothing up', await page.evaluate(leaveBytes), true);
+  same(
+    'a stream is read once',
+    await page.evaluate(twice),
+    'TypeError: somebody else reads this stream already',
+  );
   same('Rust calls the page', await page.evaluate(calledBack), {
     before: 'Error: the page has not said what shorten does',
     during: { text: '123!', longName: null, picture: null },
@@ -127,6 +136,7 @@ await Bun.write(file, 'from the disk');
   await page.evaluate(waitAndGo);
   await Bun.sleep(1500);
   same('it hears when the page is loaded again', await page.evaluate(call, 'howManyStopped'), 2);
+  same('and what sends to nobody ends', await page.evaluate(call, 'stays'), false);
   same('and stays', await page.evaluate(call, 'process'), first);
   same(
     'the page is told that it has ended',
@@ -134,6 +144,10 @@ await Bun.write(file, 'from the disk');
     'InvalidStateError: the helper of the app has ended',
   );
   same('it begins again', (await page.evaluate(call, 'process')) !== first, true);
+  same('an answer goes only to who has asked', await page.evaluate(answerLate), [
+    'InvalidStateError: the helper of the app has ended',
+    { text: 'newer', longName: null, picture: null },
+  ]);
 }
 if (problems.length > 0) {
   console.error(Bun.inspect(problems, { depth: 9 }));

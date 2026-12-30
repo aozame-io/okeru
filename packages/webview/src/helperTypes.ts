@@ -41,6 +41,9 @@ const TAKEN = new Set(
   ),
 );
 
+/** Those of the browser that stand in the types. */
+const KINDS = new Set(['Array', 'FileSystemHandle', 'Promise', 'ReadableStream', 'Uint8Array']);
+
 const onOf = (name: string): string => `on${name.charAt(0).toUpperCase()}${name.slice(1)}`;
 const docsOf = (docs: string): string =>
   docs === ''
@@ -53,26 +56,30 @@ const docsOf = (docs: string): string =>
 /** What Rust gives as `()`, a function in TypeScript gives as nothing. */
 const givenBy = (gives: string): string => (gives === 'null' ? 'void' : gives);
 const takesOf = ({ takes }: Told): string[] =>
-  takes.map(([name, kind]) => `${TAKEN.has(name) ? `${name}_` : name}: ${kind}`);
+  takes.map(
+    ([name, kind]) => `${TAKEN.has(name) || name === 'options' ? `${name}_` : name}: ${kind}`,
+  );
 
 const HEAD =
   '// Written by okeru-webview from the functions of the helper. It is written anew each time\n';
 /** The module, and its types. */
 function moduleOf({ functions, asked, types }: Everything): { js: string; dts: string } {
   const js = [
-    "import { call, on } from '@okeru/webview/helper';",
+    "import { call as $call, on as $on } from '@okeru/webview/helper';",
     ...functions.map(({ name, takes }) => {
       const values = takes.map((_, at) => `v${String(at)}`);
-      return `export const ${name} = (${[...values, 'options'].join(', ')}) => call('${name}', [${values.join(', ')}], options);`;
+      return `export const ${name} = (${[...values, 'options'].join(', ')}) => $call('${name}', [${values.join(', ')}], options);`;
     }),
-    ...asked.map(({ name }) => `export const ${onOf(name)} = (handler) => on('${name}', handler);`),
+    ...asked.map(
+      ({ name }) => `export const ${onOf(name)} = (handler) => $on('${name}', handler);`,
+    ),
   ];
   const dts = [
-    "import type { CallOptions } from '@okeru/webview/helper';",
+    "import type { CallOptions as $CallOptions } from '@okeru/webview/helper';",
     ...types.map((one) => (one.endsWith(';') ? one : `${one};`)),
     ...functions.map(
       (one) =>
-        `${docsOf(one.docs)}export declare function ${one.name}(${[...takesOf(one), 'options?: CallOptions'].join(', ')}): Promise<${givenBy(one.gives)}>;`,
+        `${docsOf(one.docs)}export declare function ${one.name}(${[...takesOf(one), 'options?: $CallOptions'].join(', ')}): Promise<${givenBy(one.gives)}>;`,
     ),
     ...asked.map((one) => {
       const gives = givenBy(one.gives);
@@ -98,8 +105,12 @@ export function moduleFrom(said: string): { js: string; dts: string } {
   const wrong = [
     ...told.wrong,
     ...names
-      .filter((name) => TAKEN.has(name))
+      .filter((name) => TAKEN.has(name) || !/^[\p{ID_Start}_]/u.test(name))
       .map((name) => `TypeScript cannot have a function that is called ${name}`),
+    ...told.types
+      .flatMap((one) => /^export type (\w+)/u.exec(one)?.[1] ?? [])
+      .filter((name) => KINDS.has(name))
+      .map((name) => `TypeScript has a ${name} already. Call the type something else`),
     ...names
       .filter((name, at) => names.indexOf(name) !== at)
       .map((name) => `there are two functions ${name} for the page`),
@@ -114,7 +125,7 @@ export async function prepared(
   path: string,
   folder: string,
   isDev: boolean,
-): Promise<{ program: string; isChanged: boolean } | undefined> {
+): Promise<{ program: string; isKnown: boolean; isChanged: boolean } | undefined> {
   if (!(await isCrate(path))) return undefined;
   const program = await builtProgram(path, isDev);
   // One without the crate `okeru` answers lines, and the page calls it by callHelper()
@@ -122,7 +133,7 @@ export async function prepared(
   const isChanged = isKnown && (await writeModule(program, folder));
   // While it is being made, the editor shows them, and a page half written is still to be seen
   if (isKnown && !isDev) await checkCalls(MODULE, folder);
-  return { program, isChanged };
+  return { program, isKnown, isChanged };
 }
 
 /** Writes the module for the app in this folder. Gives whether it has changed. */

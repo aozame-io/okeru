@@ -32,7 +32,12 @@ async function put(program: string, beside: string, number: number): Promise<voi
   const now = join(dirname(beside), `helper-${String(number)}${ENDING}`);
   await copyFile(program, now);
   await rename(beside, `${now}.old`);
-  await rename(now, beside);
+  try {
+    await rename(now, beside);
+  } catch (error) {
+    await rename(`${now}.old`, beside);
+    throw error;
+  }
 }
 
 export function renewing(server: Serving, { crate, folder, beside }: Helper): void {
@@ -46,7 +51,9 @@ export function renewing(server: Serving, { crate, folder, beside }: Helper): vo
       if (made === undefined) return;
       count += 1;
       await put(made.program, beside, count);
-      tell('the helper is new');
+      tell(
+        made.isKnown ? 'the helper is new' : 'the helper is built. Open the app again to use it',
+      );
       // Its functions are others, or the page still shows what was wrong
       if (made.isChanged || wasWrong) {
         server.moduleGraph.invalidateAll();

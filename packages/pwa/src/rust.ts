@@ -9,6 +9,12 @@ import { DiskPath } from './model/names';
 import { readJson } from './model/read';
 import { text } from './model/text';
 
+/** What the certificates are kept in on a server. Only the program that signs gets them. */
+const SECRET = /^OKERU_(?:APPLE|WINDOWS)_/iu;
+/** For a program that is run. */
+export const usualEnv = (): NodeJS.ProcessEnv =>
+  Object.fromEntries(Object.entries(process.env).filter(([name]) => !SECRET.test(name)));
+
 /** What cargo says of each thing that it has made. */
 const Made = object({
   reason: literal('compiler-artifact'),
@@ -25,7 +31,12 @@ export const isCrate = async (path: string): Promise<boolean> => {
 
 /** Runs a tool of Rust. What it says of mistakes is shown at once, and is in the error, too. */
 async function tool(name: string, args: readonly string[], folder: string): Promise<string> {
-  const child = spawn(name, args, { cwd: folder, stdio: ['ignore', 'pipe', 'pipe'] });
+  const child = spawn(name, args, {
+    cwd: folder,
+    // Whatever it builds may run code of its own
+    env: usualEnv(),
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
   const [out, said]: [string[], string[]] = [[], []];
   child.stdout.setEncoding('utf8').on('data', (more: string) => {
     out.push(more);

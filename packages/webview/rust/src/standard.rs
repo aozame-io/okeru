@@ -31,17 +31,36 @@ pub fn take() -> io::Result<(File, File)> {
     use std::os::windows::io::{AsHandle, AsRawHandle, IntoRawHandle};
     #[link(name = "kernel32")]
     unsafe extern "system" {
+        fn SetHandleInformation(handle: *mut c_void, which: u32, what: u32) -> i32;
         fn SetStdHandle(which: u32, handle: *mut c_void) -> i32;
     }
-    const INPUT: u32 = -10_i32 as u32;
-    const OUTPUT: u32 = -11_i32 as u32;
+    // What C has of its own, for a library that is written in it
+    unsafe extern "C" {
+        fn _open_osfhandle(handle: isize, how: i32) -> i32;
+        fn _dup2(from: i32, to: i32) -> i32;
+    }
+    const INPUT: u32 = (-10_i32).cast_unsigned();
+    const OUTPUT: u32 = (-11_i32).cast_unsigned();
+    const INHERIT: u32 = 1;
     let from = File::from(io::stdin().as_handle().try_clone_to_owned()?);
     let into = File::from(io::stdout().as_handle().try_clone_to_owned()?);
-    // It stays open as long as the program runs
-    let nothing = File::open("NUL")?.into_raw_handle();
-    // SAFETY: both handles stay open, and only what these two names lead to changes
+    // These stay open as long as the program runs
+    let nothing = || {
+        let file = File::options().read(true).write(true).open("NUL")?;
+        io::Result::Ok(file.into_raw_handle())
+    };
+    let (input, spare) = (nothing()?, nothing()?);
+    // SAFETY: all handles are open, and only what the two names and the two numbers lead to changes. `from` and `into` are others
     unsafe {
-        if SetStdHandle(INPUT, nothing) == 0
+        // A program that is begun from here would keep them open after this one has ended
+        SetHandleInformation(io::stdin().as_raw_handle(), INHERIT, 0);
+        SetHandleInformation(io::stdout().as_raw_handle(), INHERIT, 0);
+        let spare = _open_osfhandle(spare as isize, 0);
+        if spare >= 0 {
+            _dup2(spare, 0);
+            _dup2(spare, 1);
+        }
+        if SetStdHandle(INPUT, input) == 0
             || SetStdHandle(OUTPUT, io::stderr().as_handle().as_raw_handle()) == 0
         {
             return Err(io::Error::last_os_error());

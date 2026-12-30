@@ -164,6 +164,7 @@ export const calledBack = async (): Promise<unknown> => {
 };
 /** What the helper does for a page that goes, it hears of. */
 export const waitAndGo = (): void => {
+  void (globalThis as unknown as Own).helper['stay']?.();
   void (globalThis as unknown as Own).helper['wait']?.(20_000);
   setTimeout(() => location.reload(), 200);
 };
@@ -174,4 +175,47 @@ export const many = async (count: number): Promise<boolean> => {
   );
   const sums = await Promise.all(all);
   return sums.every((sum, at) => sum === (at % 256) + 1);
+};
+/** The page answers what a helper has asked that is not there any more, while the next one waits for its own answer. */
+export const answerLate = async (): Promise<unknown> => {
+  const { helper } = globalThis as unknown as Own;
+  const note = { text: '', longName: null, picture: null };
+  const texts = ['late', 'new', 'newer'];
+  helper['onShorten']?.(async () => {
+    const text = texts.shift();
+    await new Promise((resolve) => {
+      setTimeout(resolve, text === 'late' ? 800 : 1200);
+    });
+    return { ...note, text };
+  });
+  const [ended] = await Promise.allSettled([helper['askAndEnd']?.()]);
+  return [
+    ended.status === 'rejected' && String(ended.reason),
+    await helper['shortenTwice']?.(note),
+  ];
+};
+/** Nobody takes these bytes any more. The page is not to stand still when they come. */
+export const leaveBytes = async (): Promise<unknown> => {
+  const { helper } = globalThis as unknown as Own;
+  const control = new AbortController();
+  const asked = helper['invert']?.(new Uint8Array(20_000_000), { signal: control.signal });
+  setTimeout(() => control.abort(new Error('enough')), 5);
+  await asked?.catch(String);
+  let longest = 0;
+  let before = performance.now();
+  const timer = setInterval(() => {
+    longest = Math.max(longest, performance.now() - before);
+    before = performance.now();
+  }, 10);
+  await new Promise((resolve) => {
+    setTimeout(resolve, 1500);
+  });
+  clearInterval(timer);
+  return longest < 1000;
+};
+export const twice = async (): Promise<unknown> => {
+  const { helper } = globalThis as unknown as Own;
+  const stream = new Blob(['a']).stream();
+  const [is] = await Promise.allSettled([helper['echo']?.([stream, stream])]);
+  return is.status === 'rejected' && String(is.reason);
 };

@@ -30,7 +30,7 @@ It gives the path of what is to be opened: the program, or on macOS the `.app`.
 | `fetch`        | `[]`     | where [`appFetch()`](../fetch.md) of the page may go, such as `https://api.example.com`                                                                    |
 | `files`        |          | For `files` in `allow`: the folders that [the app uses without asking](../disk.md#what-the-app-can-reach), as `{ read, write }`                            |
 | `update`       |          | `{ from, publicKey }`: where [newer versions](../updates.md) are, and the key that they are signed with                                                    |
-| `helper`       |          | the path of a [program of your own](../helper.md) that goes into the app, already built                                                                    |
+| `helper`       |          | the folder of your [functions in Rust](../rust.md), or the path of another [program of your own](../helper.md), already built                              |
 | `clickThrough` | `false`  | on macOS, [a click into a window behind another one](../tabs.md#windows-behind-another-one-on-macos) is for the page, too                                  |
 | `command`      | none     | [what opens the app in a terminal](../command.md), such as `notes`                                                                                         |
 | `services`     | `[]`     | the kinds of [devices on the network](../devices.md) that the app looks for. It takes `network` in `allow`, too                                            |

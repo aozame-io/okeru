@@ -2,6 +2,8 @@
 import { spawn } from 'node:child_process';
 import { setTimeout as pause } from 'node:timers/promises';
 
+import { usualEnv } from '../../pwa/src/rust';
+
 export type Ran = { code: number | null; out: string; error: string };
 type Given = {
   /** Written to the program. What is secret goes here or into `env`: everyone on the computer can see the arguments. */
@@ -9,9 +11,6 @@ type Given = {
   env?: Readonly<Record<string, string>>;
   cwd?: string;
 };
-
-/** What the certificates are kept in on a server. Only the program that needs one gets it, by `env`. */
-const SECRET = /^OKERU_(?:APPLE|WINDOWS)_/iu;
 
 function read(stream: NodeJS.ReadableStream): string[] {
   const said: string[] = [];
@@ -27,10 +26,9 @@ export async function ran(
   args: readonly string[],
   { input = '', env = {}, cwd }: Given = {},
 ): Promise<Ran> {
-  const usual = Object.entries(process.env).filter(([name]) => !SECRET.test(name));
   const child = spawn(program, args, {
     stdio: ['pipe', 'pipe', 'pipe'],
-    env: { ...Object.fromEntries(usual), ...env },
+    env: { ...usualEnv(), ...env },
     cwd,
   });
   const [out, error] = [read(child.stdout), read(child.stderr)];

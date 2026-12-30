@@ -40,7 +40,7 @@ Commands: yes, when the app says so. It can [run commands and open a terminal](c
 
 ## Why no Electron or Tauri?
 
-`@okeru/webview` is for a web app that is finished already: one command, without a second project, and without a browser in the download. A task that the web cannot do can go into [a program of your own](helper.md), like a sidecar in Tauri. If your code has to reach into the window itself, or if most of the app is native, take one of these. Build times and sizes are in [Compared with Tauri and Electron](compare.md).
+`@okeru/webview` is for a web app that is finished already: one command, without a second project, and without a browser in the download. A task that the web cannot do can go into [functions in Rust](rust.md) or [a program of your own](helper.md), like a sidecar in Tauri. If your code has to reach into the window itself, or if most of the app is native, take one of these. Build times and sizes are in [Compared with Tauri and Electron](compare.md).
 
 ## Does it work on phones?
 

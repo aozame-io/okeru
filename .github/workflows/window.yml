@@ -298,6 +298,15 @@ jobs:
       - name: アプリに同梱したプログラムを、画面から呼ぶ
         if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/helper.ts
+      # Rust は、GitHub の機械に入っている物を使う
+      - name: Rust で書いた関数と、画面の関数が呼び合う
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/rust.ts
+      - name: Rust で書いた関数を、開発モードで入れ替え、アプリと一緒にビルドする
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/rustDev.ts
+        env:
+          PICTURES: ${{ runner.temp }}/pictures
       - name: 落ちたときの画面
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -234,6 +234,17 @@ test('ガイドと README に載せたコードが、固めた物の型に通る
     }
     declare module '@xterm/xterm/css/xterm.css';`,
   );
+  // Rust のページの関数。ビルドが Rust から書き出す物と同じ形
+  await Bun.write(
+    join(app, 'guide-helper.d.ts'),
+    `declare module '@okeru/helper' {
+      type Options = { signal?: AbortSignal | undefined };
+      type Bytes = ReadableStream<Uint8Array<ArrayBuffer>>;
+      export const countLines: (file: FileSystemHandle, empty: boolean, options?: Options) => Promise<number>;
+      export const upper: (text: Bytes, options?: Options) => Promise<Bytes>;
+      export const onConfirm: (handler: (question: string) => boolean | Promise<boolean>) => () => void;
+    }`,
+  );
   const result = await run([
     BUN,
     'check',
@@ -257,6 +268,7 @@ test('ガイドと README に載せたコードが、固めた物の型に通る
     'guide-bun.d.ts',
     'guide-playwright.d.ts',
     'guide-xterm.d.ts',
+    'guide-helper.d.ts',
     ...files,
   ]);
   expect(result).toMatchObject({ code: 0, out: '' });

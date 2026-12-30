@@ -10,6 +10,8 @@ bunx @okeru/webview dev
 
 [ファイルの読み書き](files.md)、[メニュー](menus.md)、[トレイ](tray.md)、[権限](permissions.md)を指定した機能など、完成したアプリと同じ機能を使えます。これらの多くは、ブラウザでは確認できません。
 
+[Rust で書いた関数](rust.md)がある場合は、このコマンドがそれもビルドし、Rust のファイルを保存するたびにビルドし直します。
+
 アプリの識別子は、[okeru.config.ts](api/config.md)、`vite.config.ts` の `webview()`、`--id` のいずれかで指定します。
 
 ## ページを調べる

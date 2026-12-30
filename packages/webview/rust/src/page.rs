@@ -6,6 +6,7 @@ use crate::{Error, Result, run};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use std::collections::HashMap;
+use std::hash::{BuildHasher, Hasher, RandomState};
 use std::io;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::{Sender, channel};
@@ -25,12 +26,18 @@ impl Page {
     /// Whether the page does not wait for this call any more: its `AbortSignal` says so, or the page is gone. Look at it in long work.
     #[must_use]
     pub fn is_stopped(&self) -> bool {
-        self.is_stopped.load(Ordering::Relaxed)
+        self.is_stopped.load(Ordering::Relaxed) || self.link.state().is_gone
     }
     #[doc(hidden)]
     pub fn ask<T: DeserializeOwned>(&self, name: &str, values: &impl Serialize) -> Result<T> {
         self.link.call(name, values)?.read()
     }
+}
+
+fn random() -> u32 {
+    let [first, second, third, fourth, ..] =
+        RandomState::new().build_hasher().finish().to_le_bytes();
+    u32::from_le_bytes([first, second, third, fourth])
 }
 
 /// Everything with one page.
@@ -67,7 +74,8 @@ impl Link {
     pub fn new(number: PageNumber) -> Arc<Self> {
         Arc::new(Self {
             number,
-            next: AtomicU32::new(0),
+            // A page may still answer what the helper before this one has asked. That must not fit to a question of this one
+            next: AtomicU32::new(random()),
             state: Mutex::default(),
         })
     }
@@ -83,7 +91,10 @@ impl Link {
     /// A stream that the page has told of.
     pub fn incoming(self: &Arc<Self>, id: Id) -> Incoming {
         let arriving = Arc::<Arriving>::default();
-        self.state().comes.insert(id, arriving.clone());
+        // No page of okeru gives a number twice
+        if let Some(before) = self.state().comes.insert(id, arriving.clone()) {
+            before.end(Some(GONE.to_owned()));
+        }
         Incoming {
             link: self.clone(),
             id,
@@ -145,7 +156,9 @@ impl Link {
         match head {
             Head::Call { id, name, packed } => {
                 let is_stopped = Arc::<AtomicBool>::default();
-                self.state().calls.insert(id, is_stopped.clone());
+                if let Some(before) = self.state().calls.insert(id, is_stopped.clone()) {
+                    before.store(true, Ordering::Relaxed);
+                }
                 let arrived = Arrived::new(packed, body, self);
                 let page = Page {
                     link: self.clone(),

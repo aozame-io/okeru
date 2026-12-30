@@ -70,6 +70,9 @@ const MOST: usize = 4 * 1024 * 1024;
 /// How many questions of the page wait here. Any more get an empty answer.
 const WAITING: usize = 32;
 
+/// How many bytes may wait here for one page, or because of it. One that hears nothing any more would fill the memory of all windows.
+const MOST_HELD: usize = 512 * 1024 * 1024;
+
 type Id = u32;
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "lowercase", deny_unknown_fields)]
@@ -195,7 +198,7 @@ fn framed(link: LinkNumber, head: &impl Serialize, body: &[u8]) -> io::Result<Ve
     Ok(frame)
 }
 /// A frame of the page as the helper gets it. Nothing of what the page has written stays but what a page may say.
-fn checked(link: LinkNumber, frame: &[u8], files: &Files) -> io::Result<Vec<u8>> {
+pub fn checked(link: LinkNumber, frame: &[u8], files: &Files) -> io::Result<Vec<u8>> {
     let wrong = |why: &str| Error::new(io::ErrorKind::InvalidInput, why.to_owned());
     let (_, head, body) = first(frame).ok_or_else(|| wrong("this is no frame"))?;
     let rest = &frame[FIRST..];
@@ -236,6 +239,8 @@ struct Link {
     /// The page has asked, and nothing was there. Those that came with a call are used up first, so that one stays for what comes later.
     called: VecDeque<Give>,
     asked: VecDeque<Give>,
+    /// The bytes in `early` and `waits`.
+    held: usize,
     /// The helper that has heard of this page, and the last turn that it got.
     told: Option<(u64, u32)>,
     is_closed: bool,
@@ -252,6 +257,7 @@ impl Link {
                 all.extend(next);
                 self.waits.pop_front();
             }
+            self.held -= all.len();
             give(bytes(all));
         }
     }
@@ -283,6 +289,7 @@ impl Link {
                 *first = self.count.to_le_bytes();
             }
             self.count = self.count.wrapping_add(1);
+            self.held += frame.len();
             self.waits.push_back(frame);
             self.hand();
         }
@@ -354,6 +361,7 @@ impl Links {
         let mut link = locked(&link);
         link.is_closed = true;
         link.waits.clear();
+        link.early.clear();
         let asked = std::mem::take(&mut link.asked);
         let called = std::mem::take(&mut link.called);
         for give in asked.into_iter().chain(called) {
@@ -382,24 +390,23 @@ impl Links {
         self: &Arc<Self>,
         number: LinkNumber,
         Turn(turn): Turn,
-        frame: &[u8],
-        files: &Files,
+        frame: io::Result<Vec<u8>>,
         is_call: bool,
         give: Give,
     ) {
         let Some(link) = self.link(number) else {
             return give(closed());
         };
-        let frame = checked(number, frame, files);
         // The others after a wrong one still have their turn
         let (frame, wrong) = match frame {
             Ok(frame) => (Some(frame), None),
             Err(error) => (None, Some(error)),
         };
         let mut link = locked(&link);
-        if link.is_closed || turn < link.next {
+        if link.is_closed || turn < link.next || link.early.contains_key(&turn) {
             return give(closed());
         }
+        link.held += FIRST + frame.as_ref().map_or(0, Vec::len);
         link.early.insert(turn, frame);
         while let Some(frame) = {
             let next = link.next;
@@ -407,6 +414,7 @@ impl Links {
         } {
             let turn = link.next;
             link.next += 1;
+            link.held -= FIRST + frame.as_ref().map_or(0, Vec::len);
             if let Some(frame) = frame
                 && let Err(error) = self.hand(number, &mut link, turn, frame)
             {
@@ -418,6 +426,10 @@ impl Links {
             Some(error) => give(failed(&error)),
             None if is_call => link.wait(give, true),
             None => give(bytes(vec![])),
+        }
+        if link.held > MOST_HELD {
+            drop(link);
+            self.close(number);
         }
     }
     fn hand(
@@ -431,7 +443,7 @@ impl Links {
         if self.is_dev
             && running
                 .as_ref()
-                .is_some_and(|one| one.written != self.written())
+                .is_some_and(|one| self.written().is_some_and(|now| one.written != Some(now)))
         {
             // Its input ends with this, and the new one begins
             *running = None;
@@ -472,7 +484,7 @@ impl Links {
         });
         let own = self.clone();
         thread::spawn(move || {
-            if let Err(error) = own.read_all(BufReader::with_capacity(64 * 1024, output)) {
+            if let Err(error) = own.read_all(number, BufReader::with_capacity(64 * 1024, output)) {
                 eprintln!("okeru-webview: what the helper says is not understood: {error}");
                 let _ = child.kill();
             }
@@ -504,7 +516,7 @@ impl Links {
             }
         }
     }
-    fn read_all(&self, mut from: impl Read) -> io::Result<()> {
+    fn read_all(&self, number: u64, mut from: impl Read) -> io::Result<()> {
         loop {
             let mut frame = vec![0; FIRST];
             match from.read_exact(&mut frame) {
@@ -522,8 +534,20 @@ impl Links {
             if (&mut from).take(length as u64).read_to_end(&mut frame)? < length {
                 return Ok(());
             }
-            if let Some(link) = self.link(LinkNumber(page)) {
-                locked(&link).push(frame);
+            let page = LinkNumber(page);
+            let Some(link) = self.link(page) else {
+                continue;
+            };
+            let mut link = locked(&link);
+            // The page may speak with the next one already, and would take this for an answer of that
+            if link.told.is_none_or(|(told, _)| told != number) {
+                continue;
+            }
+            link.push(frame);
+            let is_too_much = link.held > MOST_HELD;
+            drop(link);
+            if is_too_much {
+                self.close(page);
             }
         }
     }

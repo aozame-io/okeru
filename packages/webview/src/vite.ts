@@ -2,6 +2,7 @@
 import { dirname, join, resolve } from 'node:path';
 
 import { toldIn, webviewConfigIn } from './configFile';
+import { isIn } from './folder';
 import { MODULE, prepared } from './helperTypes';
 import { pack } from './index';
 import { tell } from './model/options';
@@ -46,9 +47,7 @@ export function webview(given: Partial<PackOptions> = {}): VitePlugin {
       optimizeDeps: { exclude: [MODULE] },
       server: {
         watch: {
-          ignored: [
-            (path) => crate !== undefined && resolve(path).startsWith(join(crate, 'target')),
-          ],
+          ignored: [(path) => crate !== undefined && isIn(path, join(crate, 'target'))],
         },
       },
     }),

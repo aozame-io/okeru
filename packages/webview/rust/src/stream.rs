@@ -217,7 +217,7 @@ impl Incoming {
         }
     }
     pub fn whole(mut self, size: usize) -> Result<Bytes> {
-        let mut all = Vec::with_capacity(size);
+        let mut all = Vec::with_capacity(size.min(ROOM));
         while let Some(chunk) = self.next() {
             match chunk? {
                 Chunk::Bytes(bytes) => all.extend(bytes),

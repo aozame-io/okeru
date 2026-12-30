@@ -25,13 +25,13 @@ test('each function has its types, and what is written of it', () => {
     types: ['export type Size = number;'],
   });
   expect(js).toContain(
-    "export const resize = (v0, v1, options) => call('resize', [v0, v1], options);",
+    "export const resize = (v0, v1, options) => $call('resize', [v0, v1], options);",
   );
-  expect(js).toContain("export const onConfirm = (handler) => on('confirm', handler);");
+  expect(js).toContain("export const onConfirm = (handler) => $on('confirm', handler);");
   expect(dts).toContain(' * Smaller. *\\/\n */\n');
   // `in` is a word of TypeScript
   expect(dts).toContain(
-    'function resize(image: Uint8Array, in_: number, options?: CallOptions): Promise<Size>;',
+    'function resize(image: Uint8Array, in_: number, options?: $CallOptions): Promise<Size>;',
   );
   expect(dts).toContain(
     'function onConfirm(handler: (text: string) => void | Promise<void>): () => void;',
@@ -43,5 +43,7 @@ test('what the page cannot call is told of', () => {
   expect(() => moduleFrom('hello')).toThrow('calls only `okeru::run()`');
   expect(() => made({ functions: [one('delete')] })).toThrow('that is called delete');
   expect(() => made({ functions: [one('onA')], asked: [one('a')] })).toThrow('two functions onA');
+  expect(() => made({ functions: [one('1x')] })).toThrow('that is called 1x');
+  expect(() => made({ types: ['export type Promise = 1;'] })).toThrow('has a Promise already');
   expect(() => made({ wrong: ['no such type'] })).toThrow('no such type');
 });

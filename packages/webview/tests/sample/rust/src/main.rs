@@ -153,6 +153,40 @@ fn shorten_twice(note: Note, page: Page) -> Result<Note> {
     let note = shorten(&page, note, 5)?;
     shorten(&page, note, 3)
 }
+/// Asks the page, and ends before it can answer.
+#[okeru::function]
+fn ask_and_end(page: Page) -> Result<Note> {
+    std::thread::spawn(|| {
+        sleep(Duration::from_millis(200));
+        std::process::exit(3);
+    });
+    shorten(
+        &page,
+        Note {
+            text: "before".into(),
+            long_name: None,
+            picture: None,
+        },
+        1,
+    )
+}
+static STAYS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+/// Goes on until the page is gone.
+#[okeru::function]
+fn stay(page: Page) -> Stream {
+    STAYS.store(true, std::sync::atomic::Ordering::SeqCst);
+    Stream::new(move |_| {
+        while !page.is_stopped() {
+            sleep(Duration::from_millis(10));
+        }
+        STAYS.store(false, std::sync::atomic::Ordering::SeqCst);
+        Ok(())
+    })
+}
+#[okeru::function]
+fn stays() -> bool {
+    STAYS.load(std::sync::atomic::Ordering::SeqCst)
+}
 /// Goes on after it has answered.
 #[okeru::function]
 fn tell_later(page: Page) {

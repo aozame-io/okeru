@@ -1,0 +1,249 @@
+# Rust で関数を書く
+
+Rust で書いた関数を、ページから普通の関数のように呼び出せます。反対に、Rust からページの関数を呼び出すこともできます。
+
+TypeScript では遅い処理や、Web ではできない処理に使います。関数は、アプリに同梱する独立したプログラム（[ヘルパー](helper.md)）として動きます。okeru がページと一緒にビルドするので、開発に使うパソコンには Rust 1.88 以降が必要です（[rustup.rs](https://rustup.rs)）。アプリのユーザーは、何もインストールする必要がありません。
+
+Go など Rust 以外の言語を使う場合や、ビルド済みのプログラムがある場合は、[独自のネイティブ処理を追加する](helper.md)を参照してください。
+
+## 使い始める
+
+`package.json` と同じ場所に `helper` フォルダーを作り、次の 2 つのファイルを置きます。
+
+```toml
+# helper/Cargo.toml
+[package]
+name = "helper"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+# It comes with @okeru/webview
+okeru = { path = "../node_modules/@okeru/webview/rust" }
+```
+
+```rust
+// helper/src/main.rs
+use okeru::{File, Result};
+
+/// How many lines a file has.
+#[okeru::function]
+fn count_lines(file: File, empty: bool) -> Result<usize> {
+    let text = std::fs::read_to_string(file)?;
+    Ok(text.lines().filter(|line| empty || !line.is_empty()).count())
+}
+
+fn main() {
+    okeru::run();
+}
+```
+
+設定ファイルに、フォルダーの名前を書きます。
+
+```ts
+// okeru.config.ts
+import { defineConfig } from '@okeru/webview/config';
+
+export default defineConfig({
+  webview: { id: 'io.example.app', helper: 'helper' },
+});
+```
+
+これで、ページから呼び出せます。
+
+```ts
+import { countLines } from '@okeru/helper';
+
+// TypeScript does not know this function yet
+declare function showOpenFilePicker(): Promise<FileSystemFileHandle[]>;
+
+const [file] = await showOpenFilePicker();
+const lines = await countLines(file, false);
+```
+
+Rust の `count_lines` は、ページでは `countLines` という名前になります。型とコメントも引き継がれます。`@okeru/helper` をインストールする必要はありません。okeru がヘルパーをビルドするときに `node_modules` の中へ出力するので、ソースコードのフォルダーに生成されたコードは入りません。Rust のビルドで `helper/target` ができるため、`.gitignore` に `target` を追加してください。
+
+## ビルドと開発
+
+| コマンド                     | 動作                                                                                                                                      |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `bunx @okeru/webview dev`    | ヘルパーをビルドして、ウィンドウを開く。Rust のファイルを保存すると、新しいヘルパーに入れ替わる。ビルドエラーは、ページに重ねて表示される |
+| `bunx vite build`            | [`vite.config.ts` に `webview()`](api/config.md#vite-で使う) があれば、ヘルパー、ページ、アプリをまとめてビルドする                       |
+| `bunx @okeru/webview helper` | ヘルパーをビルドして、`@okeru/helper` を出力する。エディターがまだ型を認識していないときや、Vite 以外のツールでページをビルドする前に使う |
+
+開発中にページが再読み込みされるのは、関数か型が変わったときと、ビルドエラーが直ったときだけです。ヘルパーがメモリーに持っていたデータは、入れ替わるたびに消えます。
+
+ページの呼び出し方が Rust の関数と合わなくなると、ビルドはエラーで止まります。型の検査には、アプリに `tsc` か `vue-tsc` があればそれを使い、なければ `bun check` を使います。対象は、`@okeru/helper` をインポートしているファイルだけです。`tsconfig.json` がない場合は検査しません。Svelte のファイルは対象外なので、`svelte-check` で検査してください。
+
+## 受け渡しできる値
+
+| Rust                              | TypeScript                                                                                                    |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `String`、`bool`                  | `string`、`boolean`                                                                                           |
+| 64 ビットまでの整数、`f32`、`f64` | `number`。2<sup>53</sup> を超える整数は正確に表せない                                                         |
+| `Option<T>`                       | `T \| null`                                                                                                   |
+| `Vec<T>`、`HashMap<String, T>`    | `Array<T>`、オブジェクト                                                                                      |
+| `okeru::Bytes`                    | `Uint8Array`。文字列に変換せず、そのまま送る                                                                  |
+| `okeru::File`                     | [ファイル選択ダイアログ](files.md)などで受け取ったハンドル。Rust ではパスになる。ページから Rust にだけ渡せる |
+| `okeru::Stream`                   | `ReadableStream`                                                                                              |
+| `Result<T>`                       | `T`。Rust のエラーは、同じメッセージの `Error` になる                                                         |
+
+独自の構造体や列挙型には、`#[okeru::value]` を付けます。
+
+```rust
+#[okeru::value]
+struct Picture {
+    file_name: String,
+    data: okeru::Bytes,
+}
+```
+
+ページでの型は `{ fileName: string; data: Uint8Array }` です。型は、呼び出しが Rust に届いたときにも検査します。合わない値があると、その引数の名前を示すエラーになります。
+
+## 少しずつ受け渡す
+
+メモリーに収まらない大きなデータや、時間をかけて届くデータには、`Stream` を使います。受け取る側が読み取るまで、送る側は待ちます。
+
+```rust
+use okeru::{Bytes, Stream};
+
+#[okeru::value]
+enum Step {
+    Read { percent: u32 },
+    Done { name: String },
+}
+
+/// Tells how far it is.
+#[okeru::function]
+fn import_all(name: String) -> Stream<Step> {
+    Stream::new(move |steps| {
+        for percent in 0..100 {
+            steps.send(Step::Read { percent })?;
+        }
+        steps.send(Step::Done { name })
+    })
+}
+
+/// Reads what the page sends, and sends it back in capital letters.
+#[okeru::function]
+fn upper(text: Stream) -> Stream {
+    Stream::new(move |into| {
+        for piece in text {
+            into.send(Bytes::from(piece?.to_ascii_uppercase()))?;
+        }
+        Ok(())
+    })
+}
+```
+
+型を指定しない `Stream` は、バイト列のストリームです。`std::io` とも組み合わせられます。`Stream::read_from(file)` でファイルを送信でき、ページから受け取ったストリームは `Read`、`Stream::new` で渡される書き込み先は `Write` として使えます。
+
+ページでは、渡すストリームも受け取るストリームも、Web 標準の `ReadableStream` です。
+
+```ts
+import { upper } from '@okeru/helper';
+
+const response = await fetch('/long.txt');
+if (response.body !== null) {
+  const text = await upper(response.body);
+  console.log(await new Response(text).text());
+}
+```
+
+## 途中で止める
+
+どの関数も、最後の引数に `{ signal }` の形で `AbortSignal` を渡せます。
+
+```ts
+import { countLines } from '@okeru/helper';
+
+declare const file: FileSystemFileHandle;
+
+const stop = new AbortController();
+document.querySelector('#stop')?.addEventListener('click', () => {
+  stop.abort();
+});
+const lines = await countLines(file, true, { signal: stop.signal });
+```
+
+中止すると、ページ側の呼び出しは `AbortError` ですぐに失敗しますが、Rust の処理は続きます。Rust の処理も止めるには、`Page` を引数に加え、時間のかかる処理の途中で確認します。この引数は okeru が渡すので、ページからは指定しません。
+
+```rust
+#[okeru::function]
+fn search(word: String, page: okeru::Page) -> Vec<String> {
+    let mut found = vec![];
+    for number in 0..1_000_000 {
+        if page.is_stopped() {
+            break;
+        }
+        if number.to_string().contains(&word) {
+            found.push(number.to_string());
+        }
+    }
+    found
+}
+```
+
+ページを閉じたときや再読み込みしたときも、`is_stopped()` は `true` になります。
+
+## Rust からページを呼び出す
+
+呼び出したいページの関数を、Rust で宣言します。`#[okeru::page]` を付け、本体の代わりに `;` を書きます。
+
+```rust
+use okeru::{File, Page, Result};
+
+/// The page asks the person.
+#[okeru::page]
+fn confirm(question: String) -> bool;
+
+#[okeru::function]
+fn empty_file(file: File, page: Page) -> Result<()> {
+    if confirm(&page, "Really?".into())? {
+        std::fs::write(&file, "")?;
+    }
+    Ok(())
+}
+```
+
+ページでは、`confirm` が呼び出されたときの処理を、名前の先頭に `on` を付けた `onConfirm()` で登録します。
+
+```ts
+import { onConfirm } from '@okeru/helper';
+
+const end = onConfirm((question) => window.confirm(question));
+```
+
+- Rust から呼び出せるのは、このように宣言した関数だけです。ページのほかの関数は呼び出せません
+- 呼び出しは、Rust を呼び出したウィンドウにだけ届きます。`Page` を保持しておけば、別のスレッドからでも、あとで同じウィンドウを呼び出せます
+- ページが処理を登録していない場合、処理が例外を投げた場合、ページがなくなった場合は、Rust 側でエラーになります。なくなったページを待ち続けることはありません
+- `onConfirm()` は、登録を解除する関数を返します。もう一度 `onConfirm()` を呼び出すと、前の登録と置き換わります
+- 再読み込みしたページは、別のページとして扱います。前の `Page` は、再読み込みのあとも使えません
+
+## ヘルパーの動作
+
+- 呼び出しごとに別のスレッドで動くので、時間のかかる処理があっても、ほかの呼び出しは進みます
+- アプリのすべてのウィンドウが、同じヘルパーを使います。いずれかのページが最初に使ったときに起動し、アプリが終了するまで動き続けます。ただし、Windows でアプリをもう一度起動した場合は、ヘルパーも別に起動します
+- 関数がパニックを起こしても、失敗するのはその呼び出しだけです。ヘルパーが終了した場合は、結果を待っていた呼び出しがすべて `InvalidStateError` で失敗し、次の呼び出しで起動し直します
+- `println!` の出力は、`okeru-webview dev` のターミナルに表示されます。ページとの通信には影響しません
+
+## 安全に使うために
+
+ヘルパーを呼び出せるのは、このアプリだけです。iframe で表示したほかのサイトのページからは呼び出せません。また、ページがファイルのパスを指定することもできません。`File` として渡せるのは、ユーザーが選択したファイルか、[アプリがアクセスできるファイル](disk.md)だけです。
+
+一方、ヘルパーは**ユーザーがパソコンでできることを、すべて実行できます**。ページに不具合があると、意図しない呼び出しが起きることもあります。1 つの関数には 1 つの処理だけを割り当て、任意のコマンドを実行する関数は作らないでください。ファイルは、パスの `String` ではなく `File` で受け取ってください。
+
+## 処理速度
+
+4 コアの Linux で、すべてのバイトを合計する処理を測定した結果です。実際の時間はパソコンによって変わりますが、2 つの方法の速さの比は、おおむね同じです。
+
+| 渡すデータ | ヘルパーの Rust | ページの WebAssembly（Rust） |
+| ---------- | --------------- | ---------------------------- |
+| 1 MB       | 5 ミリ秒        | 1 ミリ秒未満                 |
+| 10 MB      | 22 ミリ秒       | 4 ミリ秒                     |
+| 64 MB      | 132 ミリ秒      | 37 ミリ秒                    |
+
+小さな値を渡して結果を受け取るまでの時間は、ヘルパーでは 0.35 ミリ秒です。WebAssembly では、その 1000 分の 1 もかかりません。このため、次のように使い分けます。
+
+- **[WebAssembly](wasm.md)**: ページがすでに持っているデータの処理や、小さな処理を何度も呼び出す場合。ブラウザでも動きます
+- **ヘルパー**: ファイル、ほかのプログラム、機器、OS のライブラリを使う処理や、多くのコアを使う長い処理。データの代わりに `File` を渡すと、ヘルパーがファイルを直接読み取るので、ページを経由せずに済みます

@@ -62,6 +62,7 @@ export class Sending {
     const parts: Part[] = [];
     const body: Uint8Array[] = [];
     const begins: ((turn: number) => Room)[] = [];
+    const streams = new Set<ReadableStream>();
     const place = (part: Part): object => {
       parts.push(part);
       return { [MARK]: parts.length - 1 };
@@ -82,7 +83,9 @@ export class Sending {
         return place({ long: { stream: id, size: bytes.byteLength } });
       }
       if (one instanceof ReadableStream) {
-        if (one.locked) throw new TypeError('somebody else reads this stream already');
+        if (one.locked || streams.has(one))
+          throw new TypeError('somebody else reads this stream already');
+        streams.add(one);
         const id = this.next();
         begins.push((turn) => this.#pipe(id, turn, one));
         return place({ stream: id });

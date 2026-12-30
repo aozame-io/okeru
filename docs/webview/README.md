@@ -39,6 +39,7 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 - [Passwords and tokens](./secrets.md)
 - [The computer](./computer.md)
 - [Devices](./devices.md)
+- [Functions in Rust](./rust.md)
 - [Native code of your own](./helper.md)
 - [What does not work](./limits.md)
 

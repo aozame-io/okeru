@@ -30,6 +30,7 @@ use crate::update::Updates;
 use crate::usb;
 use crate::window::recover::Reloaded;
 use crate::window::{Between, News, WRITTEN};
+use crate::workers;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -228,7 +229,9 @@ impl Host {
             link::Asked::Send(number, turn) | link::Asked::Call(number, turn) => {
                 let is_call = matches!(asked, link::Asked::Call(..));
                 let give = Box::new(move |answer| responder.respond(answer));
-                self.with_turn(|| links.send(number, turn, frame, &self.files, is_call, give));
+                // Not while the helper begins, for that may take its time
+                let frame = self.with_turn(|| link::checked(number, frame, &self.files));
+                links.send(number, turn, frame, is_call, give);
                 return None;
             }
             link::Asked::More(number) => {
@@ -577,9 +580,12 @@ impl Hosts {
         if let Some(host) = host {
             host.programs.close();
             host.fetches.stop_all();
-            if let Some(links) = &host.links {
-                host.linked.close(links);
-            }
+            // This is the thread of all windows, and the helper may just begin
+            workers::run(move || {
+                if let Some(links) = &host.links {
+                    host.linked.close(links);
+                }
+            });
         }
     }
     pub fn answer(&self, name: &str, request: Request<Vec<u8>>, responder: RequestAsyncResponder) {
