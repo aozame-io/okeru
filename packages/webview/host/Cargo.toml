@@ -109,6 +109,9 @@ version = "0.3"
 default-features = false
 features = [
   "UNNotification",
+  "UNNotificationAction",
+  "UNNotificationAttachment",
+  "UNNotificationCategory",
   "UNNotificationContent",
   "UNNotificationRequest",
   "UNNotificationResponse",
@@ -147,6 +150,7 @@ default-features = false
 features = [
   "ApplicationModel",
   "ApplicationModel_Activation",
+  "Data_Xml_Dom",
   "Devices_Bluetooth",
   "Devices_Enumeration",
   "Foundation_Collections",
@@ -154,6 +158,7 @@ features = [
   "Security_Cryptography_Core",
   "Storage_Streams",
   "UI_StartScreen",
+  "UI_Notifications",
   "Win32_Foundation",
   "Win32_Graphics_Gdi",
   "Win32_NetworkManagement_Dns",
