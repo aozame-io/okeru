@@ -14,7 +14,7 @@ use windows_registry::{CURRENT_USER, Type};
 
 const PATH: &str = "Path";
 
-fn wrong(error: windows::core::Error) -> io::Error {
+fn wrong(error: impl std::error::Error + Send + Sync + 'static) -> io::Error {
     io::Error::other(error)
 }
 /// What is written there, and whether it has names such as `%USERPROFILE%` in it. Those have to stay names.

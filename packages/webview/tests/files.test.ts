@@ -16,6 +16,7 @@ beforeAll(async () => {
     ALLOWED: [],
     OVERLAY: false,
     LINKED: true,
+    ERRORS: false,
     location: { href: 'app://localhost/' },
   });
   globalThis.fetch = Object.assign(

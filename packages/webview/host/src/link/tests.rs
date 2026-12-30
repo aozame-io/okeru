@@ -9,7 +9,7 @@ fn does_not_hold_all_for_a_program_that_does_not_read() {
     let path = folder.join("helper");
     std::fs::write(&path, "#!/bin/sh\nexec sleep 5\n").unwrap();
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
-    let links = Arc::new(Links::new(path, false));
+    let links = Arc::new(Links::new(path, false, false));
     let send = |number, turn| {
         let (says, hears) = channel();
         let give: Give = Box::new(move |answer| says.send(answer.status()).unwrap());

@@ -67,6 +67,8 @@ const About = object({
   overlay: optional(boolean()),
   /** On a Mac the page gets the click that brings its window to the front. */
   clickThrough: optional(boolean()),
+  /** What goes wrong is written down (`host/src/log.rs`). */
+  errorLog: optional(boolean()),
   backgroundDark: optional(tuple([Shade, Shade, Shade])),
   /** The files that the app opens. */
   kinds: array(Kind),
