@@ -1,5 +1,5 @@
 //! What a page writes bit by bit. It grows beside the file and takes its place in the end, so that a half-written file is never left.
-use super::reach::Id;
+use super::reach::{Id, leads_to_another_computer};
 use super::{Changed, Disk, doing};
 use crate::asked::{Answer, failed, json};
 use crate::files::beside;
@@ -49,7 +49,9 @@ struct Draft {
 impl Draft {
     /// The page can see its name, and may have put something else there since, such as a link.
     fn is_there(&self) -> bool {
-        Id::of(&self.beside).is_some_and(|there| Id::of_file(&self.file) == Some(there))
+        // Windows would log in there, only to look
+        !leads_to_another_computer(&self.beside)
+            && Id::of(&self.beside).is_some_and(|there| Id::of_file(&self.file) == Some(there))
     }
 }
 impl Drop for Draft {
