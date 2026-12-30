@@ -12,7 +12,7 @@ Make the key:
 bunx @okeru/webview update-key --id io.example.app
 ```
 
-It says what to write into `okeru.config.ts`. `from` is the folder on the web that the files will be in:
+It says what to write into `okeru.config.ts` or `okeru.config.toml`. `from` is the folder on the web that the files will be in:
 
 ```ts
 // okeru.config.ts

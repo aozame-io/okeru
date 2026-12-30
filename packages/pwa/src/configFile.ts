@@ -1,5 +1,5 @@
-/** Reads `okeru.config.ts`. Each package looks only at its own part, so that a mistake in one does not stop the other. */
-import { stat } from 'node:fs/promises';
+/** Reads `okeru.config.ts` or `okeru.config.toml`. Each package looks only at its own part, so that a mistake in one does not stop the other. */
+import { readFile, stat } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -8,7 +8,7 @@ import { Table } from './model/others';
 import { checked, type Checked } from './model/read';
 import type { FinishOptions } from './options';
 
-const NAMES = ['ts', 'mts', 'js', 'mjs'].map((ending) => `okeru.config.${ending}`);
+const NAMES = ['ts', 'mts', 'js', 'mjs', 'toml'].map((ending) => `okeru.config.${ending}`);
 const PARTS = ['pwa', 'webview', 'mobile'] as const;
 
 type Changed = { name: string; at: number };
@@ -25,6 +25,22 @@ async function namesIn(folder: string): Promise<Changed[]> {
 const reasonOf = (error: unknown): string =>
   error instanceof Error ? error.message : String(error);
 
+const unread = (name: string, error: unknown): Error =>
+  new Error(`${name} cannot be read: ${reasonOf(error)}`, { cause: error });
+
+async function written(folder: string, file: Changed): Promise<unknown> {
+  if (!file.name.endsWith('.toml')) return exported(folder, file);
+  try {
+    const text = await readFile(join(folder, file.name), 'utf8');
+    // Only who has such a file waits for it
+    const { parse } = await import('smol-toml');
+    // Some editors put a mark in front that TOML does not allow
+    return parse(text.replace(/^\uFEFF/u, ''));
+  } catch (error) {
+    throw unread(file.name, error);
+  }
+}
+
 async function exported(folder: string, { name, at }: Changed): Promise<unknown> {
   // Vite and Nuxt read it again in the same process after it was changed
   const address = `${pathToFileURL(resolve(folder, name)).href}?${String(at)}`;
@@ -38,10 +54,9 @@ async function exported(folder: string, { name, at }: Changed): Promise<unknown>
       'code' in error &&
       error.code === 'ERR_UNKNOWN_FILE_EXTENSION' &&
       name.endsWith('ts');
+    if (!old) throw unread(name, error);
     throw new Error(
-      old
-        ? `this version of Node cannot read ${name}. Take Node 22.18 or later, or call the file okeru.config.mjs and leave out the types`
-        : `${name} cannot be read: ${reasonOf(error)}`,
+      `this version of Node cannot read ${name}. Take Node 22.18 or later, or call the file okeru.config.mjs and leave out the types`,
       { cause: error },
     );
   }
@@ -65,7 +80,7 @@ export async function configIn<Value>(
   if (other !== undefined) {
     throw new Error(`there are both ${file.name} and ${other.name}. Keep one of them`);
   }
-  const all = checked(Table, await exported(folder, file));
+  const all = checked(Table, await written(folder, file));
   if ('wrong' in all) throw new Error(`${file.name}: ${all.wrong}`);
   Object.keys(all.value)
     .filter((name) => !PARTS.some((known) => known === name))

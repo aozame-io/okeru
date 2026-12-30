@@ -11,31 +11,47 @@ import { placeOf } from './reason';
 type Place = readonly (string | number)[];
 type Notes = string[];
 /** The value in a list of its own, or an empty list for what is left out. */
-export type Part = (value: unknown, place: Place, notes: Notes) => unknown[];
+type Check = (value: unknown, place: Place, notes: Notes) => unknown[];
+/** What it looks for, from which ../../configSchema.ts tells the editor. */
+type Form =
+  | { model: GenericSchema }
+  | { list: Part }
+  | { either: readonly Part[] }
+  | { parts: Readonly<Record<string, Part>>; needs: readonly string[] };
+export type Part = Check & { form: Form };
+const partOf = (form: Form, look: Check): Part => Object.assign(look, { form });
 
 function leftOut(place: Place, why: string, notes: Notes): [] {
   notes.push(`\`${placeOf(place)}\` in the manifest is left out: ${why}`);
   return [];
 }
 
-export const one =
-  (model: GenericSchema): Part =>
-  (value, place, notes) => {
+export const one = (model: GenericSchema): Part =>
+  partOf({ model }, (value, place, notes) => {
     const found = checked(model, value);
     return 'wrong' in found ? leftOut(place, found.wrong, notes) : [value];
-  };
+  });
 
-export const listOf =
-  (part: Part): Part =>
-  (value, place, notes) =>
+export const listOf = (part: Part): Part =>
+  partOf({ list: part }, (value, place, notes) =>
     Array.isArray(value)
       ? [value.flatMap((item: unknown, at) => part(item, [...place, at], notes))]
-      : leftOut(place, 'it has to be a list', notes);
+      : leftOut(place, 'it has to be a list', notes),
+  );
+
+export const oneOrList = (part: Part): Part => {
+  const list = listOf(part);
+  return partOf({ either: [part, list] }, (value, place, notes) =>
+    (Array.isArray(value) ? list : part)(value, place, notes),
+  );
+};
 
 /** An object, which is left out when it lacks one of `needs`. */
-export const withParts =
-  (parts: Readonly<Record<string, Part>>, needs: readonly string[] = []): Part =>
-  (value, place, notes) => {
+export const withParts = (
+  parts: Readonly<Record<string, Part>>,
+  needs: readonly string[] = [],
+): Part =>
+  partOf({ parts, needs }, (value, place, notes) => {
     const all = read(Table, value);
     if (all === undefined) return leftOut(place, 'it has to be an object', notes);
     const right = Object.entries(all).flatMap(([name, inside]) => {
@@ -50,4 +66,4 @@ export const withParts =
     return lacking === undefined
       ? [Object.fromEntries(right)]
       : leftOut(place, `it has no \`${lacking}\``, notes);
-  };
+  });
