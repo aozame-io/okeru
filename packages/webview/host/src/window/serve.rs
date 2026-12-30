@@ -1,6 +1,8 @@
 //! What a window does for its page, once the page has asked for it.
 #[cfg(target_os = "macos")]
 use std::error::Error;
+use std::io;
+use std::sync::Arc;
 
 use tao::window::WindowId;
 use wry::RequestAsyncResponder;
@@ -9,12 +11,15 @@ use wry::RequestAsyncResponder;
 use super::title_bar;
 use super::title_bar::Bar;
 use super::{App, News, screens, system};
+use crate::computer::power;
 use crate::host::answer::json;
 use crate::host::asked::{Choice, Given, Saying};
 use crate::menus::badge::Mark;
+#[cfg(target_os = "macos")]
+use crate::notices::notified::Name;
 use crate::person::guide::Look;
 #[cfg(target_os = "macos")]
-use crate::person::guide::{Begun, Guide};
+use crate::person::guide::{Begun, Guide, later};
 
 impl App {
     /// Whether the app may paste already.
@@ -34,7 +39,7 @@ impl App {
             })
         });
         if self.guide.is_some() && !is_followed {
-            crate::person::guide::later(&self.news);
+            later(&self.news);
         }
         may
     }
@@ -43,7 +48,7 @@ impl App {
         let may = self.paster.may();
         self.guide.take_if(|guide| may || !guide.follow());
         if self.guide.is_some() {
-            crate::person::guide::later(&self.news);
+            later(&self.news);
         }
     }
     /// Gives the page how far from the left the buttons of the system reach.
@@ -84,10 +89,7 @@ impl App {
     }
     /// The person has clicked on a notification.
     #[cfg(target_os = "macos")]
-    pub(super) fn notified(
-        &self,
-        name: &crate::notices::notified::Name,
-    ) -> Result<(), Box<dyn Error>> {
+    pub(super) fn notified(&self, name: &Name) -> Result<(), Box<dyn Error>> {
         let id = self.named(&name.of);
         if let Some(shown) = id.and_then(|id| self.windows.get(&id)) {
             shown.window.set_focus();
@@ -108,7 +110,7 @@ impl App {
             return;
         };
         let paths = system::choose(&shown.window, choice, self.about.test);
-        let host = shown.host.clone();
+        let host = Arc::clone(&shown.host);
         let news = self.news.clone();
         system::wait(paths, move |paths| {
             // Nobody puts something else there before the page has it
@@ -121,9 +123,9 @@ impl App {
         });
     }
     /// Only once, and only for an app that wants it.
-    pub(super) fn watch_sleep(&mut self) -> std::io::Result<()> {
+    pub(super) fn watch_sleep(&mut self) -> io::Result<()> {
         if !self.hears_sleep {
-            crate::computer::power::watch(&self.news)?;
+            power::watch(&self.news)?;
             self.hears_sleep = true;
         }
         Ok(())
@@ -141,7 +143,7 @@ impl App {
     pub(super) fn say(&self, id: WindowId, saying: &Saying, responder: RequestAsyncResponder) {
         if let Some(shown) = self.windows.get(&id) {
             let said = system::say(&shown.window, &self.name, &saying.text, saying.asks);
-            let host = shown.host.clone();
+            let host = Arc::clone(&shown.host);
             host.stands.begin();
             system::wait(said, move |agreed| {
                 host.stands.end();

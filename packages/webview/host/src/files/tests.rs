@@ -1,10 +1,12 @@
 use std::cell::Cell;
+#[cfg(unix)]
+use std::os::unix::fs::symlink;
+use std::{env, process};
 
 use super::*;
 
 fn folder(name: &str) -> PathBuf {
-    let folder =
-        std::env::temp_dir().join(format!("okeru-webview-{name}-{}", std::process::id()));
+    let folder = env::temp_dir().join(format!("okeru-webview-{name}-{}", process::id()));
     fs::create_dir_all(&folder).unwrap();
     folder
 }
@@ -109,7 +111,7 @@ fn a_folder_gives_only_what_lies_in_it() {
     );
     #[cfg(unix)]
     {
-        std::os::unix::fs::symlink("/etc", own.join("out")).unwrap();
+        symlink("/etc", own.join("out")).unwrap();
         assert_eq!(files.inside(number).unwrap().len(), 1);
         for denied in [
             files.within(number, &named("out")).map(drop),

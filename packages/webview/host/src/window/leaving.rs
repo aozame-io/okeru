@@ -1,12 +1,22 @@
 //! What leads out of the page: to the browser, or to another window. The page itself asks for that (`src/page/another.ts`), and the window
 //! does it. What only the web view tells may come from a frame with a page of somebody else. That counts when the person has clicked, as
 //! in a browser.
+#[cfg(windows)]
+mod meant;
+#[cfg(target_os = "macos")]
+use std::mem;
 use std::rc::Rc;
 
+#[cfg(windows)]
+pub use meant::Meant;
 #[cfg(not(target_os = "linux"))]
 use wry::WebView;
 
+#[cfg(windows)]
+use crate::app::allowed::keep_notifications;
 use crate::window::bounds::Wanted;
+#[cfg(not(target_os = "linux"))]
+use crate::window::is_own;
 
 /// What one web view shows, and what becomes of all else.
 #[derive(Clone)]
@@ -45,7 +55,7 @@ fn is_written(address: &str) -> bool {
     address == "about:blank" || address == "about:srcdoc"
 }
 /// What may be in a frame besides, as in any browser. Such a page has nothing of the app. The web view of Windows does not ask for a frame.
-#[cfg(not(windows))]
+#[cfg(unix)]
 fn is_for_frame(address: &str) -> bool {
     ["https:", "http:", "blob:", "data:"]
         .iter()
@@ -56,11 +66,11 @@ fn is_for_frame(address: &str) -> bool {
 /// answer comes. Until then the page of the app stays as it is. It tells of itself, where it has `navigation`, and so does not get that far.
 #[cfg(target_os = "linux")]
 pub fn guard(view: &webkit2gtk::WebView, ways: &Ways) {
-    use gtk::glib::object::Cast;
+    use gtk::glib::object::Cast as _;
     use webkit2gtk::{
-        NavigationPolicyDecision, NavigationPolicyDecisionExt, PolicyDecisionExt,
-        PolicyDecisionType, PolicyError, ResponsePolicyDecision, ResponsePolicyDecisionExt,
-        URIRequestExt, WebViewExt, ffi,
+        NavigationPolicyDecision, NavigationPolicyDecisionExt, PolicyDecisionExt as _,
+        PolicyDecisionType, PolicyError, ResponsePolicyDecision, ResponsePolicyDecisionExt as _,
+        URIRequestExt as _, WebViewExt as _, ffi,
     };
     /// The first one that was seen to have it.
     const TELLS: (u32, u32) = (2, 52);
@@ -133,7 +143,7 @@ pub fn guard(view: &WebView) {
     use objc2::runtime::{AnyObject, Imp, Sel};
     use objc2::{msg_send, sel};
     use objc2_foundation::NSString;
-    use wry::WebViewExtMacOS;
+    use wry::WebViewExtMacOS as _;
 
     /// `WKNavigationActionPolicyAllow`
     const ALLOW: isize = 1;
@@ -187,7 +197,7 @@ pub fn guard(view: &WebView) {
         then: &DynBlock<dyn Fn(isize)>,
     ) {
         let address = address_of(action).unwrap_or_default();
-        if is_for_a_frame(action) && !is_written(&address) && !crate::window::is_own(&address) {
+        if is_for_a_frame(action) && !is_written(&address) && !is_own(&address) {
             if is_for_frame(&address) {
                 return then.call((ALLOW,));
             }
@@ -213,6 +223,8 @@ pub fn guard(view: &WebView) {
         return;
     };
     let name = sel!(webView:decidePolicyForNavigationAction:decisionHandler:);
+    // It needs what was there before.
+    // ast-grep-ignore: lazy-static
     FIRST.get_or_init(|| {
         let method = delegate.class().instance_method(name);
         #[expect(
@@ -222,39 +234,22 @@ pub fn guard(view: &WebView) {
         let method = method.expect("wry has it, for it was given a navigation handler");
         // SAFETY: both functions take what WebKit gives to this method, as the types say. Only the first thread comes here.
         unsafe {
-            let before =
-                method_setImplementation(method, std::mem::transmute::<Decide, Imp>(decide));
+            let before = method_setImplementation(method, mem::transmute::<Decide, Imp>(decide));
             #[expect(clippy::expect_used, reason = "as above")]
             let before = before.expect("a method always has one");
-            std::mem::transmute::<Imp, Decide>(before)
+            mem::transmute::<Imp, Decide>(before)
         }
     });
 }
 
-/// Whether each of the windows that the web view asks for is meant so, in the order in which it asks.
-#[cfg(windows)]
-#[derive(Clone, Default)]
-pub struct Meant(std::sync::Arc<std::sync::Mutex<std::collections::VecDeque<bool>>>);
-#[cfg(windows)]
-impl Meant {
-    fn all(&self) -> std::sync::MutexGuard<'_, std::collections::VecDeque<bool>> {
-        self.0
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-    }
-    /// For the one that wry tells of now. It does so only after everybody has heard of it, so `guard` was first.
-    pub fn next(&self) -> bool {
-        self.all().pop_front().unwrap_or(false)
-    }
-}
 #[cfg(windows)]
 pub fn guard(view: &WebView, meant: &Meant) {
     use webview2_com::Microsoft::Web::WebView2::Win32::{
         ICoreWebView2NewWindowRequestedEventArgs, ICoreWebView2NewWindowRequestedEventArgs3,
     };
     use webview2_com::{NewWindowRequestedEventHandler, take_pwstr};
-    use windows_core::{BOOL, Interface, PWSTR};
-    use wry::WebViewExtWindows;
+    use windows_core::{BOOL, Interface as _, PWSTR};
+    use wry::WebViewExtWindows as _;
 
     fn is_meant(asked: &ICoreWebView2NewWindowRequestedEventArgs) -> windows_core::Result<bool> {
         let mut by_person = BOOL::default();
@@ -270,9 +265,9 @@ pub fn guard(view: &WebView, meant: &Meant) {
             asked.OriginalSourceFrameInfo()?.Source(&raw mut source)?;
             take_pwstr(source)
         };
-        Ok(crate::window::is_own(&source))
+        Ok(is_own(&source))
     }
-    crate::app::allowed::keep_notifications(view);
+    keep_notifications(view);
     let meant = meant.clone();
     let handler = NewWindowRequestedEventHandler::create(Box::new(move |_, asked| {
         let is_meant = asked.is_some_and(|asked| is_meant(&asked).unwrap_or(false));

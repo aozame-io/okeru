@@ -1,8 +1,10 @@
 //! Text from outside. Each kind has a name of its own, so that the id of an app cannot be passed where its name is wanted, and limits,
 //! so that nothing of any length gets in. What is wrong is refused where it comes in, and nobody looks at it again after that.
+use std::fmt;
 use std::path::{Component, Path};
 
 use serde::{Deserialize, Serialize};
+use tao::window::WindowId;
 
 type Fits = fn(&str) -> Result<(), &'static str>;
 
@@ -176,8 +178,8 @@ impl AppId {
 #[derive(Clone, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct WindowName(String);
-impl From<tao::window::WindowId> for WindowName {
-    fn from(id: tao::window::WindowId) -> Self {
+impl From<WindowId> for WindowName {
+    fn from(id: WindowId) -> Self {
         Self(format!("{id:?}"))
     }
 }
@@ -204,53 +206,11 @@ impl AsRef<str> for WindowName {
         &self.0
     }
 }
-impl std::fmt::Display for WindowName {
-    fn fmt(&self, into: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        into.write_str(&self.0)
+impl fmt::Display for WindowName {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(&self.0)
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn an_id_is_no_way_to_another_folder() {
-        let is_id = |id: &str| AppId::try_from(id.to_owned()).is_ok();
-        assert!(is_id("io.example.app") && is_id("io.example.App-2.test-0a1b"));
-        for wrong in ["", "app", "../app", "a..b", ".a", "a.", "a/b.c", "a.b\n"] {
-            assert!(!is_id(wrong), "{wrong}");
-        }
-        assert!(!is_id(&format!("a.{}", "b".repeat(300))));
-    }
-
-    #[test]
-    fn a_service_has_a_name_and_a_way() {
-        let is_service = |name: &str| ServiceType::try_from(name.to_owned()).is_ok();
-        assert!(
-            is_service("_ipp._tcp") && is_service("_sleep-proxy._udp") && is_service("_a1._tcp")
-        );
-        for wrong in [
-            "ipp",
-            "_ipp",
-            "_IPP._tcp",
-            "_-a._tcp",
-            "_a--b._tcp",
-            "_123._tcp",
-            "_a._tcp.local",
-            "_services._dns-sd._udp",
-            "_abcdefghijklmnop._tcp",
-        ] {
-            assert!(!is_service(wrong), "{wrong}");
-        }
-    }
-
-    #[test]
-    fn a_name_is_of_something_right_in_the_folder() {
-        let is_name = |name: &str| EntryName::try_from(name.to_owned()).is_ok();
-        assert!(is_name("a.txt") && is_name("メモ") && is_name("..a"));
-        for wrong in ["", ".", "..", "../a", "a/b", "/etc", "a.txt/"] {
-            assert!(!is_name(wrong), "{wrong}");
-        }
-    }
-}
+mod tests;

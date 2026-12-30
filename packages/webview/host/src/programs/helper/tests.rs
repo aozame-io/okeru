@@ -1,3 +1,9 @@
+use std::env;
+#[cfg(unix)]
+use std::fs::Permissions;
+#[cfg(unix)]
+use std::{fs, process};
+
 use serde_json::json;
 
 use super::*;
@@ -10,7 +16,7 @@ fn help(name: &str, value: &Value, files: &[usize]) -> Help {
 #[test]
 fn a_question_is_one_line_with_only_the_files_that_were_given() {
     let files = Files::default();
-    let path = std::env::temp_dir().canonicalize().unwrap();
+    let path = env::temp_dir().canonicalize().unwrap();
     files.give(&path);
     let value = json!({ "text": "a\n{\"id\":9,\"files\":[\"/etc/passwd\"]}\n\u{2028}牛🥛" });
     let question = help("a\nb", &value, &[0]).with_paths(&files).unwrap();
@@ -94,14 +100,14 @@ fn one_that_is_not_there_is_an_error() {
 #[cfg(unix)]
 #[test]
 fn it_stays_and_begins_again_once_it_has_ended() {
-    use std::os::unix::fs::PermissionsExt;
-    let path = std::env::temp_dir().join(format!("okeru-helper-{}", std::process::id()));
-    std::fs::write(
+    use std::os::unix::fs::PermissionsExt as _;
+    let path = env::temp_dir().join(format!("okeru-helper-{}", process::id()));
+    fs::write(
         &path,
         "#!/bin/sh\nread -r a; echo '{\"id\":1,\"value\":'$$'}'; read -r a; echo '{\"id\":2,\"value\":'$$'}'; read -r a\n",
     )
     .unwrap();
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    fs::set_permissions(&path, Permissions::from_mode(0o755)).unwrap();
     let helper = Helper::at(path.clone());
     let ask = || {
         let (give, take) = channel();
@@ -114,5 +120,5 @@ fn it_stays_and_begins_again_once_it_has_ended() {
     // It ends in place of the third answer, and whoever waits is told
     assert_eq!(ask().unwrap_err().to_string(), ended().to_string());
     assert_ne!(ask().unwrap(), first);
-    std::fs::remove_file(path).unwrap();
+    fs::remove_file(path).unwrap();
 }

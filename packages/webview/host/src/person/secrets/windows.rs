@@ -1,8 +1,11 @@
+use std::{ptr, slice};
+
 use windows::Win32::Foundation::ERROR_NOT_FOUND;
 use windows::Win32::Security::Credentials::{
-    CRED_PERSIST_LOCAL_MACHINE, CRED_TYPE_GENERIC, CREDENTIALW, CredDeleteW, CredFree,
-    CredReadW, CredWriteW,
+    CRED_PERSIST_LOCAL_MACHINE, CRED_TYPE_GENERIC, CREDENTIALW, CredDeleteW, CredFree, CredReadW,
+    CredWriteW,
 };
+use windows::core;
 use windows::core::{HSTRING, PWSTR};
 
 use super::{Error, Result};
@@ -12,7 +15,7 @@ fn target(id: &str, name: &str) -> HSTRING {
     format!("{id}/{name}").into()
 }
 /// Nothing when there is no such entry.
-fn found(said: windows::core::Result<()>) -> Result<Option<()>> {
+fn found(said: core::Result<()>) -> Result<Option<()>> {
     match said {
         Ok(()) => Ok(Some(())),
         Err(error) if error.code() == ERROR_NOT_FOUND.to_hresult() => Ok(None),
@@ -21,7 +24,7 @@ fn found(said: windows::core::Result<()>) -> Result<Option<()>> {
 }
 
 pub fn get(id: &str, name: &str) -> Result<Option<Vec<u8>>> {
-    let mut entry = std::ptr::null_mut();
+    let mut entry = ptr::null_mut();
     // SAFETY: Windows writes there where the entry is
     let said = unsafe { CredReadW(&target(id, name), CRED_TYPE_GENERIC, None, &raw mut entry) };
     if found(said)?.is_none() {
@@ -37,7 +40,7 @@ pub fn get(id: &str, name: &str) -> Result<Option<Vec<u8>>> {
         let text = if from.is_null() {
             vec![]
         } else {
-            std::slice::from_raw_parts(from, size as usize).to_vec()
+            slice::from_raw_parts(from, size as usize).to_vec()
         };
         CredFree(entry.cast());
         Ok(Some(text))

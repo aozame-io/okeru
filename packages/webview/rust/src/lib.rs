@@ -41,11 +41,15 @@
 //!     ask_the_person(&text).await
 //! }
 //! ```
+#[doc(hidden)]
+pub mod __;
 mod bytes;
 #[cfg(not(feature = "page"))]
 mod file;
 #[cfg(not(feature = "page"))]
 mod function;
+#[cfg(not(feature = "page"))]
+mod locked;
 #[cfg(not(feature = "page"))]
 mod pack;
 #[cfg(not(feature = "page"))]
@@ -60,34 +64,22 @@ mod stream;
 mod web;
 #[cfg(not(feature = "page"))]
 mod wire;
+use std::{error, result};
 
 pub use bytes::Bytes;
+#[cfg(not(feature = "page"))]
+pub use file::File;
 pub use okeru_macros::{function, helper, page, value};
+#[cfg(not(feature = "page"))]
+pub use page::Page;
+#[cfg(not(feature = "page"))]
+pub use run::run;
+#[cfg(not(feature = "page"))]
+pub use stream::{Sink, Stream};
 #[cfg(feature = "page")]
 pub use web::{File, Sink, Stream};
-#[cfg(not(feature = "page"))]
-pub use {
-    file::File,
-    page::Page,
-    run::run,
-    stream::{Sink, Stream},
-};
 
 /// What went wrong, of any library.
-pub type Error = Box<dyn std::error::Error + Send + Sync>;
+pub type Error = Box<dyn error::Error + Send + Sync>;
 /// What a function gives that may fail. `?` takes the error of any library, and the page gets its text.
-pub type Result<T, E = Error> = std::result::Result<T, E>;
-
-/// For what the macros write. It may change in any version.
-#[doc(hidden)]
-pub mod __ {
-    pub use serde;
-    #[cfg(not(feature = "page"))]
-    pub use {
-        crate::function::{Asked, Fallible, Function, Shape, Value, perhaps, sure, takes},
-        inventory, ts_rs,
-    };
-
-    #[cfg(feature = "page")]
-    pub use crate::web::{Arguments, ask, on, perhaps, sure};
-}
+pub type Result<T, E = Error> = result::Result<T, E>;

@@ -1,9 +1,9 @@
 //! What the maker of the app has signed: it is read and checked here, and nothing else is believed.
 use std::cmp::Ordering;
 use std::fs::File;
-use std::io;
 use std::io::Read;
 use std::path::Path;
+use std::{error, io};
 
 use semver::Version;
 use serde::{Deserialize, Serialize};
@@ -61,7 +61,7 @@ fn bytes<const COUNT: usize>(hex: &str) -> io::Result<[u8; COUNT]> {
     }
     Ok(all)
 }
-fn other_of(error: impl std::error::Error) -> io::Error {
+fn other_of(error: impl error::Error) -> io::Error {
     other(error.to_string())
 }
 /// Whether the maker of the app has signed exactly this.

@@ -27,6 +27,8 @@ shfmt = "3.15.0"
 # ワークフローの書き間違い（キー・式・ジョブやステップの参照・action の入力）と、run: のシェルを見る（lint:actions タスク）。
 # actionlint の後継（mise の registry が actionlint の代わりに勧めているもの）
 arbitre = "3.1.0"
+# Rust のカスタムルール（lint:rust:style タスク。決まりは scripts/lint/rust/rules）
+ast-grep = "0.51.4"
 
 [vars]
 # rust-toolchain.toml と同じ版（tests/rustVersion.test.ts が見る）。窓やサンプルを作るタスクだけが `tools` で使う。
@@ -232,6 +234,14 @@ description = "Rust の検査（clippy。警告も 1 件で落とす。決まり
 depends = ["setup"]
 run = ["bunx --bun dev-tools rust lint", "bun scripts/clippy.ts helper"]
 
+[tasks."lint:rust:style"]
+description = "Rust の書き方を 1 つにそろえるカスタムルール（ast-grep。決まりは scripts/lint/rust/rules、試験は scripts/lint/rust/tests）。どの OS のコードも 1 回で見る"
+depends = ["setup"]
+run = [
+  "ast-grep test -c scripts/lint/rust/sgconfig.yml --skip-snapshot-tests",
+  "ast-grep scan -c scripts/lint/rust/sgconfig.yml --error",
+]
+
 [tasks."lint:rust:others"]
 description = "窓の Rust のうち、Mac と Windows だけのコードを検査する（どの OS の上でもできる）"
 depends = ["setup"]
@@ -398,6 +408,7 @@ depends = [
   "lint:conventions",
   "lint:unused",
   "lint:actions",
+  "lint:rust:style",
   "typecheck",
   "test",
 ]

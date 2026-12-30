@@ -11,6 +11,9 @@
  * - `arithmetic_side_effects`・`as_conversions`。数が欠ける変換は pedantic が見ている。残りは、ほとんどが OS の関数に渡すポインター
  * - `shadow_*`。前の値を使い終えて同じ名前にするのは、Rust のふつうの書き方
  * - `multiple_unsafe_ops_per_block`。1 つの理由で安全な続きの呼び出しに、同じ説明を何度も書くことになる
+ * - `infinite_loop`・`missing_const_for_fn`。終わらない `loop` はスレッドの中だけで、`const` は OS ごとの空の関数にだけ当たった
+ * - `inline_trait_bounds`・`impl_trait_in_params`。片方に寄せると、もう片方でしか書けないもの（呼ぶ側が型を選ぶなど）が残る
+ * - `option_if_let_else`。`map_or_else` は、2 つの枝が長いと `match` より読みにくい
  * - `iter_over_hash_type`・`needless_collect`・`trivial_casts`・`empty_enum_variants_with_brackets` など。今のコードに当てたら、
  *   誤りは 1 つも無く、わざとそう書いた所だけが当たった（全部に同じ合図を送る・スレッドを全部始めてから待つ・JSON の形を決める `{}`）
  */
@@ -146,6 +149,91 @@ export const LINTS = [
   // 名前は ASCII で書く（見分けのつかない別の文字を防ぐ）
   'non_ascii_idents',
   'meta_variable_misuse',
+
+  // ---- 書き方が 2 つあるものを、1 つに寄せる（clippy に無い分は scripts/lint/rust/rules の ast-grep） ----
+  // 3 つ以上つながる `std::sync::atomic::AtomicU8` は、頭で `use` して短く書く
+  'clippy::absolute_paths',
+  // メソッドのためだけに入れるトレイトは `use std::io::Read as _`（名前を使わないことが分かる）
+  'clippy::unused_trait_names',
+  // `Arc` と `Rc` は `Arc::clone(&a)`。中身を写すのか、指すものを増やすのかが見て分かる
+  'clippy::clone_on_ref_ptr',
+  // clippy.toml の一覧にある関数を使わない（代わりに何を使うかも、そこに書く）
+  'clippy::disallowed_methods',
+  // トレイトの関数の引数は、元と同じ名前にする
+  'clippy::renamed_function_params',
+  // `pub(in super)` でなく `pub(super)`
+  'clippy::pub_without_shorthand',
+  // `1u8` でなく `1_u8`
+  'clippy::unseparated_literal_suffix',
+  // 使わない中身は `a: _` と並べず `..`
+  'clippy::unneeded_field_pattern',
+  // 条件つきの `Some` は `then`・`then_some`
+  'clippy::if_then_some_else_none',
+  // `&*a[..]` のような切り方
+  'clippy::deref_by_slicing',
+  // `match` の中の `ref a` でなく `&a`
+  'clippy::ref_patterns',
+  // `find(…).is_some()` は `any(…)`
+  'clippy::search_is_some',
+  // 1 つだけ・空のものを `[a].into_iter()` で作らず `iter::once`・`iter::empty`
+  'clippy::iter_on_single_items',
+  'clippy::iter_on_empty_collections',
+  // 全部取り出すなら `drain(..)` でなく `into_iter()`、`clear()`
+  'clippy::iter_with_drain',
+  'clippy::clear_with_drain',
+  // パスは `PathBuf::from(a)` に `push` せず `a.join(b)`
+  'clippy::pathbuf_init_then_push',
+  'clippy::single_option_map',
+  'clippy::unnecessary_self_imports',
+  'clippy::unnecessary_rest_pattern',
+  'clippy::rest_pat_in_fully_bound_structs',
+  // 試験の名前に `test_` を付けない
+  'clippy::redundant_test_prefix',
+  'clippy::doc_link_code',
+
+  // ---- 新しい書き方 ----
+  // `|| async {}` でなく `async || {}`
+  'closure_returning_async_block',
+  // `&mut a as *mut _` や `addr_of!` でなく `&raw mut a`
+  'raw_borrows_via_references',
+  // これから使えなくなると決まったもの
+  'deprecated_in_future',
+  // 要らない寿命と、書かなくても分かる条件
+  'single_use_lifetimes',
+  'explicit_outlives_requirements',
+
+  // ---- 間違えやすいもの ----
+  // `-1.abs()` は `-(1.abs())`
+  'ambiguous_negative_literals',
+  // 0 を確かめたあとは `NonZero` で受ける
+  'clippy::non_zero_suggestions',
+  // `^` を何乗のつもりで書かない
+  'clippy::suspicious_xor_used_as_pow',
+  // 入らない桁の小数
+  'clippy::lossy_float_literal',
+  'clippy::imprecise_flops',
+  // 読むだけのポインターを、書けるものに変えない
+  'clippy::as_ptr_cast_mut',
+  'clippy::needless_type_cast',
+  // 落ちることがある `From`（`TryFrom` にする）
+  'clippy::fallible_impl_from',
+  // `Any` にするとき、入れ物のほうを渡してしまう
+  'clippy::coerce_container_to_any',
+  // 並びの決まらない型どうしの `transmute` と、起こりえない値への参照
+  'clippy::transmute_undefined_repr',
+  'clippy::uninhabited_references',
+  'clippy::trailing_empty_array',
+  'clippy::volatile_composites',
+  // 配ったアプリのログに、番地を出さない
+  'clippy::pointer_format',
+  // 安全な関数に `# Safety` を書かない
+  'clippy::unnecessary_safety_doc',
+
+  // ---- Cargo.toml ----
+  // 版を `*` にしない。機能の名前に `no-`・`with-` を付けない
+  'clippy::wildcard_dependencies',
+  'clippy::negative_feature_names',
+  'clippy::redundant_feature_names',
   'macro_use_extern_crate',
   'unit_bindings',
 ];

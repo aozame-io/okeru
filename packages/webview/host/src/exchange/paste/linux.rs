@@ -2,11 +2,12 @@
 use std::error::Error;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::{env, process, thread};
 
-use x11rb::connection::Connection;
+use x11rb::connection::Connection as _;
 use x11rb::protocol::Event;
 use x11rb::protocol::xproto::{
-    Atom, AtomEnum, ChangeWindowAttributesAux, ClientMessageEvent, ConnectionExt, EventMask,
+    Atom, AtomEnum, ChangeWindowAttributesAux, ClientMessageEvent, ConnectionExt as _, EventMask,
     KEY_PRESS_EVENT, KEY_RELEASE_EVENT, KeyButMask, Window,
 };
 use x11rb::protocol::xtest::ConnectionExt as _;
@@ -61,7 +62,7 @@ impl X {
         window.filter(|window| *window != 0)
     }
     fn other_in_front(&self) -> Option<Window> {
-        let own = Some(std::process::id());
+        let own = Some(process::id());
         let process = |window| self.number(window, self.process, AtomEnum::CARDINAL);
         self.in_front().filter(|window| process(*window) != own)
     }
@@ -118,13 +119,13 @@ impl X {
 impl Others {
     /// Looks from now on which app is in front. None where that cannot be known.
     pub fn new() -> Option<Self> {
-        if std::env::var_os("WAYLAND_DISPLAY").is_some_and(|name| !name.is_empty()) {
+        if env::var_os("WAYLAND_DISPLAY").is_some_and(|name| !name.is_empty()) {
             return None;
         }
         let x = Arc::new(X::new().ok()?);
         let last = Arc::new(AtomicU32::new(x.other_in_front().unwrap_or(0)));
-        let (watched, seen) = (x.clone(), last.clone());
-        std::thread::spawn(move || {
+        let (watched, seen) = (Arc::clone(&x), Arc::clone(&last));
+        thread::spawn(move || {
             while let Ok(event) = watched.way.wait_for_event() {
                 if let Event::PropertyNotify(changed) = event
                     && changed.atom == watched.active

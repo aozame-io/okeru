@@ -1,7 +1,10 @@
 //! A helper as somebody may write it, with every kind of thing that a function takes and gives.
-use std::io::{Read, Write};
+use std::io::{Read as _, Write as _};
+use std::process::Command;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::thread::sleep;
 use std::time::Duration;
+use std::{env, fs, io, process, thread};
 
 use okeru::{Bytes, File, Page, Result, Stream};
 
@@ -64,7 +67,7 @@ fn invert(data: Bytes) -> Bytes {
 fn read(files: Vec<File>) -> Result<Vec<String>> {
     files
         .iter()
-        .map(|file| Ok(std::fs::read_to_string(file)?))
+        .map(|file| Ok(fs::read_to_string(file)?))
         .collect()
 }
 #[okeru::function]
@@ -79,11 +82,11 @@ fn panics() {
 #[okeru::function]
 #[expect(clippy::exit, reason = "the page is to hear of it")]
 fn end() {
-    std::process::exit(3);
+    process::exit(3);
 }
 #[okeru::function]
 fn process() -> u32 {
-    std::process::id()
+    process::id()
 }
 /// Prints, and runs a program that would read what is for this one.
 #[okeru::function]
@@ -93,7 +96,7 @@ fn process() -> u32 {
 )]
 fn print() -> Result<bool> {
     println!("this is no frame");
-    let mut child = std::process::Command::new(std::env::current_exe()?);
+    let mut child = Command::new(env::current_exe()?);
     let child = child.env("OKERU_TELL_TYPES", "1").status()?;
     Ok(child.success())
 }
@@ -108,7 +111,7 @@ fn count_up(until: u64) -> Stream {
                 .collect();
             at += piece.len() as u64;
             into.write_all(&piece)?;
-            SENT.store(at, std::sync::atomic::Ordering::SeqCst);
+            SENT.store(at, Ordering::SeqCst);
         }
         Ok(())
     })
@@ -123,10 +126,10 @@ fn count_inside(until: u64) -> Counted {
     let all = count_up(until);
     Counted { until, all }
 }
-static SENT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static SENT: AtomicU64 = AtomicU64::new(0);
 #[okeru::function]
 fn how_much() -> u64 {
-    SENT.load(std::sync::atomic::Ordering::SeqCst)
+    SENT.load(Ordering::SeqCst)
 }
 #[okeru::function]
 fn flip(data: Stream) -> Stream {
@@ -140,7 +143,7 @@ fn flip(data: Stream) -> Stream {
 }
 #[okeru::function]
 fn length(mut data: Stream) -> Result<u64> {
-    Ok(std::io::copy(&mut data, &mut std::io::sink())?)
+    Ok(io::copy(&mut data, &mut io::sink())?)
 }
 #[okeru::function]
 fn first(mut data: Stream) -> Result<Bytes> {
@@ -166,17 +169,17 @@ fn steps(count: u32, fails: bool) -> Stream<Step> {
 fn wait(page: Page, time: u64) -> bool {
     for _ in 0..time / 10 {
         if page.is_stopped() {
-            STOPPED.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            STOPPED.fetch_add(1, Ordering::SeqCst);
             return false;
         }
         sleep(Duration::from_millis(10));
     }
     true
 }
-static STOPPED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static STOPPED: AtomicU64 = AtomicU64::new(0);
 #[okeru::function]
 fn how_many_stopped() -> u64 {
-    STOPPED.load(std::sync::atomic::Ordering::SeqCst)
+    STOPPED.load(Ordering::SeqCst)
 }
 
 /// The page has this one.
@@ -196,9 +199,9 @@ fn shorten_twice(note: Note, page: Page) -> Result<Note> {
 #[okeru::function]
 #[expect(clippy::exit, reason = "as in `end`")]
 fn ask_and_end(page: Page) -> Result<Note> {
-    std::thread::spawn(|| {
+    thread::spawn(|| {
         sleep(Duration::from_millis(200));
-        std::process::exit(3);
+        process::exit(3);
     });
     shorten(
         &page,
@@ -210,27 +213,27 @@ fn ask_and_end(page: Page) -> Result<Note> {
         1,
     )
 }
-static STAYS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static STAYS: AtomicBool = AtomicBool::new(false);
 /// Goes on until the page is gone.
 #[okeru::function]
 fn stay(page: Page) -> Stream {
-    STAYS.store(true, std::sync::atomic::Ordering::SeqCst);
+    STAYS.store(true, Ordering::SeqCst);
     Stream::new(move |_| {
         while !page.is_stopped() {
             sleep(Duration::from_millis(10));
         }
-        STAYS.store(false, std::sync::atomic::Ordering::SeqCst);
+        STAYS.store(false, Ordering::SeqCst);
         Ok(())
     })
 }
 #[okeru::function]
 fn stays() -> bool {
-    STAYS.load(std::sync::atomic::Ordering::SeqCst)
+    STAYS.load(Ordering::SeqCst)
 }
 /// Goes on after it has answered.
 #[okeru::function]
 fn tell_later(page: Page) {
-    std::thread::spawn(move || {
+    thread::spawn(move || {
         sleep(Duration::from_millis(100));
         for text in ["one", "two"] {
             if let Err(error) = tell(&page, text.into()) {
@@ -242,7 +245,7 @@ fn tell_later(page: Page) {
 #[okeru::function]
 fn load_from_page(page: Page, name: String) -> Result<u64> {
     let mut data = load(&page, name)?;
-    Ok(std::io::copy(&mut data, &mut std::io::sink())?)
+    Ok(io::copy(&mut data, &mut io::sink())?)
 }
 
 fn main() {

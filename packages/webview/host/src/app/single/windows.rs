@@ -1,10 +1,10 @@
 //! A named pipe. Only this person can write into it, which is what Windows does when nothing else is said.
 use std::fs::{File, OpenOptions};
-use std::hash::{DefaultHasher, Hash, Hasher};
-use std::io;
-use std::os::windows::fs::OpenOptionsExt;
-use std::os::windows::io::{AsRawHandle, FromRawHandle};
+use std::hash::{DefaultHasher, Hash as _, Hasher as _};
+use std::os::windows::fs::OpenOptionsExt as _;
+use std::os::windows::io::{AsRawHandle as _, FromRawHandle as _};
 use std::path::{Path, PathBuf};
+use std::{io, mem, process};
 
 use windows::Win32::Foundation::{ERROR_NO_DATA, ERROR_PIPE_CONNECTED, HANDLE, WIN32_ERROR};
 use windows::Win32::Storage::FileSystem::{
@@ -32,7 +32,7 @@ pub struct Door {
 fn session() -> u32 {
     let mut session = 0;
     // SAFETY: it writes one number into the place that it is given.
-    let _ = unsafe { ProcessIdToSessionId(std::process::id(), &raw mut session) };
+    let _ = unsafe { ProcessIdToSessionId(process::id(), &raw mut session) };
     session
 }
 /// All people of a computer share the names of pipes, so the folder of this person is in it.
@@ -112,6 +112,6 @@ impl Door {
             }
         }
         let next = pipe(&self.place, FILE_FLAGS_AND_ATTRIBUTES(0))?;
-        Ok(std::mem::replace(&mut self.waiting, next))
+        Ok(mem::replace(&mut self.waiting, next))
     }
 }

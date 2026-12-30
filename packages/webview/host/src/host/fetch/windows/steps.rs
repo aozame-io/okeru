@@ -1,7 +1,8 @@
 //! The steps of `WinHTTP`, which tells on another thread when one is done.
 use std::cell::UnsafeCell;
 use std::ffi::c_void;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::future;
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::task::{Poll, Waker};
 
 #[cfg_attr(
@@ -12,6 +13,9 @@ use std::task::{Poll, Waker};
     )
 )]
 use windows::Win32::Networking::WinHttp::*;
+use windows::core;
+
+use crate::app::locked::locked;
 
 /// What a step came to: a number of bytes, or the number of an error.
 type Came = Result<u32, u32>;
@@ -27,7 +31,7 @@ pub(super) struct Steps {
 unsafe impl Sync for Steps {}
 impl Steps {
     fn now(&self) -> MutexGuard<'_, (Option<Came>, Option<Waker>)> {
-        self.now.lock().unwrap_or_else(PoisonError::into_inner)
+        locked(&self.now)
     }
     fn came(&self, came: Came) {
         let mut now = self.now();
@@ -39,9 +43,9 @@ impl Steps {
         }
     }
     /// Waits for the step that has just begun.
-    pub(super) async fn done(&self, began: windows::core::Result<()>) -> Result<u32, String> {
+    pub(super) async fn done(&self, began: core::Result<()>) -> Result<u32, String> {
         began.map_err(|error| reason(error.code().0.cast_unsigned() & 0xffff))?;
-        let came = std::future::poll_fn(|context| {
+        let came = future::poll_fn(|context| {
             let mut now = self.now();
             if let Some(came) = now.0.take() {
                 return Poll::Ready(came);
@@ -53,7 +57,7 @@ impl Steps {
     }
     /// Keeps the bytes where they are while Windows sends them.
     pub(super) fn keep(&self, bytes: Vec<u8>) -> (*const c_void, u32) {
-        let mut from = self.from.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut from = locked(&self.from);
         *from = bytes;
         (
             from.as_ptr().cast(),
@@ -129,12 +133,12 @@ unsafe impl Sync for Handle {}
 impl Handle {
     pub(super) fn new(handle: *mut c_void) -> Result<Self, String> {
         if handle.is_null() {
-            let error = windows::core::Error::from_thread();
+            let error = core::Error::from_thread();
             return Err(reason(error.code().0.cast_unsigned() & 0xffff));
         }
         Ok(Self(handle))
     }
-    pub(super) fn set(&self, option: u32, value: u32) -> windows::core::Result<()> {
+    pub(super) fn set(&self, option: u32, value: u32) -> core::Result<()> {
         // SAFETY: the handle is there, and each option that is set this way takes a number of 32 bits.
         unsafe { WinHttpSetOption(Some(self.0), option, Some(&value.to_ne_bytes())) }
     }

@@ -1,9 +1,11 @@
 //! What comes in, piece by piece.
 use std::collections::VecDeque;
+use std::mem;
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 
 use crate::Result;
 use crate::bytes::Bytes;
+use crate::locked::locked;
 use crate::pack::Arrived;
 use crate::page::Link;
 use crate::wire::{Head, Id, ROOM};
@@ -31,7 +33,7 @@ pub struct Arriving {
 }
 impl Arriving {
     fn change(&self, change: impl FnOnce(&mut Queue)) {
-        let mut queue = self.queue.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut queue = locked(&self.queue);
         if queue.end.is_none() {
             change(&mut queue);
             self.changed.notify_all();
@@ -47,7 +49,7 @@ impl Arriving {
         self.change(|queue| queue.end = Some(error.map_or(End::Good, End::Bad)));
     }
     pub(super) fn next(&self) -> Option<Result<Chunk>> {
-        let queue = self.queue.lock().unwrap_or_else(PoisonError::into_inner);
+        let queue = locked(&self.queue);
         let mut queue = self
             .changed
             .wait_while(queue, |queue| {
@@ -87,7 +89,7 @@ impl Incoming {
         self.taken += bytes;
         // Not for each bit
         if self.taken >= ROOM / 4 {
-            let (id, bytes) = (self.id, std::mem::take(&mut self.taken));
+            let (id, bytes) = (self.id, mem::take(&mut self.taken));
             let _ = self.link.send(&Head::Taken { id, bytes }, &[]);
         }
     }

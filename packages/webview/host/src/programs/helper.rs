@@ -6,11 +6,11 @@
 mod program;
 use std::collections::HashMap;
 use std::fmt::Write as _;
-use std::io::{BufRead, BufReader, Error, Write};
+use std::io::{BufRead, BufReader, Error, Write as _};
 use std::path::{Path, PathBuf};
 use std::process::ChildStdin;
 use std::sync::mpsc::{Receiver, Sender, channel};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::{io, thread};
 
 pub use program::{Speaks, begin, beside};
@@ -18,6 +18,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::app::about::About;
+use crate::app::locked::locked;
 use crate::files::{FileNumber, Files};
 use crate::names::HelpName;
 
@@ -37,8 +38,8 @@ impl Help {
         Ok(Question {
             id: 0,
             name: self.name.as_ref().to_owned(),
-            files: self.files.iter().map(path).collect::<Result<_, _>>()?,
             value: self.value,
+            files: self.files.iter().map(path).collect::<Result<_, _>>()?,
         })
     }
 }
@@ -76,7 +77,7 @@ struct Answer {
     #[serde(flatten)]
     said: Said,
 }
-#[derive(Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[derive(Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct Said {
     #[serde(default)]
     value: Value,
@@ -88,10 +89,6 @@ pub struct Said {
 type Then = Box<dyn FnOnce(io::Result<Said>) + Send>;
 /// Those who wait for an answer. Nothing once the helper has ended.
 type Waiting = Arc<Mutex<Option<HashMap<u64, Then>>>>;
-
-fn locked<T>(what: &Mutex<T>) -> MutexGuard<'_, T> {
-    what.lock().unwrap_or_else(PoisonError::into_inner)
-}
 
 struct Running {
     last: u64,
@@ -173,13 +170,13 @@ impl Running {
         let waiting: Waiting = Arc::new(Mutex::new(Some(HashMap::new())));
         let (lines, taken) = channel();
         // On a thread of its own: one that does not read must not hold up those who ask
-        let told = waiting.clone();
+        let told = Arc::clone(&waiting);
         thread::spawn(move || {
             if write_all(&taken, input).is_err() {
                 end(&told);
             }
         });
-        let told = waiting.clone();
+        let told = Arc::clone(&waiting);
         thread::spawn(move || {
             read_all(BufReader::new(output), &told);
             end(&told);

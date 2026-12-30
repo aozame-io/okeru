@@ -1,4 +1,7 @@
 //! The Rust of a page, which speaks with the Rust of the helper (`../rust`) without any TypeScript in between.
+use std::cell::RefCell;
+use std::future;
+
 use okeru::{Bytes, File, Result, Stream};
 use wasm_bindgen::prelude::*;
 
@@ -65,7 +68,7 @@ async fn shorten(mut note: Note, most: u32) -> Result<Note> {
     Ok(note)
 }
 thread_local! {
-    static TOLD: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(vec![]) };
+    static TOLD: RefCell<Vec<String>> = const { RefCell::new(vec![]) };
 }
 #[okeru::function]
 fn tell(text: String) {
@@ -163,7 +166,7 @@ async fn stopped() -> Result<String> {
     // The first one that is done lets the other one go
     let mut long = Box::pin(wait(20_000));
     let mut short = Box::pin(wait(50));
-    std::future::poll_fn(|context| {
+    future::poll_fn(|context| {
         let _ = long.as_mut().poll(context);
         short.as_mut().poll(context)
     })

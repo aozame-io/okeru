@@ -7,7 +7,7 @@ fn a_line_is_known_again_by_its_id() {
     let of = WindowName::given("WindowId(1)");
     let again = |item: &Item| Chosen::read(&id_of(&of, item));
     let own = Item {
-        id: String::from("menu-1 a").try_into().unwrap(),
+        id: "menu-1 a".to_owned().try_into().unwrap(),
         ..Item::default()
     };
     let line = What::Line(own.id.clone());
@@ -26,5 +26,5 @@ fn a_line_is_known_again_by_its_id() {
     assert_eq!(Chosen::read(QUIT), Some(Chosen::Quit));
     assert_eq!(Chosen::read("WindowId(1)  tray"), None);
     // The page cannot give a line an id by which it would be another one
-    ItemId::try_from(String::from(" quit")).unwrap_err();
+    ItemId::try_from(" quit".to_owned()).unwrap_err();
 }

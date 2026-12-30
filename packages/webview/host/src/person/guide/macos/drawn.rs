@@ -1,6 +1,6 @@
 //! What the guide is drawn with.
 use objc2::rc::Retained;
-use objc2::{MainThreadMarker, MainThreadOnly};
+use objc2::{MainThreadMarker, MainThreadOnly as _};
 use objc2_app_kit::{
     NSApplication, NSBox, NSBoxType, NSColor, NSFont, NSImageView, NSTextField, NSTitlePosition,
     NSView,

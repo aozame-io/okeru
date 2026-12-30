@@ -1,9 +1,10 @@
 //! The picture of the app in the Dock of a Mac: whether it is there, and its menu.
 use std::cell::OnceCell;
 use std::error::Error;
+use std::mem;
 use std::ptr::{from_ref, null_mut};
 
-use muda::{ContextMenu, Menu, MenuItem};
+use muda::{ContextMenu as _, Menu, MenuItem};
 use objc2::ffi::class_addMethod;
 use objc2::runtime::{AnyClass, AnyObject, Imp, Sel};
 use objc2::{class, msg_send, sel};
@@ -66,7 +67,7 @@ pub fn set_menu(shortcuts: &[Shortcut]) -> Result<(), Box<dyn Error>> {
     // SAFETY: a method is called with what its types say: `@@:@` is an object for the object, the selector and one more object. `quit.rs`
     // sets the delegate anew after this, and the app then sees what it can answer.
     let is_added = unsafe {
-        let answer = std::mem::transmute::<Answer, Imp>(menu);
+        let answer = mem::transmute::<Answer, Imp>(menu);
         class_addMethod(class, sel!(applicationDockMenu:), answer, c"@@:@".as_ptr())
     };
     is_added

@@ -3,16 +3,24 @@
 //!
 //! It is to say nothing of the person: `page/errors.ts` leaves out what an error quotes, and here a panic gives only its place, for its
 //! words may have a part of a text in them. No path has the name of the person in it.
+#[cfg(target_os = "linux")]
+use std::env;
 use std::error::Error;
 use std::fmt::Write as _;
-use std::fs::{self, File, OpenOptions};
-use std::io::{self, Seek, Write};
+use std::fs::{File, OpenOptions};
+use std::io::{Seek as _, Write as _};
+#[cfg(unix)]
+use std::os::unix::fs::OpenOptionsExt;
 use std::panic::PanicHookInfo;
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, OnceLock, PoisonError};
+#[cfg(target_os = "macos")]
+use std::ptr;
+use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::{fs, io, panic};
 
 use crate::app::about::About;
+use crate::app::locked::locked;
 use crate::computer::os;
 use crate::files::disk;
 use crate::names::{AppName, AppVersion};
@@ -53,8 +61,8 @@ pub fn begin(about: &About, folder: &Path) {
     if LOG.set(log).is_err() {
         return;
     }
-    let before = std::panic::take_hook();
-    std::panic::set_hook(Box::new(move |info| {
+    let before = panic::take_hook();
+    panic::set_hook(Box::new(move |info| {
         note("The window failed", &place_of(info));
         before(info);
     }));
@@ -68,7 +76,7 @@ pub fn begin(about: &About, folder: &Path) {
 /// The app ends as it should.
 pub fn end() {
     if let Some(running) = LOG.get().and_then(|log| log.running.as_ref()) {
-        let running = running.lock().unwrap_or_else(PoisonError::into_inner);
+        let running = locked(running);
         let _ = running.set_len(0);
     }
 }
@@ -124,14 +132,14 @@ impl Log {
             // A String takes all that is written to it
             let _ = writeln!(text, "  {}", line.replace(char::is_control, " "));
         }
-        let mut last = self.last.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut last = locked(&self.last);
         if *last == text {
             return Ok(());
         }
         let mut options = OpenOptions::new();
         options.append(true).create(true);
         #[cfg(unix)]
-        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+        OpenOptionsExt::mode(&mut options, 0o600);
         let mut file = options.open(&self.path)?;
         file.write_all(format!("[{}] {text}\n", written(SystemTime::now())).as_bytes())?;
         *last = text;
@@ -230,7 +238,7 @@ impl Running {
 #[cfg(target_os = "linux")]
 fn session() -> String {
     let start = fs::read_to_string("/proc/sys/kernel/random/boot_id").unwrap_or_default();
-    let login = std::env::var("XDG_SESSION_ID").unwrap_or_default();
+    let login = env::var("XDG_SESSION_ID").unwrap_or_default();
     format!("{} {login}", start.trim())
 }
 #[cfg(target_os = "macos")]
@@ -243,7 +251,7 @@ fn session() -> String {
             c"kern.bootsessionuuid".as_ptr(),
             text.as_mut_ptr().cast(),
             &raw mut length,
-            std::ptr::null_mut(),
+            ptr::null_mut(),
             0,
         );
     }

@@ -1,12 +1,13 @@
 //! What is shown. All of it is called on the first thread.
 #[path = "macos/drawn.rs"]
 mod drawn;
+use std::thread;
 use std::time::{Duration, Instant};
 
 use drawn::{dots, fill, is_light, plain_box, rect};
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
-use objc2::{MainThreadMarker, MainThreadOnly, msg_send};
+use objc2::{MainThreadMarker, MainThreadOnly as _, msg_send};
 use objc2_app_kit::{
     NSBackingStoreType, NSBox, NSColor, NSFloatingWindowLevel, NSRunningApplication, NSScreen,
     NSWindow, NSWindowCollectionBehavior, NSWindowStyleMask, NSWorkspace,
@@ -201,8 +202,8 @@ fn framed(settings: Place) -> Place {
 /// Looks again a little later.
 pub fn later(news: &EventLoopProxy<News>) {
     let news = news.clone();
-    std::thread::spawn(move || {
-        std::thread::sleep(BETWEEN);
+    thread::spawn(move || {
+        thread::sleep(BETWEEN);
         let _ = news.send_event(News::Guide);
     });
 }

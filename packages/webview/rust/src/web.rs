@@ -8,12 +8,12 @@ mod js;
 mod stream;
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
-use std::fmt;
+use std::{fmt, mem, panic};
 
 use js::{AbortController, Helper};
 use js_sys::{Array, Function, Object, Promise, Reflect};
 use serde::de::{DeserializeOwned, Visitor};
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use serde::{Deserialize, Deserializer, Serialize, Serializer, de, ser};
 use serde_wasm_bindgen::preserve;
 pub use stream::{Sink, Stream};
 use wasm_bindgen::prelude::*;
@@ -130,8 +130,8 @@ thread_local! {
 }
 /// After a panic nothing here goes on. Whoever waits for it would wait for ever.
 fn tell_of_panics() {
-    let before = std::panic::take_hook();
-    std::panic::set_hook(Box::new(move |why| {
+    let before = panic::take_hook();
+    panic::set_hook(Box::new(move |why| {
         before(why);
         let text = why.payload();
         let text = text
@@ -142,11 +142,7 @@ fn tell_of_panics() {
         let text = JsValue::from(js_sys::Error::new(&format!(
             "the page has panicked: {text}"
         )));
-        let all = ASKED.with(|asked| {
-            asked
-                .try_borrow_mut()
-                .map(|mut all| std::mem::take(&mut *all))
-        });
+        let all = ASKED.with(|asked| asked.try_borrow_mut().map(|mut all| mem::take(&mut *all)));
         for reject in all.unwrap_or_default().into_values() {
             let _ = reject.call1(&JsValue::NULL, &text);
         }
@@ -221,14 +217,14 @@ impl<'de> Deserialize<'de> for Bytes {
         struct Whole;
         impl Visitor<'_> for Whole {
             type Value = Bytes;
-            fn expecting(&self, into: &mut fmt::Formatter<'_>) -> fmt::Result {
-                into.write_str("a Uint8Array")
+            fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+                formatter.write_str("a Uint8Array")
             }
-            fn visit_bytes<E>(self, bytes: &[u8]) -> Result<Bytes, E> {
-                Ok(bytes.into())
+            fn visit_bytes<E>(self, v: &[u8]) -> Result<Bytes, E> {
+                Ok(v.into())
             }
-            fn visit_byte_buf<E>(self, bytes: Vec<u8>) -> Result<Bytes, E> {
-                Ok(bytes.into())
+            fn visit_byte_buf<E>(self, v: Vec<u8>) -> Result<Bytes, E> {
+                Ok(v.into())
             }
         }
         deserializer.deserialize_byte_buf(Whole)
@@ -256,13 +252,13 @@ impl AsRef<JsValue> for File {
 }
 impl Serialize for File {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        Here::look(serde::ser::Error::custom)?;
+        Here::look(ser::Error::custom)?;
         preserve::serialize(&self.0, serializer)
     }
 }
 impl<'de> Deserialize<'de> for File {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        Here::look(serde::de::Error::custom)?;
+        Here::look(de::Error::custom)?;
         preserve::deserialize(deserializer).map(Self)
     }
 }

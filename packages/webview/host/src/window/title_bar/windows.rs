@@ -2,9 +2,10 @@
 //! before the web view that nobody sees. One lies on the button to fill the screen: when the mouse is there, Windows 11 shows the places
 //! that the window can snap to. The other one lies on the upper edge, by which the window is made larger. The other edges lie outside.
 use std::cell::Cell;
+use std::error;
 use std::ffi::c_void;
 
-use tao::platform::windows::WindowExtWindows;
+use tao::platform::windows::WindowExtWindows as _;
 use tao::window::Window;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::ScreenToClient;
@@ -14,11 +15,11 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 use windows::Win32::UI::WindowsAndMessaging::{
     CREATESTRUCTW, CreateWindowExW, DefWindowProcW, GWLP_USERDATA, GetClientRect, GetParent,
     GetWindowLongPtrW, HTMAXBUTTON, HTTOP, HTTOPLEFT, HTTOPRIGHT, HWND_TOP, RegisterClassW,
-    SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_SHOWWINDOW, SendMessageW, SetWindowLongPtrW,
-    SetWindowPos, WINDOW_EX_STYLE, WM_ERASEBKGND, WM_NCCREATE, WM_NCDESTROY, WM_NCHITTEST,
-    WM_NCLBUTTONDOWN, WM_NCLBUTTONUP, WM_NCMOUSELEAVE, WM_NCMOUSEMOVE, WNDCLASSW, WS_CHILD,
-    WS_CLIPSIBLINGS,
+    SWP_HIDEWINDOW, SWP_NOACTIVATE, SWP_SHOWWINDOW, SendMessageW, SetWindowLongPtrW, SetWindowPos,
+    WINDOW_EX_STYLE, WM_ERASEBKGND, WM_NCCREATE, WM_NCDESTROY, WM_NCHITTEST, WM_NCLBUTTONDOWN,
+    WM_NCLBUTTONUP, WM_NCMOUSELEAVE, WM_NCMOUSEMOVE, WNDCLASSW, WS_CHILD, WS_CLIPSIBLINGS,
 };
+use windows::core;
 use windows::core::w;
 
 use super::Button;
@@ -48,8 +49,8 @@ impl Both {
     pub fn new(
         window: &Window,
         tell: impl Fn(Over) + 'static,
-    ) -> Result<Self, Box<dyn std::error::Error>> {
-        const NAME: windows::core::PCWSTR = w!("okeru unseen");
+    ) -> Result<Self, Box<dyn error::Error>> {
+        const NAME: core::PCWSTR = w!("okeru unseen");
         let class = WNDCLASSW {
             lpfnWndProc: Some(answer),
             lpszClassName: NAME,

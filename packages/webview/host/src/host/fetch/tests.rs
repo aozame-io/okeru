@@ -1,5 +1,5 @@
 mod ending;
-use std::io::{Read, Write};
+use std::io::{Read as _, Write as _};
 use std::net::{TcpListener, TcpStream};
 use std::sync::mpsc::{Receiver, channel};
 use std::time::Duration;
@@ -70,10 +70,10 @@ fn all_of(fetches: &Arc<Fetches>, number: FetchNumber) -> Vec<u8> {
 /// A server for one request, on a thread of its own.
 fn server<T: Send + 'static>(
     serve: impl FnOnce(TcpStream) -> T + Send + 'static,
-) -> (String, std::thread::JoinHandle<T>) {
+) -> (String, thread::JoinHandle<T>) {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = format!("http://{}/a?b=c", listener.local_addr().unwrap());
-    let thread = std::thread::spawn(move || serve(listener.accept().unwrap().0));
+    let thread = thread::spawn(move || serve(listener.accept().unwrap().0));
     (address, thread)
 }
 fn heard(stream: &mut TcpStream, end: &[u8]) -> String {
@@ -170,7 +170,7 @@ static WAITING: Mutex<()> = Mutex::new(());
 #[test]
 fn the_server_waits_for_a_page_that_reads_nothing() {
     const ALL: usize = 1024 * 1024 * 1024;
-    let _alone = WAITING.lock().unwrap_or_else(PoisonError::into_inner);
+    let _alone = locked(&WAITING);
     let (address, thread) = server(|mut stream| {
         heard(&mut stream, b"\r\n\r\n");
         let head = format!("HTTP/1.1 200 OK\r\nContent-Length: {ALL}\r\n\r\n");
@@ -204,7 +204,7 @@ fn the_server_waits_for_a_page_that_reads_nothing() {
 fn a_page_that_reads_late_gets_all_of_it_and_holds_up_nobody() {
     // More than may wait at once on a Mac
     const MANY: usize = 40;
-    let _alone = WAITING.lock().unwrap_or_else(PoisonError::into_inner);
+    let _alone = locked(&WAITING);
     let whole: Vec<u8> = (0..800_000_u32).flat_map(u32::to_le_bytes).collect();
     let fetches = Arc::<Fetches>::default();
     let begin = |body: Vec<u8>| {
@@ -220,11 +220,13 @@ fn a_page_that_reads_late_gets_all_of_it_and_holds_up_nobody() {
         (number, thread)
     };
     let late: Vec<_> = (0..MANY).map(|_| begin(whole.clone())).collect();
-    std::thread::sleep(Duration::from_millis(500));
+    thread::sleep(Duration::from_millis(500));
     let (other, thread) = begin(b"at once".to_vec());
     assert_eq!(all_of(&fetches, other), b"at once");
     thread.join().unwrap();
     for (number, thread) in late {
+        // It is too long to be shown
+        // ast-grep-ignore: assert-eq
         assert!(all_of(&fetches, number) == whole);
         thread.join().unwrap();
     }
@@ -258,6 +260,8 @@ fn many_small_pieces_and_the_end_right_after_them_come_in_order() {
         })
         .collect();
     for (number, thread) in begun {
+        // It is too long to be shown
+        // ast-grep-ignore: assert-eq
         assert!(all_of(&fetches, number) == whole);
         thread.join().unwrap();
     }

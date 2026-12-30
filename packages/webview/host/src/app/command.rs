@@ -5,8 +5,11 @@ use std::path::{Path, PathBuf};
 
 use crate::names::CommandName;
 
-#[cfg_attr(windows, path = "command/windows.rs")]
-#[cfg_attr(not(windows), path = "command/unix.rs")]
+#[cfg(unix)]
+#[path = "command/unix.rs"]
+mod place;
+#[cfg(windows)]
+#[path = "command/windows.rs"]
 mod place;
 #[cfg(windows)]
 pub use place::forget;

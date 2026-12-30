@@ -3,8 +3,9 @@
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
 use std::io::ErrorKind;
 use std::ptr::{null, null_mut};
-use std::sync::OnceLock;
+use std::sync::LazyLock;
 
+use glib::ffi::GError;
 use gtk::glib;
 use gtk::glib::translate::from_glib_full;
 use libloading::{Library, Symbol};
@@ -48,7 +49,7 @@ static SCHEMA: Schema = {
 };
 type Of = *const Schema;
 type Cancel = *mut c_void;
-type Failure = *mut *mut glib::ffi::GError;
+type Failure = *mut *mut GError;
 type Store = unsafe extern "C" fn(
     Of,
     *const c_char,
@@ -63,10 +64,11 @@ type Clear = unsafe extern "C" fn(Of, Cancel, Failure, ...) -> c_int;
 type Free = unsafe extern "C" fn(*mut c_char);
 
 fn library() -> Result<&'static Library> {
-    static LIBRARY: OnceLock<Option<Library>> = OnceLock::new();
-    // SAFETY: opening it does nothing more
-    let library = LIBRARY.get_or_init(|| unsafe { Library::new("libsecret-1.so.0") }.ok());
-    library.as_ref().ok_or_else(|| nowhere("no libsecret"))
+    static LIBRARY: LazyLock<Option<Library>> = LazyLock::new(|| {
+        // SAFETY: opening it does nothing more
+        unsafe { Library::new("libsecret-1.so.0") }.ok()
+    });
+    LIBRARY.as_ref().ok_or_else(|| nowhere("no libsecret"))
 }
 /// # Safety `T` has to be the form of the function.
 unsafe fn function<T>(name: &CStr) -> Result<Symbol<'static, T>> {
@@ -80,7 +82,7 @@ fn nowhere(why: &str) -> Error {
 fn word(text: impl Into<Vec<u8>>) -> Result<CString> {
     CString::new(text).map_err(|_| ErrorKind::InvalidInput.into())
 }
-fn done(error: *mut glib::ffi::GError) -> Result<()> {
+fn done(error: *mut GError) -> Result<()> {
     if error.is_null() {
         return Ok(());
     }

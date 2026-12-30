@@ -4,10 +4,12 @@
 //! of the second first, it has no bus to call them on, never tries again, and tells nobody. Then a new one has to be made.
 use std::time::Duration;
 
+use glib::gobject_ffi::GObject;
 use gtk::gio::prelude::*;
 use gtk::gio::{BusType, Cancellable, DBusCallFlags, bus_get_sync};
+use gtk::glib;
+use gtk::glib::VariantTy;
 use gtk::glib::translate::from_glib_none;
-use gtk::glib::{self, VariantTy};
 use tray_icon::TrayIcon;
 
 /// After this long it is known: what may go wrong does so at once.
@@ -21,11 +23,11 @@ pub fn is_lost(tray: &TrayIcon) -> bool {
 }
 
 /// The object of the library, which `AppIndicator` has and does not give.
-unsafe fn object_in<T>(indicator: *const T) -> *mut glib::gobject_ffi::GObject {
+unsafe fn object_in<T>(indicator: *const T) -> *mut GObject {
     // It has nothing else in it, so the pointer is all there is
     const { assert!(size_of::<T>() == size_of::<*mut ()>() && align_of::<T>() == align_of::<*mut ()>()) };
     // SAFETY: as said above
-    unsafe { indicator.cast::<*mut glib::gobject_ffi::GObject>().read() }
+    unsafe { indicator.cast::<*mut GObject>().read() }
 }
 fn is_connected(tray: &TrayIcon) -> bool {
     // SAFETY: both live as long as the tray, and the object is given one more reference

@@ -1,15 +1,16 @@
 //! What a page writes bit by bit. It grows beside the file and takes its place in the end, so that a half-written file is never left.
 use std::collections::HashMap;
-use std::fs;
-use std::io::{self, ErrorKind, Write};
+use std::io::{ErrorKind, Write as _};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::{fs, io};
 
 use serde::Deserialize;
 
 use super::reach::{Id, leads_to_another_computer};
 use super::{Changed, Disk, doing};
+use crate::app::locked::locked;
 use crate::files::beside;
 use crate::host::answer::{Answer, failed, json};
 use crate::names::DiskPath;
@@ -70,7 +71,7 @@ impl Drop for Draft {
 pub struct Drafts(Mutex<HashMap<usize, Arc<Mutex<Draft>>>>);
 impl Drafts {
     fn all(&self) -> MutexGuard<'_, HashMap<usize, Arc<Mutex<Draft>>>> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        locked(&self.0)
     }
     /// The page that wrote them is gone.
     pub fn clear(&self) {
@@ -91,7 +92,7 @@ impl Disk {
             Step::Add { number } => {
                 let draft = drafts.all().get(&number).cloned();
                 draft.ok_or_else(none).and_then(|draft| {
-                    let mut draft = draft.lock().unwrap_or_else(PoisonError::into_inner);
+                    let mut draft = locked(&draft);
                     draft.file.write_all(bytes).map(|()| json(&()))
                 })
             }
@@ -142,7 +143,7 @@ impl Disk {
         Ok(number)
     }
     fn finish(&self, draft: &Mutex<Draft>, since: Option<u64>) -> io::Result<Changed> {
-        let draft = draft.lock().unwrap_or_else(PoisonError::into_inner);
+        let draft = locked(draft);
         // It may take long, and nobody else should wait for it
         draft.file.sync_all()?;
         // Alone, for the page could put a link in the place of the draft until now

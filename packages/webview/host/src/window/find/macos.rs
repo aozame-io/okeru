@@ -3,12 +3,12 @@ use std::cell::{Cell, RefCell};
 
 use objc2::rc::Retained;
 use objc2::runtime::{NSObject, NSObjectProtocol, ProtocolObject, Sel};
-use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
+use objc2::{DefinedClass as _, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
 use objc2_app_kit::{
     NSAutoresizingMaskOptions, NSTextFinder, NSTextFinderAction, NSTextFinderBarContainer, NSView,
 };
 use objc2_foundation::{NSPoint, NSRect, NSSize};
-use wry::{WebView, WebViewExtMacOS};
+use wry::{WebView, WebViewExtMacOS as _};
 
 use super::Find;
 

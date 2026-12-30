@@ -17,7 +17,7 @@ fn what_is_joined_comes_apart_again() {
 #[cfg(target_os = "macos")]
 #[test]
 fn the_enclave_locks_without_asking_and_does_not_open() {
-    if !crate::person::identity::can() {
+    if !can() {
         return;
     }
     let whose = Whose {

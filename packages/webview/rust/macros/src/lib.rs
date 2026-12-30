@@ -240,7 +240,7 @@ fn known(item: &Item) -> Result<Tokens> {
         }
     });
     Ok(quote! {
-        #[derive(okeru::__::serde::Serialize, okeru::__::serde::Deserialize)]
+        #[derive(okeru::__::serde::Deserialize, okeru::__::serde::Serialize)]
         #types
         #[serde(crate = "okeru::__::serde")]
         #names

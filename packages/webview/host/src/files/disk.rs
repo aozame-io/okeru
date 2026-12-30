@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use std::io::ErrorKind;
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, PoisonError, RwLockReadGuard};
+use std::sync::{Arc, Mutex, MutexGuard, RwLockReadGuard};
 use std::{fs, io};
 
 pub use bin::show;
@@ -24,6 +24,7 @@ pub use reach::{Rules, leads_to_another_computer, settled};
 pub use run::run;
 use wry::http::StatusCode;
 
+use crate::app::locked::locked;
 use crate::files::{Files, Handle, write_beside};
 use crate::host::answer::{Answer, answer, failed, json};
 use crate::host::asked::{Given, Range};
@@ -250,7 +251,7 @@ impl Disk {
         let folder = self.reach.to_read(path)?;
         drop(turn);
         let number = NEXT.fetch_add(1, Ordering::Relaxed);
-        let watched = watch::watch(self.reach.clone(), &folder, skip, move |news| {
+        let watched = watch::watch(Arc::clone(&self.reach), &folder, skip, move |news| {
             if let Ok(news) = serde_json::to_string(&news) {
                 tell(format!("okeruDisk({number}, {news})"));
             }
@@ -279,8 +280,8 @@ fn bytes(all: Vec<u8>) -> Answer {
     answer(StatusCode::OK, "application/octet-stream", all)
 }
 impl Watching {
-    fn all(&self) -> std::sync::MutexGuard<'_, HashMap<usize, watch::Watched>> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    fn all(&self) -> MutexGuard<'_, HashMap<usize, watch::Watched>> {
+        locked(&self.0)
     }
 }
 pub type Shared = Arc<Disk>;

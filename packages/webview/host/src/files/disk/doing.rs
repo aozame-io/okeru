@@ -1,7 +1,9 @@
 //! What is done to files and folders, once `reach.rs` has said that it may be.
 mod listed;
 use std::fs::Metadata;
-use std::io::{ErrorKind, Read as _, Seek, SeekFrom, Write};
+use std::io::{ErrorKind, Read as _, Seek as _, SeekFrom, Write as _};
+#[cfg(unix)]
+use std::os::unix::fs::{MetadataExt, symlink};
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 use std::{fs, io};
@@ -46,7 +48,7 @@ fn state(about: &Metadata) -> String {
         since.map_or(0, |since| since.as_nanos())
     };
     #[cfg(unix)]
-    let number = std::os::unix::fs::MetadataExt::ino(about);
+    let number = MetadataExt::ino(about);
     #[cfg(windows)]
     let number = 0;
     let (written, made) = (nanos(about.modified()), nanos(about.created()));
@@ -209,11 +211,11 @@ fn link(from: &Path, to: &Path) -> io::Result<()> {
     // What was there stays when no link can be made: not every disk has them
     let beside = beside(to);
     #[cfg(unix)]
-    std::os::unix::fs::symlink(leads, &beside)?;
+    symlink(leads, &beside)?;
     // Windows wants the person to be allowed to make them, and says so when they are not
     #[cfg(windows)]
     {
-        use std::os::windows::fs::{FileTypeExt, symlink_dir, symlink_file};
+        use std::os::windows::fs::{FileTypeExt as _, symlink_dir, symlink_file};
         if fs::symlink_metadata(from)?.file_type().is_symlink_dir() {
             symlink_dir(leads, &beside)?;
         } else {

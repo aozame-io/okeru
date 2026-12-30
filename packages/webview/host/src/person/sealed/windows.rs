@@ -9,6 +9,7 @@ use windows::Security::Cryptography::Core::{
 };
 use windows::Security::Cryptography::CryptographicBuffer;
 use windows::Storage::Streams::IBuffer;
+use windows::core;
 use windows::core::{Array, HSTRING, Result as Said};
 
 use super::{Error, ErrorKind, Result, Whose, broken};
@@ -26,7 +27,7 @@ fn bytes(buffer: &IBuffer) -> Said<Vec<u8>> {
 fn buffer(bytes: &[u8]) -> Said<IBuffer> {
     CryptographicBuffer::CreateFromByteArray(bytes)
 }
-fn wrong(error: &windows::core::Error) -> Error {
+fn wrong(error: &core::Error) -> Error {
     Error::other(error.message())
 }
 fn went(status: KeyCredentialStatus) -> Result<()> {

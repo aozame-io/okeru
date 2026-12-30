@@ -1,5 +1,6 @@
 //! The system keeps them, also those that wait for their time, while the app does not run. A press on one opens it.
 use std::cell::Cell;
+use std::io;
 use std::path::Path;
 use std::ptr::NonNull;
 
@@ -19,7 +20,7 @@ use wry::RequestAsyncResponder;
 
 use super::{Notice, Shown};
 use crate::app::about::About;
-use crate::host::answer::json;
+use crate::host::answer::{failed, json};
 use crate::names::{NoticeId, Place};
 use crate::notices::notified::center;
 use crate::window::News;
@@ -109,7 +110,7 @@ fn add(center: &Center, request: &UNNotificationRequest, then: Then) {
                 None => json(&Shown::On),
                 Some(error) => {
                     let why = error.localizedDescription().to_string();
-                    crate::host::answer::failed(&std::io::Error::other(why))
+                    failed(&io::Error::other(why))
                 }
             });
         }

@@ -1,10 +1,10 @@
 //! What a page wants to begin, and whether it may.
 use std::collections::HashMap;
 use std::ffi::OsString;
-use std::io;
 use std::io::{Error, ErrorKind, Read, Write};
 use std::num::NonZeroU16;
 use std::path::{Path, PathBuf};
+use std::{env, io};
 
 use serde::Deserialize;
 
@@ -132,7 +132,7 @@ impl Start {
             allowed,
             commands,
             files,
-            disk: _,
+            ..
         } = may;
         if !allowed.has(What::AnyCommand) {
             let program = self.program.as_ref().map(AsRef::as_ref);
@@ -152,7 +152,7 @@ impl Start {
         let args = args.collect::<io::Result<Vec<_>>>()?;
         let folder = match &self.folder {
             Some(part) => PathBuf::from(part.text(files)?),
-            None => std::env::home_dir().unwrap_or_else(std::env::temp_dir),
+            None => env::home_dir().unwrap_or_else(env::temp_dir),
         };
         if !folder.is_dir() {
             let text = format!("there is no folder {}", folder.display());
@@ -206,7 +206,7 @@ impl Ready {
         } else {
             "/bin/sh"
         };
-        self.program = std::env::var_os("SHELL")
+        self.program = env::var_os("SHELL")
             .filter(|shell| !shell.is_empty())
             .unwrap_or_else(|| usual.into());
         // As the terminal of a Mac does. Its files say where the programs are, and nobody has read them for an app
@@ -226,7 +226,7 @@ impl Ready {
         self.as_it_is = Some(line.into());
     }
     fn shell(&mut self) {
-        self.program = std::env::var_os("COMSPEC").unwrap_or_else(|| "cmd.exe".into());
+        self.program = env::var_os("COMSPEC").unwrap_or_else(|| "cmd.exe".into());
     }
 }
 

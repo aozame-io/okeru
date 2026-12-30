@@ -1,6 +1,7 @@
 //! What is sent in pieces: the system takes it from a stream.
 use std::ptr::NonNull;
 use std::sync::Arc;
+use std::thread;
 use std::time::Duration;
 
 use objc2::rc::Retained;
@@ -25,7 +26,7 @@ pub(super) fn stream_from(
         return Err("there is no way to send it in pieces".into());
     };
     let into = Writing(into);
-    std::thread::spawn(move || {
+    thread::spawn(move || {
         let into = into;
         into.0.open();
         while let Some((piece, reply)) = pollster::block_on(exchange.piece()) {
@@ -40,7 +41,7 @@ pub(super) fn stream_from(
             now.as_ref().is_some_and(|one| Arc::ptr_eq(one, &exchange))
         };
         while exchange.is_over() && is_there() {
-            std::thread::sleep(Duration::from_millis(10));
+            thread::sleep(Duration::from_millis(10));
         }
         into.0.close();
     });
@@ -58,7 +59,7 @@ impl Writing {
                 return false;
             }
             if !self.0.hasSpaceAvailable() {
-                std::thread::sleep(Duration::from_millis(2));
+                thread::sleep(Duration::from_millis(2));
                 continue;
             }
             // SAFETY: there are as many bytes as is said, and they are only read.

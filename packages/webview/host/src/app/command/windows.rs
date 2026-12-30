@@ -1,7 +1,7 @@
 //! The folder with the script is written into the `Path` of the person, behind all others. Windows gives it to the terminals that are
 //! opened from then on.
-use std::io;
 use std::path::{Path, PathBuf};
+use std::{env, error, io};
 
 use windows::Win32::Foundation::{LPARAM, WPARAM};
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -16,7 +16,7 @@ use crate::names::CommandName;
 
 const PATH: &str = "Path";
 
-fn wrong(error: impl std::error::Error + Send + Sync + 'static) -> io::Error {
+fn wrong(error: impl error::Error + Send + Sync + 'static) -> io::Error {
     io::Error::other(error)
 }
 /// What is written there, and whether it has names such as `%USERPROFILE%` in it. Those have to stay names.
@@ -99,15 +99,15 @@ pub fn other(name: &CommandName, own: &Path) -> Option<PathBuf> {
     if store::is_from() {
         return None;
     }
-    let endings = std::env::var("PATHEXT").unwrap_or_else(|_| ".COM;.EXE;.BAT;.CMD".into());
+    let endings = env::var("PATHEXT").unwrap_or_else(|_| ".COM;.EXE;.BAT;.CMD".into());
     let files: Vec<_> = endings
         .split(';')
         .map(|ending| format!("{}{ending}", name.as_ref()))
         .collect();
-    let path = std::env::var_os("PATH").unwrap_or_default();
+    let path = env::var_os("PATH").unwrap_or_default();
     // The app may have been opened by a terminal that still knows of it
     let own = folder_of(own).unwrap_or_default();
-    let folders = std::env::split_paths(&path);
+    let folders = env::split_paths(&path);
     let others = folders.filter(|one| one.to_str().is_none_or(|one| !is_same(one, &own)));
     first(others, &files)
 }
@@ -139,20 +139,5 @@ pub fn forget(name: Option<&CommandName>) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn only_its_own_folder_comes_and_goes() {
-        let before = r"%USERPROFILE%\bin;C:\Other App\bin;";
-        let after = with(before, r"C:\a\bin");
-        assert_eq!(after, r"%USERPROFILE%\bin;C:\Other App\bin;C:\a\bin");
-        assert!(has(&after, r"c:\A\bin\") && !has(&after, r"C:\a"));
-        assert_eq!(without(&after, r"C:\A\bin"), before.trim_end_matches(';'));
-        assert_eq!(with("", r"C:\a\bin"), r"C:\a\bin");
-        assert_eq!(without(r"C:\a\bin", r"C:\a\bin"), "");
-        folder_of(Path::new(r"C:\a;b\bin\notes")).unwrap_err();
-        let folder = folder_of(Path::new(r"\\?\C:\a b\bin\notes"));
-        assert_eq!(folder.unwrap(), r"C:\a b\bin");
-    }
-}
+#[path = "windows/tests.rs"]
+mod tests;

@@ -25,14 +25,16 @@ use std::str::FromStr;
 use std::sync::Mutex;
 use std::time::Duration;
 
-use running::{Program, Told, locked};
+use running::{Program, Told};
 pub use running::{Which, wait};
 pub use start::{Size, Start};
 use wry::RequestAsyncResponder;
 use wry::http::StatusCode;
 
 use crate::app::allowed::Allowed;
+use crate::app::locked::locked;
 use crate::files::Files;
+use crate::files::disk::Shared;
 use crate::host::answer::{answer, failed, json};
 use crate::host::asked::said;
 use crate::names::{Argument, PageWord};
@@ -75,7 +77,7 @@ pub struct May<'a> {
     pub commands: &'a [Vec<Argument>],
     pub files: &'a Files,
     /// For an app that uses files by where they are.
-    pub disk: Option<&'a crate::files::disk::Shared>,
+    pub disk: Option<&'a Shared>,
 }
 
 /// What the page knows a program by.

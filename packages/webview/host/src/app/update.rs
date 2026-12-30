@@ -15,11 +15,13 @@ mod signed;
 use std::ffi::OsStr;
 #[cfg(windows)]
 use std::fs::File;
+#[cfg(unix)]
+use std::mem;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
-use std::{fs, io};
+use std::{env, fs, io, process};
 
 #[cfg(unix)]
 pub use finish::Finishing;
@@ -31,6 +33,7 @@ pub use signed::{Newer, Source};
 use signed::{Release, check_opened};
 
 use crate::app::about::About;
+use crate::app::locked::locked;
 use crate::names::{AppId, UpdateFile};
 
 /// In the folder with what is newer.
@@ -43,7 +46,7 @@ const REST: Duration = Duration::from_hours(24);
 /// apps that never look for a newer version. `into`: a file, or else it gives what came.
 fn fetch(address: &str, into: Option<&Path>, most: u64) -> io::Result<Vec<u8>> {
     let program = if cfg!(windows) {
-        let system = std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
+        let system = env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into());
         PathBuf::from(system).join("System32\\curl.exe")
     } else {
         "/usr/bin/curl".into()
@@ -61,7 +64,7 @@ fn fetch(address: &str, into: Option<&Path>, most: u64) -> io::Result<Vec<u8>> {
     }
     #[cfg(windows)]
     {
-        use std::os::windows::process::CommandExt;
+        use std::os::windows::process::CommandExt as _;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         command.creation_flags(CREATE_NO_WINDOW);
         // As the browsers do it, when the server that knows of certificates taken back cannot be reached
@@ -78,7 +81,7 @@ fn fetch(address: &str, into: Option<&Path>, most: u64) -> io::Result<Vec<u8>> {
 
 /// Whether this person can write there without asking anybody.
 fn is_open(folder: &Path) -> bool {
-    let probe = folder.join(format!(".okeru-{}", std::process::id()));
+    let probe = folder.join(format!(".okeru-{}", process::id()));
     let made = fs::create_dir(&probe).is_ok();
     made && fs::remove_dir(&probe).is_ok()
 }
@@ -104,7 +107,7 @@ impl Updates {
     pub fn new(about: &Arc<About>, beside: &Path, folder: &Path) -> Option<Self> {
         Some(Self {
             source: about.update.clone()?,
-            about: about.clone(),
+            about: Arc::clone(about),
             beside: beside.to_owned(),
             folder: folder.join("okeru-update"),
             found: Mutex::default(),
@@ -112,14 +115,14 @@ impl Updates {
         })
     }
     fn found(&self) -> MutexGuard<'_, Option<Found>> {
-        self.found.lock().unwrap_or_else(PoisonError::into_inner)
+        locked(&self.found)
     }
     pub fn is_ready(&self) -> bool {
         self.found().is_some()
     }
     /// Gets the newer version onto this computer, when there is one. All windows ask, and only one gets it.
     pub fn look(&self) -> io::Result<Option<Newer>> {
-        let _only = self.looking.lock().unwrap_or_else(PoisonError::into_inner);
+        let _only = locked(&self.looking);
         place::may(&self.about.id, &self.beside)?;
         let at = |name: &UpdateFile| format!("{}/{}", self.source.from.as_ref(), name.as_ref());
         let text = fetch(&at(&self.source.file), None, MOST_TOLD)?;
@@ -139,7 +142,7 @@ impl Updates {
         fs::create_dir_all(&self.folder)?;
         if check_file(&path, &release, &self.source).is_err() {
             // The app may have been opened twice
-            let part = self.folder.join(format!("{}.part", std::process::id()));
+            let part = self.folder.join(format!("{}.part", process::id()));
             let got = fetch(&at(&release.file), Some(&part), release.size)
                 .and_then(|_| check_file(&part, &release, &self.source))
                 .and_then(|()| fs::rename(&part, &path));
@@ -193,7 +196,7 @@ impl Updates {
         fs::write(self.folder.join(TRIED), &found.newer.version)?;
         #[cfg(windows)]
         {
-            use std::os::windows::fs::OpenOptionsExt;
+            use std::os::windows::fs::OpenOptionsExt as _;
             const FILE_SHARE_READ: u32 = 1;
             // It has lain there since it came. While it is held like this, nobody can lay another one there
             let held = File::options()
@@ -209,9 +212,9 @@ impl Updates {
             }
             setup.spawn()?;
         }
-        #[cfg(not(windows))]
+        #[cfg(unix)]
         {
-            let mut again = Command::new(std::env::current_exe()?);
+            let mut again = Command::new(env::current_exe()?);
             again.arg(FINISH).arg(self.folder.join(TOLD));
             if reopens {
                 again.arg(REOPEN);
@@ -220,7 +223,7 @@ impl Updates {
                 clippy::mem_forget,
                 reason = "it reads until this program has ended, and with it all that it holds"
             )]
-            std::mem::forget(again.stdin(Stdio::piped()).spawn()?);
+            mem::forget(again.stdin(Stdio::piped()).spawn()?);
         }
         Ok(())
     }

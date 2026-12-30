@@ -1,5 +1,10 @@
 //! `SharedArrayBuffer`, which WebAssembly needs to run in several threads. The web views hide it from a page that could share its memory with
 //! other sites, and each has another way to be told that this one does not.
+#[cfg(unix)]
+use std::env;
+#[cfg(target_os = "macos")]
+use std::process::Command;
+
 use crate::app::allowed::What;
 use crate::host::answer::Answer;
 
@@ -9,21 +14,21 @@ use crate::host::answer::Answer;
 pub fn allow(what: &[What]) {
     if what.contains(&What::Threads) {
         // SAFETY: the program has only just begun, and has no other thread that could read the environment.
-        unsafe { std::env::set_var("JSC_useSharedArrayBuffer", "1") };
+        unsafe { env::set_var("JSC_useSharedArrayBuffer", "1") };
     }
 }
 /// `launchd` hands on what begins with `__XPC_` to the helpers of the program, where the engine is. It has to be there when the program
 /// begins, for the system reads it before `main()`: so the program begins again, as the same process.
 #[cfg(target_os = "macos")]
 pub fn allow(what: &[What]) {
-    use std::os::unix::process::CommandExt;
+    use std::os::unix::process::CommandExt as _;
     const NAME: &str = "__XPC_JSC_useSharedArrayBuffer";
-    if !what.contains(&What::Threads) || std::env::var_os(NAME).is_some() {
+    if !what.contains(&What::Threads) || env::var_os(NAME).is_some() {
         return;
     }
-    let error = match std::env::current_exe() {
-        Ok(own) => std::process::Command::new(own)
-            .args(std::env::args_os().skip(1))
+    let error = match env::current_exe() {
+        Ok(own) => Command::new(own)
+            .args(env::args_os().skip(1))
             .env(NAME, "1")
             .exec(),
         Err(error) => error,
@@ -48,5 +53,5 @@ pub fn mark(answer: &mut Answer) {
             .insert(name, HeaderValue::from_static(value));
     }
 }
-#[cfg(not(windows))]
+#[cfg(unix)]
 pub fn mark(_: &mut Answer) {}

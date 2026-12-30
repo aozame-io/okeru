@@ -1,10 +1,10 @@
 //! What is plugged into the computer. Each system has a list of it, and nothing is said to the devices themselves.
 use std::io::{Error, Result};
 
-use nusb::MaybeFuture;
+use nusb::MaybeFuture as _;
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[derive(Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Device {
     /// Not every device says it. The number of each single one is left out: a page could know the person again by it.

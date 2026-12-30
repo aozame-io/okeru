@@ -2,6 +2,7 @@ use std::ffi::c_void;
 use std::io::Result;
 use std::path::Path;
 use std::ptr::null_mut;
+use std::slice;
 
 use windows_sys::Win32::Foundation::{CloseHandle, HWND, LPARAM};
 use windows_sys::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
@@ -9,13 +10,12 @@ use windows_sys::Win32::Storage::FileSystem::{
     GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW,
 };
 use windows_sys::Win32::System::Threading::{
-    OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
-    QueryFullProcessImageNameW,
+    OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     EnumChildWindows, EnumWindows, GW_OWNER, GWL_EXSTYLE, GetForegroundWindow, GetShellWindow,
-    GetWindow, GetWindowLongPtrW, GetWindowTextLengthW, GetWindowThreadProcessId,
-    IsWindowVisible, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
+    GetWindow, GetWindowLongPtrW, GetWindowTextLengthW, GetWindowThreadProcessId, IsWindowVisible,
+    WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
 };
 use windows_sys::core::BOOL;
 
@@ -39,8 +39,7 @@ pub fn all() -> Result<Vec<App>> {
             let file = Path::new(&path);
             Some(App {
                 id: file.file_name()?.to_str()?.to_owned(),
-                name: described(&path)
-                    .or_else(|| Some(file.file_stem()?.to_str()?.to_owned()))?,
+                name: described(&path).or_else(|| Some(file.file_stem()?.to_str()?.to_owned()))?,
                 is_front: Some(window == front),
             })
         })
@@ -125,20 +124,19 @@ fn described(path: &str) -> Option<String> {
         return None;
     }
     // SAFETY: there is as much room as `size` says
-    let is_read =
-        unsafe { GetFileVersionInfoW(path.as_ptr(), 0, size, about.as_mut_ptr().cast()) };
+    let is_read = unsafe { GetFileVersionInfoW(path.as_ptr(), 0, size, about.as_mut_ptr().cast()) };
     if is_read == 0 {
         return None;
     }
     let languages = value(&about, r"\VarFileInfo\Translation")?;
     // SAFETY: `value` gives what lies in `about`, and how many bytes there are
     let languages =
-        unsafe { std::slice::from_raw_parts(languages.0.cast::<[u16; 2]>(), languages.1 / 4) };
+        unsafe { slice::from_raw_parts(languages.0.cast::<[u16; 2]>(), languages.1 / 4) };
     languages.iter().find_map(|[language, letters]| {
         let name = format!(r"\StringFileInfo\{language:04x}{letters:04x}\FileDescription");
         let (text, length) = value(&about, &name)?;
         // SAFETY: as above. For a text it says how many letters there are
-        let text = unsafe { std::slice::from_raw_parts(text.cast::<u16>(), length) };
+        let text = unsafe { slice::from_raw_parts(text.cast::<u16>(), length) };
         let text = String::from_utf16_lossy(text);
         let text = text.trim_end_matches('\0').trim();
         (!text.is_empty()).then(|| text.to_owned())

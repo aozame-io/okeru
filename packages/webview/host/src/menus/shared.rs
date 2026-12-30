@@ -5,6 +5,8 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use global_hotkey::GlobalHotKeyManager;
 use global_hotkey::hotkey::HotKey;
+#[cfg(target_os = "linux")]
+use gtk::glib;
 pub use keys::Shortcut;
 use muda::ContextMenu;
 use serde::Deserialize;
@@ -120,7 +122,7 @@ impl Shared {
     #[cfg(target_os = "linux")]
     fn look_later(&self, news: &EventLoopProxy<News>) {
         let (which, news) = (self.trays, news.clone());
-        gtk::glib::timeout_add_local_once(tray::SETTLED, move || {
+        glib::timeout_add_local_once(tray::SETTLED, move || {
             let _ = news.send_event(News::LookAtTray(which));
         });
     }

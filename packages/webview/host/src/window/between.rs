@@ -1,8 +1,10 @@
 //! What the windows of one app have to do with each other: a page opens another one at a place, sends it something, such as a tab, and
 //! knows which there are.
+use std::io::ErrorKind;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::{Sender, channel};
 use std::time::Instant;
+use std::{io, thread};
 
 use tao::event_loop::{EventLoopProxy, EventLoopWindowTarget};
 use tao::window::WindowId;
@@ -34,9 +36,9 @@ pub type Late = (Instant, WindowId, u64);
 /// One thread for all that is sent: a page may send many a second, and all wait equally long. It ends with the app.
 fn wait_for_late(news: EventLoopProxy<News>) -> Sender<Late> {
     let (give, take) = channel::<Late>();
-    std::thread::spawn(move || {
+    thread::spawn(move || {
         for (when, to, number) in take {
-            std::thread::sleep(when.saturating_duration_since(Instant::now()));
+            thread::sleep(when.saturating_duration_since(Instant::now()));
             let _ = news.send_event(News::Between(to, Between::Late(number)));
         }
     });
@@ -91,7 +93,7 @@ impl App {
         let address = opening.address.as_ref();
         if !is_own(address) {
             let why = "only a page of the app can be in a window of it";
-            let error = std::io::Error::new(std::io::ErrorKind::InvalidInput, why);
+            let error = io::Error::new(ErrorKind::InvalidInput, why);
             return responder.respond(failed(&error));
         }
         let scale = self.windows.get(&from);

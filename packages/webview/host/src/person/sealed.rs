@@ -11,9 +11,12 @@ mod system;
 #[path = "sealed/windows.rs"]
 mod system;
 use std::io::{Error, ErrorKind, Result};
-use std::sync::{Mutex, PoisonError};
+use std::str;
+use std::sync::Mutex;
 
+use crate::app::locked::locked;
 use crate::names::{AppId, Prompt, SecretName};
+use crate::person::identity::can;
 
 /// No text in UTF-8 begins so. The number after it is for another form in the future.
 const MARK: [u8; 2] = [0xff, 1];
@@ -46,28 +49,28 @@ pub fn is(kept: &[u8]) -> bool {
 }
 /// What may be kept anywhere.
 pub fn seal(id: &AppId, name: &SecretName, prompt: &Prompt, text: &[u8]) -> Result<Vec<u8>> {
-    if !crate::person::identity::can() {
+    if !can() {
         let why = "this computer cannot ask the person who they are";
         return Err(Error::new(ErrorKind::Unsupported, why));
     }
-    let _one = ASKING.lock().unwrap_or_else(PoisonError::into_inner);
+    let _one = locked(&ASKING);
     let prompt = prompt.as_ref();
-    let (key, locked) = system::lock(&whose(id, name, prompt), text)?;
-    joined(&[prompt.as_bytes(), &key], &locked)
+    let (key, sealed) = system::lock(&whose(id, name, prompt), text)?;
+    joined(&[prompt.as_bytes(), &key], &sealed)
 }
 /// Asks the person.
 pub fn open(id: &AppId, name: &SecretName, kept: &[u8]) -> Result<Vec<u8>> {
     let kept = kept.strip_prefix(&MARK).ok_or_else(broken)?;
     let (prompt, kept) = part(kept)?;
-    let (key, locked) = part(kept)?;
-    let prompt = std::str::from_utf8(prompt).map_err(|_| broken())?;
-    let _one = ASKING.lock().unwrap_or_else(PoisonError::into_inner);
-    system::unlock(&whose(id, name, prompt), key, locked)
+    let (key, sealed) = part(kept)?;
+    let prompt = str::from_utf8(prompt).map_err(|_| broken())?;
+    let _one = locked(&ASKING);
+    system::unlock(&whose(id, name, prompt), key, sealed)
 }
 
 /// Which secret it is.
 #[cfg_attr(
-    not(windows),
+    unix,
     expect(
         dead_code,
         reason = "a Mac wants only the words, and Linux seals nothing"
@@ -85,9 +88,6 @@ fn whose<'a>(id: &'a AppId, name: &'a SecretName, prompt: &'a str) -> Whose<'a> 
         prompt,
     }
 }
-
-
-
 
 #[cfg(test)]
 mod tests;

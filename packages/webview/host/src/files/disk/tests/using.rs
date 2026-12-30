@@ -1,5 +1,6 @@
 //! What an app does with its folders.
 use std::sync::mpsc;
+use std::thread;
 use std::time::Duration;
 
 use super::*;
@@ -70,13 +71,13 @@ fn changes_in_a_folder_are_told() {
     fs::create_dir_all(folder.join("skipped")).unwrap();
     let (give, take) = mpsc::channel();
     let skip = vec![EntryName::try_from("skipped".to_owned()).unwrap()];
-    let reach = one.disk.reach.clone();
+    let reach = Arc::clone(&one.disk.reach);
     let watched = watch::watch(reach, &folder.canonicalize().unwrap(), skip, move |news| {
         let _ = give.send(serde_json::to_value(news).unwrap());
     });
     let watched = watched.unwrap();
     // A Mac may still tell of what was before
-    std::thread::sleep(Duration::from_secs(1));
+    thread::sleep(Duration::from_secs(1));
     while take.try_recv().is_ok() {}
     let until = |way: &str, change: &[&str]| {
         loop {
@@ -163,7 +164,7 @@ fn a_handle_may_do_what_its_path_may() {
 fn a_handle_is_the_same_in_another_window() {
     let one = tried("sent");
     let path = one.folder.join("other/a.txt");
-    let disk = || Some(one.disk.clone());
+    let disk = || Some(Arc::clone(&one.disk));
     let (here, there) = (Files::new(disk()), Files::new(disk()));
     let only_read = here.give_for_reading(&path);
     let handles = here.handles(&[only_read]).unwrap();

@@ -1,4 +1,13 @@
 //! Which system this is. Nothing here tells one person's computer from another of the same kind, so a page may always ask.
+use std::env::consts;
+use std::fmt;
+#[cfg(target_os = "linux")]
+use std::fs;
+#[cfg(target_os = "macos")]
+use std::process::Command;
+#[cfg(target_os = "macos")]
+use std::ptr;
+
 use serde::Serialize;
 
 /// `systemInfo()` of `src/inPage.ts`.
@@ -13,15 +22,15 @@ pub struct System {
     /// Of the computer, also when this program was made for another one and is translated.
     cpu: &'static str,
 }
-impl std::fmt::Display for System {
-    fn fmt(&self, into: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(into, "{} {} {}", self.name, self.version, self.cpu)
+impl fmt::Display for System {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} {} {}", self.name, self.version, self.cpu)
     }
 }
 pub fn read() -> System {
     let (name, version) = called();
     System {
-        os: std::env::consts::OS,
+        os: consts::OS,
         name,
         version,
         cpu: cpu(),
@@ -31,7 +40,7 @@ pub fn read() -> System {
 /// Asked of the program of the system: macOS tells one that was made with an older Xcode that it is 16 and not 26.
 #[cfg(target_os = "macos")]
 fn called() -> (String, String) {
-    let said = std::process::Command::new("/usr/bin/sw_vers")
+    let said = Command::new("/usr/bin/sw_vers")
         .arg("-productVersion")
         .env_remove("SYSTEM_VERSION_COMPAT")
         .output();
@@ -48,7 +57,7 @@ fn cpu() -> &'static str {
             c"sysctl.proc_translated".as_ptr(),
             (&raw mut translated).cast(),
             &raw mut size,
-            std::ptr::null_mut(),
+            ptr::null_mut(),
             0,
         );
     }
@@ -99,8 +108,8 @@ fn cpu() -> &'static str {
 
 #[cfg(target_os = "linux")]
 fn called() -> (String, String) {
-    let text = std::fs::read_to_string("/etc/os-release")
-        .or_else(|_| std::fs::read_to_string("/usr/lib/os-release"));
+    let text = fs::read_to_string("/etc/os-release")
+        .or_else(|_| fs::read_to_string("/usr/lib/os-release"));
     let text = text.unwrap_or_default();
     let of = |key: &str| value_in(&text, key);
     (
@@ -129,39 +138,4 @@ fn made_for() -> &'static str {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn this_system_is_known() {
-        let os = read();
-        assert_eq!(os.os, std::env::consts::OS);
-        assert_ne!(os.name, "");
-        assert!(
-            os.version.starts_with(|first: char| first.is_ascii_digit()),
-            "{os:?}"
-        );
-        // The 16 that macOS says to an old program was never a version of its own
-        assert!(
-            !(cfg!(target_os = "macos") && os.version.starts_with("16")),
-            "{os:?}"
-        );
-    }
-
-    #[test]
-    fn windows_11_is_not_called_10() {
-        assert_eq!(name_of_windows("Windows 10 Pro", "26200"), "Windows 11 Pro");
-        assert_eq!(name_of_windows("Windows 10 Pro", "19045"), "Windows 10 Pro");
-        let server = "Windows Server 2025 Datacenter";
-        assert_eq!(name_of_windows(server, "26100"), server);
-    }
-
-    #[test]
-    fn a_linux_is_read_as_a_shell_reads_it() {
-        let text =
-            "PRETTY_NAME=\"Ubuntu 24.04 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID='24.04'\nID=ubuntu\n";
-        assert_eq!(value_in(text, "NAME").as_deref(), Some("Ubuntu"));
-        assert_eq!(value_in(text, "VERSION_ID").as_deref(), Some("24.04"));
-        assert_eq!(value_in("NAME=\"Arch Linux\"", "VERSION_ID"), None);
-    }
-}
+mod tests;

@@ -1,0 +1,8 @@
+id: cfg-path
+language: rust
+severity: error
+message: '`#[cfg_attr(…, path = …)]` でなく、`#[cfg(…)]` と `#[path = …]` に分けて、`mod` を OS ごとに書く'
+note: 'どの OS にも当たらないとき、cfg_attr は黙って別のファイルを探す'
+rule:
+  kind: attribute_item
+  regex: ^#\[cfg_attr\((.|\n)*,\s*path\s*=

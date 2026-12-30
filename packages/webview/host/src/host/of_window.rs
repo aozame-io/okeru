@@ -1,6 +1,7 @@
 //! What a page asks of its window and of the system.
-use std::sync::PoisonError;
+use std::sync::Arc;
 use std::sync::atomic::Ordering;
+use std::{io, thread};
 
 use wry::RequestAsyncResponder;
 use wry::http::StatusCode;
@@ -9,9 +10,13 @@ use super::Host;
 use super::answer::{Answer, done, empty, failed, json, said};
 use super::asked::{Arrived, Asked};
 use crate::app::about::About;
+use crate::app::locked::locked;
 use crate::app::{command, log, login};
 use crate::computer::awake::Held;
-use crate::computer::{bluetooth, network, usb};
+use crate::computer::idle::seconds;
+#[cfg(windows)]
+use crate::computer::load::is_seen;
+use crate::computer::{apps, bluetooth, device, load, network, os, power, usb};
 #[cfg(target_os = "macos")]
 use crate::names::NoticeId;
 #[cfg(target_os = "macos")]
@@ -76,24 +81,24 @@ impl Host {
             }
             // It takes seconds, and the few threads that stay are for files
             Asked::Find(search) => {
-                std::thread::spawn(move || responder.respond(said(network::find(&search))));
+                thread::spawn(move || responder.respond(said(network::find(&search))));
                 return None;
             }
             // The person may have to answer first
             Asked::Bluetooth => {
-                std::thread::spawn(move || responder.respond(said(bluetooth::list())));
+                thread::spawn(move || responder.respond(said(bluetooth::list())));
                 return None;
             }
             Asked::Secret(secret) => {
-                let about = self.about.clone();
-                std::thread::spawn(move || {
+                let about = Arc::clone(&self.about);
+                thread::spawn(move || {
                     responder.respond(said(secrets::get(&about.id, &secret.name)));
                 });
                 return None;
             }
             Asked::SetSecret(secret) => {
-                let about = self.about.clone();
-                std::thread::spawn(move || {
+                let about = Arc::clone(&self.about);
+                thread::spawn(move || {
                     responder.respond(done(secrets::set(&about.id, &about.name, &secret)));
                 });
                 return None;
@@ -103,7 +108,7 @@ impl Host {
                 let Some(updates) = self.updates.clone() else {
                     return Some((empty(StatusCode::FORBIDDEN), responder));
                 };
-                std::thread::spawn(move || responder.respond(said(updates.look())));
+                thread::spawn(move || responder.respond(said(updates.look())));
                 return None;
             }
             Asked::Program(question) => {
@@ -175,11 +180,11 @@ impl Host {
             Asked::Login(None) => json(&login::is_set(id)),
             Asked::Login(Some(login)) => {
                 let set = login::set(id, name, login.wanted, login.hidden);
-                done(set.map_err(|error| std::io::Error::other(error.to_string())))
+                done(set.map_err(|error| io::Error::other(error.to_string())))
             }
             Asked::Identity(None) => json(&identity::can()),
             Asked::Awake(wanted) => {
-                let mut awake = self.awake.lock().unwrap_or_else(PoisonError::into_inner);
+                let mut awake = locked(&self.awake);
                 // The new one is there before the old one goes
                 let held = wanted.map(|what| Held::new(what, name)).transpose();
                 done(held.map(|held| *awake = held))
@@ -197,16 +202,16 @@ impl Host {
                 empty(StatusCode::OK)
             }
             Asked::ShowErrors => said(log::show()),
-            Asked::Idle => said(crate::computer::idle::seconds()),
-            Asked::Power => json(&crate::computer::power::read()),
+            Asked::Idle => said(seconds()),
+            Asked::Power => json(&power::read()),
             Asked::Settings(what) => json(&settings::show(what, id)),
-            Asked::System => json(&crate::computer::os::read()),
-            Asked::Device => said(crate::computer::device::read()),
+            Asked::System => json(&os::read()),
+            Asked::Device => said(device::read()),
             // The web view of Windows does not tell its page that it is hidden, as the others do
             #[cfg(windows)]
-            Asked::Load(true) if !crate::computer::load::is_seen(self.handle) => json(&()),
-            Asked::Load(_) => said(crate::computer::load::read()),
-            Asked::Apps => said(crate::computer::apps::read()),
+            Asked::Load(true) if !is_seen(self.handle) => json(&()),
+            Asked::Load(_) => said(load::read()),
+            Asked::Apps => said(apps::read()),
             Asked::Usb => said(usb::list()),
             Asked::Command(wanted) => self.command(wanted),
             Asked::Update => match &self.updates {
@@ -226,7 +231,7 @@ impl Host {
         };
         // What `okeru-webview dev` opens is soon gone
         if wanted && self.about.dev.is_some() {
-            return failed(&std::io::Error::other("only the app that is made has it"));
+            return failed(&io::Error::other("only the app that is made has it"));
         }
         done(command::set(name, wanted))
     }

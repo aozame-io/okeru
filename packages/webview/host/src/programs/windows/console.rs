@@ -3,7 +3,7 @@ use std::ffi::{OsStr, c_void};
 use std::io;
 use std::io::{Error, pipe};
 use std::mem::zeroed;
-use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
+use std::os::windows::io::{AsRawHandle as _, FromRawHandle as _, OwnedHandle};
 use std::path::Path;
 use std::ptr::{null, null_mut};
 use std::sync::Mutex;

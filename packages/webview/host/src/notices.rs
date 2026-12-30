@@ -3,14 +3,6 @@
 #[cfg(target_os = "macos")]
 pub mod notified;
 
-use std::hash::{DefaultHasher, Hash, Hasher};
-use std::path::{Path, PathBuf};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
-
-use serde::{Deserialize, Serialize};
-
-use crate::names::{NoticeId, NoticeText, Place};
-
 #[cfg(target_os = "linux")]
 #[path = "notices/linux.rs"]
 mod system;
@@ -20,7 +12,15 @@ mod system;
 #[cfg(windows)]
 #[path = "notices/windows.rs"]
 mod system;
+use std::hash::{DefaultHasher, Hash as _, Hasher as _};
+use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::{fs, io};
+
+use serde::{Deserialize, Serialize};
 pub use system::*;
+
+use crate::names::{NoticeId, NoticeText, Place};
 
 #[derive(Clone, Deserialize)]
 pub struct Notice {
@@ -72,14 +72,14 @@ pub struct Picture(u32);
 const KEPT: Duration = Duration::from_hours(24 * 60);
 impl Picture {
     /// `folder`: where the app stores things.
-    pub fn keep(folder: &Path, bytes: &[u8]) -> std::io::Result<Self> {
+    pub fn keep(folder: &Path, bytes: &[u8]) -> io::Result<Self> {
         let folder = folder.join("notices");
-        std::fs::create_dir_all(&folder)?;
-        for file in std::fs::read_dir(&folder)?.flatten() {
+        fs::create_dir_all(&folder)?;
+        for file in fs::read_dir(&folder)?.flatten() {
             let written = file.metadata().and_then(|about| about.modified());
             let age = written.ok().and_then(|at| at.elapsed().ok());
             if age.is_some_and(|age| age > KEPT) {
-                let _ = std::fs::remove_file(file.path());
+                let _ = fs::remove_file(file.path());
             }
         }
         let mut hasher = DefaultHasher::new();
@@ -87,7 +87,7 @@ impl Picture {
         SystemTime::now().hash(&mut hasher);
         let [a, b, c, d, ..] = hasher.finish().to_le_bytes();
         let picture = Self(u32::from_le_bytes([a, b, c, d]));
-        std::fs::write(picture.within(&folder), bytes)?;
+        fs::write(picture.within(&folder), bytes)?;
         Ok(picture)
     }
     fn within(self, folder: &Path) -> PathBuf {
@@ -99,26 +99,4 @@ impl Picture {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_picture_is_a_file_of_its_own() {
-        let folder = std::env::temp_dir().join(format!("okeru-notices-{}", std::process::id()));
-        let picture = Picture::keep(&folder, b"dots").unwrap();
-        assert_eq!(std::fs::read(picture.path(&folder)).unwrap(), b"dots");
-        std::fs::remove_dir_all(folder).unwrap();
-    }
-
-    #[test]
-    fn only_a_time_that_comes_is_waited_for() {
-        let at = |at: u64| {
-            let text = format!(
-                r#"{{"id":"a","title":"","body":"","silent":false,"buttons":[],"at":{at}}}"#
-            );
-            serde_json::from_str::<Notice>(&text).unwrap().waits()
-        };
-        assert_eq!(at(1), None);
-        assert!(at(4_000_000_000_000).is_some());
-    }
-}
+mod tests;

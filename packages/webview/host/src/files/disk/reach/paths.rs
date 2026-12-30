@@ -1,7 +1,7 @@
 //! What a path is: where it leads, and whether it is the same one as another.
 use std::io::ErrorKind;
 use std::path::{Component, Path, PathBuf};
-use std::{fs, io};
+use std::{fs, io, iter};
 
 use crate::names::DiskPath;
 
@@ -71,7 +71,7 @@ pub(super) fn server_of(path: &Path) -> Option<String> {
         | None => None,
     }
 }
-#[cfg(not(windows))]
+#[cfg(unix)]
 pub(super) fn server_of(_: &Path) -> Option<String> {
     None
 }
@@ -124,7 +124,7 @@ pub(super) fn through(path: &Path) -> Option<PathBuf> {
 pub fn leads_to_another_computer(path: &Path) -> bool {
     let own = server_of(path);
     cfg!(windows)
-        && std::iter::successors(through(path), |one| {
+        && iter::successors(through(path), |one| {
             // No further, once it is there
             (server_of(one) == own).then(|| through(one)).flatten()
         })
@@ -134,7 +134,7 @@ pub fn leads_to_another_computer(path: &Path) -> bool {
 /// The path, and all others that its links make of it.
 pub(super) fn ways(path: &Path) -> Vec<PathBuf> {
     let next = |path: &PathBuf| through(path);
-    let all = std::iter::successors(Some(path.to_owned()), next);
+    let all = iter::successors(Some(path.to_owned()), next);
     let mut all: Vec<_> = all.take(MOST_LINKS).collect();
     all.extend(settled(path));
     all
@@ -144,23 +144,23 @@ pub(super) fn lower(path: &Path) -> String {
 }
 /// What tells a file or a folder from all others, whatever it is called.
 #[cfg(unix)]
-#[derive(PartialEq, Eq)]
+#[derive(Eq, PartialEq)]
 pub struct Id(u64, u64);
 #[cfg(unix)]
 impl Id {
     pub fn of(path: &Path) -> Option<Self> {
-        use std::os::unix::fs::MetadataExt;
+        use std::os::unix::fs::MetadataExt as _;
         let about = fs::symlink_metadata(path).ok()?;
         Some(Self(about.dev(), about.ino()))
     }
     pub fn of_file(file: &fs::File) -> Option<Self> {
-        use std::os::unix::fs::MetadataExt;
+        use std::os::unix::fs::MetadataExt as _;
         let about = file.metadata().ok()?;
         Some(Self(about.dev(), about.ino()))
     }
 }
 #[cfg(windows)]
-#[derive(PartialEq, Eq)]
+#[derive(Eq, PartialEq)]
 pub struct Id(same_file::Handle);
 #[cfg(windows)]
 impl Id {

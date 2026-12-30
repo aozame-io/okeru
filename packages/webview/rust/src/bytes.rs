@@ -40,7 +40,7 @@ impl From<Bytes> for Vec<u8> {
     }
 }
 impl fmt::Debug for Bytes {
-    fn fmt(&self, into: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(into, "Bytes({})", self.len())
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "Bytes({})", self.len())
     }
 }

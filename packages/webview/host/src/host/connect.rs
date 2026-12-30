@@ -7,6 +7,8 @@ pub use home::{Look, look_up};
 use serde::Deserialize;
 use url::{Host, Url};
 
+use crate::window::WRITTEN;
+
 /// An address on the web, as every part of this program and of the system is told it: nobody reads the text of the page again.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(try_from = "String")]
@@ -46,7 +48,7 @@ impl WebAddress {
         &self.0[url::Position::BeforePath..url::Position::AfterQuery]
     }
     /// Without what is only for the page.
-    #[cfg(not(windows))]
+    #[cfg(unix)]
     pub fn whole(&self) -> &str {
         &self.0[..url::Position::AfterQuery]
     }
@@ -177,11 +179,11 @@ impl Rule {
 /// A policy knows only names. So `Local` is there what always leads home, and a `*` also stands for a name that leads there: a browser lets
 /// any page go so far, and keeps the answer from it.
 pub fn policy(rules: &[Rule], is_being_made: bool) -> Option<String> {
-    use std::fmt::Write;
+    use std::fmt::Write as _;
     if rules.contains(&Rule::All) {
         return None;
     }
-    let own = crate::window::WRITTEN.trim_end_matches('/');
+    let own = WRITTEN.trim_end_matches('/');
     let mut policy = format!("default-src 'self' {own} 'unsafe-inline' 'unsafe-eval' data: blob:");
     let home = is_being_made || rules.contains(&Rule::Local);
     for name in ["localhost", "127.0.0.1", "*.localhost", "*.local"] {

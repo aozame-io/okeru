@@ -2,18 +2,19 @@
 //! between the frames, and a program that is begun from here would read what is for this one.
 use std::fs::File;
 use std::io;
+use std::os::fd::BorrowedFd;
 
 #[cfg(unix)]
 pub fn take() -> io::Result<(File, File)> {
-    use std::os::fd::AsFd;
+    use std::os::fd::AsFd as _;
     unsafe extern "C" {
         fn dup2(from: i32, to: i32) -> i32;
     }
     let from = File::from(io::stdin().as_fd().try_clone_to_owned()?);
     let into = File::from(io::stdout().as_fd().try_clone_to_owned()?);
     let nothing = File::open("/dev/null")?;
-    let put = |file: std::os::fd::BorrowedFd<'_>, at: i32| {
-        use std::os::fd::AsRawFd;
+    let put = |file: BorrowedFd<'_>, at: i32| {
+        use std::os::fd::AsRawFd as _;
         // SAFETY: both are open, and only these two numbers change what they lead to
         if unsafe { dup2(file.as_raw_fd(), at) } < 0 {
             return Err(io::Error::last_os_error());

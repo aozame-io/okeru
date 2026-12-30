@@ -1,5 +1,5 @@
 //! Whether an address leads to this computer or to its network.
-use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, ToSocketAddrs};
+use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, ToSocketAddrs as _};
 
 use url::Host;
 

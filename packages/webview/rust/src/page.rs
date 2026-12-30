@@ -1,25 +1,26 @@
 //! The page that has called, and what is under way with it.
 use std::collections::HashMap;
-use std::hash::{BuildHasher, Hasher, RandomState};
-use std::io;
+use std::hash::{BuildHasher as _, Hasher as _, RandomState};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::{Sender, channel};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::{io, mem};
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
+use crate::locked::locked;
 use crate::pack::{Arrived, Parcel, pack};
 use crate::stream::{Arriving, Begin, Incoming, Room};
-use crate::wire::{self, Frame, Head, Id, PageNumber};
-use crate::{Error, Result, run};
+use crate::wire::{Frame, Head, Id, PageNumber};
+use crate::{Error, Result, function, run, wire};
 
 const GONE: &str = "the page has been closed or loaded again";
 
 /// The page that called this function. A function that takes this gets it by itself: the page does not give it.
 ///
 /// It can be kept and sent to another thread, and then called again at any time while the page is open.
-#[derive(Debug, Clone)]
+#[derive(Clone, Debug)]
 pub struct Page {
     link: Arc<Link>,
     is_stopped: Arc<AtomicBool>,
@@ -49,7 +50,7 @@ pub struct Link {
     next: AtomicU32,
     state: Mutex<State>,
 }
-#[derive(Default, Debug)]
+#[derive(Debug, Default)]
 struct State {
     is_gone: bool,
     /// What the page has called, and whether it still waits.
@@ -69,7 +70,7 @@ pub struct Begins {
 impl Begins {
     pub fn go(self) {
         for (id, room, begin) in self.all {
-            let link = self.link.clone();
+            let link = Arc::clone(&self.link);
             run::thread(move || begin.run(&link, id, room));
         }
     }
@@ -84,7 +85,7 @@ impl Link {
         })
     }
     fn state(&self) -> MutexGuard<'_, State> {
-        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+        locked(&self.state)
     }
     pub fn next(&self) -> Id {
         self.next.fetch_add(1, Ordering::Relaxed)
@@ -96,12 +97,12 @@ impl Link {
     pub fn incoming(self: &Arc<Self>, id: Id) -> Incoming {
         let arriving = Arc::<Arriving>::default();
         // No page of okeru gives a number twice
-        let before = self.state().comes.insert(id, arriving.clone());
+        let before = self.state().comes.insert(id, Arc::clone(&arriving));
         if let Some(before) = before {
             before.end(Some(GONE.to_owned()));
         }
         Incoming {
-            link: self.clone(),
+            link: Arc::clone(self),
             id,
             arriving,
             taken: 0,
@@ -119,12 +120,12 @@ impl Link {
             if is_gone {
                 room.close();
             }
-            state.goes.insert(id, room.clone());
+            state.goes.insert(id, Arc::clone(&room));
             (id, room, begin)
         });
         Begins {
             all: all.collect(),
-            link: self.clone(),
+            link: Arc::clone(self),
         }
     }
     pub fn sent(&self, id: Id) {
@@ -161,13 +162,13 @@ impl Link {
         match head {
             Head::Call { id, name, packed } => {
                 let is_stopped = Arc::<AtomicBool>::default();
-                let before = self.state().calls.insert(id, is_stopped.clone());
+                let before = self.state().calls.insert(id, Arc::clone(&is_stopped));
                 if let Some(before) = before {
                     before.store(true, Ordering::Relaxed);
                 }
                 let arrived = Arrived::new(packed, body, self);
                 let page = Page {
-                    link: self.clone(),
+                    link: Arc::clone(self),
                     is_stopped,
                 };
                 run::thread(move || page.answer(id, &name, arrived));
@@ -234,7 +235,7 @@ impl Link {
             comes,
             goes,
             ..
-        } = std::mem::take(&mut *state);
+        } = mem::take(&mut *state);
         state.is_gone = true;
         drop(state);
         drop(asks);
@@ -251,8 +252,8 @@ impl Link {
 }
 impl Page {
     fn answer(self, id: Id, name: &str, arrived: Arrived) {
-        let link = self.link.clone();
-        let done = run::caught(|| crate::function::call(name, arrived, self));
+        let link = Arc::clone(&self.link);
+        let done = run::caught(|| function::call(name, arrived, self));
         link.state().calls.remove(&id);
         let sent =
             done.and_then(|parcel| Ok(link.parcel(parcel, |packed| Head::Answer { id, packed })?));

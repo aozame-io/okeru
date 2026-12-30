@@ -4,19 +4,24 @@
 #[cfg(target_os = "linux")]
 #[path = "secrets/linux.rs"]
 mod system;
-#[cfg(target_os = "macos")]
-#[expect(non_upper_case_globals, reason = "the constants of the system are written so")]
-#[path = "secrets/macos.rs"]
-mod system;
-#[cfg(windows)]
-#[path = "secrets/windows.rs"]
-mod system;
 use std::io::{Error, Result};
+use std::result;
 
 use serde::Deserialize;
 
 use crate::names::{AppId, AppName, Prompt, SecretName};
 use crate::person::sealed;
+
+#[cfg(target_os = "macos")]
+#[expect(
+    non_upper_case_globals,
+    reason = "the constants of the system are written so"
+)]
+#[path = "secrets/macos.rs"]
+mod system;
+#[cfg(windows)]
+#[path = "secrets/windows.rs"]
+mod system;
 
 /// Windows takes no more (`CRED_MAX_CREDENTIAL_BLOB_SIZE`). It is the same everywhere, so that an app does not fail only there.
 const MOST: usize = 2560;
@@ -28,7 +33,7 @@ const MOST_SEALED: usize = 2048;
 pub struct SecretText(String);
 impl TryFrom<String> for SecretText {
     type Error = &'static str;
-    fn try_from(text: String) -> std::result::Result<Self, &'static str> {
+    fn try_from(text: String) -> result::Result<Self, &'static str> {
         // libsecret would keep only what is before it
         let fits = text.len() <= MOST && !text.contains('\0');
         fits.then_some(Self(text)).ok_or("it does not fit")
@@ -50,7 +55,7 @@ pub struct Secret {
 }
 impl Secret {
     /// What serde says of a wrong one could have the secret in it.
-    pub fn read(body: &[u8]) -> std::result::Result<Self, String> {
+    pub fn read(body: &[u8]) -> result::Result<Self, String> {
         let secret: Option<Self> = serde_json::from_slice(body).ok();
         let fits = |secret: &Self| {
             let length = secret.text.as_ref().map_or(0, |text| text.0.len());
@@ -97,9 +102,6 @@ pub fn set(id: &AppId, app: &AppName, secret: &Secret) -> Result<()> {
         sealed.as_deref().unwrap_or(text),
     )
 }
-
-
-
 
 #[cfg(test)]
 mod tests;

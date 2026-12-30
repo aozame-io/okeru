@@ -5,7 +5,10 @@
 //! Windows has a list of recent files of its own for each app. It takes only kinds of files that the app is registered for, and no folders.
 //! What it is given in another way it leaves out, without a word (tried on Windows Server 2025). So the app keeps its own, as others do.
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
+#[cfg(unix)]
+use std::sync::PoisonError;
+use std::{env, fs, thread};
 
 use windows::Win32::Storage::EnhancedStorage::PKEY_Title;
 use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
@@ -18,10 +21,11 @@ use windows::Win32::UI::Shell::PropertiesSystem::IPropertyStore;
 use windows::Win32::UI::Shell::{
     DestinationList, EnumerableObjectCollection, ICustomDestinationList, IShellLinkW, ShellLink,
 };
-use windows::core::{HSTRING, Interface, PCWSTR, Result};
+use windows::core::{HSTRING, Interface as _, PCWSTR, Result};
 
 use crate::app::about::Shortcut;
 use crate::app::launch::OPEN;
+use crate::app::locked::locked;
 use crate::app::store;
 use crate::files::write_beside;
 use crate::window::system;
@@ -37,8 +41,8 @@ const LONGEST: usize = 32_767;
 pub fn set(shortcuts: Vec<Shortcut>, folder: PathBuf, opened: Vec<PathBuf>) {
     // Two files may be opened one right after the other, and the list is written as a whole
     static ONE: Mutex<()> = Mutex::new(());
-    std::thread::spawn(move || {
-        let _one = ONE.lock().unwrap_or_else(PoisonError::into_inner);
+    thread::spawn(move || {
+        let _one = locked(&ONE);
         let file = folder.join(KEPT);
         let mut recent = with(read(&file), opened);
         if store::is_from() {
@@ -55,11 +59,11 @@ pub fn set(shortcuts: Vec<Shortcut>, folder: PathBuf, opened: Vec<PathBuf>) {
 pub fn forget(folder: Option<PathBuf>) {
     on_this_thread(|| write(&[], &mut vec![]));
     if let Some(folder) = folder {
-        let _ = std::fs::remove_file(folder.join(KEPT));
+        let _ = fs::remove_file(folder.join(KEPT));
     }
 }
 fn read(file: &Path) -> Vec<PathBuf> {
-    let text = std::fs::read(file).unwrap_or_default();
+    let text = fs::read(file).unwrap_or_default();
     let all: Vec<PathBuf> = serde_json::from_slice(&text).unwrap_or_default();
     let is_one = |path: &PathBuf| path.is_absolute() && path.as_os_str().len() <= LONGEST;
     all.into_iter().filter(is_one).take(MOST).collect()
@@ -99,7 +103,7 @@ const fn heading(language: &str) -> &'static str {
 
 /// Opens the program with `words`.
 fn link(name: &str, words: &str) -> Result<IShellLinkW> {
-    let program = std::env::current_exe().unwrap_or_default();
+    let program = env::current_exe().unwrap_or_default();
     let program = HSTRING::from(program.as_os_str());
     // SAFETY: all of these take what they are given here, and every text lives until the call is done.
     unsafe {
@@ -187,24 +191,4 @@ fn write(shortcuts: &[Shortcut], recent: &mut Vec<PathBuf>) -> Result<()> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_path_is_one_word() {
-        assert_eq!(in_quotes(Path::new(r"C:\a b\c.txt")), r#""C:\a b\c.txt""#);
-        assert_eq!(in_quotes(Path::new(r"C:\")), r#""C:\\""#);
-    }
-
-    #[test]
-    fn what_is_opened_comes_first_and_only_once() {
-        let paths = |names: &[&str]| names.iter().map(PathBuf::from).collect::<Vec<_>>();
-        let before = paths(&["a", "b", "c"]);
-        assert_eq!(
-            with(before, paths(&["c", "d"])),
-            paths(&["c", "d", "a", "b"])
-        );
-        let many = (0..30).map(|at| PathBuf::from(at.to_string())).collect();
-        assert_eq!(with(many, paths(&["a"])).len(), MOST);
-    }
-}
+mod tests;

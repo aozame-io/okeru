@@ -45,14 +45,14 @@ impl Links {
         let (frames, taken) = channel();
         // On a thread of its own: one that does not read must not hold up the pages
         let unread = Arc::new(AtomicUsize::default());
-        let own = self.clone();
-        let left = unread.clone();
+        let own = Arc::clone(self);
+        let left = Arc::clone(&unread);
         thread::spawn(move || {
             if write_all(&taken, input, &left).is_err() {
                 own.ended(number);
             }
         });
-        let own = self.clone();
+        let own = Arc::clone(self);
         thread::spawn(move || {
             if let Err(error) = own.read_all(number, BufReader::with_capacity(64 * 1024, output)) {
                 eprintln!("okeru-webview: what the helper says is not understood: {error}");

@@ -5,12 +5,14 @@ use std::mem::MaybeUninit;
 use std::os::fd::OwnedFd;
 use std::os::unix::net::UnixStream;
 use std::rc::Rc;
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, LazyLock};
+use std::{fmt, future, ptr, thread};
 
 use gtk::gio::prelude::*;
 use gtk::gio::{IOStream, InputStream, Socket, SocketConnection};
 use gtk::glib;
-use gtk::glib::translate::ToGlibPtr;
+use gtk::glib::ffi::GFALSE;
+use gtk::glib::translate::ToGlibPtr as _;
 use gtk::glib::{Bytes, MainContext, MainLoop, Priority};
 use soup::prelude::*;
 use soup::{Message, MessageFlags, Session, ffi};
@@ -34,22 +36,22 @@ thread_local! {
         .build();
 }
 fn thread() -> &'static MainContext {
-    static THREAD: OnceLock<MainContext> = OnceLock::new();
-    THREAD.get_or_init(|| {
+    static THREAD: LazyLock<MainContext> = LazyLock::new(|| {
         let context = MainContext::new();
         let own = context.clone();
-        std::thread::spawn(move || {
+        thread::spawn(move || {
             let run = own.with_thread_default(|| MainLoop::new(Some(&own), false).run());
             if let Err(error) = run {
                 eprintln!("okeru-webview: {error}");
             }
         });
         context
-    })
+    });
+    &THREAD
 }
 
 pub fn begin(outgoing: Outgoing, exchange: Arc<Exchange>) {
-    thread().spawn_from_within(move || async move {
+    thread().spawn_from_within(async move || {
         exchange.unless_stopped(speak(outgoing, &exchange)).await;
     });
 }
@@ -108,7 +110,7 @@ async fn speak(outgoing: Outgoing, exchange: &Exchange) -> Result<(), String> {
             let mut is_sending = true;
             // The last here, so it goes before what it is about
             let mut breaks = Breaks::new(&message);
-            std::future::poll_fn(|context| {
+            future::poll_fn(|context| {
                 if is_sending {
                     is_sending = send.as_mut().poll(context).is_pending();
                 }
@@ -132,7 +134,7 @@ impl Breaks {
         // It only tells of connections that are new
         message.set_flags(message.flags() | MessageFlags::NEW_CONNECTION);
         let socket = Rc::<RefCell<Option<Socket>>>::default();
-        let found = socket.clone();
+        let found = Rc::clone(&socket);
         // Not with the function that the crate has for it: at first there is no stream yet, and it takes that for a mistake
         message.connect_local("network-event", false, move |about| {
             let stream = about.get(2)?.get::<Option<IOStream>>().ok()??;
@@ -160,7 +162,7 @@ fn connection(end: UnixStream) -> Result<SocketConnection, String> {
     let socket = Socket::from_fd(OwnedFd::from(end)).map_err(said)?;
     Ok(socket.connection_factory_create_connection())
 }
-fn said(error: impl std::fmt::Display) -> String {
+fn said(error: impl fmt::Display) -> String {
     error.to_string()
 }
 
@@ -198,9 +200,9 @@ fn head_of(message: &Message) -> Head {
             at.as_mut_ptr(),
             ffi::soup_message_get_response_headers(message),
         );
-        let (mut name, mut value) = (std::ptr::null(), std::ptr::null());
+        let (mut name, mut value) = (ptr::null(), ptr::null());
         while ffi::soup_message_headers_iter_next(at.as_mut_ptr(), &raw mut name, &raw mut value)
-            != glib::ffi::GFALSE
+            != GFALSE
         {
             headers.push((text(name), text(value)));
         }

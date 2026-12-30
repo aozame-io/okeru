@@ -1,13 +1,16 @@
 //! How windows close: by hand, with the app, or not after all.
+use std::thread;
 use std::time::{Duration, Instant};
 
 use tao::window::WindowId;
 #[cfg(target_os = "macos")]
-use wry::{WebView, WebViewExtMacOS};
+use wry::{WebView, WebViewExtMacOS as _};
 
 use super::{App, News, Shown, system};
 use crate::host::Host;
 use crate::menus::WhenClosed;
+#[cfg(target_os = "macos")]
+use crate::menus::dock::show;
 
 /// How far the closing of a window has come. It is asked for again and again when a key is held, or when the page is slow.
 pub(super) enum Closing {
@@ -56,7 +59,7 @@ impl App {
             WhenClosed::Tray => {
                 shown.window.set_visible(false);
                 #[cfg(target_os = "macos")]
-                crate::menus::dock::show(false);
+                show(false);
             }
         }
         shown.is_away = true;
@@ -100,8 +103,8 @@ impl App {
             return self.close(id);
         }
         let news = self.news.clone();
-        std::thread::spawn(move || {
-            std::thread::sleep(SILENT);
+        thread::spawn(move || {
+            thread::sleep(SILENT);
             let _ = news.send_event(News::Silent(id));
         });
     }
@@ -171,8 +174,8 @@ impl App {
     pub(super) fn linger(&mut self, view: &WebView) {
         self.leaving.push_back(view.webview().into());
         let news = self.news.clone();
-        std::thread::spawn(move || {
-            std::thread::sleep(LINGERS);
+        thread::spawn(move || {
+            thread::sleep(LINGERS);
             let _ = news.send_event(News::LetGo);
         });
     }

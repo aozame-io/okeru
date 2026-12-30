@@ -5,6 +5,7 @@
 )]
 use std::any::TypeId;
 use std::collections::{BTreeMap, HashSet};
+use std::vec::IntoIter;
 
 use serde::Serialize;
 use serde::de::DeserializeOwned;
@@ -54,7 +55,7 @@ inventory::collect!(Value);
 /// What the page gives, one after the other.
 #[derive(Debug)]
 pub struct Arguments {
-    values: std::vec::IntoIter<Box<RawValue>>,
+    values: IntoIter<Box<RawValue>>,
     page: Page,
 }
 impl Arguments {
@@ -155,7 +156,7 @@ pub fn takes<const COUNT: usize>(
         .filter_map(|(name, kind)| Some((name, kind?)))
         .collect()
 }
-#[derive(Default, Debug)]
+#[derive(Debug, Default)]
 pub struct Types {
     seen: HashSet<TypeId>,
     /// How each is declared, by its name.
@@ -252,11 +253,11 @@ impl Everything {
             .collect();
         rust.sort_unstable();
         Self {
-            rust,
             functions,
             asked,
             types: types.all.into_values().collect(),
             wrong: types.wrong,
+            rust,
         }
     }
 }

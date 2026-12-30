@@ -1,5 +1,8 @@
 //! Where the work is done, so that no window waits for a disk.
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::thread;
+
+use crate::host::workers;
 
 /// More threads than these are not made, however much the page asks for at once.
 const THREADS: usize = 32;
@@ -14,12 +17,12 @@ pub fn run(task: impl FnOnce() + Send + 'static) {
     }
     let place = Place;
     if RUNNING.fetch_add(1, Ordering::Relaxed) < THREADS {
-        std::thread::spawn(move || {
+        thread::spawn(move || {
             let _place = place;
             task();
         });
     } else {
         drop(place);
-        crate::host::workers::run(task);
+        workers::run(task);
     }
 }

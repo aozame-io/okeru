@@ -9,7 +9,7 @@ use crate::app::about::About;
 use crate::app::allowed::Allowed;
 use crate::app::launch::{page_for_file, page_for_link};
 use crate::computer::network::Device;
-use crate::computer::{bluetooth, usb};
+use crate::computer::{bluetooth, device, load, os, power, usb};
 use crate::files::{Files, Handle};
 use crate::host::asked::{Arrived, Asked, Given, Launched, Listed};
 use crate::host::mail::Handed;
@@ -139,7 +139,7 @@ fn the_app_is_read_as_it_was_written() {
 
 #[test]
 fn the_power_is_told_as_it_is_written() {
-    let told = serde_json::to_value(crate::computer::power::read()).unwrap();
+    let told = serde_json::to_value(power::read()).unwrap();
     let names = |value: &Value| {
         value
             .as_object()
@@ -158,9 +158,9 @@ fn the_computer_is_told_as_it_is_written() {
     }
     let messages = messages();
     let told = json!({
-        "system": crate::computer::os::read(),
-        "device": crate::computer::device::read().unwrap(),
-        "load": crate::computer::load::read().unwrap(),
+        "system": os::read(),
+        "device": device::read().unwrap(),
+        "load": load::read().unwrap(),
     });
     for name in names(&told) {
         assert_eq!(names(&told[name]), names(&messages[name]), "{name}");

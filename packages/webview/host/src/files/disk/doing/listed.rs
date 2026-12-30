@@ -11,7 +11,7 @@ use crate::names::EntryName;
 /// A list that is longer would only fill the memory: somebody has asked for the whole disk.
 const LONGEST: usize = 1_000_000;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
     File,

@@ -1,6 +1,10 @@
 //! What a program has begun, and what that has begun. A shell gives each command a group of its own, and one whose parent has ended belongs
 //! to nobody, so they are found by the session that they are in and by their parents.
 use std::collections::HashSet;
+#[cfg(not(target_os = "macos"))]
+use std::fs;
+#[cfg(not(target_os = "linux"))]
+use std::mem;
 
 /// A program that runs. Its number may come to stand for another one later, but not with the same beginning.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -23,7 +27,7 @@ struct Seen {
 /// Nothing when it has ended, also when nobody has asked for its code yet.
 #[cfg(target_os = "linux")]
 fn look(number: libc::pid_t) -> Option<Seen> {
-    let said = std::fs::read(format!("/proc/{number}/stat")).ok()?;
+    let said = fs::read(format!("/proc/{number}/stat")).ok()?;
     let said = String::from_utf8_lossy(&said);
     // Its name comes first, in brackets, and may have anything in it
     let mut parts = said.rsplit_once(") ")?.1.split(' ');
@@ -39,7 +43,7 @@ fn look(number: libc::pid_t) -> Option<Seen> {
 }
 #[cfg(target_os = "linux")]
 fn numbers() -> Vec<libc::pid_t> {
-    let all = std::fs::read_dir("/proc").into_iter().flatten().flatten();
+    let all = fs::read_dir("/proc").into_iter().flatten().flatten();
     all.filter_map(|entry| entry.file_name().to_str()?.parse().ok())
         .collect()
 }
@@ -49,7 +53,7 @@ fn look(number: libc::pid_t) -> Option<Seen> {
     let size = libc::c_int::try_from(size_of::<libc::proc_bsdinfo>()).ok()?;
     // SAFETY: zeros are fine for it, and it is filled with no more than its size.
     let (about, length) = unsafe {
-        let mut about: libc::proc_bsdinfo = std::mem::zeroed();
+        let mut about: libc::proc_bsdinfo = mem::zeroed();
         let into = (&raw mut about).cast();
         let length = libc::proc_pidinfo(number, libc::PROC_PIDTBSDINFO, 0, into, size);
         (about, length)

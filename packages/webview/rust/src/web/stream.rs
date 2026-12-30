@@ -5,15 +5,15 @@ use std::marker::PhantomData;
 
 use js_sys::Reflect;
 use serde::de::DeserializeOwned;
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use serde::{Deserialize, Deserializer, Serialize, Serializer, de, ser};
 use serde_wasm_bindgen::preserve;
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::{JsFuture, spawn_local};
 
 use super::js::{Readable, Reader, TransformStream, Writer};
 use super::{Here, error, given, quietly, thrown};
-use crate::Result;
 use crate::bytes::Bytes;
+use crate::{Result, web};
 
 /// What comes or goes bit by bit: a `ReadableStream`. One that comes is read with `while let Some(piece) = stream.next().await`, and one
 /// that goes is made with [`Stream::new`]. Without a type it is of bytes.
@@ -30,8 +30,8 @@ pub struct Sink<T = Bytes> {
     kind: PhantomData<fn(T)>,
 }
 impl<T> fmt::Debug for Sink<T> {
-    fn fmt(&self, into: &mut fmt::Formatter<'_>) -> fmt::Result {
-        into.write_str("Sink")
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Sink")
     }
 }
 impl<T: Serialize> Sink<T> {
@@ -100,7 +100,7 @@ impl<T: DeserializeOwned> Stream<T> {
         if get("done").is_truthy() {
             return Ok(None);
         }
-        crate::web::read(get("value")).map(Some)
+        web::read(get("value")).map(Some)
     }
 }
 /// Whoever sends is told that nobody reads it any more.
@@ -115,22 +115,22 @@ impl<T> Drop for Stream<T> {
     }
 }
 impl<T> fmt::Debug for Stream<T> {
-    fn fmt(&self, into: &mut fmt::Formatter<'_>) -> fmt::Result {
-        into.write_str("Stream")
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Stream")
     }
 }
 impl<T> Serialize for Stream<T> {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        Here::look(serde::ser::Error::custom)?;
+        Here::look(ser::Error::custom)?;
         if self.reader.is_some() || self.is_given.replace(true) {
-            return Err(serde::ser::Error::custom("a stream can be given once"));
+            return Err(ser::Error::custom("a stream can be given once"));
         }
         preserve::serialize(&self.from, serializer)
     }
 }
 impl<'de, T> Deserialize<'de> for Stream<T> {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        Here::look(serde::de::Error::custom)?;
+        Here::look(de::Error::custom)?;
         preserve::deserialize(deserializer).map(Self::of)
     }
 }

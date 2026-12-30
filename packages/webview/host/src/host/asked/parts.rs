@@ -56,8 +56,8 @@ impl Launched {
     pub fn new(files: &Files, begin: Begin) -> Self {
         let given = begin.paths.iter().map(|path| Given::new(files, path));
         Self {
-            files: given.collect(),
             target: begin.page,
+            files: given.collect(),
         }
     }
 }

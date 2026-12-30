@@ -23,12 +23,7 @@ fn table(entries: &[Entry<'_>]) -> CFRetained<CFDictionary<CFString, CFType>> {
     CFDictionary::from_slices(&keys, &values)
 }
 /// The entry of this app with this name, and what else is said of it.
-fn with<T>(
-    id: &str,
-    name: &str,
-    more: &[Entry<'_>],
-    run: impl FnOnce(&CFDictionary) -> T,
-) -> T {
+fn with<T>(id: &str, name: &str, more: &[Entry<'_>], run: impl FnOnce(&CFDictionary) -> T) -> T {
     let (id, name) = (CFString::from_str(id), CFString::from_str(name));
     // SAFETY: these are constants of the system
     let own: [Entry<'_>; 3] = unsafe {

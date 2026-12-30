@@ -6,7 +6,7 @@ mod said;
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
-use std::{fs, io};
+use std::{env, fs, io};
 
 use chosen::REMEMBERED;
 pub use paths::{Id, is_still, leads_to_another_computer, settled, written};
@@ -78,7 +78,7 @@ impl Reach {
             Place::Home => dirs::home_dir(),
             Place::Music => dirs::audio_dir(),
             Place::Pictures => dirs::picture_dir(),
-            Place::Temp => Some(std::env::temp_dir()),
+            Place::Temp => Some(env::temp_dir()),
             Place::Videos => dirs::video_dir(),
         }
     }

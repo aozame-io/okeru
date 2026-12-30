@@ -2,14 +2,14 @@
 //! which came with Windows 10 1809), and what runs in that ends when it closes, as with the window of a console.
 mod console;
 mod words;
-use std::io;
 use std::io::Error;
 use std::mem::zeroed;
-use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
-use std::os::windows::process::CommandExt;
+use std::os::windows::io::{AsRawHandle as _, FromRawHandle as _, OwnedHandle};
+use std::os::windows::process::CommandExt as _;
 use std::process::{Command, Stdio};
 use std::ptr::null;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex};
+use std::{io, thread};
 
 use console::{Console, fine, in_console, shape};
 use windows_sys::Win32::Foundation::WAIT_OBJECT_0;
@@ -26,13 +26,11 @@ use words::found;
 
 use super::start::{Ready, Started};
 use super::{GRACE, Size};
+use crate::app::locked::locked;
 
 /// What a program ends with when it was stopped here, as when its console closes (`STATUS_CONTROL_C_EXIT`).
-const STOPPED: u32 = 0xC000_013A;
+const STOPPED: u32 = 0xc000_013a;
 
-fn locked<T>(what: &Mutex<T>) -> MutexGuard<'_, T> {
-    what.lock().unwrap_or_else(PoisonError::into_inner)
-}
 /// Most functions of Windows give 0 when they fail.
 fn done(answer: i32) -> io::Result<()> {
     if answer == 0 {
@@ -100,12 +98,12 @@ impl Running {
             unsafe { TerminateJobObject(job.0.as_raw_handle(), STOPPED) };
             return;
         }
-        let own = self.clone();
+        let own = Arc::clone(self);
         // Closing may wait for what is in it
-        std::thread::spawn(move || own.let_go());
-        let own = self.clone();
-        std::thread::spawn(move || {
-            std::thread::sleep(GRACE);
+        thread::spawn(move || own.let_go());
+        let own = Arc::clone(self);
+        thread::spawn(move || {
+            thread::sleep(GRACE);
             if !locked(&own.state).is_gone {
                 // SAFETY: it is open for as long as this is there.
                 unsafe { TerminateProcess(own.process.as_raw_handle(), STOPPED) };

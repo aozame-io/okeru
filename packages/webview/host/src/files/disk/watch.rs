@@ -1,16 +1,17 @@
 //! Tells the page what changes in a folder and in all folders in it.
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use std::sync::mpsc::{Receiver, channel};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use std::{fs, io};
+use std::{fs, io, thread};
 
 use notify::event::{EventKind, ModifyKind};
-use notify::{Config, Event, RecommendedWatcher, RecursiveMode, Watcher};
+use notify::{Config, Event, RecommendedWatcher, RecursiveMode, Watcher as _};
 use serde::Serialize;
 
 use super::reach::{Reach, is_still};
+use crate::app::locked::locked;
 use crate::files::BESIDE;
 use crate::names::EntryName;
 
@@ -21,7 +22,7 @@ const LATEST: Duration = Duration::from_millis(500);
 /// With more than this, the page is better off reading the folder again.
 const MOST: usize = 5000;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Change {
     Made,
@@ -39,7 +40,7 @@ pub struct News {
 
 /// It ends when this is dropped.
 pub struct Watched {
-    _watcher: Arc<std::sync::Mutex<RecommendedWatcher>>,
+    _watcher: Arc<Mutex<RecommendedWatcher>>,
 }
 
 /// The way in the folder, unless it goes through what is to be skipped.
@@ -96,7 +97,7 @@ pub fn watch(
     let (give, take) = channel();
     let config = Config::default().with_follow_symlinks(false);
     let watcher = RecommendedWatcher::new(give, config).map_err(wrong)?;
-    let watcher = Arc::new(std::sync::Mutex::new(watcher));
+    let watcher = Arc::new(Mutex::new(watcher));
     let add = {
         // Else they would hold each other, and it would never end
         let watcher = Arc::downgrade(&watcher);
@@ -108,9 +109,7 @@ pub fn watch(
             if !is_still(folder) {
                 return Ok(());
             }
-            let mut watcher = watcher
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let mut watcher = locked(&watcher);
             if !cfg!(target_os = "linux") {
                 return watcher.watch(folder, RecursiveMode::Recursive);
             }
@@ -125,7 +124,7 @@ pub fn watch(
     };
     add(folder, &skip).map_err(wrong)?;
     let folder = folder.to_owned();
-    std::thread::spawn(move || {
+    thread::spawn(move || {
         while let Some((touched, mut is_lost)) = gathered(&take, &folder, &skip) {
             // What it is now says more than how it came to be so, which each system tells in its own way
             let mut changes = vec![];

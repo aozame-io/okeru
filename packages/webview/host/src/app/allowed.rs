@@ -2,6 +2,9 @@
 use serde::{Deserialize, Serialize};
 use wry::{PermissionKind, PermissionResponse};
 
+#[cfg(windows)]
+use crate::window::is_own;
+
 /// The same words as `ALLOWABLE` in `src/about.ts`.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -55,8 +58,8 @@ impl Allowed {
     /// The web view of Linux forgets each time what it was allowed, and an app would offer to turn its notifications on again.
     #[cfg(target_os = "linux")]
     pub fn tell(&self, view: &wry::WebView) {
-        use webkit2gtk::{SecurityOrigin, WebContextExt, WebViewExt};
-        use wry::WebViewExtUnix;
+        use webkit2gtk::{SecurityOrigin, WebContextExt as _, WebViewExt as _};
+        use wry::WebViewExtUnix as _;
         if self.has(What::Notifications)
             && let Some(context) = view.webview().context()
         {
@@ -102,7 +105,7 @@ pub fn keep_notifications(view: &wry::WebView) {
         COREWEBVIEW2_PERMISSION_STATE_DENY,
     };
     use webview2_com::{PermissionRequestedEventHandler, take_pwstr};
-    use wry::WebViewExtWindows;
+    use wry::WebViewExtWindows as _;
 
     let handler = PermissionRequestedEventHandler::create(Box::new(|_, asked| {
         let Some(asked) = asked else { return Ok(()) };
@@ -114,7 +117,7 @@ pub fn keep_notifications(view: &wry::WebView) {
             if kind == COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS {
                 asked.Uri(&raw mut from)?;
                 // Only the origin may be there, with nothing after it.
-                if !crate::window::is_own(&format!("{}/", take_pwstr(from))) {
+                if !is_own(&format!("{}/", take_pwstr(from))) {
                     asked.SetState(COREWEBVIEW2_PERMISSION_STATE_DENY)?;
                 }
             }
@@ -133,19 +136,4 @@ pub fn keep_notifications(view: &wry::WebView) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn only_what_was_said_is_allowed() {
-        let allowed = Allowed::new(vec![What::Camera]);
-        assert!(matches!(
-            allowed.answer(PermissionKind::Camera),
-            PermissionResponse::Allow
-        ));
-        assert!(matches!(
-            allowed.answer(PermissionKind::Microphone),
-            PermissionResponse::Deny
-        ));
-    }
-}
+mod tests;

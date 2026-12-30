@@ -4,10 +4,11 @@ mod known;
 use std::collections::{BTreeMap, HashMap};
 use std::ffi::c_void;
 use std::io::{Error, Result};
-use std::net::{IpAddr, ToSocketAddrs};
+use std::net::{IpAddr, ToSocketAddrs as _};
+use std::ptr;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use known::{Known, Record};
@@ -22,6 +23,7 @@ use windows::Win32::NetworkManagement::Dns::{
 use windows::core::{HSTRING, PCWSTR, PWSTR};
 
 use super::{ANSWER, Device, details, without_dot};
+use crate::app::locked::locked;
 use crate::names::ServiceType;
 
 /// All of the name, with the service, as Windows wants it back, and where it is when the device said so along with it. Mostly it does
@@ -38,7 +40,7 @@ enum Said {
 /// Who waits, by a number. Windows may still say something after it was told to stop, and then nobody has that number any more.
 static WAITING: Mutex<Option<HashMap<usize, Sender<Said>>>> = Mutex::new(None);
 fn waiting() -> MutexGuard<'static, Option<HashMap<usize, Sender<Said>>>> {
-    WAITING.lock().unwrap_or_else(PoisonError::into_inner)
+    locked(&WAITING)
 }
 struct Waiter {
     number: usize,
@@ -54,7 +56,7 @@ impl Waiter {
     }
     /// Only a number, and no place in memory.
     fn context(&self) -> *mut c_void {
-        std::ptr::without_provenance_mut(self.number)
+        ptr::without_provenance_mut(self.number)
     }
 }
 impl Drop for Waiter {

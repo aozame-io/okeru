@@ -22,6 +22,8 @@ use watch::{call, look_later};
 
 use super::{ADDRESS, App, Closing, News, Shown, is_own};
 use crate::app::log;
+#[cfg(windows)]
+use crate::window::find;
 use crate::window::system;
 
 impl App {
@@ -77,7 +79,7 @@ impl App {
             kind,
             number,
             window,
-            #[cfg(not(windows))]
+            #[cfg(unix)]
             finder,
             view,
             host,
@@ -97,19 +99,16 @@ impl App {
         // One that hangs would stay for a while after its view
         #[cfg(target_os = "linux")]
         {
-            use webkit2gtk::WebViewExt;
-            use wry::WebViewExtUnix;
+            use webkit2gtk::WebViewExt as _;
+            use wry::WebViewExtUnix as _;
             view.webview().terminate_web_process();
         }
-        #[cfg(not(windows))]
+        #[cfg(unix)]
         drop(finder);
         drop(view);
         health.begin();
         host.reloaded.next(why);
-        #[cfg_attr(
-            not(windows),
-            expect(unused_mut, reason = "only Windows tries it again")
-        )]
+        #[cfg_attr(unix, expect(unused_mut, reason = "only Windows tries it again"))]
         let mut view = self.view(&window, &host, &address);
         // What Edge keeps may still be held by the process that ends
         #[cfg(windows)]
@@ -128,12 +127,12 @@ impl App {
             }
         };
         #[cfg(windows)]
-        crate::window::find::watch(&view);
+        find::watch(&view);
         let shown = Shown {
             kind,
             number,
             window,
-            #[cfg(not(windows))]
+            #[cfg(unix)]
             finder: None,
             view,
             host,

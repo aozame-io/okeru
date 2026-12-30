@@ -7,10 +7,10 @@ use gtk::gdk::keys::{Key, constants as keys};
 use gtk::glib::Propagation;
 use gtk::prelude::*;
 use tao::event_loop::EventLoopProxy;
-use tao::platform::unix::WindowExtUnix;
+use tao::platform::unix::WindowExtUnix as _;
 use tao::window::Window;
-use webkit2gtk::{FindController, FindControllerExt, FindOptions, WebViewExt};
-use wry::{WebView, WebViewExtUnix};
+use webkit2gtk::{FindController, FindControllerExt as _, FindOptions, WebViewExt as _};
+use wry::{WebView, WebViewExtUnix as _};
 
 use super::Find;
 use crate::window::News;

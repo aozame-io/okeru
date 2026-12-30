@@ -6,7 +6,7 @@ mod item;
 #[cfg(windows)]
 pub mod jump_list;
 mod made;
-#[cfg(not(windows))]
+#[cfg(unix)]
 pub mod recent;
 #[cfg(target_os = "macos")]
 pub mod services;
@@ -16,6 +16,7 @@ pub mod symbolic;
 #[cfg(target_os = "linux")]
 pub mod tray;
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use global_hotkey::{GlobalHotKeyEvent, HotKeyState};
 #[cfg(target_os = "macos")]
@@ -27,6 +28,7 @@ use serde::Deserialize;
 pub use shared::{Shared, Shortcut, Tray, WhenClosed};
 use tao::event_loop::EventLoopProxy;
 
+use crate::app::locked::locked;
 use crate::window::News;
 
 /// Opens in the window, as the menu of the other mouse button.
@@ -39,16 +41,16 @@ pub struct Popup {
 
 /// Adds to those that are known. A key that no window has any more tells nobody, for the system does not tell of it.
 fn listen_to_keys(more: HashMap<u32, Chosen>, news: &EventLoopProxy<News>) {
-    use std::sync::{Mutex, Once, PoisonError};
+    use std::sync::{Mutex, Once};
     static IDS: Mutex<Option<HashMap<u32, Chosen>>> = Mutex::new(None);
     static BEGUN: Once = Once::new();
-    let mut ids = IDS.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut ids = locked(&IDS);
     ids.get_or_insert_default().extend(more);
     drop(ids);
     let news = news.clone();
     BEGUN.call_once(|| {
         GlobalHotKeyEvent::set_event_handler(Some(move |event: GlobalHotKeyEvent| {
-            let ids = IDS.lock().unwrap_or_else(PoisonError::into_inner);
+            let ids = locked(&IDS);
             let chosen = ids.as_ref().and_then(|ids| ids.get(&event.id()));
             if let Some(chosen) = chosen.filter(|_| event.state() == HotKeyState::Pressed) {
                 let _ = news.send_event(News::Chosen(chosen.clone()));
@@ -59,7 +61,7 @@ fn listen_to_keys(more: HashMap<u32, Chosen>, news: &EventLoopProxy<News>) {
 
 /// Tells of what is chosen in all menus.
 pub fn listen(news: EventLoopProxy<News>) {
-    MenuEvent::set_event_handler(Some(std::sync::Arc::new(move |event: MenuEvent| {
+    MenuEvent::set_event_handler(Some(Arc::new(move |event: MenuEvent| {
         if let Some(chosen) = Chosen::read(event.id().as_ref()) {
             let _ = news.send_event(News::Chosen(chosen));
         }

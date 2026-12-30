@@ -3,6 +3,8 @@ use std::collections::HashMap;
 
 use global_hotkey::GlobalHotKeyManager;
 use global_hotkey::hotkey::HotKey;
+#[cfg(target_os = "linux")]
+use gtk::gdk;
 use serde::{Deserialize, Serialize};
 use tao::event_loop::EventLoopProxy;
 
@@ -45,8 +47,8 @@ impl KeyState {
 fn have_keys() -> bool {
     #[cfg(target_os = "linux")]
     {
-        use gtk::gdk::prelude::DisplayExtManual;
-        let display = gtk::gdk::Display::default();
+        use gtk::gdk::prelude::DisplayExtManual as _;
+        let display = gdk::Display::default();
         display.is_some_and(|display| display.backend().is_x11())
     }
     #[cfg(not(target_os = "linux"))]

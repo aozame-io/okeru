@@ -1,12 +1,14 @@
 //! Notifications on a Mac. Its web view has none, while the others only have to be allowed to show them.
 use std::cell::Cell;
 use std::ptr::NonNull;
-use std::sync::{Mutex, OnceLock, PoisonError};
+#[cfg(not(target_os = "macos"))]
+use std::sync::PoisonError;
+use std::sync::{Mutex, OnceLock};
 
 use block2::{DynBlock, RcBlock};
 use objc2::rc::Retained;
 use objc2::runtime::{Bool, ProtocolObject};
-use objc2::{AnyThread, DefinedClass, define_class, msg_send};
+use objc2::{AnyThread as _, DefinedClass as _, define_class, msg_send};
 use objc2_foundation::{NSArray, NSBundle, NSError, NSObject, NSObjectProtocol, NSString};
 use objc2_user_notifications::{
     UNAuthorizationOptions, UNAuthorizationStatus, UNMutableNotificationContent, UNNotification,
@@ -18,7 +20,10 @@ use serde::Deserialize;
 use tao::event_loop::EventLoopProxy;
 use wry::RequestAsyncResponder;
 
+use crate::app::locked::locked;
+use crate::host::answer::json;
 use crate::names::{NoticeId, NoticeText, WindowName};
+use crate::notices;
 use crate::window::News;
 
 #[derive(Deserialize)]
@@ -79,10 +84,10 @@ define_class!(
             then: &DynBlock<dyn Fn()>,
         ) {
             let id = response.notification().request().identifier().to_string();
-            let pressed = crate::notices::pressed(&id, response);
+            let pressed = notices::pressed(&id, response);
             let told = pressed.or_else(|| Name::read(&id).map(News::Notified));
             if let Some(told) = told {
-                let news = self.ivars().lock().unwrap_or_else(PoisonError::into_inner);
+                let news = locked(self.ivars());
                 let _ = news.send_event(told);
             }
             then.call(());
@@ -101,6 +106,8 @@ static LISTENER: OnceLock<Kept> = OnceLock::new();
 pub fn center(news: &EventLoopProxy<News>) -> Option<Retained<Center>> {
     NSBundle::mainBundle().bundleIdentifier()?;
     let center = Center::currentNotificationCenter();
+    // It needs what the window has.
+    // ast-grep-ignore: lazy-static
     let listener = LISTENER.get_or_init(|| {
         let listener = Listener::alloc().set_ivars(Mutex::new(news.clone()));
         // SAFETY: `init` of `NSObject` takes nothing and gives the object.
@@ -115,7 +122,7 @@ pub fn state(news: &EventLoopProxy<News>, then: RequestAsyncResponder) {
     let then = Cell::new(Some(then));
     let tell = move |state: &str| {
         if let Some(then) = then.take() {
-            then.respond(crate::host::answer::json(&state));
+            then.respond(json(&state));
         }
     };
     let Some(center) = center(news) else {
@@ -135,7 +142,7 @@ pub fn state(news: &EventLoopProxy<News>, then: RequestAsyncResponder) {
 /// The system asks the person, once.
 pub fn ask(news: &EventLoopProxy<News>, then: RequestAsyncResponder) {
     let Some(center) = center(news) else {
-        return then.respond(crate::host::answer::json(&"denied"));
+        return then.respond(json(&"denied"));
     };
     let then = Cell::new(Some(then));
     let block = RcBlock::new(move |granted: Bool, _: *mut NSError| {
@@ -145,7 +152,7 @@ pub fn ask(news: &EventLoopProxy<News>, then: RequestAsyncResponder) {
             } else {
                 "denied"
             };
-            then.respond(crate::host::answer::json(&said));
+            then.respond(json(&said));
         }
     });
     center.requestAuthorizationWithOptions_completionHandler(
@@ -161,7 +168,7 @@ pub fn show(
     then: RequestAsyncResponder,
 ) {
     let Some(center) = center(news) else {
-        return then.respond(crate::host::answer::json(&false));
+        return then.respond(json(&false));
     };
     let content = UNMutableNotificationContent::new();
     content.setTitle(&NSString::from_str(notice.title.as_ref()));
@@ -177,7 +184,7 @@ pub fn show(
     let then = Cell::new(Some(then));
     let block = RcBlock::new(move |error: *mut NSError| {
         if let Some(then) = then.take() {
-            then.respond(crate::host::answer::json(&error.is_null()));
+            then.respond(json(&error.is_null()));
         }
     });
     center.addNotificationRequest_withCompletionHandler(&request, Some(&block));

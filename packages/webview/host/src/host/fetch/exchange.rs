@@ -2,14 +2,16 @@
 use std::collections::VecDeque;
 #[cfg(not(target_os = "macos"))]
 use std::pin::pin;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 #[cfg(not(target_os = "macos"))]
 use std::task::Context;
 use std::task::{Poll, Waker};
+use std::{future, mem};
 
 use serde::Serialize;
 
 use super::{bytes, failed};
+use crate::app::locked::locked;
 use crate::host::answer::{Answer, json};
 
 /// What takes the answer to the page.
@@ -87,7 +89,7 @@ impl State {
 pub(super) struct Exchange(Mutex<State>);
 impl Exchange {
     fn state(&self) -> MutexGuard<'_, State> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        locked(&self.0)
     }
     /// Answers whoever can be answered now. Not while the state is held: an answer may bring the next question at once.
     fn change<T>(&self, change: impl FnOnce(&mut State) -> T) -> T {
@@ -100,7 +102,7 @@ impl Exchange {
         }
         if !state.came.is_empty() {
             if let Some(reply) = state.asks_more.take() {
-                answers.push((reply, bytes(std::mem::take(&mut state.came))));
+                answers.push((reply, bytes(mem::take(&mut state.came))));
             }
         } else if matches!(state.ended, Some(Ok(()))) {
             // Nothing in it is the end
@@ -108,14 +110,14 @@ impl Exchange {
         }
         if let Some(ended) = &state.ended {
             let why = ended.as_ref().err().map_or(GONE, String::as_str).to_owned();
-            let left = std::mem::take(&mut state.leaves);
+            let left = mem::take(&mut state.leaves);
             let waiting = left.into_iter().map(|(_, reply)| reply);
             let waiting = waiting.chain(state.asks_head.take());
             // It gets what has come before, and hears of it the next time
             let waiting = waiting.chain(state.asks_more.take());
             answers.extend(waiting.map(|reply| (reply, failed(&why))));
         }
-        let wakers = std::mem::take(&mut state.wakers);
+        let wakers = mem::take(&mut state.wakers);
         drop(state);
         wakers.into_iter().for_each(Waker::wake);
         for (reply, answer) in answers {
@@ -167,7 +169,7 @@ impl Exchange {
     }
     /// Asks again whenever something has changed, until there is something.
     async fn until<T>(&self, mut look: impl FnMut(&mut State) -> Option<T>) -> T {
-        std::future::poll_fn(|context| {
+        future::poll_fn(|context| {
             let mut state = self.state();
             if let Some(found) = look(&mut state) {
                 return Poll::Ready(found);
@@ -210,7 +212,7 @@ impl Exchange {
     pub(super) async fn unless_stopped(&self, task: impl Future<Output = Result<(), String>>) {
         let mut task = pin!(task);
         let mut stop = pin!(self.until(|state| state.is_stopped.then_some(())));
-        let how = std::future::poll_fn(|context: &mut Context<'_>| {
+        let how = future::poll_fn(|context: &mut Context<'_>| {
             if stop.as_mut().poll(context).is_ready() {
                 return Poll::Ready(None);
             }

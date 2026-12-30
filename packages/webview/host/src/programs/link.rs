@@ -8,11 +8,11 @@ mod one;
 mod parts;
 mod program;
 use std::collections::HashMap;
-use std::io;
 use std::path::PathBuf;
 use std::str::FromStr;
 use std::sync::atomic::Ordering;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex};
+use std::{io, mem};
 
 pub use one::{Give, closed};
 use one::{Gone, Link, bytes};
@@ -21,6 +21,7 @@ use parts::{FIRST, framed};
 use program::Running;
 use serde::Serialize;
 
+use crate::app::locked::locked;
 use crate::host::answer::failed;
 use crate::programs::helper;
 
@@ -76,10 +77,6 @@ const MOST_HELD: usize = if cfg!(test) { 1 } else { 512 } * 1024 * 1024;
 
 // ---- The pages
 
-fn locked<T>(what: &Mutex<T>) -> MutexGuard<'_, T> {
-    what.lock().unwrap_or_else(PoisonError::into_inner)
-}
-
 #[derive(Default)]
 struct All {
     last: u32,
@@ -102,11 +99,11 @@ impl Links {
     pub fn new(path: PathBuf, is_dev: bool, is_logged: bool) -> Self {
         Self {
             path,
-            is_dev,
-            is_logged,
             begun: Mutex::default(),
             running: Mutex::default(),
             all: Mutex::default(),
+            is_dev,
+            is_logged,
         }
     }
     fn link(&self, number: LinkNumber) -> Option<Arc<Mutex<Link>>> {
@@ -129,8 +126,8 @@ impl Links {
         link.is_closed = true;
         link.waits.clear();
         link.early.clear();
-        let asked = std::mem::take(&mut link.asked);
-        let called = std::mem::take(&mut link.called);
+        let asked = mem::take(&mut link.asked);
+        let called = mem::take(&mut link.called);
         for give in asked.into_iter().chain(called) {
             give(closed());
         }

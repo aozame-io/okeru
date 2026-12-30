@@ -1,11 +1,12 @@
 //! Whatever a program has begun ends with it.
+use std::process::Command;
 use std::thread;
 
 use super::*;
 
 fn runs(number: &str) -> bool {
     // One that has ended may stay in the list until its parent looks, and in a container nobody does
-    let said = std::process::Command::new("ps")
+    let said = Command::new("ps")
         .args(["-o", "stat=", "-p", number.trim()])
         .output()
         .unwrap();

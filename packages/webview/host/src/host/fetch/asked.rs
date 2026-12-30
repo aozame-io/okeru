@@ -149,11 +149,11 @@ impl Begin {
     /// May take a while.
     pub(super) fn go(self, rules: &[Rule], exchange: Arc<Exchange>) -> Result<(), Answer> {
         let Wanted {
-            load: _,
             url,
             method,
             headers,
             body,
+            ..
         } = self.wanted;
         if !connect::may(rules, &url, connect::look_up) {
             let why = format!(

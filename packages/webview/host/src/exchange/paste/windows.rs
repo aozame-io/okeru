@@ -2,6 +2,7 @@
 use std::cell::RefCell;
 use std::ffi::c_void;
 use std::mem::zeroed;
+use std::process;
 use std::ptr::null_mut;
 
 use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, HWND};
@@ -75,7 +76,7 @@ fn is_of_app(window: HWND) -> bool {
             && IsIconic(window) == 0
             && cloaked == 0
             && style & WS_EX_TOOLWINDOW == 0
-            && process(window) != std::process::id()
+            && process(window) != process::id()
     }
 }
 

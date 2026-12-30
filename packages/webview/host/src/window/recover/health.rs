@@ -1,8 +1,10 @@
 //! How a page is, as far as the window knows.
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use serde::Serialize;
+
+use crate::app::locked::locked;
 
 /// Why the page was loaded anew, as it is told to the page.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
@@ -16,14 +18,14 @@ pub enum Why {
 pub struct Reloaded(Mutex<(Option<Why>, Option<Why>)>);
 impl Reloaded {
     pub(super) fn next(&self, why: Why) {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner).0 = Some(why);
+        locked(&self.0).0 = Some(why);
     }
     pub fn page_begins(&self) {
-        let mut both = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut both = locked(&self.0);
         both.1 = both.0.take();
     }
     pub fn why(&self) -> Option<Why> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner).1
+        locked(&self.0).1
     }
 }
 

@@ -1,12 +1,13 @@
 //! The hosts of all windows.
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use wry::RequestAsyncResponder;
 use wry::http::{Request, StatusCode};
 
 use super::answer::refused;
 use super::{Host, workers};
+use crate::app::locked::locked;
 use crate::names::WindowName;
 
 /// The hosts of all windows, by the name of the web view that asks.
@@ -14,7 +15,7 @@ use crate::names::WindowName;
 pub struct Hosts(Arc<Mutex<HashMap<WindowName, Arc<Host>>>>);
 impl Hosts {
     fn all(&self) -> MutexGuard<'_, HashMap<WindowName, Arc<Host>>> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        locked(&self.0)
     }
     pub fn add(&self, name: WindowName, host: Arc<Host>) {
         self.all().insert(name, host);

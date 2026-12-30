@@ -105,7 +105,7 @@ impl Stands {
 }
 impl Host {
     fn answer(self: &Arc<Self>, request: Request<Vec<u8>>, responder: RequestAsyncResponder) {
-        let host = self.clone();
+        let host = Arc::clone(self);
         if request.uri().path().starts_with("/~okeru/disk") {
             disk::run(move || {
                 if let Some((answer, responder)) = host.now(&request, responder) {
@@ -161,12 +161,12 @@ impl Host {
                 Ok(asked @ (Asked::Disk(_) | Asked::DiskWrite(_) | Asked::DiskDraft(_))) => {
                     self.of_the_disk(asked, request.body())
                 }
-                #[cfg(not(windows))]
+                #[cfg(unix)]
                 Ok(Asked::Copied) => {
                     self.tell(News::Copied(responder));
                     return None;
                 }
-                #[cfg(not(windows))]
+                #[cfg(unix)]
                 Ok(Asked::Copy(text)) => {
                     self.tell(News::Copy(text));
                     empty(StatusCode::OK)

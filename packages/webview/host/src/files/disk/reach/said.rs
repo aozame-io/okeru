@@ -21,7 +21,7 @@ pub enum Place {
     Videos,
 }
 /// `all`, `documents`, `documents/Notes` or the whole path of a folder.
-#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
 #[serde(try_from = "DiskPath")]
 pub enum Said {
     All,

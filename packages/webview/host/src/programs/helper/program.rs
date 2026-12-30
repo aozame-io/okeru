@@ -4,7 +4,7 @@ use std::io::{BufReader, Error};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::thread::JoinHandle;
-use std::{io, thread};
+use std::{env, io, thread};
 
 use serde::Deserialize;
 
@@ -23,7 +23,7 @@ pub enum Speaks {
 /// Where it lies.
 pub fn beside() -> io::Result<PathBuf> {
     // `helperOf` in `src/about.ts` gives it the same name
-    let own = std::env::current_exe()?.canonicalize()?;
+    let own = env::current_exe()?.canonicalize()?;
     let mut name = own.file_stem().unwrap_or_default().to_owned();
     name.push("-helper");
     name.push(EXE_SUFFIX);
@@ -64,7 +64,7 @@ pub fn begin(path: &Path, is_logged: bool) -> io::Result<(Program, ChildStdin, C
     }
     #[cfg(windows)]
     {
-        use std::os::windows::process::CommandExt;
+        use std::os::windows::process::CommandExt as _;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         command.creation_flags(CREATE_NO_WINDOW);
     }

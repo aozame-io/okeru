@@ -6,8 +6,15 @@ use tao::event_loop::EventLoopWindowTarget;
 use tao::window::WindowId;
 
 use super::{App, News, Shown};
-use crate::app::launch::{self, Begin, Launch};
-#[cfg(not(windows))]
+use crate::app::launch;
+use crate::app::launch::{Begin, Launch};
+#[cfg(target_os = "macos")]
+use crate::menus::dock;
+#[cfg(target_os = "macos")]
+use crate::menus::dock::come_forward;
+#[cfg(windows)]
+use crate::menus::jump_list::set;
+#[cfg(unix)]
 use crate::menus::recent;
 use crate::names::Place;
 #[cfg(windows)]
@@ -36,7 +43,7 @@ impl App {
         }
         #[cfg(target_os = "macos")]
         if !launch.is_hidden {
-            crate::menus::dock::come_forward();
+            come_forward();
         }
         // Only once the app runs: a Mac does not take them before
         let _ = self.news.send_event(News::Used(launch.paths.clone()));
@@ -105,7 +112,7 @@ impl App {
             self.is_updating = false;
         }
         #[cfg(target_os = "macos")]
-        crate::menus::dock::come_forward();
+        come_forward();
     }
     pub(super) fn used_last(&self) -> Option<WindowId> {
         let front = self.front.filter(|id| self.windows.contains_key(id));
@@ -118,8 +125,8 @@ impl App {
         let is_real = self.about.dev.is_none() && !self.about.test;
         if is_real && !self.about.kinds.is_empty() && !there.is_empty() {
             #[cfg(windows)]
-            crate::menus::jump_list::set(self.about.shortcuts.clone(), self.folder.clone(), there);
-            #[cfg(not(windows))]
+            set(self.about.shortcuts.clone(), self.folder.clone(), there);
+            #[cfg(unix)]
             for path in &there {
                 recent::add(path);
             }
@@ -184,7 +191,7 @@ impl App {
         if let Some(shown) = self.windows.get_mut(&id) {
             shown.is_away = false;
             #[cfg(target_os = "macos")]
-            crate::menus::dock::show(true);
+            dock::show(true);
             shown.window.set_visible(true);
             shown.window.set_minimized(false);
             shown.window.set_focus();

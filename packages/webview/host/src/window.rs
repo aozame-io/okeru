@@ -11,6 +11,16 @@ pub mod sites;
 pub mod system;
 pub mod title_bar;
 
+mod address;
+mod begin;
+mod between;
+mod close;
+mod hear;
+mod menu;
+mod news;
+mod open;
+pub mod recover;
+mod serve;
 use std::cell::OnceCell;
 use std::collections::HashMap;
 #[cfg(target_os = "macos")]
@@ -20,9 +30,12 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::mpsc::Sender;
 
+pub use address::{ADDRESS, WRITTEN, is_own};
+pub use between::Between;
 use close::Closing;
-#[cfg(not(windows))]
+#[cfg(unix)]
 use find::Finder;
+pub use news::News;
 #[cfg(target_os = "macos")]
 use objc2::rc::Retained;
 #[cfg(target_os = "macos")]
@@ -35,10 +48,13 @@ use tao::window::{Icon, Window, WindowId};
 use wry::{WebContext, WebView};
 
 use crate::app::about::About;
-use crate::app::allowed::{self, Allowed};
+use crate::app::allowed;
+use crate::app::allowed::Allowed;
+use crate::app::log::failed;
 use crate::app::update::Updates;
 use crate::exchange::paste::Paster;
-use crate::files::disk::{self, Disk};
+use crate::files::disk;
+use crate::files::disk::Disk;
 use crate::host::page::Page;
 use crate::host::{Host, Hosts};
 #[cfg(target_os = "macos")]
@@ -50,21 +66,9 @@ use crate::names::{AppName, WindowName};
 use crate::notices;
 #[cfg(target_os = "macos")]
 use crate::person::guide::Guide;
-use crate::programs::helper::{self, Helper, Speaks};
+use crate::programs::helper;
+use crate::programs::helper::{Helper, Speaks};
 use crate::programs::link::Links;
-mod address;
-mod begin;
-mod between;
-mod close;
-mod hear;
-mod menu;
-mod news;
-mod open;
-pub mod recover;
-mod serve;
-pub use address::{ADDRESS, WRITTEN, is_own};
-pub use between::Between;
-pub use news::News;
 
 struct Shown {
     kind: Kind,
@@ -72,7 +76,7 @@ struct Shown {
     number: u64,
     window: Window,
     /// Once the person has looked for something. It goes before the web view that it asks.
-    #[cfg(not(windows))]
+    #[cfg(unix)]
     finder: Option<Finder>,
     view: WebView,
     host: Arc<Host>,
@@ -147,21 +151,16 @@ impl App {
         recover::beat(news.clone());
         let sites = Sites::new(&about, &folder, &news);
         Ok(Self {
-            updates: Updates::new(&about, beside, &folder).map(Arc::new),
-            is_updating: false,
-            context: WebContext::new(Some(folder.clone())),
-            language: system::language(),
+            name: about.name.clone(),
             icon: icon::beside(beside),
             beside: beside.to_owned(),
-            name: about.name.clone(),
-            paster: Paster::new(about.allow.contains(&allowed::What::Paste)),
             page,
             added,
+            allowed: Arc::new(Allowed::new(about.allow.clone())),
             disk: about
                 .allow
                 .contains(&allowed::What::Files)
                 .then(|| Arc::new(Disk::new(about.files.clone(), beside, &folder))),
-            allowed: Arc::new(Allowed::new(about.allow.clone())),
             helper: Helper::of(&about)?.map(Arc::new),
             links: (about.helper == Some(Speaks::Frames))
                 .then(|| {
@@ -171,6 +170,8 @@ impl App {
                 })
                 .transpose()?,
             news,
+            context: WebContext::new(Some(folder.clone())),
+            language: system::language(),
             hosts: Hosts::default(),
             windows: HashMap::new(),
             sites,
@@ -180,15 +181,18 @@ impl App {
             is_leaving: false,
             #[cfg(target_os = "macos")]
             leaving: VecDeque::new(),
-            folder,
-            about,
+            updates: Updates::new(&about, beside, &folder).map(Arc::new),
+            is_updating: false,
             hears_sleep: false,
             shared: Shared::default(),
+            paster: Paster::new(about.allow.contains(&allowed::What::Paste)),
             marks: Marks::default(),
             #[cfg(target_os = "macos")]
             guide: None,
             #[cfg(target_os = "macos")]
             menu: menus::menu(&[], &WindowName::given(""))?,
+            folder,
+            about,
         })
     }
     pub fn is_done(&self) -> bool {
@@ -208,7 +212,7 @@ impl App {
         if let Some(updates) = self.updates.take()
             && let Err(error) = updates.install(self.is_updating)
         {
-            crate::app::log::failed(&error);
+            failed(&error);
         }
     }
     fn named(&self, name: &WindowName) -> Option<WindowId> {

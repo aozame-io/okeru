@@ -3,6 +3,7 @@
 //! are thrown away without a word, so each app is asked for something harmless first.
 use std::cell::RefCell;
 use std::ffi::c_void;
+use std::process;
 use std::ptr::{NonNull, null, null_mut};
 use std::rc::Rc;
 
@@ -94,7 +95,7 @@ fn is_other(app: &AnyObject) -> bool {
             msg_send![app, bundleIdentifier],
         )
     };
-    let is_own = u32::try_from(process(app)) == Ok(std::process::id());
+    let is_own = u32::try_from(process(app)) == Ok(process::id());
     !is_own && kind == 0 && id.is_none_or(|id| id.to_string() != SETTINGS)
 }
 
@@ -108,7 +109,7 @@ impl Others {
     #[expect(clippy::unnecessary_wraps, reason = "Linux may have no way")]
     pub fn new() -> Option<Self> {
         let last = Rc::new(RefCell::new(in_front().filter(|app| is_other(app))));
-        let seen = last.clone();
+        let seen = Rc::clone(&last);
         let hear = RcBlock::new(move |news: NonNull<AnyObject>| {
             // SAFETY: a notification may have a dictionary, and this one has the app under this name.
             let app: Option<App> = unsafe {

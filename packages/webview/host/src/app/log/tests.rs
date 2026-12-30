@@ -1,7 +1,12 @@
+#[cfg(not(target_os = "linux"))]
+use std::env;
+use std::time::Instant;
+use std::{process, thread};
+
 use super::*;
 
 fn folder(name: &str) -> PathBuf {
-    let folder = std::env::temp_dir().join(format!("okeru-log-{name}-{}", std::process::id()));
+    let folder = env::temp_dir().join(format!("okeru-log-{name}-{}", process::id()));
     let _ = fs::remove_dir_all(&folder);
     fs::create_dir_all(&folder).unwrap();
     folder
@@ -32,8 +37,7 @@ fn a_time_is_written_as_people_read_it() {
 fn it_has_the_app_and_the_system_and_not_the_person() {
     let folder = folder("write");
     let log = log(&folder);
-    let more =
-        "Error: no /home/mina/a.txt\n\n[2000-01-01T00:00:00Z] The page crashed\n\x1b[1mb";
+    let more = "Error: no /home/mina/a.txt\n\n[2000-01-01T00:00:00Z] The page crashed\n\x1b[1mb";
     log.write("An error in the page", more).unwrap();
     log.write("An error in the page", more).unwrap();
     let text = fs::read_to_string(&log.path).unwrap();
@@ -52,7 +56,7 @@ fn it_has_the_app_and_the_system_and_not_the_person() {
     );
     #[cfg(unix)]
     {
-        use std::os::unix::fs::PermissionsExt;
+        use std::os::unix::fs::PermissionsExt as _;
         let about = fs::metadata(&log.path).unwrap();
         assert_eq!(about.permissions().mode() & 0o777, 0o600);
     }
@@ -61,8 +65,7 @@ fn it_has_the_app_and_the_system_and_not_the_person() {
 
 #[test]
 fn what_is_old_or_too_much_goes() {
-    let all =
-        "[2026-01-01T] a\n  x\n\n[2026-02-01T] b\n  [2026-03-01T] y\n\n[2026-03-01T] c\n\n";
+    let all = "[2026-01-01T] a\n  x\n\n[2026-02-01T] b\n  [2026-03-01T] y\n\n[2026-03-01T] c\n\n";
     let from = |text: &str| all.get(all.find(text).unwrap()..).unwrap();
     assert_eq!(newest(all, "2025", 1000), all);
     assert_eq!(newest(all, "2026-01-15", 1000), from("[2026-02"));
@@ -88,13 +91,13 @@ fn what_is_old_or_too_much_goes() {
 
 /// A program that another test starts has the lock, too, until it is really that program. So the one before may be there for a moment.
 fn begin_after(folder: &Path) -> Running {
-    let until = std::time::Instant::now() + Duration::from_secs(20);
+    let until = Instant::now() + Duration::from_secs(20);
     loop {
         if let Some(running) = Running::begin(folder).unwrap() {
             return running;
         }
-        assert!(std::time::Instant::now() < until, "it is never let go");
-        std::thread::sleep(Duration::from_millis(20));
+        assert!(Instant::now() < until, "it is never let go");
+        thread::sleep(Duration::from_millis(20));
     }
 }
 #[test]

@@ -2,6 +2,7 @@
 use std::io;
 use std::sync::{Condvar, Mutex, PoisonError};
 
+use crate::locked::locked;
 use crate::wire::ROOM;
 
 /// How much may still be sent.
@@ -20,18 +21,18 @@ impl Default for Room {
 }
 impl Room {
     pub fn taken(&self, bytes: usize) {
-        let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut state = locked(&self.state);
         state.0 = state.0.saturating_add(bytes.cast_signed());
         self.changed.notify_all();
     }
     /// Nobody reads it any more.
     pub fn close(&self) {
-        let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut state = locked(&self.state);
         state.1 = true;
         self.changed.notify_all();
     }
     pub(super) fn wait_for(&self, bytes: usize) -> io::Result<()> {
-        let state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        let state = locked(&self.state);
         let mut state = self
             .changed
             .wait_while(state, |(room, is_over)| *room <= 0 && !*is_over)

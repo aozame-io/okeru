@@ -2,13 +2,14 @@
 use image::RgbaImage;
 use leptos::html::Canvas;
 use leptos::prelude::*;
-use wasm_bindgen::{Clamped, JsCast};
+use wasm_bindgen::{Clamped, JsCast as _};
 use web_sys::{CanvasRenderingContext2d, HtmlCanvasElement, ImageData};
 
 use super::Photo;
 use super::edit::{BARS, Look, apply};
 
 /// 写真と、明るさの分布と、かかった時間。
+#[expect(clippy::absolute_paths, reason = "`view!` が書くコードの分")]
 #[component]
 pub(super) fn Shown(
     photo: RwSignal<Photo, LocalStorage>,

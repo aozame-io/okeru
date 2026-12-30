@@ -1,5 +1,7 @@
 //! Where the person has let go of what they dragged out of a page, such as a tab. The web views do not say it well: the place that the one
 //! of Linux gives with `dragend` is wrong by where the window lies, and none says whether the person has pressed Escape.
+#[cfg(target_os = "linux")]
+use gtk::gdk;
 use tao::window::Window;
 
 /// Whether a button of the mouse is still down. With Escape the drag has ended while it is, and else because it is not.
@@ -7,9 +9,9 @@ use tao::window::Window;
 fn is_held(window: &Window) -> bool {
     use gtk::gdk::ModifierType;
     use gtk::prelude::*;
-    use tao::platform::unix::WindowExtUnix;
+    use tao::platform::unix::WindowExtUnix as _;
     let own = window.gtk_window().window();
-    let pointer = gtk::gdk::Display::default()
+    let pointer = gdk::Display::default()
         .and_then(|display| display.default_seat())
         .and_then(|seat| seat.pointer());
     let (Some(own), Some(pointer)) = (own, pointer) else {
@@ -43,7 +45,7 @@ fn is_held(_: &Window) -> bool {
 #[cfg(target_os = "linux")]
 fn is_told(window: &Window) -> bool {
     use gtk::prelude::*;
-    use tao::platform::unix::WindowExtUnix;
+    use tao::platform::unix::WindowExtUnix as _;
     let display = window.gtk_window().display();
     !display.type_().name().contains("Wayland")
 }

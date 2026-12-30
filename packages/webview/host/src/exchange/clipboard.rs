@@ -1,9 +1,31 @@
 //! The text in the clipboard. The web views of a Mac and of Linux give it to a page only after a question each time, or not at all;
 //! that of Windows gives it to a page that is allowed to have it, but only while that page is in front. On the first thread, as the systems want it.
+#[cfg(target_os = "linux")]
+use std::ptr;
+#[cfg(windows)]
+use std::thread;
+#[cfg(windows)]
+use std::time::Duration;
+
+#[cfg(target_os = "linux")]
+use gtk::{ffi, gdk};
+#[cfg(target_os = "macos")]
+use objc2::rc::Retained;
+#[cfg(target_os = "macos")]
+use objc2::runtime::AnyObject;
+#[cfg(target_os = "macos")]
+use objc2::{class, msg_send};
+#[cfg(target_os = "macos")]
+use objc2_foundation::{NSString, ns_string};
+#[cfg(windows)]
+use windows_sys::Win32;
+
+#[cfg(target_os = "linux")]
+use crate::menus;
 
 #[cfg(target_os = "linux")]
 fn own() -> gtk::Clipboard {
-    gtk::Clipboard::get(&gtk::gdk::SELECTION_CLIPBOARD)
+    gtk::Clipboard::get(&gdk::SELECTION_CLIPBOARD)
 }
 #[cfg(target_os = "linux")]
 pub fn read(then: impl FnOnce(String) + 'static) {
@@ -11,7 +33,7 @@ pub fn read(then: impl FnOnce(String) + 'static) {
 }
 #[cfg(target_os = "linux")]
 pub fn write(text: &str) -> bool {
-    use gtk::glib::translate::ToGlibPtr;
+    use gtk::glib::translate::ToGlibPtr as _;
     let kinds = [
         "UTF8_STRING",
         "text/plain;charset=utf-8",
@@ -29,7 +51,7 @@ pub fn write(text: &str) -> bool {
     // What was copied is still there when the app has ended
     // SAFETY: the clipboard is there for as long as the desktop. No list stands for all of the kinds.
     unsafe {
-        gtk::ffi::gtk_clipboard_set_can_store(own().to_glib_none().0, std::ptr::null(), 0);
+        ffi::gtk_clipboard_set_can_store(own().to_glib_none().0, ptr::null(), 0);
     }
     own().store();
     is_there
@@ -37,9 +59,9 @@ pub fn write(text: &str) -> bool {
 
 /// What the menus of the other systems do by themselves.
 #[cfg(target_os = "linux")]
-pub fn edit(view: &wry::WebView, role: crate::menus::Role) {
-    use webkit2gtk::WebViewExt;
-    use wry::WebViewExtUnix;
+pub fn edit(view: &wry::WebView, role: menus::Role) {
+    use webkit2gtk::WebViewExt as _;
+    use wry::WebViewExtUnix as _;
 
     use crate::menus::Role;
     let command = match role {
@@ -58,11 +80,6 @@ pub fn edit(view: &wry::WebView, role: crate::menus::Role) {
     };
     view.webview().execute_editing_command(command);
 }
-
-#[cfg(target_os = "macos")]
-use objc2::{class, msg_send, rc::Retained, runtime::AnyObject};
-#[cfg(target_os = "macos")]
-use objc2_foundation::{NSString, ns_string};
 
 /// `NSPasteboardTypeString`.
 #[cfg(target_os = "macos")]
@@ -92,7 +109,7 @@ pub fn write(text: &str) -> bool {
 
 /// The window is one of the app: Windows takes nothing from whoever has none.
 #[cfg(windows)]
-pub fn write(text: &str, window: windows_sys::Win32::Foundation::HWND) -> bool {
+pub fn write(text: &str, window: Win32::Foundation::HWND) -> bool {
     use windows_sys::Win32::Foundation::GlobalFree;
     use windows_sys::Win32::System::DataExchange::{
         CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData,
@@ -109,7 +126,7 @@ pub fn write(text: &str, window: windows_sys::Win32::Foundation::HWND) -> bool {
         let is_open = (0..10).any(|_| {
             let is_open = OpenClipboard(window) != 0;
             if !is_open {
-                std::thread::sleep(std::time::Duration::from_millis(10));
+                thread::sleep(Duration::from_millis(10));
             }
             is_open
         });

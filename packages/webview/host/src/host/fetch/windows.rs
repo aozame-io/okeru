@@ -6,7 +6,8 @@ mod head;
 mod steps;
 use std::cell::UnsafeCell;
 use std::fmt::Write as _;
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, LazyLock, Mutex};
+use std::{ptr, thread};
 
 use head::head_of;
 use steps::{Handle, Steps, hear, reason};
@@ -32,8 +33,7 @@ const REACH: i32 = 60_000;
 const SAFE: u32 = WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2;
 
 fn session() -> Result<&'static Handle, String> {
-    static SESSION: OnceLock<Result<Handle, String>> = OnceLock::new();
-    let session = SESSION.get_or_init(|| {
+    static SESSION: LazyLock<Result<Handle, String>> = LazyLock::new(|| {
         // SAFETY: all texts end where they should, or are not there.
         let session = Handle::new(unsafe {
             WinHttpOpen(
@@ -69,11 +69,11 @@ fn session() -> Result<&'static Handle, String> {
         let _ = session.set(WINHTTP_OPTION_DECOMPRESSION, all);
         Ok(session)
     });
-    session.as_ref().map_err(Clone::clone)
+    SESSION.as_ref().map_err(Clone::clone)
 }
 
 pub fn begin(outgoing: Outgoing, exchange: Arc<Exchange>) {
-    std::thread::spawn(move || {
+    thread::spawn(move || {
         pollster::block_on(exchange.unless_stopped(speak(outgoing, &exchange)));
     });
 }
@@ -102,7 +102,7 @@ fn open(url: &WebAddress, method: &Method, is_chunked: bool) -> Result<Opened, S
             &HSTRING::from(url.path()),
             PCWSTR::null(),
             PCWSTR::null(),
-            std::ptr::null(),
+            ptr::null(),
             // The address is written as it is to be sent
             secure | WINHTTP_FLAG_ESCAPE_DISABLE | WINHTTP_FLAG_ESCAPE_DISABLE_QUERY,
         )
@@ -165,7 +165,7 @@ async fn speak(outgoing: Outgoing, exchange: &Exchange) -> Result<(), String> {
         into: UnsafeCell::new(vec![0; PIECE as usize]),
         from: Mutex::default(),
     });
-    let context = Arc::into_raw(steps.clone()) as usize;
+    let context = Arc::into_raw(Arc::clone(&steps)) as usize;
     // SAFETY: the context stays until the last word about the request, which gives it back.
     let given = unsafe {
         WinHttpSetOption(
@@ -234,13 +234,13 @@ async fn speak(outgoing: Outgoing, exchange: &Exchange) -> Result<(), String> {
 
 async fn receive(request: &Handle, steps: &Steps, exchange: &Exchange) -> Result<(), String> {
     // SAFETY: the request is there.
-    let began = unsafe { WinHttpReceiveResponse(request.0, std::ptr::null_mut()) };
+    let began = unsafe { WinHttpReceiveResponse(request.0, ptr::null_mut()) };
     steps.done(began).await?;
     exchange.has_head(head_of(request)?);
     loop {
         exchange.room().await;
         // SAFETY: the request is there, and the answer goes to `hear`.
-        let began = unsafe { WinHttpQueryDataAvailable(request.0, std::ptr::null_mut()) };
+        let began = unsafe { WinHttpQueryDataAvailable(request.0, ptr::null_mut()) };
         let available = steps.done(began).await?;
         if available == 0 {
             return Ok(());
@@ -252,7 +252,7 @@ async fn receive(request: &Handle, steps: &Steps, exchange: &Exchange) -> Result
                 request.0,
                 (*steps.into.get()).as_mut_ptr().cast(),
                 wanted,
-                std::ptr::null_mut(),
+                ptr::null_mut(),
             )
         };
         let read = steps.done(began).await? as usize;
@@ -265,6 +265,6 @@ async fn receive(request: &Handle, steps: &Steps, exchange: &Exchange) -> Result
 async fn write(request: &Handle, steps: &Steps, bytes: Vec<u8>) -> Result<(), String> {
     let (at, length) = steps.keep(bytes);
     // SAFETY: the bytes stay in the steps until the next ones come, which is after this is done.
-    let began = unsafe { WinHttpWriteData(request.0, Some(at), length, std::ptr::null_mut()) };
+    let began = unsafe { WinHttpWriteData(request.0, Some(at), length, ptr::null_mut()) };
     steps.done(began).await.map(drop)
 }

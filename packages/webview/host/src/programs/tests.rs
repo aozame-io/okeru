@@ -1,5 +1,6 @@
 #[cfg(unix)]
 mod ending;
+use std::env;
 use std::sync::mpsc::channel;
 
 use serde_json::{Value, json};
@@ -35,7 +36,7 @@ fn anything<T>(task: impl FnOnce(&May<'_>) -> T) -> T {
 }
 fn is_refused(what: Value) -> bool {
     let files = Files::default();
-    files.give(&std::env::temp_dir());
+    files.give(&env::temp_dir());
     let may = May {
         allowed: &Allowed::new(vec![]),
         commands: &commands(),

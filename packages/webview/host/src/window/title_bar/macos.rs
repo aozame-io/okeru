@@ -1,12 +1,14 @@
+use std::ptr;
+
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
 use objc2::{class, msg_send};
 use objc2_foundation::{NSPoint, NSRect, NSSize, NSUserDefaults, ns_string};
 use tao::dpi::{LogicalPosition, PhysicalPosition};
 use tao::monitor::MonitorHandle;
-use tao::platform::macos::WindowExtMacOS;
+use tao::platform::macos::WindowExtMacOS as _;
 use tao::window::Window;
-use wry::{WebView, WebViewExtMacOS};
+use wry::{WebView, WebViewExtMacOS as _};
 
 use super::Height;
 
@@ -24,15 +26,13 @@ pub fn below(
     const TITLED: usize = 1;
     let inside = NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(100.0, 100.0));
     // SAFETY: it only counts. It takes a rectangle and what the window has around it, and gives a rectangle.
-    let whole: NSRect = unsafe {
-        msg_send![class!(NSWindow), frameRectForContentRect: inside, styleMask: TITLED]
-    };
+    let whole: NSRect =
+        unsafe { msg_send![class!(NSWindow), frameRectForContentRect: inside, styleMask: TITLED] };
     let bar = whole.size.height - inside.size.height;
     let screen = screens.find(|screen| {
         let from = screen.position();
         let to = screen.size().cast::<i32>();
-        (from.x..from.x + to.width).contains(&at.x)
-            && (from.y..from.y + to.height).contains(&at.y)
+        (from.x..from.x + to.width).contains(&at.x) && (from.y..from.y + to.height).contains(&at.y)
     });
     let scale = screen.map_or(1.0, |screen| screen.scale_factor());
     let down = LogicalPosition::new(0.0, bar).to_physical::<i32>(scale);
@@ -87,15 +87,15 @@ pub fn drag(window: &Window) {
         let now: f64 = msg_send![&*process, systemUptime];
         let event: Option<Retained<AnyObject>> = msg_send![
             class!(NSEvent),
-            mouseEventWithType: 1usize,
+            mouseEventWithType: 1_usize,
             location: at,
-            modifierFlags: 0usize,
+            modifierFlags: 0_usize,
             timestamp: now,
             windowNumber: number,
-            context: std::ptr::null_mut::<AnyObject>(),
-            eventNumber: 0isize,
-            clickCount: 1isize,
-            pressure: 1f32
+            context: ptr::null_mut::<AnyObject>(),
+            eventNumber: 0_isize,
+            clickCount: 1_isize,
+            pressure: 1_f32
         ];
         if let Some(event) = event {
             let () = msg_send![window, performWindowDragWithEvent: &*event];

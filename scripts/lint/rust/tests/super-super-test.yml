@@ -1,0 +1,13 @@
+id: super-super
+valid:
+  - |
+    use crate::window::App;
+  - |
+    use super::App;
+invalid:
+  - |
+    use super::super::App;
+  - |
+    use super::super::*;
+  - |
+    fn a() { super::super::run() }

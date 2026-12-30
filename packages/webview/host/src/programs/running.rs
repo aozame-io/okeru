@@ -1,9 +1,9 @@
 //! A program that runs: what goes in, what comes out, and how it ends.
 use std::io::{Error, ErrorKind, Read, Write};
 use std::sync::mpsc::{Receiver, Sender, channel};
-use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
-use std::{io, thread};
+use std::{array, io, thread};
 
 use super::GRACE;
 use super::output::Said;
@@ -12,6 +12,7 @@ use super::start::{Ready, Started};
 use super::unix as system;
 #[cfg(windows)]
 use super::windows as system;
+use crate::app::locked::locked;
 
 /// Nothing once there will be no more.
 type Input = Arc<Mutex<Option<Sender<Typed>>>>;
@@ -78,15 +79,15 @@ impl Program {
             running,
         } = started;
         let (give, typed) = channel();
-        let [output, end] = std::array::from_fn(|_| Arc::new(Said::default()));
+        let [output, end] = array::from_fn(|_| Arc::new(Said::default()));
         let input_now: Input = Arc::new(Mutex::new(Some(give)));
         let running = Arc::new(running);
         thread::spawn(move || write_all(&typed, input));
-        let into = output.clone();
+        let into = Arc::clone(&output);
         thread::spawn(move || read_all(from, &into, is_terminal));
         let errors = errors_from.map(|from| {
             let errors = Arc::new(Said::default());
-            let into = errors.clone();
+            let into = Arc::clone(&errors);
             thread::spawn(move || read_all(from, &into, false));
             errors
         });
@@ -160,7 +161,4 @@ pub fn wait() {
     let _ = LIVING
         .1
         .wait_timeout_while(count, longest, |count| *count > 0);
-}
-pub(super) fn locked<T>(what: &Mutex<T>) -> MutexGuard<'_, T> {
-    what.lock().unwrap_or_else(PoisonError::into_inner)
 }

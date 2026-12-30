@@ -1,37 +1,32 @@
 //! What replaces the app once it has ended.
-use std::fs;
-use std::io;
-use std::path::Path;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::{env, error, fs, io};
 
 use super::place;
-use super::signed::check;
-use super::signed::is_newer;
-use super::signed::other;
-use super::signed::release_in;
+use super::signed::{check, is_newer, other, release_in};
 use crate::app::about::About;
 
-#[cfg(not(windows))]
+#[cfg(unix)]
 pub(super) const FINISH: &str = "--okeru-update";
-#[cfg(not(windows))]
+#[cfg(unix)]
 pub(super) const REOPEN: &str = "--reopen";
 /// The program itself, begun by the one that ends. It replaces the app, which cannot be done while a page still reads its files.
-#[cfg(not(windows))]
+#[cfg(unix)]
 pub struct Finishing {
     told: PathBuf,
     reopens: bool,
 }
-#[cfg(not(windows))]
+#[cfg(unix)]
 impl Finishing {
     pub fn asked() -> Option<Self> {
-        let mut given = std::env::args_os().skip(1);
+        let mut given = env::args_os().skip(1);
         given.next().filter(|first| first == FINISH)?;
         Some(Self {
             told: given.next()?.into(),
             reopens: given.next().is_some_and(|last| last == REOPEN),
         })
     }
-    pub fn run(self, about: &About, beside: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    pub fn run(self, about: &About, beside: &Path) -> Result<(), Box<dyn error::Error>> {
         io::copy(&mut io::stdin(), &mut io::sink())?;
         let done = self.put(about, beside);
         if self.reopens {

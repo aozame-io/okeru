@@ -1,6 +1,7 @@
+use std::env;
 use std::ffi::{CString, c_char, c_int, c_uint};
-use std::os::unix::ffi::OsStrExt;
-use std::os::unix::fs::MetadataExt;
+use std::os::unix::ffi::OsStrExt as _;
+use std::os::unix::fs::MetadataExt as _;
 
 use super::{About, AppId, Command, Path, PathBuf, Stdio, fs, io, is_open, other};
 
@@ -21,7 +22,7 @@ fn above(bundle: &Path) -> &Path {
 }
 pub fn may(_: &AppId, beside: &Path) -> io::Result<()> {
     let bundle = bundle(beside)?;
-    let own = std::env::var_os("HOME").and_then(|home| fs::metadata(home).ok());
+    let own = env::var_os("HOME").and_then(|home| fs::metadata(home).ok());
     let is_own =
         own.is_some_and(|own| fs::metadata(bundle).is_ok_and(|app| app.uid() == own.uid()));
     if is_own && is_open(above(bundle)) {

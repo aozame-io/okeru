@@ -1,7 +1,11 @@
 //! Opens the page of the system's settings where the person allows something. There are only these few, by the word that the app has said
 //! that it uses (`--allow`), so that the page of the app cannot open any other address.
+#[cfg(target_os = "macos")]
+use std::{ffi, ptr};
+
 use crate::app::allowed::What;
 use crate::names::AppId;
+use crate::window::system;
 
 /// The settings of macOS 11 and 12 have these names, and the newer ones still know them.
 #[cfg(target_os = "macos")]
@@ -19,7 +23,7 @@ pub const PASTE: &str = private!("Accessibility");
 #[cfg(target_os = "macos")]
 unsafe extern "C" {
     fn sysctlbyname(
-        name: *const std::ffi::c_char,
+        name: *const ffi::c_char,
         old: *mut u8,
         length: *mut usize,
         new: *const u8,
@@ -38,7 +42,7 @@ pub fn darwin() -> (u32, u32) {
             c"kern.osrelease".as_ptr(),
             text.as_mut_ptr(),
             &raw mut length,
-            std::ptr::null(),
+            ptr::null(),
             0,
         );
     }
@@ -150,31 +154,8 @@ pub fn show(what: What, id: &AppId) -> bool {
     address.is_some()
 }
 pub fn open(address: &str) {
-    crate::window::system::open(address);
+    system::open(address);
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_version_is_read() {
-        assert_eq!(version("26.3.0\0\0"), (26, 3));
-        assert_eq!(version("24"), (24, 0));
-        assert_eq!(version(""), (0, 0));
-    }
-
-    #[test]
-    fn only_what_the_person_is_asked_for_has_a_page() {
-        let id = AppId::try_from(String::from("io.example.app")).unwrap();
-        assert!(address(What::Tray, &id).is_none());
-        assert_eq!(
-            address(What::Camera, &id).is_some(),
-            !cfg!(target_os = "linux")
-        );
-        assert_eq!(
-            address(What::Paste, &id).is_some(),
-            cfg!(target_os = "macos")
-        );
-    }
-}
+mod tests;

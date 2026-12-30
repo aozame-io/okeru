@@ -5,7 +5,7 @@ use std::error::Error;
 use muda::accelerator::Accelerator;
 use muda::{CheckMenuItem, IsMenuItem, Menu, MenuItem, Submenu};
 #[cfg(target_os = "macos")]
-use muda::{ContextMenu, PredefinedMenuItem};
+use muda::{ContextMenu as _, PredefinedMenuItem};
 
 #[cfg(target_os = "macos")]
 use super::item::{FINDS, QUIT};

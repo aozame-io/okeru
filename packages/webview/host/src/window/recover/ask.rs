@@ -32,7 +32,7 @@ pub(super) fn questions(language: &str) -> Questions {
     let [frozen, gone] = texts.map(|text| [text, "", ""]);
     Questions { frozen, gone }
 }
-#[cfg(not(windows))]
+#[cfg(unix)]
 pub(super) fn questions(language: &str) -> Questions {
     let [frozen, gone] = match language.get(..2) {
         Some("ja") => [

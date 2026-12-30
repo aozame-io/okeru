@@ -58,7 +58,7 @@ fn only_what_the_maker_signed_for_this_app_is_taken() {
 
 #[test]
 fn a_file_is_taken_only_as_it_was_signed() {
-    let path = std::env::temp_dir().join(format!("okeru-update-{}", std::process::id()));
+    let path = env::temp_dir().join(format!("okeru-update-{}", process::id()));
     let told: Told =
         serde_json::from_slice(&told(&pair(1), "io.example.app", "update-linux-x64.json")).unwrap();
     let release: Release = serde_json::from_str(&told.signed).unwrap();

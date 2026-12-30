@@ -1,12 +1,13 @@
 //! Puts a value into JSON and what does not fit in there beside it, and takes both apart again.
 use std::cell::RefCell;
 use std::collections::BTreeMap;
-use std::hash::{BuildHasher, Hasher, RandomState};
-use std::sync::{Arc, OnceLock};
+use std::hash::{BuildHasher as _, Hasher as _, RandomState};
+use std::mem;
+use std::sync::{Arc, LazyLock};
 
 use serde::de::{DeserializeOwned, Error as _};
-use serde::ser::{Error as _, SerializeMap};
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use serde::ser::{Error as _, SerializeMap as _};
+use serde::{Deserialize as _, Deserializer, Serialize, Serializer};
 
 use crate::Result;
 use crate::bytes::Bytes;
@@ -40,8 +41,9 @@ thread_local! {
 
 /// Another one each time, so that nothing the maker has in a value is ever taken for it.
 fn mark() -> &'static str {
-    static MARK: OnceLock<String> = OnceLock::new();
-    MARK.get_or_init(|| format!("okeru-{:016x}", RandomState::new().build_hasher().finish()))
+    static MARK: LazyLock<String> =
+        LazyLock::new(|| format!("okeru-{:016x}", RandomState::new().build_hasher().finish()));
+    &MARK
 }
 
 pub fn give<S: Serializer>(serializer: S, what: Goes) -> Result<S::Ok, S::Error> {
@@ -71,7 +73,7 @@ pub fn take<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Came, D::Error
 /// Lets go of what nobody has taken.
 pub fn forget() {
     // It is dropped after this, for a stream among it says so to the page
-    let came = INSIDE.with_borrow_mut(|inside| std::mem::take(&mut inside.came));
+    let came = INSIDE.with_borrow_mut(|inside| mem::take(&mut inside.came));
     drop(came);
 }
 
@@ -137,7 +139,7 @@ impl Arrived {
             Some(match part {
                 Part::Bytes(size) => {
                     let after = rest.split_off(size.min(rest.len()));
-                    Came::Bytes(std::mem::replace(&mut rest, after))
+                    Came::Bytes(mem::replace(&mut rest, after))
                 }
                 Part::Long { stream, size } => Came::Long(link.incoming(stream), size),
                 Part::Stream(stream) => Came::Stream(link.incoming(stream)),
@@ -146,8 +148,8 @@ impl Arrived {
         });
         Self {
             mark,
-            came: came.collect(),
             json: body,
+            came: came.collect(),
         }
     }
     /// What the value has no place for is let go of, and a stream among it is told so.

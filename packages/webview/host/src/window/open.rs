@@ -1,5 +1,6 @@
 //! A new window, with its web view.
 mod view;
+use std::env::consts;
 use std::error::Error;
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
@@ -12,12 +13,12 @@ use recover::{Health, Reloaded};
 use tao::error::OsError;
 use tao::event_loop::EventLoopWindowTarget;
 #[cfg(windows)]
-use tao::platform::windows::WindowBuilderExtWindows;
+use tao::platform::windows::{WindowBuilderExtWindows as _, WindowExtWindows};
 use tao::window::{Window, WindowBuilder, WindowId};
 #[cfg(unix)]
 use wry::WebView;
 #[cfg(target_os = "macos")]
-use wry::WebViewExtMacOS;
+use wry::WebViewExtMacOS as _;
 use wry::http::HeaderValue;
 
 use super::address::{ADDRESS, WRITTEN, is_own, of_page_itself};
@@ -71,7 +72,7 @@ pub(super) fn begin(view: &WebView, address: &str) -> wry::Result<()> {
 }
 /// The window shows the pages of the app, and nothing else.
 fn ways_of(host: &Arc<Host>) -> Ways {
-    let host = host.clone();
+    let host = Arc::clone(host);
     Ways::new(is_own, move |address, place| host.visit(address, place))
 }
 impl App {
@@ -82,7 +83,7 @@ impl App {
             host.pass.word(),
             host.policy.is_some(),
             serde_json::to_string(&WindowName::from(host.id))?,
-            std::env::consts::OS,
+            consts::OS,
             self.allowed.names(),
             self.about.overlay,
             self.allowed.has(allowed::What::AnyCommand) || !self.about.runs.is_empty(),
@@ -126,8 +127,8 @@ impl App {
         let host = Host {
             id: window.id(),
             #[cfg(windows)]
-            handle: tao::platform::windows::WindowExtWindows::hwnd(window),
-            page: self.page.clone(),
+            handle: WindowExtWindows::hwnd(window),
+            page: Arc::clone(&self.page),
             files: Arc::new(Files::new(self.disk.clone())),
             disk: self.disk.clone(),
             watching: disk::Watching::default(),
@@ -138,9 +139,9 @@ impl App {
             hears_windows: AtomicBool::new(false),
             pass: Pass::new(),
             once: Once::default(),
-            about: self.about.clone(),
+            about: Arc::clone(&self.about),
             policy: self.policy(),
-            allowed: self.allowed.clone(),
+            allowed: Arc::clone(&self.allowed),
             updates: self.updates.clone(),
             news: self.news.clone(),
             awake: Mutex::default(),
@@ -221,7 +222,7 @@ impl App {
         let window = self.frame(events, &placed, is_hidden)?;
         let id = window.id();
         let host = Arc::new(self.host(&window, begin));
-        self.hosts.add(id.into(), host.clone());
+        self.hosts.add(id.into(), Arc::clone(&host));
         let view = self.view(&window, &host, &address)?;
         #[cfg(windows)]
         find::watch(&view);
@@ -238,7 +239,7 @@ impl App {
             kind,
             number: self.count,
             window,
-            #[cfg(not(windows))]
+            #[cfg(unix)]
             finder: None,
             view,
             host,

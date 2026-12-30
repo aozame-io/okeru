@@ -1,12 +1,14 @@
+use std::{error, fs};
+
 use gtk::gio::AppInfo;
 use gtk::gio::prelude::AppInfoExt;
-use x11rb::connection::Connection;
-use x11rb::protocol::xproto::{AtomEnum, ConnectionExt, Window};
+use x11rb::connection::Connection as _;
+use x11rb::protocol::xproto::{AtomEnum, ConnectionExt as _, Window};
 use x11rb::rust_connection::RustConnection;
 
 use super::App;
 
-type Failure = Box<dyn std::error::Error + Send + Sync>;
+type Failure = Box<dyn error::Error + Send + Sync>;
 
 /// The apps that are installed: id, program and name in the language of the person.
 pub struct Known(Vec<[String; 3]>);
@@ -91,9 +93,9 @@ fn class(display: &RustConnection, window: Window) -> Option<String> {
 
 /// Wayland tells nobody of the windows of others. GNOME and KDE start each app in a unit of systemd that has its id.
 pub fn started(known: &Known) -> Vec<App> {
-    let all = std::fs::read_dir("/proc").into_iter().flatten().flatten();
+    let all = fs::read_dir("/proc").into_iter().flatten().flatten();
     let mut units: Vec<_> = all
-        .filter_map(|one| std::fs::read_to_string(one.path().join("cgroup")).ok())
+        .filter_map(|one| fs::read_to_string(one.path().join("cgroup")).ok())
         .filter_map(|text| Some(text.trim().rsplit_once('/')?.1.to_owned()))
         .collect();
     units.sort();

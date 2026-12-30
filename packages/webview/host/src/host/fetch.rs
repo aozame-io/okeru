@@ -15,7 +15,8 @@ mod system;
 #[path = "fetch/windows.rs"]
 mod system;
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::{mem, thread};
 
 use asked::Load;
 pub use asked::{Asked, FetchNumber};
@@ -23,6 +24,7 @@ use exchange::{Exchange, GONE, Give, Head, MOST, Reply};
 use wry::http::StatusCode;
 
 use crate::app::about::About;
+use crate::app::locked::locked;
 use crate::host::answer::{Answer, answer, json};
 #[cfg(windows)]
 use crate::host::connect::WebAddress;
@@ -51,7 +53,7 @@ struct Open {
 }
 impl Fetches {
     fn open(&self) -> MutexGuard<'_, Open> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        locked(&self.0)
     }
     /// What is not there yet is answered once it is.
     pub fn answer(self: &Arc<Self>, asked: Asked, body: &[u8], about: &Arc<About>, reply: Give) {
@@ -59,9 +61,9 @@ impl Fetches {
         match asked {
             Asked::Begin(begin) => match self.enter(&begin.wanted.load) {
                 Ok((number, exchange)) => {
-                    let (own, about) = (self.clone(), about.clone());
+                    let (own, about) = (Arc::clone(self), Arc::clone(about));
                     // Where a name leads to can take seconds, and the few threads that stay are for files
-                    std::thread::spawn(move || {
+                    thread::spawn(move || {
                         reply.give(match begin.go(&about.connect, exchange) {
                             Ok(()) => json(&number),
                             Err(refused) => {
@@ -98,14 +100,14 @@ impl Fetches {
             HashMap::new()
         } else {
             open.load = load.clone();
-            std::mem::take(&mut open.all)
+            mem::take(&mut open.all)
         };
         let running = open.all.values().filter(|one| !one.is_over()).count();
         let entered = if running < MOST {
             let number = FetchNumber(open.next);
             open.next = open.next.wrapping_add(1);
             let exchange = Arc::new(Exchange::default());
-            open.all.insert(number, exchange.clone());
+            open.all.insert(number, Arc::clone(&exchange));
             Ok((number, exchange))
         } else {
             Err("too many requests are open")
@@ -135,7 +137,7 @@ impl Fetches {
     pub fn stop_all(&self) {
         let mut open = self.open();
         open.is_closed = true;
-        let all = std::mem::take(&mut open.all);
+        let all = mem::take(&mut open.all);
         drop(open);
         for one in all.into_values() {
             one.stop();

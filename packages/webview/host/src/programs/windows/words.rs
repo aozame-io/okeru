@@ -1,10 +1,10 @@
 //! What Windows wants to have as one line of letters.
 use std::collections::BTreeMap;
 use std::ffi::{OsStr, OsString};
-use std::io;
 use std::io::Error;
-use std::os::windows::ffi::OsStrExt;
+use std::os::windows::ffi::OsStrExt as _;
 use std::path::{Path, PathBuf};
+use std::{env, io, iter};
 
 /// Such as `npm`, which is a `npm.cmd`. Windows itself looks only for `.exe`. Nothing in the folder of the command is taken by its bare
 /// name, unlike in a console: it may be a folder that somebody else has filled.
@@ -30,8 +30,8 @@ pub(super) fn found(program: &OsStr) -> io::Result<PathBuf> {
     if path.is_absolute() {
         return with_ending(path.to_owned()).ok_or_else(missing);
     }
-    let all = std::env::var_os("PATH").unwrap_or_default();
-    std::env::split_paths(&all)
+    let all = env::var_os("PATH").unwrap_or_default();
+    env::split_paths(&all)
         .filter(|folder| folder.is_absolute())
         .find_map(|folder| with_ending(folder.join(path)))
         .ok_or_else(missing)
@@ -61,19 +61,19 @@ pub(super) fn quoted(part: &str) -> String {
         } else {
             if letter == '"' {
                 // Those before it are doubled, and one more is for itself
-                all.extend(std::iter::repeat_n('\\', slashes + 1));
+                all.extend(iter::repeat_n('\\', slashes + 1));
             }
             slashes = 0;
         }
         all.push(letter);
     }
-    all.extend(std::iter::repeat_n('\\', slashes));
+    all.extend(iter::repeat_n('\\', slashes));
     all.push('"');
     all
 }
 /// What the program finds around it, as Windows wants it: `A=1\0B=2\0\0`, in order, and with names that are the same in any case.
 pub(super) fn around(more: &[(String, String)]) -> io::Result<Vec<u16>> {
-    let own = std::env::vars_os();
+    let own = env::vars_os();
     let more = more.iter().map(|(name, value)| (name.into(), value.into()));
     let all: BTreeMap<OsString, (OsString, OsString)> = own
         .chain(more)

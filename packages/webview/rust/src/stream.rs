@@ -5,19 +5,21 @@ use std::any::Any;
 use std::io::{Read, Write};
 use std::marker::PhantomData;
 use std::sync::{Arc, Mutex, PoisonError};
-use std::{fmt, io};
+use std::{fmt, io, mem};
 
 use arriving::Chunk;
 pub use arriving::{Arriving, Incoming};
 pub use room::Room;
 use serde::de::DeserializeOwned;
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use serde::{Deserialize, Deserializer, Serialize, Serializer, de, ser};
 use ts_rs::{Config, TS};
 
 use crate::Result;
 use crate::bytes::Bytes;
+use crate::locked::locked;
 use crate::pack::{Came, Goes, give, pack, take};
 use crate::page::Link;
+use crate::run::caught;
 use crate::wire::{Head, Id, PIECE};
 
 /// A `ReadableStream` of the page. One that a function takes is read here, with `for` or as [`Read`], and one that it gives is made with
@@ -53,7 +55,7 @@ impl Begin {
         }))
     }
     pub fn run(self, link: &Arc<Link>, id: Id, room: Arc<Room>) {
-        let done = crate::run::caught(|| self.0(link.clone(), id, room));
+        let done = caught(|| self.0(Arc::clone(link), id, room));
         let error = done.err().map(|error| error.to_string());
         link.sent(id);
         // When the page is gone, there is nobody to tell
@@ -74,7 +76,7 @@ impl<T: Serialize + 'static> Sink<T> {
         self.room
             .wait_for(body.iter().map(|part| part.len()).sum())?;
         let (id, packed) = (self.id, Some(parcel.packed));
-        let begins = self.link.begins(std::mem::take(&mut parcel.begins));
+        let begins = self.link.begins(mem::take(&mut parcel.begins));
         self.link.send(&Head::Data { id, packed }, &body)?;
         begins.go();
         Ok(())
@@ -90,9 +92,9 @@ impl<T> Sink<T> {
     }
 }
 impl Write for Sink<Bytes> {
-    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-        self.bytes(bytes)?;
-        Ok(bytes.len())
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.bytes(buf)?;
+        Ok(buf.len())
     }
     fn flush(&mut self) -> io::Result<()> {
         Ok(())
@@ -170,15 +172,15 @@ impl<T: DeserializeOwned + 'static> Iterator for Stream<T> {
     }
 }
 impl Read for Stream<Bytes> {
-    fn read(&mut self, into: &mut [u8]) -> io::Result<usize> {
-        if into.is_empty() {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        if buf.is_empty() {
             return Ok(0);
         }
         let Some(reading) = self.reading().map_err(io::Error::other)? else {
             return Ok(0);
         };
         loop {
-            let read = reading.rest.read(into)?;
+            let read = reading.rest.read(buf)?;
             if read > 0 {
                 return Ok(read);
             }
@@ -193,25 +195,25 @@ impl Read for Stream<Bytes> {
     }
 }
 impl<T> fmt::Debug for Sink<T> {
-    fn fmt(&self, into: &mut fmt::Formatter<'_>) -> fmt::Result {
-        into.write_str("Sink")
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Sink")
     }
 }
 impl fmt::Debug for Begin {
-    fn fmt(&self, into: &mut fmt::Formatter<'_>) -> fmt::Result {
-        into.write_str("Begin")
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Begin")
     }
 }
 impl<T> fmt::Debug for Stream<T> {
-    fn fmt(&self, into: &mut fmt::Formatter<'_>) -> fmt::Result {
-        into.write_str("Stream")
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("Stream")
     }
 }
 impl<T: Serialize + DeserializeOwned + 'static> Serialize for Stream<T> {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        let kind = self.0.lock().unwrap_or_else(PoisonError::into_inner).take();
+        let kind = locked(&self.0).take();
         let Some(kind) = kind else {
-            return Err(serde::ser::Error::custom("a stream can be given once"));
+            return Err(ser::Error::custom("a stream can be given once"));
         };
         let make: Make<T> = match kind {
             Kind::Made(make) => make,
@@ -242,7 +244,7 @@ impl<'de, T> Deserialize<'de> for Stream<T> {
                 Ok(Self(Mutex::new(Some(Kind::Came(Reading { from, rest })))))
             }
             Came::Bytes(_) | Came::Path(_) => {
-                Err(serde::de::Error::custom("this is to be a ReadableStream"))
+                Err(de::Error::custom("this is to be a ReadableStream"))
             }
         }
     }
@@ -250,11 +252,11 @@ impl<'de, T> Deserialize<'de> for Stream<T> {
 impl<T: TS + 'static> TS for Stream<T> {
     type WithoutGenerics = Stream<ts_rs::Dummy>;
     type OptionInnerType = Self;
-    fn name(config: &Config) -> String {
-        format!("ReadableStream<{}>", T::name(config))
+    fn name(cfg: &Config) -> String {
+        format!("ReadableStream<{}>", T::name(cfg))
     }
-    fn inline(config: &Config) -> String {
-        format!("ReadableStream<{}>", T::inline(config))
+    fn inline(cfg: &Config) -> String {
+        format!("ReadableStream<{}>", T::inline(cfg))
     }
     fn visit_dependencies(visitor: &mut impl ts_rs::TypeVisitor)
     where

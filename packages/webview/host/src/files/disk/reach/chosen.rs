@@ -1,17 +1,18 @@
 //! The folders that the person has chosen, and that stay so.
 use std::path::{Path, PathBuf};
-use std::sync::{MutexGuard, PoisonError};
+use std::sync::MutexGuard;
 use std::{fs, io};
 
 use super::Reach;
 use super::paths::{plain, settled, written};
+use crate::app::locked::locked;
 use crate::files::write_beside;
 use crate::names::DiskPath;
 
 pub(super) const REMEMBERED: &str = "chosen.json";
 impl Reach {
     pub(super) fn chosen(&self) -> MutexGuard<'_, Vec<PathBuf>> {
-        self.chosen.lock().unwrap_or_else(PoisonError::into_inner)
+        locked(&self.chosen)
     }
     /// The person has chosen it. `remember`: also for the next time that the app is opened.
     pub fn choose(&self, path: &Path, remember: bool) -> io::Result<()> {

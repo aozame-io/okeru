@@ -2,7 +2,7 @@
 use std::ops::Deref;
 use std::path::{Path, PathBuf};
 
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use serde::{Deserialize, Deserializer, Serialize, Serializer, de, ser};
 use ts_rs::{Config, TS};
 
 use crate::bytes::Bytes;
@@ -17,10 +17,8 @@ impl<'de> Deserialize<'de> for Bytes {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         match take(deserializer)? {
             Came::Bytes(bytes) => Ok(bytes.into()),
-            Came::Long(stream, size) => stream.whole(size).map_err(serde::de::Error::custom),
-            Came::Stream(_) | Came::Path(_) => {
-                Err(serde::de::Error::custom("this is to be a Uint8Array"))
-            }
+            Came::Long(stream, size) => stream.whole(size).map_err(de::Error::custom),
+            Came::Stream(_) | Came::Path(_) => Err(de::Error::custom("this is to be a Uint8Array")),
         }
     }
 }
@@ -51,7 +49,7 @@ impl<'de> Deserialize<'de> for File {
         match take(deserializer)? {
             Came::Path(path) => Ok(Self(path.into())),
             Came::Bytes(_) | Came::Long(..) | Came::Stream(_) => {
-                Err(serde::de::Error::custom("this is to be a FileSystemHandle"))
+                Err(de::Error::custom("this is to be a FileSystemHandle"))
             }
         }
     }
@@ -59,7 +57,7 @@ impl<'de> Deserialize<'de> for File {
 /// So that a value with a file in it can have both. The page cannot use a path, so to give one is an error.
 impl Serialize for File {
     fn serialize<S: Serializer>(&self, _: S) -> Result<S::Ok, S::Error> {
-        Err(serde::ser::Error::custom(
+        Err(ser::Error::custom(
             "a file cannot be given to the page. Give its bytes or a stream",
         ))
     }

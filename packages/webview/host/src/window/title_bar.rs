@@ -20,7 +20,7 @@ impl From<f64> for Height {
 }
 /// Where the button to fill the screen is in the web view: the left, the top, the width and the height, in the dots of the screen.
 #[derive(Clone, Copy, Debug, Deserialize)]
-#[cfg_attr(not(windows), expect(dead_code, reason = "only Windows has to know"))]
+#[cfg_attr(unix, expect(dead_code, reason = "only Windows has to know"))]
 pub struct Button(i32, i32, i32, i32);
 #[derive(Clone, Copy, Debug, Deserialize)]
 pub struct Bar {
@@ -29,7 +29,7 @@ pub struct Bar {
         expect(dead_code, reason = "the page puts its own buttons")
     )]
     pub height: Height,
-    #[cfg_attr(not(windows), expect(dead_code, reason = "only Windows has to know"))]
+    #[cfg_attr(unix, expect(dead_code, reason = "only Windows has to know"))]
     pub button: Option<Button>,
 }
 
@@ -76,7 +76,7 @@ impl Hold {
 pub fn without(window: WindowBuilder) -> WindowBuilder {
     #[cfg(target_os = "macos")]
     {
-        use tao::platform::macos::WindowBuilderExtMacOS;
+        use tao::platform::macos::WindowBuilderExtMacOS as _;
         window
             .with_titlebar_transparent(true)
             .with_title_hidden(true)
@@ -96,8 +96,6 @@ pub fn zoom(window: &Window) {
     }
     window.set_maximized(!window.is_maximized());
 }
-
-
 
 #[cfg(test)]
 mod tests;

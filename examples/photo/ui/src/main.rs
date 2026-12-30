@@ -6,13 +6,13 @@ mod shown;
 use std::rc::Rc;
 
 use edit::{Look, apply, sample};
-use image::RgbaImage;
+use image::{RgbaImage, imageops};
 use leptos::ev::DragEvent;
 use leptos::html::Input;
 use leptos::prelude::*;
 use leptos::task::spawn_local;
 use shown::Shown;
-use wasm_bindgen::JsCast;
+use wasm_bindgen::JsCast as _;
 use wasm_bindgen::prelude::Closure;
 use web_sys::{File, MediaQueryListEvent};
 
@@ -39,7 +39,7 @@ impl Photo {
         Self { name, whole, shown }
     }
     fn turned(&self) -> Self {
-        Self::new(self.name.clone(), image::imageops::rotate90(&*self.whole))
+        Self::new(self.name.clone(), imageops::rotate90(&*self.whole))
     }
 }
 
@@ -90,6 +90,7 @@ fn follow_theme() {
     dark.set_onchange(Some(changed.into_js_value().unchecked_ref()));
 }
 
+#[expect(clippy::absolute_paths, reason = "`view!` が書くコードの分")]
 #[component]
 fn App() -> impl IntoView {
     let photo = RwSignal::new_local(Photo::new("見本.png".into(), sample(1500, 1000)));
@@ -213,6 +214,7 @@ fn App() -> impl IntoView {
     }
 }
 
+#[expect(clippy::absolute_paths, reason = "`view!` が書くコードの分")]
 #[component]
 fn Slider(part: Part, look: RwSignal<Look>) -> impl IntoView {
     let (name, of) = part;

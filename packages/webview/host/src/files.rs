@@ -5,13 +5,14 @@ pub mod disk;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
-use std::{fs, io};
+use std::{fs, io, thread};
 
 pub use beside::{BESIDE, beside, write_beside};
 use serde::{Deserialize, Serialize};
 
+use crate::app::locked::locked;
 use crate::host::asked::{Inside, Range};
 use crate::names::EntryName;
 
@@ -73,7 +74,7 @@ fn settled<S: PartialEq, T>(
             return Ok((all, before));
         }
         before = after;
-        std::thread::sleep(Duration::from_millis(5));
+        thread::sleep(Duration::from_millis(5));
     }
     Ok((read()?, before))
 }
@@ -146,7 +147,7 @@ impl Files {
         number
     }
     fn list(&self) -> MutexGuard<'_, List> {
-        self.given.lock().unwrap_or_else(PoisonError::into_inner)
+        locked(&self.given)
     }
     /// These, for another window of the app. Only what this page may touch itself can be handed on.
     pub fn handles(&self, numbers: &[FileNumber]) -> io::Result<Vec<Handle>> {

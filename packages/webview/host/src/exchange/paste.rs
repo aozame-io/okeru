@@ -1,12 +1,5 @@
 //! Pasting into the app that the person used before this one. The page can neither press another key nor learn anything of that app: it
 //! gets back only whether the keys for pasting were sent. What it wanted to paste is in the clipboard either way.
-use std::time::Duration;
-
-use tao::event_loop::EventLoopProxy;
-use wry::RequestAsyncResponder;
-
-use crate::names::Pasted;
-use crate::window::News;
 
 #[cfg(target_os = "linux")]
 #[path = "paste/linux.rs"]
@@ -17,7 +10,16 @@ mod own;
 #[cfg(windows)]
 #[path = "paste/windows.rs"]
 mod own;
+use std::thread;
+use std::time::Duration;
+
 use own::{Others, Target};
+use tao::event_loop::EventLoopProxy;
+use wry::RequestAsyncResponder;
+
+use crate::host::answer::json;
+use crate::names::Pasted;
+use crate::window::News;
 
 /// So often, and with so long in between, it is looked whether the other app is in front.
 const TRIES: u8 = 60;
@@ -161,51 +163,14 @@ fn plain(text: &str) -> String {
 }
 fn later(news: &EventLoopProxy<News>) {
     let news = news.clone();
-    std::thread::spawn(move || {
-        std::thread::sleep(BETWEEN);
+    thread::spawn(move || {
+        thread::sleep(BETWEEN);
         let _ = news.send_event(News::Pasting);
     });
 }
 fn say(responder: RequestAsyncResponder, is_done: bool) {
-    responder.respond(crate::host::answer::json(&is_done));
+    responder.respond(json(&is_done));
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn keys_are_pressed_once_the_app_is_surely_in_front() {
-        let mut wait = Wait::new();
-        let seen = [Front::Neither, Front::Target, Front::Target, Front::Neither];
-        assert!(seen.iter().all(|front| wait.next(*front) == Next::Look));
-        assert_eq!(wait.next(Front::Target), Next::Look);
-        assert_eq!(wait.next(Front::Target), Next::Look);
-        assert_eq!(wait.next(Front::Target), Next::Press);
-    }
-
-    #[test]
-    fn another_app_never_gets_it() {
-        let mut wait = Wait::new();
-        assert_eq!(wait.next(Front::Target), Next::Look);
-        assert_eq!(wait.next(Front::Target), Next::Look);
-        assert_eq!(wait.next(Front::Other), Next::End);
-    }
-
-    #[test]
-    fn it_does_not_wait_for_ever() {
-        let mut wait = Wait::new();
-        assert!((1..TRIES).all(|_| wait.next(Front::Neither) == Next::Look));
-        assert_eq!(wait.next(Front::Neither), Next::End);
-    }
-
-    #[test]
-    fn a_terminal_gets_no_orders() {
-        let line = if cfg!(windows) { "\r\n" } else { "\n" };
-        assert_eq!(
-            plain("a\u{1b}[201~b\u{9b}\0\u{7f}\tc\r\nd\ne\rf"),
-            format!("a[201~b\tc{line}d{line}e{line}f")
-        );
-        assert_eq!(plain("定型文 🎉"), "定型文 🎉");
-    }
-}
+mod tests;

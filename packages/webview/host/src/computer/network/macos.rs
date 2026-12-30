@@ -8,6 +8,7 @@ use std::io::{Error, ErrorKind, Result};
 use std::net::IpAddr;
 use std::ptr::null_mut;
 use std::time::{Duration, Instant};
+use std::{result, slice};
 
 use bonjour::{
     Context, DNSServiceBrowse, DNSServiceGetAddrInfo, DNSServiceProcessResult,
@@ -41,7 +42,7 @@ fn failed(code: i32) -> Error {
 /// A question that the Mac goes on answering. What it says comes only while this waits for it, on the same thread.
 struct Question(Service);
 impl Question {
-    fn new(ask: impl FnOnce(*mut Service) -> i32) -> std::result::Result<Self, i32> {
+    fn new(ask: impl FnOnce(*mut Service) -> i32) -> result::Result<Self, i32> {
         let mut service = null_mut();
         match ask(&raw mut service) {
             0 => Ok(Self(service)),
@@ -169,7 +170,7 @@ unsafe extern "C" fn on_resolve(
         vec![]
     } else {
         // SAFETY: the Mac says how long it is
-        unsafe { std::slice::from_raw_parts(parts, length.into()) }.to_vec()
+        unsafe { slice::from_raw_parts(parts, length.into()) }.to_vec()
     };
     *resolved.borrow_mut() = Resolved {
         // SAFETY: the Mac gives a text
