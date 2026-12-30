@@ -9,6 +9,7 @@
 - [開発とデバッグ](./developing.md)
 - [アプリで使える機能](./in-the-app.md)
 - [サーバーとの通信](./server.md)
+- [ログイン](./signing-in.md)
 - [ストアへの公開](./stores.md)
 
 ## API

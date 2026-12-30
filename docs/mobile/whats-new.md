@@ -9,6 +9,7 @@ What changed for `@okeru/mobile`, newest first. All packages get the same versio
 **Added:**
 
 - `bunx @okeru/mobile dev iphone` shows your page [in the app while you write it](developing.md): what you save is there at once. It works on simulators, emulators and Android phones
+- [`signInAt()`](signing-in.md) signs the person in with Google and other services, in the browser of the device, and comes back into the app
 
 **Changed:**
 
