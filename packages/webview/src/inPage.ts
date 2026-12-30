@@ -122,6 +122,29 @@ declare global {
     /** There when the manifest has `window-controls-overlay`, and in Chrome and Edge. Other browsers have none. */
     readonly windowControlsOverlay: WindowControlsOverlay;
   }
+  /** Of the File System Access API. Every window has these, and so do Chrome and Edge. Safari and Firefox have none. */
+  function showOpenFilePicker(options?: {
+    multiple?: boolean;
+    types?: readonly { description?: string; accept: Record<string, string | readonly string[]> }[];
+  }): Promise<FileSystemFileHandle[]>;
+  function showSaveFilePicker(options?: {
+    suggestedName?: string;
+    types?: readonly { description?: string; accept: Record<string, string | readonly string[]> }[];
+  }): Promise<FileSystemFileHandle>;
+  function showDirectoryPicker(options?: {
+    mode?: 'read' | 'readwrite';
+  }): Promise<FileSystemDirectoryHandle>;
+  /** The files and the link that the app was opened with. `undefined` in Safari and Firefox. */
+  var launchQueue:
+    | {
+        setConsumer: (
+          consumer: (launch: {
+            readonly targetURL?: string;
+            readonly files: readonly FileSystemHandle[];
+          }) => void,
+        ) => void;
+      }
+    | undefined;
 }
 
 /** Whether the page is in a window of `@okeru/webview`. */

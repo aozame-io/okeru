@@ -1,5 +1,7 @@
 # Keep the computer awake
 
+`preventSleep()` keeps the **computer** at work, also while the window is hidden. If only the **screen** has to stay on while the page is shown, [`keepAwake()`](../pwa/keep-awake.md) does it, in a browser too, and needs nothing in `allow`.
+
 While the app writes a video, sends a large file or plays music, the computer should not go to sleep. While it shows a presentation, the screen should not go off either:
 
 ```ts

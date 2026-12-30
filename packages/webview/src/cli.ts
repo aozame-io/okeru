@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /** The command line: `okeru-webview <folder> --id io.example.app`, or only `okeru-webview` where okeru.config.ts says the rest. */
 import { resolve } from 'node:path';
-import { parseArgs } from 'node:util';
 
 import { detect } from '../../core/src/app/detect';
 import { versionIn } from '../../core/src/app/project';
+import { argumentsIn, lookFor } from '../../core/src/commandLine';
 import { passedOver, said } from '../../core/src/configFile';
 import { AppId } from '../../core/src/model/app';
 import { checked } from '../../core/src/model/read';
@@ -20,8 +20,10 @@ import { tell } from './model/options';
 import { prepare } from './signing/prepare';
 import { prepareKey } from './update/key';
 
+const COMMANDS = ['dev', 'helper', 'installer', 'signing', 'update-key', 'wasm'];
+
 async function run(): Promise<void> {
-  const { values, positionals } = parseArgs({
+  const { values, positionals } = argumentsIn({
     allowPositionals: true,
     allowNegative: true,
     options: {
@@ -151,6 +153,7 @@ async function run(): Promise<void> {
   }
   const [folder, ...more] = positionals;
   const { installer: _installer, ...file } = await webviewConfigIn('.');
+  if (folder !== undefined) await lookFor(folder, COMMANDS);
   if (more.length > 0)
     throw new Error(
       'name one folder: bunx @okeru/webview dist --id io.example.app. Or say it as `page` in okeru.config.ts or okeru.config.toml',
@@ -185,6 +188,7 @@ async function run(): Promise<void> {
 try {
   await run();
 } catch (error) {
-  console.error(`okeru-webview: ${error instanceof Error ? error.message : String(error)}`);
+  const why = error instanceof Error ? error.message : String(error);
+  console.error(`okeru-webview: ${why.replace(/^okeru: /u, '')}`);
   process.exitCode = 1;
 }

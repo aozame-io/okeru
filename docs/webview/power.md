@@ -25,7 +25,7 @@ It tells the state at once, and then each time that it has changed. `stop()` end
 | `isCharging`  | whether it is being charged. A full battery is not                                                |
 | `isPluggedIn` | whether the power comes from the wall. Without a battery it is `true`                             |
 
-It looks every 10 seconds. `onPowerChanged(listener, { every: 60_000 })` looks once a minute.
+It looks every 10 seconds. `onPowerChanged(listener, { everyMs: 60_000 })` looks once a minute.
 
 ## Sleep
 

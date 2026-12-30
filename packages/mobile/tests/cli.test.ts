@@ -88,7 +88,12 @@ test('what is wrong is said in one line, and nothing is written', async () => {
   const root = await project('wrong');
   const before = await readdir(root);
   const cases: [string[], string][] = [
-    [[], 'name one folder'],
+    [[], '--id is missing'],
+    [['dits', '--id', id], 'Did you mean dist?'],
+    [
+      ['dist', '--id', id, '--allw', 'camera=a'],
+      'there is no option --allw. Did you mean --allow?',
+    ],
     [['dist'], '--id is missing'],
     [['dist', 'more', '--id', id], 'name one folder'],
     [['dist', '--id', 'bad'], 'not bad'],
@@ -97,7 +102,7 @@ test('what is wrong is said in one line, and nothing is written', async () => {
     [['dist', '--id', id, '--allow', 'nose=a'], "'nose', which is none of"],
     [['dist', '--id', id, '--out', 'dist/in'], 'cannot lie in one another'],
     [['dist', '--id', id, '--out', '.'], 'cannot lie in one another'],
-    [['nothing', '--id', id], 'nothing has no index.html'],
+    [['nothing', '--id', id], 'there is no folder nothing'],
     [['run'], 'name one of iphone, ipad, android'],
     [['run', 'android'], 'there is no app in mobile'],
   ];

@@ -2,6 +2,20 @@
 
 `@okeru/webview` の変更点を新しい順にまとめています。すべてのパッケージは、常に同じバージョン番号で同時にリリースします。ほかのパッケージについては、[@okeru/pwa の新着情報](../pwa/whats-new.md)と [@okeru/mobile の新着情報](../mobile/whats-new.md)を参照してください。インストールされているバージョンは `bunx @okeru/webview --version` で確認できます。
 
+## 0.2.0-alpha.6
+
+2026 年 12 月 30 日
+
+**対応が必要な場合がある変更:**
+
+- [`onSystemLoad()`](computer.md#負荷と空き容量) と [`onPowerChanged()`](power.md) の `every` を、`everyMs` に変えました。単位が分の `startPwa()` の `every` と違い、単位がミリ秒のためです。前の名前で指定しても使われません
+
+**変更:**
+
+- [`allow`](permissions.md) に指定していない機能を使うと、追加する権限の名前が `NotAllowedError` のメッセージに表示されます
+- コマンド、オプション、値を書き間違えると、`Did you mean --allow?` のように近い名前を表示します
+- `showOpenFilePicker()`、`showSaveFilePicker()`、`showDirectoryPicker()`、`launchQueue` の型を追加しました。ページで [`@okeru/webview/page` から import する](files.md)と使えます
+
 ## 0.2.0-alpha.5
 
 2026 年 12 月 30 日

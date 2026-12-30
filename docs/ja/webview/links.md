@@ -43,9 +43,7 @@ if (item !== undefined) document.title = `Note ${String(item)}`;
 最後に使ったウィンドウが前面に表示されます。ページは再読み込みされず、リンクやファイルは `launchQueue` で受け取ります。
 
 ```ts
-type Launch = { targetURL?: string; files: readonly FileSystemFileHandle[] };
-// TypeScript does not know it yet
-declare const launchQueue: { setConsumer(consumer: (launch: Launch) => void): void } | undefined;
+import type {} from '@okeru/webview/page';
 
 if (typeof launchQueue !== 'undefined') {
   launchQueue.setConsumer(({ targetURL, files }) => {

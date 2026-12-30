@@ -49,3 +49,26 @@ test('an error says what it is, and not what it quotes', async () => {
   round.stack = '';
   expect(textOf(round, false).match(/round/gu)).toHaveLength(4);
 });
+
+test('許可が無いと断られたら、足す言葉を言う', async () => {
+  const { ask } = await import('../src/page/ask');
+  const answers = globalThis.fetch;
+  globalThis.fetch = Object.assign(
+    () => Promise.resolve(new Response('', { status: 403 })),
+    answers,
+  );
+  const said = async (name: string): Promise<string> => {
+    try {
+      await ask(name);
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'NotAllowedError') return error.message;
+    }
+    return 'nothing';
+  };
+  expect(await said('top')).toContain('--allow top');
+  expect(await said('progress')).toContain('`badge` to `allow`');
+  expect(await said('diskwrite/%7B%7D')).toContain('--allow files');
+  // 許可はあるので、断った訳はほかにある
+  expect(await said('power')).toBe('');
+  globalThis.fetch = answers;
+});

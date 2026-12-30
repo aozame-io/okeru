@@ -126,7 +126,7 @@ export async function withMenus(handle: Handle): Promise<void> {
       told += 1;
       hasTold(true);
     },
-    { every: 1000 },
+    { everyMs: 1000 },
   );
   done['isWatched'] = await first;
   await step('everywhere', async () => {

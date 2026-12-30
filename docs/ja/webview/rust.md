@@ -53,9 +53,7 @@ export default defineConfig({
 
 ```ts
 import { countLines } from '@okeru/helper';
-
-// TypeScript does not know this function yet
-declare function showOpenFilePicker(): Promise<FileSystemFileHandle[]>;
+import type {} from '@okeru/webview/page'; // the types of showOpenFilePicker()
 
 const [file] = await showOpenFilePicker();
 const lines = await countLines(file, false);

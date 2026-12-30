@@ -1,5 +1,5 @@
 /** The battery, and the sleep of the computer (`host/src/computer/power.rs`). */
-import { ask, isAllowed } from './ask';
+import { ask, isAllowed, notAllowed } from './ask';
 import { type PowerInfo, powerIn } from './given';
 
 export type SleepState = 'sleep' | 'wake';
@@ -7,8 +7,7 @@ export type SleepState = 'sleep' | 'wake';
 export const powerNow = async (): Promise<PowerInfo> => powerIn(await ask('power'));
 
 function allow(): void {
-  if (!isAllowed('power'))
-    throw new DOMException('the app does not use the power', 'NotAllowedError');
+  if (!isAllowed('power')) throw notAllowed('power');
 }
 
 const EVERY = 10_000;

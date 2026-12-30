@@ -43,9 +43,7 @@ Each link opens another window, and so does each file. If your app should stay i
 The window that was used last then comes to the front. Its page is not loaded again, and hears of the link or the files through `launchQueue`:
 
 ```ts
-type Launch = { targetURL?: string; files: readonly FileSystemFileHandle[] };
-// TypeScript does not know it yet
-declare const launchQueue: { setConsumer(consumer: (launch: Launch) => void): void } | undefined;
+import type {} from '@okeru/webview/page';
 
 if (typeof launchQueue !== 'undefined') {
   launchQueue.setConsumer(({ targetURL, files }) => {
