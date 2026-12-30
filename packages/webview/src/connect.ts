@@ -24,7 +24,9 @@ export function mayConnect(rules: readonly string[], address: string): boolean {
   });
 }
 
-const TAG = /<(?<name>script|link|img|iframe|source|video|audio|embed)\b(?<rest>[^>]*)>/giu;
+/** Or a comment, so that no tag is found in one. That has no name. */
+const TAG =
+  /<!--[\s\S]*?-->|<(?<name>script|link|img|iframe|source|video|audio|embed)\b(?<rest>[^>]*)>/giu;
 /** Those of a `<link>` that load something. The others only tell of it, such as `canonical`. */
 const LOADS = /\brel=["']?[^"'>]*\b(?:stylesheet|icon|preload|modulepreload|manifest)\b/iu;
 const ADDRESS = /\s(?:src|href)=["']?(?<address>https?:\/\/[^\s"'>]+)/iu;
@@ -33,7 +35,7 @@ const IN_STYLE = /(?:url\(\s*["']?|@import\s+["'])(?<address>https?:\/\/[^\s"')]
 function loadedBy(name: string, text: string): string[] {
   const styled = [...text.matchAll(IN_STYLE)].map(({ groups }) => groups?.['address'] ?? '');
   if (name.endsWith('.css')) return styled;
-  const tags = [...text.replaceAll(/<!--[\s\S]*?-->/gu, '').matchAll(TAG)]
+  const tags = [...text.matchAll(TAG)]
     .filter(
       ({ groups }) =>
         groups?.['name']?.toLowerCase() !== 'link' || LOADS.test(groups['rest'] ?? ''),
