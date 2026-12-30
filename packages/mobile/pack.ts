@@ -2,7 +2,8 @@
 import { cp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { valibotNotice } from '../pwa/publishedTypes';
+import { writeConfigSchema } from '../pwa/configSchema';
+import { bundledNotices } from '../pwa/publishedTypes';
 import { writeTypes } from './types';
 
 const OWN = import.meta.dir;
@@ -36,6 +37,7 @@ await bundle({
 });
 await writeTypes(DIST);
 await Bun.write(join(DIST, 'THIRD_PARTY_NOTICES.md'), await notices());
+await writeConfigSchema(DIST);
 await cp(join(OWN, 'native'), join(DIST, 'native'), { recursive: true });
 
 /** gradlew とその jar は Gradle の物（Apache 2.0）で、作ったプロジェクトに入る */
@@ -45,5 +47,5 @@ async function notices(): Promise<string> {
 \`gradlew\`, \`gradlew.bat\` and \`gradle-wrapper.jar\` in \`native/android\` are the wrapper of [Gradle](https://gradle.org), under the
 [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). They are in the project for Android that is made, and not in the app.
 `;
-  return `${await valibotNotice('@okeru/mobile')}\n${gradle}`;
+  return `${await bundledNotices('@okeru/mobile')}\n${gradle}`;
 }
