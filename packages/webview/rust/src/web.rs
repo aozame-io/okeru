@@ -141,24 +141,34 @@ fn helper() -> Result<Helper> {
 // ---- Functions of the helper
 
 /// Tells the helper when nobody waits for the answer any more.
-struct Waits(AbortController);
+struct Waits {
+    stop: AbortController,
+    /// From then on it would end the stream that was given.
+    is_answered: bool,
+}
 impl Drop for Waits {
     fn drop(&mut self) {
-        self.0.abort();
+        if !self.is_answered {
+            self.stop.abort();
+        }
     }
 }
 pub async fn ask<T: DeserializeOwned>(name: &str, values: &impl Serialize) -> Result<T> {
     let helper = helper()?;
     // A function that takes nothing has no list
     let values = given(values)?.dyn_into::<Array>().unwrap_or_default();
-    let waits = Waits(AbortController::new());
+    let mut waits = Waits {
+        stop: AbortController::new(),
+        is_answered: false,
+    };
     let options = Object::new();
-    let _ = Reflect::set(&options, &"signal".into(), &waits.0.signal());
+    let _ = Reflect::set(&options, &"signal".into(), &waits.stop.signal());
     let answer = helper
         .call(name, &values, &options)
         .map_err(|why| error(&why))?;
-    let answer = JsFuture::from(answer).await.map_err(|why| error(&why))?;
-    read(answer)
+    let answer = JsFuture::from(answer).await;
+    waits.is_answered = true;
+    read(answer.map_err(|why| error(&why))?)
 }
 
 // ---- Functions that the helper asks
