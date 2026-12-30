@@ -257,7 +257,36 @@ Keys you have from `web-push` work with `createPush()` too: `OKERU_PUSH_KEY` is 
 
 ## In a window of @okeru/webview
 
-`notify()` works there too, with buttons and pictures, and also [at a time](../webview/notifications.md#at-a-time). Web Push does not: `startPush()` and `renewPush()` say `'unsupported'`. [Notifications of a desktop app](../webview/notifications.md) has what to do instead.
+`notify()` works there too, also [at a time](../webview/notifications.md#at-a-time). `startPush()` needs to be told [where the server is](../webview/notifications.md#from-a-server). The server is the same, and one `send()` reaches both.
+
+### Where notifications wait for a window
+
+A window asks the server for its notifications, and until then they wait there: in its memory, up to 50 for each window. A server that starts anew often, or that is more than one process, needs a place in its database:
+
+```ts
+// push.ts
+import { Database } from 'bun:sqlite';
+
+import type { PushQueue, WaitingNotice } from '@okeru/pwa/push';
+
+const db = new Database('app.db');
+db.run('CREATE TABLE IF NOT EXISTS waiting (id TEXT PRIMARY KEY, endpoint TEXT, text TEXT)');
+
+/** For `createPush({ …, queue })`. */
+export const queue: PushQueue = {
+  add: ({ id, endpoint, text }) =>
+    db.run('INSERT INTO waiting VALUES (?, ?, ?)', [id, endpoint, text]),
+  all: (endpoint) =>
+    db
+      .query<WaitingNotice, [string]>('SELECT * FROM waiting WHERE endpoint = ? ORDER BY rowid')
+      .all(endpoint),
+  remove: (ids) => ids.forEach((id) => db.run('DELETE FROM waiting WHERE id = ?', [id])),
+};
+```
+
+- Each open app holds one request, which the server answers after 8 seconds at most. While it does, `all()` is called every 2 seconds
+- `endpoint` is a secret here: whoever has it can read what is sent to that window. Do not show it to others
+- Nobody says when an app was removed. Delete what has waited for longer than you want
 
 ## iPhones
 

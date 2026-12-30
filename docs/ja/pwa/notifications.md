@@ -236,7 +236,36 @@ export const pushOf = ({ OKERU_PUSH_KEY, DB }: Env) =>
 
 ## @okeru/webview のウィンドウで使う
 
-`notify()` は、ウィンドウの中でも使えます。画像やボタンのほか、[日時も指定](../webview/notifications.md#日時を指定する)できます。Web Push は使えず、`startPush()` と `renewPush()` は `'unsupported'` を返します。サーバーから通知する方法は、[デスクトップアプリの通知](../webview/notifications.md#サーバーから通知する)を参照してください。
+`notify()` は、ウィンドウの中でも使えます。[日時も指定](../webview/notifications.md#日時を指定する)できます。`startPush()` には、[サーバーの URL の指定](../webview/notifications.md#サーバーから通知する)が必要です。サーバーは共通で、1 回の `send()` でブラウザとウィンドウの両方に送信できます。
+
+### ウィンドウ宛ての通知の保存先
+
+ウィンドウは、自分宛ての通知をサーバーに問い合わせて受け取ります。それまでの間、通知はサーバーのメモリーに、ウィンドウごとに 50 件まで保存されます。サーバーが頻繁に再起動する場合や、複数のプロセスで動く場合は、データベースに保存してください。
+
+```ts
+// push.ts
+import { Database } from 'bun:sqlite';
+
+import type { PushQueue, WaitingNotice } from '@okeru/pwa/push';
+
+const db = new Database('app.db');
+db.run('CREATE TABLE IF NOT EXISTS waiting (id TEXT PRIMARY KEY, endpoint TEXT, text TEXT)');
+
+/** For `createPush({ …, queue })`. */
+export const queue: PushQueue = {
+  add: ({ id, endpoint, text }) =>
+    db.run('INSERT INTO waiting VALUES (?, ?, ?)', [id, endpoint, text]),
+  all: (endpoint) =>
+    db
+      .query<WaitingNotice, [string]>('SELECT * FROM waiting WHERE endpoint = ? ORDER BY rowid')
+      .all(endpoint),
+  remove: (ids) => ids.forEach((id) => db.run('DELETE FROM waiting WHERE id = ?', [id])),
+};
+```
+
+- 開いているアプリ 1 つにつき、常に 1 つのリクエストが待機します。サーバーは、遅くとも 8 秒で応答します。待機中は、`all()` が 2 秒ごとに呼び出されます
+- ウィンドウの `endpoint` は秘密の値です。知っている人は、そのウィンドウ宛ての通知を読めます。ほかの人に見せないでください
+- アプリがアンインストールされても、サーバーには伝わりません。古い通知は、必要に応じて削除してください
 
 ## iPhone
 

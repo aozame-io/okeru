@@ -7,9 +7,18 @@ import { deviceIn, endpointIn, type PushDevice } from './push/device';
 import { encrypt, MOST } from './push/encrypt';
 import { PUBLIC_LENGTH, readKey, type ServerKey, tokenFor } from './push/key';
 import type { NoticeMessage } from './push/message';
+import {
+  handOut,
+  isAsking,
+  isWindow,
+  type PushQueue,
+  queueInMemory,
+  written as waiting,
+} from './push/queue';
 import { tableIn } from './shape';
 
 export type { PushDevice } from './push/device';
+export type { PushQueue, WaitingNotice } from './push/queue';
 
 export type PushMessage = NoticeMessage & {
   /** Wakes a phone that lies there unused. For what cannot wait, such as a call or a message of a person. */
@@ -27,6 +36,11 @@ export type PushOptions<Who = undefined> = {
   save?: (device: PushDevice, who: Who) => unknown;
   /** Forgets a device that turned notifications off, or that is gone. */
   remove?: (endpoint: string) => unknown;
+  /**
+   * Where notifications wait for the windows of `@okeru/webview`, which ask for them. Left out, it is the memory of this process, and
+   * that is enough for a server that is one process and runs all the time.
+   */
+  queue?: PushQueue;
 };
 
 export type PushResult = {
@@ -92,6 +106,28 @@ function written(message: PushMessage, site: URL): string {
   });
 }
 
+/** The window has the pages itself, wherever the server is, but not the pictures that lie there. */
+function inWindow(
+  { title, body, open, icon, image, badge, tag, silent, buttons = [] }: PushMessage,
+  site: URL,
+): NoticeMessage {
+  const page = (address: string): string => {
+    const { origin, pathname, search, hash } = new URL(address, site);
+    return origin === site.origin ? pathname + search + hash : '/';
+  };
+  return {
+    title,
+    ...(body === undefined ? {} : { body }),
+    ...(open === undefined ? {} : { open: page(open) }),
+    ...(icon === undefined ? {} : { icon: new URL(icon, site).href }),
+    ...(image === undefined ? {} : { image: new URL(image, site).href }),
+    ...(badge === undefined ? {} : { badge }),
+    ...(tag === undefined ? {} : { tag }),
+    ...(silent === undefined ? {} : { silent }),
+    buttons: buttons.map((button) => ({ title: button.title, open: page(button.open) })),
+  };
+}
+
 type Ready = { body: (device: PushDevice) => Promise<BodyInit>; headers: Record<string, string> };
 type Outcome = 'sent' | 'gone' | { reason: string };
 
@@ -138,6 +174,7 @@ export function createPush<Who = undefined>({
   site,
   save,
   remove,
+  queue = queueInMemory(),
 }: PushOptions<Who>): Push<Who> {
   const home = siteOf(site);
   // Apple takes only a real https address, and no localhost. While developing there is none
@@ -156,10 +193,16 @@ export function createPush<Who = undefined>({
     const text = await request.text();
     if (text.length > LONGEST_REQUEST) return empty(413);
     const said = tableIn(text);
+    if (request.method === 'POST' && isAsking(said))
+      return (await handOut(queue, said, request.signal)) ?? empty(400);
     if (request.method === 'DELETE') {
       const endpoint = endpointIn(said['endpoint']);
       if (endpoint === undefined) return empty(400);
       await remove?.(endpoint);
+      if (isWindow(endpoint)) {
+        const left = await queue.all(endpoint);
+        await queue.remove(left.map(({ id }) => id));
+      }
       return empty(204);
     }
     const device = deviceIn(said);
@@ -212,13 +255,24 @@ export function createPush<Who = undefined>({
           return encrypt(text, { open, secret });
         },
       };
+      const forWindow = waiting(inWindow(message, home), hours);
+      const keep = async (endpoint: string): Promise<Outcome> => {
+        try {
+          await queue.add({ id: crypto.randomUUID(), endpoint, text: forWindow });
+          return 'sent';
+        } catch (error) {
+          return { reason: error instanceof Error ? error.message : String(error) };
+        }
+      };
       const results = await inTurns(devices, async (given) => {
         // What was kept may have come another way than through answer()
         const device = deviceIn(given);
         const outcome: Outcome =
           device === undefined
             ? { reason: 'this is no device of a push service' }
-            : await sendOne(device, ready, token);
+            : isWindow(device.endpoint)
+              ? await keep(device.endpoint)
+              : await sendOne(device, ready, token);
         return { device: given, outcome };
       });
       const gone = results.flatMap(({ device, outcome }) =>
