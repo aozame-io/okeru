@@ -6,11 +6,15 @@ import { found } from './made';
 
 const DRAG = join(import.meta.dir, 'drag');
 /** What is pressed, in the words of all three systems. */
-type Key = 'Control+j' | 'Enter' | 'Escape' | 'a';
+type Key = 'Control+f' | 'Control+j' | 'Enter' | 'Escape' | 'a' | 'n';
 /** Whether the page still waits for what this step does. */
-type IsWaiting = () => Promise<boolean>;
+export type IsWaiting = () => Promise<boolean>;
 type Hands = {
   press: (key: Key) => Promise<unknown>;
+  /** Letters and nothing else. */
+  type: (letters: string) => Promise<unknown>;
+  /** Control (on a Mac Command), Shift and 9, which an app can have for itself while another one is in front. */
+  everywhere: () => Promise<unknown>;
   /** In a window of the system to open or to save a file. */
   choose: (path: string, isWaiting: IsWaiting) => Promise<unknown>;
   /** The folder itself. */
@@ -22,7 +26,20 @@ type Hands = {
 };
 
 const windows: Hands = {
-  press: (key) => sendKeys({ Enter: '{ENTER}', Escape: '{ESC}', a: 'a', 'Control+j': '^j' }[key]),
+  press: (key) =>
+    sendKeys(
+      {
+        Enter: '{ENTER}',
+        Escape: '{ESC}',
+        a: 'a',
+        n: 'n',
+        'Control+f': '^f',
+        'Control+j': '^j',
+      }[key],
+    ),
+  type: (letters) => sendKeys(letters),
+  everywhere: () =>
+    inPowershell(`Add-Type -Path '${join(import.meta.dir, 'menus.cs')}'; [Menus]::Everywhere()`),
   choose: (path) => inDialog(path, { enters: true, closes: true }),
   async chooseFolder(path) {
     await inDialog(path);
@@ -121,9 +138,13 @@ const mac: Hands = {
         Enter: 'key code 36',
         Escape: 'key code 53',
         a: 'keystroke "a"',
+        n: 'keystroke "n"',
+        'Control+f': 'keystroke "f" using command down',
         'Control+j': 'keystroke "j" using command down',
       }[key],
     ),
+  type: (letters) => events(`keystroke "${letters}"`),
+  everywhere: () => events('key code 25 using {command down, shift down}'),
   async choose(path, isWaiting) {
     await toPath(path);
     await agree(isWaiting);
@@ -144,7 +165,9 @@ const mac: Hands = {
 
 const linux: Hands = {
   press: (key) =>
-    Bun.$`xdotool key ${{ Enter: 'Return', Escape: 'Escape', a: 'a', 'Control+j': 'ctrl+j' }[key]}`.quiet(),
+    Bun.$`xdotool key ${{ Enter: 'Return', Escape: 'Escape', a: 'a', n: 'n', 'Control+f': 'ctrl+f', 'Control+j': 'ctrl+j' }[key]}`.quiet(),
+  type: (letters) => Bun.$`xdotool type --delay 60 ${letters}`.quiet(),
+  everywhere: () => Bun.$`xdotool key ctrl+shift+9`.quiet(),
   async choose(path) {
     await paste(path);
     await Bun.$`xdotool key Return`.quiet();
@@ -199,15 +222,19 @@ const isAt =
     'next' in what && what.next === name;
 
 export type Step = readonly [name: string, act: (isWaiting: IsWaiting) => Promise<unknown>];
-/** Does each thing once the page has written into the file `said` that it is the turn of that. */
-export async function goThrough(said: string, steps: readonly Step[]): Promise<void> {
+/** `settles`: how long the system may take until its own window is there. Does each thing once the page has written into the file `said` that it is the turn of that. */
+export async function goThrough(
+  said: string,
+  steps: readonly Step[],
+  settles = 3000,
+): Promise<void> {
   await steps.reduce(async (before, [name, act]) => {
     await before;
     console.error(`okeru-webview: ${name}`);
     try {
       await found(said, isAt(name));
       // Until the system shows its window, of which the page knows nothing
-      await Bun.sleep(3000);
+      await Bun.sleep(settles);
       await act(async () => {
         const now: unknown = await Bun.file(said).json();
         return typeof now === 'object' && now !== null && isAt(name)(now);
@@ -217,6 +244,26 @@ export async function goThrough(said: string, steps: readonly Step[]): Promise<v
       throw error;
     }
   }, Promise.resolve());
+}
+
+/** Whether it still waits after some time, in which a slow page may get what was done. */
+async function goesOnWaiting(isWaiting: IsWaiting, looks = 20): Promise<boolean> {
+  // The page may be writing just now
+  const waits = await isWaiting().catch(() => true);
+  if (!waits || looks === 1) return waits;
+  await Bun.sleep(250);
+  return goesOnWaiting(isWaiting, looks - 1);
+}
+/** Does it again while the page has not got it, for a busy computer can miss what the mouse does. The page has to write down at once that it has. */
+export async function untilTaken(
+  isWaiting: IsWaiting,
+  act: () => Promise<unknown>,
+  tries = 3,
+): Promise<void> {
+  await act();
+  if (tries === 1 || !(await goesOnWaiting(isWaiting))) return;
+  console.error('okeru-webview: the page has not got it, so it is done again');
+  await untilTaken(isWaiting, act, tries - 1);
 }
 
 /** What was on the screen when it went wrong, for whoever has to find out. */

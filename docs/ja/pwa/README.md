@@ -43,6 +43,7 @@
 - [共有とファイル](./sharing.md)
 - [画面のスリープを防ぐ](./keep-awake.md)
 - [開いたままにするアプリ](./always-open.md)
+- [ページで Rust を使う](./rust.md)
 - [サービスワーカーに独自のコードを追加する](./worker-code.md)
 
 ## テストと公開

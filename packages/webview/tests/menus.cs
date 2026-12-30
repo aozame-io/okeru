@@ -18,6 +18,7 @@ public static class Menus {
   [DllImport("user32.dll")] static extern bool GetMenuItemRect(IntPtr window, IntPtr menu, uint at, out Rect rect);
   [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr window, uint what, IntPtr one, IntPtr two);
   [DllImport("user32.dll")] static extern bool PostMessage(IntPtr window, uint what, IntPtr one, IntPtr two);
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out Rect rect);
   [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
   [DllImport("user32.dll")] static extern void mouse_event(uint what, int x, int y, uint data, UIntPtr extra);
   [DllImport("user32.dll")] static extern void keybd_event(byte key, byte scan, uint how, UIntPtr extra);
@@ -73,6 +74,21 @@ public static class Menus {
     Click(window, GetMenu(window), menu);
     ClickInPopup(process, label);
   }
+  // In the middle of the page, with the other button or with the key that is there for it
+  public static void InPage(int process, string label, bool byKey) {
+    Rect rect;
+    GetWindowRect(Shown(process), out rect);
+    SetCursorPos((rect.Left + rect.Right) / 2, (rect.Top + rect.Bottom) / 2);
+    Thread.Sleep(300);
+    if (byKey) {
+      keybd_event(0x5D, 0, 0, UIntPtr.Zero);
+      keybd_event(0x5D, 0, 2, UIntPtr.Zero);
+    } else {
+      mouse_event(8, 0, 0, 0, UIntPtr.Zero);
+      mouse_event(16, 0, 0, 0, UIntPtr.Zero);
+    }
+    ClickInPopup(process, label);
+  }
   // Windows may keep the picture where only the person finds it. This is what it tells the app when it is clicked
   static void Tray(int process, int button) {
     PostMessage(Wait(process, "tray", (window, name) => name == "tray_icon_app"), TRAY, IntPtr.Zero, (IntPtr)button);
@@ -81,8 +97,13 @@ public static class Menus {
     Tray(process, 0x205);
     ClickInPopup(process, label);
   }
+  public static void IsShown(int process) { Shown(process); Console.WriteLine("the window is there"); }
   public static void OnTray(int process) { Tray(process, 0x202); }
-  public static void Close(int process) { PostMessage(Shown(process), CLOSE, IntPtr.Zero, IntPtr.Zero); }
+  // Also one without menus. The app has another window that counts as visible, by which tao wakes its loop
+  public static void Close(int process) {
+    var window = Wait(process, "window", (one, name) => name == "Window Class" && IsWindowVisible(one));
+    PostMessage(window, CLOSE, IntPtr.Zero, IntPtr.Zero);
+  }
   // Control, Shift and 9
   public static void Everywhere() {
     byte[] keys = { 0x11, 0x10, 0x39 };

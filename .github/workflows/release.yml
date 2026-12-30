@@ -35,12 +35,15 @@ jobs:
       contents: read
       # その commit で CI が通ったかを見る
       actions: read
+      # この commit になった PR を調べる
+      pull-requests: read
     outputs:
       publish: ${{ steps.plan.outputs.publish }}
       url: ${{ steps.plan.outputs.url }}
       tag: ${{ steps.plan.outputs.tag }}
       base: ${{ steps.window.outputs.base }}
       tested: ${{ steps.window.outputs.tested }}
+      prepared: ${{ steps.prepared.outputs.prepared }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -60,6 +63,11 @@ jobs:
           cache: false
       - id: plan
         run: bun scripts/release.ts plan
+      - name: 正式版なら、PR が承認されているか
+        if: steps.plan.outputs.publish == 'true'
+        run: bun scripts/release.ts approved
+        env:
+          GH_TOKEN: ${{ github.token }}
       # CI 全体の結果では見ない。Mac の機械が 1 回でも空かないと、試し直して全部通っても success にならない。
       # all-green は、ほかのジョブが全部通ったときだけ通る
       - name: この commit の CI（all-green）が通るまで待つ。通らなければ出さない
@@ -82,18 +90,25 @@ jobs:
             fi
             sleep 20
           done
+      - name: 版を上げた PR で、同じ窓を先に試してあるか（試している途中なら待つ）
+        id: prepared
+        if: steps.plan.outputs.publish == 'true'
+        run: bun scripts/window.ts prepared
+        env:
+          GH_TOKEN: ${{ github.token }}
       - id: window
         run: bun scripts/window.ts compare
 
   window:
     name: 自分の窓（@okeru/webview）
     needs: version
-    if: needs.version.outputs.publish == 'true' || github.event_name == 'workflow_dispatch'
+    # PR で先に試してあれば（prepared）、その窓を出すので、ここでは作らない
+    if: needs.version.outputs.prepared == '' && (needs.version.outputs.publish == 'true' || github.event_name == 'workflow_dispatch')
     permissions:
       contents: read
     uses: $/.github/workflows/window.yml
     with:
-      # CI は Linux しか見ていないので、全部の OS で試すのはここだけ。false にしない
+      # CI は Linux しか見ていない。全部の OS で試すのは、ここと release-window.yml だけ。false にしない
       every: true
       # alpha だけは、Mac で動かさない。機械の空きを長く待つため（あおきさんの決定、2026-12-29）。版が分からなければ試す
       mac: ${{ needs.version.outputs.tag != 'alpha' }}
@@ -106,7 +121,7 @@ jobs:
     needs: [version, window]
     # Mac の機械が空かずに試し直すと、全部通っても window の結果は success にならず、outputs も届かないので、API に聞く
     if: >-
-      always() && needs.version.result == 'success'
+      always() && needs.version.result == 'success' && needs.version.outputs.prepared == ''
       && (needs.version.outputs.publish == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -120,13 +135,63 @@ jobs:
           echo "試す OS の全部で窓が動いた: $passed"
           [[ $passed == true ]]
 
-  publish:
-    name: npm に公開
+  pack:
+    name: 出す物を固める
     needs: [version, windows]
+    # 依存のパッケージと、その中のプログラムを動かすのはここまで。npm に出す権限（id-token）は、このジョブに渡さない。
     # 手で起動し直したときは、公開済みでも走らせる（dist-tag を寄せるところだけ落ちたとき）
     if: >-
-      !cancelled() && needs.version.result == 'success' && needs.windows.result == 'success'
+      !cancelled() && needs.version.result == 'success'
+      && (needs.windows.result == 'success' || needs.version.outputs.prepared != '')
       && (needs.version.outputs.publish == 'true' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # PR で先に試した窓を、その実行から取ってくる
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: mise（bun と依存関係）
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.13
+          # dist は mise の postinstall が作る
+          install_args: bun
+          # 公開の流れではキャッシュを読まない（ほかのジョブが書いたキャッシュを信じない）
+          cache: false
+      - name: 上で組み立てて動かした、3 つの OS の窓
+        if: needs.version.outputs.prepared == ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: window-*
+          path: packages/webview/bin/
+          merge-multiple: true
+      - name: PR で組み立てて動かした、3 つの OS の窓
+        if: needs.version.outputs.prepared != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: window-*
+          path: packages/webview/bin/
+          merge-multiple: true
+          run-id: ${{ needs.version.outputs.prepared }}
+          github-token: ${{ github.token }}
+      - run: bun packages/webview/pack.ts --all
+      - run: bun packages/mobile/pack.ts
+      - run: bun scripts/release.ts pack
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packed
+          path: packed/
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    name: npm に公開
+    needs: [version, pack]
+    if: ${{ !cancelled() && needs.pack.result == 'success' }}
     # npm の Trusted Publishing は GitHub ホストのランナーだけが対象
     runs-on: ubuntu-24.04
     # dist-tag を寄せるときは、出した版が npm に見えるまで最大 10 分待つ
@@ -147,21 +212,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: mise（node と bun、依存関係）
+      - name: mise（node と bun だけ。npm に出す権限があるので、依存は入れない）
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        env:
+          SKIP_DEPS: '1'
         with:
           version: 2026.12.13
-          # npm は 11.21.0 以上（Trusted Publishing で dist-tag を動かすため）。dist は mise の postinstall が作る
+          # npm は 11.21.0 以上（Trusted Publishing で dist-tag を動かすため）
           install_args: node bun
           # 公開するジョブではキャッシュを読まない（ほかのジョブが書いたキャッシュを信じない）
           cache: false
-      - name: 上で組み立てて動かした、3 つの OS の窓
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: window-*
-          path: packages/webview/bin/
-          merge-multiple: true
-      - run: bun packages/webview/pack.ts --all
+          name: packed
+          path: packed/
       - name: npm に公開
         run: |
           bun scripts/release.ts publish

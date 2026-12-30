@@ -14,7 +14,7 @@ hero:
       link: /webview/first-app
 features:
   - title: Small
-    details: The window is 1 to 3 MB. The pages are shown by the web view that the system already has.
+    details: The window is about 3 MB. The pages are shown by the web view that the system already has.
     link: /webview/introduction
   - title: The names you know
     details: The page opens and saves files, and shows notifications, under the same names as in Chrome and Edge.
@@ -28,6 +28,9 @@ features:
   - title: An installer
     details: One command makes a .dmg, a -setup.exe or a .deb. --sign signs it and has Apple notarize it, and there are steps to make all three in GitHub Actions.
     link: /webview/installer
+  - title: Updates
+    details: The app gets its new versions by itself, and takes only those that you signed. It works as in @okeru/pwa.
+    link: /webview/updates
   - title: Tests in the real window
     details: Click, type and read in the window from a test, on all three systems.
     link: /webview/testing

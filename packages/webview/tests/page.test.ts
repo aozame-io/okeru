@@ -1,14 +1,27 @@
 import { expect, test } from 'bun:test';
 
 import {
+  askToPaste,
+  mayPaste,
+  openSettings,
+  pasteIntoOtherApp,
+  checkShortcut,
+  deviceInfo,
+  hasCommand,
+  callHelper,
   hideWindow,
   isInWindow,
+  openApps,
   opensAtLogin,
+  setCommand,
   setMenu,
   setOpensAtLogin,
   setShortcuts,
   setTray,
   showWindow,
+  systemInfo,
+  systemLoad,
+  onSystemLoad,
 } from '../src/inPage';
 import { isPressed } from '../src/page/keys';
 
@@ -36,8 +49,24 @@ test('in a browser the functions of the window do nothing', async () => {
   await setMenu([{ label: 'File' }]);
   await setTray({});
   await setOpensAtLogin(true);
+  await setCommand(true);
   await showWindow();
   await hideWindow();
   expect(await opensAtLogin()).toBe(false);
+  expect([await mayPaste(), await askToPaste(), await pasteIntoOtherApp()]).toEqual([
+    false,
+    false,
+    false,
+  ]);
+  expect(await openSettings('camera')).toBe(false);
+  expect(await systemInfo()).toBeUndefined();
+  expect(await deviceInfo()).toBeUndefined();
+  expect(await systemLoad()).toBeUndefined();
+  expect(await openApps()).toEqual([]);
+  onSystemLoad(() => undefined)();
+  expect(await hasCommand()).toBe(false);
   expect(await setShortcuts({ 'Ctrl+K': () => undefined })).toEqual(['Ctrl+K']);
+  expect(await checkShortcut('Ctrl+K')).toBe('unusable');
+  // Its answer would be missed
+  await expect(callHelper('resize')).rejects.toThrow('isInWindow()');
 });

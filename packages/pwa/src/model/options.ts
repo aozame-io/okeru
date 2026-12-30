@@ -2,20 +2,19 @@
 import {
   array,
   boolean,
-  check,
   function_,
-  lazy,
-  type GenericSchema,
   type InferOutput,
   object,
   optional,
   picklist,
   pipe,
   record,
+  regex,
   unknown,
 } from 'valibot';
 
 import type { FinishOptions } from '../options';
+import { either } from './either';
 import { DiskPath, FilePath, GivenBase, OwnPattern, Pattern, WORKER } from './names';
 import { checked, type Checked, read } from './read';
 import { amount, text } from './text';
@@ -33,11 +32,8 @@ export type Entries = InferOutput<typeof Entries>;
 export const Seconds = amount('Seconds', { min: 0, max: 86_400, whole: false });
 export type Seconds = InferOutput<typeof Seconds>;
 
-/** Of two forms, the one the value was meant to be, so that what is wrong is said about that one. */
-const either = <const One extends GenericSchema, const Whole extends GenericSchema>(
-  one: One,
-  whole: Whole,
-) => lazy((value): One | Whole => (typeof value === 'object' && value !== null ? whole : one));
+/** The folders of the crates in Rust that are for the page. */
+export const Wasm = array(DiskPath);
 
 const Keep = object({
   how: How,
@@ -53,14 +49,11 @@ const Visited = object({ path: OwnPattern, signedIn: optional(boolean()) });
 /** A file of the app that is needed, such as `/*.wasm`. */
 const Needed = pipe(
   text('Needed', { min: 1, max: 4096 }),
-  check(
-    (pattern) => pattern.startsWith('/'),
-    ({ input }) => `a file the app needs starts with /, such as /*.wasm, not ${input}`,
-  ),
+  regex(/^\//u, ({ input }) => `a file the app needs starts with /, such as /*.wasm, not ${input}`),
 );
 export type Needed = InferOutput<typeof Needed>;
 
-const Settings = object({
+export const Settings = object({
   // What is in it is looked at in ../manifest.ts, where a wrong part stops nothing
   manifest: optional(record(text('Key', { min: 0, max: 1000 }), unknown())),
   icon: optional(DiskPath),

@@ -5,8 +5,8 @@
 import { extname, resolve } from 'node:path';
 
 import { makeApp, TYPES } from './app';
-import { cleanupSource } from './cleanup';
 import { pwaConfigIn, said } from './configFile';
+import { devWorker } from './dev/source';
 import { finish, type FinishOptions } from './finish';
 import { kindOf } from './head';
 import { baseOf, INDEX } from './model/names';
@@ -63,7 +63,8 @@ export default async function okeru(given: FinishOptions, nuxt: Nuxt): Promise<v
     if (!same) there.push({ ...attributes });
   });
   if (dev) {
-    serve(workerOf(options), 'text/javascript', () => cleanupSource);
+    const source = await devWorker(resolve(rootDir, nuxt.options.dir.public));
+    serve(workerOf(options), 'text/javascript', () => source);
     app.files.forEach((draw, name) => {
       serve(name, TYPES[extname(name)] ?? 'application/json', draw);
     });

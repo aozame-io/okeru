@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { writePublishedTypes } from '../pwa/publishedTypes';
 
-const NAMES = ['index', 'inPage', 'config', 'vite', 'test'];
+const NAMES = ['index', 'inPage', 'inPage/helper', 'files', 'config', 'vite', 'test'];
 
 export const writeTypes = (folder: string): Promise<void> =>
   writePublishedTypes({

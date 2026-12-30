@@ -56,9 +56,45 @@ bunx playwright test
 
 Playwright は、テストごとに何も保存されていないブラウザを起動します。ほかのテストでキャッシュされたデータの影響は受けません。
 
+## MSW でサーバーをモックする
+
+[MSW](https://mswjs.io)（Mock Service Worker）を使うと、ページからのリクエストに、サーバーの代わりにモックのレスポンスを返せます。okeru と一緒に使うための設定は要りません。
+
+```sh
+bun add -d msw
+bunx msw init public
+```
+
+```ts
+// src/mocks.ts
+import { http, HttpResponse } from 'msw';
+import { setupWorker } from 'msw/browser';
+
+export const worker = setupWorker(http.get('/api/notes', () => HttpResponse.json(['milk'])));
+```
+
+```ts
+// src/main.ts
+import { startPwa } from '@okeru/pwa';
+
+if (import.meta.env.DEV) {
+  const { worker } = await import('./mocks');
+  await worker.start();
+}
+startPwa();
+```
+
+ブラウザでは、1 つのスコープ（フォルダー）に登録できるサービスワーカーは 1 つだけです。MSW も自分のサービスワーカーを使うため、MSW が動いているページでは、okeru は自分のサービスワーカーを登録しません。MSW を起動しないページを開くと、okeru のサービスワーカーに戻ります。
+
+- 上の例のように `worker.start()` の完了を待つか、先に `startPwa()` を呼び出してください。どちらの順番でも、開発サーバーとビルドの両方で動きます
+- オフラインでの表示、更新、通知など、okeru のサービスワーカーを使う機能は、MSW が動いている間は使えません。これらは、MSW を起動しないビルドでテストしてください
+- okeru はファイル名で MSW を見分けるため、`mockServiceWorker.js` という名前は変えないでください。ビルドに含まれていても、ユーザーの端末にはキャッシュしません
+
+MSW 2 と 3、Vite、Chromium の組み合わせで動作を確認しています。`@okeru/webview` のウィンドウでも [MSW を使えます](../webview/testing.md#msw-でサーバーをモックする)。
+
 ## CI でテストする
 
-ビルドのあとに [okeru doctor](doctor.md) を実行します。問題が見つかるとエラーで終了します。上のテストを CI で実行する場合も、ビルドのあとに実行してください。
+ビルドのあとに [okeru doctor](doctor.md) を実行します。問題が見つかるとエラーで終了します。Playwright のテストを CI で実行する場合も、ビルドのあとに実行してください。
 
 ```yaml
 - run: bun run build

@@ -1,4 +1,4 @@
-name: 調べもの（本人確認と鍵。すぐ消す）
+name: 調べもの（実機で試すアプリ。すぐ消す）
 
 on:
   push:
@@ -11,30 +11,37 @@ concurrency:
 permissions: {}
 
 jobs:
-  rust:
+  try:
     name: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [macos-15, windows-2025]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    timeout-minutes: 10
     permissions:
       contents: read # コードを取ってくる
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: cargo test --locked -- --nocapture sealed secrets identity
-        working-directory: packages/webview/host
-      - run: cargo build --release --locked
-        working-directory: packages/webview/host
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          ref: main
-          path: before
-      - run: cargo build --release --locked
-        working-directory: before/packages/webview/host
-      - run: ls -l packages/webview/host/target/release/ before/packages/webview/host/target/release/
-        shell: bash
+      - run: npm install -g bun && mkdir ../try && cd ../try && unzip -q ../okeru/probe.zip
+      - name: ダウンロードした物として印を付ける
+        if: runner.os == 'macOS'
+        run: xattr -rw com.apple.quarantine "0083;00000000;Safari;" ../try
+      - run: cd ../try/okeru-check && bun install && bun start && sleep 8
+      - name: 開いたか
+        if: runner.os == 'macOS'
+        run: |
+          pgrep -fl okeru-check
+          xattr -r ../try/okeru-check/native | head
+          codesign -dv ../try/okeru-check/native/*.app || true
+          pkill -f okeru-check || true
+      - name: 開いたか
+        if: runner.os == 'Windows'
+        run: tasklist | grep -i okeru; taskkill //F //IM "okeru*" || true
+      - run: cd ../try && bun drive.ts "$PWD/okeru-check"
+        timeout-minutes: 4

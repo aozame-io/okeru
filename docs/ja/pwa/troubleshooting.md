@@ -6,7 +6,7 @@
 
 | メッセージ                                             | 対処方法                                                                                                                 |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| `there are no icons`                                   | `public`（SvelteKit では `static`）に、1024x1024 の正方形の `icon.png` を置く                                            |
+| `there are no icons`                                   | `public`（SvelteKit では `static`）に、`icon.svg` か、1024x1024 の正方形の `icon.png` を置く                             |
 | `there is no built app here`                           | 先にビルドする。または `okeru my-folder` のようにフォルダーを指定する                                                    |
 | `say which folder to finish`                           | 対象になりうるフォルダーが複数ある（古い出力が残っている可能性がある）。フォルダーを指定するか、古いほうを削除する       |
 | `the server for … is built already`                    | コマンドの代わりに `@okeru/pwa/nuxt` または `@okeru/pwa/sveltekit` を使う（[フレームワーク](frameworks/index.md)を参照） |
@@ -30,7 +30,7 @@
 
 ## インストールボタンが表示されない
 
-[`startPwa()` の `way`](install-button.md) が `'prompt'` になるのは、ブラウザがインストールを受け付けているときだけです。対象は Chrome や Edge など、Chromium 系のブラウザです。Safari では `'ios'` または `'mac'` になるので、ボタンの代わりに手順を表示してください。アプリ内ブラウザでは `'browser'` になります。すでにインストールされている場合と、Firefox では `undefined` です。ユーザーが一度拒否すると、Chrome はしばらくの間インストールを受け付けません。
+すでにインストールされている場合と、パソコンの Firefox のようにインストールに対応していないブラウザでは、[`canInstall`](install-button.md) が `false` になります。Chrome と Edge では、ページを開いてから少し待つと `true` になります。ユーザーが一度拒否すると、しばらくの間は `false` のままです。
 
 ## レスポンスやページがキャッシュされない
 
@@ -57,9 +57,10 @@
 
 次の原因が考えられます。
 
-- メッセージの形式が違う。`web_push: 8030`、`title`、`navigate` は必須
+- `web-push` や外部のサービスを使っていて、メッセージの形式が違う。`web_push: 8030`、`title`、`navigate` は必須
 - ユーザーが通知を拒否している。`Notification.permission` が `'denied'` の場合、変更できるのはユーザー本人だけで、ブラウザの設定から行う
 - サーバーが、端末の登録時とは異なる鍵を使っている
+- Vite 以外で開発していて、サーバーの起動前に `okeru clean` を実行していない
 - iPhone で、アプリをホーム画面に追加していない
 
 ## 共有メニューに表示されない

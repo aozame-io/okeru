@@ -5,7 +5,9 @@ import {
   check,
   type GenericSchema,
   type InferOutput,
-  lazy,
+  literal,
+  maxLength,
+  minLength,
   object,
   type ObjectEntries,
   omit,
@@ -14,33 +16,101 @@ import {
   pipe,
   record,
   strictObject,
+  transform,
+  union,
+  unknown,
 } from 'valibot';
 
+import { either } from '../../../pwa/src/model/either';
 import { DiskPath } from '../../../pwa/src/model/names';
 import { checked, type Checked } from '../../../pwa/src/model/read';
+import { text } from '../../../pwa/src/model/text';
 import { FILE } from '../about';
 import type { InstallerOptions, PackOptions, WebviewConfig } from '../options';
+import { pageOf } from './manifest';
 import {
   AppId,
+  AppName,
   CertificateName,
+  Command,
+  CommandName,
   CommandPart,
+  ConnectRules,
+  SiteRule,
+  FileEnding,
+  FolderName,
+  Language,
   Mac,
   Maker,
+  PageAddress,
   ProfileName,
   Reason,
+  ServiceType,
+  StoreName,
+  StorePublisher,
+  StorePublisherName,
   TeamId,
   TimestampAddress,
   Version,
   What,
 } from './names';
+import { UpdateSettings } from './update';
 
+const Folders = pipe(
+  union([
+    pipe(
+      literal('all'),
+      transform((all) => [all]),
+    ),
+    array(FolderName),
+  ]),
+  // `all` in the one and the other is written in the same way
+  transform((all): string[] => [...all]),
+);
+/** Strict: with a wrong name, the app would not get what its maker thinks. */
+const FileRules = strictObject({ read: optional(Folders, []), write: optional(Folders, []) });
+/** Strict: `accept` and others look as if they did something. */
+const FileMenu = strictObject({
+  name: AppName,
+  url: pipe(
+    text('WrittenAddress', { min: 1, max: 2000 }),
+    transform((url) => pageOf(url)),
+    PageAddress,
+  ),
+  files: pipe(
+    array(
+      pipe(
+        text('WrittenEnding', { min: 1, max: 100 }),
+        transform((ending) => ending.replace(/^\./u, '')),
+        FileEnding,
+      ),
+    ),
+    check((all) => all.length > 0, "it needs the files that it is for, such as ['.png']"),
+  ),
+});
 const Pack = object({
   page: DiskPath,
   outdir: DiskPath,
+  // What is in it is looked at in manifest.ts, where a wrong part stops nothing
+  manifest: optional(record(text('Key', { min: 0, max: 1000 }), unknown())),
+  icon: optional(DiskPath),
+  root: optional(DiskPath),
   id: AppId,
   version: optional(Version, '0.0.0'),
   allow: optional(record(What, Reason), {}),
+  mayRun: optional(array(Command)),
+  files: optional(FileRules),
+  connect: optional(ConnectRules, []),
+  sites: optional(array(SiteRule), []),
+  services: optional(array(ServiceType), []),
+  command: optional(CommandName),
   mac: optional(Mac),
+  // As many as `setup.nsi` removes again
+  fileMenu: optional(pipe(array(FileMenu), maxLength(16, 'there can be 16 entries at most')), []),
+  helper: optional(DiskPath),
+  clickThrough: optional(boolean(), false),
+  errorLog: optional(boolean(), false),
+  update: optional(UpdateSettings),
 });
 /** Strict: whoever writes a password into it is to hear that this does nothing. */
 const SignOptions = strictObject({
@@ -68,6 +138,14 @@ const SignOptions = strictObject({
   ),
 });
 export type SignSettings = InferOutput<typeof SignOptions>;
+/** Strict: all of it is copied by hand from another place. */
+const StoreOptions = strictObject({
+  name: StoreName,
+  publisher: StorePublisher,
+  publisherName: StorePublisherName,
+  languages: optional(pipe(array(Language), minLength(1))),
+});
+export type StoreSettings = InferOutput<typeof StoreOptions>;
 const Install = object({
   app: DiskPath,
   outdir: DiskPath,
@@ -76,13 +154,11 @@ const Install = object({
   license: optional(DiskPath),
   welcome: optional(DiskPath),
   picture: optional(DiskPath),
-  sign: optional(
-    lazy((value) => (typeof value === 'object' ? SignOptions : boolean())),
-    false,
-  ),
+  sign: optional(either(boolean(), SignOptions), false),
+  store: optional(StoreOptions),
 });
 
-const Config = object({
+export const Config = object({
   ...partial(Pack).entries,
   installer: optional(partial(omit(Install, ['app']))),
 });

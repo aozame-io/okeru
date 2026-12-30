@@ -1,4 +1,4 @@
-/** ガイド（docs/pwa・docs/webview と、docs/ja の訳）が、中身とも訳とも食い違わないこと。コードの型は packages/pwa/e2e/install.test.ts が見る */
+/** ガイド（docs/ の、パッケージごとのフォルダと、docs/ja の訳）が、中身とも訳とも食い違わないこと。コードの型は packages/pwa/e2e/install.test.ts が見る */
 import { describe, expect, test } from 'bun:test';
 import { mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -9,7 +9,7 @@ import { png } from '../packages/pwa/e2e/site';
 import { finish } from '../packages/pwa/src/finish';
 import type { Manifest } from '../packages/pwa/src/manifest';
 import { NAMES } from '../site/locales';
-import { DEMO_DIR } from '../site/meta';
+import { CATALOG_DIR, DEMO_DIR } from '../site/meta';
 import { MOVED } from '../site/moved';
 import { addressOf, DOCS, HOMES, LANGUAGES, listed, slugify } from '../site/pages';
 
@@ -65,7 +65,7 @@ test.each(['index.md', ...HOMES])(
       }),
     );
     expect(japanese.map((link) => link.replace(/^\/ja\//u, '/'))).toEqual(english);
-    const pages = english.filter((link) => link !== `/${DEMO_DIR}/`);
+    const pages = english.filter((link) => link !== `/${DEMO_DIR}/` && link !== `/${CATALOG_DIR}/`);
     expect(pages.filter((link) => !addresses.has(link.slice(1)))).toEqual([]);
     expect(japanese.filter((link) => link.startsWith('/ja/'))).toHaveLength(pages.length);
   },
@@ -84,6 +84,7 @@ test('リンクの先のファイルと見出しがある', async () => {
     '../README.md',
     '../packages/pwa/README.md',
     '../packages/webview/README.md',
+    '../packages/mobile/README.md',
     ...LANGUAGES.flatMap(({ folder }) => files.map((file) => join(folder, file))),
   ];
   const looked = all.map(async (page) => {
@@ -100,7 +101,9 @@ test('リンクの先のファイルと見出しがある', async () => {
     const onSite = Array.from(
       text.matchAll(/\(https:\/\/aozame-io\.github\.io\/okeru\/(?:ja\/)?([^)#]*)[^)]*\)/gu),
       ([, to = '']) =>
-        to.startsWith(`${DEMO_DIR}/`) || addresses.has(to) ? [] : [`${page}: ${to}`],
+        to.startsWith(`${DEMO_DIR}/`) || to === `${CATALOG_DIR}/` || addresses.has(to)
+          ? []
+          : [`${page}: ${to}`],
     );
     const links = Array.from(text.matchAll(/\]\((?!https?:)([^)]+)\)/gu), async ([, to = '']) => {
       const [path = '', anchor] = to.split('#');
@@ -120,20 +123,18 @@ test('リンクの先のファイルと見出しがある', async () => {
 describe('書いてある設定が、本当にある', () => {
   test('コマンドの設定', async () => {
     const commands = await Promise.all(
-      ['pwa', 'webview'].map((name) =>
-        readFile(join(DOCS, `../packages/${name}/src/cli.ts`), 'utf8'),
-      ),
+      NAMES.map((name) => readFile(join(DOCS, `../packages/${name}/src/cli.ts`), 'utf8')),
     );
     const help = commands.join('\n');
     const texts = await Promise.all(
-      ['../packages/pwa/README.md', '../packages/webview/README.md', ...files].map((file) =>
+      [...NAMES.map((name) => `../packages/${name}/README.md`), ...files].map((file) =>
         readFile(join(DOCS, file), 'utf8'),
       ),
     );
     texts.forEach((text) => {
       const used = Array.from(
-        // `vite build --mode` は Vite の設定
-        text.matchAll(/`(?!vite )[^`\n]*?(--[a-z-]+)[^`\n]*`/gu),
+        // `vite build --mode` は Vite の設定で、`--titlebar-area-x` などは CSS の変数
+        text.matchAll(/`(?!vite )[^`\n]*?(--(?!app-region|titlebar-)[a-z-]+)[^`\n]*`/gu),
         ([, name = '']) => name,
       );
       used.forEach((name) => {

@@ -7,6 +7,7 @@ import { join } from 'node:path';
 
 import { events, goThrough, hands, hasTitle, picture, type Step } from './hands';
 import { ends, make } from './made';
+import { areRecent } from './recent';
 
 await using made = await make();
 const { folder, open } = made;
@@ -67,6 +68,7 @@ const steps: readonly Step[] = [
 await goThrough(said, steps);
 const hasEnded = await ends(app);
 const last: unknown = await Bun.file(said).json();
+const isRecent = await areRecent(made, [chosen, saved]);
 const expected = {
   another: 'open',
   open: 'chosen.txt: mine',
@@ -79,10 +81,10 @@ const expected = {
   next: 'leave',
 };
 const text = await Bun.file(saved).text();
-if (hasEnded && text === 'saved' && Bun.deepEquals(last, expected))
+if (hasEnded && isRecent && text === 'saved' && Bun.deepEquals(last, expected))
   console.error('okeru-webview: the keys do what they should');
 else {
   await picture('end');
-  console.error({ hasEnded, text, last, expected });
+  console.error({ hasEnded, isRecent, text, last, expected });
   process.exitCode = 1;
 }

@@ -12,11 +12,13 @@
     "types": ["node"]
   },
   "include": [
+    "src/drawing/wasm.d.ts",
     "src/page.ts",
     "src/finish.ts",
     "src/config.ts",
     "src/vite.ts",
     "src/nuxt.ts",
-    "src/sveltekit.ts"
+    "src/sveltekit.ts",
+    "src/push.ts"
   ]
 }

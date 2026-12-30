@@ -1,6 +1,129 @@
 # What's new
 
-What changed for `@okeru/webview`, newest first. Both packages get the same version at the same time. For the other one, see [What's new in @okeru/pwa](../pwa/whats-new.md). `bunx @okeru/webview --version` says which one you have.
+What changed for `@okeru/webview`, newest first. All packages get the same version at the same time. For the others, see what's new in [@okeru/pwa](../pwa/whats-new.md) and [@okeru/mobile](../mobile/whats-new.md). `bunx @okeru/webview --version` says which one you have.
+
+## 0.2.0-alpha.3
+
+30 December 2026
+
+**Fixed:**
+
+- With [MSW](testing.md#without-your-server-with-msw) (Mock Service Worker) in the page, what okeru asks of the window, such as to choose a file, no longer goes through MSW
+
+## 0.2.0-alpha.2
+
+30 December 2026
+
+**Added:**
+
+- [⌘F and Ctrl+F](in-the-window.md#find-in-the-page) look for a word in the page, as in a browser, with nothing to set. A page that takes the key itself keeps it. In a menu it is `role: 'find'`
+- [Functions in Rust](rust.md) that the page calls like its own, with their types: name the folder of your crate in the option `helper`, and import them from `@okeru/helper`. Bytes and streams go both ways, and Rust can call functions of the page. It is built with the app, and again as you save. `callHelper()` and programs in other languages work as before
+- [Rust for the page](../pwa/rust.md) is built to WebAssembly with the app, as in `@okeru/pwa`. It can call your functions in Rust outside of the page, and they can call it
+- [`writeFile()` takes a `ReadableStream`](disk.md#write-bit-by-bit) and writes what comes bit by bit, also a file that is larger than the memory
+
+**Fixed:**
+
+- On Linux, `Notification.permission` stayed `'default'` in an app with `--allow notifications` until it called `requestPermission()`. It is `'granted'` from the start now
+- On Linux, the keys of the menu did nothing in an app that draws its own title bar
+- On Windows, the page got no keys after the search bar was closed, until the person clicked into it
+- [Updates](updates.md): once a version could not be put in, `within` and `reload` did nothing more until the app was opened again. Now they go on when a version comes that is newer still, and try the same one again after a day
+- On Linux, `pasteIntoOtherApp()` right after `showWindow()` sometimes pasted nothing on a busy computer
+
+## 0.2.0-alpha.1
+
+30 December 2026
+
+What an app such as an editor needs: files by path, tabs that become windows, a title bar of your own, updates by itself, and more of what the system can do. Nothing of it is on until you ask for it, and most of it has to be named with `--allow` ([the list](permissions.md)).
+
+**Security:**
+
+- All of [0.1.1](#011) is in this version. If you do not want an alpha version, take 0.1.1
+
+**You may have to change:**
+
+- Say where the page may connect to with [`connect`](connect.md). Without it, the page has only the files of the app. **If your app speaks to a server, or takes a picture or a font from another site, you have to [add it](connect.md#coming-from-010)**, such as `connect: ['https://api.example.com']`
+- On a Mac, apps are for Apple silicon only. The option `mac` is gone, also on the command line: with `x64` the app is not made, and `arm64` can stay or go. If you need Macs with Intel, take 0.1.1. The app for macOS is smaller for it
+- On Windows, a handle of `showDirectoryPicker()` can no longer be kept in IndexedDB or sent with `postMessage()`. To open the last folder again, use [`remember`](disk.md#open-the-last-folder-again)
+
+**Added, for whoever makes the app:**
+
+- **The code of a web app with `@okeru/pwa` also runs in the window.** `@okeru/webview/page` has all functions of the page that `@okeru/pwa` has, so one import is enough
+- [A picture and a title are enough](install.md#what-the-build-has-to-have) for an app: with `public/icon.png` and the `<title>` of the page, no manifest is needed. The folder of the build is found by itself. As in `@okeru/pwa`, there are the options `icon`, `manifest` and `root`
+- The icon can be made of an SVG, WebP, AVIF, JPEG or GIF too, such as `public/icon.svg`. With both an SVG and a PNG, the SVG is taken, unless the option `icon` names the other
+- The options can also be in [`okeru.config.toml`](api/config.md). With the place of the schema on its first line, the editor offers the options, explains them and marks mistakes while you write
+- **The page changes as you write it.** `bunx @okeru/webview dev` runs your Vite and shows the page in the window of the app, with files, menus and all that a browser does not have. What you save is there at once. See [While you make the app](developing.md)
+- `okeru-webview installer --sign` [signs your app and its installer](signing.md), and on a Mac has Apple notarize it. `okeru-webview signing` tells you the next step in getting the certificates. Without `--sign`, nothing changes
+- `okeru-webview installer --store` makes [a package for the Microsoft Store](store.md) (`.msix`). The Store signs it, so you need no certificate
+- `app.choose()` of [the tests](testing.md) takes a folder too
+
+**Added, the app itself:**
+
+- [Updates](updates.md): `startPwa()`, the same call as in `@okeru/pwa`, updates the app itself when it runs in the window. With the option `update`, it looks for a new version, downloads it and changes to it. It takes only what was signed with your key. A `.deb` of such an app needs `curl` and `ca-certificates`
+- [Code of your own](helper.md): a program that you have written comes with the app, and the page calls it with `callHelper()`
+- [Commands and a terminal](commands.md): a page can run the programs of the computer, or show a terminal in the app. Read there [about safety](commands.md#safety) first: with it, code in the page can do nearly all that the person can
+- [Links that open the app](links.md), such as `notes://item/3`, and [a command for the terminal](command.md), such as `notes .`
+- [`notify()`](notifications.md), as in a browser: a notification with a picture and buttons, also at a time that you say (`at`). A press opens a page of the app, and `closeNotice(tag)` takes one back
+- [Notifications from your server](notifications.md#from-a-server) reach a window too, with `startPush({ server, headers })`, `renewPush({ headers })` and `stopPush()`. It is the same server as for browsers. The app asks it while it runs, and what was sent while it was closed is shown when it opens
+- [After a crash or a hang](recovery.md), the window brings the page back. `whyReloaded()` says what happened. There is nothing to turn on
+- [A log of errors](error-log.md): with `errorLog`, errors and crashes of the app stay in a file on the computer of the person, and `showErrorLog()` opens the folder with it. okeru sends it nowhere
+
+**Added, windows and menus:**
+
+- [The size and place of a window](window-and-icon.md) can be read and changed, and each page has its own that is kept. A window can stay in front of all others, or be seen through
+- [A number and a bar on the icon](window-and-icon.md#a-number-and-a-bar-on-the-icon)
+- [A title bar of your own](title-bar.md), as with an installed web app
+- [The files that were opened last](files.md#files-that-were-opened-last) are in the menu of the icon, for an app that opens files
+- [Tabs that become windows](tabs.md): windows can be opened with data, and send data to each other. On a Mac, `clickThrough` gives the page also the click that brings its window to the front
+- [What happens when the window is closed](closing.md): the app can stay in the Dock or the tray
+- [The right-click menu](menus.md#the-right-click-menu) of the system in the page, entries in [the menu of the icon](icon-menu.md), and in [that of a file](files.md#in-the-menu-of-a-file)
+- [A background for dark mode](install.md), which is there before the page is
+
+**Added, files, network and the person's data:**
+
+- [Files and folders by path](disk.md), also hearing of changes. Read there first what a mistake in the page can then do
+- [`appFetch()`](fetch.md), which CORS does not stop, for the servers that you name in `connect`
+- [Other sites](connect.md#other-sites-in-a-window-of-the-app) that stand in `sites` open in a window of the app, without the functions of okeru
+- [Passwords and tokens](secrets.md) in the place that the system has for them. A value can be given out [only after the person was verified](secrets.md#only-for-the-person-at-the-computer)
+- [`verifyPerson()`](verify.md) asks with Touch ID or Windows Hello who is there
+- [Pasting into other apps](paste.md). On a Mac, [the steps to allow it](paste.md#the-steps-beside-the-settings) stand beside the system's settings. `openSettings()` opens the settings for the other permissions
+- [Recording](recording.md) the camera, the microphone and the screen, with what browsers have. A `.deb` brings what Linux needs for it. An app without `--allow screen` can no longer share the screen on macOS and Windows either
+
+**Added, the computer:**
+
+- [The system, its name and addresses, how busy it is, and which apps are open](computer.md)
+- [Devices](devices.md) on the network, on USB and on Bluetooth
+- [The battery, sleep and being away](power.md), and [all screens](display.md)
+- [`preventSleep()`](awake.md) keeps the computer or the screen awake
+- [`checkShortcut()`](shortcuts.md#is-a-key-free) says whether a key is free
+- [Several threads in one memory](wasm.md#several-threads-in-one-memory) for WebAssembly
+
+**Changed:**
+
+- Large files are read faster on Linux and Windows. Nothing changes in your code
+
+**Fixed:**
+
+- What a page writes to `localStorage` in `pagehide`, just as its window closes, is kept. Before, it was often lost
+- On Windows, an app that is opened again while it runs no longer runs twice
+- On Windows, when another version of the app is open and the new one cannot start, it says so and asks to close the other. Before, nothing was shown
+- An app that is opened with a folder gets a handle of a folder. Before, it was one of a file
+- When a file has changed since it was read, in another window or app, [saving asks first](files.md#the-same-file-in-two-windows)
+- On Linux, the menu bar can be read on a dark `background_color`
+
+**Not tried yet:** this is an alpha version. Notifications on macOS were seen by hand on one Mac, for the automatic tests cannot allow them. [What has been tried](introduction.md#what-has-been-tried) has the list.
+
+## 0.1.1
+
+30 December 2026
+
+This version is about security, and changes nothing else. If your app is out there, on any system, make it again with this version. There is nothing in your code that you have to change.
+
+**Security:**
+
+- On macOS and Linux, the window is stricter about which address is a page of the app. Only such a page can use what `@okeru/webview` adds
+- On Windows, what a page asks of its window is safer when another window opens
+
+**Good to know:** on Windows, close the old version of your app before you open the new one from another folder. The new one does not open otherwise.
 
 ## 0.1.0
 

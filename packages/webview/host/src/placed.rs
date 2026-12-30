@@ -1,8 +1,10 @@
 //! Where the window was when it was closed, so that it is there again the next time.
+use crate::bounds::{Side, Wanted};
 use crate::files::write_beside;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use tao::dpi::{LogicalSize, PhysicalPosition};
+use tao::dpi::{LogicalPosition, LogicalSize, PhysicalPosition};
 use tao::monitor::MonitorHandle;
 use tao::window::Window;
 
@@ -24,6 +26,11 @@ impl TryFrom<f64> for Length {
             .ok_or("no window has this size")
     }
 }
+impl From<Side> for Length {
+    fn from(side: Side) -> Self {
+        Self(side.0)
+    }
+}
 impl From<Length> for f64 {
     fn from(length: Length) -> Self {
         length.0
@@ -35,6 +42,9 @@ impl From<Length> for f64 {
 struct Spot(i32);
 impl Spot {
     const MOST: i32 = 1_000_000;
+    fn near(at: i32) -> Self {
+        Self(at.clamp(-Self::MOST, Self::MOST))
+    }
 }
 impl TryFrom<i32> for Spot {
     type Error = &'static str;
@@ -67,20 +77,74 @@ impl Default for Placed {
         }
     }
 }
+/// Which windows are put to the same place: those that begin with the same page of the app. Such as `settings.html`, and nothing for the
+/// first page.
+#[derive(Clone, Debug, Default, Deserialize, Eq, Ord, PartialEq, PartialOrd, Serialize)]
+pub struct Kind(String);
+impl Kind {
+    /// `path`: from the root of the app.
+    pub fn of(path: &str) -> Self {
+        let page = path.split(['?', '#']).next().unwrap_or_default();
+        Self(if page == "index.html" { "" } else { page }.to_owned())
+    }
+}
+/// An app has only a few pages that open so. One that makes up addresses does not fill the file.
+const MOST_KINDS: usize = 100;
 impl Placed {
     fn file(folder: &Path) -> PathBuf {
         folder.join("window.json")
     }
-    /// What was kept, or the size of a first window when there is nothing of use.
-    pub fn read(folder: &Path) -> Self {
-        let text = std::fs::read(Self::file(folder)).unwrap_or_default();
+    /// The windows of all other pages. The first page has a file of its own, as it had before there were others.
+    fn others(folder: &Path) -> BTreeMap<Kind, Self> {
+        let text = std::fs::read(Self::file_of_others(folder)).unwrap_or_default();
         serde_json::from_slice(&text).unwrap_or_default()
     }
+    fn file_of_others(folder: &Path) -> PathBuf {
+        folder.join("windows.json")
+    }
+    /// What was kept, if there is something of use.
+    pub fn read(folder: &Path, kind: &Kind) -> Option<Self> {
+        if *kind != Kind::default() {
+            return Self::others(folder).remove(kind);
+        }
+        let text = std::fs::read(Self::file(folder)).ok()?;
+        serde_json::from_slice(&text).ok()
+    }
     /// It is no loss worth a word when this fails.
-    pub fn keep(&self, folder: &Path) {
+    pub fn keep(self, folder: &Path, kind: &Kind) {
         let _ = std::fs::create_dir_all(folder);
-        if let Ok(text) = serde_json::to_vec(self) {
-            let _ = write_beside(&Self::file(folder), &text);
+        let (file, text) = if *kind == Kind::default() {
+            (Self::file(folder), serde_json::to_vec(&self))
+        } else {
+            // Read just before it is written: on Windows the app may be open twice
+            let mut others = Self::others(folder);
+            if !others.contains_key(kind) && others.len() >= MOST_KINDS {
+                return;
+            }
+            others.insert(kind.clone(), self);
+            (Self::file_of_others(folder), serde_json::to_vec(&others))
+        };
+        if let Ok(text) = text {
+            let _ = write_beside(&file, &text);
+        }
+    }
+    /// `scale`: how many dots of the screen one of the page has that said so.
+    pub fn with(self, wanted: Wanted, scale: f64) -> Self {
+        let on_screens = |at: f64| LogicalPosition::new(at, at).to_physical::<i32>(scale).x;
+        let is_sized = wanted.width.is_some() || wanted.height.is_some();
+        let (x, y) = self.at.unwrap_or((Spot(0), Spot(0)));
+        let is_placed = wanted.left.is_some() || wanted.top.is_some();
+        let at = is_placed.then(|| {
+            (
+                wanted.left.map_or(x, |left| Spot::near(on_screens(left.0))),
+                wanted.top.map_or(y, |top| Spot::near(on_screens(top.0))),
+            )
+        });
+        Self {
+            width: wanted.width.map_or(self.width, Into::into),
+            height: wanted.height.map_or(self.height, Into::into),
+            at: at.or(self.at),
+            maximized: self.maximized && !is_sized && !is_placed,
         }
     }
     /// `before`: a window that fills the screen goes back to this size, and one that is only in the bar of Windows to this place.
@@ -91,7 +155,7 @@ impl Placed {
                 ..before.clone()
             };
         }
-        let size: LogicalSize<f64> = window.inner_size().to_logical(window.scale_factor());
+        let size = crate::bounds::inside(window);
         let (Ok(width), Ok(height)) = (size.width.try_into(), size.height.try_into()) else {
             return before.clone();
         };
@@ -112,15 +176,10 @@ impl Placed {
     /// Nothing when that screen is not there any more.
     pub fn position(
         &self,
-        mut screens: impl Iterator<Item = MonitorHandle>,
+        screens: impl Iterator<Item = MonitorHandle>,
     ) -> Option<PhysicalPosition<i32>> {
         let at = self.at.map(|(x, y)| (x.0, y.0))?;
-        screens
-            .any(|screen| {
-                let (from, size) = (screen.position(), screen.size());
-                is_within(at, (from.x, from.y), (size.width, size.height))
-            })
-            .then(|| at.into())
+        is_reachable(at, screens).then(|| at.into())
     }
     /// Another window is not to hide the one that is there.
     pub fn beside(&self) -> Self {
@@ -130,6 +189,13 @@ impl Placed {
             ..self.clone()
         }
     }
+}
+/// Whether a window at `at` is on any of the screens.
+pub fn is_reachable(at: (i32, i32), mut screens: impl Iterator<Item = MonitorHandle>) -> bool {
+    screens.any(|screen| {
+        let (from, size) = (screen.position(), screen.size());
+        is_within(at, (from.x, from.y), (size.width, size.height))
+    })
 }
 /// Whether the bar at the top of a window at `at` can be reached. A window may lie a little out of the screen.
 fn is_within(at: (i32, i32), from: (i32, i32), size: (u32, u32)) -> bool {
@@ -148,15 +214,25 @@ mod tests {
     fn it_is_kept_and_what_makes_no_sense_is_not_used() {
         let folder =
             std::env::temp_dir().join(format!("okeru-webview-placed-{}", std::process::id()));
-        assert_eq!(Placed::read(&folder), Placed::default());
+        let (first, other) = (Kind::of("index.html#a"), Kind::of("settings.html?a=1"));
+        assert_eq!(Kind::of(""), first);
+        assert_eq!(Placed::read(&folder, &first), None);
+        assert_eq!(Placed::read(&folder, &other), None);
         let placed = Placed {
             width: Length(640.0),
             height: Length(480.0),
             at: Some((Spot(-20), Spot(40))),
             maximized: true,
         };
-        placed.keep(&folder);
-        assert_eq!(Placed::read(&folder), placed);
+        placed.clone().keep(&folder, &first);
+        assert_eq!(Placed::read(&folder, &first), Some(placed.clone()));
+        let small = Placed {
+            maximized: false,
+            ..placed.clone()
+        };
+        small.clone().keep(&folder, &other);
+        assert_eq!(Placed::read(&folder, &first), Some(placed));
+        assert_eq!(Placed::read(&folder, &other), Some(small));
         for text in [
             "",
             "{}",
@@ -164,9 +240,24 @@ mod tests {
             r#"{"width":640,"height":480,"at":[2147483647,0],"maximized":false}"#,
         ] {
             std::fs::write(Placed::file(&folder), text).unwrap();
-            assert_eq!(Placed::read(&folder), Placed::default(), "{text}");
+            assert_eq!(Placed::read(&folder, &first), None, "{text}");
         }
         std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn what_the_page_wants_goes_before_what_was_kept() {
+        let kept = Placed {
+            at: Some((Spot(10), Spot(20))),
+            maximized: true,
+            ..Placed::default()
+        };
+        assert_eq!(kept.clone().with(Wanted::default(), 2.0), kept);
+        let wanted = serde_json::from_str(r#"{"width":400,"left":100}"#).unwrap();
+        let placed = kept.with(wanted, 2.0);
+        assert_eq!(placed.size(), LogicalSize::new(400.0, 800.0));
+        assert_eq!(placed.at, Some((Spot(200), Spot(20))));
+        assert!(!placed.is_maximized());
     }
 
     #[test]

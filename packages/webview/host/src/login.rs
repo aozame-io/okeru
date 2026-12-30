@@ -1,11 +1,12 @@
 //! Opens the app when the person logs in: an entry in the place that each system has for it. It is of this person only.
+use crate::launch::HIDDEN;
 use crate::names::{AppId, AppName};
+#[cfg(windows)]
+use crate::store;
 use std::error::Error;
 use std::path::PathBuf;
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
-/// The window is not shown until the page or the person asks for it.
-pub const HIDDEN: &str = "--hidden";
 
 #[cfg(not(windows))]
 fn place(id: &AppId) -> Outcome<PathBuf> {
@@ -93,11 +94,18 @@ pub fn set(id: &AppId, name: &AppName, wanted: bool, hidden: bool) -> Outcome<()
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 #[cfg(windows)]
 pub fn is_set(id: &AppId) -> bool {
+    if store::is_from() {
+        return store::opens_at_login();
+    }
     let run = windows_registry::CURRENT_USER.open(RUN);
     run.is_ok_and(|run| run.get_string(id.as_str()).is_ok())
 }
 #[cfg(windows)]
 pub fn set(id: &AppId, _: &AppName, wanted: bool, hidden: bool) -> Outcome<()> {
+    if store::is_from() {
+        let kept = crate::system::kept_in(id)?;
+        return Ok(store::set_opens_at_login(wanted, hidden, &kept)?);
+    }
     let run = windows_registry::CURRENT_USER.create(RUN)?;
     if wanted {
         let program: PathBuf = std::env::current_exe()?;

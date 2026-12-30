@@ -1,5 +1,5 @@
 /** `okeru-webview signing` on a Mac: what is there, and what is the next thing to do. */
-import { ran } from '../run';
+import { ran } from '../../../pwa/src/ran';
 import { endOf, giveToGitHub, REQUEST, request, take } from './appleFiles';
 import { identities } from './keychain';
 import { PROFILE } from './mac';

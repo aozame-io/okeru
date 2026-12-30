@@ -33,7 +33,7 @@ jobs:
 
 Start it under **Actions → Apps → Run workflow**. The installers are at the bottom of its page.
 
-- The app for macOS runs on Apple silicon and Intel. With `--mac arm64` or `--mac x64` it is smaller, and runs only on that kind
+- The app for macOS runs on Macs with Apple silicon, and not on those with Intel
 - The app for Windows is for x64, and runs on Windows for ARM too
 - The one for Linux is for the kind of the machine. For ARM, add `ubuntu-24.04-arm`
 - To sign, add `--sign` to the step that makes the installer, and give it the secrets ([Sign the app](signing.md#on-github-actions))
@@ -42,4 +42,4 @@ okeru makes and tries its own small app with these steps before a version goes t
 
 ## Updates
 
-An app does not update itself ([why](limits.md)). Hand out the new installer: it is installed over the old one, and what the app stored stays. Your page can ask your server for the newest version, and link to it. Take `--app-version` from `package.json`, which is what happens without it.
+The new installer is installed over the old one, and what the app stored stays. With [`update`](updates.md), the app gets new versions by itself, and this workflow can put them into the releases of GitHub. The version comes from `package.json`, so there is no need for `--app-version`.

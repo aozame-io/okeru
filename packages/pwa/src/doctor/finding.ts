@@ -5,6 +5,7 @@ import { cleanupSource } from '../cleanup';
 import { WrittenBuild } from '../model/buildFile';
 import type { FileHash } from '../model/names';
 import { readJson } from '../model/read';
+import { pushWorkerSource } from '../workerSource';
 
 export type Finding = {
   /** A mistake stops something from working. A warning may be meant that way. */
@@ -31,7 +32,7 @@ export const isOf = (bytes: Uint8Array, hash: FileHash): boolean =>
 
 /** The build in a worker of okeru, 'cleanup' for the one of `okeru clean`, or undefined for one of somebody else. */
 export function buildIn(source: string): WrittenBuild | 'cleanup' | undefined {
-  if (source === cleanupSource) return 'cleanup';
+  if (source === cleanupSource || source.endsWith(pushWorkerSource)) return 'cleanup';
   // Code of the app's own may stand in front of it, and may have a BUILD too
   const lines = Array.from(source.matchAll(/^const BUILD = (.+);$/gmu), ([, text = '']) => text);
   return lines.map((text) => readJson(WrittenBuild, text)).find((build) => build !== undefined);

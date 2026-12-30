@@ -13,15 +13,13 @@ bun add -d @okeru/webview
 
 ## 2. 名前とアイコンを設定する
 
-512x512 の正方形の PNG 画像を、`icon.png` という名前で `public` に置きます。同じ場所に、次の内容で `manifest.webmanifest` を作成します。
+アイコンの画像（`icon.svg`、または 1024x1024 の `icon.png`）を `public` に置きます。`index.html` の `<title>` には、アプリの名前を書きます。
 
-```json
-{
-  "name": "Notes",
-  "background_color": "#ffffff",
-  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
-}
+```html
+<title>Notes</title>
 ```
+
+設定はこれだけです。[`@okeru/pwa`](../pwa/first-app.md) と同じ方法なので、両方で使えます。マニフェストは、[ほかの設定も行う場合](install.md#ビルドの条件)にだけ必要です。
 
 ## 3. ページを作成する
 
@@ -69,7 +67,7 @@ bunx @okeru/webview dev --id io.example.notes
 
 ```sh
 bun run build
-bunx @okeru/webview dist --id io.example.notes
+bunx @okeru/webview --id io.example.notes
 ```
 
 `native` に出力されたアプリを開きます。macOS では `Notes.app`、Windows では `notes.exe`、Linux では実行ファイルの `notes` です。メモを入力して Enter を押し、ウィンドウを閉じてください。もう一度アプリを開くと、メモが残っており、ウィンドウも閉じたときと同じ位置に表示されます。

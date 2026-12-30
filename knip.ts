@@ -12,20 +12,34 @@ export default {
     'packages/pwa': {
       entry: [
         // worker.ts は pack.ts が文字列にして finish.ts に埋めるので、import では辿れない
-        'src/{page,finish,config,vite,nuxt,sveltekit,hono,cli,worker}.ts',
+        'src/{page,finish,config,vite,nuxt,sveltekit,hono,push,cli,worker}.ts',
+        'src/dev/worker.ts',
         // pack.ts が more.ts と差し替える
         'src/worker/less.ts',
         'e2e/*.{setup,spec,test}.ts',
       ],
-      project: ['src/**', 'e2e/*.ts', 'e2e/film/*.ts', 'tests/**'],
+      project: ['src/**', '*.ts', 'e2e/*.ts', 'e2e/film/*.ts', 'tests/**'],
     },
     'packages/webview': {
       entry: [
         // page.ts と driver.ts は pack.ts がそれだけの JavaScript にする
-        'src/{index,cli,config,vite,page,test}.ts',
+        'src/{index,inPage,cli,config,vite,page,test}.ts',
+        // 画面が使う `@okeru/helper` が読む
+        'src/inPage/helper.ts',
         'src/test/driver.ts',
         '{host,pack}.ts',
-        'tests/sample/{,makers/,dev/}main.ts',
+        'tests/sample/{,makers/,dev/,updates/}main.ts',
+        'tests/sample/helper/helper.ts',
+        'tests/sample/fetch.ts',
+      ],
+      project: ['src/**', '*.ts', 'tests/**'],
+    },
+    'packages/mobile': {
+      entry: [
+        // page.ts は pack.ts がそれだけの JavaScript にする
+        'src/{index,cli,config,page,inPage}.ts',
+        // device.ts が組み立てる
+        'tests/sample/main.ts',
       ],
       project: ['src/**', '*.ts', 'tests/**'],
     },

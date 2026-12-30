@@ -1,0 +1,8 @@
+{
+  "name": "Photo",
+  "description": "写真の色を直す、小さなアプリ",
+  "lang": "ja",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }],
+  "background_color": "#f7f7f6",
+  "color_scheme_dark": { "background_color": "#0f1012" }
+}

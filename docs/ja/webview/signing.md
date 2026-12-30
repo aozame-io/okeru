@@ -17,6 +17,8 @@ macOS では、署名に加えて公証も必要です。公証は、Apple が�
 | Windows | アプリ、インストーラー、アンインストーラーに署名する                                                                                                                                                                                                                      |
 | Linux   | 何もしない。ダウンロードした `.deb` は、署名がなくてもインストールできる                                                                                                                                                                                                  |
 
+[独自のプログラム（ヘルパー）](helper.md)を同梱したアプリでは、`--sign` が先にヘルパーにも署名します。macOS ではヘルパーにも Hardened Runtime が有効になり、ヘルパーに付いているエンタイトルメントはそのまま残ります。Bun で作ったヘルパーには専用のエンタイトルメントが必要なので、[ビルドするときに付けてください](helper.md#ヘルパーにも署名する)。
+
 `--sign` を付けない場合は、署名しません。[okeru.config.ts の `installer`](api/config.md) に `sign: true` と書くと、毎回署名します。[証明書を指定](#証明書が複数ある場合)する `sign: { … }` も同じです。一度だけ署名を省くには、`--no-sign` を付けます。証明書が見つからない場合は、署名せずに続けることはなく、エラーになります。
 
 ## macOS
@@ -42,6 +44,8 @@ bunx @okeru/webview signing ~/Downloads/AuthKey_ABCDE12345.p8 --issuer 12345678-
 Xcode で作成した証明書も、キーチェーンにあれば使えます。Apple の証明書の有効期間は、現在 1 年です。コマンドは有効期限を表示し、残り 30 日を切ると更新の手順を案内します。期限が切れても、それまでに署名したアプリは引き続き開けます。
 
 ## Windows
+
+アプリを [Microsoft Store だけで公開](store.md)する場合、この準備は不要です。Store が無料で署名します。
 
 [Windows SDK の SignTool](https://developer.microsoft.com/windows/downloads/windows-sdk) と、Windows に信頼されている証明書が必要です。両方がそろっているかは、`bunx @okeru/webview signing` で確認できます。
 

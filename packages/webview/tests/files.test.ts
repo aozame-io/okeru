@@ -9,7 +9,16 @@ let stored = 'before';
 const realFetch = globalThis.fetch;
 
 beforeAll(async () => {
-  Object.assign(globalThis, { PASS: 'word', SYSTEM: 'linux', ALLOWED: [] });
+  Object.assign(globalThis, {
+    PASS: 'word',
+    WINDOW: 'WindowId(1)',
+    SYSTEM: 'linux',
+    ALLOWED: [],
+    OVERLAY: false,
+    LINKED: true,
+    ERRORS: false,
+    location: { href: 'app://localhost/' },
+  });
   globalThis.fetch = Object.assign(
     async (path: string, { body }: { body: BodyInit }) => {
       if (path.includes('/write/')) stored = await new Response(body).text();
@@ -22,6 +31,7 @@ beforeAll(async () => {
 // The files of all tests run in one place, and others need the real one
 afterAll(() => {
   globalThis.fetch = realFetch;
+  Reflect.deleteProperty(globalThis, 'location');
 });
 const file = (): GivenFile => new Given({ number: 1 as FileNumber, name: 'a.txt' });
 

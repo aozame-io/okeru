@@ -1,0 +1,9 @@
+# 試験のときに、path を書き替えてアプリのフォルダーに写し、組み立てる（tests/rust.ts）
+[package]
+name = "works"
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+
+[dependencies]
+okeru = { path = "../../../rust" }

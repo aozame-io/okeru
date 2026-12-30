@@ -1,8 +1,9 @@
 /** The parts of a web app manifest that okeru reads. */
-import { array, boolean, check, lazy, picklist, pipe, record } from 'valibot';
+import { array, boolean, check, picklist, pipe, record } from 'valibot';
 
 import type { Manifest } from '../manifest';
-import { listOf, one, withParts } from './parts';
+import { either } from './either';
+import { listOf, one, oneOrList, withParts } from './parts';
 import { text } from './text';
 
 const SITE = 'https://app.invalid';
@@ -31,7 +32,7 @@ const PictureAddress = pipe(
 );
 const Label = text('Label', { min: 0, max: 10_000 });
 const Word = text('Word', { min: 1, max: 1000 });
-const Words = lazy((value) => (Array.isArray(value) ? array(Word) : Word));
+const Words = either(Word, array(Word));
 
 const image = withParts(
   {
@@ -45,14 +46,16 @@ const image = withParts(
 );
 const field = withParts({ name: one(Word), accept: one(Words) }, ['name']);
 
-const manifest = withParts({
+export const manifest = withParts({
   name: one(Label),
   short_name: one(Label),
   start_url: one(Address),
   scope: one(Address),
   display: one(picklist(['standalone', 'fullscreen', 'minimal-ui', 'browser'])),
+  display_override: one(array(Word)),
   background_color: one(Word),
   theme_color: one(Word),
+  color_scheme_dark: withParts({ background_color: one(Word), theme_color: one(Word) }),
   prefer_related_applications: one(boolean()),
   icons: listOf(image),
   screenshots: listOf(image),
@@ -68,8 +71,7 @@ const manifest = withParts({
         title: one(Word),
         text: one(Word),
         url: one(Word),
-        files: (value, place, notes) =>
-          (Array.isArray(value) ? listOf(field) : field)(value, place, notes),
+        files: oneOrList(field),
       }),
     },
     ['action', 'params'],
@@ -80,6 +82,7 @@ const manifest = withParts({
   protocol_handlers: listOf(
     withParts({ protocol: one(Word), url: one(Address) }, ['protocol', 'url']),
   ),
+  launch_handler: withParts({ client_mode: one(Words) }, ['client_mode']),
 });
 
 /** The manifest without what is wrong in it, and what that was. `undefined` for what is no object at all. */

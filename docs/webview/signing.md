@@ -17,6 +17,8 @@ On macOS an app has to be notarized besides: Apple looks at it by machine, and w
 | Windows | signs the app, the installer, and the program that removes the app                                                                                                                                                                         |
 | Linux   | nothing. A `.deb` that is downloaded installs without a signature                                                                                                                                                                          |
 
+With [a helper](helper.md) in the app, `--sign` signs that as well, and first. On macOS it gets the hardened runtime too, and keeps the entitlements that it already has. One that Bun made needs some: [put them in when you build it](helper.md#sign-it-too).
+
 Without `--sign` nothing is signed. With `sign: true` in [`installer` of okeru.config.ts](api/config.md) it is signed each time, and so it is with a `sign: { … }` that says [which certificate](#where-there-are-several-certificates). `--no-sign` leaves it out once. When there is no certificate, it stops with an error, and does not go on without signing.
 
 ## macOS
@@ -42,6 +44,8 @@ The first time you sign, macOS asks whether `codesign` may use the key. Choose *
 A certificate that Xcode made works too, when it is in the keychain. The certificates of Apple last a year now. The command says when yours ends, and what to do in the last 30 days. What you signed before goes on opening.
 
 ## Windows
+
+If you publish the app only [in the Microsoft Store](store.md), you need none of this: the Store signs it, for free.
 
 Signing takes [SignTool of the Windows SDK](https://developer.microsoft.com/windows/downloads/windows-sdk) and a certificate that Windows trusts. `bunx @okeru/webview signing` says whether both are there.
 

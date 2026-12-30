@@ -4,7 +4,7 @@
 
 ## セットアップ
 
-先に[パッケージをインストール](../install.md)してください。`public` に 1024x1024 の正方形の `icon.png` を置き、モジュールを追加します。
+先に[パッケージをインストール](../install.md)してください。`public` に アイコンの画像（`icon.svg`、または 1024x1024 の `icon.png`）を置き、モジュールを追加します。
 
 ```ts
 // nuxt.config.ts
@@ -39,7 +39,7 @@ onUnmounted(() => stop?.());
   <aside>
     <p v-if="!state.online">You are offline. You can go on.</p>
     <button v-if="state.ready" @click="pwa.update()">Show the new version</button>
-    <button v-if="state.way === 'prompt'" @click="pwa.install()">Install</button>
+    <button v-if="state.canInstall" @click="pwa.install()">Install</button>
   </aside>
 </template>
 ```

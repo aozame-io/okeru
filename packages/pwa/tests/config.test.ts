@@ -5,7 +5,7 @@ import { join } from 'node:path';
 
 import { manifest } from '../e2e/site';
 import type { Config } from '../src/config';
-import { pwaConfigIn } from '../src/configFile';
+import { pwaConfigIn, wasmConfigIn } from '../src/configFile';
 import { diagnose } from '../src/doctor';
 import { finish, type FinishOptions } from '../src/finish';
 import { okeru as sveltekit } from '../src/sveltekit';
@@ -68,6 +68,21 @@ describe('読む', () => {
     expect(await pwaConfigIn(await projectOf({}))).toBeUndefined();
     const other = await projectOf(saying({ webview: { id: 'not an id' } }));
     expect(await pwaConfigIn(other)).toBeUndefined();
+  });
+
+  test('画面のための Rust は、どのパッケージの段でもない所に書く', async () => {
+    expect(await wasmConfigIn(await projectOf({}))).toBeUndefined();
+    const root = await projectOf(saying({ wasm: ['search', '../shared'], pwa: {} }));
+    const read = await wasmConfigIn(root);
+    expect(read?.value).toEqual([join(root, 'search'), join(root, '../shared')]);
+    const warned = spyOn(console, 'warn').mockImplementation(() => undefined);
+    await pwaConfigIn(root);
+    expect(warned).not.toHaveBeenCalled();
+    warned.mockRestore();
+    const wrong = await projectOf({ 'okeru.config.toml': 'wasm = "search"' });
+    await expect(wasmConfigIn(wrong)).rejects.toThrow(
+      'okeru.config.toml, in `wasm`: it has to be a list',
+    );
   });
 
   test('ファイルの中のパスは、そのファイルのフォルダーから数える', async () => {
@@ -138,6 +153,11 @@ describe('コマンド', () => {
     await write(root, { 'public/a.txt': '' });
     expect(await command(root, 'clean')).toMatchObject({ code: 0 });
     expect(await Bun.file(join(root, 'public/w.js')).text()).toContain('unregister');
+    // MSW のあるプロジェクトでは、そのワーカーを道連れにしない
+    expect(await Bun.file(join(root, 'public/w.js')).text()).not.toContain('okeruMocked = true');
+    await write(root, { 'public/mockServiceWorker.js': '' });
+    expect(await command(root, 'clean')).toMatchObject({ code: 0 });
+    expect(await Bun.file(join(root, 'public/w.js')).text()).toContain('okeruMocked = true');
     // ワーカーの名前もファイルから分かる
     expect(await command(root, 'doctor')).toMatchObject({ code: 1, error: '' });
     const { out } = await command(root, 'doctor');

@@ -38,6 +38,14 @@ export async function put(id: string, about: Stored, body: ArrayBuffer): Promise
   await store.put(keyOf(id), new Response(body, { headers }));
 }
 
+/** What the page dropped. One of these may be on its way right now, and must not be written back. */
+const dropped = new Set<string>();
+
+/** Keeps one that is not tried any more, and why. */
+async function stop(id: string, about: Stored, body: ArrayBuffer): Promise<void> {
+  if (!dropped.has(id)) await put(id, about, body);
+}
+
 /** Sends one, and says whether the next one may go too. */
 async function sendOne(id: string, again: boolean): Promise<boolean> {
   const store = await caches.open(STORE);
@@ -49,7 +57,7 @@ async function sendOne(id: string, again: boolean): Promise<boolean> {
   if (stopped !== undefined && !again) return true;
   const body = await found.arrayBuffer();
   if (Date.now() - about.since > WEEK && !again) {
-    await put(id, { ...about, stopped: 'old' }, body);
+    await stop(id, { ...about, stopped: 'old' }, body);
     return true;
   }
   const { url, method, headers, credentials } = about;
@@ -71,7 +79,7 @@ async function sendOne(id: string, again: boolean): Promise<boolean> {
   }
   if (answer.status >= 500 || LATER.has(answer.status)) return false;
   // The person signed out in the meantime
-  if (keeping()) await put(id, { ...about, stopped: answer.status }, body);
+  if (keeping()) await stop(id, { ...about, stopped: answer.status }, body);
   return true;
 }
 
@@ -108,6 +116,7 @@ export async function synced(tag: string): Promise<void> {
 }
 
 export async function dropWaiting(id: string): Promise<void> {
+  dropped.add(id);
   const store = await caches.open(STORE);
   await store.delete(keyOf(id));
   await changed();
