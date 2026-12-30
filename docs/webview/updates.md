@@ -133,6 +133,8 @@ Try it before you hand the app out: install one version, publish the next, and p
 | Windows | the installer runs without its windows. If the app was installed for everyone, Windows asks for an administrator                                    |
 | Linux   | the `.deb` is installed with `apt-get`. The system asks for a password each time, through `pkexec`                                                  |
 
+An app from the [Microsoft Store](store.md) gets its new versions from there.
+
 These do not update themselves, and take the new installer by hand:
 
 - On macOS, an app that is opened from the `.dmg`, or was installed for everyone with a `.pkg`

@@ -59,3 +59,4 @@ Bun と Node のどちらでも実行できます。作成されるのは、実�
 | `welcome`  |            | 最初に表示する文章のテキストファイルのパス                                                                                                |
 | `picture`  |            | PNG 画像のパス（[サイズ](../installer.md#表示をカスタマイズする)）                                                                        |
 | `sign`     | `false`    | アプリとインストーラーに署名する。`true` または[証明書の指定](../signing.md#証明書が複数ある場合)。`app` のアプリも署名済みのものに変わる |
+| `store`    |            | `{ name, publisher, publisherName, languages }`。代わりに [Microsoft Store](../store.md) 用のパッケージを作成する。Windows だけ           |
