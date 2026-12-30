@@ -1,10 +1,10 @@
 //! What the windows answer to their pages.
 use crate::about::About;
 use crate::allowed::{Allowed, What};
-use crate::asked::{Answer, Arrived, Asked, Given, Launched, Pass, answer, failed, json};
+use crate::asked::{Answer, Arrived, Asked, Given, Launched, Once, Pass, answer, failed, json};
 use crate::awake::Held;
 use crate::bluetooth;
-use crate::bounds::Change;
+use crate::bounds::{Change, Wanted};
 use crate::command;
 use crate::disk::{self, Disk, Watching};
 use crate::fetch::Fetches;
@@ -25,10 +25,11 @@ use crate::page::Page;
 use crate::programs::{May, Programs};
 use crate::secrets;
 use crate::settings;
+use crate::system;
 use crate::update::Updates;
 use crate::usb;
 use crate::window::recover::Reloaded;
-use crate::window::{Between, News, WRITTEN};
+use crate::window::{Between, News, WRITTEN, is_own};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -62,6 +63,7 @@ pub struct Host {
     pub hears_windows: AtomicBool,
     pub launches: Launches,
     pub pass: Pass,
+    pub once: Once,
     pub about: Arc<About>,
     pub allowed: Arc<Allowed>,
     pub programs: Programs,
@@ -122,6 +124,9 @@ impl Host {
         };
         if !self.pass.is_with(request) || !is_of_page(request) {
             return Some((empty(StatusCode::FORBIDDEN), responder));
+        }
+        if let Some(answer) = self.once.again(name, request) {
+            return Some((answer, responder));
         }
         let answer =
             match Asked::read(name, request.body()) {
@@ -201,6 +206,7 @@ impl Host {
                 }
                 Ok(asked) => return self.of_the_window(asked, responder),
             };
+        self.once.keep(request, &answer);
         Some((answer, responder))
     }
     /// Whether the maker of the app has said all that this needs.
@@ -389,6 +395,10 @@ impl Host {
             Asked::WhenClosed(what) => told(News::WhenClosed(what)),
             Asked::Show => told(News::Show(self.id)),
             Asked::Hide => told(News::Hide(self.id)),
+            Asked::Visit(visit) => {
+                self.visit(visit.address.as_ref().to_owned(), visit.place);
+                json(&())
+            }
             Asked::Take => {
                 let handed = self.mail.hand();
                 handed.map_or_else(
@@ -498,6 +508,14 @@ impl Host {
     /// The page gets it once it asks. Its files have their numbers from now on: what comes to their places later is not them.
     pub fn launch(&self, begin: Begin) {
         self.launches.add(Launched::new(&self.files, begin));
+    }
+    /// A page of the app gets a window, and the browser opens all others.
+    pub fn visit(&self, address: String, place: Wanted) {
+        if is_own(&address) {
+            self.tell(News::Open(self.id, address, place));
+        } else {
+            system::visit(&address);
+        }
     }
     pub fn tell(&self, news: News) {
         // An app that has ended has nothing more to do
