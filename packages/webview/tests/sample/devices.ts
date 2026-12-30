@@ -1,4 +1,10 @@
-import { bluetoothDevices, networkDevices, type NetworkDevice, usbDevices } from '../../src/inPage';
+import {
+  appFetch,
+  bluetoothDevices,
+  networkDevices,
+  type NetworkDevice,
+  usbDevices,
+} from '../../src/inPage';
 import { write, type Handle } from './file';
 import { outcome } from './outcome';
 
@@ -19,7 +25,7 @@ export async function findDevices(handle: Handle): Promise<void> {
     other: await outcome(() => networkDevices('_ipp._tcp')),
     wrong: await outcome(() => networkDevices('everything')),
     answer: await outcome(async () => {
-      const answer = await fetch(address);
+      const answer = await appFetch(address);
       return answer.text();
     }),
     usb: await outcome(usbDevices),

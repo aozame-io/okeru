@@ -1,6 +1,7 @@
 /** ガイドのサイトの設定。サイトを作る仕組みは @najimu/docs、ページは docs/ の Markdown、色は docs/BRAND.md */
 import { defineDocs } from '@najimu/docs';
 
+import mobile from '../packages/mobile/package.json';
 import pwa from '../packages/pwa/package.json';
 import webview from '../packages/webview/package.json';
 import { drawPackageHome } from './home';
@@ -8,7 +9,11 @@ import { ENGLISH, JAPANESE, NAMES, type Guide } from './locales';
 import { CATALOG_DIR, DEMO_DIR, FONT_CSS, PREVIEWS_DIR, REPO, REPORT_DIR, SITE } from './meta';
 import { drawSettingsFilm } from './settingsFilm';
 
-const VERSIONS: Record<Guide, string> = { pwa: pwa.version, webview: webview.version };
+const VERSIONS: Record<Guide, string> = {
+  pwa: pwa.version,
+  webview: webview.version,
+  mobile: mobile.version,
+};
 
 const text = (key: keyof typeof ENGLISH.nav) => ({ en: ENGLISH.nav[key], ja: JAPANESE.nav[key] });
 
@@ -18,7 +23,7 @@ const nav = (name: Guide) => [
   { text: text('api'), link: `${name}/api/index.md` },
   ...(name === 'pwa' ? [{ text: text('examples'), link: 'pwa/examples.md' }] : []),
   { text: text('whatsNew'), link: `${name}/whats-new.md` },
-  // もう片方のパッケージへ移る
+  // ほかのパッケージへ移る
   ...NAMES.filter((other) => other !== name).map((other) => ({
     text: `@okeru/${other}`,
     link: `${other}/index.md`,
@@ -61,6 +66,7 @@ export default defineDocs({
       },
     ]),
   ),
+  // mobile には動画が無いので、@najimu/docs が描くまま
   pages: { 'pwa/index': drawPackageHome, 'webview/index': drawPackageHome },
   blocks: { Film: './site/Film.tsx', SettingsFilm: drawSettingsFilm },
   styles: ['./site/style.css'],

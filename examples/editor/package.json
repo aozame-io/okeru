@@ -6,7 +6,8 @@
     "app": "bun search/build.ts && bun check && vite build",
     "dev": "bun search/build.ts && okeru-webview dev",
     "installer": "okeru-webview installer",
-    "test": "bun test.ts"
+    "test": "bun test.ts",
+    "test:drag": "bun drag.ts"
   },
   "dependencies": {
     "@codemirror/autocomplete": "6.20.4",

@@ -1,9 +1,8 @@
 //! `appFetch()` of a page (`src/page/fetch.ts`): the window speaks to the server, and not the page, so no rule of a browser about other
-//! sites is in the way. Only for the addresses that the maker of the app has written (`addresses.rs`).
+//! sites is in the way. Only for the addresses that the maker of the app has written (`connect.rs`).
 //!
 //! What speaks is what each system has for this: its certificates and its proxies count, and the window stays small. None of them keeps
 //! cookies or answers, or follows to another address. The page follows, by asking anew, and so each address is looked at.
-mod addresses;
 #[cfg(target_os = "linux")]
 #[path = "fetch/linux.rs"]
 mod system;
@@ -14,11 +13,9 @@ mod system;
 #[path = "fetch/windows.rs"]
 mod system;
 
-pub use addresses::Rule;
-use addresses::WebAddress;
-
 use crate::about::About;
 use crate::asked::{Answer, answer, json};
+use crate::connect::{self, Rule, WebAddress};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, VecDeque};
 #[cfg(not(target_os = "macos"))]
@@ -194,9 +191,9 @@ impl Begin {
             headers,
             body,
         } = self.wanted;
-        if !addresses::may(rules, &url, addresses::look_up) {
+        if !connect::may(rules, &url, connect::look_up) {
             let why = format!(
-                "the app may not fetch from {}. Whoever makes it can add that to `fetch` in okeru.config.ts",
+                "the app may not connect to {}. Whoever makes it can add that to `connect` in okeru.config.ts",
                 url.origin()
             );
             return Err(answer(StatusCode::FORBIDDEN, "text/plain", why.into()));
@@ -460,7 +457,7 @@ impl Fetches {
                     let (own, about) = (self.clone(), about.clone());
                     // Where a name leads to can take seconds, and the few threads that stay are for files
                     std::thread::spawn(move || {
-                        reply.give(match begin.go(&about.fetch, exchange) {
+                        reply.give(match begin.go(&about.connect, exchange) {
                             Ok(()) => json(&number),
                             Err(refused) => {
                                 own.stop(number);

@@ -260,8 +260,10 @@ fn many_small_pieces_and_the_end_right_after_them_come_in_order() {
 
 #[test]
 fn a_request_that_is_stopped_ends_for_both() {
-    let (address, thread) = server(|mut stream| {
+    let (tell, told) = channel();
+    let (address, thread) = server(move |mut stream| {
         heard(&mut stream, b"\r\n\r\n");
+        tell.send(()).unwrap();
         stream
             .set_read_timeout(Some(Duration::from_secs(10)))
             .unwrap();
@@ -274,6 +276,8 @@ fn a_request_that_is_stopped_ends_for_both() {
         wanted(&address, r#""body":"nothing""#),
     ));
     let beginning = asked(|reply| head(&fetches, number, reply));
+    // Stopped before that, it never gets to the server, which would wait for it forever
+    told.recv_timeout(Duration::from_secs(20)).unwrap();
     assert!(beginning.recv_timeout(Duration::from_millis(500)).is_err());
     fetches.stop(number);
     let answer = beginning.recv_timeout(Duration::from_secs(5)).unwrap();
@@ -361,8 +365,10 @@ fn what_cannot_be_sent_is_refused() {
 #[test]
 fn what_is_stopped_halfway_is_not_taken_for_all() {
     for _ in 0..5 {
-        let (address, thread) = server(|mut stream| {
+        let (tell, told) = channel();
+        let (address, thread) = server(move |mut stream| {
             let mut all = heard(&mut stream, b"half\r\n");
+            tell.send(()).unwrap();
             stream
                 .set_read_timeout(Some(Duration::from_secs(10)))
                 .unwrap();
@@ -377,7 +383,8 @@ fn what_is_stopped_halfway_is_not_taken_for_all() {
             wanted(&address, r#""body":{"pieces":null}"#),
         ));
         assert_eq!(now(|reply| send(&fetches, number, b"half", reply)).0, 200);
-        std::thread::sleep(Duration::from_millis(100));
+        // Stopped before that, there is no half of it at the server
+        told.recv_timeout(Duration::from_secs(20)).unwrap();
         fetches.stop(number);
         let all = thread.join().unwrap();
         assert!(!all.ends_with("0\r\n\r\n"), "{all}");
