@@ -263,6 +263,7 @@ pub fn guard(view: &WebView, meant: &Meant) {
         };
         Ok(crate::window::is_own(&source))
     }
+    crate::allowed::keep_notifications(view);
     let meant = meant.clone();
     let handler = NewWindowRequestedEventHandler::create(Box::new(move |_, asked| {
         let is_meant = asked.is_some_and(|asked| is_meant(&asked).unwrap_or(false));
