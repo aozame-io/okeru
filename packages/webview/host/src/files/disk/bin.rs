@@ -93,7 +93,7 @@ pub fn show(path: &Path) -> io::Result<()> {
         begin(command.arg(path.parent().unwrap_or(path)))
     })
 }
-fn begin(command: &mut std::process::Command) -> io::Result<()> {
+pub(super) fn begin(command: &mut std::process::Command) -> io::Result<()> {
     use std::process::Stdio;
     let mut child = command.stdin(Stdio::null()).stdout(Stdio::null()).spawn()?;
     std::thread::spawn(move || child.wait());

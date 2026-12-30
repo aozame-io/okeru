@@ -20,7 +20,7 @@ fn wrong(error: impl std::error::Error + Send + Sync + 'static) -> io::Error {
     io::Error::other(error)
 }
 /// What is written there, and whether it has names such as `%USERPROFILE%` in it. Those have to stay names.
-fn read() -> io::Result<(String, bool)> {
+pub(super) fn read() -> io::Result<(String, bool)> {
     let own = CURRENT_USER.create("Environment").map_err(wrong)?;
     match own.get_type(PATH) {
         Ok(Type::String) => Ok((own.get_string(PATH).map_err(wrong)?, false)),

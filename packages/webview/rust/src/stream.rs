@@ -1,20 +1,24 @@
 //! What comes or goes bit by bit. Whoever sends waits for whoever reads.
+mod arriving;
+mod room;
 use std::any::Any;
-use std::collections::VecDeque;
-use std::fmt;
-use std::io::{self, Read, Write};
+use std::io::{Read, Write};
 use std::marker::PhantomData;
-use std::sync::{Arc, Condvar, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::{fmt, io};
 
+use arriving::Chunk;
+pub use arriving::{Arriving, Incoming};
+pub use room::Room;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use ts_rs::{Config, TS};
 
 use crate::Result;
 use crate::bytes::Bytes;
-use crate::pack::{Arrived, Came, Goes, give, pack, take};
+use crate::pack::{Came, Goes, give, pack, take};
 use crate::page::Link;
-use crate::wire::{Head, Id, PIECE, ROOM};
+use crate::wire::{Head, Id, PIECE};
 
 /// A `ReadableStream` of the page. One that a function takes is read here, with `for` or as [`Read`], and one that it gives is made with
 /// [`Stream::new`] or [`Stream::read_from`]. Without a type it is of bytes.
@@ -35,48 +39,6 @@ pub struct Sink<T = Bytes> {
 
 // ---- What goes to the page
 
-/// How much may still be sent.
-#[derive(Debug)]
-pub struct Room {
-    state: Mutex<(isize, bool)>,
-    changed: Condvar,
-}
-impl Default for Room {
-    fn default() -> Self {
-        Self {
-            state: Mutex::new((ROOM.cast_signed(), false)),
-            changed: Condvar::new(),
-        }
-    }
-}
-impl Room {
-    pub fn taken(&self, bytes: usize) {
-        let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
-        state.0 = state.0.saturating_add(bytes.cast_signed());
-        self.changed.notify_all();
-    }
-    /// Nobody reads it any more.
-    pub fn close(&self) {
-        let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
-        state.1 = true;
-        self.changed.notify_all();
-    }
-    fn wait_for(&self, bytes: usize) -> io::Result<()> {
-        let state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
-        let mut state = self
-            .changed
-            .wait_while(state, |(room, is_over)| *room <= 0 && !*is_over)
-            .unwrap_or_else(PoisonError::into_inner);
-        if state.1 {
-            return Err(io::Error::new(
-                io::ErrorKind::BrokenPipe,
-                "the page does not read it any more",
-            ));
-        }
-        state.0 -= bytes.cast_signed();
-        Ok(())
-    }
-}
 /// What sends a stream, once the value that it is in has been sent.
 pub struct Begin(Sending);
 type Sending = Box<dyn FnOnce(Arc<Link>, Id, Arc<Room>) -> Result<()> + Send>;
@@ -139,111 +101,6 @@ impl Write for Sink<Bytes> {
 
 // ---- What comes from the page
 
-#[derive(Debug)]
-enum Chunk {
-    Bytes(Vec<u8>),
-    Value(Box<Arrived>, usize),
-}
-#[derive(Debug)]
-enum End {
-    Good,
-    Bad(String),
-}
-#[derive(Debug, Default)]
-struct Queue {
-    chunks: VecDeque<Chunk>,
-    end: Option<End>,
-}
-/// What has come of a stream.
-#[derive(Debug, Default)]
-pub struct Arriving {
-    queue: Mutex<Queue>,
-    changed: Condvar,
-}
-impl Arriving {
-    fn change(&self, change: impl FnOnce(&mut Queue)) {
-        let mut queue = self.queue.lock().unwrap_or_else(PoisonError::into_inner);
-        if queue.end.is_none() {
-            change(&mut queue);
-            self.changed.notify_all();
-        }
-    }
-    pub fn bytes(&self, bytes: Vec<u8>) {
-        self.change(|queue| queue.chunks.push_back(Chunk::Bytes(bytes)));
-    }
-    pub fn value(&self, value: Arrived, size: usize) {
-        self.change(|queue| queue.chunks.push_back(Chunk::Value(Box::new(value), size)));
-    }
-    pub fn end(&self, error: Option<String>) {
-        self.change(|queue| queue.end = Some(error.map_or(End::Good, End::Bad)));
-    }
-    fn next(&self) -> Option<Result<Chunk>> {
-        let queue = self.queue.lock().unwrap_or_else(PoisonError::into_inner);
-        let mut queue = self
-            .changed
-            .wait_while(queue, |queue| {
-                queue.chunks.is_empty() && queue.end.is_none()
-            })
-            .unwrap_or_else(PoisonError::into_inner);
-        if let Some(chunk) = queue.chunks.pop_front() {
-            return Some(Ok(chunk));
-        }
-        // It is said once, and after that it is over
-        match queue.end.replace(End::Good) {
-            Some(End::Bad(error)) => Some(Err(error.into())),
-            _ => None,
-        }
-    }
-}
-/// The end of a stream that is read here. When it goes, the page is told to send no more.
-#[derive(Debug)]
-pub struct Incoming {
-    pub link: Arc<Link>,
-    pub id: Id,
-    pub arriving: Arc<Arriving>,
-    /// What the page has not been told of yet.
-    pub taken: usize,
-}
-impl Incoming {
-    fn next(&mut self) -> Option<Result<Chunk>> {
-        let next = self.arriving.next()?;
-        if let Ok(Chunk::Bytes(bytes)) = &next {
-            self.took(bytes.len());
-        } else if let Ok(Chunk::Value(_, size)) = &next {
-            self.took(*size);
-        }
-        Some(next)
-    }
-    fn took(&mut self, bytes: usize) {
-        self.taken += bytes;
-        // Not for each bit
-        if self.taken >= ROOM / 4 {
-            let (id, bytes) = (self.id, std::mem::take(&mut self.taken));
-            let _ = self.link.send(&Head::Taken { id, bytes }, &[]);
-        }
-    }
-    pub fn whole(mut self, size: usize) -> Result<Bytes> {
-        let mut all = Vec::with_capacity(size.min(ROOM));
-        while let Some(chunk) = self.next() {
-            match chunk? {
-                Chunk::Bytes(bytes) => all.extend(bytes),
-                Chunk::Value(..) => return Err("bytes were to come here".into()),
-            }
-        }
-        if all.len() == size {
-            Ok(all.into())
-        } else {
-            Err("the page has not sent all of it".into())
-        }
-    }
-}
-impl Drop for Incoming {
-    fn drop(&mut self) {
-        if self.link.read(self.id) {
-            let _ = self.link.send(&Head::Cancel { id: self.id }, &[]);
-        }
-    }
-}
 /// With what is left of a piece that was longer than wanted.
 struct Reading {
     from: Incoming,

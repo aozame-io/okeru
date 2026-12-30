@@ -187,7 +187,7 @@ mod tests {
     use super::*;
     use crate::files::Files;
 
-    fn read(words: &[&str]) -> Launch {
+    pub(super) fn read(words: &[&str]) -> Launch {
         Launch::read(words.iter().map(OsString::from))
     }
 

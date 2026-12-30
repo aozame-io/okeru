@@ -4,75 +4,23 @@
     clippy::missing_errors_doc,
     reason = "each says itself what went wrong"
 )]
+mod js;
+mod stream;
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::fmt;
-use std::marker::PhantomData;
 
+use js::{AbortController, Helper};
 use js_sys::{Array, Function, Object, Promise, Reflect};
 use serde::de::{DeserializeOwned, Visitor};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_wasm_bindgen::preserve;
+pub use stream::{Sink, Stream};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::{JsFuture, future_to_promise, spawn_local};
 
 use crate::bytes::Bytes;
 use crate::{Error, Result};
-
-#[wasm_bindgen]
-extern "C" {
-    type Helper;
-    #[wasm_bindgen(method, catch)]
-    fn call(
-        this: &Helper,
-        name: &str,
-        values: &Array,
-        options: &Object,
-    ) -> Result<Promise, JsValue>;
-    /// The function gets all values as one list.
-    #[wasm_bindgen(method, js_name = onList)]
-    fn on_list(this: &Helper, name: &str, handler: &Function);
-
-    type AbortController;
-    #[wasm_bindgen(constructor)]
-    fn new() -> AbortController;
-    #[wasm_bindgen(method, getter)]
-    fn signal(this: &AbortController) -> JsValue;
-    #[wasm_bindgen(method)]
-    fn abort(this: &AbortController);
-
-    type TransformStream;
-    #[wasm_bindgen(constructor)]
-    fn new() -> TransformStream;
-    #[wasm_bindgen(method, getter)]
-    fn readable(this: &TransformStream) -> Readable;
-    #[wasm_bindgen(method, getter)]
-    fn writable(this: &TransformStream) -> Writable;
-
-    #[wasm_bindgen(js_name = ReadableStream)]
-    #[derive(Clone)]
-    type Readable;
-    #[wasm_bindgen(method, catch, js_name = getReader)]
-    fn reader(this: &Readable) -> Result<Reader, JsValue>;
-    #[wasm_bindgen(method, js_name = cancel)]
-    fn cancel_all(this: &Readable) -> Promise;
-    type Reader;
-    #[wasm_bindgen(method)]
-    fn read(this: &Reader) -> Promise;
-    #[wasm_bindgen(method)]
-    fn cancel(this: &Reader) -> Promise;
-
-    type Writable;
-    #[wasm_bindgen(method, js_name = getWriter)]
-    fn writer(this: &Writable) -> Writer;
-    type Writer;
-    #[wasm_bindgen(method)]
-    fn write(this: &Writer, value: &JsValue) -> Promise;
-    #[wasm_bindgen(method)]
-    fn close(this: &Writer) -> Promise;
-    #[wasm_bindgen(method, js_name = abort)]
-    fn fail(this: &Writer, why: &JsValue) -> Promise;
-}
 
 fn error(value: &JsValue) -> Error {
     let text = value
@@ -319,128 +267,9 @@ impl<'de> Deserialize<'de> for File {
     }
 }
 
-/// What comes or goes bit by bit: a `ReadableStream`. One that comes is read with `while let Some(piece) = stream.next().await`, and one
-/// that goes is made with [`Stream::new`]. Without a type it is of bytes.
-pub struct Stream<T = Bytes> {
-    from: Readable,
-    reader: Option<Reader>,
-    /// Somebody else has it now.
-    is_given: Cell<bool>,
-    kind: PhantomData<fn() -> T>,
-}
-/// Where the function given to [`Stream::new`] puts what is to be read.
-pub struct Sink<T = Bytes> {
-    writer: Writer,
-    kind: PhantomData<fn(T)>,
-}
-impl<T> fmt::Debug for Sink<T> {
-    fn fmt(&self, into: &mut fmt::Formatter<'_>) -> fmt::Result {
-        into.write_str("Sink")
-    }
-}
-impl<T: Serialize> Sink<T> {
-    /// Waits until the other side has read it. It fails when that wants no more, so end with `?`.
-    pub async fn send(&mut self, value: T) -> Result<()> {
-        let written = self.writer.write(&given(&value)?);
-        JsFuture::from(written).await.map_err(|why| error(&why))?;
-        Ok(())
-    }
-}
-impl<T: Serialize + 'static> Stream<T> {
-    /// `make` runs beside everything else, and ends the stream when it is done: `Stream::new(async move |into| into.send(…).await)`.
-    pub fn new(make: impl AsyncFnOnce(&mut Sink<T>) -> Result<()> + 'static) -> Self {
-        let both = TransformStream::new();
-        let mut sink = Sink {
-            writer: both.writable().writer(),
-            kind: PhantomData,
-        };
-        spawn_local(async move {
-            let ends = match make(&mut sink).await {
-                Ok(()) => sink.writer.close(),
-                Err(error) => sink.writer.fail(&thrown(&error)),
-            };
-            quietly(ends);
-        });
-        Self::of(both.readable())
-    }
-}
-impl<T> Stream<T> {
-    fn of(from: Readable) -> Self {
-        Self {
-            from,
-            reader: None,
-            is_given: Cell::new(false),
-            kind: PhantomData,
-        }
-    }
-}
-/// Of a `ReadableStream`, such as the body of an answer from the network.
-impl<T> From<JsValue> for Stream<T> {
-    fn from(stream: JsValue) -> Self {
-        Self::of(stream.unchecked_into())
-    }
-}
 impl<T> From<Stream<T>> for JsValue {
     fn from(stream: Stream<T>) -> Self {
         stream.is_given.set(true);
         stream.from.clone().into()
-    }
-}
-impl<T: DeserializeOwned> Stream<T> {
-    /// Waits for the next value. Nothing when it is over, which it also is after an error.
-    pub async fn next(&mut self) -> Option<Result<T>> {
-        if self.is_given.get() {
-            return None;
-        }
-        let next = self.read().await.transpose();
-        // It is said once, and after that it is over
-        if !matches!(next, Some(Ok(_))) {
-            self.is_given.set(true);
-        }
-        next
-    }
-    async fn read(&mut self) -> Result<Option<T>> {
-        let reader = match &mut self.reader {
-            Some(reader) => reader,
-            none => none.insert(self.from.reader().map_err(|why| error(&why))?),
-        };
-        let read = JsFuture::from(reader.read()).await;
-        let read = read.map_err(|why| error(&why))?;
-        let get = |name: &str| Reflect::get(&read, &name.into()).unwrap_or_default();
-        if get("done").is_truthy() {
-            return Ok(None);
-        }
-        crate::web::read(get("value")).map(Some)
-    }
-}
-/// Whoever sends is told that nobody reads it any more.
-impl<T> Drop for Stream<T> {
-    fn drop(&mut self) {
-        if !self.is_given.get() {
-            quietly(match &self.reader {
-                Some(reader) => reader.cancel(),
-                None => self.from.cancel_all(),
-            });
-        }
-    }
-}
-impl<T> fmt::Debug for Stream<T> {
-    fn fmt(&self, into: &mut fmt::Formatter<'_>) -> fmt::Result {
-        into.write_str("Stream")
-    }
-}
-impl<T> Serialize for Stream<T> {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        Here::look(serde::ser::Error::custom)?;
-        if self.reader.is_some() || self.is_given.replace(true) {
-            return Err(serde::ser::Error::custom("a stream can be given once"));
-        }
-        preserve::serialize(&self.from, serializer)
-    }
-}
-impl<'de, T> Deserialize<'de> for Stream<T> {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        Here::look(serde::de::Error::custom)?;
-        preserve::deserialize(deserializer).map(Self::of)
     }
 }

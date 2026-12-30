@@ -1,4 +1,6 @@
 //! `windns.h` (Windows 10 and later). Windows itself listens, so that its firewall has nothing to ask the person.
+#[path = "windows/known.rs"]
+mod known;
 use std::collections::{BTreeMap, HashMap};
 use std::ffi::c_void;
 use std::io::{Error, Result};
@@ -8,6 +10,7 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
+use known::{Known, Record};
 use windows::Win32::Foundation::DNS_REQUEST_PENDING;
 use windows::Win32::NetworkManagement::Dns::{
     DNS_QUERY_REQUEST_VERSION1, DNS_RECORDW, DNS_SERVICE_BROWSE_REQUEST,
@@ -18,7 +21,7 @@ use windows::Win32::NetworkManagement::Dns::{
 };
 use windows::core::{HSTRING, PCWSTR, PWSTR};
 
-use super::{ANSWER, Device, MOST, details, without_dot};
+use super::{ANSWER, Device, details, without_dot};
 use crate::names::ServiceType;
 
 /// All of the name, with the service, as Windows wants it back, and where it is when the device said so along with it. Mostly it does
@@ -28,14 +31,6 @@ pub struct Way {
     known: Option<Device>,
 }
 
-/// One thing that a device says, and of what.
-#[derive(Debug, PartialEq)]
-enum Record {
-    Is(String),
-    At(String, (String, u16)),
-    Says(String, BTreeMap<String, String>),
-    Lies(String, IpAddr),
-}
 enum Said {
     Heard(Vec<Record>),
     Is(Option<Device>),
@@ -131,84 +126,6 @@ unsafe extern "system" fn on_browse(_: u32, context: *const c_void, records: *co
     }
     tell(context, Said::Heard(all));
 }
-/// What has been said so far. A name is the same in large and small letters.
-#[derive(Default)]
-struct Known {
-    ways: Vec<(String, String)>,
-    at: HashMap<String, (String, u16)>,
-    says: HashMap<String, BTreeMap<String, String>>,
-    lies: HashMap<String, IpAddr>,
-}
-fn put<T>(all: &mut HashMap<String, T>, of: &str, what: T) {
-    let of = of.to_lowercase();
-    // Anybody can say as much as they like
-    if all.len() < MOST || all.contains_key(&of) {
-        all.insert(of, what);
-    }
-}
-impl Known {
-    fn hear(&mut self, record: Record, service: &str) {
-        match record {
-            Record::Is(way) => {
-                // Windows says it again each time that it asks
-                if let Some(name) = name_in(&way, service)
-                    && self.ways.len() < MOST
-                    && !self.ways.iter().any(|(known, _)| *known == name)
-                {
-                    self.ways.push((name, way));
-                }
-            }
-            Record::At(way, at) => put(&mut self.at, &way, at),
-            Record::Says(way, details) => put(&mut self.says, &way, details),
-            Record::Lies(host, address) => {
-                // The older kind of address is the one that a page can use everywhere
-                let older = self.lies.get(&host.to_lowercase());
-                if address.is_ipv4() || older.is_none_or(IpAddr::is_ipv6) {
-                    put(&mut self.lies, &host, address);
-                }
-            }
-        }
-    }
-    fn device(&self, name: &str, way: &str) -> Option<Device> {
-        let way = way.to_lowercase();
-        let (host, port) = self.at.get(&way)?;
-        Some(Device {
-            name: name.to_owned(),
-            host: without_dot(host),
-            address: *self.lies.get(&host.to_lowercase())?,
-            port: *port,
-            // Every device has to say these, even when there are none
-            details: self.says.get(&way)?.clone(),
-        })
-    }
-    fn all(self) -> Vec<(String, Way)> {
-        let ways = self.ways.iter().map(|(name, way)| {
-            let known = self.device(name, way);
-            let all = way.clone();
-            (name.clone(), Way { all, known })
-        });
-        ways.collect()
-    }
-}
-/// `居間\.1._ipp._tcp.local` is called `居間.1`.
-fn name_in(way: &str, service: &str) -> Option<String> {
-    let end = way.len().checked_sub(service.len() + ".local".len() + 1)?;
-    let (name, rest) = way.split_at_checked(end)?;
-    let rest = rest.strip_prefix('.')?;
-    let is_of = rest.eq_ignore_ascii_case(&format!("{service}.local"));
-    is_of.then(|| {
-        let mut letters = name.chars();
-        let mut plain = String::new();
-        while let Some(letter) = letters.next() {
-            plain.extend(if letter == '\\' {
-                letters.next()
-            } else {
-                Some(letter)
-            });
-        }
-        plain
-    })
-}
 pub fn browse(service: &ServiceType, wait: Duration) -> Result<Vec<(String, Way)>> {
     let waiter = Waiter::new();
     let query = HSTRING::from(format!("{}.local", service.as_ref()));
@@ -258,7 +175,7 @@ unsafe extern "system" fn on_resolve(
     tell(context, Said::Is(device));
 }
 /// # Safety it is one that Windows made.
-unsafe fn read(one: &DNS_SERVICE_INSTANCE) -> Option<Device> {
+pub(super) unsafe fn read(one: &DNS_SERVICE_INSTANCE) -> Option<Device> {
     // SAFETY: as above. An address lies there as it is sent
     let (host, older, newer) = unsafe {
         (
@@ -326,37 +243,5 @@ pub fn resolve(_: &ServiceType, name: &str, way: Way) -> Option<Device> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_name_is_without_its_service() {
-        let name = |way| name_in(way, "_ipp._tcp");
-        assert_eq!(name("居間._ipp._tcp.local").as_deref(), Some("居間"));
-        assert_eq!(name(r"a\.b\\c._ipp._tcp.local").as_deref(), Some(r"a.b\c"));
-        assert_eq!(name("a._http._tcp.local"), None);
-        assert_eq!(name("い"), None);
-    }
-
-    #[test]
-    fn a_device_is_known_once_all_of_it_was_said() {
-        let way = "居間._ipp._tcp.local";
-        let mut known = Known::default();
-        let mut hear = |record| {
-            known.hear(record, "_ipp._tcp");
-            known.device("居間", way)
-        };
-        let lies = |address: &str| Record::Lies("Printer.local".into(), address.parse().unwrap());
-        assert_eq!(hear(Record::Is(way.into())), None);
-        assert_eq!(hear(Record::Is(way.into())), None);
-        let at = ("printer.local".into(), 631);
-        assert_eq!(hear(Record::At(way.to_uppercase(), at)), None);
-        assert_eq!(hear(Record::Says(way.into(), BTreeMap::new())), None);
-        assert!(hear(lies("fe80::1")).is_some());
-        assert!(hear(lies("192.168.1.20")).is_some());
-        let device = hear(lies("fe80::1")).unwrap();
-        assert_eq!(device.address.to_string(), "192.168.1.20");
-        assert_eq!((device.host.as_str(), device.port), ("printer.local", 631));
-        assert_eq!(known.all().len(), 1);
-    }
-}
+#[path = "windows/tests.rs"]
+mod tests;

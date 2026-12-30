@@ -12,7 +12,7 @@ fn next(tasks: &Mutex<Receiver<Task>>) -> Option<Task> {
     let tasks = tasks.lock().unwrap_or_else(PoisonError::into_inner);
     tasks.recv().ok()
 }
-fn begin() -> Sender<Task> {
+pub(super) fn begin() -> Sender<Task> {
     let (give, take) = channel::<Task>();
     let take = Arc::new(Mutex::new(take));
     for _ in 0..COUNT {
