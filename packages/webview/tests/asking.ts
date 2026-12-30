@@ -57,9 +57,10 @@ export function beginAsking(): void {
   globalThis.fetch = Object.assign(
     (path: string, { body }: { body: BodyInit }) => {
       const name = path.replace('app://localhost/~okeru/', '');
-      const [line, sent] =
-        typeof body === 'string' && ['open', 'send'].includes(name) ? body.split('\n') : [body];
-      asked.push({ name, body: said(line), ...(sent === undefined ? {} : { sent }) });
+      const isSending = name === 'open' || name === 'send';
+      const [line, sent] = typeof body === 'string' && isSending ? body.split('\n') : [];
+      if (sent === undefined) asked.push({ name, body: said(body) });
+      else asked.push({ name, body: said(line), sent });
       if (name.endsWith('/7')) return Promise.resolve(new Response(name === 'end/7' ? '0' : ''));
       if (name.startsWith('fetch')) return Promise.resolve(fetched(name));
       const answer = ['bluetooth', 'find', 'list/2', 'shortcuts', 'usb', 'way/2'].includes(name)
