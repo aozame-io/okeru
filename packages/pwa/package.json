@@ -54,6 +54,10 @@
       "types": "./dist/hono.d.ts",
       "default": "./dist/hono.js"
     },
+    "./push": {
+      "types": "./dist/push.d.ts",
+      "default": "./dist/push.js"
+    },
     "./cleanup-sw.js": "./dist/cleanup-sw.js",
     "./package.json": "./package.json"
   },

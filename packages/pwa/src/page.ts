@@ -1,5 +1,6 @@
 /** The page's side: starts the service worker, and says whether the app can be installed or updated. */
 import { ask } from './page/ask';
+import { besideManifest } from './page/beside';
 import { sendWhenBack } from './page/data';
 import { showGuide } from './page/guide';
 import { openedAsApp } from './page/opened';
@@ -15,8 +16,16 @@ export { type AwakeOptions, type AwakeState, keepAwake } from './page/awake';
 export { onChanged, outbox, type Outbox } from './page/data';
 export { every, type EveryOptions, type Job } from './page/every';
 export { toggleFullscreen } from './page/fullscreen';
+export { type NoticeMessage, notify } from './page/notify';
 export { openedAsApp } from './page/opened';
-export { canPush, startPush, stopPush } from './page/push';
+export {
+  canPush,
+  type PushServer,
+  type PushState,
+  renewPush,
+  startPush,
+  stopPush,
+} from './page/push';
 export { onReceived, type Received } from './page/receive';
 export { askPersist, storageState, type StorageState } from './page/storage';
 export type { Pwa, PwaOptions, PwaState } from './page/state';
@@ -141,13 +150,6 @@ function create(options: PwaOptions): Pwa {
       await ask(registration?.active, 'okeru:forget');
     },
   };
-}
-
-/** Both files are written to the root of the app, which may be in a folder of the site. */
-function besideManifest(): string {
-  const link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
-  const at = new URL('sw.js', link?.href ?? new URL('/', location.href));
-  return at.origin === location.origin ? at.href : '/sw.js';
 }
 
 async function watch(

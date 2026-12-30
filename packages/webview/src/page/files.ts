@@ -1,6 +1,7 @@
 /** The files that the person gave to the page, as `FileSystemFileHandle` has them. */
 import { ask } from './ask';
 import { allGivenIn, type FileNumber, type Given } from './given';
+import { inParts } from './large';
 
 type Kind = { description?: string; accept?: Record<string, string | readonly string[]> };
 export type Choice = {
@@ -177,9 +178,11 @@ export class GivenFile {
     this.number = number;
   }
   async getFile(): Promise<File> {
-    const answer = await ask(`read/${String(this.number)}`);
-    const lastModified = Number(answer.headers.get('x-written'));
-    return new ReadFile(await answer.arrayBuffer(), this.name, { lastModified });
+    const { bytes, first } = await inParts((range) =>
+      ask(`read/${String(this.number)}`, JSON.stringify(range)),
+    );
+    const lastModified = Number(first.headers.get('x-written'));
+    return new ReadFile(bytes.buffer, this.name, { lastModified });
   }
   async createWritable({ keepExistingData = false } = {}): Promise<Writable> {
     const before = keepExistingData ? await this.getFile() : undefined;
