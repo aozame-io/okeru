@@ -83,9 +83,6 @@ jobs:
         with:
           path: packages/webview/bin/
           key: window-${{ matrix.window }}-${{ matrix.os }}-${{ hashFiles('packages/webview/host/**', 'packages/webview/host.ts', 'rust-toolchain.toml') }}
-      - name: 窓が Linux で使う WebView
-        if: runner.os == 'Linux' && steps.kept.outputs.cache-hit != 'true'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev
       # 検査の道具は Windows で動かないものがあり、ここでは要らない。`mise run` は全部入れようとするので、bun を直接呼ぶ
       - name: mise（bun だけ）
         if: steps.kept.outputs.cache-hit != 'true'
@@ -94,6 +91,9 @@ jobs:
           version: 2026.12.13
           install_args: bun
           cache: false
+      - name: 窓が Linux で使う WebView
+        if: runner.os == 'Linux' && steps.kept.outputs.cache-hit != 'true'
+        run: bun scripts/apt.ts libwebkit2gtk-4.1-dev
       - if: steps.kept.outputs.cache-hit != 'true'
         run: bun install --frozen-lockfile
       - if: steps.kept.outputs.cache-hit != 'true'
@@ -204,15 +204,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: 使う人の Linux にも要る WebView（開発用の物は入れない）と、キーを打つ道具
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-0 libayatana-appindicator3-1 xvfb xauth xdotool xclip imagemagick python3-gi gir1.2-gtk-3.0 dbus openbox picom x11-utils gnome-keyring pkexec polkitd desktop-file-utils shared-mime-info xdg-utils libglib2.0-bin avahi-daemon
       - name: mise（bun だけ）
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           version: 2026.12.13
           install_args: bun
           cache: false
+      - name: 使う人の Linux にも要る WebView（開発用の物は入れない）と、キーを打つ道具
+        if: runner.os == 'Linux'
+        run: bun scripts/apt.ts libwebkit2gtk-4.1-0 libayatana-appindicator3-1 xvfb xauth xdotool xclip imagemagick python3-gi gir1.2-gtk-3.0 dbus openbox picom x11-utils gnome-keyring pkexec polkitd desktop-file-utils shared-mime-info xdg-utils libglib2.0-bin avahi-daemon
       - run: bun install --frozen-lockfile
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -247,7 +247,7 @@ jobs:
           PICTURES: ${{ runner.temp }}/pictures
       - name: カメラとマイクの代わりになる物と、録画に要る GStreamer のプラグイン
         if: ${{ !cancelled() && matrix.half != '後半' && runner.os == 'Linux' }}
-        run: sudo apt-get install -y --no-install-recommends gcc libc6-dev pipewire pipewire-pulse wireplumber pulseaudio-utils gstreamer1.0-tools gstreamer1.0-pipewire gstreamer1.0-plugins-good gstreamer1.0-plugins-bad
+        run: bun scripts/apt.ts gcc libc6-dev pipewire pipewire-pulse wireplumber pulseaudio-utils gstreamer1.0-tools gstreamer1.0-pipewire gstreamer1.0-plugins-good gstreamer1.0-plugins-bad
       - name: カメラ・マイク・画面を写し、録って保存する
         if: ${{ !cancelled() && matrix.half != '後半' }}
         run: ${{ matrix.screen }} bun packages/webview/tests/media.ts

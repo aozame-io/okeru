@@ -38,14 +38,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: 窓を作って開くのに要る物
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libayatana-appindicator3-1 xvfb xauth
       - name: mise（ツールと依存関係）
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           # mise.toml の min_version と同じ版。上げるときは両方
           version: 2026.12.13
           cache: true
+      - name: 窓を作って開くのに要る物
+        run: bun scripts/apt.ts libwebkit2gtk-4.1-dev libayatana-appindicator3-1 xvfb xauth
       - name: 3 つのパッケージを、1 つの新しいアプリに入れる
         run: xvfb-run --auto-servernum mise run test:together
       # 1 つ落ちても、ほかの結果は見たい
