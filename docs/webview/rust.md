@@ -61,7 +61,7 @@ const [file] = await showOpenFilePicker();
 const lines = await countLines(file, false);
 ```
 
-`count_lines` is `countLines` here, with its types and its comment. You do not install `@okeru/helper`: okeru writes it into `node_modules` when it builds the helper, so there is no generated code among yours. Rust builds into `helper/target`: put `target` into `.gitignore`.
+`count_lines` is `countLines` here, with its types and its comment. You do not install `@okeru/helper`: okeru writes it into `node_modules` when it builds the helper, so there is no generated code among yours. Rust builds into `helper/target`: put `target` into `.gitignore`. Commit `Cargo.lock`, so that every computer builds with the same versions of the crates you use.
 
 ## Build and develop
 

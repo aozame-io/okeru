@@ -61,7 +61,7 @@ const [file] = await showOpenFilePicker();
 const lines = await countLines(file, false);
 ```
 
-Rust の `count_lines` は、ページでは `countLines` という名前になります。型とコメントも引き継がれます。`@okeru/helper` をインストールする必要はありません。okeru がヘルパーをビルドするときに `node_modules` の中へ出力するので、ソースコードのフォルダーに生成されたコードは入りません。Rust のビルドで `helper/target` ができるため、`.gitignore` に `target` を追加してください。
+Rust の `count_lines` は、ページでは `countLines` という名前になります。型とコメントも引き継がれます。`@okeru/helper` をインストールする必要はありません。okeru がヘルパーをビルドするときに `node_modules` の中へ出力するので、ソースコードのフォルダーに生成されたコードは入りません。Rust のビルドで `helper/target` ができるため、`.gitignore` に `target` を追加してください。`Cargo.lock` はコミットしておくと、どのパソコンでも同じバージョンの依存クレートでビルドできます。
 
 ## ビルドと開発
 

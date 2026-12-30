@@ -52,7 +52,7 @@ import { countLines } from '@okeru/wasm/search';
 const count = countLines('one\ntwo\none more', 'one');
 ```
 
-There is nothing to load or to start before: the `import` waits until the WebAssembly is ready. You do not install `@okeru/wasm`. okeru writes it into `node_modules` when it builds, with the types and your comments, so there is no generated code among yours. Rust builds into `search/target`: put `target` into `.gitignore`.
+There is nothing to load or to start before: the `import` waits until the WebAssembly is ready. You do not install `@okeru/wasm`. okeru writes it into `node_modules` when it builds, with the types and your comments, so there is no generated code among yours. Rust builds into `search/target`: put `target` into `.gitignore`. Commit `Cargo.lock`, so that every computer builds with the same versions of the crates you use.
 
 What can go there and back is what [wasm-bindgen](https://wasm-bindgen.github.io/wasm-bindgen/reference/types.html) can: numbers, text, `&[u8]` and `Vec<u8>` for a `Uint8Array`, structs of your own as classes, and async functions.
 

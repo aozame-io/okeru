@@ -46,7 +46,7 @@ async function binder(version: CrateVersion, tell: Tell): Promise<string> {
   const name = 'wasm-bindgen';
   const found = await ran(name, ['--version']).catch(() => undefined);
   if (found?.out === `${name} ${version}`) return name;
-  const home = process.env['CARGO_HOME'] ?? join(homedir(), '.cargo');
+  const home = resolve(process.env['CARGO_HOME'] ?? join(homedir(), '.cargo'));
   const root = join(home, 'okeru', `${name}-${version}`);
   const path = join(root, 'bin', process.platform === 'win32' ? `${name}.exe` : name);
   if (await isThere(path)) return path;
