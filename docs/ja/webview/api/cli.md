@@ -2,7 +2,7 @@
 
 ```text
 okeru-webview [folder] [--id <id>] [options]
-okeru-webview dev [folder] [--id <id>] [--allow <what>] [--fetch <address>] [--service <type>]
+okeru-webview dev [folder] [--id <id>] [--allow <what>] [--connect <address>] [--site <address>] [--service <type>]
 okeru-webview installer [app] [options]
 okeru-webview signing [file ...] [options]
 okeru-webview update-key [--id <id>]
@@ -23,7 +23,8 @@ okeru-webview update-key [--id <id>]
 | `--out <folder>`                      | 出力先のフォルダー（`native`）。関係のないファイルがあるフォルダーを指定すると、何も変更せずにエラーになる                                                                                             |
 | `--app-version <version>`             | OS に表示されるバージョン（`package.json` のバージョン）                                                                                                                                               |
 | `--allow <what>`                      | アプリで使う機能の[権限](../permissions.md)。複数ある場合は繰り返し指定する                                                                                                                            |
-| `--fetch <address>`                   | [`appFetch()`](../fetch.md) の接続先。例: `https://api.example.com`。複数ある場合は繰り返し指定する                                                                                                    |
+| `--connect <address>`                 | [ページの接続先](../connect.md)。例: `https://api.example.com`。複数ある場合は繰り返し指定する                                                                                                         |
+| `--site <address>`                    | [アプリのウィンドウで開く](../connect.md#ほかのサイトをアプリのウィンドウで開く)ほかのサイト。例: `https://help.example.com`。複数ある場合は繰り返し指定する                                           |
 | `--read <folder>`、`--write <folder>` | `--allow files` のアプリで、[ユーザーが選択しなくても使えるフォルダー](../disk.md#アクセスできる範囲)。複数ある場合は繰り返し指定する。どちらかを指定すると、設定ファイルの `files` はすべて無視される |
 | `--service <type>`                    | `--allow network` と一緒に指定する、アプリで探す[機器](../devices.md)の種類。例: `_ipp._tcp`。複数ある場合は繰り返し指定する                                                                           |
 | `--command <name>`                    | [ターミナルからアプリを開く](../command.md)ためのコマンド名。例: `notes`                                                                                                                               |
@@ -35,7 +36,7 @@ okeru-webview update-key [--id <id>]
 
 ## 開発中のページを表示する
 
-`dev` は、`[folder]`（`.`）の Vite を起動し、そのページをアプリのウィンドウに表示します。`--id`、`--allow`、`--fetch`、`--service`、`--helper` は上の表と同じです。詳しくは[開発中にウィンドウで確認する](../developing.md)を参照してください。
+`dev` は、`[folder]`（`.`）の Vite を起動し、そのページをアプリのウィンドウに表示します。`--id`、`--allow`、`--connect`、`--site`、`--service`、`--helper` は上の表と同じです。詳しくは[開発中にウィンドウで確認する](../developing.md)を参照してください。
 
 ## インストーラーを作成する
 

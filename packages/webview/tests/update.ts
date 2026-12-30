@@ -102,7 +102,14 @@ async function release(version: string, by = pair): Promise<string> {
   if (!built.success) throw new Error('the page was not built');
   await Bun.write(join(page, 'manifest.webmanifest'), JSON.stringify({ name: NAME }));
   const out = `out-${version}`;
-  const source = ['--update', from, '--public-key', publicPartOf(by)];
+  const source = [
+    '--update',
+    from,
+    '--public-key',
+    publicPartOf(by),
+    '--connect',
+    `http://localhost:${String(listener.port)}`,
+  ];
   await made.cli(`page-${version}`, '--id', ID, '--out', out, '--app-version', version, ...source);
   process.env['OKERU_UPDATE_KEY'] = pemOf(by);
   const installer = await made.cli('installer', out, '--out', `release-${version}`);
