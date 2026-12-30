@@ -171,6 +171,26 @@ description = "サンプルのアプリを Chromium で動かす"
 depends = ["examples"]
 run = "bunx --bun playwright test -c packages/pwa/e2e/playwright.config.ts --project examples"
 
+[tasks.catalog]
+description = "サンプルの部品のカタログ（examples/catalog、Soroe）を開く。引数で選ぶ（例: `mise run catalog -- react`。無ければ hono）"
+depends = ["build"]
+run = "bun scripts/catalogDev.ts"
+
+[tasks."catalog:build"]
+description = "カタログを全部ビルドして examples/.catalog にまとめる"
+depends = ["build"]
+run = "bun scripts/catalog.ts"
+
+[tasks."test:catalog"]
+description = "カタログの見本を全部 Chrome で描いて、操作と読み上げやすさを確かめる"
+depends = ["build"]
+run = "bun scripts/catalogTest.ts"
+
+[tasks."site:pr"]
+description = "PR のプレビュー（カタログ・サンプルアプリ・ガイド）を site/.preview に作る。引数は比べる相手のブランチ（無ければ origin/main）"
+depends = ["build"]
+run = "bun scripts/prPreview.ts"
+
 [tasks."test:install"]
 description = "公開する形に固めた物を入れ、入口・型・CLI を動かす"
 depends = ["build"]
@@ -412,7 +432,7 @@ depends = ["setup"]
 run = "bun --watch scripts/siteDev.ts"
 
 [tasks."site:build"]
-description = "ガイドのサイトを site/dist に書き出す。examples/.site があれば demo/ に置く"
+description = "ガイドのサイトを site/dist に書き出す。examples/.site があれば demo/、examples/.catalog があれば catalog/ に置く"
 depends = ["setup"]
 run = "bun scripts/site.ts"
 
