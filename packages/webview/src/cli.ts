@@ -63,6 +63,8 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
                    with callHelper(), and can run no other one
   --click-through  on macOS, a click into a window behind another one is for the page, too. Else it only
                    brings the window to the front
+  --error-log      writes down on the computer of the person what goes wrong in the app, in a file that the
+                   page can show them with showErrorLog(). It is sent nowhere by itself
   --update <url>   the folder on a server where the app finds newer versions of itself, with https
   --public-key <key>
                    for --update: what update-key says
@@ -138,6 +140,7 @@ async function run(): Promise<void> {
       mac: { type: 'string' },
       helper: { type: 'string' },
       'click-through': { type: 'boolean' },
+      'error-log': { type: 'boolean' },
       update: { type: 'string' },
       'public-key': { type: 'string' },
       choices: { type: 'boolean' },
@@ -162,7 +165,12 @@ async function run(): Promise<void> {
   const mayRun = values['may-run']?.map((line) => line.trim().split(/\s+/u));
   const { read: reads, write: writes } = values;
   const uses = {
-    ...said({ services: values.service, mayRun, clickThrough: values['click-through'] }),
+    ...said({
+      services: values.service,
+      mayRun,
+      clickThrough: values['click-through'],
+      errorLog: values['error-log'],
+    }),
     ...(values.allow === undefined
       ? {}
       : {
