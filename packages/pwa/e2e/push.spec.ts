@@ -1,10 +1,11 @@
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { expect, test, type CDPSession, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 import { finish } from '../src/finish';
 import { controlled } from './page';
+import { pusher, shown } from './pusher';
 import { build, manifest, serve, type Site } from './site';
 
 let site: Site | undefined;
@@ -13,35 +14,6 @@ test.afterEach(() => {
   site?.close();
   site = undefined;
 });
-
-/** 今のワーカーへプッシュを届ける道具 */
-async function pusher(page: Page, { url }: Site): Promise<(message: unknown) => Promise<void>> {
-  const devtools: CDPSession = await page.context().newCDPSession(page);
-  const found = new Promise<string>((resolve) => {
-    devtools.on('ServiceWorker.workerRegistrationUpdated', ({ registrations }) => {
-      const mine = registrations.find(({ scopeURL }) => scopeURL === url);
-      if (mine !== undefined) resolve(mine.registrationId);
-    });
-  });
-  // 画面を受け持つのは activate の途中からで、その間に届けたプッシュは捨てられる
-  await page.waitForFunction(() => navigator.serviceWorker.controller?.state === 'activated');
-  await devtools.send('ServiceWorker.enable');
-  const registrationId = await found;
-  const { origin } = new URL(url);
-  return async (message) => {
-    await devtools.send('ServiceWorker.deliverPushMessage', {
-      origin,
-      registrationId,
-      data: JSON.stringify(message),
-    });
-  };
-}
-const shown = (page: Page): Promise<{ title: string; body: string }[]> =>
-  page.evaluate(async () => {
-    const found = await navigator.serviceWorker.getRegistration();
-    const all = (await found?.getNotifications()) ?? [];
-    return all.map(({ title, body }) => ({ title, body }));
-  });
 
 test('決まった形のプッシュを通知にする。押すと閉じる。自作のコードも足せる', async ({
   page,

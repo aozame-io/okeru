@@ -41,7 +41,7 @@ export default defineConfig({
   projects: [
     {
       name: 'worker',
-      testIgnore: OTHERS,
+      testIgnore: [...OTHERS, 'mswTogether.spec.ts'],
       timeout: 12_000,
       use: chromium,
     },
@@ -61,6 +61,7 @@ export default defineConfig({
         'state.spec.ts',
         'movingNext.spec.ts',
         'msw.spec.ts',
+        'mswTogether.spec.ts',
       ],
       timeout: 120_000,
       expect: { timeout: 10_000 },
