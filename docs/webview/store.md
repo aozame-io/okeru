@@ -82,14 +82,15 @@ For a new version, raise the version, make the package and upload it to a new su
 
 You need no other code. okeru does these in the way of the Store:
 
-| What                           | From the Store                                                                                                                                                          |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Updates](updates.md)          | the Store brings them. `update` is left out, and `startPwa()` finds nothing                                                                                             |
-| [Open at login](login.md)      | the same. If the person has turned it off in the settings of Windows, only they can turn it on again: `setOpensAtLogin()` fails with a `NotAllowedError`                |
-| [The command](command.md)      | it is there from the beginning. `setCommand(false)` fails with a `NotAllowedError`: the person turns it off in the settings of Windows, under **App execution aliases** |
-| [The menu of a file](files.md) | `fileMenu` is left out. The app is offered for the kinds of files in `file_handlers` as before, but not for endings with two dots, such as `.tar.gz`                    |
-| [Links](links.md)              | the same. What they begin with has 39 letters at most                                                                                                                   |
-| What the app stores            | in a place of its own. Windows removes it with the app                                                                                                                  |
+| What                              | From the Store                                                                                                                                                          |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Updates](updates.md)             | the Store brings them. `update` is left out, and `startPwa()` finds nothing                                                                                             |
+| [Open at login](login.md)         | the same. If the person has turned it off in the settings of Windows, only they can turn it on again: `setOpensAtLogin()` fails with a `NotAllowedError`                |
+| [The command](command.md)         | it is there from the beginning. `setCommand(false)` fails with a `NotAllowedError`: the person turns it off in the settings of Windows, under **App execution aliases** |
+| [The menu of a file](files.md)    | `fileMenu` is left out. The app is offered for the kinds of files in `file_handlers` as before, but not for endings with two dots, such as `.tar.gz`                    |
+| [Links](links.md)                 | the same. What they begin with has 39 letters at most                                                                                                                   |
+| [Notifications](notifications.md) | the same                                                                                                                                                                |
+| What the app stores               | in a place of its own. Windows removes it with the app                                                                                                                  |
 
 - Whoever has the app from your installer and gets it from the Store as well has two apps. The one does not see what the other stored
 - What the app, its [helper](helper.md) or [a command](commands.md) writes into `AppData`, Windows keeps for this app alone. Other programs do not find it there. This also hits tools that install something into `AppData`. All other folders are as before
@@ -97,4 +98,4 @@ You need no other code. okeru does these in the way of the Store:
 
 ## What has been tried
 
-On Windows Server 2025: making a package, installing it with a certificate of our own, turning opening at login on and off, the command, a link, being offered for a kind of file, the menu of the icon, a helper, where things are stored, `--try`, and removing it. **Not tried yet:** a real login, what happens once the person has turned it off in the settings of Windows, sending an app to the Store, and what Microsoft says to it.
+On Windows Server 2025: making a package, installing it with a certificate of our own, turning opening at login on and off, the command, a link, a notification, being offered for a kind of file, the menu of the icon, a helper, where things are stored, `--try`, and removing it. **Not tried yet:** a real login, what happens once the person has turned it off in the settings of Windows, sending an app to the Store, and what Microsoft says to it.
