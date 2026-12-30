@@ -1,6 +1,6 @@
 {
   "name": "@okeru/mobile",
-  "version": "0.2.0-alpha.6",
+  "version": "0.2.0-alpha.7",
   "description": "Makes a built web app an app for iPhone, iPad and Android, as projects that Xcode and Android Studio open.",
   "keywords": [
     "android",
