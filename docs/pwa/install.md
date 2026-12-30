@@ -10,7 +10,7 @@ The package is called `@okeru/pwa`, and the command it brings is called `okeru`.
 
 ## Set it up
 
-1. **Add a picture.** Put a square `icon.png` of 1024x1024 into `public` (`static` in SvelteKit). [Every icon](name-and-icon.md#the-icon) is made of it
+1. **Add a picture.** Put a picture for the icon, `icon.svg` or a square `icon.png` of 1024x1024, into `public` (`static` in SvelteKit). [Every icon](name-and-icon.md#the-icon) is made of it
 2. **Finish the build.** With Vite it is a plugin, as below. For the others, see [Frameworks](frameworks/index.md)
 3. **Start it in the page**, once, in code that runs in the browser
 

@@ -4,6 +4,8 @@ import {
   verifyPerson,
   deviceInfo,
   notify,
+  startPush,
+  stopPush,
   openApps,
   systemInfo,
   systemLoad,
@@ -98,6 +100,16 @@ async function tryLater(): Promise<unknown> {
   return states;
 }
 
+/** From a server (../system.ts), which speaks with no page of another site. */
+async function tryPush(): Promise<unknown> {
+  const answer = await fetch('./manifest.webmanifest');
+  const { push = 'http://127.0.0.1:1/' } = (await answer.json()) as { push?: string };
+  const state = await startPush({ server: push });
+  await pause(5000);
+  await stopPush();
+  return state;
+}
+
 /** Uses what the system has, each when ../system.ts is ready for it. */
 export async function trySystem(handle: Handle): Promise<void> {
   const done: Record<string, unknown> = {};
@@ -175,6 +187,7 @@ export async function trySystem(handle: Handle): Promise<void> {
   });
   await step('notice', tryNotice);
   await step('later', tryLater);
+  await step('pushed', tryPush);
   const { promise, resolve } = Promise.withResolvers<unknown>();
   addEventListener(
     'keydown',

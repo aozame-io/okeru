@@ -49,16 +49,26 @@ export async function writePublishedTypes({
 
 const licenceIn = (path: string, module: string): Promise<string> =>
   Bun.file(new URL(path, import.meta.resolve(module))).text();
-/** The licences of Valibot and smol-toml ask to go with what is made of them, and both are bundled into what runs while building. */
+const ownLicence = (name: string): Promise<string> =>
+  Bun.file(join(import.meta.dir, `licenses/${name}.txt`)).text();
+/** All of these ask that their licences go with what is made of them, and all are bundled into what runs while building. */
 export async function bundledNotices(name: string): Promise<string> {
+  const parts: [string, string][] = [
+    ['Valibot', await licenceIn('LICENSE.md', 'valibot/package.json')],
+    ['smol-toml', await licenceIn('LICENSE', 'smol-toml/package.json')],
+    ['omggif', await licenceIn('README', 'omggif/package.json')],
+    ['jSquash (Apache License 2.0)', await licenceIn('LICENSE', '@jsquash/webp/package.json')],
+    ['libwebp', await licenceIn('codec/LICENSE.codec.md', '@jsquash/webp/package.json')],
+    ['MozJPEG', await licenceIn('codec/LICENSE.codec.md', '@jsquash/jpeg/package.json')],
+    ['libavif', await ownLicence('libavif')],
+    ['libaom', await ownLicence('libaom')],
+    ['tiny-skia', await ownLicence('tiny-skia')],
+  ];
   return `# Third-party notices
 
-${name} has parts of [Valibot](https://valibot.dev) and [smol-toml](https://github.com/squirrelchat/smol-toml) in it. They run while the app is built, and none of them goes to the browser.
+${name} has parts of [Valibot](https://valibot.dev) and [smol-toml](https://github.com/squirrelchat/smol-toml) in it. The pictures for the icons are read with [resvg](https://github.com/linebender/resvg) and [tiny-skia](https://github.com/linebender/tiny-skia), [jSquash](https://github.com/jamsinclair/jSquash) (libwebp, MozJPEG, libavif and libaom) and [omggif](https://github.com/deanm/omggif). They run while the app is built, and none of them goes to the browser.
 
-## Valibot
+resvg-wasm is under the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/) and was not changed. Its source: <https://github.com/yisibl/resvg-js/tree/v2.6.2>. This software is based in part on the work of the Independent JPEG Group.
 
-${await licenceIn('LICENSE.md', 'valibot/package.json')}
-## smol-toml
-
-${await licenceIn('LICENSE', 'smol-toml/package.json')}`;
+${parts.map(([part, text]) => `## ${part}\n\n${text.trim()}\n`).join('\n')}`;
 }

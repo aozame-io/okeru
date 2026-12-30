@@ -2,7 +2,7 @@
 
 ## セットアップ
 
-先に[パッケージをインストール](../install.md)してください。`public` に 1024x1024 の正方形の `icon.png` を置き、`scripts` に `okeru` を追加します。
+先に[パッケージをインストール](../install.md)してください。`public` に アイコンの画像（`icon.svg`、または 1024x1024 の `icon.png`）を置き、`scripts` に `okeru` を追加します。
 
 ```json
 { "scripts": { "dev": "okeru clean && astro dev", "build": "astro build && okeru" } }

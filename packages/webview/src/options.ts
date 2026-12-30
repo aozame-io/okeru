@@ -11,9 +11,9 @@ export type PackOptions = {
    */
   manifest?: Manifest;
   /**
-   * The picture that the icon is made of: a square PNG of 512x512 or more, or another kind where sharp is installed. Left out, it is the
-   * one in the manifest, or else `icon.png` or `icon.svg` in the folder of files that are served as they are (public, or static in
-   * SvelteKit). The path is counted from `root`.
+   * The picture that the icon is made of: an SVG, or a square PNG, WebP, AVIF, GIF or JPEG of 512x512 or more. Left out, it is the one
+   * in the manifest, or else the finest of `icon.svg`, `icon.png` and so on in the folder of files that are served as they are (public,
+   * or static in SvelteKit). The path is counted from `root`.
    */
   icon?: string;
   /** The folder of the app, where its package.json is. In a monorepo, not that of the whole repository. */

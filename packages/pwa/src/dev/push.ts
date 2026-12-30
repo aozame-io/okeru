@@ -8,11 +8,11 @@ import { join } from 'node:path';
 import { text as bodyOf } from 'node:stream/consumers';
 
 import { exists } from '../detect';
-import { createPush, type PushDevice } from '../push';
+import { createPush, type PushDevice, type PushQueue, type WaitingNotice } from '../push';
 import { deviceIn } from '../push/device';
 import { KEY_NAME, makeKey } from '../push/key';
 import { usualEnv } from '../rust';
-import { isText, tableIn } from '../shape';
+import { isText, tableIn, tableOf } from '../shape';
 
 /** The part of a request of Node this uses. */
 export type DevRequest = {
@@ -103,17 +103,23 @@ Give it to the server that runs the app too, as the secret or environment variab
 }
 
 /** The key is one only for here, until the app has its own. Vite would start again if it were in .env. */
-type Seen = { site: string; devices: PushDevice[]; key?: string };
+type Seen = { site: string; devices: PushDevice[]; waiting: WaitingNotice[]; key?: string };
 const fileOf = (root: string): string => join(root, 'node_modules/.cache/okeru/push.json');
 
 async function seenIn(root: string): Promise<Seen> {
-  const { site, devices, key } = tableIn(await textIn(fileOf(root)));
+  const { site, devices, waiting, key } = tableIn(await textIn(fileOf(root)));
   return {
     site: isText(site) ? site : 'http://localhost',
     devices: Array.isArray(devices)
       ? devices.flatMap((one: unknown) => {
           const device = deviceIn(one);
           return device === undefined ? [] : [device];
+        })
+      : [],
+    waiting: Array.isArray(waiting)
+      ? waiting.flatMap((one: unknown) => {
+          const { id, endpoint, text } = tableOf(one);
+          return isText(id) && isText(endpoint) && isText(text) ? [{ id, endpoint, text }] : [];
         })
       : [],
     ...(isText(key) ? { key } : {}),
@@ -125,6 +131,21 @@ async function keepSeen(root: string, change: Partial<Seen>): Promise<void> {
   const all = JSON.stringify({ ...(await seenIn(root)), ...change });
   await writeFile(file, all, { mode: 0o600 });
 }
+/** For a window that `okeru-webview dev` opened. `okeru push` runs beside the server, so both of them look into the file. */
+const queueIn = (root: string): PushQueue => ({
+  async add(notice) {
+    const { waiting } = await seenIn(root);
+    await keepSeen(root, { waiting: [...waiting, notice] });
+  },
+  async all(endpoint) {
+    const { waiting } = await seenIn(root);
+    return waiting.filter((one) => one.endpoint === endpoint);
+  },
+  async remove(ids) {
+    const { waiting } = await seenIn(root);
+    await keepSeen(root, { waiting: waiting.filter(({ id }) => !ids.includes(id)) });
+  },
+});
 const without = (devices: readonly PushDevice[], endpoint: string): PushDevice[] =>
   devices.filter((one) => one.endpoint !== endpoint);
 async function forget(root: string, endpoint: string): Promise<void> {
@@ -159,6 +180,7 @@ export async function answerDev(root: string, request: DevRequest): Promise<Resp
         console.warn('okeru: a browser takes notifications now. Send one: bunx okeru push "Hello"');
       },
       remove: (endpoint) => forget(root, endpoint),
+      queue: queueIn(root),
     });
     return await push.answer(
       new Request(site + ADDRESS, {
@@ -186,6 +208,7 @@ export async function sendDev(root: string, title: string, open?: string): Promi
     key: await devKey(root),
     site,
     remove: (endpoint) => forget(root, endpoint),
+    queue: queueIn(root),
   });
   const { sent, failed } = await push.send(devices, {
     title,

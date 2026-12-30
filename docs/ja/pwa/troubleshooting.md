@@ -6,7 +6,7 @@
 
 | メッセージ                                             | 対処方法                                                                                                                 |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| `there are no icons`                                   | `public`（SvelteKit では `static`）に、1024x1024 の正方形の `icon.png` を置く                                            |
+| `there are no icons`                                   | `public`（SvelteKit では `static`）に、`icon.svg` か、1024x1024 の正方形の `icon.png` を置く                             |
 | `there is no built app here`                           | 先にビルドする。または `okeru my-folder` のようにフォルダーを指定する                                                    |
 | `say which folder to finish`                           | 対象になりうるフォルダーが複数ある（古い出力が残っている可能性がある）。フォルダーを指定するか、古いほうを削除する       |
 | `the server for … is built already`                    | コマンドの代わりに `@okeru/pwa/nuxt` または `@okeru/pwa/sveltekit` を使う（[フレームワーク](frameworks/index.md)を参照） |

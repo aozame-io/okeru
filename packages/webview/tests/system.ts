@@ -6,9 +6,11 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { homedir, hostname, networkInterfaces, release, totalmem } from 'node:os';
 import { basename, join } from 'node:path';
 
+import { createPush, type PushDevice } from '../../pwa/src/push';
+import { makeKey } from '../../pwa/src/push/key';
 import { copied, put } from './board';
 import { desktop } from './desktop';
-import { goThrough, hands, hasTitle, picture, type Step } from './hands';
+import { goThrough, hands, hasTitle, type IsWaiting, picture, type Step } from './hands';
 import { found, ID, make, type Made } from './made';
 
 const { platform } = process;
@@ -30,6 +32,15 @@ await using desk =
 if (desk !== null) await Bun.sleep(1000);
 /** Where the app finds the desktop. */
 const way = linux === undefined ? {} : { DBUS_SESSION_BUS_ADDRESS: linux.address };
+
+/** On a busy computer the window may not have the keys yet, and then nobody hears the first one. */
+async function pressA(isWaiting: IsWaiting, tries = 3): Promise<void> {
+  await hands.press('a');
+  await Bun.sleep(3000);
+  if (tries === 1 || !(await isWaiting())) return;
+  console.error('okeru-webview: nobody heard the key, so it is pressed again');
+  await pressA(isWaiting, tries - 1);
+}
 
 /** Which system this is, as another program says it. */
 async function thisSystem(): Promise<object> {
@@ -108,8 +119,32 @@ async function pressNotice({ kept, open }: Made): Promise<void> {
   open('--notice', `okeru-0:${word}/0`);
 }
 
+/** The server of the app. It sends one as soon as the app has signed up. */
+const devices = new Map<string, PushDevice>();
+const push = createPush({
+  key: await makeKey(),
+  site: 'https://app.example.com',
+  async save(device) {
+    devices.set(device.endpoint, device);
+    await push.send([device], {
+      title: 'サーバーから',
+      body: '届いた',
+      tag: 'server',
+    });
+  },
+  remove: (endpoint) => devices.delete(endpoint),
+});
+using server = Bun.serve({
+  port: 0,
+  hostname: '127.0.0.1',
+  fetch: (request) => push.answer(request),
+});
+const pushAt = `http://127.0.0.1:${String(server.port)}`;
+
 {
-  await using made = await make(ALLOWED, way);
+  await using made = await make(ALLOWED, way, { push: `${pushAt}/okeru-push` }, () => [
+    `--fetch=${pushAt}`,
+  ]);
   const file = join(made.folder, 'system.txt');
   // Windows keeps what is temporary among what the apps store, and Edge gives a page no folder in there
   const place = platform === 'win32' ? await mkdtemp(join(homedir(), 'okeru-')) : made.folder;
@@ -123,8 +158,8 @@ async function pressNotice({ kept, open }: Made): Promise<void> {
   ]);
   const app = made.open(file);
   const steps: Step[] = [
-    ['html', () => hands.press('a')],
-    ['picture', () => hands.press('a')],
+    ['html', pressA],
+    ['picture', pressA],
     [
       'apps',
       async () => {
@@ -178,7 +213,13 @@ async function pressNotice({ kept, open }: Made): Promise<void> {
     if ((await Bun.file(join(folder, '中/new.txt')).text()) !== 'in the folder')
       problems.push('the folder has no new file');
     if (platform === 'win32')
-      expect(said, { permission: 'granted', shown: 'show', notice: 'opened', later: ['on', 'on'] });
+      expect(said, {
+        permission: 'granted',
+        shown: 'show',
+        notice: 'opened',
+        later: ['on', 'on'],
+        pushed: 'on',
+      });
     if (platform === 'linux')
       expect(said, {
         location: 'unknown',
@@ -187,6 +228,7 @@ async function pressNotice({ kept, open }: Made): Promise<void> {
         clicked: 'click',
         notice: 'opened',
         later: ['on', 'on'],
+        pushed: 'on',
         person: 'unavailable',
       });
     else if (!['could be asked', 'unavailable'].includes(String(said['person'])))
@@ -204,20 +246,30 @@ async function pressNotice({ kept, open }: Made): Promise<void> {
   await Promise.all([Bun.write(file, 'first'), put('秘密')]);
   made.open(file);
   await goThrough(file, [
-    ['html', () => hands.press('a')],
-    ['picture', () => hands.press('a')],
-    ['permission', () => hands.press('a')],
+    ['html', pressA],
+    ['picture', pressA],
+    ['permission', pressA],
   ]);
   const said = await found(file, isEnd);
   console.error(Bun.inspect(said, { depth: 9 }));
   // This needs no word of the maker
   await expectSystem(said);
   const no = 'NotAllowedError';
-  expect(said, { copied: no, person: no, device: no, load: no, apps: no, notice: no, later: no });
+  expect(said, {
+    copied: no,
+    person: no,
+    device: no,
+    load: no,
+    apps: no,
+    notice: no,
+    later: no,
+    pushed: no,
+  });
   if (platform !== 'darwin') expect(said, { location: 'refused', permission: 'denied' });
   // Without a camera, as here, Edge says NotFoundError before it asks whether the app may use one,
   // so that says nothing. The answer for a camera is tested in host/src/allowed.rs
 }
+if (devices.size > 0) problems.push({ devices: 'stopPush() did not reach the server' });
 if (linux !== undefined) {
   // Of the first app, and none of the second
   const shown = await linux.end();
@@ -225,6 +277,7 @@ if (linux !== undefined) {
     ['Sample', 'お知らせ', '本文'],
     ['Sample', '画面から', '1 &lt; 2', [['0', '開く']], true],
     ['Sample', 'あとで', ''],
+    ['Sample', 'サーバーから', '届いた'],
   ];
   if (shown.trim() !== expected.map((one) => JSON.stringify(one)).join('\n'))
     problems.push({ shown, expected });
