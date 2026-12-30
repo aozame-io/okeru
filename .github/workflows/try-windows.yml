@@ -1,0 +1,49 @@
+# 試すための枝だけに置く。main には入れない
+name: Windows の開発モードを何度も試す
+
+on:
+  push:
+    branches: [try/windows-dev-rebuild]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: try-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  try:
+    name: ${{ matrix.written }}
+    runs-on: windows-2025
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        written: [before, after]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: mise（bun だけ）
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.13
+          install_args: bun
+          cache: false
+      - if: matrix.written == 'before'
+        run: git checkout HEAD~1 -- packages/pwa/src/written.ts
+      - run: bun install --frozen-lockfile
+      - run: bun packages/webview/host.ts
+      - run: bun packages/webview/pack.ts
+      - shell: bash
+        run: |
+          failed=0
+          for one in 1 2 3 4 5 6 7 8; do
+            echo "== $one"
+            timeout 200 bun packages/webview/tests/rustDev.ts > "$RUNNER_TEMP/$one.txt" 2>&1 || failed=$((failed + 1))
+            tail -n 25 "$RUNNER_TEMP/$one.txt"
+          done
+          echo "failed: $failed"
+          test "$failed" = 0

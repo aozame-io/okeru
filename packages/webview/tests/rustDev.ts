@@ -6,7 +6,7 @@ import { make } from './made';
 
 const SAMPLE = join(import.meta.dir, 'sample');
 /** The first time, all that the helper needs is built, too. */
-const LONGEST = 300_000;
+const LONGEST = 100_000;
 // The tool that is built for the page is only tried here, so it need not be fast
 process.env['CARGO_PROFILE_RELEASE_OPT_LEVEL'] = '0';
 await using made = await make();
@@ -47,8 +47,10 @@ await Promise.all([
     const tell = async (): Promise<void> => {
       const said = await helper.say().catch(String);
       const wrong = await Promise.try(() => same(from.outside)).catch(String);
-      const isWrong = document.querySelector('vite-error-overlay') !== null;
-      const body = JSON.stringify({ load, said, isWrong, wrong, count: count(), names: Object.keys(helper) });
+      const shown = document.querySelector('vite-error-overlay');
+      const isWrong = shown !== null;
+      const why = shown?.shadowRoot?.querySelector('.message')?.textContent;
+      const body = JSON.stringify({ load, said, isWrong, why, wrong, count: count(), names: Object.keys(helper) });
       const answer = await fetch('/~said', { method: 'POST', body });
       if ((await answer.text()) === 'close') window.close();
       setTimeout(() => void tell(), 100);
