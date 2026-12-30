@@ -38,6 +38,7 @@ async function looksAtValues(folder: string): Promise<void> {
     initSync: (from: { module: Uint8Array }) => void;
     countLines: (text: unknown) => number;
     Sizes: new (...values: unknown[]) => Sizes;
+    tools: { sum: (...values: unknown[]) => number };
   };
   made.initSync({ module: await readFile(join(folder, 'made_bg.wasm')) });
   const sizes = new made.Sizes(255, 2, 2n ** 64n - 1n);
@@ -45,7 +46,8 @@ async function looksAtValues(folder: string): Promise<void> {
     sizes.add(0.5, null, new Uint32Array([1, 2]), true),
     sizes.add(0, -3, [2 ** 32 - 1], false),
     made.countLines('a\nb'),
-  ]).toEqual([259.5, 2 ** 32 + 251, 2]);
+    made.tools.sum(1, 2, 3),
+  ]).toEqual([259.5, 2 ** 32 + 251, 2, 6]);
   expect(
     [
       () => made.countLines(5),
@@ -57,6 +59,8 @@ async function looksAtValues(folder: string): Promise<void> {
       () => {
         sizes.count = -1;
       },
+      () => made.tools.sum(-1),
+      () => made.tools.sum(1, 2, 300),
       () => sizes.add('1', null, [], true),
       () => sizes.add(1, 40_000, [], true),
       () => sizes.add(1, null, [1, -1], true),
@@ -71,6 +75,8 @@ async function looksAtValues(folder: string): Promise<void> {
     '`side` does not fit: invalid type: string "left", expected an integer',
     '`large` does not fit: invalid value: integer `18446744073709551616`, expected u64',
     '`count` does not fit: invalid value: integer `-1`, expected u8',
+    '`first` does not fit: invalid value: integer `-1`, expected u8',
+    '`others[1]` does not fit: invalid value: integer `300`, expected u8',
     '`part` does not fit: invalid type: string "1", expected f64',
     '`whole` does not fit: invalid value: integer `40000`, expected i16',
     '`all[1]` does not fit: invalid value: integer `-1`, expected u32',

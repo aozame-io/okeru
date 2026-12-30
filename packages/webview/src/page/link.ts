@@ -8,7 +8,7 @@
 import { jsonIn } from '../../../pwa/src/shape';
 import { ask } from './ask';
 import { type Bytes, errorOf, framed, framesIn, type Head } from './link/frames';
-import { cancelAll, letGo, Receiving, stopOf } from './link/receiving';
+import { cancelAll, letGo, Receiving, stopsOf } from './link/receiving';
 import { type Give, quietly, Sending } from './link/sending';
 
 declare const LINKED: boolean;
@@ -122,9 +122,9 @@ class Link {
     try {
       const value = await waiting.promise;
       // As with `fetch()`, it also ends what is still coming
-      const end = stopOf(value);
-      if (end !== undefined)
+      stopsOf(value).forEach((end) => {
         signal?.addEventListener('abort', () => end(signal.reason), { once: true });
+      });
       return value;
     } finally {
       signal?.removeEventListener('abort', stop);

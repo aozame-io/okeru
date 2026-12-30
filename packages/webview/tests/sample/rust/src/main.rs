@@ -106,6 +106,16 @@ fn count_up(until: u64) -> Stream {
         Ok(())
     })
 }
+#[okeru::value]
+struct Counted {
+    until: u64,
+    all: Stream,
+}
+#[okeru::function]
+fn count_inside(until: u64) -> Counted {
+    let all = count_up(until);
+    Counted { until, all }
+}
 static SENT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 #[okeru::function]
 fn how_much() -> u64 {

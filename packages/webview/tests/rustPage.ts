@@ -68,6 +68,14 @@ const { open } = (await import(join(folder, 'node_modules/@okeru/webview/dist/te
 {
   await using opened = await open({ app: join(app, 'native'), files: [file] });
   const page = await opened.window();
+  // The WebAssembly begins first, and the page says what it has only then
+  const isReady = async (left = 200): Promise<boolean> => {
+    if (await page.evaluate(() => 'tryIt' in globalThis)) return true;
+    if (left === 0) return false;
+    await Bun.sleep(50);
+    return isReady(left - 1);
+  };
+  same('the page has begun', await isReady(), true);
   await page.evaluate(readLaunched);
   const says = (what: string): Promise<unknown> => page.evaluate(tried, what);
   same('values, bytes and files go there and back', await says('values'), 'from the disk');

@@ -21,10 +21,11 @@ export async function letGo(value: Promise<unknown>): Promise<void> {
   }
 }
 
-/** What ends each stream before its end. It does not keep the stream, so that one that nobody reads is still let go of. */
-const stops = new WeakMap<object, (why: unknown) => void>();
-export const stopOf = (value: unknown): ((why: unknown) => void) | undefined =>
-  value instanceof ReadableStream ? stops.get(value) : undefined;
+type Stop = (why: unknown) => void;
+/** What ends the streams in a value before their end. It does not keep them, so that one that nobody reads is still let go of. */
+const stops = new WeakMap<object, Stop[]>();
+export const stopsOf = (value: unknown): readonly Stop[] =>
+  typeof value === 'object' && value !== null ? (stops.get(value) ?? []) : [];
 
 /** `for await`, where the web view does not have it. */
 async function* piecesOf(this: ReadableStream): AsyncGenerator {
@@ -96,7 +97,7 @@ export class Receiving {
     this.#comes.set(id, arriving);
     return arriving;
   }
-  #readable(id: number): ReadableStream {
+  #readable(id: number, own: Stop[]): ReadableStream {
     const arriving = this.#incoming(id);
     const took = this.#took(id);
     const pull = async (into: ReadableStreamDefaultController<unknown>): Promise<void> => {
@@ -117,7 +118,7 @@ export class Receiving {
     };
     // Nothing is asked for before somebody reads
     const stream = new ReadableStream({ pull, cancel }, { highWaterMark: 0 });
-    stops.set(stream, (why) => {
+    own.push((why) => {
       arriving.stop(why instanceof Error ? why : new Error(String(why)));
       cancel();
     });
@@ -146,8 +147,9 @@ export class Receiving {
   /** The streams are known at once, before anything of them comes. */
   async unpack({ json, mark, parts = [] }: Packed, body: Bytes): Promise<unknown> {
     let at = json;
+    const own: Stop[] = [];
     const came = parts.map((part): unknown => {
-      if ('stream' in part) return this.#readable(part.stream);
+      if ('stream' in part) return this.#readable(part.stream, own);
       if ('long' in part) return this.#whole(part.long.stream, part.long.size);
       if ('file' in part) throw new TypeError('the page takes no path');
       at += part.bytes;
@@ -155,12 +157,14 @@ export class Receiving {
     });
     // Some of them are there at once
     const values = came.length === 0 ? came : await Promise.all(came);
-    return valueIn(
+    const value = valueIn(
       textOf(body.subarray(0, json)),
       came.length === 0
         ? undefined
         : (_, one: unknown) =>
             tableOf(one)[mark] === undefined ? one : values[Number(tableOf(one)[mark])],
     );
+    if (own.length > 0 && typeof value === 'object' && value !== null) stops.set(value, own);
+    return value;
   }
 }

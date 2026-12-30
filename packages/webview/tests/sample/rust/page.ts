@@ -99,11 +99,12 @@ export const streams = async (): Promise<unknown> => {
     failed: await failing().catch(String),
   };
 };
-/** The signal of the call ends the stream that it gave, too, and `for await` is there in every web view. */
+/** The signal of the call ends a stream in what it gave, too, and `for await` is there in every web view. */
 export const signalled = async (): Promise<unknown> => {
   const { helper } = globalThis as unknown as Own;
   const stop = new AbortController();
-  const stream = (await helper['countUp']?.(1e9, { signal: stop.signal })) as ReadableStream;
+  const given = await helper['countInside']?.(1e9, { signal: stop.signal });
+  const { all: stream } = given as { all: ReadableStream };
   let count = 0;
   try {
     // oxlint-disable-next-line no-restricted-syntax -- この書き方がどこでも使えるのを見る

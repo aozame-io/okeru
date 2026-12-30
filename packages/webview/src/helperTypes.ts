@@ -62,6 +62,17 @@ const takesOf = ({ takes }: Told): string[] =>
     ([name, kind]) => `${TAKEN.has(name) || name === 'options' ? `${name}_` : name}: ${kind}`,
   );
 
+/** Whether there is a stream in it, also in the types that it is made of. */
+function hasStream(kind: string, types: readonly string[], seen = new Set<string>()): boolean {
+  if (kind.includes('ReadableStream')) return true;
+  return [...new Set(kind.match(/[\w$]+/gu))].some((name) => {
+    const type = types.find((one) => /^export type ([\w$]+)/u.exec(one)?.[1] === name);
+    if (type === undefined || seen.has(name)) return false;
+    seen.add(name);
+    return hasStream(type, types, seen);
+  });
+}
+
 const HEAD =
   '// Written by okeru-webview from the functions of the helper. It is written anew each time\n';
 /** The module, and its types. */
@@ -74,8 +85,7 @@ function moduleOf({ functions, asked, types }: Everything): { js: string; dts: s
     }),
     ...asked.map(({ name, takes, gives }) => {
       // A stream can be read once
-      const hearsAll =
-        gives === 'null' && !takes.some(([, kind]) => kind.includes('ReadableStream'));
+      const hearsAll = gives === 'null' && !takes.some(([, kind]) => hasStream(kind, types));
       return `export const ${onOf(name)} = (handler) => $on('${name}', handler, ${String(hearsAll)});`;
     }),
   ];

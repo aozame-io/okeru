@@ -188,9 +188,11 @@ function $list(value, name, kind, wanted, isWrong) {
     $wrong(value, name, kind === '' ? 'an array' : \`a \${kind}\`);
 }
 `;
-/** A function or a method in what wasm-bindgen has made, up to the next one. */
+/** Where a function or a method begins in what wasm-bindgen has made. One in a namespace is exported further below. */
 const FUNCTION =
-  /^(?:export function (?<own>\w+)| {4}(?:static |async |set )*(?<method>\w+))\((?<takes>[\w, $]+)\) \{$/gmu;
+  /^(?:(?:export )?function (?<own>\w+)| {4}(?:static |async |set )*(?<method>\w+))\((?<takes>[\w, $.]+)\) \{$/gmu;
+/** What is not written by the maker of the crate, and gets nothing from the page. */
+const OWN = /^(?:__|wasm_bindgen_)/u;
 
 /** The JavaScript that looks at the values, and the names of the functions that do not. */
 export async function withChecks(
@@ -207,13 +209,16 @@ export async function withChecks(
   const parts = heads.map((head, at) => {
     const from = head.index + head[0].length;
     const body = js.slice(from, heads[at + 1]?.index);
-    const called = [...body.matchAll(/\bwasm\.(\w+)\(/gu)].map(([, name = '']) => name);
+    const end = body.search(head.groups?.['own'] === undefined ? /^ {4}\}/mu : /^\}/mu);
+    const called = [...body.slice(0, end).matchAll(/\bwasm\.(\w+)\(/gu)].map(
+      ([, name = '']) => name,
+    );
     const field = called.find((name) => name.startsWith('__wbg_set_'));
     const list =
       field === undefined
         ? called.map((name) => told.get(name)).find((one) => one !== undefined)
         : told.get(field.replace('_set_', '_get_'));
-    const names = head.groups?.['takes']?.split(', ') ?? [];
+    const names = head.groups?.['takes']?.replace('...', '').split(', ') ?? [];
     const types =
       field === undefined || list === undefined
         ? list && takenBy(list, tags)
@@ -222,7 +227,8 @@ export async function withChecks(
             .map(({ type }) => type);
     if (types?.length !== names.length) {
       // Only what comes from Rust is not told of
-      if (called.length > 0) without.push(head.groups?.['own'] ?? head.groups?.['method'] ?? '');
+      if (field !== undefined || called.some((name) => !OWN.test(name)))
+        without.push(head.groups?.['own'] ?? head.groups?.['method'] ?? '');
       return head[0] + body;
     }
     const lines = names.map((name, place) => {

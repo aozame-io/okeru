@@ -7,6 +7,13 @@ pub fn count_lines(text: &str) -> usize {
     text.lines().count()
 }
 
+/// In a namespace, and with as many values as there are.
+#[wasm_bindgen(js_namespace = tools, variadic)]
+#[must_use]
+pub fn sum(first: u8, others: Vec<u8>) -> u32 {
+    others.into_iter().map(u32::from).sum::<u32>() + u32::from(first)
+}
+
 #[wasm_bindgen]
 #[derive(Clone, Copy)]
 pub enum Side {
