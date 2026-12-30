@@ -21,6 +21,7 @@ import { tryPower } from './power';
 import { runPrograms } from './programs';
 import { recover } from './recover';
 import { trySecrets } from './secrets';
+import { swapped } from './swap';
 import { trySystem } from './system';
 import { TAB, takeTabs, withTabs } from './tabs';
 import { showsBar } from './titleBar';
@@ -240,6 +241,8 @@ else
           'command.txt': withCommand,
           'bar.txt': showsBar,
           'glass.txt': showsGlass,
+          'one.txt': swapped,
+          'two.txt': swapped,
           'keys.txt': withKeys,
           'media.txt': tryMedia,
           'launches.txt': withLaunches,

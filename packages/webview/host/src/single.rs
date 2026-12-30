@@ -28,6 +28,9 @@ const LARGEST: u64 = 1 << 20;
 
 /// `folder`: where the app stores things.
 pub fn begin(id: &AppId, folder: &Path, launch: &Launch) -> Begun {
+    if std::env::var_os("OKERU_ARGS").is_some() {
+        return Begun::Alone;
+    }
     begin_at(&door::place(id, folder), launch)
 }
 fn begin_at(place: &Path, launch: &Launch) -> Begun {
