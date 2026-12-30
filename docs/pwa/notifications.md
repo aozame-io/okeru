@@ -288,8 +288,8 @@ export const queue: PushQueue = {
     db.run('INSERT INTO waiting VALUES (?, ?, ?)', [id, endpoint, text]),
   all: (endpoint) =>
     db
-      .query<WaitingNotice, [string]>('SELECT * FROM waiting WHERE endpoint = ? ORDER BY rowid')
-      .all(endpoint),
+      .query('SELECT * FROM waiting WHERE endpoint = ? ORDER BY rowid')
+      .all(endpoint) as WaitingNotice[],
   remove: (ids) => ids.forEach((id) => db.run('DELETE FROM waiting WHERE id = ?', [id])),
 };
 ```
