@@ -13,7 +13,7 @@ async function outcome(task: () => Promise<unknown>): Promise<unknown> {
 
 /** Puts secrets away, or looks for them after the app was opened again (../secrets.ts). */
 export async function trySecrets(handle: Handle): Promise<void> {
-  const token = (): Promise<unknown> => outcome(() => getSecret('token'));
+  const token = (): Promise<unknown> => outcome(async () => (await getSecret('token')) ?? null);
   const done: Record<string, unknown> = { atFirst: await token() };
   if (handle.name === 'secrets-again.txt') {
     await setSecret('token', null);

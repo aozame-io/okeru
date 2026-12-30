@@ -10,7 +10,7 @@ const signedInWith = () => getSecret('token');
 const signOut = () => setSecret('token', null);
 ```
 
-`getSecret()` は、保存した値がなければ `null` を返します。削除するには、`setSecret()` に `null` を渡します。
+`getSecret()` は、保存した値がなければ `undefined` を返します。削除するには、`setSecret()` に `null` を渡します。
 
 アプリの作成時に `secrets` の権限を指定します。
 
@@ -26,11 +26,11 @@ bunx @okeru/webview dist --id io.example.app --allow secrets
 
 - 読み書きできるのは、そのアプリが保存した値だけです。値は、アプリの `--id` で区別されます
 - 保存できるのは、1 件につき 2560 バイトまでです（Windows の上限に合わせています）。大きなデータは、暗号化してファイルに保存し、その鍵だけをここに保存してください
-- 保管場所のロックを解除するため、OS がユーザーに確認を求めることがあります。ユーザーが拒否すると、`setSecret()` は `NotAllowedError` で失敗します。Linux の `getSecret()` は、この場合に `null` を返します
+- 保管場所のロックを解除するため、OS がユーザーに確認を求めることがあります。ユーザーが拒否すると、`setSecret()` は `NotAllowedError` で失敗します。Linux の `getSecret()` は、この場合に `undefined` を返します
 - キーリングのない Linux では、`NotSupportedError` で失敗します。別の場所に平文で保存することはありません。そのつど、ユーザーにパスワードを入力してもらってください
 - macOS 向けのアプリには[署名](signing.md)してください。証明書で署名していないと、アップデート後に別のアプリとみなされ、ユーザーに再び確認を求めることがあります
 - アプリをアンインストールしても、保存した値は残ります。ユーザーがサインアウトするときに削除してください
-- ブラウザでは、`setSecret()` は何も保存せず、`getSecret()` は常に `null` を返します。ブラウザでは、サーバーが発行する Cookie を使ってください
+- ブラウザでは、`setSecret()` は何も保存せず、`getSecret()` は常に `undefined` を返します。ブラウザでは、サーバーが発行する Cookie を使ってください
 
 ## 本人確認が通ったときだけ取り出す
 

@@ -51,7 +51,7 @@ export type PackOptions = {
    * that a tab can be dragged out of it at once. A button there is pressed by it as well. The other systems always do so.
    */
   clickThrough?: boolean;
-  /** Where the app finds newer versions of itself, once its page calls `startUpdates()`. Without it, it never looks for one. */
+  /** Where the app finds newer versions of itself, once its page calls `startPwa()`. Without it, it never looks for one. */
   update?: UpdateSource;
 };
 

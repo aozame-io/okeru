@@ -76,7 +76,7 @@ try {
           list: ['d', 'd/b', 'd/e.txt', 'メモ.txt'],
           info: ['メモ.txt', 'file', 9, false],
           isNew: true,
-          missing: null,
+          missing: undefined,
           together: ['two+three', null, 'look'],
           taken: 'InvalidModificationError',
         },

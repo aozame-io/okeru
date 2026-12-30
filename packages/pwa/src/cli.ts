@@ -22,8 +22,8 @@ const HELP = `okeru ${version}: makes a built web app installable and usable off
                             out, it looks at the project here. With the address of a published app, such as
                             https://example.com, at what the host makes of it. Takes --also and --worker
 
-  What is said again and again can be in okeru.config.ts, in the folder this runs in. What is said here
-  goes before it. https://aozame-io.github.io/okeru/pwa/api/config
+  What is said again and again can be in okeru.config.ts or okeru.config.toml, in the folder this
+  runs in. What is said here goes before it. https://aozame-io.github.io/okeru/pwa/api/config
 
   --offline <page>          the page shown without a network for an address that is not a file.
                             Left out: offline.html, 200.html, or index.html where it is the only page.

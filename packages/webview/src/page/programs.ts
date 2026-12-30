@@ -15,8 +15,8 @@ export type CommandOptions = {
   env?: Readonly<Record<string, string>>;
 };
 type Ended = {
-  /** What it ended with: 0 when all went well. `null` when it was stopped. */
-  readonly code: number | null;
+  /** What it ended with: 0 when all went well. `undefined` when it was stopped. */
+  readonly code: number | undefined;
 };
 type Running = {
   /** Text goes in as UTF-8. */
@@ -75,10 +75,11 @@ async function numberIn(answer: Response): Promise<number> {
   if (typeof number !== 'number') throw wrong();
   return number;
 }
-/** What a program ended with, or null when it was stopped. */
-async function codeIn(answer: Response): Promise<number | null> {
+/** What a program ended with, or nothing when it was stopped. */
+async function codeIn(answer: Response): Promise<number | undefined> {
   const code = await jsonIn(answer);
-  if (code !== null && typeof code !== 'number') throw wrong();
+  if (code === null) return undefined;
+  if (typeof code !== 'number') throw wrong();
   return code;
 }
 

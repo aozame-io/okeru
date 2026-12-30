@@ -186,11 +186,8 @@ export const Mac = pipe(
 /** A folder that the app may use: `all`, one of `PLACES` or a folder in it, or a whole path. */
 export const FolderName = pipe(
   text('FolderName', { min: 1, max: 4000 }),
-  check(
-    (name) =>
-      name === 'all' ||
-      PLACES.some((place) => name === place || name.startsWith(`${place}/`)) ||
-      /^(?:\/|[A-Za-z]:[/\\]|\\\\)/u.test(name),
+  regex(
+    new RegExp(String.raw`^(?:all$|(?:${PLACES.join('|')})(?:/|$)|/|[A-Za-z]:[/\\]|\\\\)`, 'u'),
     ({ input }) =>
       `${input} is no folder that an app can have. Write all, ${PLACES.join(', ')}, a folder in one of them such as documents/Notes, or a whole path`,
   ),

@@ -1,25 +1,52 @@
 /**
- * `@okeru/webview/page`: for the page of an app, what the web has no functions for. In a browser each does nothing, so that one app
- * can be used in both.
+ * `@okeru/webview/page`: for the page of an app. It has all of `@okeru/pwa`, which works in the window as in a browser, and beside it what
+ * only a window can do. In a browser that does nothing, so that one app can be used in both.
  */
 import { own } from './inPage/own';
 import type { KeyState, Reloaded, Verdict } from './page/given';
 import type { MenuLine, Tray } from './page/menu';
 import type { WhenClosed } from './page/system';
-import { start, type UpdateOptions, type Updates } from './updates';
 
+export {
+  askPersist,
+  canPush,
+  every,
+  keepAwake,
+  onChanged,
+  onReceived,
+  openedAsApp,
+  outbox,
+  startPush,
+  startPwa,
+  stopPush,
+  storageState,
+  toggleFullscreen,
+} from '../../pwa/src/page';
+export type {
+  AwakeOptions,
+  AwakeState,
+  EveryOptions,
+  Job,
+  Outbox,
+  Pwa,
+  PwaOptions,
+  PwaState,
+  Received,
+  StorageState,
+  WaitingRequest,
+} from '../../pwa/src/page';
 export type { MenuLine, Tray } from './page/menu';
 export type { Guide, WindowBounds, WindowState, WhenClosed } from './page/system';
 export type { BluetoothDevice, NetworkDevice, UsbDevice } from './page/devices';
 export type { SleepState } from './page/power';
 export type { SystemLoad } from './page/load';
 export type { AppWindow, NewWindow } from './page/windows';
-export type { UpdateOptions, Updates, UpdateState } from './updates';
+export type { SleepOptions } from './page/awake';
 export {
   preventSleep,
   powerInfo,
-  watchPower,
-  watchSleep,
+  onPowerChanged,
+  onSleepChanged,
   idleTime,
   screens,
   getSecret,
@@ -27,7 +54,7 @@ export {
   systemInfo,
   deviceInfo,
   systemLoad,
-  watchSystemLoad,
+  onSystemLoad,
   openApps,
   networkDevices,
   usbDevices,
@@ -155,10 +182,11 @@ export async function setOpensAtLogin(
 }
 /**
  * Why the window has loaded the page anew: it had `'crashed'`, or it was `'frozen'` and the person chose to reload it. Otherwise it
- * is `null`, also after the page has reloaded itself.
+ * is `undefined`, also after the page has reloaded itself.
  */
-export async function whyReloaded(): Promise<Reloaded | null> {
-  return (await own()?.whyReloaded()) ?? null;
+export async function whyReloaded(): Promise<Reloaded | undefined> {
+  const found = await own()?.whyReloaded();
+  return found;
 }
 /**
  * Whether `verifyPerson()` can ask: Touch ID or the password of the Mac, or Windows Hello. Not on Linux, and not in a browser. Needs
@@ -203,8 +231,3 @@ export function callHelper(
     );
   return window.callHelper(name, value, files);
 }
-/**
- * Looks for newer versions of the app, and says when one is ready. Call it once, early; every call returns the same thing. Needs
- * `update` in `okeru.config.ts`.
- */
-export const startUpdates = (options: UpdateOptions = {}): Updates => start(own(), options);

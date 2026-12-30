@@ -4,9 +4,10 @@ import type { Entry } from '../filesTypes';
 import { wrong } from './given';
 
 /** `null` where the system has no such place. */
-export async function placeIn(answer: Response): Promise<string | null> {
+export async function placeIn(answer: Response): Promise<string | undefined> {
   const path = await jsonIn(answer);
-  if (path !== null && !isText(path)) throw wrong();
+  if (path === null) return undefined;
+  if (!isText(path)) throw wrong();
   return path;
 }
 export async function wholeNumberIn(answer: Response): Promise<number> {
@@ -54,13 +55,13 @@ export function changesOf(news: unknown): { changes: Changed[]; isLost: boolean 
   };
 }
 /** Several files in one: a line with how long each is, and then what is in them. */
-export async function piecesIn(answer: Response): Promise<(Uint8Array<ArrayBuffer> | null)[]> {
+export async function piecesIn(answer: Response): Promise<(Uint8Array<ArrayBuffer> | undefined)[]> {
   const all = new Uint8Array(await answer.arrayBuffer());
   let at = all.indexOf(10) + 1;
   const { lengths } = tableIn(`{"lengths":${new TextDecoder().decode(all.subarray(0, at))}}`);
   if (!Array.isArray(lengths)) throw wrong();
   return lengths.map((length: unknown) => {
-    if (typeof length !== 'number') return null;
+    if (typeof length !== 'number') return undefined;
     // Of its own, so that each can be given to a worker by itself
     const piece = all.slice(at, at + length);
     at += length;

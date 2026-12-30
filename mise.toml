@@ -322,6 +322,16 @@ run = [
   "bun run --cwd examples/editor test",
 ]
 
+[tasks."test:photo"]
+description = "画面を全部 Rust で作ったサンプル（examples/photo）を作り、本物の窓で使う（画面と Rust が要る。初めは道具のビルドで数分かかる。CI では動かさない）"
+depends = ["build:webview"]
+run = [
+  "bun install --cwd examples --frozen-lockfile",
+  "cargo test --locked --manifest-path examples/photo/ui/Cargo.toml",
+  "bun run --cwd examples/photo app",
+  "bun run --cwd examples/photo test",
+]
+
 [tasks."test:helper"]
 description = "アプリに同梱したプログラムを、本物の窓の画面から呼ぶ"
 depends = ["build:webview"]
@@ -394,7 +404,7 @@ run = [
 
 [tasks.audit]
 description = "依存に既知の脆弱性が無いか（ネットワークが要る）"
-run = "osv-scanner scan source --config osv-scanner.toml -L bun.lock -L examples/bun.lock -L packages/webview/host/Cargo.lock"
+run = "osv-scanner scan source --config osv-scanner.toml -L bun.lock -L examples/bun.lock -L packages/webview/host/Cargo.lock -L examples/photo/ui/Cargo.lock"
 
 [tasks."secrets:staged"]
 description = "コミットしようとしている差分に鍵が無いか（pre-commit）"

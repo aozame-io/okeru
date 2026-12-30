@@ -49,6 +49,28 @@ export default defineConfig({
 
 In the same file, `pwa` is for [`@okeru/pwa`](../../pwa/api/config.md). The editor knows both parts, whichever of the two packages you installed.
 
+## In TOML
+
+The same can be in `okeru.config.toml` instead. The options and what is checked are the same:
+
+```toml
+#:schema ./node_modules/@okeru/webview/dist/config.schema.json
+
+[webview]
+page = "dist"
+id = "io.example.app"
+
+[webview.allow]
+camera = "To show you to the others"
+notifications = ""
+
+[webview.installer]
+maker = "Example <hello@example.com>"
+choices = true
+```
+
+The first line lets the editor offer the options, explain them and mark mistakes while you write. See [what it takes](../../pwa/api/config.md#in-toml).
+
 ## With Vite
 
 The plugin makes the app at the end of every `vite build`:
@@ -85,4 +107,4 @@ The commands look in the folder that they run in, and the plugin in the folder o
 
 What is said to the command or to the plugin replaces the option of the same name in the file. With `--allow` on the command line, nothing of `allow` in the file is left. The paths in the file are counted from the folder that it is in.
 
-The file can be called `okeru.config.ts`, `.mts`, `.js` or `.mjs`. Node reads the first two from 22.18 on, and Bun always. See [what the file can be called](../../pwa/api/config.md#what-the-file-can-be-called).
+The file can be called `okeru.config.ts`, `.mts`, `.js`, `.mjs` or `.toml`. Only one of them may be there. Node reads the first two from 22.18 on, and Bun always. See [what the file can be called](../../pwa/api/config.md#what-the-file-can-be-called).

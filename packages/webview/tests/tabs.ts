@@ -74,8 +74,8 @@ const expected = {
   over: { tab: 'moved', to: 'other' },
   left: 1,
   gone: 'NotFoundError',
-  inside: null,
-  escape: null,
+  inside: undefined,
+  escape: undefined,
   lost: [0, 0, 0, 0],
   next: 'end',
 };

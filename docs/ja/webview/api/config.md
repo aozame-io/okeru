@@ -49,6 +49,28 @@ export default defineConfig({
 
 同じファイルの `pwa` には、[`@okeru/pwa`](../../pwa/api/config.md) の設定を書けます。片方のパッケージしかインストールしていなくても、エディターの補完は `pwa` と `webview` の両方で効きます。
 
+## TOML で書く
+
+同じ設定を `okeru.config.toml` にも書けます。使えるオプションと設定のチェックの内容は、`okeru.config.ts` と同じです。
+
+```toml
+#:schema ./node_modules/@okeru/webview/dist/config.schema.json
+
+[webview]
+page = "dist"
+id = "io.example.app"
+
+[webview.allow]
+camera = "To show you to the others"
+notifications = ""
+
+[webview.installer]
+maker = "Example <hello@example.com>"
+choices = true
+```
+
+1 行目を書いておくと、エディターでオプションの補完と説明が表示され、誤りも入力中にわかります（[必要な準備](../../pwa/api/config.md#toml-で書く)）。
+
 ## Vite で使う
 
 プラグインを追加すると、`vite build` のたびに、最後にアプリが作成されます。
@@ -85,4 +107,4 @@ Vite の `base` が `/` と `./` 以外の場合は、エラーになります�
 
 同じオプションをコマンドやプラグインにも指定した場合は、コマンドやプラグインの値が優先されます。たとえば、コマンドラインで `--allow` を指定すると、設定ファイルの `allow` はすべて無視されます。設定ファイルに書いたパスは、設定ファイルのあるフォルダーが基準になります。
 
-ファイル名は `okeru.config.ts` のほか、拡張子が `.mts`、`.js`、`.mjs` のものも使えます。`.ts` と `.mts` は、Node 22.18 以降または Bun で読み込めます（[詳細](../../pwa/api/config.md#ファイル名)）。
+ファイル名は `okeru.config.ts` のほか、拡張子が `.mts`、`.js`、`.mjs`、`.toml` のものも使えます。複数あるとエラーになります。`.ts` と `.mts` は、Node 22.18 以降または Bun で読み込めます（[詳細](../../pwa/api/config.md#ファイル名)）。

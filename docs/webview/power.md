@@ -9,30 +9,30 @@ bunx @okeru/webview dist --id io.example.app --allow power --allow idle
 ## The battery
 
 ```ts
-import { watchPower } from '@okeru/webview/page';
+import { onPowerChanged } from '@okeru/webview/page';
 
-const stop = watchPower(({ battery, isPluggedIn }) => {
-  const isLow = battery !== null && battery < 0.2 && !isPluggedIn;
+const stop = onPowerChanged(({ battery, isPluggedIn }) => {
+  const isLow = battery !== undefined && battery < 0.2 && !isPluggedIn;
   document.body.classList.toggle('saves-power', isLow);
 });
 ```
 
 It tells the state at once, and then each time that it has changed. `stop()` ends it. To read it only once, use `await powerInfo()`.
 
-| Name          | What it is                                                                                   |
-| ------------- | -------------------------------------------------------------------------------------------- |
-| `battery`     | from 0 to 1, such as `0.42` for 42%. `null` when there is none, as in most desktop computers |
-| `isCharging`  | whether it is being charged. A full battery is not                                           |
-| `isPluggedIn` | whether the power comes from the wall. Without a battery it is `true`                        |
+| Name          | What it is                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------- |
+| `battery`     | from 0 to 1, such as `0.42` for 42%. `undefined` when there is none, as in most desktop computers |
+| `isCharging`  | whether it is being charged. A full battery is not                                                |
+| `isPluggedIn` | whether the power comes from the wall. Without a battery it is `true`                             |
 
-It looks every 10 seconds. `watchPower(tell, { every: 60_000 })` looks once a minute.
+It looks every 10 seconds. `onPowerChanged(listener, { every: 60_000 })` looks once a minute.
 
 ## Sleep
 
 ```ts
-import { watchSleep } from '@okeru/webview/page';
+import { onSleepChanged } from '@okeru/webview/page';
 
-const stop = watchSleep((state) => {
+const stop = onSleepChanged((state) => {
   if (state === 'sleep') localStorage.setItem('slept-at', String(Date.now()));
   else location.reload();
 });
@@ -55,7 +55,7 @@ const FIVE_MINUTES = 5 * 60;
 
 setInterval(async () => {
   const seconds = await idleTime();
-  if (seconds !== null && seconds > FIVE_MINUTES) document.body.classList.add('is-locked');
+  if (seconds !== undefined && seconds > FIVE_MINUTES) document.body.classList.add('is-locked');
 }, 10_000);
 ```
 
@@ -63,4 +63,4 @@ setInterval(async () => {
 - Somebody who watches a video or reads touches nothing either
 - On Linux it works on GNOME and on X11. Elsewhere, such as KDE on Wayland, it fails with a `NotSupportedError`
 
-In a browser, `powerInfo()` and `idleTime()` give `null`, and the others tell nothing.
+In a browser, `powerInfo()` and `idleTime()` give `undefined`, and the others tell nothing.

@@ -9,7 +9,7 @@ import {
   setTray,
   showContextMenu,
   showWindow,
-  watchSystemLoad,
+  onSystemLoad,
   type MenuLine,
   type Tray,
 } from '../../src/inPage';
@@ -117,7 +117,7 @@ export async function withMenus(handle: Handle): Promise<void> {
   await step('byKey');
   let told = 0;
   const { promise: first, resolve: hasTold } = Promise.withResolvers<boolean>();
-  const end = watchSystemLoad(
+  const end = onSystemLoad(
     () => {
       told += 1;
       hasTold(true);
@@ -160,7 +160,7 @@ export async function withoutMenus(handle: Handle): Promise<void> {
     keys: await refusal(() => setShortcuts({ 'CmdOrCtrl+Shift+9': () => undefined })),
     login: await refusal(() => setOpensAtLogin(true)),
     hide: await refusal(hideWindow),
-    watch: await refusal(async () => watchSystemLoad(() => undefined)),
+    watch: await refusal(async () => onSystemLoad(() => undefined)),
     shown: document.visibilityState,
   };
   await write(handle, JSON.stringify({ ...done, next: 'end' }));
