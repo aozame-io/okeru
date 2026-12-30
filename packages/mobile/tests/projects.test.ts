@@ -18,10 +18,10 @@ const versionOf = (text: string): StoreVersion => parse(StoreVersion, text);
 
 describe('what the projects say', () => {
   test('the number for Google Play goes up with the version', () => {
-    const codes = ['0.0.1', '0.1.0', '1.0.0', '1.2.3-beta.1', '1.10.0', '26.1'].map((version) =>
-      Number(codeOf({ version: versionOf(version), build: undefined })),
+    const codes = ['0.0.0', '0.0.1', '0.1.0', '1.0.0', '1.2.3-beta.1', '1.10.0', '26.1'].map(
+      (version) => Number(codeOf({ version: versionOf(version), build: undefined })),
     );
-    expect(codes).toEqual([1, 1000, 1_000_000, 1_002_003, 1_010_000, 26_001_000]);
+    expect(codes).toEqual([1, 1, 1000, 1_000_000, 1_002_003, 1_010_000, 26_001_000]);
   });
 
   test('an id with a - has a _ on Android', () => {
