@@ -4,6 +4,8 @@
 
 ## 0.2.0-alpha.8
 
+2026 年 12 月 31 日
+
 **追加:**
 
 - `dev` と `run` で、[自分の iPhone や iPad](developing.md#自分の-iphone-や-ipad-で開く) でもアプリを開けるようになりました。`bunx @okeru/mobile dev iphone --on "Dana's iPhone"` のように、端末の名前を指定します。実機ではまだ確認していません

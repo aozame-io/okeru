@@ -4,6 +4,8 @@ What changed for `@okeru/webview`, newest first. All packages get the same versi
 
 ## 0.2.0-alpha.8
 
+31 December 2026
+
 **Added:**
 
 - [`signInAt()`](signing-in.md) signs the person in with Google, GitHub and others in their browser, and gives the page the link that comes back. It is the same as in `@okeru/mobile`
