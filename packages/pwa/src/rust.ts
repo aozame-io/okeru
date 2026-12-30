@@ -6,8 +6,8 @@ import { dirname, join, sep } from 'node:path';
 import { readJson } from './model/read';
 import { Made } from './model/rust';
 
-/** What the certificates are kept in on a server. Only the program that signs gets them. */
-const SECRET = /^OKERU_(?:APPLE|WINDOWS)_/iu;
+/** What certificates and keys are kept in on a server. Only the program that signs gets them, each by its name. */
+const SECRET = /^OKERU_(?:APPLE|WINDOWS|UPDATE|PUSH)_/iu;
 /** For a program that is run. */
 export const usualEnv = (): NodeJS.ProcessEnv =>
   Object.fromEntries(Object.entries(process.env).filter(([name]) => !SECRET.test(name)));

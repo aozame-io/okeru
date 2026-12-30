@@ -28,6 +28,12 @@ async function openLink(): Promise<number> {
   if (typeof number !== 'number') throw new TypeError('the window gave no number');
   return number;
 }
+/**
+ * Whether the window may not have this frame, or the page not what came with it. All frames have their turn, so the others would wait
+ * for it for ever. Any other mistake is the window's own word about this one frame.
+ */
+const isLost = (error: unknown): boolean =>
+  !(error instanceof DOMException) || ['NetworkError', 'VersionError'].includes(error.name);
 /** With one helper, until the window says that this page is closed. */
 class Link {
   isOver = false;
@@ -53,14 +59,17 @@ class Link {
     const turn = this.#turn;
     this.#turn += 1;
     const send = async (): Promise<void> => {
-      const place = `${String(await this.#number)}-${String(turn)}`;
-      if (how === 'send') {
-        await ask(`linksend/${place}`, frame);
-        return;
+      try {
+        const place = `${String(await this.#number)}-${String(turn)}`;
+        // With a call comes what the window has for the page by then, which mostly is the answer to it
+        const answer = await (how === 'send'
+          ? ask(`linksend/${place}`, frame)
+          : ask(`linkcall/${place}`, frame));
+        this.#take(new Uint8Array(await answer.arrayBuffer()));
+      } catch (error) {
+        if (isLost(error)) this.#end(error);
+        throw error;
       }
-      // What the window has for the page by then, which mostly is the answer to this call
-      const answer = await ask(`linkcall/${place}`, frame);
-      this.#take(new Uint8Array(await answer.arrayBuffer()));
     };
     return { turn, sent: send() };
   }
@@ -119,9 +128,13 @@ class Link {
         this.#take(new Uint8Array(await answer.arrayBuffer()));
       }
     } catch (error) {
-      this.isOver = true;
-      this.#lose(Infinity, error instanceof Error ? error : new Error(String(error)));
+      this.#end(error);
     }
+  }
+  /** The next call begins another. */
+  #end(why: unknown): void {
+    this.isOver = true;
+    this.#lose(Infinity, why instanceof Error ? why : new Error(String(why)));
   }
   /** Several questions are open at once, so the answers are put in order: each frame has its number. */
   #take(came: Bytes): void {

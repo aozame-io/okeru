@@ -25,8 +25,8 @@ const fetched = (name: string): Response => {
   if (name === 'fetch') return Response.json(3);
   return name.startsWith('fetchhead') ? Response.json(messages.fetchHead) : new Response('');
 };
-/** What the window says of a key. */
-export const has = { key: 'free' };
+/** What the window says of a key, and of a call of the helper. */
+export const has = { key: 'free', call: 200 };
 export const wanted = (...names: string[]): Asked[] =>
   messages.asked
     .filter(({ name }) => names.includes(name.replace(/\/.+$/u, '')))
@@ -46,7 +46,12 @@ export function beginAsking(): void {
     ALLOWED: ['awake', 'power', 'tray'],
     OVERLAY: false,
     LINKED: true,
-    document: { title: '', fullscreenElement: null, baseURI: 'app://localhost/index.html' },
+    document: {
+      title: '',
+      fullscreenElement: null,
+      baseURI: 'app://localhost/index.html',
+      querySelectorAll: () => [{ name: '' }, { name: 'inner' }],
+    },
     RUNS: true,
     location: new URL('app://localhost/deep/page'),
   });
@@ -64,7 +69,10 @@ export function beginAsking(): void {
       else asked.push({ name, body: said(line), sent });
       // The helper never has anything to say
       if (name.startsWith('linkmore')) return Promise.withResolvers<Response>().promise;
-      if (/^link(?:call|send)/u.test(name)) return Promise.resolve(new Response(''));
+      if (/^link(?:call|send)/u.test(name))
+        return Promise.resolve(
+          new Response('', { status: name.startsWith('linkcall') ? has.call : 200 }),
+        );
       if (name.endsWith('/7')) return Promise.resolve(new Response(name === 'end/7' ? '0' : ''));
       if (name.startsWith('fetch')) return Promise.resolve(fetched(name));
       const answer = ['bluetooth', 'find', 'list/2', 'shortcuts', 'usb', 'way/2'].includes(name)

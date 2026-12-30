@@ -16,6 +16,7 @@ import { isIn } from '../../pwa/src/isIn';
 import type { Manifest } from '../../pwa/src/manifest';
 import { manifestFrom } from '../../pwa/src/model/manifest';
 import { jsonIn, read } from '../../pwa/src/model/read';
+import { usualEnv } from '../../pwa/src/rust';
 import { type Resolved, wasmPart } from '../../pwa/src/viteWasm';
 import { MARK } from './about';
 import { toldIn } from './configFile';
@@ -204,7 +205,10 @@ export async function develop(path: string, said: Partial<PackOptions> = {}): Pr
       });
     server.printUrls();
     tell('the page is in the window of the app. Close it to end');
-    const child = spawn(programIn(app), { stdio: ['ignore', 'inherit', 'inherit'] });
+    const child = spawn(programIn(app), {
+      env: usualEnv(),
+      stdio: ['ignore', 'inherit', 'inherit'],
+    });
     const { promise, resolve: ended, reject } = Promise.withResolvers<number>();
     child
       .once('error', (error) => {

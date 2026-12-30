@@ -253,6 +253,11 @@
         "place": { "width": 400, "height": 300, "top": 20 }
       }
     },
+    {
+      "name": "visit",
+      "body": { "address": "app://localhost/notes.html", "place": { "left": 5, "width": 400 } }
+    },
+    { "name": "visit", "body": { "address": "https://example.com/", "place": {} } },
     { "name": "resize", "body": [640, 480.5] },
     { "name": "move", "body": [-20, 40] },
     { "name": "top", "body": true },

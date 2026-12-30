@@ -25,9 +25,11 @@ use crate::title_bar::{Bar, Hold};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::borrow::Cow;
+use std::collections::VecDeque;
 use std::hash::{BuildHasher, Hasher, RandomState};
 use std::path::{Path, PathBuf};
-use wry::http::{Request, Response, StatusCode};
+use std::sync::{Mutex, MutexGuard, PoisonError};
+use wry::http::{HeaderValue, Request, Response, StatusCode};
 
 pub type Answer = Response<Cow<'static, [u8]>>;
 
@@ -185,6 +187,13 @@ pub struct Opening {
     #[serde(default)]
     pub files: Vec<FileNumber>,
 }
+/// As the web view of Windows would say it of a link: a page of the app gets a window, and the browser opens all others.
+#[derive(Deserialize)]
+pub struct Visit {
+    pub address: PageAddress,
+    #[serde(default)]
+    pub place: Wanted,
+}
 #[derive(Deserialize)]
 pub struct Sending {
     pub to: WindowName,
@@ -283,6 +292,7 @@ pub enum Asked {
     Bounds,
     Change(Change),
     Open(Opening, Option<Sent>),
+    Visit(Visit),
     /// The title bar that the page paints. The answer is how far from the left the buttons of a Mac reach.
     Bar(Bar),
     Hold(Hold),
@@ -391,6 +401,7 @@ impl Asked {
             "badge" => Self::Mark(Mark::Badge(said(body)?)),
             "progress" => Self::Mark(Mark::Progress(said(body)?)),
             "open" => Self::open(body)?,
+            "visit" => Self::Visit(said(body)?),
             "windows" => Self::Windows,
             "hearwindows" => Self::HearWindows,
             "send" => Self::send(body)?,
@@ -500,9 +511,97 @@ impl Pass {
 /// The header that has it.
 const PASS: &str = "x-okeru";
 
+/// What a page has asked last, and what it was told, for it asks once more when the answer has not come.
+#[derive(Default)]
+pub struct Once(Mutex<VecDeque<(HeaderValue, Option<Answer>)>>);
+impl Once {
+    /// How many are kept: far more than there are in the moment after which the page asks again.
+    const LAST: usize = 500;
+    /// How long an answer may be that is kept.
+    const SHORT: usize = 1000;
+    fn number(request: &Request<Vec<u8>>) -> Option<&HeaderValue> {
+        request.headers().get("x-okeru-number")
+    }
+    fn last(&self) -> MutexGuard<'_, VecDeque<(HeaderValue, Option<Answer>)>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+    /// What to say to a question that has been here before. The window does it again only when it just looks something up.
+    pub fn again(&self, name: &str, request: &Request<Vec<u8>>) -> Option<Answer> {
+        let number = Self::number(request)?;
+        let mut last = self.last();
+        if let Some((_, kept)) = last.iter().find(|(known, _)| known == number) {
+            let unknown = || {
+                let why = "it is not known whether this was done";
+                answer(StatusCode::TOO_EARLY, "text/plain", why.into())
+            };
+            return kept.clone().or_else(|| (!only_looks(name)).then(unknown));
+        }
+        if last.len() == Self::LAST {
+            last.pop_front();
+        }
+        last.push_back((number.clone(), None));
+        None
+    }
+    pub fn keep(&self, request: &Request<Vec<u8>>, answer: &Answer) {
+        if answer.body().len() > Self::SHORT {
+            return;
+        }
+        let mut last = self.last();
+        let own = last
+            .iter_mut()
+            .rev()
+            .find(|(known, _)| Some(known) == Self::number(request));
+        if let Some((_, kept)) = own {
+            *kept = Some(answer.clone());
+        }
+    }
+}
+/// Whether the window can do this twice.
+fn only_looks(name: &str) -> bool {
+    let (name, _) = name.split_once('/').unwrap_or((name, ""));
+    matches!(
+        name,
+        "read"
+            | "list"
+            | "way"
+            | "windows"
+            | "screens"
+            | "power"
+            | "idle"
+            | "system"
+            | "device"
+            | "apps"
+            // The page before is gone by then in any case
+            | "linkopen"
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_question_is_heard_once() {
+        let with = |number: &str| {
+            let request = Request::builder().header("x-okeru-number", number);
+            request.body(vec![]).unwrap()
+        };
+        let once = Once::default();
+        let told = |name: &str, number: &str| {
+            let answer = once.again(name, &with(number))?;
+            Some((answer.status().as_u16(), answer.body().to_vec()))
+        };
+        let is_ok = |body| answer(StatusCode::OK, "text/plain", body);
+        assert_eq!(told("write/3", "1-1"), None);
+        assert_eq!(told("write/3", "1-2"), None);
+        assert_eq!(told("write/3", "1-1").unwrap().0, 425);
+        once.keep(&with("1-1"), &is_ok(vec![1]));
+        assert_eq!(told("write/3", "1-1"), Some((200, vec![1])));
+        once.keep(&with("1-2"), &is_ok(vec![1; 2000]));
+        assert_eq!(told("write/3", "1-2").unwrap().0, 425);
+        assert_eq!(told("read/3", "1-2"), None);
+        assert!(once.again("write/3", &Request::new(vec![])).is_none());
+    }
 
     #[test]
     fn only_the_few_questions_are_known() {
