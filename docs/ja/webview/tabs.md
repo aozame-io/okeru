@@ -60,7 +60,7 @@ export function makeDraggable(tab: HTMLElement, id: string): void {
   });
   tab.addEventListener('dragend', async (event) => {
     const place = await droppedAt(event);
-    if (place !== null) await toNewWindow(id, place);
+    if (place !== undefined) await toNewWindow(id, place);
   });
 }
 
@@ -78,7 +78,7 @@ export function takeTabs(bar: HTMLElement): void {
 ```
 
 - データの種類の名前（`TYPE`）は自由に決められます。独自の名前にすると、ほかのアプリがタブをテキストとして受け取りません
-- `droppedAt()` は、`openWindow()` にそのまま渡せる `{ left, top }` を返します。ほかの要素がタブを受け取った場合、アプリのウィンドウの上で放した場合、<kbd>Esc</kbd> で取り消した場合は `null` を返します
+- `droppedAt()` は、`openWindow()` にそのまま渡せる `{ left, top }` を返します。ほかの要素がタブを受け取った場合、アプリのウィンドウの上で放した場合、<kbd>Esc</kbd> で取り消した場合は `undefined` を返します
 - `droppedAt()` は、`dragend` の処理の中で、ほかの `await` より先に呼び出してください
 - `dragend` が発生するまで、ドラッグ中のタブの要素をページから削除しないでください。削除すると、`dragend` が発生しません
 
@@ -124,4 +124,4 @@ export default defineConfig({
 
 - **Linux の Wayland**: 動作は未確認です。Wayland では、アプリがマウスやウィンドウの位置を知る方法がありません。そのため、`droppedAt()` は `{}` を返し、新しいウィンドウの位置は OS が決めます。また、ウィンドウの外で放したのか、ほかのウィンドウの上で放したのか、<kbd>Esc</kbd> で取り消したのかを区別できず、いずれの場合もウィンドウが開きます。ドラッグ以外の方法も用意してください
 - **ほかのアプリがウィンドウに重なっているとき**: 重なっている部分でタブを放すと、下にあるアプリのウィンドウの上で放したとみなし、切り離しません
-- **ブラウザ**: `openWindow()` は何もせず、`appWindows()` は空の配列、`droppedAt()` は `null` を返します。切り離しの操作を表示するかどうかは、`isInWindow()` で判断できます
+- **ブラウザ**: `openWindow()` は何もせず、`appWindows()` は空の配列、`droppedAt()` は `undefined` を返します。切り離しの操作を表示するかどうかは、`isInWindow()` で判断できます

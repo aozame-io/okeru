@@ -87,17 +87,20 @@ export const windows = {
   async sendToWindow(id: string, data: unknown): Promise<void> {
     await ask('send', JSON.stringify({ to: id, ...packed(data ?? null) }));
   },
-  onSent(wanted: Receiver): void {
+  onSent(wanted: Receiver): () => void {
     receiver = wanted;
     void takeAll();
+    return () => {
+      if (receiver === wanted) receiver = undefined;
+    };
   },
   onWindowsChanged(listener: (windows: AppWindow[]) => void): () => void {
     listeners.add(listener);
     return () => void listeners.delete(listener);
   },
-  async droppedAt(event: DragEvent): Promise<DroppedAt | null> {
+  async droppedAt(event: DragEvent): Promise<DroppedAt | undefined> {
     // Somebody has taken it, such as another window of the app
-    if ((event.dataTransfer?.dropEffect ?? 'none') !== 'none') return null;
+    if ((event.dataTransfer?.dropEffect ?? 'none') !== 'none') return undefined;
     return dropIn(await ask('dropped'));
   },
 };

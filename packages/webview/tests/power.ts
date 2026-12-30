@@ -62,12 +62,13 @@ await end();
 const { power, told, idle, screens, web, slept, failed } = said;
 check('nothing fails', failed.length === 0, failed);
 const isPart =
-  power !== null && (power.battery === null || (power.battery >= 0 && power.battery <= 1));
+  power !== undefined &&
+  (power.battery === undefined || (power.battery >= 0 && power.battery <= 1));
 check('the battery is a part', isPart, power);
 check('it is told at once, and not again without a change', told.length === 1, told);
 check(
   'nobody touches it',
-  idle.every((now) => now !== null && now >= 0),
+  idle.every((now) => now !== undefined && now >= 0),
   idle,
 );
 check('sleep is told', slept.join(' ') === (isLinux ? 'sleep wake' : ''), slept);

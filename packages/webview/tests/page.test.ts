@@ -21,7 +21,7 @@ import {
   showWindow,
   systemInfo,
   systemLoad,
-  watchSystemLoad,
+  onSystemLoad,
 } from '../src/inPage';
 import { isPressed } from '../src/page/keys';
 
@@ -59,11 +59,11 @@ test('in a browser the functions of the window do nothing', async () => {
     false,
   ]);
   expect(await openSettings('camera')).toBe(false);
-  expect(await systemInfo()).toBeNull();
-  expect(await deviceInfo()).toBeNull();
-  expect(await systemLoad()).toBeNull();
+  expect(await systemInfo()).toBeUndefined();
+  expect(await deviceInfo()).toBeUndefined();
+  expect(await systemLoad()).toBeUndefined();
   expect(await openApps()).toEqual([]);
-  watchSystemLoad(() => undefined)();
+  onSystemLoad(() => undefined)();
   expect(await hasCommand()).toBe(false);
   expect(await setShortcuts({ 'Ctrl+K': () => undefined })).toEqual(['Ctrl+K']);
   expect(await checkShortcut('Ctrl+K')).toBe('unusable');

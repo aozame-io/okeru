@@ -1,6 +1,6 @@
 # 自動更新
 
-アプリが新しいバージョンを自動で確認し、ダウンロードして、自分自身を更新できるようになります。ページでの使い方は [`@okeru/pwa` の更新](../pwa/updates.md)と同じで、`startPwa()` の代わりに `startUpdates()` を使います。
+アプリが新しいバージョンを自動で確認し、ダウンロードして、自分自身を更新できるようになります。ページでは、ブラウザ向けの [`@okeru/pwa` の更新](../pwa/updates.md)と同じ `startPwa()` を使います。
 
 必要なものは、ファイルを公開する場所（GitHub Releases など）と、更新用の鍵です。鍵は無料で作成できます。アプリは、この鍵で署名されたバージョンだけを受け入れます。公開先のサーバーに侵入されても、別のプログラムがユーザーに届くことはありません。
 
@@ -38,17 +38,17 @@ export default defineConfig({
 新しいバージョンのダウンロードと検証が終わると、`ready` が `true` になります。`update()` を呼び出すと、アプリを終了し、新しいバージョンで開き直します。
 
 ```ts
-import { startUpdates } from '@okeru/webview/page';
+import { startPwa } from '@okeru/webview/page';
 
-const updates = startUpdates();
+const app = startPwa();
 const button = document.querySelector<HTMLButtonElement>('#update')!;
 
-updates.subscribe(({ ready, version }) => {
+app.subscribe(({ ready, version }) => {
   button.hidden = !ready;
   button.textContent = `Update to ${version}`;
 });
 button.addEventListener('click', () => {
-  updates.update();
+  app.update();
 });
 ```
 
@@ -57,19 +57,13 @@ button.addEventListener('click', () => {
 > [!WARNING]
 > `update()` はアプリのすべてのウィンドウを閉じるため、保存していない入力内容は失われます。`beforeunload` で確認のダイアログを表示するページでは、ここでもダイアログが表示され、ユーザーがキャンセルすると更新しません。
 
-`startUpdates()` を呼び出さなければ、新しいバージョンの確認は行われません。ブラウザでは何も起こらないので、同じビルドをウィンドウとブラウザの両方で使えます。
+`startPwa()` を呼び出さなければ、新しいバージョンの確認は行われません。同じコードをブラウザでも使えます。ブラウザでは、`startPwa()` はサービスワーカーを起動し、`update()` はページを再読み込みして新しいバージョンに切り替えます。ただし、ブラウザではバージョン番号を取得できないため、`version` は `undefined` になります。
 
-```ts
-import { startPwa } from '@okeru/pwa';
-import { isInWindow, startUpdates } from '@okeru/webview/page';
-
-const options = { every: 30 };
-const app = isInWindow() ? startUpdates(options) : startPwa(options);
-```
+`startPwa()` を `@okeru/pwa` から import しているページは、変更する必要がありません。ウィンドウの中では同じように動作します。
 
 ## 更新するタイミングを決める
 
-オプションの名前と意味は、`startPwa()` と同じです。
+オプションはブラウザと共通です。
 
 | オプション | 省略時の値 | 説明                                                                                                                                         |
 | ---------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -78,12 +72,12 @@ const app = isInWindow() ? startUpdates(options) : startPwa(options);
 | `reload`   |            | 新しいバージョンの準備ができると、5 秒ごとに呼び出される関数。`true` を返すと更新する。操作する人がいない画面などで使う                      |
 
 ```ts
-import { startUpdates } from '@okeru/webview/page';
+import { startPwa } from '@okeru/webview/page';
 
-const updates = startUpdates({ every: 10, within: 50 });
+const app = startPwa({ every: 10, within: 50 });
 const notice = document.querySelector('#notice')!;
 
-updates.subscribe(({ until }) => {
+app.subscribe(({ until }) => {
   notice.textContent =
     until === undefined ? '' : `Updates by itself at ${until.toLocaleTimeString()}`;
 });

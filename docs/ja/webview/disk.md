@@ -20,7 +20,7 @@ bunx @okeru/webview dist --id io.example.app --allow "files=To edit the files in
 import { chooseFolder, listFolder, readText, writeFile } from '@okeru/webview/files';
 
 const folder = await chooseFolder();
-if (folder !== null) {
+if (folder !== undefined) {
   const entries = await listFolder(folder, { deep: true, skip: ['.git', 'node_modules'] });
   const file = entries.find(({ kind, name }) => kind === 'file' && name.endsWith('.md'));
   if (file !== undefined) {
@@ -88,9 +88,9 @@ okeru は、次の方法で範囲の外へのアクセスを防ぎます。
 ```ts
 import { chooseFolder, infoOf, remembered } from '@okeru/webview/files';
 
-export async function openLast(): Promise<string | null> {
+export async function openLast(): Promise<string | undefined> {
   const [last] = await remembered();
-  if (last !== undefined && (await infoOf(last)) !== null) return last;
+  if (last !== undefined && (await infoOf(last)) !== undefined) return last;
   return chooseFolder({ remember: true });
 }
 ```

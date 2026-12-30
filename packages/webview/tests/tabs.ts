@@ -74,8 +74,8 @@ const expected = {
   over: { tab: 'moved', to: 'other' },
   left: 1,
   gone: 'NotFoundError',
-  inside: null,
-  escape: null,
+  inside: undefined,
+  escape: undefined,
   next: 'end',
 };
 if (!Bun.deepEquals(said, expected)) problems.push({ said, expected });

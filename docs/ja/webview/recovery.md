@@ -29,7 +29,7 @@ editor.addEventListener('input', () => {
 });
 
 // <p id="reloaded" hidden>
-notice.hidden = (await whyReloaded()) === null;
+notice.hidden = (await whyReloaded()) === undefined;
 ```
 
 - ファイルに保存したら、`localStorage.removeItem('draft')` で下書きを削除してください
@@ -45,9 +45,9 @@ notice.hidden = (await whyReloaded()) === null;
 | ----------- | -------------------------------------------------------- |
 | `'crashed'` | ページがクラッシュした                                   |
 | `'frozen'`  | ページが応答せず、ユーザーが再読み込みを選択した         |
-| `null`      | それ以外。通常の起動や、ページ自身による再読み込みも含む |
+| `undefined` | それ以外。通常の起動や、ページ自身による再読み込みも含む |
 
-ブラウザでは常に `null` です。okeru がクラッシュの記録を外部に送信することはありません。記録が必要な場合は、この値を使って自分で保存してください。
+ブラウザでは常に `undefined` です。okeru がクラッシュの記録を外部に送信することはありません。記録が必要な場合は、この値を使って自分で保存してください。
 
 ## 制限
 

@@ -17,7 +17,7 @@ export const TAB = '#tab';
 const CHANNEL = 'tabs';
 export type Tabs = {
   opened: WindowBounds;
-  out: { at: DroppedAt | null; to: readonly [number, number]; bounds: WindowBounds };
+  out: { at: DroppedAt | undefined; to: readonly [number, number]; bounds: WindowBounds };
 } & Record<string, unknown>;
 type Told = { text?: string; file?: Handle; home?: string; does?: 'close' | 'fail' };
 
@@ -148,7 +148,7 @@ export async function withTabs(handle: Handle): Promise<void> {
   const to = [500, 480] as const;
   done['out'] = await drag('out', to, async (event) => {
     const at = await droppedAt(event);
-    if (at === null) return { at, to };
+    if (at === undefined) return { at, to };
     const said = next();
     await openWindow(`./index.html${TAB}`, { ...at, width: 300, height: 200, data: { home } });
     return { at, to, ...((await said) as object) };

@@ -83,7 +83,7 @@ async function refused(allow: string[], way: Record<string, string>, name: strin
 await refused([], {}, 'NotAllowedError');
 if (platform === 'linux') {
   const bus = await busAlone(`--config-file=${join(import.meta.dir, 'bus.conf')}`);
-  await refused(['awake'], { DBUS_SESSION_BUS_ADDRESS: bus.address }, 'NotSupportedError');
+  await refused(['awake'], { DBUS_SESSION_BUS_ADDRESS: bus.address }, 'Error: unsupported');
   bus.end();
 }
 if (problems.length === 0) console.error(`okeru-webview: ${ID} keeps the computer awake`);
