@@ -22,6 +22,7 @@ mod news;
 mod open;
 pub mod recover;
 mod serve;
+mod signing;
 
 use std::cell::OnceCell;
 use std::collections::HashMap;
@@ -44,6 +45,7 @@ use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
 use placed::Kind;
 use recover::Health;
+use signing::Signing;
 use sites::Sites;
 use tao::event_loop::EventLoopProxy;
 use tao::window::{Icon, Window, WindowId};
@@ -115,6 +117,7 @@ pub struct App {
     sites: Sites,
     /// The one that the person used last.
     front: Option<WindowId>,
+    signing: Option<Signing>,
     count: u64,
     /// Tells of what was sent and nobody has taken, once something has been sent.
     late: OnceCell<Sender<between::Late>>,
@@ -184,6 +187,7 @@ impl App {
             windows: HashMap::new(),
             sites,
             front: None,
+            signing: None,
             count: 0,
             late: OnceCell::new(),
             is_leaving: false,

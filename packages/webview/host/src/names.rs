@@ -154,6 +154,8 @@ named! {
     HelpName: 1..=1000, |_| Ok(());
     /// Of a file in the page.
     PageAddress: 0..=10_000, |_| Ok(());
+    /// How the link begins that ends signing in, such as `notes://signed-in`.
+    BackLink: 3..=2000, |_| Ok(());
     /// Such as `1.2.3`. Which one is newer is looked at where that matters.
     AppVersion: 1..=100, |_| Ok(());
     /// The folder on a server that newer versions are in, without a slash at the end.

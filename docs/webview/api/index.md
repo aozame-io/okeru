@@ -1,17 +1,17 @@
 # API
 
-| Page                                      | What is there                                                |
-| ----------------------------------------- | ------------------------------------------------------------ |
-| [Command line](cli.md)                    | make the app and its installer                               |
-| [okeru.config.ts](config.md)              | the options in a file, and the plugin of Vite                |
-| [From code](pack.md)                      | `pack()` and `makeInstaller()`                               |
-| [In the page](page.md)                    | menus, the tray, keys, login, and the window                 |
-| [Functions for windows](windows.md)       | state, size, title bar, and several windows                  |
-| [Functions for menus and keys](menus.md)  | menus, the tray, global shortcuts, login, and the settings   |
-| [Functions for the computer](computer.md) | the system, load, screens, power, sleep and devices          |
-| [Functions for programs](programs.md)     | commands, terminals, helpers, `appFetch()`, pasting, secrets |
-| [Functions for files](files.md)           | List, read, write, move, delete and watch by path            |
-| [In a test](test.md)                      | open the app and use it from a test                          |
+| Page                                      | What is there                                                            |
+| ----------------------------------------- | ------------------------------------------------------------------------ |
+| [Command line](cli.md)                    | make the app and its installer                                           |
+| [okeru.config.ts](config.md)              | the options in a file, and the plugin of Vite                            |
+| [From code](pack.md)                      | `pack()` and `makeInstaller()`                                           |
+| [In the page](page.md)                    | menus, the tray, keys, login, and the window                             |
+| [Functions for windows](windows.md)       | state, size, title bar, and several windows                              |
+| [Functions for menus and keys](menus.md)  | menus, the tray, global shortcuts, login, and the settings               |
+| [Functions for the computer](computer.md) | the system, load, screens, power, sleep and devices                      |
+| [Functions for programs](programs.md)     | commands, terminals, helpers, `appFetch()`, pasting, signing in, secrets |
+| [Functions for files](files.md)           | List, read, write, move, delete and watch by path                        |
+| [In a test](test.md)                      | open the app and use it from a test                                      |
 
 ## Entry points of the package
 

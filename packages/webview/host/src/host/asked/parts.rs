@@ -8,7 +8,9 @@ use crate::app::launch::Begin;
 use crate::files::{FileNumber, Files};
 use crate::host::answer::{Answer, answer, failed};
 use crate::host::mail::Handed;
-use crate::names::{Ending, EntryName, KindName, PageAddress, Said, Suggested, WindowName};
+use crate::names::{
+    BackLink, Ending, EntryName, KindName, PageAddress, Said, Suggested, WindowName,
+};
 use crate::window::bounds::Wanted;
 
 /// A file as the page knows it.
@@ -183,6 +185,12 @@ pub struct Visit {
     pub address: PageAddress,
     #[serde(default)]
     pub place: Wanted,
+}
+
+#[derive(Deserialize)]
+pub struct SignIn {
+    pub address: PageAddress,
+    pub back: BackLink,
 }
 
 #[derive(Deserialize)]

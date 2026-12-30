@@ -280,6 +280,32 @@ document.querySelector('#allow-pasting')?.addEventListener('click', () => {
 });
 ```
 
+## Signing in
+
+### `signInAt()`
+
+```typescript
+function signInAt(address: string, back: string): Promise<string | undefined>;
+```
+
+Opens the page of a service that the person signs in on, in their browser. Gives the link that the service ends with, and brings the window to the front. Any website can open such a link, so [compare what is in it](../signing-in.md).
+
+| Argument  | What it is                                                                                                                       |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `address` | where the service begins, with `https`                                                                                           |
+| `back`    | how the link begins, such as `notes://signed-in`. Its first part has to be in [`protocol_handlers`](../links.md) of the manifest |
+
+It gives `undefined` once the app calls it again. Nobody tells the app when the person closes the page in the browser. It fails with a `TypeError` when `address` or `back` cannot work, and with an `Error` in a browser.
+
+```ts
+import { signInAt } from '@okeru/webview/page';
+
+document.querySelector('#sign-in')?.addEventListener('click', async () => {
+  const link = await signInAt('https://login.example.com/authorize?…', 'notes://signed-in');
+  if (link !== undefined) console.log(new URL(link).searchParams.get('code'));
+});
+```
+
 ## Secrets, and who is there
 
 ### `getSecret()`

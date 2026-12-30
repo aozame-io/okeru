@@ -6,6 +6,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
 
+import { browser } from './with/browser';
 import { goThrough, type Step } from './with/hands';
 import { ends, found, make, type Made } from './with/made';
 import { areRecent } from './with/recent';
@@ -88,6 +89,25 @@ async function inAnother(): Promise<void> {
   if (!(await ends(app))) problems.push('the app with two windows did not end');
 }
 
+async function signingIn(): Promise<void> {
+  await using made = await make();
+  const { visited, ...env } = await browser(made);
+  Object.assign(made.env, env);
+  const link = 'okerusample://signed-in?code=a%20b';
+  const file = join(made.folder, 'signs-in.txt');
+  await Bun.write(file, 'first');
+  const app = made.open(file);
+  await goThrough(file, [['link', () => again(made, '--link', link)]], 0);
+  const said = await found(file, isEnd);
+  const expected = { refused: 'TypeError', closed: 'closed', link, next: 'end' };
+  if (!Bun.deepEquals(said, expected)) problems.push({ said, expected });
+  // Another window would keep it from ending
+  if (!(await ends(app))) problems.push('the app that signs in did not end');
+  const service = 'https://sign-in.invalid/authorize?a=1&b=2';
+  const all = await visited();
+  if (process.platform === 'linux' && !Bun.deepEquals(all, [service, service])) problems.push(all);
+}
+
 /** Another command has the name already, and keeps it. */
 async function withoutCommand(): Promise<void> {
   const others = await mkdtemp(join(tmpdir(), 'okeru-others-'));
@@ -110,6 +130,7 @@ async function withoutCommand(): Promise<void> {
 // A Mac has one place for what the app stores, so not at once
 await inOneWindow();
 await inAnother();
+await signingIn();
 await withoutCommand();
 if (problems.length === 0) console.error('okeru-webview: what is opened goes where it should');
 else {

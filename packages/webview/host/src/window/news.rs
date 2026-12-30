@@ -11,7 +11,7 @@ use super::bounds::{Change, Wanted};
 use super::find::Find;
 use super::title_bar::{Bar, Hold};
 use crate::app::launch::Launch;
-use crate::host::asked::{Choice, Saying};
+use crate::host::asked::{Choice, Saying, SignIn};
 use crate::menus::badge::Mark;
 use crate::menus::{Chosen, Item, Popup, Shortcut, Tray, WhenClosed};
 use crate::names::{Keys, Language, NoticeId, Pasted, Place};
@@ -59,6 +59,8 @@ pub enum News {
     Copy(String),
     /// The page of this window opens another one for a page of the app.
     Open(WindowId, String, Wanted),
+    /// The person signs in, in the browser. What the page hears then comes with a link.
+    SignIn(WindowId, SignIn),
     /// The same for a site of `sites`.
     Site(WindowId, String, Wanted),
     /// Where the window of such a site is by now.

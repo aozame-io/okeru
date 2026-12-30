@@ -41,6 +41,7 @@ import { closeNotice, notify } from './notice';
 import { powerNow, watchPower, watchSleep } from './power';
 import { openTerminal, runCommand, runInShell, startCommand } from './programs';
 import { renewPush, startPush, stopPush } from './push';
+import { signInAt } from './signIn';
 import { overlay, setTitleBarHeight } from './titleBar';
 import { startUpdates } from './updates';
 
@@ -100,6 +101,7 @@ export const okeru = {
   renewPush,
   stopPush,
   preventSleep,
+  signInAt,
   async setMenu(menus: readonly MenuLine[]): Promise<void> {
     wanted.menu.clear();
     await ask('menu', JSON.stringify(send(menus, 'menu')));

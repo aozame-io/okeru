@@ -1,4 +1,5 @@
 /** `@okeru/mobile/page`: for the page of an app. */
+import { schemeOf } from '../../core/src/signIn';
 
 /** Which app the page is in: that for iPhone and iPad (`ios`) or that for Android. `undefined` in a browser. */
 export function appSystem(): 'ios' | 'android' | undefined {
@@ -22,13 +23,6 @@ export async function signInAt(address: string, back: string): Promise<string | 
     throw new Error(
       'signInAt() works only in the app. In a browser, lead the person to the address',
     );
-  if (!/^https?:\/\//iu.test(address))
-    throw new TypeError(`${address} is no address of a page for signing in, such as https://…`);
-  const [, scheme = ''] = /^([a-z][a-z\d.+-]*):/iu.exec(back) ?? [];
-  if (scheme === '' || /^https?$/iu.test(scheme))
-    throw new TypeError(
-      `${back} does not lead back into the app. Take one that begins with its id, such as io.example.app://signed-in`,
-    );
-  const link = await okeruSignIn(address, scheme.toLowerCase());
+  const link = await okeruSignIn(address, schemeOf(address, back));
   return typeof link === 'string' ? link : undefined;
 }

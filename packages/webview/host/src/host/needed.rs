@@ -70,6 +70,7 @@ pub(super) fn needed(asked: &Asked) -> Option<What> {
         | Asked::Change(_)
         | Asked::Open(..)
         | Asked::Visit(_)
+        | Asked::SignIn(_)
         | Asked::Bar(_)
         | Asked::Hold(_)
         | Asked::Zoom

@@ -280,6 +280,32 @@ document.querySelector('#allow-pasting')?.addEventListener('click', () => {
 });
 ```
 
+## ログイン
+
+### `signInAt()`
+
+```typescript
+function signInAt(address: string, back: string): Promise<string | undefined>;
+```
+
+サービスのログインページを、ユーザーのブラウザで開きます。ログインが終わると、アプリに戻るリンクを返し、ウィンドウを手前に表示します。このリンクはどの Web サイトからでも開けるため、[含まれる値を必ず確認](../signing-in.md)してください。
+
+| 引数      | 説明                                                                                                                            |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `address` | サービスのログインページの URL。`https` で始まる                                                                                |
+| `back`    | 戻るリンクの先頭部分。例: `notes://signed-in`。`notes` の部分を、マニフェストの [`protocol_handlers`](../links.md) に書いておく |
+
+もう一度呼び出すと、前の呼び出しは `undefined` を返します。ユーザーがブラウザでページを閉じても、アプリには通知されません。`address` か `back` が使えない値のときは `TypeError`、ブラウザで呼び出したときは `Error` になります。
+
+```ts
+import { signInAt } from '@okeru/webview/page';
+
+document.querySelector('#sign-in')?.addEventListener('click', async () => {
+  const link = await signInAt('https://login.example.com/authorize?…', 'notes://signed-in');
+  if (link !== undefined) console.log(new URL(link).searchParams.get('code'));
+});
+```
+
 ## パスワードと本人確認
 
 ### `getSecret()`
