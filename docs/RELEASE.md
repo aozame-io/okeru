@@ -5,7 +5,7 @@
 公開するパッケージは `packages/` に置き、**全部同じ版で、毎回一緒に出す**（変わっていないものも新しい版で出る）。`private: true` のものは出さない。版の元は根元の `package.json` の `version`。**版を上げて main に入れると公開される。** main に入ると Release（`.github/workflows/release.yml`。中身は `scripts/release.ts`）が始まり、その commit の CI（`ci.yml`）が通るのを待ってから、その commit について
 
 1. 版が npm にまだ無いことと、数字が飛んでいないことを確かめ
-2. GitHub の環境 `npm` で全パッケージを npm に公開し（provenance つき）、dist-tag を寄せ
+2. 全パッケージを固め（`pack`）、別のジョブ（`publish`）が GitHub の環境 `npm` で npm に公開し（provenance つき）、dist-tag を寄せ
 3. タグ `v<版>` と GitHub のリリース（新着情報の節と、自動生成の PR の一覧）を作る
 
 出るのは版を上げた commit の中身だけで、公開の間も main にほかの PR を入れてよい（あとから入ったものは次の版で出る）。CI が落ちたら何も出さずに止まり、次に main に入った commit で、もう一度同じ版を出そうとする。版を上げていない push では、1 で何もせずに終わる。
@@ -99,7 +99,7 @@ main が次の版（0.2.0）に進んだあとで、0.1 に急ぎの直しだけ
    - Allowed actions: `npm publish` と **Allow npm dist-tag**（`npm trust github` コマンドでは dist-tag を許せないので、画面で入れる）
 3. 同じページの Publishing access を **Require two-factor authentication and disallow tokens** にする
 
-パッケージを足すときは、`packages/<名前>` に置いて版をそろえ、上の表に足す。npm の名前と登録がそろうまでは `private: true` にしておく。公開のときに要る物（`files` に書いた物）は、`release.yml` の `publish` までに作っておく。
+パッケージを足すときは、`packages/<名前>` に置いて版をそろえ、上の表に足す。npm の名前と登録がそろうまでは `private: true` にしておく。公開のときに要る物（`files` に書いた物）は、`release.yml` の `pack` ジョブで作っておく。npm に出す権限（`id-token: write`）を持つ `publish` ジョブには、依存のパッケージを入れない。
 
 ## 勝手に公開されないための設定
 

@@ -5,6 +5,7 @@
   "scripts": {
     "app": "bun check && vite build",
     "dev": "okeru-webview dev",
+    "installer": "okeru-webview installer",
     "test": "bun test.ts"
   },
   "dependencies": {
