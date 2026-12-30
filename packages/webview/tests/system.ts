@@ -26,6 +26,10 @@ const ALLOWED = [
   'notifications',
 ];
 const linux = platform === 'linux' ? await desktop('notices.py') : undefined;
+/** A notification that is pressed brings the window to the front, and without a window manager the next one would not get the keys. */
+await using desk =
+  platform === 'linux' ? Bun.spawn(['openbox'], { stdio: ['ignore', 'ignore', 'ignore'] }) : null;
+if (desk !== null) await Bun.sleep(1000);
 /** Where the app finds the desktop. */
 const way = linux === undefined ? {} : { DBUS_SESSION_BUS_ADDRESS: linux.address };
 
