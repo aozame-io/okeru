@@ -1,0 +1,55 @@
+# 設定とコマンド
+
+アプリの設定は、`package.json` と同じ場所の `okeru.config.ts` に書けます。書いておけば、`bunx @okeru/mobile` をオプションなしで実行できます。コマンドで指定した値は、ファイルの値より優先されます。
+
+```ts
+// okeru.config.ts
+import { defineConfig } from '@okeru/mobile/config';
+
+export default defineConfig({
+  mobile: {
+    page: 'dist',
+    id: 'io.example.app',
+    allow: { camera: 'To show you to the others' },
+  },
+});
+```
+
+[`@okeru/pwa`](../../pwa/api/config.md) と [`@okeru/webview`](../../webview/api/config.md) の設定も、同じファイルに書けます。[TOML](../../pwa/api/config.md#toml-で書く) で書く場合は、`okeru.config.toml` の `[mobile]` に書きます。
+
+## `mobile`
+
+| オプション | コマンドライン  | 省略したとき                     | 内容                                                                                                                                                   |
+| ---------- | --------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `page`     | フォルダー名    |                                  | ビルドした Web アプリのフォルダー                                                                                                                      |
+| `id`       | `--id`          |                                  | ほかのアプリと重複しない ID。ストアに公開したあとは変更できない。Android では `-` を `_` に置き換える                                                  |
+| `devices`  | `--for`         | すべて                           | `['iphone', 'ipad', 'android']`                                                                                                                        |
+| `allow`    | `--allow`       | `{}`                             | `camera`、`location`、`microphone` と、iPhone で表示する説明文。指定していない機能は使えない。コマンドラインでは `--allow "camera=…"` のように指定する |
+| `icon`     | `--icon`        | マニフェストの最も大きいアイコン | 1024x1024 の正方形の PNG のパス。このサイズは App Store で必要になる                                                                                   |
+| `version`  | `--app-version` | `package.json` のバージョン      | ユーザーに表示するバージョン                                                                                                                           |
+| `build`    | `--build`       | バージョンから作成               | ストアにアップロードするたびに大きくするビルド番号。`1.2.3` なら 1002003                                                                               |
+| `team`     | `--team`        | Xcode で選択                     | Apple のチーム ID。`A1B2C3D4E5` など                                                                                                                   |
+| `outdir`   | `--out`         | `mobile`                         | プロジェクトの出力先のフォルダー                                                                                                                       |
+
+`--for` と `--allow` は、繰り返して複数指定できます。
+
+## `run`
+
+```sh
+bunx @okeru/mobile run iphone --on "iPhone 17"
+```
+
+出力済みのプロジェクトをビルドして、アプリを開きます。`iphone`、`ipad`、`android` のいずれかを指定します。`--on` には、シミュレーターの名前か、`adb devices` に表示される端末の名前を指定します。省略すると、使えるものの中から自動で選びます。
+
+## コードから使う
+
+`pack()` はプロジェクトを出力し、`open()` は `run` と同じ処理をします。どちらも Bun と Node で動きます。
+
+```ts
+import { open, pack } from '@okeru/mobile';
+
+await pack({ page: 'dist', outdir: 'mobile', id: 'io.example.app' });
+await open({ app: 'mobile', device: 'iphone' });
+```
+
+`pack()` には上の表のオプションを渡します。`page`、`outdir`、`id` は必須です。`okeru.config.ts` と、`package.json` のバージョンは読み込まないので、`version` も渡してください。

@@ -1,6 +1,6 @@
 # What's new
 
-What changed for `@okeru/webview`, newest first. Both packages get the same version at the same time. For the other one, see [What's new in @okeru/pwa](../pwa/whats-new.md). `bunx @okeru/webview --version` says which one you have.
+What changed for `@okeru/webview`, newest first. All packages get the same version at the same time. For the others, see what's new in [@okeru/pwa](../pwa/whats-new.md) and [@okeru/mobile](../mobile/whats-new.md). `bunx @okeru/webview --version` says which one you have.
 
 ## 0.1.0
 

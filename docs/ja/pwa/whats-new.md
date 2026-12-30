@@ -1,6 +1,6 @@
 # 新着情報
 
-`@okeru/pwa` の変更点を新しい順にまとめています。2 つのパッケージは、常に同じバージョン番号で同時にリリースします。もう一方のパッケージについては [@okeru/webview の新着情報](../webview/whats-new.md)を参照してください。インストールされているバージョンは `bunx okeru --version` で確認できます。
+`@okeru/pwa` の変更点を新しい順にまとめています。すべてのパッケージは、常に同じバージョン番号で同時にリリースします。ほかのパッケージについては、[@okeru/webview の新着情報](../webview/whats-new.md)と [@okeru/mobile の新着情報](../mobile/whats-new.md)を参照してください。インストールされているバージョンは `bunx okeru --version` で確認できます。
 
 ## 0.1.0
 

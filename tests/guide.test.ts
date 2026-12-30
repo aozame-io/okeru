@@ -1,4 +1,4 @@
-/** ガイド（docs/pwa・docs/webview と、docs/ja の訳）が、中身とも訳とも食い違わないこと。コードの型は packages/pwa/e2e/install.test.ts が見る */
+/** ガイド（docs/ の、パッケージごとのフォルダと、docs/ja の訳）が、中身とも訳とも食い違わないこと。コードの型は packages/pwa/e2e/install.test.ts が見る */
 import { describe, expect, test } from 'bun:test';
 import { mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -84,6 +84,7 @@ test('リンクの先のファイルと見出しがある', async () => {
     '../README.md',
     '../packages/pwa/README.md',
     '../packages/webview/README.md',
+    '../packages/mobile/README.md',
     ...LANGUAGES.flatMap(({ folder }) => files.map((file) => join(folder, file))),
   ];
   const looked = all.map(async (page) => {
@@ -120,13 +121,11 @@ test('リンクの先のファイルと見出しがある', async () => {
 describe('書いてある設定が、本当にある', () => {
   test('コマンドの設定', async () => {
     const commands = await Promise.all(
-      ['pwa', 'webview'].map((name) =>
-        readFile(join(DOCS, `../packages/${name}/src/cli.ts`), 'utf8'),
-      ),
+      NAMES.map((name) => readFile(join(DOCS, `../packages/${name}/src/cli.ts`), 'utf8')),
     );
     const help = commands.join('\n');
     const texts = await Promise.all(
-      ['../packages/pwa/README.md', '../packages/webview/README.md', ...files].map((file) =>
+      [...NAMES.map((name) => `../packages/${name}/README.md`), ...files].map((file) =>
         readFile(join(DOCS, file), 'utf8'),
       ),
     );

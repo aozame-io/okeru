@@ -1,0 +1,61 @@
+# Introduction
+
+`@okeru/mobile` makes a built web app an app for iPhone, iPad and Android. It writes two small projects, one that Xcode opens and one that Android Studio opens, with the whole web app in them. The pages are shown by the web view that the phone already has.
+
+If your app is fine in a browser, you do not need this: [`@okeru/pwa`](../pwa/index.md) lets people install it from there, on phones too, and updates reach them by themselves. Take `@okeru/mobile` when the app has to be in the App Store or on Google Play. For computers, there is [`@okeru/webview`](../webview/index.md).
+
+> [!WARNING]
+> This package is new, and has not been tried on a real phone. See [what has been tried](#what-has-been-tried) before you build on it.
+
+## What you need
+
+- Bun, or Node 22.12 or later
+- A build that writes a folder with `index.html` and `manifest.webmanifest`, made to be served at `/` (`base: '/'` in Vite)
+- A square PNG for the icon, in the manifest or in the [settings](api/index.md). The App Store wants 1024x1024
+- For iPhone and iPad, a Mac with [Xcode](https://developer.apple.com/xcode/)
+- For Android, [Android Studio](https://developer.android.com/studio) on any computer
+
+The app is made for iOS and iPadOS 16 or later, and for Android 8 or later.
+
+## Make the projects
+
+```sh
+bun add -d @okeru/mobile
+bun run build
+bunx @okeru/mobile dist --id io.example.app
+```
+
+`dist` is the folder that your build wrote. The name, the colour and the icon are taken from the manifest. `--id` is what the app is called among all apps, and can never be changed once the app is in a store.
+
+The projects come into `mobile`:
+
+| Folder                     | For             | Open it with   |
+| -------------------------- | --------------- | -------------- |
+| `mobile/ios/App.xcodeproj` | iPhone and iPad | Xcode          |
+| `mobile/android`           | Android         | Android Studio |
+
+`mobile` is written anew each time. Do not change what is in it, and leave it out of git.
+
+## Open the app
+
+```sh
+bunx @okeru/mobile run iphone
+bunx @okeru/mobile run ipad
+bunx @okeru/mobile run android
+```
+
+This builds the project and opens the app. `iphone` and `ipad` open a simulator. `android` needs an emulator that is running, or a phone that is connected with USB debugging.
+
+After a change in your web app, build it, make the projects anew, and run it again.
+
+## What has been tried
+
+A small app is made and opened on a simulator of an iPhone 17 and of an iPad (A16), both with iOS 26.5, and on an emulator with Android 16. These things are done with it there:
+
+- It reads its own files, stores data, and has them again after it was opened anew
+- It keeps the screen on, and is asked whether the colours are dark
+- A page of another site, shown inside the page, cannot use what the app gives to its own page
+- The app is built as for a store. It is not signed for one
+- On Android, a file is saved, `confirm()` is answered, the camera is allowed, the back button goes back, and a link to another site opens the browser
+
+**Not tried yet:** real phones and tablets, older systems, handing an app in to a store, the sheet of `navigator.share()`, `navigator.geolocation`, choosing files with `<input type="file">`, and `run android` on Windows.
