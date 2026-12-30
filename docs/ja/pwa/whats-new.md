@@ -15,7 +15,7 @@
 - `startPwa()` に [`within`](updates.md#更新の期限を設定する) を追加しました。開いたままのページも、新しいバージョンを見つけてから指定した分数がたつと、再読み込みして切り替わります。予定時刻は `until` で取得できます。指定しなければ、動作は変わりません
 - サーバーの API などを使って、[自分の処理で更新を決める](updates.md#自分の処理で更新を決める)方法をガイドに追加しました
 - [サーバーからの通知](notifications.md)を、数行で送信できるようにしました。`@okeru/pwa/push` の `createPush()` が端末の登録と送信を受け持ち、`okeru push-key` が鍵を作ります。ページでは、`startPush()` で登録、`renewPush()` で登録の更新、`stopPush()` で解除します。`startPush(key)` の動作は変わりません。Vite のプラグインを使っていれば、開発中は `okeru push "Hello"` で、自分のサーバーがなくても送信を試せます
-- [`notify()`](notifications.md#ページから表示する) で、画像やボタンの付いた通知をページから表示できます
+- [`notify()`](notifications.md#ページから表示する) で、画像やボタンの付いた通知をページから表示できます。`closeNotice(tag)` で取り消せます
 
 **変更:**
 

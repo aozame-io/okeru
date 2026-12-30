@@ -15,7 +15,7 @@ There is nothing you have to change. Most of this version is about [`@okeru/webv
 - [`within`](updates.md#set-a-limit) of `startPwa()`: an open page is reloaded into a new version at the latest so many minutes after it found it. `until` says when. Nothing changes without it
 - The guide shows how to [decide with code of your own](updates.md#decide-with-code-of-your-own) when a page updates, such as with an API of your server
 - [Notifications from your server](notifications.md) in a few lines: `createPush()` of `@okeru/pwa/push` keeps the devices and sends, and `okeru push-key` makes the key. In the page, `startPush()` signs a device up, `renewPush()` keeps it signed up and `stopPush()` takes it out. `startPush(key)` stays as it was. With the plugin of Vite, `okeru push "Hello"` sends one while you develop, without a server of your own
-- [`notify()`](notifications.md#from-the-page) shows a notification from the page, with a picture and buttons
+- [`notify()`](notifications.md#from-the-page) shows a notification from the page, with a picture and buttons. `closeNotice(tag)` takes it back
 
 **Changed:**
 
