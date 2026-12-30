@@ -2,7 +2,11 @@
 #
 #   /       ガイド（英語）。/ja/ が日本語
 #   /demo/  サンプルアプリ
+#   /catalog/  サンプルの部品のカタログ（Soroe）
+#   /pr/<番号>/  開いている PR のプレビュー（preview.yml が作る）
 #   /dev-report/  開発レポート（PR・CI・リリースの数字。Sodatsu で作る。設定は sodatsu.config.ts）
+#
+# 出すのは pages-deploy.yml。PR のプレビューも一緒にそろえて、1 回で入れ替える。
 #
 # 開発レポートが作れなかったときは、レポート抜きでサイトを出す。新しくするために、毎朝 7 時台（日本時間）にも動く。
 #
@@ -22,7 +26,8 @@ on:
 permissions: {}
 
 concurrency:
-  group: pages
+  # 続けて入ったら、待っている分は最後の 1 つだけ残る。出すところだけは、プレビューの入れ替えとも並べない（下の pages）
+  group: site
   cancel-in-progress: false
 
 jobs:
@@ -112,6 +117,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
       - run: mise run examples
+      - run: mise run catalog:build
       - run: mise run site:build
       - name: 開発レポートを /dev-report/ に置く
         if: ${{ needs.report.result == 'success' }}
@@ -119,23 +125,30 @@ jobs:
         with:
           name: dev-report
           path: site/dist/dev-report
-      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
+          # 名前は scripts/previews.ts の SITE_ARTIFACT と同じ。PR のプレビューだけを入れ替えるとき（publish-preview.yml）にも使う
+          name: okeru-site
           path: site/dist
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
 
-  deploy:
-    name: GitHub Pages に出す
+  pages:
+    name: PR のプレビューとそろえて出す
     needs: build
     # build は report の失敗を越えて走るので、ここも build の結果だけを見る
     if: ${{ !cancelled() && needs.build.result == 'success' }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    # プレビューの入れ替え（publish-preview.yml）と並べない
+    concurrency:
+      group: pages
+      cancel-in-progress: false
     permissions:
+      contents: read
+      actions: read
+      pull-requests: write
       pages: write
       id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
-    steps:
-      - id: deploy
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+    uses: $/.github/workflows/pages-deploy.yml
+    with:
+      site_run: ${{ github.run_id }}

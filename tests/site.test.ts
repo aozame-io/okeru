@@ -60,7 +60,7 @@ test('Markdown と llms.txt の、サイトへのリンクが切れていない'
     files.map(async (name) => {
       const text = await read(name);
       return Array.from(text.matchAll(/\]\(([^)\s]+)\)/gu), ([, to = '']) => to)
-        .filter((to) => to.startsWith(SITE) && !to.startsWith(`${SITE}demo/`))
+        .filter((to) => to.startsWith(SITE) && !/^(?:demo|catalog)\//u.test(to.slice(SITE.length)))
         .map((to) => to.slice(SITE.length).replace(/#.*$/u, ''))
         .filter((to) => ![to, `${to}.html`, `${to}index.html`].some((file) => names.has(file)))
         .map((to) => `${name}: ${to}`);
