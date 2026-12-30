@@ -2,6 +2,15 @@
 
 What changed for `@okeru/pwa`, newest first. All packages get the same version at the same time. For the others, see what's new in [@okeru/webview](../webview/whats-new.md) and [@okeru/mobile](../mobile/whats-new.md). `bunx okeru --version` says which one you have.
 
+## 0.2.0-alpha.2
+
+Not released yet.
+
+**Fixed:**
+
+- Where a script or a comment in a page had the text `</head>` in it, the tags that okeru adds went in there: the script broke, or the tags did nothing
+- A request that was dropped with [`outbox().drop()`](sending.md#show-what-waits) while it was being sent came back to the list when the server refused it
+
 ## 0.2.0-alpha.1
 
 30 December 2026
