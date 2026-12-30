@@ -71,6 +71,7 @@ What an app such as an editor needs: files by path, tabs that become windows, a 
 
 - What a page writes to `localStorage` in `pagehide`, just as its window closes, is kept. Before, it was often lost
 - On Windows, an app that is opened again while it runs no longer runs twice
+- On Windows, when another version of the app is open and the new one cannot start, it says so and asks to close the other. Before, nothing was shown
 - An app that is opened with a folder gets a handle of a folder. Before, it was one of a file
 - When a file has changed since it was read, in another window or app, [saving asks first](files.md#the-same-file-in-two-windows)
 - On Linux, the menu bar can be read on a dark `background_color`
