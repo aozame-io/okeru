@@ -3,6 +3,7 @@ import { isText, jsonIn, tableOf } from '../shape';
 import { besideManifest } from './beside';
 import { openedAsApp } from './opened';
 import { byHand } from './way';
+import { appWindow } from './window';
 
 const same = (key: ArrayBuffer | null | undefined, wanted: Uint8Array): boolean => {
   if (key === null || key === undefined || key.byteLength !== wanted.length) return false;
@@ -54,7 +55,7 @@ export const canPush = (): boolean =>
   'PushManager' in globalThis &&
   'Notification' in globalThis &&
   // The window of @okeru/webview on Windows has all of these, and nothing ever comes
-  location.hostname !== 'app.localhost';
+  appWindow() === undefined;
 
 export const whyNot = (): PushState => {
   if (typeof document === 'undefined' || openedAsApp()) return 'unsupported';

@@ -1,8 +1,11 @@
 /** Shows a notification from the page, without a server. */
 import type { NoticeMessage } from '../push/message';
 import { type PushState, startWorker, whyNot } from './push';
+import { appWindow } from './window';
 
 const at = (address: string): string => new URL(address, location.origin).href;
+
+export type { NoticeMessage } from '../push/message';
 
 /**
  * Shows a notification now, while the app is open. The person is asked first if they were not yet, which browsers only
@@ -11,6 +14,8 @@ const at = (address: string): string => new URL(address, location.origin).href;
 export async function notify(message: NoticeMessage): Promise<PushState> {
   // Of an iPhone, only an installed app has it
   if (!('Notification' in globalThis && 'serviceWorker' in navigator)) return whyNot();
+  // It has no service worker that shows them
+  if (appWindow() !== undefined) return whyNot();
   const mayAsk = Notification.permission === 'default' && navigator.userActivation.isActive;
   const permission = mayAsk ? await Notification.requestPermission() : Notification.permission;
   if (permission !== 'granted') return permission === 'denied' ? 'refused' : 'off';
