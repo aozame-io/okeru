@@ -1,5 +1,6 @@
 /** 端末の中で動く試験。結果を 1 行ずつ画面に出し、このパソコンのサーバーへ送る（../device.ts） */
 import { appSystem } from '../../src/inPage';
+import { LARGE, piece } from './large';
 
 const SERVER = 'http://localhost:4815';
 const list = document.createElement('ul');
@@ -152,16 +153,24 @@ await check('besideOwn', async () => {
 });
 await tell('results', JSON.stringify(results));
 
+function save(name: string, parts: string[]): void {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob(parts, { type: 'text/plain' }));
+  link.download = name;
+  link.click();
+}
+
 /** このパソコンから、次に何をするかを聞く */
 const next = async (): Promise<void> => {
   const answer = await fetch(`${SERVER}/next`);
   const what = await answer.text();
-  if (what === 'save') {
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob(['saved by the page'], { type: 'text/plain' }));
-    link.download = 'okeru-note.txt';
-    link.click();
-  }
+  if (what === 'save') save('okeru-note.txt', ['saved by the page']);
+  // As large as a video. Its pieces are not alike, so that one that is missing or in another place shows
+  if (what === 'large')
+    save(
+      'okeru-large.txt',
+      Array.from({ length: LARGE }, (_, at) => piece(at)),
+    );
   // oxlint-disable-next-line no-alert -- アプリが出すダイアログを試す
   if (what === 'confirm') void tell('answered', String(confirm('Do you want it?')));
   if (what === 'file') {

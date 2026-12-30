@@ -37,6 +37,10 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -85,6 +89,9 @@ public final class MainActivity extends Activity {
         } catch (IOException | JSONException error) {
             throw new IllegalStateException("okeru.json cannot be read", error);
         }
+        // What an app that was ended in the middle of it has left
+        File[] left = getCacheDir().listFiles((folder, name) -> name.startsWith("okeru-save-"));
+        if (left != null) for (File one : left) one.delete();
         root = new FrameLayout(this);
         root.setBackgroundColor(getColor(R.color.background));
         root.setOnApplyWindowInsetsListener((view, insets) -> keepFree(insets));
@@ -266,6 +273,7 @@ public final class MainActivity extends Activity {
     private void hear(WebMessagePort from, JSONObject said) throws JSONException {
         int id = said.getInt("id");
         switch (said.getString("name")) {
+            case "part" -> reply(from, id, add(part(said), said.getString("data")));
             case "save" -> save(from, id, said);
             case "share" -> {
                 Intent intent = new Intent(Intent.ACTION_SEND).setType("text/plain");
@@ -284,24 +292,49 @@ public final class MainActivity extends Activity {
         }
     }
 
+    /** Where a file waits until the page has given all of it, and the person has said where to. */
+    private File part(JSONObject said) throws JSONException {
+        return new File(getCacheDir(), "okeru-save-" + said.getLong("of"));
+    }
+
+    private boolean add(File part, String data) {
+        try (OutputStream into = new FileOutputStream(part, true)) {
+            into.write(Base64.decode(data, Base64.DEFAULT));
+            return true;
+        } catch (IOException error) {
+            Log.w("okeru", "the file was not saved", error);
+            part.delete();
+            return false;
+        }
+    }
+
     private void save(WebMessagePort from, int id, JSONObject said) throws JSONException {
-        byte[] bytes = Base64.decode(said.getString("data"), Base64.DEFAULT);
+        File part = part(said);
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType(said.getString("type")).putExtra(Intent.EXTRA_TITLE, said.getString("file"));
-        start(
-                intent,
-                answer -> {
-                    boolean isSaved = false;
-                    if (answer != null && answer.getData() != null) {
-                        try (OutputStream into = getContentResolver().openOutputStream(answer.getData(), "wt")) {
-                            into.write(bytes);
-                            isSaved = true;
-                        } catch (IOException error) {
-                            Log.w("okeru", "the file was not saved", error);
-                        }
-                    }
-                    reply(from, id, isSaved);
-                });
+        start(intent, answer -> {
+            Uri to = answer == null ? null : answer.getData();
+            // A large file takes a while, and the page must not stand still for it
+            new Thread(() -> {
+                        boolean isSaved = to != null && copy(part, to);
+                        part.delete();
+                        runOnUiThread(() -> reply(from, id, isSaved));
+                    })
+                    .start();
+        });
+    }
+
+    private boolean copy(File part, Uri to) {
+        // A file with nothing in it had no part
+        try (OutputStream into = getContentResolver().openOutputStream(to, "wt");
+                InputStream bytes = part.exists() ? new FileInputStream(part) : new ByteArrayInputStream(new byte[0])) {
+            byte[] some = new byte[1 << 16];
+            for (int length = bytes.read(some); length >= 0; length = bytes.read(some)) into.write(some, 0, length);
+            return true;
+        } catch (IOException error) {
+            Log.w("okeru", "the file was not saved", error);
+            return false;
+        }
     }
 
     private void reply(WebMessagePort to, int id, boolean isDone) {
