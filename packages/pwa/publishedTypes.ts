@@ -1,5 +1,5 @@
 /** Writes the types that are published. Those of every file are made, and only what the entries lead to is for others. */
-import { dirname, join } from 'node:path';
+import { join, posix } from 'node:path';
 
 type Wanted = {
   entrypoints: readonly string[];
@@ -22,7 +22,7 @@ export async function writePublishedTypes({
   const types = new Map(
     built.outputs
       .filter(({ kind }) => kind === 'declaration')
-      .map((file) => [join('.', file.path), file] as const),
+      .map((file) => [posix.join('.', file.path.replaceAll('\\', '/')), file] as const),
   );
   const published = new Set<string>();
   const publish = async (path: string): Promise<void> => {
@@ -41,7 +41,7 @@ export async function writePublishedTypes({
     await Promise.all(
       leads
         .filter((to) => to.startsWith('.'))
-        .map((to) => publish(join(dirname(path), to.replace(/\.js$/u, '.d.ts')))),
+        .map((to) => publish(posix.join(posix.dirname(path), to.replace(/\.js$/u, '.d.ts')))),
     );
   };
   await Promise.all(names.map((name) => publish(`${name}.d.ts`)));
