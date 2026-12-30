@@ -6,9 +6,9 @@ What changed for `@okeru/mobile`, newest first. All packages get the same versio
 
 Not released yet
 
-**Changed:**
+**Fixed:**
 
-- Saving a large file, such as a video, takes far less memory: it goes to the app in pieces, and no longer as a whole. On Android, the page also goes on while the file is written
+- On Android, saving a large file, such as a video of 96 MB, ended the app. A file now goes to the app in pieces, on iPhone and iPad too, and takes far less memory. While it is written, the page goes on
 
 ## 0.2.0-alpha.3
 
