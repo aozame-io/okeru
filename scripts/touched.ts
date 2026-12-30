@@ -1,11 +1,11 @@
 /**
- * PR で変わったファイルから、試さなくてよいものを決める。ci.yml だけが使う。依存のパッケージは使わない。
+ * PR や、版を上げた commit で変わったファイルから、試さなくてよいものを決める。ci.yml だけが使う。依存のパッケージは使わない。
  *
  *   bun scripts/touched.ts <比べる commit>   GITHUB_OUTPUT に次の 2 つ
  *                                           web:  ブラウザで動かす試験（packages/pwa と examples）が要るか
  *                                           rust: Rust の検査が要るか
  *
- * 比べる commit が空（main への push）なら、いつも全部試す。ここで見落としても、main に入るときに分かるように。
+ * 比べる commit が空（ふつうの main への push）なら、いつも全部試す。ここで見落としても、main に入るときに分かるように。
  * 要らないと言えるのは、下の一覧の物だけが変わったとき。知らないファイルは「要る」にする。
  */
 import { appendFile } from 'node:fs/promises';

@@ -10,6 +10,7 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { isLargeGiven, isLargeSaved, mostMemory } from './large';
 import { heard, page, PORT, server } from './server';
 import { TEXTS } from './texts';
 
@@ -217,6 +218,14 @@ export default defineConfig({ mobile: { page: 'page', id: '${ID}', allow: { came
     });
     expect(note).toBe('saved by the page');
 
+    // 動画くらいの大きさでも、アプリが落ちず、中身がそろう
+    const begun = Date.now();
+    page.next = 'large';
+    await press(/^save$/iu);
+    await until('保存した大きいファイル', () => isLargeSaved(adb));
+    console.log(`大きいファイルの保存: ${String(Date.now() - begun)} ms`);
+    console.log(`アプリのメモリーの最大: ${await mostMemory(adb, ANDROID_ID)}`);
+
     // 別のサイトの枠が出すファイルは、人が触ったあとだけ、ブラウザーで開く
     await Bun.sleep(6000);
     page.next = 'file';
@@ -257,8 +266,9 @@ export default defineConfig({ mobile: { page: 'page', id: '${ID}', allow: { came
   } else {
     await Bun.$`xcrun simctl ui booted appearance dark`.quiet();
     await isDark();
-    page.next = 'save';
-    await Bun.sleep(10_000);
+    page.next = 'large';
+    await until('渡し終わった大きいファイル', () => isLargeGiven(ID));
+    await Bun.sleep(5000);
     await picture('save');
     await reopen();
     page.next = 'confirm';
