@@ -357,6 +357,8 @@ impl App {
                 return Err(error);
             }
         };
+        #[cfg(windows)]
+        crate::find::watch(&view);
         let shown = Shown {
             kind,
             number,

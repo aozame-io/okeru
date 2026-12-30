@@ -11,6 +11,7 @@ mod bluetooth;
 mod bounds;
 mod clipboard;
 mod command;
+mod connect;
 mod dev;
 mod device;
 mod disk;
@@ -31,6 +32,7 @@ mod idle;
 #[cfg(windows)]
 mod jump_list;
 mod launch;
+mod leaving;
 mod load;
 mod log;
 mod login;
@@ -63,6 +65,7 @@ mod services;
 mod settings;
 #[cfg(not(target_os = "macos"))]
 mod single;
+mod sites;
 #[cfg(windows)]
 mod store;
 #[cfg(target_os = "macos")]

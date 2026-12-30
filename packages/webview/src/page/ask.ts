@@ -11,6 +11,8 @@ export const isAllowed = (name: string): boolean => ALLOWED.includes(name);
 
 /** In full, for a `<base>` that gets into the page would send all else to another site, with the word in it. */
 const whole = (name: string): string => new URL(`/~okeru/${name}`, location.href).href;
+/** What the window shows as from the page itself: a frame of another site in it does not know the word. */
+export const asOwn = (text: string): string => PASS + text;
 const HEADERS = { 'x-okeru': PASS };
 
 const KINDS: Partial<Record<number, string>> = {
