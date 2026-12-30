@@ -8,15 +8,16 @@
  *   bun scripts/release.ts step <前の版>      前の版と npm に出ている版の次に出してよい版か（数字が飛んだら落とす）
  *   bun scripts/release.ts step-main          origin/main の版と比べて step する（lint:deps。比べられなければ飛ばす）
  *   bun scripts/release.ts plan               npm にまだ無い版かを見る（GITHUB_OUTPUT に publish・url・tag）
- *   bun scripts/release.ts publish            まだ出ていないパッケージを npm に出す
+ *   bun scripts/release.ts pack               公開するパッケージを、1 つずつ packed/ に固める
+ *   bun scripts/release.ts publish            まだ出ていないパッケージを、packed/ から npm に出す
  *   bun scripts/release.ts retag              古い版を指す dist-tag を、この版に寄せる
  *   bun scripts/release.ts release            タグ v<版> と GitHub のリリースを作る（無ければ）
  *
  * publish から後ろは「npm とタグの今の状態」を見て足りない分だけを行うので、途中で落ちても同じコマンドでやり直せる。
- * 依存のパッケージは使わない（release.yml の version・release ジョブは bun だけを入れる）。
+ * 依存のパッケージは使わない（release.yml の version・publish・release ジョブは、依存を入れない）。
  */
-import { appendFile, readdir, stat } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { appendFile, mkdir, readdir, stat } from 'node:fs/promises';
+import { basename, join, resolve } from 'node:path';
 
 import { notesOf } from './releaseNotes';
 import {
@@ -159,6 +160,7 @@ async function bump(how = ''): Promise<void> {
   );
   await Bun.$`bun install`.quiet();
   console.log(`${version} → ${next}（npm の dist-tag: ${distTag(next)}）`);
+  console.log(`枝の名前は release/${next} にする（マージの前に、全部の OS で窓を試しておくため）`);
 }
 
 /** 出してよい版かを見て、まだ出ていないパッケージを返す */
@@ -190,11 +192,15 @@ async function plan(): Promise<void> {
   console.log(`${version}: これから出すのは ${left.map(({ name }) => name).join('・') || '無し'}`);
 }
 
-async function publish(): Promise<void> {
-  const left = await verified();
+/** 固めた物を置く所 */
+const PACKED = resolve('packed');
+const tarballOf = ({ name }: Package): string =>
+  join(PACKED, `${name.replace('@', '').replace('/', '-')}-${version}.tgz`);
+
+async function pack(): Promise<void> {
   // npm は files に書いた物が無くても黙って出す。1 つでも欠けていたら、どれも出さない
   const missing = await Promise.all(
-    left.flatMap(({ folder, files = [] }) =>
+    released.flatMap(({ folder, files = [] }) =>
       files.map(async (file) => {
         const found = await stat(join(folder, file)).catch(() => undefined);
         return found === undefined ? [join(folder, file)] : [];
@@ -202,12 +208,32 @@ async function publish(): Promise<void> {
     ),
   );
   if (missing.flat().length > 0) fail(`${missing.flat().join('・')} が無い`);
+  await mkdir(PACKED, { recursive: true });
   // oxlint-disable-next-line no-restricted-syntax -- 1 つずつ。どこで落ちたか分かるように
-  for (const { folder } of left) {
+  for (const one of released) {
     // oxlint-disable-next-line no-await-in-loop -- 同上
-    await Bun.$`npm publish --access public --ignore-scripts --provenance --tag ${distTag(version)}`.cwd(
-      folder,
-    );
+    await Bun.$`bun pm pack --ignore-scripts --filename ${tarballOf(one)}`.cwd(one.folder);
+  }
+}
+
+/** 固めた物が、この版のそのパッケージか。1 つでも違えば、どれも出さない */
+async function checkPacked(one: Package): Promise<void> {
+  const file = tarballOf(one);
+  const inside = manifestFrom(
+    await Bun.$`tar -xzOf ${file} package/package.json`.json(),
+    basename(file),
+  );
+  if (inside.name !== one.name || inside.version !== version)
+    fail(`${basename(file)} の中身が ${inside.name}@${inside.version} になっている`);
+}
+
+async function publish(): Promise<void> {
+  const left = await verified();
+  await Promise.all(left.map(checkPacked));
+  // oxlint-disable-next-line no-restricted-syntax -- 1 つずつ。どこで落ちたか分かるように
+  for (const one of left) {
+    // oxlint-disable-next-line no-await-in-loop -- 同上
+    await Bun.$`npm publish ${tarballOf(one)} --access public --ignore-scripts --provenance --tag ${distTag(version)}`;
   }
 }
 
@@ -258,6 +284,7 @@ const commands: Record<string, (argument?: string) => void | Promise<void>> = {
   step,
   'step-main': stepMain,
   plan,
+  pack,
   publish,
   retag,
   release,

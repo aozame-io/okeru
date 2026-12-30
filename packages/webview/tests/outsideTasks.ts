@@ -67,6 +67,23 @@ export const loadAll = async (address: string): Promise<Results> => {
   const told = heard.filter((one) => one.includes(`connect to ${address}. Add it to`)).length;
   return { fetched, worker, connected, byWindow, told, script: 'wasLoaded' in globalThis };
 };
+/** Whether there is WebRTC, which no policy holds back: in the page, in a frame that has only begun, and in one that is closed off. */
+export const peers = async (): Promise<unknown[]> => {
+  const frame = document.createElement('iframe');
+  document.body.append(frame);
+  const begun = typeof (frame.contentWindow as Window & typeof globalThis).RTCPeerConnection;
+  const closed = document.createElement('iframe');
+  closed.sandbox.add('allow-scripts');
+  closed.srcdoc = '<script>parent.postMessage(typeof RTCPeerConnection, "*")</script>';
+  const said = new Promise((resolve) => {
+    addEventListener('message', ({ data, source }) => {
+      if (source === closed.contentWindow) resolve(data);
+    });
+    setTimeout(resolve, 5000, 'nothing');
+  });
+  document.body.append(closed);
+  return [typeof RTCPeerConnection, begun, await said];
+};
 /** Whether a frame that shows `path`, which the window has no page for, lets the page out. */
 export const byWayOf = async (path: string, address: string): Promise<string> => {
   const frame = document.createElement('iframe');

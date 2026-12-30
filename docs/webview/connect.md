@@ -54,7 +54,7 @@ A site that you have written down can be shown in an `<iframe>`, as in a browser
 - Another site and your page can speak with `postMessage()`. Look at `event.origin` before you trust what comes in
 - It gets the camera, the microphone or the place of the person only when you say so twice: with [`--allow`](permissions.md), and with `<iframe allow="camera">`
 - What it loads by itself is up to that site, and not to `connect`
-- `alert()`, `confirm()` and `prompt()` of another site are not shown, for they would look like those of your app
+- `alert()`, `confirm()` and `prompt()` of another site are not shown on macOS and Linux, for they would look like those of your app. Windows shows them with the name of the site
 
 Some sites do not let others show them in a frame. Open those in the browser, with a link, or in a window of the app:
 
@@ -63,6 +63,8 @@ Some sites do not let others show them in a frame. Open those in the browser, wi
 A link to another site opens the browser of the person. A site that you write into `sites` opens in a window of the app instead, such as your help pages or your shop:
 
 ```ts
+import { defineConfig } from '@okeru/webview/config';
+
 export default defineConfig({
   webview: {
     page: 'dist',

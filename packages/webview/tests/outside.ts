@@ -7,7 +7,7 @@ import type { open as Open } from '../src/test';
 import type { Page } from '../src/test/page';
 import { browser } from './browser';
 import { make } from './made';
-import { byWayOf, loadAll, meet, type Own, type Results, useOwn } from './outsideTasks';
+import { byWayOf, loadAll, meet, type Own, peers, type Results, useOwn } from './outsideTasks';
 import { ORIGIN, site } from './stranger';
 
 const isLinux = process.platform === 'linux';
@@ -96,6 +96,11 @@ await Promise.all([
       const { byWindow, ...said } = await page.evaluate(loadAll, address);
       same('by itself it connects to nobody', said, NOTHING);
       same('nor by way of the window', byWindow, 'NotAllowedError');
+      same('no frame speaks to other computers past that', await page.evaluate(peers), [
+        'undefined',
+        'undefined',
+        'undefined',
+      ]);
       const around = await Promise.all(
         ['/~okeru/nothing', '/nothing', 'about:blank'].map((path) =>
           page.evaluate(byWayOf, path, address),
@@ -130,7 +135,8 @@ await Promise.all([
         window: 'TypeError',
         paste: '',
         notices: false,
-        dialog: false,
+        // That of Windows shows it with the name of the site, as a browser does. Nobody is here to answer
+        ...(process.platform === 'win32' ? {} : { dialog: false }),
         'own window': true,
         away: 'SecurityError',
       });
