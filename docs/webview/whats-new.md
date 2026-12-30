@@ -4,7 +4,7 @@ What changed for `@okeru/webview`, newest first. All packages get the same versi
 
 ## 0.2.0-alpha.7
 
-Not released yet
+31 December 2026
 
 **Added:**
 
