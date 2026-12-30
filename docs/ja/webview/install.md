@@ -18,9 +18,9 @@ bun add -d @okeru/webview
 マニフェストがない場合や、マニフェストに書かれていない項目は、[`@okeru/pwa`](../pwa/index.md) と同じ方法で補います。
 
 - **名前**: `index.html` の `<title>` を使います。`<title>` がなければ、`package.json` の `name` を使います
-- **アイコン**: `public`（SvelteKit では `static`）の `icon.png` から作成します。512x512 以上の正方形の PNG を用意してください。別の場所の画像は、[`icon`](api/config.md) で指定できます
+- **アイコン**: `public`（SvelteKit では `static`）の `icon.svg`、`icon.png` などから作成します。使える形式と選び方は、[`@okeru/pwa` のアイコン](../pwa/name-and-icon.md#アイコン)と同じです。別の場所の画像は、[`icon`](api/config.md) で指定できます
 
-マニフェストの `icons` に書くアイコンは、PNG 形式にしてください。
+マニフェストの `icons` にも、同じ形式の画像を書けます。複数ある場合は、SVG、または `sizes` が最も大きいものを使います。
 
 ダークモードに対応したページでは、ダークモード用の背景色を `color_scheme_dark` に書きます。[Web アプリマニフェスト](https://www.w3.org/TR/appmanifest/)の書き方と同じです。どちらの色を使うかは、ウィンドウを開くときの OS の設定で決まります。
 
