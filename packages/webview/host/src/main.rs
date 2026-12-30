@@ -61,6 +61,8 @@ mod services;
 mod settings;
 #[cfg(not(target_os = "macos"))]
 mod single;
+#[cfg(windows)]
+mod store;
 #[cfg(target_os = "macos")]
 mod symbolic;
 mod system;
@@ -134,6 +136,21 @@ fn tell(done: Result<(), Box<dyn Error>>) {
     }
 }
 
+fn launched(about: &About) -> Launch {
+    let first = Launch::read(std::env::args_os().skip(1));
+    // An app from the Store gets no arguments at the login
+    #[cfg(windows)]
+    if first.is_plain() && system::kept_in(&about.id).is_ok_and(|kept| store::is_hidden(&kept)) {
+        return Launch {
+            is_hidden: true,
+            ..first
+        };
+    }
+    #[cfg(not(windows))]
+    let _ = about;
+    first
+}
+
 /// What a Mac tells the app of, other than by its events.
 #[cfg(target_os = "macos")]
 struct Told {
@@ -173,7 +190,7 @@ fn run() -> Result<(), Box<dyn Error>> {
     threads::allow(&about.allow);
     let page = Page::new(beside.join("page"));
     let added = std::fs::read_to_string(beside.join("page.js"))?;
-    let mut first = Launch::read(std::env::args_os().skip(1));
+    let mut first = launched(&about);
 
     #[cfg(not(target_os = "macos"))]
     let door = match single::begin(&about.id, &system::kept_in(&about.id)?, &first) {

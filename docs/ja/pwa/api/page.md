@@ -26,8 +26,8 @@
 | `notify({ title, body, open })`                 | アプリを開いている間に、[通知](../notifications.md#ページから表示する)を表示する                                                                         |
 | `closeNotice(tag)`                              | この `tag` の通知を消す                                                                                                                                  |
 | `canPush()`                                     | このブラウザで[通知](../notifications.md)を受け取れるかどうかを返す                                                                                      |
-| `startPush({ server })`                         | 通知の許可を求め、端末をサーバーに登録する。[状態](../notifications.md#2-ページにボタンを置く)を返す。代わりに公開鍵を渡すと、サーバーに必要な情報を返す |
-| `renewPush()`                                   | 許可を求めずに状態を返し、端末の現在の送信先をサーバーに伝える                                                                                           |
+| `startPush({ server, headers })`                | 通知の許可を求め、端末をサーバーに登録する。[状態](../notifications.md#2-ページにボタンを置く)を返す。代わりに公開鍵を渡すと、サーバーに必要な情報を返す |
+| `renewPush({ headers })`                        | 許可を求めずに状態を返し、端末の現在の送信先をサーバーに伝える                                                                                           |
 | `stopPush()`                                    | 通知の受け取りをやめ、サーバーに伝える                                                                                                                   |
 | `keepAwake({ onChange })`                       | [画面のスリープを防ぐ](../keep-awake.md)                                                                                                                 |
 | `every(pause, task, { first, retry, timeout })` | 時刻に合わせて処理を[繰り返す](../always-open.md)。`now`、`stop` がある                                                                                  |

@@ -25,7 +25,7 @@ import { hasPolicy } from './policy';
 import { run } from './run';
 
 export { makeInstaller } from './installer/index';
-export type { InstallerOptions, PackOptions, UpdateSource } from './options';
+export type { InstallerOptions, PackOptions, StoreOptions, UpdateSource } from './options';
 
 /** What this package has beside its code: `page.js`, `NOTICES.txt` and `bin/`. */
 const OWN = import.meta.dirname;

@@ -48,6 +48,7 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 - [Test your app](./testing.md)
 - [Make an installer](./installer.md)
 - [Sign the app](./signing.md)
+- [Publish in the Microsoft Store](./store.md)
 - [Make it for three systems](./three-systems.md)
 - [Updates](./updates.md)
 
