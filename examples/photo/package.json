@@ -9,8 +9,8 @@
     "test": "bun test.ts"
   },
   "dependencies": {
-    "@najimu/theme": "0.2.0-alpha.9",
-    "@najimu/ui": "0.2.0-alpha.9",
+    "@najimu/theme": "0.2.0",
+    "@najimu/ui": "0.2.0",
     "@okeru/webview": "file:../../packages/webview"
   },
   "devDependencies": {
