@@ -10,7 +10,7 @@ import { wasmCommand } from '../../pwa/src/wasm';
 import { version as own } from '../package.json';
 import { versionIn, webviewConfigIn } from './configFile';
 import { develop } from './dev';
-import { MODULE, prepared } from './helperTypes';
+import { helperCommand } from './helperTypes';
 import { makeInstaller, pack } from './index';
 import { tryInstaller } from './installer/index';
 import { AppId } from './model/names';
@@ -209,12 +209,7 @@ async function run(): Promise<void> {
   }
   if (positionals[0] === 'helper' && positionals.length <= 2) {
     const { helper } = await webviewConfigIn('.');
-    const path = positionals[1] ?? values.helper ?? helper;
-    if (path === undefined)
-      throw new Error('say which folder the helper is in, or as `helper` in okeru.config.ts');
-    if ((await prepared(resolve(path), resolve('.'), false)) === undefined)
-      throw new Error(`there is no crate in ${path}: a Cargo.toml is missing`);
-    console.log(`${MODULE} is ready to import`);
+    console.log(await helperCommand(positionals[1] ?? values.helper ?? helper));
     return;
   }
   if (positionals[0] === 'wasm' && positionals.length === 1) {

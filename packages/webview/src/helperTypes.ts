@@ -3,7 +3,7 @@
  * they take (`rust/src/function.rs`). It lies in `node_modules` of the app, so nothing is written among what the maker has written.
  */
 import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 import { array, object, type InferOutput, tuple } from 'valibot';
 
@@ -139,6 +139,15 @@ export async function prepared(
   const isKnown = speaks(await readFile(program)) === 'frames';
   const isChanged = isKnown && (await writeModule(program, folder));
   return { program, folders, isKnown, isChanged };
+}
+
+/** What `helper` in the terminal does, for the app in the folder that it runs in. Gives what to say. */
+export async function helperCommand(path: string | undefined): Promise<string> {
+  if (path === undefined)
+    throw new Error('say which folder the helper is in, or as `helper` in okeru.config.ts');
+  if ((await prepared(resolve(path), resolve('.'), false)) === undefined)
+    throw new Error(`there is no crate in ${path}: a Cargo.toml is missing`);
+  return `${MODULE} is ready to import`;
 }
 
 /** Writes the module for the app in this folder. Gives whether it has changed. */
