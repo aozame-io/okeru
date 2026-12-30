@@ -361,8 +361,10 @@ fn what_cannot_be_sent_is_refused() {
 #[test]
 fn what_is_stopped_halfway_is_not_taken_for_all() {
     for _ in 0..5 {
-        let (address, thread) = server(|mut stream| {
+        let (has_half, half) = channel();
+        let (address, thread) = server(move |mut stream| {
             let mut all = heard(&mut stream, b"half\r\n");
+            has_half.send(()).unwrap();
             stream
                 .set_read_timeout(Some(Duration::from_secs(10)))
                 .unwrap();
@@ -377,7 +379,8 @@ fn what_is_stopped_halfway_is_not_taken_for_all() {
             wanted(&address, r#""body":{"pieces":null}"#),
         ));
         assert_eq!(now(|reply| send(&fetches, number, b"half", reply)).0, 200);
-        std::thread::sleep(Duration::from_millis(100));
+        // A slow computer has not sent it yet, and what is stopped before that never comes
+        half.recv_timeout(Duration::from_secs(30)).unwrap();
         fetches.stop(number);
         let all = thread.join().unwrap();
         assert!(!all.ends_with("0\r\n\r\n"), "{all}");
