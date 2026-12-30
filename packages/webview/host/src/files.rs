@@ -1,6 +1,6 @@
 //! The files that a page may touch: those that the person chose for it or opened it with, and no others. The page knows them by
 //! a number and a name, never by where they are.
-use crate::asked::Inside;
+use crate::asked::{Inside, Range};
 use crate::disk;
 use crate::names::EntryName;
 use serde::{Deserialize, Serialize};
@@ -217,14 +217,14 @@ impl Files {
             names.collect()
         }))
     }
-    /// What is in the file, and when it was written.
-    pub fn read(&self, number: FileNumber) -> io::Result<(Vec<u8>, u64)> {
+    /// What is in the file, or in a part of it, and when it was written.
+    pub fn read(&self, number: FileNumber, range: Range) -> io::Result<(disk::Read, u64)> {
         let path = self.path(number)?;
         // In this order: when it is written between the two, the page sees a file that has changed since
         let now = state(&path)?;
-        let bytes = disk::read(&path)?;
+        let read = disk::read(&path, range)?;
         self.list().known.insert(number.0, now);
-        Ok((bytes, in_millis(now.0)))
+        Ok((read, in_millis(now.0)))
     }
     /// Not when another window or another app has written it since the page last had it: that would be lost, and nobody would know.
     pub fn write(&self, number: FileNumber, bytes: &[u8]) -> io::Result<()> {
@@ -323,7 +323,10 @@ mod tests {
             ),
             number
         );
-        assert_eq!(files.read(number).unwrap().0, b"one");
+        assert_eq!(
+            files.read(number, Range::default()).unwrap().0.bytes,
+            b"one"
+        );
         files.write(number, b"two").unwrap();
         assert_eq!(fs::read(&path).unwrap(), b"two");
         assert_eq!(fs::read_dir(&folder).unwrap().count(), 1);
@@ -337,8 +340,8 @@ mod tests {
         fs::write(&path, "one").unwrap();
         let (here, there) = (Files::default(), Files::default());
         let (mine, theirs) = (here.give(&path), there.give(&path));
-        here.read(mine).unwrap();
-        there.read(theirs).unwrap();
+        here.read(mine, Range::default()).unwrap();
+        there.read(theirs, Range::default()).unwrap();
         there.write(theirs, b"theirs").unwrap();
         there.write(theirs, b"theirs again").unwrap();
         let error = here.write(mine, b"mine").unwrap_err();
@@ -348,7 +351,7 @@ mod tests {
         here.write(mine, b"mine again").unwrap();
         assert!(there.write(theirs, b"theirs").is_err());
         // Whoever has read it knows what it writes over
-        there.read(theirs).unwrap();
+        there.read(theirs, Range::default()).unwrap();
         there.write(theirs, b"theirs").unwrap();
         fs::remove_file(&path).unwrap();
         here.write(mine, b"new").unwrap();
@@ -359,7 +362,7 @@ mod tests {
     #[test]
     fn what_was_not_given_is_not_touched() {
         let files = Files::default();
-        let error = files.read(FileNumber(0)).unwrap_err();
+        let error = files.read(FileNumber(0), Range::default()).unwrap_err();
         assert_eq!(error.kind(), io::ErrorKind::PermissionDenied);
         assert!(files.write(FileNumber(3), b"").is_err());
     }

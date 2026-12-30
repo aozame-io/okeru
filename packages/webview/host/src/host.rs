@@ -30,7 +30,7 @@ use crate::usb;
 use crate::window::recover::Reloaded;
 use crate::window::{Between, News, WRITTEN};
 use std::collections::HashMap;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use tao::event_loop::EventLoopProxy;
 use tao::window::WindowId;
@@ -58,6 +58,8 @@ pub struct Host {
     pub watching: Watching,
     pub fetches: Arc<Fetches>,
     pub mail: Arc<Mail>,
+    /// Whether the page wants to know when the windows change. For Linux to run something in a page takes 3 MB the first time.
+    pub hears_windows: AtomicBool,
     pub launches: Launches,
     pub pass: Pass,
     pub about: Arc<About>,
@@ -127,7 +129,7 @@ impl Host {
                 Ok(asked) if !self.may(&asked) => empty(StatusCode::FORBIDDEN),
                 Ok(Asked::Launched(is_new)) => json(&self.launches.take(is_new)),
                 Ok(
-                    asked @ (Asked::Read(_)
+                    asked @ (Asked::Read(..)
                     | Asked::Write(_)
                     | Asked::Overwrite(_)
                     | Asked::List(_)
@@ -218,9 +220,9 @@ impl Host {
     /// A file that the page has as a handle, or what lies in such a folder.
     fn of_a_file(&self, asked: Asked, body: &[u8]) -> std::io::Result<Answer> {
         Ok(match asked {
-            Asked::Read(number) => {
-                let (body, at) = self.files.read(number)?;
-                let mut answer = answer(StatusCode::OK, "application/octet-stream", body);
+            Asked::Read(number, range) => {
+                let (read, at) = self.files.read(number, range)?;
+                let mut answer = read.told();
                 answer.headers_mut().insert("x-written", at.into());
                 answer
             }
@@ -292,14 +294,24 @@ impl Host {
             Asked::WatchSleep => News::WatchSleep(responder),
             Asked::Windows => News::Between(self.id, Between::List(responder)),
             Asked::Dropped => News::Between(self.id, Between::Dropped(responder)),
-            Asked::Open(opening) => match self.with_turn(|| self.files.handles(&opening.files)) {
-                Ok(files) => News::Between(self.id, Between::Open(opening, files, responder)),
-                Err(error) => return Some((failed(&error), responder)),
-            },
-            Asked::Send(sending) => match self.with_turn(|| self.files.handles(&sending.files)) {
-                Ok(files) => News::Between(self.id, Between::Send(sending, files, responder)),
-                Err(error) => return Some((failed(&error), responder)),
-            },
+            Asked::Open(opening, data) => {
+                match self.with_turn(|| self.files.handles(&opening.files)) {
+                    Ok(files) => {
+                        let what = Between::Open(opening, data, files, responder);
+                        News::Between(self.id, what)
+                    }
+                    Err(error) => return Some((failed(&error), responder)),
+                }
+            }
+            Asked::Send(sending, data) => {
+                match self.with_turn(|| self.files.handles(&sending.files)) {
+                    Ok(files) => {
+                        let what = Between::Send(sending.to, data, files, responder);
+                        News::Between(self.id, what)
+                    }
+                    Err(error) => return Some((failed(&error), responder)),
+                }
+            }
             // Only what the maker has said, so that a page cannot find out what else there is at home
             Asked::Find(search) if !self.about.services.contains(&search.service) => {
                 return Some((empty(StatusCode::FORBIDDEN), responder));
@@ -370,12 +382,19 @@ impl Host {
         };
         let About { id, name, .. } = &*self.about;
         match asked {
+            Asked::HearWindows => {
+                self.hears_windows.store(true, Ordering::Relaxed);
+                empty(StatusCode::OK)
+            }
             Asked::WhenClosed(what) => told(News::WhenClosed(what)),
             Asked::Show => told(News::Show(self.id)),
             Asked::Hide => told(News::Hide(self.id)),
             Asked::Take => {
                 let handed = self.mail.hand();
-                json(&handed.map(|handed| Arrived::new(&self.files, handed)))
+                handed.map_or_else(
+                    || json(&()),
+                    |handed| Arrived::new(&self.files, handed).told(),
+                )
             }
             Asked::Bar(_) | Asked::Hold(_) | Asked::Zoom if !self.about.overlay => {
                 empty(StatusCode::FORBIDDEN)

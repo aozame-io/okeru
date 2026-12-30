@@ -31,14 +31,15 @@ export async function pack(options: PackOptions): Promise<Projects> {
   const { page, outdir, devices } = settings;
   if (isIn(outdir, page) || isIn(page, outdir))
     throw new Error('the web app and what is made of it cannot lie in one another');
-  const said = await manifestIn(page);
+  const said = await manifestIn(page, { root: '.' });
   said.notes.forEach((note) => tell(note));
   const from = settings.icon ?? (said.icon === undefined ? undefined : join(page, said.icon));
   if (from === undefined)
     throw new Error(
       'the app has no icon. Put a PNG into `icons` of the manifest, or say `icon` with the path of one of 1024x1024',
     );
-  const icon = pictureOf(await readFile(from), from);
+  const made = settings.icon === undefined ? said.made : undefined;
+  const icon = pictureOf(made ?? (await readFile(from)), from);
   const isIos = devices.includes('iphone') || devices.includes('ipad');
   const isAndroid = devices.includes('android');
   if (isIos && icon.width < 1024)

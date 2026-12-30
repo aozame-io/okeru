@@ -34,6 +34,7 @@ type Client = {
   url: string;
   postMessage: (message: unknown) => void;
   focus: () => Promise<unknown>;
+  navigate: (url: string) => Promise<unknown>;
 };
 type Worker = {
   addEventListener: ((name: 'install' | 'activate', listener: (event: Waiting) => void) => void) &
@@ -45,6 +46,7 @@ type Worker = {
   skipWaiting: () => Promise<void>;
   registration: {
     scope: string;
+    unregister: () => Promise<boolean>;
     installing: unknown;
     waiting: unknown;
     navigationPreload?: { enable: () => Promise<void>; disable: () => Promise<void> };
