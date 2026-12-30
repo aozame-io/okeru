@@ -1,30 +1,15 @@
 # インストールボタン
 
-インストールの方法はブラウザによって異なります。現在のブラウザで何ができるかは、`startPwa()` から取得できる状態の `way` で分かります。
-
-| `way`       | 表示する内容                                                                             |
-| ----------- | ---------------------------------------------------------------------------------------- |
-| `'prompt'`  | `install()` を呼び出すボタン                                                             |
-| `'ios'`     | 共有メニューからホーム画面に追加する手順                                                 |
-| `'mac'`     | 「ファイル」メニューから Dock に追加する手順                                             |
-| `'browser'` | 通常のブラウザで開くための案内（LINE などのアプリ内ブラウザや WebView で開いている場合） |
-| `undefined` | 何も表示しない（インストール済みか、このブラウザではインストールできない）               |
+`canInstall` が `true` の間だけボタンを表示し、押されたら `install()` を呼び出します。どのブラウザでも、必要なコードはこれだけです。
 
 ```ts
 import { startPwa } from '@okeru/pwa';
 
 const pwa = startPwa();
 const button = document.querySelector<HTMLButtonElement>('#install')!;
-const hint = document.querySelector<HTMLElement>('#install-hint')!;
-const hints = {
-  ios: 'Open the share menu and choose “Add to Home Screen”.',
-  mac: 'Choose “Add to Dock” in the File menu.',
-  browser: 'Open this page in Safari or Chrome to install it.',
-};
 
-pwa.subscribe(({ way }) => {
-  button.hidden = way !== 'prompt';
-  hint.textContent = way === undefined || way === 'prompt' ? '' : hints[way];
+pwa.subscribe(({ canInstall }) => {
+  button.hidden = !canInstall;
 });
 button.addEventListener('click', () => {
   void pwa.install();
@@ -40,18 +25,61 @@ import { useSyncExternalStore } from 'react';
 const pwa = startPwa();
 
 export function InstallButton() {
-  const way = useSyncExternalStore(
+  const canInstall = useSyncExternalStore(
     pwa.subscribe,
-    () => pwa.get().way,
-    () => undefined,
+    () => pwa.get().canInstall,
+    () => false,
   );
-  if (way === 'ios') return <p>Open the share menu and choose “Add to Home Screen”.</p>;
-  return way === 'prompt' ? <button onClick={() => void pwa.install()}>Install</button> : null;
+  return canInstall && <button onClick={() => void pwa.install()}>Install</button>;
 }
 ```
 
-ボタンを 1 回押すごとに、確認のダイアログを 1 回だけ表示できます。ユーザーが拒否すると、ブラウザが再びインストールを受け付けるまで `way` は `undefined` になります。ボタンは画面を覆う形にせず、操作の邪魔にならない場所に置いてください。
+`install()` の動作はブラウザによって変わりますが、アプリ側で判別する必要はありません。
 
-LINE や Instagram などのアプリ内ブラウザは、ユーザーエージェントで判別しています。実際のアプリ内での動作は、まだ確認していません。
+| ページを開いている場所                                   | `install()` の動作                                                 |
+| -------------------------------------------------------- | ------------------------------------------------------------------ |
+| Chrome や Edge など、Chromium 系のブラウザ               | ブラウザがインストールの確認を表示する                             |
+| iPhone と iPad の Safari など                            | ホーム画面に追加する手順を表示する（ページからは追加できないため） |
+| Mac の Safari                                            | Dock に追加する手順を表示する                                      |
+| LINE などのアプリ内ブラウザや WebView                    | 通常のブラウザで開き直す手順を表示する                             |
+| インストール済み、またはインストールに対応していない環境 | 何もしない（`canInstall` は `false`）                              |
 
-サンプルアプリの[タイマー](https://github.com/aozame-io/okeru/blob/main/examples/timer/src/App.vue)に、Vue での実装例があります。
+手順は、`<html>` の `lang` が `ja` なら日本語、それ以外の言語なら英語で表示します。`lang` を指定していないページでは、ブラウザの言語に合わせます。
+
+`install()` は、アプリがインストールされると `true` を返します。手順を表示した場合は、実際に追加されたかどうかを Safari から取得できないため、`false` を返します。
+
+## 独自の手順を表示する
+
+独自のデザインや、ほかの言語で手順を表示する場合は、`way` の値で表示を切り替えます。`install()` は、`way` が `'prompt'` のときだけ呼び出してください。
+
+```ts
+import { startPwa } from '@okeru/pwa';
+
+const pwa = startPwa();
+const hint = document.querySelector<HTMLElement>('#install-hint')!;
+const hints = {
+  ios: 'Open the share menu and choose “Add to Home Screen”.',
+  mac: 'Choose “Add to Dock” in the File menu.',
+  browser: 'Open this page in Safari or Chrome to install it.',
+};
+
+pwa.subscribe(({ way }) => {
+  hint.textContent = way === undefined || way === 'prompt' ? '' : hints[way];
+});
+```
+
+| `way`       | ページを開いている場所                                   |
+| ----------- | -------------------------------------------------------- |
+| `'prompt'`  | ブラウザが確認を表示できる。`install()` を呼び出す       |
+| `'ios'`     | iPhone または iPad                                       |
+| `'mac'`     | Mac の Safari                                            |
+| `'browser'` | アプリ内ブラウザまたは WebView                           |
+| `undefined` | インストール済み、またはインストールに対応していない環境 |
+
+## 注意点
+
+確認のダイアログは、ボタンを 1 回押すごとに 1 回だけ表示できます。ユーザーが拒否すると、ブラウザが再びインストールを受け付けるまで `canInstall` は `false` になります。ボタンは画面を覆う形にせず、操作の邪魔にならない場所に置いてください。
+
+LINE や Instagram などのアプリ内ブラウザは、ユーザーエージェントで判別しています。この判別と手順の内容は、実際のアプリや iPhone の実機ではまだ確認していません。
+
+サンプルアプリの[タイマー](https://github.com/aozame-io/okeru/blob/main/examples/timer/src/App.vue)では、独自の手順を Vue で表示しています。

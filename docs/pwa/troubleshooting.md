@@ -38,9 +38,7 @@ developer tools of Chrome at **Application → Service workers** and the console
 
 ## The install button does not appear
 
-`way` is only `'prompt'` where the browser offers it: Chrome, Edge and others made of Chromium. In Safari it is
-`'ios'` or `'mac'`, with [words in place of a button](install-button.md). It is `undefined` when the app is
-installed already, and in Firefox. Chrome also waits after a “no”.
+[`canInstall`](install-button.md) is `false` when the app is installed already, and in a browser that installs nothing, such as Firefox on a computer. Chrome and Edge offer it a moment after the page has opened, and wait for a while after a “no”.
 
 ## An answer or a page is not kept
 
