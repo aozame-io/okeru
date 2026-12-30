@@ -73,57 +73,41 @@ cannot ask again. Say first what the notifications are for.
 ## 3. The server
 
 `createPush()` runs wherever `fetch()` does: Bun, Node, Deno and Cloudflare Workers. What it needs from you is a place to
-keep the devices. This is all of it with hono and the database in Bun:
+keep the devices. This is all of it, with hono and the database in Bun:
 
 ```ts
-// push.ts
 import { Database } from 'bun:sqlite';
 
 import { createPush, type PushDevice } from '@okeru/pwa/push';
+import { Hono } from 'hono';
 
 const db = new Database('app.db');
 db.run('CREATE TABLE IF NOT EXISTS devices (endpoint TEXT PRIMARY KEY, person TEXT, device TEXT)');
 
-export const push = createPush<string>({
+const push = createPush<string>({
   key: process.env['OKERU_PUSH_KEY'],
   site: 'https://app.example.com',
-  save: (device, person) =>
+  save: ({ endpoint, keys }, person) =>
     db.run('REPLACE INTO devices VALUES (?, ?, ?)', [
-      device.endpoint,
+      endpoint,
       person,
-      JSON.stringify(device),
+      JSON.stringify({ endpoint, keys }),
     ]),
   remove: (endpoint) => db.run('DELETE FROM devices WHERE endpoint = ?', [endpoint]),
 });
 
-export const devicesOf = (person: string): PushDevice[] =>
-  db
-    .query<{ device: string }, [string]>('SELECT device FROM devices WHERE person = ?')
-    .all(person)
-    .map(({ device }) => JSON.parse(device));
-```
-
-One route answers the page:
-
-```ts
-import { Hono } from 'hono';
-
-import { push } from './push';
-
+// Answers the page. Your own middleware has set who is signed in
 const app = new Hono<{ Variables: { person: string } }>();
 app.all('/okeru-push', (c) => push.answer(c.req.raw, c.get('person')));
-```
 
-And one call sends, from wherever something happens:
-
-```ts
-import { devicesOf, push } from './push';
-
-await push.send(devicesOf('aoi'), {
-  title: 'A message from Ren',
-  body: 'Are you coming tonight?',
-  open: '/inbox',
-});
+// Sends to all devices of one person
+export async function tell(person: string, title: string): Promise<void> {
+  const rows = db.query('SELECT device FROM devices WHERE person = ?').all(person) as {
+    device: string;
+  }[];
+  const devices: PushDevice[] = rows.map(({ device }) => JSON.parse(device));
+  await push.send(devices, { title, open: '/inbox' });
+}
 ```
 
 - `answer()` takes a standard `Request` and gives a `Response`, so it fits every server that has them. Its second

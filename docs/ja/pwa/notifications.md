@@ -69,54 +69,38 @@ button.addEventListener('click', async () => {
 `createPush()` は、`fetch()` のある環境ならどこでも動きます。Bun、Node、Deno、Cloudflare Workers で使えます。自分で用意するのは、端末の保存先だけです。次の例では、hono と Bun のデータベースを使っています。
 
 ```ts
-// push.ts
 import { Database } from 'bun:sqlite';
 
 import { createPush, type PushDevice } from '@okeru/pwa/push';
+import { Hono } from 'hono';
 
 const db = new Database('app.db');
 db.run('CREATE TABLE IF NOT EXISTS devices (endpoint TEXT PRIMARY KEY, person TEXT, device TEXT)');
 
-export const push = createPush<string>({
+const push = createPush<string>({
   key: process.env['OKERU_PUSH_KEY'],
   site: 'https://app.example.com',
-  save: (device, person) =>
+  save: ({ endpoint, keys }, person) =>
     db.run('REPLACE INTO devices VALUES (?, ?, ?)', [
-      device.endpoint,
+      endpoint,
       person,
-      JSON.stringify(device),
+      JSON.stringify({ endpoint, keys }),
     ]),
   remove: (endpoint) => db.run('DELETE FROM devices WHERE endpoint = ?', [endpoint]),
 });
 
-export const devicesOf = (person: string): PushDevice[] =>
-  db
-    .query<{ device: string }, [string]>('SELECT device FROM devices WHERE person = ?')
-    .all(person)
-    .map(({ device }) => JSON.parse(device));
-```
-
-ページからのリクエストには、1 つのルートで応答します。
-
-```ts
-import { Hono } from 'hono';
-
-import { push } from './push';
-
+// Answers the page. Your own middleware has set who is signed in
 const app = new Hono<{ Variables: { person: string } }>();
 app.all('/okeru-push', (c) => push.answer(c.req.raw, c.get('person')));
-```
 
-通知を送りたいところで、`send()` を呼び出します。
-
-```ts
-import { devicesOf, push } from './push';
-
-await push.send(devicesOf('aoi'), {
-  title: 'A message from Ren',
-  body: 'Are you coming tonight?',
-  open: '/inbox',
-});
+// Sends to all devices of one person
+export async function tell(person: string, title: string): Promise<void> {
+  const rows = db.query('SELECT device FROM devices WHERE person = ?').all(person) as {
+    device: string;
+  }[];
+  const devices: PushDevice[] = rows.map(({ device }) => JSON.parse(device));
+  await push.send(devices, { title, open: '/inbox' });
+}
 ```
 
 - `answer()` は標準の `Request` を受け取り、`Response` を返します。この 2 つを扱えるサーバーなら、hono 以外でも使えます。2 つ目の引数は、そのまま `save()` に渡されます。**ユーザーの ID は、必ずセッションから取得してください。** ページから送られた値を使ってはいけません
