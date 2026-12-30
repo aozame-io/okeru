@@ -97,4 +97,4 @@ You need no other code. okeru does these in the way of the Store:
 
 ## What has been tried
 
-On Windows Server 2025: making a package, installing it with a certificate of our own, all in the table above but a real login, a helper, and removing it. **Not tried yet:** sending an app to the Store, and what Microsoft says to it.
+On Windows Server 2025: making a package, installing it with a certificate of our own, turning opening at login on and off, the command, a link, being offered for a kind of file, the menu of the icon, a helper, where things are stored, `--try`, and removing it. **Not tried yet:** a real login, what happens once the person has turned it off in the settings of Windows, sending an app to the Store, and what Microsoft says to it.
