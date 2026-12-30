@@ -9,8 +9,8 @@ type Given = {
   env?: Readonly<Record<string, string>>;
 };
 
-/** What the certificates are kept in on a server. Only the program that needs one gets it, by `env`. */
-const SECRET = /^OKERU_(?:APPLE|WINDOWS)_/iu;
+/** What the certificates and the key of the updates are kept in on a server. Only the program that needs one gets it, by `env`. */
+const SECRET = /^OKERU_(?:APPLE_|WINDOWS_|UPDATE_KEY)/iu;
 
 function read(stream: NodeJS.ReadableStream): string[] {
   const said: string[] = [];
