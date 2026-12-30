@@ -335,6 +335,11 @@ description = "ガイドのサイト（site/。docs/pwa・docs/webview と docs/
 depends = ["setup"]
 run = "bun --watch scripts/siteDev.ts"
 
+[tasks."docs:api"]
+description = "API のページ（docs/pwa/api/page.md、docs/webview/api の windows・menus・computer・programs と、docs/ja の同じ場所）にある型を、公開している関数の型から書き直す"
+depends = ["setup"]
+run = "bun scripts/apiTypes.ts"
+
 [tasks."site:build"]
 description = "ガイドのサイトを site/dist に書き出す。examples/.site があれば demo/、examples/.catalog があれば catalog/ に置く"
 depends = ["setup"]
