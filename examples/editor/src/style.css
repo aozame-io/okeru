@@ -15,6 +15,7 @@ body {
   height: 100%;
 }
 .app > .najimu-splitter,
+.app > .main,
 .start {
   flex: 1;
   min-height: 0;
@@ -56,16 +57,11 @@ footer {
 .najimu-splitter .najimu-splitter {
   height: 100%;
 }
-.tabs {
-  padding: 0;
-}
-.tab {
-  font-size: var(--najimu-text-s);
-  display: inline-flex;
-  align-items: center;
-  border-inline-end: 1px solid var(--najimu-border);
-}
+.panes,
 .editor {
+  height: 100%;
+}
+.pane > [role="tabpanel"] {
   flex: 1;
   min-height: 0;
 }
