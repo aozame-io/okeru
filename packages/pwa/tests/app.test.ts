@@ -155,7 +155,7 @@ describe('画像 1 枚から', () => {
     const icon = (name: string): Promise<string> =>
       failing(run(root, { icon: name, manifest: { name: 'x' } }));
     expect(await icon('small.png')).toContain('100x100. It has to be square');
-    expect(await icon('a.svg')).toContain('install sharp');
+    expect(await icon('a.svg')).toContain('cannot be made of');
     expect(await icon('cut.png')).toContain('cannot be made of');
     expect(await icon('none.png')).toContain('cannot be read');
   });

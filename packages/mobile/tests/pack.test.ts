@@ -5,6 +5,7 @@ import { mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { readPng } from '../../pwa/src/png';
 import { mobileConfigIn } from '../src/configFile';
 import type { pack as Pack, PackOptions } from '../src/index';
 import { chosenOf, readyIn } from '../src/open';
@@ -48,6 +49,20 @@ afterAll(async () => {
 });
 
 describe('pack', () => {
+  test('the icon can be an SVG, which is drawn as large as Apple wants it', async () => {
+    const options = await app('svg', { icons: [{ src: 'a.svg' }] });
+    const line = '<path fill="#f00" d="M512 0h1v1024h-1z"/><path d="M0 0h1024v9H0z"/>';
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">${line}</svg>`;
+    await Bun.write(join(options.page, 'a.svg'), svg);
+    await pack({ ...options, icon: join(options.page, 'a.svg') });
+    await pack(options);
+    const names = await Array.fromAsync(
+      new Bun.Glob('ios/**/icon.png').scan({ cwd: options.outdir }),
+    );
+    const icon = readPng(await Bun.file(join(options.outdir, names[0] ?? '')).bytes());
+    expect(icon.width).toBe(1024);
+  });
+
   test('writes a project for Apple and one for Android, with the page in both', async () => {
     const options = await app('both', { background_color: '#102030', lang: 'ja' });
     const made = await pack({ ...options, version: '1.2.3' });
