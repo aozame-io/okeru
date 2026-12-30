@@ -38,6 +38,7 @@ mod menus;
 mod messages;
 mod names;
 mod network;
+mod notices;
 #[cfg(target_os = "macos")]
 mod notified;
 mod os;
@@ -116,6 +117,7 @@ fn errand(about: &About, _: &Path) -> Option<Result<(), Box<dyn Error>>> {
     let is_one = std::env::args_os().nth(1).is_some_and(|one| one == FORGET);
     is_one.then(|| {
         command::forget(about.command.as_ref());
+        notices::forget(&about.id);
         jump_list::forget(system::kept_in(&about.id).ok());
         Ok(())
     })
@@ -169,6 +171,8 @@ fn run() -> Result<(), Box<dyn Error>> {
     }
     #[cfg(target_os = "macos")]
     let (entries, has_file_menu) = (about.shortcuts.clone(), !about.file_menu.is_empty());
+    #[cfg(target_os = "macos")]
+    let has_notices = about.allow.contains(&allowed::What::Notifications);
     let mut app = App::new(&beside, about, Arc::new(page), added, events.create_proxy())?;
     menus::listen(events.create_proxy());
     #[cfg(target_os = "macos")]
@@ -176,7 +180,11 @@ fn run() -> Result<(), Box<dyn Error>> {
         app.show_menu(None);
         dock::set_menu(&entries)?;
         quit::ask_first(events.create_proxy())?;
-        if has_file_menu {
+        if has_notices {
+            // The Mac may have opened the app for a press on one, and tells whoever listens by the time it has begun
+            notified::center(&events.create_proxy());
+        }
+        if has_file_menu || has_notices {
             services::listen(events.create_proxy())?;
         }
     }

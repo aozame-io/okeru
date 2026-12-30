@@ -11,13 +11,12 @@ use crate::identity::Verify;
 use crate::launch::Begin;
 use crate::mail::Handed;
 use crate::menus::{Item, Popup, Shortcut, Tray, WhenClosed};
-#[cfg(target_os = "macos")]
-use crate::names::NoticeId;
 use crate::names::{
-    Ending, EntryName, Failure, Keys, KindName, PageAddress, Pasted, Said, Sent, Suggested,
-    WindowName,
+    Ending, EntryName, Failure, Keys, KindName, NoticeId, PageAddress, Pasted, Said, Sent,
+    Suggested, WindowName,
 };
 use crate::network::Search;
+use crate::notices::Notice;
 use crate::page::plain;
 use crate::programs;
 use crate::secrets::{Named, Secret};
@@ -290,6 +289,12 @@ pub enum Asked {
     /// The notification is not needed any more.
     #[cfg(target_os = "macos")]
     Unnotify(NoticeId),
+    /// `notify()`, which all three systems have.
+    Notice(Box<Notice>),
+    /// The PNG in the question is for the next one.
+    NoticePicture,
+    /// The same for `notify()` as `Unnotify`.
+    Unnotice(NoticeId),
     Close,
     /// Whether there is a newer version. It is on this computer by the time that the page is told.
     Newer,
@@ -330,6 +335,9 @@ impl Asked {
             "notify" => Self::Notify(said(body)?),
             #[cfg(target_os = "macos")]
             "unnotify" => Self::Unnotify(text(body)?.try_into()?),
+            "notice" => Self::Notice(Box::new(said(body)?)),
+            "noticepicture" => Self::NoticePicture,
+            "unnotice" => Self::Unnotice(text(body)?.try_into()?),
             "menu" => Self::Menu(said(body)?),
             "popup" => Self::Popup(said(body)?),
             "tray" => Self::Tray(said(body)?),
@@ -399,7 +407,6 @@ impl Asked {
 pub fn said<T: DeserializeOwned>(body: &[u8]) -> Result<T, String> {
     serde_json::from_slice(body).map_err(|error| error.to_string())
 }
-#[cfg(not(windows))]
 fn text(body: &[u8]) -> Result<String, String> {
     String::from_utf8(body.to_vec()).map_err(|error| error.to_string())
 }

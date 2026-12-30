@@ -29,7 +29,8 @@ fn the_window_understands_all_that_the_page_asks() {
             || name.starts_with("fetchsend")
             || name == "copy"
             || name.starts_with("type")
-            || name == "unnotify";
+            || name == "noticepicture"
+            || name.starts_with("unnoti");
         let body = match question.get("body") {
             None => String::new(),
             Some(Value::String(text)) if is_text => text.clone(),
