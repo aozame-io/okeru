@@ -4,10 +4,16 @@ What changed for `@okeru/webview`, newest first. All packages get the same versi
 
 ## 0.2.0-alpha.2
 
+Not released yet.
+
 **Added:**
 
 - [Functions in Rust](rust.md) that the page calls like its own, with their types: name the folder of your crate in the option `helper`, and import them from `@okeru/helper`. Bytes and streams go both ways, and Rust can call functions of the page. It is built with the app, and again as you save. `callHelper()` and programs in other languages work as before
 - [Rust for the page](../pwa/rust.md) is built to WebAssembly with the app, as in `@okeru/pwa`. It can call your functions in Rust outside of the page, and they can call it
+
+**Fixed:**
+
+- [Updates](updates.md): once a version could not be put in, `within` and `reload` did nothing more until the app was opened again. Now they go on when a version comes that is newer still, and try the same one again after a day
 
 ## 0.2.0-alpha.1
 
