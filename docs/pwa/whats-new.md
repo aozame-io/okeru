@@ -6,6 +6,11 @@ What changed for `@okeru/pwa`, newest first. All packages get the same version a
 
 30 December 2026
 
+**Added:**
+
+- In a build that has MSW in it, what okeru's service worker does now works too: opening offline, updates and notifications ([Without your server, with MSW](testing.md#without-your-server-with-msw)). okeru and MSW share one service worker, and there is nothing to set. Mocked responses never stay in the caches of okeru
+- A build that has MSW in it now says so, and [okeru doctor](doctor.md) calls MSW in a published app a mistake
+
 **Fixed:**
 
 - While you develop on Windows, the build after you save [your Rust for the page](rust.md) no longer stops now and then with `EPERM`

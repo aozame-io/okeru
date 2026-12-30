@@ -4,6 +4,7 @@ import { manifestFrom } from '../../../core/src/model/manifest';
 import { jsonIn } from '../../../core/src/model/read';
 import type { BuildFile, WrittenBuild } from '../build/model/buildFile';
 import { buildIn, files, type Finding, isOf, mistake, some, warning } from './finding';
+import { mocksOnSite } from './mocks';
 
 const HOUR = 3600;
 
@@ -253,9 +254,10 @@ export async function checkSite(address: string, workerName: string): Promise<Fi
       .filter((tag) => tag['http-equiv']?.toLowerCase() === 'content-security-policy')
       .map(({ content = '' }) => content),
   ];
-  const [ofManifest, ofWorker] = await Promise.all([
+  const [ofManifest, ofWorker, ofMocks] = await Promise.all([
     manifest === undefined ? [] : checkManifest(manifest),
     checkWorker(worker),
+    isHere(page.hostname) ? [] : mocksOnSite(worker, ask),
   ]);
   return [
     ...(page.protocol === 'https:' || isHere(page.hostname)
@@ -285,5 +287,6 @@ export async function checkSite(address: string, workerName: string): Promise<Fi
     ...checkPolicies(policies, RULES, page),
     ...ofManifest,
     ...ofWorker,
+    ...ofMocks,
   ];
 }

@@ -6,6 +6,7 @@ import { sendWhenBack } from './page/data';
 import { showGuide } from './page/guide';
 import { isMocked } from './page/mocks';
 import { openedAsApp } from './page/opened';
+import { relay } from './page/relay';
 import { momentIn, reloadBy, reloadWhen } from './page/reload';
 import type { Pwa, PwaOptions, PwaState } from './page/state';
 import { tellUsed } from './page/used';
@@ -161,6 +162,7 @@ async function watch(
   const { serviceWorker } = navigator;
   let controlled = serviceWorker.controller !== null;
   if (controlled) tellPages();
+  relay();
   // A page from the server is as new as a build found while it opens. Only one found later is newer than the page.
   let opened = false;
   serviceWorker.addEventListener('controllerchange', () => {
@@ -178,15 +180,18 @@ async function watch(
     void askBuild();
   });
 
-  if (await isMocked(worker)) return;
-  let registration: ServiceWorkerRegistration;
+  let registration: ServiceWorkerRegistration | undefined;
   try {
-    registration = await serviceWorker.register(worker, { updateViaCache: 'none' });
+    // The worker of MSW has okeru in it too, once the app is built
+    registration = (await isMocked(worker))
+      ? await serviceWorker.getRegistration(worker)
+      : await serviceWorker.register(worker, { updateViaCache: 'none' });
   } catch (error) {
     // The app goes on as a page that needs the network
     console.warn('okeru: the service worker did not start', error);
     return;
   }
+  if (registration === undefined) return;
   sendWhenBack();
   registration.addEventListener('updatefound', () => {
     const { installing } = registration;

@@ -6,6 +6,7 @@ import type { Found } from '../../../core/src/app/detect';
 import type { FileAddress } from '../../../core/src/model/names';
 import type { WrittenBuild } from '../build/model/buildFile';
 import { buildIn, files, type Finding, isOf, mistake, some, warning } from './finding';
+import { mocksInFolder } from './mocks';
 import { howToWire, type Project } from './project';
 
 async function bytesOf(path: string): Promise<Uint8Array | undefined> {
@@ -142,6 +143,7 @@ export async function checkFolder(
   const checked = await Promise.all([
     checkFiles(build, { ...found, folder }),
     checkName(found.folder, names, worker),
+    mocksInFolder(folder),
   ]);
   return checked.flat();
 }

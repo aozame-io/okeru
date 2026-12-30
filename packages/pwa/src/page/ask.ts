@@ -1,9 +1,12 @@
 import { isMocks } from './mocks';
 
-/** Says something to a service worker, and brings its answer. That of MSW would never give one. */
+/** The worker of MSW answers only when okeru was built into it, which it is not on a development server. */
+const PATIENCE = 3000;
+
+/** Says something to a service worker, and brings its answer. */
 export function ask(worker: ServiceWorker | null | undefined, message: unknown): Promise<unknown> {
   return new Promise((resolve) => {
-    if (worker === null || worker === undefined || isMocks(worker)) {
+    if (worker === null || worker === undefined) {
       resolve(undefined);
       return;
     }
@@ -12,6 +15,7 @@ export function ask(worker: ServiceWorker | null | undefined, message: unknown):
       resolve(data);
     });
     port1.start();
+    if (isMocks(worker)) setTimeout(resolve, PATIENCE, undefined);
     worker.postMessage(message, [port2]);
   });
 }

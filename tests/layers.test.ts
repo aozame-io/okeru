@@ -66,6 +66,8 @@ const IN_BROWSER = [
   'packages/pwa/src/page.ts',
   'packages/pwa/src/worker/worker.ts',
   'packages/pwa/src/worker/dev.ts',
+  'packages/pwa/src/worker/beside.ts',
+  'packages/pwa/src/page/relayed.ts',
   'packages/webview/src/page.ts',
   'packages/webview/src/inPage.ts',
   'packages/webview/src/inPage/helper.ts',
