@@ -16,6 +16,6 @@
 - `packages/pwa/src/workerSource.ts` は `src/worker.ts` から `mise run build` が書き出す。手で直さない。
 - `keep`・`resend`・`visited`・`onReceived()` のどれも使わないアプリには、その分のコードを除いた小さいワーカーが入る（`src/worker/more.ts` の代わりに `less.ts`）。使う人を選ぶ機能をワーカーに足すときは `more.ts` から出し、`less.ts` に何もしない形を足す。
 - 「対応した」と書くのは、`packages/pwa/e2e/apps` に本物のアプリを置き、`mise run test:apps` で動いたものだけ。
-- 版を上げた PR を main に入れると、npm に公開される（`docs/RELEASE.md`）。版は `mise run release:version -- <alpha|beta|rc|patch>` で上げ、枝の名前を `release/<版>` にする。マージの前に main の最新を取り込む（どちらも、早く出すため）。
+- 版を上げた PR を main に入れると、npm に公開される（`docs/RELEASE.md`）。版は `mise run release:version -- <alpha|beta|rc|patch>` で上げ、枝の名前を `release/<版>` にする。main の最新は、窓に関わる所が main で変わったときだけ取り込む（どちらも、早く出すため）。
 - プレリリース（`-alpha.N`・`-beta.N`・`-rc.N`）に上げる PR は、Claude がマージしてよい（あおきさんの決定）。
 - 正式版（`x.y.z`）に上げる PR は、Claude がマージせず、「リリースの承認」もしない。`PUBLIC_RELEASE` を `true` にするのも、人に頼まれない限りしない。

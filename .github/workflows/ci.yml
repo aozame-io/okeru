@@ -174,10 +174,15 @@ jobs:
     needs: seen
     if: ${{ !cancelled() && needs.seen.outputs.same != 'true' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 3
+    # 版を上げた commit では、先に試した窓の結果を待つことがある（下の prepared）
+    timeout-minutes: 60
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
     outputs:
       base: ${{ steps.window.outputs.base }}
-      tested: ${{ steps.window.outputs.tested }}
+      tested: ${{ steps.prepared.outputs.prepared != '' || steps.window.outputs.tested == 'true' }}
       web: ${{ steps.touched.outputs.web }}
       rust: ${{ steps.touched.outputs.rust }}
     steps:
@@ -207,6 +212,13 @@ jobs:
         run: bun scripts/window.ts compare "$ONTO"
         env:
           ONTO: ${{ steps.onto.outputs.commit }}
+      # 版を上げた commit。PR の枝で、同じ窓を全部の OS で試してあれば（release-window.yml）、ここでは動かさない。
+      # Release も同じように決めて、その窓を npm に出す
+      - id: prepared
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '/release/')
+        run: bun scripts/window.ts prepared
+        env:
+          GH_TOKEN: ${{ github.token }}
 
   window:
     name: 自分の窓（@okeru/webview）
