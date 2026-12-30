@@ -1,8 +1,9 @@
 //! The bar that the system has for every app. It asks the web view, which knows how to answer, and is put here above the page.
 use super::Find;
+use objc2::ffi::class_addMethod;
 use objc2::rc::Retained;
-use objc2::runtime::{NSObject, NSObjectProtocol, ProtocolObject};
-use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send};
+use objc2::runtime::{AnyObject, Bool, Imp, NSObject, NSObjectProtocol, ProtocolObject, Sel};
+use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
 use objc2_app_kit::{
     NSAutoresizingMaskOptions, NSTextFinder, NSTextFinderAction, NSTextFinderBarContainer, NSView,
 };
@@ -111,6 +112,22 @@ impl Place {
     }
 }
 
+/// Without an answer the bar has a field to replace what is found. That is of no use in a page that nobody writes in, and an app that is an
+/// editor has its own. In the class of the web view: it is so for every window of the app.
+fn is_only_read(web: &NSView) {
+    extern "C-unwind" fn no(_: &AnyObject, _: Sel) -> Bool {
+        Bool::NO
+    }
+    type Answer = extern "C-unwind" fn(&AnyObject, Sel) -> Bool;
+    let class: *const _ = AnyObject::class(web);
+    // SAFETY: the function takes and gives what the system expects of this method (`NSTextFinderClient`), and the class stays for as long
+    // as the app. The second time it is there already, and nothing happens.
+    unsafe {
+        let no = std::mem::transmute::<Answer, Imp>(no);
+        class_addMethod(class.cast_mut(), sel!(isEditable), no, c"B@:".as_ptr());
+    }
+}
+
 pub struct Finder {
     finder: Retained<NSTextFinder>,
     /// The other one does not keep it.
@@ -130,6 +147,7 @@ impl Finder {
             },
             first,
         );
+        is_only_read(web);
         let finder = NSTextFinder::new();
         // SAFETY: a `WKWebView` answers what a finder asks since macOS 10.13 (`WKTextFinderClient` in WebKit, and its MiniBrowser does the
         // same), and `Drop` takes both away before they go.
