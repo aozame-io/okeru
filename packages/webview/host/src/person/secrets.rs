@@ -5,7 +5,10 @@
 #[path = "secrets/linux.rs"]
 mod system;
 #[cfg(target_os = "macos")]
-#[expect(non_upper_case_globals, reason = "the constants of the system are written so")]
+#[expect(
+    non_upper_case_globals,
+    reason = "the constants of the system are written so"
+)]
 #[path = "secrets/macos.rs"]
 mod system;
 #[cfg(windows)]
@@ -97,9 +100,6 @@ pub fn set(id: &AppId, app: &AppName, secret: &Secret) -> Result<()> {
         sealed.as_deref().unwrap_or(text),
     )
 }
-
-
-
 
 #[cfg(test)]
 mod tests;

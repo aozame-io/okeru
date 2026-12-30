@@ -1,14 +1,9 @@
 //! What replaces the app once it has ended.
-use std::fs;
-use std::io;
-use std::path::Path;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::{fs, io};
 
 use super::place;
-use super::signed::check;
-use super::signed::is_newer;
-use super::signed::other;
-use super::signed::release_in;
+use super::signed::{check, is_newer, other, release_in};
 use crate::app::about::About;
 
 #[cfg(not(windows))]

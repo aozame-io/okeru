@@ -48,8 +48,7 @@ fn given<T>(run: impl FnOnce(*mut *mut CFError) -> Option<T>) -> Result<T> {
 }
 fn is_refused(error: &CFError) -> bool {
     let of = error.domain().map(|domain| domain.to_string());
-    of.is_some_and(|of| of == "com.apple.LocalAuthentication")
-        && identity::is_refused(error.code())
+    of.is_some_and(|of| of == "com.apple.LocalAuthentication") && identity::is_refused(error.code())
 }
 /// Such as an old Mac with Intel.
 fn is_missing(error: &CFError) -> bool {
@@ -86,8 +85,8 @@ fn context() -> Retained<LAContext> {
 }
 
 pub fn lock(_: &Whose<'_>, text: &[u8]) -> Result<(Vec<u8>, Vec<u8>)> {
-    let flags = SecAccessControlCreateFlags::PrivateKeyUsage
-        | SecAccessControlCreateFlags::UserPresence;
+    let flags =
+        SecAccessControlCreateFlags::PrivateKeyUsage | SecAccessControlCreateFlags::UserPresence;
     let bits = CFNumber::new_i32(256);
     let no = CFBoolean::new(false);
     // SAFETY: these are constants of the system

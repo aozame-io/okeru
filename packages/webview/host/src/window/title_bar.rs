@@ -97,7 +97,5 @@ pub fn zoom(window: &Window) {
     window.set_maximized(!window.is_maximized());
 }
 
-
-
 #[cfg(test)]
 mod tests;

@@ -24,15 +24,13 @@ pub fn below(
     const TITLED: usize = 1;
     let inside = NSRect::new(NSPoint::new(0.0, 0.0), NSSize::new(100.0, 100.0));
     // SAFETY: it only counts. It takes a rectangle and what the window has around it, and gives a rectangle.
-    let whole: NSRect = unsafe {
-        msg_send![class!(NSWindow), frameRectForContentRect: inside, styleMask: TITLED]
-    };
+    let whole: NSRect =
+        unsafe { msg_send![class!(NSWindow), frameRectForContentRect: inside, styleMask: TITLED] };
     let bar = whole.size.height - inside.size.height;
     let screen = screens.find(|screen| {
         let from = screen.position();
         let to = screen.size().cast::<i32>();
-        (from.x..from.x + to.width).contains(&at.x)
-            && (from.y..from.y + to.height).contains(&at.y)
+        (from.x..from.x + to.width).contains(&at.x) && (from.y..from.y + to.height).contains(&at.y)
     });
     let scale = screen.map_or(1.0, |screen| screen.scale_factor());
     let down = LogicalPosition::new(0.0, bar).to_physical::<i32>(scale);

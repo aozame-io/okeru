@@ -86,8 +86,5 @@ fn whose<'a>(id: &'a AppId, name: &'a SecretName, prompt: &'a str) -> Whose<'a> 
     }
 }
 
-
-
-
 #[cfg(test)]
 mod tests;

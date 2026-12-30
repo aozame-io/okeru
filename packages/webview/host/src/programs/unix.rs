@@ -9,8 +9,8 @@ use std::ptr::null_mut;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
-use super::start::{Ready, Started};
 use super::family::{Family, One};
+use super::start::{Ready, Started};
 use super::{GRACE, Size};
 
 /// `ioctl` takes it with more bits than a Mac writes it with.

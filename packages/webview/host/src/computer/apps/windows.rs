@@ -9,13 +9,12 @@ use windows_sys::Win32::Storage::FileSystem::{
     GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW,
 };
 use windows_sys::Win32::System::Threading::{
-    OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION,
-    QueryFullProcessImageNameW,
+    OpenProcess, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, QueryFullProcessImageNameW,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     EnumChildWindows, EnumWindows, GW_OWNER, GWL_EXSTYLE, GetForegroundWindow, GetShellWindow,
-    GetWindow, GetWindowLongPtrW, GetWindowTextLengthW, GetWindowThreadProcessId,
-    IsWindowVisible, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
+    GetWindow, GetWindowLongPtrW, GetWindowTextLengthW, GetWindowThreadProcessId, IsWindowVisible,
+    WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
 };
 use windows_sys::core::BOOL;
 
@@ -39,8 +38,7 @@ pub fn all() -> Result<Vec<App>> {
             let file = Path::new(&path);
             Some(App {
                 id: file.file_name()?.to_str()?.to_owned(),
-                name: described(&path)
-                    .or_else(|| Some(file.file_stem()?.to_str()?.to_owned()))?,
+                name: described(&path).or_else(|| Some(file.file_stem()?.to_str()?.to_owned()))?,
                 is_front: Some(window == front),
             })
         })
@@ -125,8 +123,7 @@ fn described(path: &str) -> Option<String> {
         return None;
     }
     // SAFETY: there is as much room as `size` says
-    let is_read =
-        unsafe { GetFileVersionInfoW(path.as_ptr(), 0, size, about.as_mut_ptr().cast()) };
+    let is_read = unsafe { GetFileVersionInfoW(path.as_ptr(), 0, size, about.as_mut_ptr().cast()) };
     if is_read == 0 {
         return None;
     }

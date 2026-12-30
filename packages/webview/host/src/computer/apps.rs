@@ -1,11 +1,11 @@
 //! The apps that the person has open (`apps`): what they are called, and which one is in front. No titles of windows, for they have the names
 //! of files and people in them, and nothing that ends or changes another app.
-#[cfg(windows)]
-#[path = "apps/windows.rs"]
-mod on_windows;
 #[cfg(target_os = "linux")]
 #[path = "apps/linux.rs"]
 mod on_linux;
+#[cfg(windows)]
+#[path = "apps/windows.rs"]
+mod on_windows;
 use serde::Serialize;
 
 /// One of `openApps()` of `src/inPage.ts`.
