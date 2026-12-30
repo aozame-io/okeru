@@ -1021,11 +1021,14 @@ mod tests {
         let number = window.begin(json!({ "program": "/bin/sh", "terminal": terminal }));
         let number = number.unwrap();
         window.types(number, "sh -c 'echo at $$; sleep 60; :'\r");
-        let said = window.hears(number, "at ");
-        let mut said = said + &window.hears(number, "\n");
+        let mut said = window.hears(number, "at ");
+        // The terminal shows what was typed, too. All of it may have come at once, and nothing more comes then
+        let line = |text: &str| {
+            let (first, _) = text.split_once(['\r', '\n'])?;
+            first.parse::<i32>().ok().map(|_| first.to_owned())
+        };
         let digits = loop {
-            let found = said.rsplit("at ").next().unwrap().trim().to_owned();
-            if found.parse::<i32>().is_ok() {
+            if let Some(found) = said.split("at ").find_map(line) {
                 break found;
             }
             said += &window.hears(number, "\n");

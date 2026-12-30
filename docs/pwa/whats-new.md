@@ -6,6 +6,11 @@ What changed for `@okeru/pwa`, newest first. All packages get the same version a
 
 Not released yet.
 
+**Added:**
+
+- [Rust for the page](rust.md): name the folder of a crate in the option `wasm`, and the page imports its functions, with their types, from `@okeru/wasm/<name of the folder>`. It is built to WebAssembly with the app, and again as you save. The values that go into Rust are checked as the app runs, too
+- [`createTask()`](api/page.md) keeps the last result of a function, whether it still runs and its error, for React, Vue, Svelte and others
+
 **Fixed:**
 
 - Where a script or a comment in a page had the text `</head>` in it, the tags that okeru adds went in there: the script broke, or the tags did nothing

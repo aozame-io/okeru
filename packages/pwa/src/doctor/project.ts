@@ -5,6 +5,7 @@ import { join } from 'node:path';
 
 import { PackageJson } from '../model/others';
 import { jsonIn, read } from '../model/read';
+import { usualEnv } from '../rust';
 import { type Finding, warning } from './finding';
 
 export type Project = {
@@ -112,7 +113,11 @@ export function checkProject({ uses, scripts, wired }: Project): Finding[] {
 /** Whether git would take a file that a build writes. False too where there is no git. */
 export async function inGit(root: string, path: string): Promise<boolean> {
   try {
-    const git = spawn('git', ['check-ignore', '--quiet', path], { cwd: root, stdio: 'ignore' });
+    const git = spawn('git', ['check-ignore', '--quiet', path], {
+      cwd: root,
+      env: usualEnv(),
+      stdio: 'ignore',
+    });
     const code = await new Promise((resolve, reject) => {
       git.once('close', resolve);
       git.once('error', reject);

@@ -32,6 +32,7 @@ mod idle;
 mod jump_list;
 mod launch;
 mod leaving;
+mod link;
 mod load;
 mod log;
 mod login;

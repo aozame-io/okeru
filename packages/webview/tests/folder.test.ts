@@ -4,8 +4,9 @@ import { mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { isIn } from '../../pwa/src/isIn';
 import { MARK } from '../src/about';
-import { clear, isIn } from '../src/folder';
+import { clear } from '../src/folder';
 
 let root = '';
 beforeAll(async () => {

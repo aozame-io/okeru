@@ -3,6 +3,7 @@ dist
 # scripts/release.ts pack が、npm に出す物を置く
 packed
 coverage
+target
 *.log
 .DS_Store
 packages/pwa/e2e/.out

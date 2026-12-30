@@ -31,10 +31,15 @@ export type Made = {
   readonly kept: string;
   /** What the app is opened with. Another program that opens it has to have the same. */
   readonly env: Readonly<Record<string, string | undefined>>;
+  /** What the command said. */
+  readonly run: (...args: string[]) => Promise<string>;
+  /** Where the command says that the app is. */
   readonly cli: (...args: string[]) => Promise<string>;
   readonly open: (...files: string[]) => Bun.Subprocess;
   /** The same for a program that lies elsewhere. */
   readonly openAt: (program: string, ...files: string[]) => Bun.Subprocess;
+  /** What it says goes into the file `log`. */
+  readonly openLogged: (log: string, program: string, ...files: string[]) => Bun.Subprocess;
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 };
 
@@ -72,8 +77,10 @@ export async function make(
   await Bun.$`${BUN} pm pack --cwd ${PACKAGE} --filename ${file} --quiet`.quiet();
   await Bun.$`${BUN} add ${file}`.cwd(folder).quiet();
   const path = join(folder, 'node_modules/@okeru/webview/dist/cli.js');
+  const run = (...args: string[]): Promise<string> =>
+    Bun.$`${BUN} ${path} ${args}`.cwd(folder).text();
   const cli = async (...args: string[]): Promise<string> => {
-    const said = await Bun.$`${BUN} ${path} ${args}`.cwd(folder).text();
+    const said = await run(...args);
     return join(folder, said.replace(/ is ready to .*\s*$/u, ''));
   };
   const app = await cli(
@@ -105,19 +112,23 @@ export async function make(
       ? join(homedir(), 'Library/Application Support', ID)
       : join(data, ID);
   const opened: Bun.Subprocess[] = [];
-  const openAt = (where: string, ...files: string[]): Bun.Subprocess => {
-    const one = Bun.spawn([where, ...files], { stdio: ['ignore', 'inherit', 'inherit'], env: own });
+  const begin = (command: string[], says: 'inherit' | Bun.BunFile): Bun.Subprocess => {
+    const one = Bun.spawn(command, { stdio: ['ignore', 'inherit', says], env: own });
     opened.push(one);
     return one;
   };
+  const openAt = (where: string, ...files: string[]): Bun.Subprocess =>
+    begin([where, ...files], 'inherit');
   return {
     folder,
     app,
     program,
     kept,
     env: own,
+    run,
     cli,
     openAt,
+    openLogged: (log, where, ...files) => begin([where, ...files], Bun.file(log)),
     open: (...files) => openAt(program, ...files),
     async [Symbol.asyncDispose]() {
       opened.forEach((one) => one.kill());

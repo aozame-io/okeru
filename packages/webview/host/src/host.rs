@@ -13,6 +13,7 @@ use crate::files::{FileNumber, Files};
 use crate::helper::Helper;
 use crate::identity;
 use crate::launch::{Begin, Launches};
+use crate::link::{self, Linked, Links};
 use crate::log;
 use crate::login;
 use crate::mail::Mail;
@@ -33,6 +34,7 @@ use crate::update::Updates;
 use crate::usb;
 use crate::window::recover::Reloaded;
 use crate::window::{Between, News, WRITTEN, is_own};
+use crate::workers;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -74,6 +76,9 @@ pub struct Host {
     pub programs: Programs,
     /// Nothing where the app has none.
     pub helper: Option<Arc<Helper>>,
+    /// The same, for one that is written with the crate `okeru`.
+    pub links: Option<Arc<Links>>,
+    pub linked: Linked,
     pub updates: Option<Arc<Updates>>,
     pub news: EventLoopProxy<News>,
     /// The computer stays awake as long as this is there, and at most as long as the window.
@@ -130,17 +135,7 @@ impl Host {
     ) -> Option<(Answer, RequestAsyncResponder)> {
         let path = request.uri().path();
         let Some(name) = path.strip_prefix(QUESTIONS) else {
-            let mut answer = self.file(path, request);
-            // Also with a file that is no page: a worker has the policy that it came with
-            if let Some(policy) = &self.policy {
-                answer
-                    .headers_mut()
-                    .append("content-security-policy", policy.clone());
-            }
-            if self.allowed.has(What::Threads) {
-                crate::threads::mark(&mut answer);
-            }
-            return Some((answer, responder));
+            return Some((self.marked(self.file(path, request)), responder));
         };
         if !self.pass.is_with(request) || !is_of_page(request) {
             return Some((refused(StatusCode::FORBIDDEN), responder));
@@ -225,9 +220,57 @@ impl Host {
                         .answer(asked, request.body(), &self.about, reply);
                     return None;
                 }
+                Ok(Asked::Link(asked)) => return self.link(asked, request.body(), responder),
                 Ok(asked) => return self.of_the_window(asked, responder),
             };
         self.once.keep(request, &answer);
+        Some((answer, responder))
+    }
+    /// A file with what the browser has to know of it.
+    fn marked(&self, mut answer: Answer) -> Answer {
+        // Also with a file that is no page: a worker has the policy that it came with
+        if let Some(policy) = &self.policy {
+            answer
+                .headers_mut()
+                .append("content-security-policy", policy.clone());
+        }
+        if self.allowed.has(What::Threads) {
+            crate::threads::mark(&mut answer);
+        }
+        answer
+    }
+    fn link(
+        &self,
+        asked: link::Asked,
+        frame: &[u8],
+        responder: RequestAsyncResponder,
+    ) -> Option<(Answer, RequestAsyncResponder)> {
+        let Some(links) = &self.links else {
+            return Some((empty(StatusCode::FORBIDDEN), responder));
+        };
+        let answer = match asked {
+            link::Asked::Open => json(&self.linked.open(links)),
+            // Not that of another window
+            link::Asked::Send(number, _)
+            | link::Asked::Call(number, _)
+            | link::Asked::More(number)
+                if !self.linked.is(number) =>
+            {
+                link::closed()
+            }
+            link::Asked::Send(number, turn) | link::Asked::Call(number, turn) => {
+                let is_call = matches!(asked, link::Asked::Call(..));
+                let give = Box::new(move |answer| responder.respond(answer));
+                // Not while the helper begins, for that may take its time
+                let frame = self.with_turn(|| link::checked(number, frame, &self.files));
+                links.send(number, turn, frame, is_call, give);
+                return None;
+            }
+            link::Asked::More(number) => {
+                links.more(number, Box::new(move |answer| responder.respond(answer)));
+                return None;
+            }
+        };
         Some((answer, responder))
     }
     /// Whether the maker of the app has said all that this needs.
@@ -625,6 +668,12 @@ impl Hosts {
         if let Some(host) = host {
             host.programs.close();
             host.fetches.stop_all();
+            // This is the thread of all windows, and the helper may just begin
+            workers::run(move || {
+                if let Some(links) = &host.links {
+                    host.linked.close(links);
+                }
+            });
         }
     }
     pub fn answer(&self, name: &str, request: Request<Vec<u8>>, responder: RequestAsyncResponder) {

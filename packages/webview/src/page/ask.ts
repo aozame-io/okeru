@@ -24,6 +24,8 @@ const KINDS: Partial<Record<number, string>> = {
   // What the page has read is not there any more
   410: 'VersionError',
   422: 'InvalidModificationError',
+  // The window has heard it before, and what it said then did not come
+  425: 'NetworkError',
   501: 'NotSupportedError',
 };
 const TRIES = 5;

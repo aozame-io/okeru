@@ -21,6 +21,8 @@ export default defineConfig({
 
 `pwa` takes the [options of the build](options.md). `webview` is for [`@okeru/webview`](../../webview/api/config.md): leave it out if you do not use that package. The editor knows both parts, whichever of the two packages you installed.
 
+Beside them there is `wasm`, the folders of [what you have written in Rust for the page](../rust.md). It is for both packages: `wasm: ['search']`.
+
 ## Who reads it
 
 | What                                      | Where it looks for the file       |

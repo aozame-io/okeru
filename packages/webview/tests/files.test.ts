@@ -15,6 +15,7 @@ beforeAll(async () => {
     SYSTEM: 'linux',
     ALLOWED: [],
     OVERLAY: false,
+    LINKED: true,
     ERRORS: false,
     location: { href: 'app://localhost/' },
   });

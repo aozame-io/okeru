@@ -16,6 +16,7 @@ import { choose, type Choice, type GivenFile } from './page/files';
 import { showDirectoryPicker } from './page/folder';
 import { textIn } from './page/given';
 import { launchQueue, okeruLaunched } from './page/launch';
+import { helper } from './page/link';
 import { getUserMediaOfLinux } from './page/media';
 import { Notice, okeruNotified } from './page/notification';
 import { okeruSlept } from './page/power';
@@ -79,7 +80,7 @@ function leave(): void {
 }
 
 const added = {
-  okeruWindow: { ...okeru, ...windows, ...(isAllowed('files') ? { disk } : {}) },
+  okeruWindow: { ...okeru, ...windows, ...(isAllowed('files') ? { disk } : {}), helper },
   okeruDisk,
   okeruSent,
   okeruWindows,

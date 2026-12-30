@@ -11,22 +11,28 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import type { Serving } from '../../pwa/src/again';
+import { isIn } from '../../pwa/src/isIn';
 import { manifestFrom } from '../../pwa/src/model/manifest';
 import { jsonIn } from '../../pwa/src/model/read';
+import { usualEnv } from '../../pwa/src/rust';
+import { type Resolved, wasmPart } from '../../pwa/src/viteWasm';
 import { MARK } from './about';
 import { toldIn } from './configFile';
-import { pack, programIn } from './index';
+import { MODULE, prepared } from './helperTypes';
+import { helperIn, pack, programIn } from './index';
 import { aboutIn, aboutOf } from './model/about';
 import { picturesOf } from './model/manifest';
 import { tell } from './model/options';
 import type { PackOptions } from './options';
 import { letIn } from './policy';
+import { renewing } from './renew';
 import { notOpened, run } from './run';
 import { removed } from './test/copy';
 import { NAME } from './vite';
 
 /** The part of Vite this uses, written here so that Vite is not a dependency. */
-type Server = {
+type Server = Serving & {
   config: {
     root: string;
     base: string;
@@ -119,19 +125,35 @@ export async function develop(path: string, said: Partial<PackOptions> = {}): Pr
   const folder = await realpath(resolve(path)).catch(() => resolve(path));
   const { createServer: createVite } = await viteOf(folder);
   const port = await freePort();
+  let target: string | undefined;
+  const wasm = wasmPart(`${NAME}:dev`, tell);
+  const { optimizeDeps, server: watching } = wasm.settings();
   const server = await createVite({
     root: folder,
+    optimizeDeps: { exclude: [MODULE, ...optimizeDeps.exclude] },
     server: {
       host: '127.0.0.1',
       port,
       strictPort: true,
       open: false,
+      watch: {
+        ignored: [
+          (one: string) => target !== undefined && isIn(one, target),
+          ...watching.watch.ignored,
+        ],
+      },
       // The page has another address, by which it would not find the server
       hmr: { protocol: 'ws', host: 'localhost', clientPort: port },
     },
     plugins: [
       {
         name: `${NAME}:dev`,
+        // Only where neither okeru() nor webview() is in the settings of Vite
+        async configResolved(config: Resolved & { root: string; configFile?: string }) {
+          const { root, configFile } = config;
+          await wasm.prepare(configFile === undefined ? root : dirname(configFile), config);
+        },
+        configureServer: wasm.serve,
         transformIndexHtml: (page: string): string =>
           letIn(page, {
             'connect-src': `ws://localhost:${String(port)}`,
@@ -149,24 +171,38 @@ export async function develop(path: string, said: Partial<PackOptions> = {}): Pr
         '`dev` needs a server without `server.https`. The page counts as secure without it',
       );
     if (base !== '/') throw new Error(`\`base\` is ${base}, but in the window the app is at /`);
-    const own = plugins.find(({ name }) => name === NAME)?.api ?? {};
+    const given = plugins.find(({ name }) => name === NAME)?.api ?? {};
     // What is being made has no newer version
-    const { update: _, ...told } = await toldIn(
-      configFile === undefined ? root : dirname(configFile),
-      {
-        ...own,
-        ...said,
-      },
-    );
+    const own = configFile === undefined ? root : dirname(configFile);
+    const { update: _, ...told } = await toldIn(own, { ...given, ...said });
+    const { helper } = told;
+    const made = helper === undefined ? undefined : await prepared(helper, own, true);
+    if (made !== undefined) target = dirname(dirname(made.program));
     await server.listen();
     const page = join(temporary, 'page');
     await layAt(page, `http://127.0.0.1:${String(port)}/`);
     // What it stores while it is being made is not that of the real app, and both can be open at once
-    const app = await pack({ ...told, id: `${told.id}.dev`, page, outdir: join(temporary, 'app') });
+    const app = await pack({
+      ...told,
+      ...(made === undefined ? {} : { helper: made.program }),
+      id: `${told.id}.dev`,
+      page,
+      outdir: join(temporary, 'app'),
+    });
     await pointTo(app, port);
+    if (helper !== undefined && made !== undefined)
+      renewing(server, {
+        crate: helper,
+        folders: made.folders,
+        folder: own,
+        beside: helperIn(app),
+      });
     server.printUrls();
     tell('the page is in the window of the app. Close it to end');
-    const child = spawn(programIn(app), { stdio: ['ignore', 'inherit', 'inherit'] });
+    const child = spawn(programIn(app), {
+      env: usualEnv(),
+      stdio: ['ignore', 'inherit', 'inherit'],
+    });
     const { promise, resolve: ended, reject } = Promise.withResolvers<number>();
     child
       .once('error', (error) => {
