@@ -23,21 +23,17 @@ export async function prepare({ adb, isAndroid, change }: Hands): Promise<void> 
       '<application android:usesCleartextTraffic="true"',
     );
     await Bun.$`${adb} reverse tcp:${PORT} tcp:${PORT}`.quiet();
-  } else {
-    await change(
-      'ios/App/Info.plist',
-      '<plist version="1.0"><dict>',
-      '<plist version="1.0"><dict><key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>',
-    );
-  }
-
-  if (isAndroid) {
     // Chrome を初めて開いたときの案内が、ログインの画面を隠す
     const flags = 'chrome --disable-fre --no-first-run --no-default-browser-check';
     await Bun.$`${adb} shell ${`echo '${flags}' > /data/local/tmp/chrome-command-line`}`.quiet();
     await Bun.$`${adb} shell am set-debug-app --persistent com.android.chrome`.quiet();
     return;
   }
+  await change(
+    'ios/App/Info.plist',
+    '<plist version="1.0"><dict>',
+    '<plist version="1.0"><dict><key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>',
+  );
   // 本物は、ログインしてよいかを先に人に聞く。試験では押せないので、聞かない形にする
   await change(
     'ios/App/PageController.swift',
