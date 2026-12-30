@@ -38,4 +38,4 @@ To hand out your app as a file with a window of its own, see [@okeru/webview](..
 
 On every change, the service worker runs in Chromium, WebKit and Firefox, and each framework of this guide in Chromium. The code in this guide is checked against the types of okeru, except the parts written in the language of a framework (`.vue`, `.svelte`, `.astro`, `.jsx`).
 
-**Not tried yet:** a real iPhone, the share menu of a real Android phone, notifications through the servers of Google, Apple and Mozilla, and Vercel. The pages concerned say so too.
+**Not tried yet:** a real iPhone, the share menu of a real Android phone, notifications on iPhones, Macs and Android phones, and Vercel. The pages concerned say so too.
