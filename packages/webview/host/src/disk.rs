@@ -1,5 +1,6 @@
 //! Files and folders by where they are, for an app that says that it uses them (`--allow files`).
 mod bin;
+pub use bin::show;
 mod doing;
 mod reach;
 mod watch;

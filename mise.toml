@@ -379,6 +379,11 @@ description = "アプリに同梱したプログラムを、本物の窓の画�
 depends = ["build:webview"]
 run = "bun packages/webview/tests/helper.ts"
 
+[tasks."test:errors"]
+description = "本物の窓でエラーを起こし、アプリとヘルパーを落として、ログに残るか試す。ログに入れないものが入っていないかも見る"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/errorLog.ts"
+
 [tasks."test:installer"]
 description = "インストーラーを作り、このパソコンに入れ、使って、消す（管理者の権限を使うことがあるので、ふだんは CI だけで）"
 depends = ["build:webview"]

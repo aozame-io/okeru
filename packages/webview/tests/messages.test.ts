@@ -47,6 +47,7 @@ test('the page is given what the app was opened with', async () => {
 test('the page asks for menus, the tray and keys as it is written', async () => {
   const { okeru } = await import('../src/page/system');
   const { ask } = await import('../src/page/ask');
+  const { told } = await import('../src/page/errors');
   const { newer, putIn } = await import('../src/page/updates');
   // A role that is not here is an error of the types
   const roles: Record<NonNullable<MenuLine['role']>, true> = {
@@ -69,6 +70,8 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
   expect(
     await asks(async () => {
       await okeru.whyReloaded();
+      told({ error: 'Error: no' });
+      await okeru.showErrorLog();
       await okeru.setMenu([{ label: 'All', items: [...items, line] }]);
       const click = { preventDefault: () => undefined, clientX: 12.5, clientY: 34 };
       const copy: MenuLine = { label: 'Copy', role: 'copy' };
@@ -139,6 +142,8 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
   ).toEqual(
     wanted(
       'reloaded',
+      'error',
+      'showerrors',
       'menu',
       'popup',
       'tray',
