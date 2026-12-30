@@ -2,6 +2,14 @@
 
 What changed for `@okeru/webview`, newest first. All packages get the same version at the same time. For the others, see what's new in [@okeru/pwa](../pwa/whats-new.md) and [@okeru/mobile](../mobile/whats-new.md). `bunx @okeru/webview --version` says which one you have.
 
+## 0.2.0-alpha.2
+
+Not released yet.
+
+**Fixed:**
+
+- [Updates](updates.md): once a version could not be put in, `within` and `reload` did nothing more until the app was opened again. Now they go on when a version comes that is newer still, and try the same one again after a day
+
 ## 0.2.0-alpha.1
 
 30 December 2026
