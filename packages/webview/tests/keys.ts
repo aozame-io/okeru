@@ -68,6 +68,7 @@ await goThrough(said, steps);
 const hasEnded = await ends(app);
 const last: unknown = await Bun.file(said).json();
 const expected = {
+  lost: [0, 0, 0, 0],
   another: 'open',
   open: 'chosen.txt: mine',
   save: 'saved.txt: saved',

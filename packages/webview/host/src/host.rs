@@ -1,7 +1,7 @@
 //! What the windows answer to their pages.
 use crate::about::About;
 use crate::allowed::{Allowed, What};
-use crate::asked::{Answer, Asked, Given, Pass, answer, failed, json};
+use crate::asked::{Answer, Asked, Given, Once, Pass, answer, failed, json};
 use crate::files::Files;
 use crate::login;
 #[cfg(target_os = "macos")]
@@ -10,7 +10,8 @@ use crate::names::WindowName;
 #[cfg(target_os = "macos")]
 use crate::notified;
 use crate::page::Page;
-use crate::window::{News, WRITTEN};
+use crate::system;
+use crate::window::{News, WRITTEN, is_own};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -34,6 +35,7 @@ pub struct Host {
     pub files: Arc<Files>,
     pub launched: Option<PathBuf>,
     pub pass: Pass,
+    pub once: Once,
     pub about: Arc<About>,
     pub allowed: Arc<Allowed>,
     pub news: EventLoopProxy<News>,
@@ -61,6 +63,9 @@ impl Host {
         let empty = |status| answer(status, "text/plain", vec![]);
         if !self.pass.is_with(request) || !is_of_page(request) {
             return Some((empty(StatusCode::FORBIDDEN), responder));
+        }
+        if let Some(answer) = self.once.again(name, request) {
+            return Some((answer, responder));
         }
         let answer =
             match Asked::read(name, request.body()) {
@@ -147,6 +152,7 @@ impl Host {
                 }
                 Ok(asked) => return self.of_the_window(asked, responder),
             };
+        self.once.keep(request, &answer);
         Some((answer, responder))
     }
     /// Whatever is not about files or what the person is told: the window itself, its menus, and what the web has no name for.
@@ -188,6 +194,10 @@ impl Host {
             }
             Asked::Hide => {
                 self.tell(News::Hide(self.id));
+                empty(StatusCode::OK)
+            }
+            Asked::Visit(visit) => {
+                self.visit(visit.address.as_ref().to_owned());
                 empty(StatusCode::OK)
             }
             Asked::Print => {
@@ -248,6 +258,14 @@ impl Host {
             headers.insert("content-range", range);
         }
         answer
+    }
+    /// A page of the app gets a window, and the browser opens all others.
+    pub fn visit(&self, address: String) {
+        if is_own(&address) {
+            self.tell(News::Open(address));
+        } else {
+            system::visit(&address);
+        }
     }
     pub fn tell(&self, news: News) {
         // An app that has ended has nothing more to do
