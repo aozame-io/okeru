@@ -2,19 +2,19 @@ import {
   idleTime,
   powerInfo,
   screens,
-  watchPower,
-  watchSleep,
+  onPowerChanged,
+  onSleepChanged,
   type PowerInfo,
   type ScreenInfo,
 } from '../../src/inPage';
 import { write, type Handle } from './file';
 
 export type Found = {
-  power: PowerInfo | null;
-  /** What `watchPower()` told until it was ended. */
+  power?: PowerInfo | undefined;
+  /** What `onPowerChanged()` told until it was ended. */
   told: PowerInfo[];
   /** Asked for again and again. The person of ../power.ts moves the mouse in between. */
-  idle: (number | null)[];
+  idle: (number | undefined)[];
   screens: ScreenInfo[];
   /** What the web says of the one screen. */
   web: { width: number; height: number; scale: number };
@@ -30,7 +30,6 @@ const pause = (long: number): Promise<void> =>
 /** Writes what the computer says of itself, and goes on until ../power.ts has seen enough. */
 export async function tryPower(handle: Handle): Promise<void> {
   const found: Found = {
-    power: null,
     told: [],
     idle: [],
     screens: [],
@@ -49,13 +48,13 @@ export async function tryPower(handle: Handle): Promise<void> {
     found.power = await powerInfo();
   });
   await maybe(async () => {
-    const stop = watchPower((power) => void found.told.push(power), { every: 1000 });
+    const stop = onPowerChanged((power) => void found.told.push(power), { every: 1000 });
     await pause(2500);
     stop();
   });
   await maybe(() => {
-    watchSleep(() => void found.slept.push('ended'))();
-    watchSleep((state) => void found.slept.push(state));
+    onSleepChanged(() => void found.slept.push('ended'))();
+    onSleepChanged((state) => void found.slept.push(state));
   });
   await maybe(async () => {
     found.screens = await screens();

@@ -40,11 +40,30 @@ An option that is said to the command or to the plugin replaces the one of the s
 
 The paths in the file are counted from the folder that it is in, and `icon` from `root` where you say one.
 
+## In TOML
+
+The same can be said in `okeru.config.toml`. Take it if you know TOML better than TypeScript, or if your project has no TypeScript at all. Nothing else changes: the options, their names and what is checked are the same, except for `leaveOut` (see below).
+
+```toml
+#:schema ./node_modules/@okeru/pwa/dist/config.schema.json
+
+[pwa.keep]
+"/api/*" = { how = "network-first", days = 7 }
+
+[webview]
+page = "dist"
+id = "io.example.app"
+```
+
+With the first line, the editor offers the options, explains them and marks mistakes while you write, also a text that is too long or a number that is too high. In VS Code, this takes an extension for TOML, such as [Even Better TOML](https://marketplace.visualstudio.com/items?itemName=tamasfe.even-better-toml). The path in it is counted from the folder the file is in, so in a monorepo it may begin with `../../node_modules`. Without the line, all works as well, but the editor does not help.
+
+`leaveOut` is a function, and TOML has none. If you need it, take `okeru.config.ts` instead.
+
 ## What the file can be called
 
-`okeru.config.ts`, `okeru.config.mts`, `okeru.config.js` or `okeru.config.mjs`. Only one of them may be there.
+`okeru.config.ts`, `okeru.config.mts`, `okeru.config.js`, `okeru.config.mjs` or `okeru.config.toml`. Only one of them may be there.
 
-Node reads the first two from 22.18 on, and Bun always. With an older Node, take `okeru.config.mjs`. Node does not look at the types and only takes them out, so an `enum` does not work.
+Node reads the first two from 22.18 on, and Bun always. With an older Node, take `okeru.config.mjs` or `okeru.config.toml`. Node does not look at the types and only takes them out, so an `enum` does not work.
 
 ## When something is wrong
 

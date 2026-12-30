@@ -6,11 +6,11 @@
 import { preventSleep } from '@okeru/webview/page';
 
 export async function work(task: () => Promise<void>) {
-  const allowSleep = await preventSleep();
+  const allowSleep = preventSleep();
   try {
     await task();
   } finally {
-    await allowSleep();
+    allowSleep();
   }
 }
 ```
@@ -29,9 +29,32 @@ bunx @okeru/webview dist --id io.example.app --allow awake
 - バッテリーの消費が増えるため、必要な間だけ使ってください
 - ユーザーがメニューからスリープを選んだときや、ノートパソコンのふたを閉じたときのスリープは防げません
 - モダンスタンバイに対応した Windows のノートパソコンでは、バッテリー駆動中、本来スリープする時刻から数分後に解除されることがあります
-- Linux では、GNOME や KDE などのデスクトップ環境の機能を使います。対応する機能がない環境では、`NotSupportedError` で失敗します
-- ブラウザでは何も起こりません
+- Linux では、GNOME や KDE などのデスクトップ環境の機能を使います。対応する機能がない環境では、次に説明する状態が `'unsupported'` になります
+- ブラウザでは、`{ screen: true }` を指定すると、[`keepAwake()`](../pwa/keep-awake.md) と同じように画面が消えるのを防ぎます。`screen` を指定しない場合に相当する機能はブラウザにないため、状態は `'unsupported'` になります
+
+## 有効になったかどうかを確認する
+
+`onChange` で状態を受け取れます。状態の名前は `keepAwake()` と同じです。
+
+```ts
+import { preventSleep } from '@okeru/webview/page';
+
+preventSleep({
+  screen: true,
+  onChange(state) {
+    document.body.classList.toggle('stays-on', state === 'on');
+  },
+});
+```
+
+| 状態            | 意味                                        |
+| --------------- | ------------------------------------------- |
+| `'on'`          | スリープを防いでいる                        |
+| `'refused'`     | 現在は、OS またはブラウザに許可されていない |
+| `'unsupported'` | この OS またはブラウザは対応していない      |
+
+`--allow awake` を指定していないアプリでは、`preventSleep()` は `NotAllowedError` の例外を投げます。
 
 ## Web 標準の機能で画面だけを点灯したままにする
 
-Web 標準の `navigator.wakeLock` と、[`@okeru/pwa` の `keepAwake()`](../pwa/keep-awake.md) も、ブラウザと同じように使えます。`--allow` の指定は不要です。同じアプリをブラウザでも使う場合は、こちらが便利です。ただし、ウィンドウを隠している間は無効になります。また、macOS と Linux では、ユーザーがクリックするかキーを押すまで有効になりません。
+Web 標準の `navigator.wakeLock` と、[`@okeru/pwa` の `keepAwake()`](../pwa/keep-awake.md) も、ブラウザと同じように使えます。`--allow` の指定は不要です。ただし、ウィンドウを隠している間は無効になります。また、macOS と Linux では、ユーザーがクリックするかキーを押すまで有効になりません。

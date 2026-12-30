@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 import { passedOver, said } from '../../pwa/src/configFile';
+import { detect } from '../../pwa/src/detect';
 import { checked } from '../../pwa/src/model/read';
 import { version as own } from '../package.json';
 import { versionIn, webviewConfigIn } from './configFile';
@@ -23,12 +24,14 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
   bunx @okeru/webview signing [file ...] [--github <owner/name>]
   bunx @okeru/webview update-key [--id <id>]
 
-  All of it can be in okeru.config.ts instead, in the folder this runs in. What is said here goes
-  before it. https://aozame-io.github.io/okeru/webview/api/config
+  All of it can be in okeru.config.ts or okeru.config.toml instead, in the folder this runs in.
+  What is said here goes before it. https://aozame-io.github.io/okeru/webview/api/config
 
-  <folder>         the built web app, with index.html and manifest.webmanifest in it
+  <folder>         the built web app, with index.html in it. Left out, it is the one that the build of
+                   Vite and others writes, such as dist
   --id <id>        what the app is called among all apps, such as io.example.app. Keep it the same:
                    what the app stores is found by it
+  --icon <file>    a square PNG of 512x512 or more (the icon in the manifest, or else public/icon.png)
   --out <folder>   where the app is written (native)
   --app-version <version>
                    such as 1.2.3 (the version in package.json)
@@ -93,7 +96,7 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
 The app is for the system that this runs on: macOS (Apple silicon), Windows or Linux.`;
 
 const NO_ID =
-  '--id is missing, and there is no `id` in okeru.config.ts: what the app is called among all apps, such as io.example.app';
+  '--id is missing, and there is no `id` in okeru.config.ts or okeru.config.toml: what the app is called among all apps, such as io.example.app';
 
 async function run(): Promise<void> {
   const { values, positionals } = parseArgs({
@@ -101,6 +104,7 @@ async function run(): Promise<void> {
     allowNegative: true,
     options: {
       id: { type: 'string' },
+      icon: { type: 'string' },
       out: { type: 'string' },
       maker: { type: 'string' },
       license: { type: 'string' },
@@ -195,11 +199,12 @@ async function run(): Promise<void> {
   }
   const [folder, ...more] = positionals;
   const { installer: _installer, ...file } = await webviewConfigIn('.');
-  const page = folder ?? file.page;
-  if (page === undefined || more.length > 0)
+  if (more.length > 0)
     throw new Error(
-      'name one folder: bunx @okeru/webview dist --id io.example.app. Or say it as `page` in okeru.config.ts',
+      'name one folder: bunx @okeru/webview dist --id io.example.app. Or say it as `page` in okeru.config.ts or okeru.config.toml',
     );
+  const built = folder ?? file.page;
+  const { folder: page } = built === undefined ? await detect() : { folder: built };
   const other = folder === undefined ? undefined : await passedOver(folder);
   if (other !== undefined) tell(other);
   const id = values.id ?? file.id;
@@ -213,6 +218,7 @@ async function run(): Promise<void> {
     id,
     ...uses,
     ...said({ command: values.command }),
+    ...said({ icon: values.icon }),
     ...said({ helper: values.helper }),
     ...said({ fetch: values.fetch }),
     ...(version === undefined ? {} : { version }),

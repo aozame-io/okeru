@@ -47,8 +47,18 @@ export async function writePublishedTypes({
   await Promise.all(names.map((name) => publish(`${name}.d.ts`)));
 }
 
-/** The licence of Valibot asks to go with what is made of it, and it is bundled into what runs while building. */
-export async function valibotNotice(name: string): Promise<string> {
-  const at = new URL('LICENSE.md', import.meta.resolve('valibot/package.json'));
-  return `# Third-party notices\n\n${name} has parts of [Valibot](https://valibot.dev) in it. They run while the app is built, and none of them goes to the browser.\n\n${await Bun.file(at).text()}`;
+const licenceIn = (path: string, module: string): Promise<string> =>
+  Bun.file(new URL(path, import.meta.resolve(module))).text();
+/** The licences of Valibot and smol-toml ask to go with what is made of them, and both are bundled into what runs while building. */
+export async function bundledNotices(name: string): Promise<string> {
+  return `# Third-party notices
+
+${name} has parts of [Valibot](https://valibot.dev) and [smol-toml](https://github.com/squirrelchat/smol-toml) in it. They run while the app is built, and none of them goes to the browser.
+
+## Valibot
+
+${await licenceIn('LICENSE.md', 'valibot/package.json')}
+## smol-toml
+
+${await licenceIn('LICENSE', 'smol-toml/package.json')}`;
 }

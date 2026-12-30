@@ -8,22 +8,28 @@ import { version } from '../package.json';
 import { cleanupSource } from './cleanup';
 import { passedOver, pwaConfigIn, said } from './configFile';
 import { detect, exists, type Found } from './detect';
+import { sendDev, writeKey } from './dev/push';
 import { diagnose, textOf } from './doctor';
 import { finish } from './finish';
 import { How } from './model/options';
 import { read as readAs } from './model/read';
 import { report } from './report';
+import { pushWorkerSource } from './workerSource';
 
 const HELP = `okeru ${version}: makes a built web app installable and usable offline
 
   okeru [folder] [options]  finishes a build. Left out, the folder is found
-  okeru clean [folder]      for development: removes the worker a build left behind in the browser
+  okeru clean               for development: removes what a build left behind in the browser
+  okeru clean <folder>      writes a worker that removes okeru from the browsers of people
   okeru doctor [folder or address]  looks for mistakes, and says what to do about them. Changes nothing. Left
                             out, it looks at the project here. With the address of a published app, such as
                             https://example.com, at what the host makes of it. Takes --also and --worker
+  okeru push-key            makes the key a server needs to send notifications, and writes it beside the app
+  okeru push <title>        sends a notification to the browsers that asked for them in the development server
+                            of Vite
 
-  What is said again and again can be in okeru.config.ts, in the folder this runs in. What is said here
-  goes before it. https://aozame-io.github.io/okeru/pwa/api/config
+  What is said again and again can be in okeru.config.ts or okeru.config.toml, in the folder this
+  runs in. What is said here goes before it. https://aozame-io.github.io/okeru/pwa/api/config
 
   --offline <page>          the page shown without a network for an address that is not a file.
                             Left out: offline.html, 200.html, or index.html where it is the only page.
@@ -47,6 +53,7 @@ const HELP = `okeru ${version}: makes a built web app installable and usable off
                             Or cache-first, or stale-while-revalidate. Can be given more than once
   --resend <address>        where to what is sent waits for a network. Can be given more than once
   --add-to-worker <file>    a script that is put into the service worker
+  --open <page>             for push: the page a press on the notification opens
   --help, --version`;
 
 /** Throws for an option it does not know. */
@@ -62,6 +69,7 @@ const read = () =>
       ignore: { type: 'string', multiple: true },
       needs: { type: 'string', multiple: true },
       worker: { type: 'string' },
+      open: { type: 'string' },
       also: { type: 'string', multiple: true },
       visited: { type: 'string', multiple: true },
       'visited-signed-in': { type: 'string', multiple: true },
@@ -112,11 +120,14 @@ async function refuseBuiltServer(at: string): Promise<void> {
   }
 }
 
-/** The folder of files that are served as they are. SvelteKit calls it static. */
+/**
+ * For a folder that is named, okeru is to go from the browsers of people. Without one it is for development, where the
+ * worker stays for notifications. The folder of files that are served as they are is called static in SvelteKit.
+ */
 async function cleanIn(folder: string | undefined, worker = 'sw.js'): Promise<void> {
   const into = folder ?? ((await exists('static')) ? 'static' : 'public');
   if (!(await exists(into))) throw new Error(`okeru: there is no folder ${into}`);
-  await writeFile(join(into, worker), cleanupSource);
+  await writeFile(join(into, worker), folder === undefined ? pushWorkerSource : cleanupSource);
 }
 
 /** Prints what is wrong. A mistake makes the command fail, so that CI can run it. */
@@ -139,6 +150,21 @@ async function doctor(
   if (diagnosis.findings.some(({ kind }) => kind === 'mistake')) process.exitCode = 1;
 }
 
+/** What is about notifications, which has nothing to do with a build. */
+async function push(
+  [name, ...words]: readonly string[],
+  { open, ...others }: ReturnType<typeof read>['values'],
+): Promise<void> {
+  const [other] = Object.keys(others);
+  if (other !== undefined) throw new Error(`okeru: ${String(name)} does not take --${other}`);
+  if (name === 'push') {
+    console.log(await sendDev('.', words.join(' '), open));
+    return;
+  }
+  if (open !== undefined || words.length > 0) throw new Error('okeru: push-key takes nothing else');
+  console.log(await writeKey('.'));
+}
+
 async function run(): Promise<void> {
   const { values, positionals } = read();
   const {
@@ -151,6 +177,7 @@ async function run(): Promise<void> {
     'add-to-worker': addToWorker,
     help,
     version: asked,
+    open,
     ...rest
   } = values;
   if (help === true || asked === true) {
@@ -161,6 +188,11 @@ async function run(): Promise<void> {
     await doctor(positionals.slice(1), values);
     return;
   }
+  if (positionals[0] === 'push' || positionals[0] === 'push-key') {
+    await push(positionals, values);
+    return;
+  }
+  if (open !== undefined) throw new Error('okeru: only `okeru push` takes --open');
   const clean = positionals[0] === 'clean';
   const [folder, ...more] = clean ? positionals.slice(1) : positionals;
   if (more.length > 0) {

@@ -96,7 +96,7 @@ Object.entries({
   aborted: 'TimeoutError',
   talk: ['2 牛乳', '1 b', 'ready', { code: 0 }],
   many: [26, 12],
-  flood: { code: null },
+  flood: { code: undefined },
   terminal: { code: 5 },
   sandbox: refused,
 }).forEach(([name, wanted]) => same(name, all[name], wanted));

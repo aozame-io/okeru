@@ -34,7 +34,7 @@ async function wrong(task: () => Promise<unknown>): Promise<string> {
     return error instanceof Error ? error.name : String(error);
   }
 }
-const text = (bytes: Uint8Array | null | undefined): string | null =>
+const text = (bytes: Uint8Array | undefined): string | null =>
   bytes ? new TextDecoder().decode(bytes) : null;
 /** Where the file is that the app was opened with, and how a path goes on there. */
 async function placeOfTest(handle: Handle): Promise<(name: string) => string> {
@@ -175,7 +175,7 @@ async function speed(at: (name: string) => string): Promise<object> {
     const files = all.filter(({ kind }) => kind === 'file').slice(0, 5000);
     const bytes = await time(async () => {
       const found = await readFiles(files.map(({ path }) => path));
-      read = found.filter((one) => one !== null).length;
+      read = found.filter((one) => one !== undefined).length;
     });
     times['readFiles'] = bytes;
   });
@@ -218,7 +218,7 @@ export async function tryDisk(handle: Handle): Promise<void> {
     () => {
       void (async () => {
         const path = await chooseFolder({ remember: true });
-        const all = path === null ? [] : await listFolder(path);
+        const all = path === undefined ? [] : await listFolder(path);
         resolve(all.map(({ name }) => name));
       })();
     },

@@ -10,7 +10,7 @@ const signedInWith = () => getSecret('token');
 const signOut = () => setSecret('token', null);
 ```
 
-`getSecret()` gives `null` when there is none, and `null` for `setSecret()` takes it away.
+`getSecret()` gives `undefined` when there is none. To take one away, give `null` to `setSecret()`.
 
 Say that the app uses them:
 
@@ -26,11 +26,11 @@ bunx @okeru/webview dist --id io.example.app --allow secrets
 
 - `getSecret()` and `setSecret()` only reach what this app put there. It is found by the `--id` of the app
 - The text has at most 2560 bytes, which is the limit of Windows. For more, encrypt a file with a key that you keep here
-- The system may ask the person to unlock the place. When they say no, `setSecret()` fails with a `NotAllowedError`. On Linux, `getSecret()` then gives `null`
+- The system may ask the person to unlock the place. When they say no, `setSecret()` fails with a `NotAllowedError`. On Linux, `getSecret()` then gives `undefined`
 - A Linux without a keyring fails with a `NotSupportedError`. Nothing is written anywhere else then, so ask for the password each time
 - On macOS, [sign the app](signing.md). Without a certificate, macOS may take each new version for another app, and ask the person again
 - Removing the app does not remove its secrets. Take them away when the person signs out
-- In a browser, `setSecret()` keeps nothing and `getSecret()` gives `null`. Use the cookies of your server there
+- In a browser, `setSecret()` keeps nothing and `getSecret()` gives `undefined`. Use the cookies of your server there
 
 ## Only for the person at the computer
 

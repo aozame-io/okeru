@@ -1,73 +1,35 @@
 /** The page's side: starts the service worker, and says whether the app can be installed or updated. */
 import { ask } from './page/ask';
+import { besideManifest } from './page/beside';
 import { sendWhenBack } from './page/data';
+import { showGuide } from './page/guide';
 import { openedAsApp } from './page/opened';
 import { momentIn, reloadBy, reloadWhen } from './page/reload';
+import type { Pwa, PwaOptions, PwaState } from './page/state';
 import { tellUsed } from './page/used';
 import { tellPages } from './page/visited';
 import { byHand } from './page/way';
+import { appWindow } from './page/window';
 import { isMoment } from './shape';
 
 export { type AwakeOptions, type AwakeState, keepAwake } from './page/awake';
 export { onChanged, outbox, type Outbox } from './page/data';
 export { every, type EveryOptions, type Job } from './page/every';
 export { toggleFullscreen } from './page/fullscreen';
+export { type NoticeMessage, notify } from './page/notify';
 export { openedAsApp } from './page/opened';
-export { canPush, startPush, stopPush } from './page/push';
+export {
+  canPush,
+  type PushServer,
+  type PushState,
+  renewPush,
+  startPush,
+  stopPush,
+} from './page/push';
 export { onReceived, type Received } from './page/receive';
 export { askPersist, storageState, type StorageState } from './page/storage';
+export type { Pwa, PwaOptions, PwaState } from './page/state';
 export type { WaitingRequest } from './waiting';
-
-export type PwaState = {
-  /**
-   * How the app is installed here: by a button of ours, or by hand in Safari. 'browser' is a page opened inside another
-   * app, such as LINE or Instagram, where it has to be opened in the real browser first. Undefined when it cannot be.
-   */
-  way: 'prompt' | 'ios' | 'mac' | 'browser' | undefined;
-  /** Whether the app runs in a window of its own, or was installed just now. */
-  installed: boolean;
-  /** Whether a newer build is here. The page stays as it is until update() or a reload. */
-  ready: boolean;
-  /** When the page is reloaded into the newer build at the latest, if `within` was given and one is here. */
-  until: Date | undefined;
-  online: boolean;
-  /** When this page was made, if it is a copy from an earlier visit, shown because there is no network. */
-  copied: Date | undefined;
-};
-
-export type Pwa = {
-  get: () => PwaState;
-  /** Calls the listener now and on every change (the contract of a Svelte store). Returns the way to stop. */
-  subscribe: (listener: (state: PwaState) => void) => () => void;
-  /** Reloads the page into the newest build. */
-  update: () => void;
-  /** Asks the person to install the app. Only does something when `way` is 'prompt'. */
-  install: () => Promise<boolean>;
-  /**
-   * Drops the copies of what the server sent, and what still waits to be sent. Call it when the person signs out, after
-   * the server knows.
-   */
-  forget: () => Promise<void>;
-};
-
-export type PwaOptions = {
-  /** The address of the service worker. Left out, it is the sw.js beside the manifest the page links to. */
-  worker?: string;
-  /** Minutes between looks for a newer build while the page is open. With 0 it only looks when somebody opens or returns to it. */
-  every?: number;
-  /**
-   * For a screen nobody reloads, such as one on a wall. Once a newer build is here, this is asked every few seconds,
-   * and the page is reloaded when it says true. What is not saved is lost then, so say false while somebody uses the
-   * page, and save before you say true. Without this and `within`, the page is never reloaded by itself.
-   */
-  reload?: () => boolean | Promise<boolean>;
-  /**
-   * Minutes after which the page is reloaded into a newer build, counted from when this page found it, also while
-   * `reload` says false. `until` of the state says when that is, so tell the person, and save what they typed. It is at
-   * least 1. Without a network it waits for one. Left out, there is no such limit.
-   */
-  within?: number;
-};
 
 type InstallPrompt = Event & { prompt: () => Promise<{ outcome: 'accepted' | 'dismissed' }> };
 
@@ -75,9 +37,11 @@ const NOTHING = (): void => {
   // There is nothing to stop or to reload on the server
 };
 const SERVER_STATE: PwaState = {
+  canInstall: false,
   way: undefined,
   installed: false,
   ready: false,
+  version: undefined,
   until: undefined,
   online: true,
   copied: undefined,
@@ -95,16 +59,20 @@ function create(options: PwaOptions): Pwa {
   const listeners = new Set<(state: PwaState) => void>();
   const inWindow = openedAsApp();
   let prompt: InstallPrompt | undefined;
+  const way = inWindow ? undefined : byHand();
   let state: PwaState = {
-    way: inWindow ? undefined : byHand(),
+    canInstall: way !== undefined,
+    way,
     installed: inWindow,
     ready: false,
+    version: undefined,
     until: undefined,
     online: navigator.onLine,
     copied: undefined,
   };
   const set = (change: Partial<PwaState>): void => {
     state = { ...state, ...change };
+    state.canInstall = state.way !== undefined;
     listeners.forEach((listener) => {
       listener(state);
     });
@@ -128,6 +96,9 @@ function create(options: PwaOptions): Pwa {
     set({ way: undefined, installed: true });
     stay();
   });
+
+  const updates = appWindow()?.startUpdates?.(options);
+  updates?.subscribe(set);
 
   if ('serviceWorker' in navigator) {
     void watch(options, () => {
@@ -155,10 +126,14 @@ function create(options: PwaOptions): Pwa {
       };
     },
     update() {
-      location.reload();
+      if (updates === undefined) location.reload();
+      else updates.update();
     },
     async install() {
-      if (prompt === undefined) return false;
+      if (prompt === undefined) {
+        if (state.way !== undefined && state.way !== 'prompt') await showGuide(state.way);
+        return false;
+      }
       const asked = prompt;
       // The browser lets an event ask once
       prompt = undefined;
@@ -175,13 +150,6 @@ function create(options: PwaOptions): Pwa {
       await ask(registration?.active, 'okeru:forget');
     },
   };
-}
-
-/** Both files are written to the root of the app, which may be in a folder of the site. */
-function besideManifest(): string {
-  const link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
-  const at = new URL('sw.js', link?.href ?? new URL('/', location.href));
-  return at.origin === location.origin ? at.href : '/sw.js';
 }
 
 async function watch(
@@ -278,7 +246,10 @@ const onServer: Pwa = {
   forget: () => Promise.resolve(),
 };
 
-/** Starts the app's service worker. Call it once, early; every call returns the same thing. */
+/**
+ * Starts the app's service worker, and in a window of `@okeru/webview` its updates. Call it once, early; every call returns the same
+ * thing.
+ */
 export function startPwa(options: PwaOptions = {}): Pwa {
   if (typeof document === 'undefined') return onServer;
   started ??= create(options);

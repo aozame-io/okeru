@@ -4,7 +4,7 @@ mod doing;
 mod reach;
 mod watch;
 
-use crate::asked::{Answer, Given, answer, failed, json};
+use crate::asked::{Answer, Given, Range, answer, failed, json};
 use crate::files::{FileNumber, Files, Handle, write_beside};
 use crate::names::{DiskPath, EntryName};
 use doing::About;
@@ -18,6 +18,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, RwLockReadGuard};
 use wry::http::StatusCode;
 
+pub use doing::Read;
 pub use reach::{Rules, leads_to_another_computer, settled};
 
 /// What a page asks, as `{"list": {…}}`. With the name among the rest instead, the program would be larger.
@@ -267,7 +268,7 @@ impl Disk {
         Ok(json(&()))
     }
     fn read(&self, path: &DiskPath, from: u64, length: Option<u64>) -> io::Result<Answer> {
-        doing::read(self.open(path)?, from, length).map(bytes)
+        doing::read(self.open(path)?, from, length).map(Read::told)
     }
     /// Gives when it was written, for the next time.
     pub fn write(&self, how: &Writing, all: &[u8]) -> Answer {
@@ -336,9 +337,21 @@ impl Disk {
         Ok(json(&number))
     }
 }
-/// All of a file. It does not wait for ever for what is no file.
-pub fn read(path: &Path) -> io::Result<Vec<u8>> {
-    doing::read(doing::open(path)?, 0, None)
+/// All of a file, or a part of it. It does not wait for ever for what is no file.
+pub fn read(path: &Path, Range { from, length }: Range) -> io::Result<Read> {
+    doing::read(doing::open(path)?, from, length)
+}
+impl Read {
+    /// A page that reads a large file asks for several parts at once, and has to know that they are all of the same file.
+    pub fn told(self) -> Answer {
+        let mut answer = bytes(self.bytes);
+        let headers = answer.headers_mut();
+        headers.insert("x-size", self.size.into());
+        if let Ok(state) = self.state.parse() {
+            headers.insert("x-state", state);
+        }
+        answer
+    }
 }
 fn bytes(all: Vec<u8>) -> Answer {
     answer(StatusCode::OK, "application/octet-stream", all)

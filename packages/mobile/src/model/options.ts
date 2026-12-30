@@ -31,7 +31,7 @@ const Pack = object({
 });
 export type Settings = InferOutput<typeof Pack>;
 
-const Config = partial(Pack);
+export const Config = partial(Pack);
 /** The part of `okeru.config.ts`. What does not exist stays in it: pack() tells of it. */
 export function configOf(value: unknown): Checked<MobileConfig> {
   const found = checked(Config, value);

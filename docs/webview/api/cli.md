@@ -10,15 +10,16 @@ okeru-webview update-key [--id <id>]
 
 Run it as `bunx @okeru/webview` (`npx @okeru/webview` with npm), or as `okeru-webview` in the scripts of `package.json`.
 
-All of it can be in [okeru.config.ts](config.md) instead, also the folder and the id. What is said here goes before it.
+All of it can be in [okeru.config.ts or okeru.config.toml](config.md) instead, also the folder and the id. What is said here goes before it.
 
 ## Make the app
 
-`[folder]` is the built web app, with `index.html` and `manifest.webmanifest` in it.
+`[folder]` is the built web app, with `index.html` in it. Left out, it is the folder that the build wrote, such as `dist`, `build` or `out`.
 
 | Option                                | What it is                                                                                                                                                                                            |
 | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--id <id>`                           | what the app is called among all apps, such as `io.example.app`. It has to be here or in the file. Do not change it later                                                                             |
+| `--icon <file>`                       | the picture that [the icon](../install.md#what-the-build-has-to-have) is made of (the icon in the manifest, or else `public/icon.png`)                                                                |
 | `--out <folder>`                      | the folder to write into (`native`). A folder with other things in it is left alone, and is an error                                                                                                  |
 | `--app-version <version>`             | the version that the systems show (the one in `package.json`)                                                                                                                                         |
 | `--allow <what>`                      | what the app uses of the computer ([list](../permissions.md)). Say it again for more                                                                                                                  |

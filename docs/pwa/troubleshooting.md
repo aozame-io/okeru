@@ -38,9 +38,7 @@ developer tools of Chrome at **Application → Service workers** and the console
 
 ## The install button does not appear
 
-`way` is only `'prompt'` where the browser offers it: Chrome, Edge and others made of Chromium. In Safari it is
-`'ios'` or `'mac'`, with [words in place of a button](install-button.md). It is `undefined` when the app is
-installed already, and in Firefox. Chrome also waits after a “no”.
+[`canInstall`](install-button.md) is `false` when the app is installed already, and in a browser that installs nothing, such as Firefox on a computer. Chrome and Edge offer it a moment after the page has opened, and wait for a while after a “no”.
 
 ## An answer or a page is not kept
 
@@ -67,10 +65,11 @@ The server does not look at the `Idempotency-Key`:
 
 ## No notification comes
 
-- The message has another form. `web_push: 8030`, `title` and `navigate` have to be there
+- With `web-push` or a service: the message has another form. `web_push: 8030`, `title` and `navigate` have to be there
 - The person said no. `Notification.permission` is `'denied'`, and only they can change it, in the settings of
   the browser
 - The server uses other keys than the ones the device signed up with
+- While developing without Vite, `okeru clean` did not run before the server started
 - On an iPhone, the app is not on the home screen
 
 ## The app is not in the share menu

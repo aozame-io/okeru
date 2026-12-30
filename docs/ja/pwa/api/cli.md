@@ -4,15 +4,19 @@
 okeru [folder] [options]
 okeru clean [folder]
 okeru doctor [folder or address]
+okeru push-key
+okeru push <title> [--open <page>]
 ```
 
 `bunx okeru` で実行します（npm では `npx okeru`）。`package.json` の `scripts` の中では、`okeru` とだけ書いて実行できます。`bunx okeru` を使うには、プロジェクトに `@okeru/pwa` がインストールされている必要があります。
 
-| コマンド                           | 説明                                                                                                                                         |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `okeru [folder]`                   | ビルドの出力を PWA にする。フォルダーを省略すると、ビルドの出力フォルダーを自動で検出する                                                    |
-| `okeru clean [folder]`             | サービスワーカーと okeru のキャッシュを削除する `sw.js` を出力する。フォルダーを省略すると、開発用として `static` または `public` に出力する |
-| `okeru doctor [folder or address]` | 問題を検出し、直し方を表示する。ファイルは変更しない（[okeru doctor で診断する](../doctor.md)）                                              |
+| コマンド                           | 説明                                                                                                                                                                                                                          |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `okeru [folder]`                   | ビルドの出力を PWA にする。フォルダーを省略すると、ビルドの出力フォルダーを自動で検出する                                                                                                                                     |
+| `okeru clean [folder]`             | 開発用の `sw.js` を `static` または `public` に出力する。以前のビルドを片づけ、[通知](../notifications.md)を試せるようにする。`dist` などのフォルダーを指定すると、ユーザーのブラウザから okeru を取り除く `sw.js` を出力する |
+| `okeru doctor [folder or address]` | 問題を検出し、直し方を表示する。ファイルは変更しない（[okeru doctor で診断する](../doctor.md)）                                                                                                                               |
+| `okeru push-key`                   | サーバーから[通知](../notifications.md)を送るための鍵を作り、`.env.local` に書き込む                                                                                                                                          |
+| `okeru push <title>`               | [Vite の開発サーバー](../notifications.md#サーバーから送信する-vite-で試す)で通知を許可したブラウザに、通知を送る。`--open <page>` で、押したときに開くページを指定できる                                                     |
 
 ## オプション
 
@@ -38,7 +42,7 @@ okeru doctor [folder or address]
 
 `--offline`、`--pages`、`--ignore`、`--needs`、`--also`、`--visited`、`--visited-signed-in`、`--keep`、`--resend` は、複数回指定できます。`okeru doctor` に指定できるのは `--also` と `--worker` だけです。
 
-毎回同じオプションを指定する場合は、[okeru.config.ts](config.md) にも書けます。両方に指定したオプションは、コマンドラインの値が使われます。
+毎回同じオプションを指定する場合は、[okeru.config.ts か okeru.config.toml](config.md) にも書けます。両方に指定したオプションは、コマンドラインの値が使われます。
 
 `*` を含む値は引用符で囲んでください。囲まないと、シェルがファイル名に展開します。
 

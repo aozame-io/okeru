@@ -10,7 +10,6 @@ import { defineConfig } from '@okeru/webview/config';
 
 export default defineConfig({
   webview: {
-    page: 'dist',
     id: 'io.example.app',
     allow: { camera: 'To show you to the others', notifications: '' },
     installer: { maker: 'Example <hello@example.com>', choices: true },
@@ -29,25 +28,50 @@ export default defineConfig({
 
 ## `webview`
 
-| オプション     | 省略時の値                                                                  | 説明                                                                                                                                                                                                                        |
-| -------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `page`         | コマンドで指定したフォルダー。Vite のプラグインでは、ビルドの出力フォルダー | ビルドした Web アプリのフォルダー                                                                                                                                                                                           |
-| `outdir`       | `native`                                                                    | アプリの出力先のフォルダー                                                                                                                                                                                                  |
-| `id`           | `--id` の値                                                                 | ほかのアプリと重複しない識別子。配布後は変更しない                                                                                                                                                                          |
-| `version`      | `package.json` のバージョン                                                 | OS に表示されるバージョン                                                                                                                                                                                                   |
-| `allow`        | `{}`                                                                        | アプリで使う機能の[権限](../permissions.md)と、macOS で表示する文                                                                                                                                                           |
-| `files`        |                                                                             | `allow` に `files` を指定したアプリで、[ユーザーが選択しなくても使えるフォルダー](../disk.md#アクセスできる範囲)。`{ read, write }`                                                                                         |
-| `fetch`        | `[]`                                                                        | [`appFetch()`](../fetch.md) の接続先。例: `https://api.example.com`                                                                                                                                                         |
-| `fileMenu`     | `[]`                                                                        | [ファイルの右クリックメニュー](../files.md#ファイルの右クリックメニュー)の項目。`name`、`url`、`files` を書く                                                                                                               |
-| `services`     | `[]`                                                                        | アプリで探す、[ネットワークの機器](../devices.md)の種類。`allow` の `network` も必要                                                                                                                                        |
-| `command`      | なし                                                                        | [ターミナルからアプリを開く](../command.md)ためのコマンド名。例: `notes`                                                                                                                                                    |
-| `helper`       |                                                                             | アプリに同梱する、ビルド済みの[独自のプログラム](../helper.md)のパス                                                                                                                                                        |
-| `clickThrough` | `false`                                                                     | macOS で、[後ろにあるウィンドウの最初のクリック](../tabs.md#macos-の後ろにあるウィンドウ)をページにも送る                                                                                                                   |
-| `update`       |                                                                             | `{ from, publicKey }`。[自動更新](../updates.md)のファイルを公開する場所の URL と、公開鍵                                                                                                                                   |
-| `mayRun`       | なし                                                                        | `any-command` を指定せずに、ページから[実行できるコマンド](../commands.md#実行できるコマンドの限定)。例: `[['ffprobe', '<file>']]`                                                                                          |
-| `installer`    |                                                                             | `okeru-webview installer` の設定。`outdir`（`release`）、`maker`、`choices`、`license`、`welcome`、`picture`、[`sign`](../signing.md#証明書が複数ある場合)。内容は [`makeInstaller()`](pack.md#makeinstalleroptions) と同じ |
+| オプション     | 省略時の値                                         | 説明                                                                                                                                                                                                                        |
+| -------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `page`         | ビルドの出力フォルダー（`dist` など。自動で検出）  | ビルドした Web アプリのフォルダー                                                                                                                                                                                           |
+| `outdir`       | `native`                                           | アプリの出力先のフォルダー                                                                                                                                                                                                  |
+| `id`           | `--id` の値                                        | ほかのアプリと重複しない識別子。配布後は変更しない                                                                                                                                                                          |
+| `icon`         | マニフェストのアイコン。なければ `public/icon.png` | [アイコン](../install.md#ビルドの条件)の元の画像。512x512 以上の正方形の PNG                                                                                                                                                |
+| `manifest`     | フォルダーにあるマニフェスト                       | [Web アプリマニフェスト](../install.md#ビルドの条件)。例: `{ name: 'Notes' }`。指定すると、フォルダーのマニフェストの代わりに使われる                                                                                       |
+| `root`         | 設定ファイルのフォルダー                           | アプリのフォルダー（`package.json` のある場所）                                                                                                                                                                             |
+| `version`      | `package.json` のバージョン                        | OS に表示されるバージョン                                                                                                                                                                                                   |
+| `allow`        | `{}`                                               | アプリで使う機能の[権限](../permissions.md)と、macOS で表示する文                                                                                                                                                           |
+| `files`        |                                                    | `allow` に `files` を指定したアプリで、[ユーザーが選択しなくても使えるフォルダー](../disk.md#アクセスできる範囲)。`{ read, write }`                                                                                         |
+| `fetch`        | `[]`                                               | [`appFetch()`](../fetch.md) の接続先。例: `https://api.example.com`                                                                                                                                                         |
+| `fileMenu`     | `[]`                                               | [ファイルの右クリックメニュー](../files.md#ファイルの右クリックメニュー)の項目。`name`、`url`、`files` を書く                                                                                                               |
+| `services`     | `[]`                                               | アプリで探す、[ネットワークの機器](../devices.md)の種類。`allow` の `network` も必要                                                                                                                                        |
+| `command`      | なし                                               | [ターミナルからアプリを開く](../command.md)ためのコマンド名。例: `notes`                                                                                                                                                    |
+| `helper`       |                                                    | アプリに同梱する、ビルド済みの[独自のプログラム](../helper.md)のパス                                                                                                                                                        |
+| `clickThrough` | `false`                                            | macOS で、[後ろにあるウィンドウの最初のクリック](../tabs.md#macos-の後ろにあるウィンドウ)をページにも送る                                                                                                                   |
+| `update`       |                                                    | `{ from, publicKey }`。[自動更新](../updates.md)のファイルを公開する場所の URL と、公開鍵                                                                                                                                   |
+| `mayRun`       | なし                                               | `any-command` を指定せずに、ページから[実行できるコマンド](../commands.md#実行できるコマンドの限定)。例: `[['ffprobe', '<file>']]`                                                                                          |
+| `installer`    |                                                    | `okeru-webview installer` の設定。`outdir`（`release`）、`maker`、`choices`、`license`、`welcome`、`picture`、[`sign`](../signing.md#証明書が複数ある場合)。内容は [`makeInstaller()`](pack.md#makeinstalleroptions) と同じ |
 
-同じファイルの `pwa` には、[`@okeru/pwa`](../../pwa/api/config.md) の設定を書けます。片方のパッケージしかインストールしていなくても、エディターの補完は `pwa` と `webview` の両方で効きます。
+同じファイルの `pwa` には、[`@okeru/pwa`](../../pwa/api/config.md) の設定を書けます。`icon`、`manifest`、`root` の意味は `pwa` と同じです。両方のパッケージを使うアプリでは、`pwa` にだけ書いてください。`@okeru/pwa` がマニフェストとアイコンをビルドの出力フォルダーに書き込み、`@okeru/webview` がそれを使います。片方のパッケージしかインストールしていなくても、エディターの補完は `pwa` と `webview` の両方で効きます。
+
+## TOML で書く
+
+同じ設定を `okeru.config.toml` にも書けます。使えるオプションと設定のチェックの内容は、`okeru.config.ts` と同じです。
+
+```toml
+#:schema ./node_modules/@okeru/webview/dist/config.schema.json
+
+[webview]
+page = "dist"
+id = "io.example.app"
+
+[webview.allow]
+camera = "To show you to the others"
+notifications = ""
+
+[webview.installer]
+maker = "Example <hello@example.com>"
+choices = true
+```
+
+1 行目を書いておくと、エディターでオプションの補完と説明が表示され、誤りも入力中にわかります（[必要な準備](../../pwa/api/config.md#toml-で書く)）。
 
 ## Vite で使う
 
@@ -85,4 +109,4 @@ Vite の `base` が `/` と `./` 以外の場合は、エラーになります�
 
 同じオプションをコマンドやプラグインにも指定した場合は、コマンドやプラグインの値が優先されます。たとえば、コマンドラインで `--allow` を指定すると、設定ファイルの `allow` はすべて無視されます。設定ファイルに書いたパスは、設定ファイルのあるフォルダーが基準になります。
 
-ファイル名は `okeru.config.ts` のほか、拡張子が `.mts`、`.js`、`.mjs` のものも使えます。`.ts` と `.mts` は、Node 22.18 以降または Bun で読み込めます（[詳細](../../pwa/api/config.md#ファイル名)）。
+ファイル名は `okeru.config.ts` のほか、拡張子が `.mts`、`.js`、`.mjs`、`.toml` のものも使えます。複数あるとエラーになります。`.ts` と `.mts` は、Node 22.18 以降または Bun で読み込めます（[詳細](../../pwa/api/config.md#ファイル名)）。

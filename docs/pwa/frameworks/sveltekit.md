@@ -50,7 +50,7 @@ What `startPwa()` gives is a store of Svelte as it is. It does nothing while the
 <aside>
   {#if !$pwa.online}<p>You are offline. You can go on.</p>{/if}
   {#if $pwa.ready}<button onclick={pwa.update}>Show the new version</button>{/if}
-  {#if $pwa.way === 'prompt'}<button onclick={pwa.install}>Install</button>{/if}
+  {#if $pwa.canInstall}<button onclick={pwa.install}>Install</button>{/if}
 </aside>
 ```
 

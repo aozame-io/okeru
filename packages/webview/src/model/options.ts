@@ -5,7 +5,6 @@ import {
   check,
   type GenericSchema,
   type InferOutput,
-  lazy,
   literal,
   maxLength,
   object,
@@ -18,8 +17,10 @@ import {
   strictObject,
   transform,
   union,
+  unknown,
 } from 'valibot';
 
+import { either } from '../../../pwa/src/model/either';
 import { DiskPath } from '../../../pwa/src/model/names';
 import { checked, type Checked } from '../../../pwa/src/model/read';
 import { text } from '../../../pwa/src/model/text';
@@ -84,6 +85,10 @@ const FileMenu = strictObject({
 const Pack = object({
   page: DiskPath,
   outdir: DiskPath,
+  // What is in it is looked at in manifest.ts, where a wrong part stops nothing
+  manifest: optional(record(text('Key', { min: 0, max: 1000 }), unknown())),
+  icon: optional(DiskPath),
+  root: optional(DiskPath),
   id: AppId,
   version: optional(Version, '0.0.0'),
   allow: optional(record(What, Reason), {}),
@@ -133,13 +138,10 @@ const Install = object({
   license: optional(DiskPath),
   welcome: optional(DiskPath),
   picture: optional(DiskPath),
-  sign: optional(
-    lazy((value) => (typeof value === 'object' ? SignOptions : boolean())),
-    false,
-  ),
+  sign: optional(either(boolean(), SignOptions), false),
 });
 
-const Config = object({
+export const Config = object({
   ...partial(Pack).entries,
   installer: optional(partial(omit(Install, ['app']))),
 });
