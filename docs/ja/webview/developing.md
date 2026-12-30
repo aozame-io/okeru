@@ -21,6 +21,26 @@ bunx @okeru/webview dev
 
 完成したアプリでは、これらの機能は使えません。
 
+## アプリだけ別のサーバーの URL を使う
+
+Web サイトでは `/api/items` のように書けますが、完成したアプリでは、サーバーの URL を前に付ける必要があります。アプリ用のビルドでだけ Vite が読み込むファイルに、URL を書きます。
+
+```sh
+# .env.app
+VITE_API=https://api.example.com
+```
+
+```ts
+// src/api.ts
+/// <reference types="vite/client" />
+
+const server: string = import.meta.env['VITE_API'] ?? '';
+
+export const api = (path: string, init?: RequestInit) => fetch(`${server}${path}`, init);
+```
+
+アプリは `vite build --mode app` でビルドし、サーバーを [`connect`](connect.md) に指定します。`dev` と Web サイトではこの変数が空なので、これまでどおり `server.proxy` を使えます。
+
 ## 完成したアプリとの違い
 
 - 識別子の末尾に `.dev` が付き、別のアプリとして扱われます。保存したデータは完成したアプリと共有されず、両方を同時に開くこともできます

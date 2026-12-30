@@ -16,6 +16,8 @@
 - [パスを指定したファイル操作](./disk.md)
 - [通信先の指定](./connect.md)
 - [ほかのサーバーとの通信](./fetch.md)
+- [ログイン](./signing-in.md)
+- [データの保存](./storage.md)
 - [リンクからアプリを開く](./links.md)
 - [ターミナルからアプリを開く](./command.md)
 - [権限の指定](./permissions.md)
@@ -68,6 +70,7 @@
 
 ## その他
 
+- [Electron や Tauri からの移行](./moving.md)
 - [Tauri・Electron との比較](./compare.md)
 - [よくある質問](./faq.md)
 - [新着情報](./whats-new.md)
