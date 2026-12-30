@@ -86,6 +86,9 @@ jobs:
           cache: false
       - run: bun install --frozen-lockfile
       - run: bun packages/webview/host.ts
+      # サンプルの Rust は OS で変わらないので、ci.yml が Linux で 1 回だけ見る。全部の OS で見ると、Mac では 10 分以上延びる
+      - run: rm -rf examples
+        shell: bash
       # その OS の時だけ使うコードがあるので、どの OS でも見る
       - run: bunx --bun dev-tools rust lint
       - run: bunx --bun dev-tools rust test
