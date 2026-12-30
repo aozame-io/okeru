@@ -13,6 +13,30 @@
         "syncpack": "15.6.0",
       },
     },
+    "packages/config": {
+      "name": "@okeru/config",
+      "version": "0.2.0-alpha.2",
+      "devDependencies": {
+        "@valibot/to-json-schema": "1.8.1",
+        "ajv": "8.21.0",
+        "oxc-parser": "0.164.0",
+        "valibot": "1.6.0",
+      },
+    },
+    "packages/core": {
+      "name": "@okeru/core",
+      "version": "0.2.0-alpha.2",
+      "devDependencies": {
+        "@jsquash/avif": "2.1.1",
+        "@jsquash/jpeg": "1.6.0",
+        "@jsquash/webp": "1.5.0",
+        "@resvg/resvg-wasm": "2.6.2",
+        "@types/omggif": "1.0.5",
+        "omggif": "1.0.10",
+        "smol-toml": "1.9.1",
+        "valibot": "1.6.0",
+      },
+    },
     "packages/mobile": {
       "name": "@okeru/mobile",
       "version": "0.2.0-alpha.2",
@@ -32,19 +56,9 @@
       "devDependencies": {
         "@aozame/dev-tools": "0.1.12",
         "@fontsource-variable/noto-sans-jp": "5.3.2",
-        "@jsquash/avif": "2.1.1",
-        "@jsquash/jpeg": "1.6.0",
-        "@jsquash/webp": "1.5.0",
         "@najimu/theme": "0.2.0",
         "@playwright/test": "1.66.1",
-        "@resvg/resvg-wasm": "2.6.2",
-        "@types/omggif": "1.0.5",
-        "@valibot/to-json-schema": "1.8.1",
-        "ajv": "8.21.0",
         "chibi-runtime": "0.6.0",
-        "omggif": "1.0.10",
-        "oxc-parser": "0.164.0",
-        "smol-toml": "1.9.1",
         "subset-font": "2.10.0",
         "valibot": "1.6.0",
       },
@@ -109,6 +123,10 @@
     "@nodelib/fs.stat": ["@nodelib/fs.stat@2.0.5", "", {}, "sha512-RkhPPp2zrqDAQA/2jNhnztcPAlv64XdhIp7a7454A5ovI7Bukxgt7MX7udwAu3zg1DcpPU0rz3VV1SeaqvY4+A=="],
 
     "@nodelib/fs.walk": ["@nodelib/fs.walk@1.2.8", "", { "dependencies": { "@nodelib/fs.scandir": "2.1.5", "fastq": "^1.6.0" } }, "sha512-oGB+UxlgWcgQkgwo8GcEGwemoTFt3FIO9ababBmaGwXIoBKZ+GTy0pP185beGg7Llih/NSHSV2XAs1lnznocSg=="],
+
+    "@okeru/config": ["@okeru/config@workspace:packages/config"],
+
+    "@okeru/core": ["@okeru/core@workspace:packages/core"],
 
     "@okeru/mobile": ["@okeru/mobile@workspace:packages/mobile"],
 

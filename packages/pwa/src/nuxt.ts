@@ -4,12 +4,13 @@
  */
 import { extname, resolve } from 'node:path';
 
+import { kindOf } from '../../core/src/app/head';
+import { said } from '../../core/src/configFile';
+import { baseOf, INDEX } from '../../core/src/model/names';
 import { makeApp, TYPES } from './app';
-import { pwaConfigIn, said } from './configFile';
+import { pwaConfigIn } from './configFile';
 import { devWorker } from './dev/source';
 import { finish, type FinishOptions } from './finish';
-import { kindOf } from './head';
-import { baseOf, INDEX } from './model/names';
 import { settingsOf, workerOf } from './model/options';
 import { report } from './report';
 

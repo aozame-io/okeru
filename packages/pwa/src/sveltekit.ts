@@ -2,7 +2,8 @@
  * For SvelteKit on a server. An adapter compresses the files and writes down their sizes while it runs, so what is
  * changed after it is served cut off, or not at all. The app is finished just before the adapter instead.
  */
-import { pwaConfigIn, said } from './configFile';
+import { said } from '../../core/src/configFile';
+import { pwaConfigIn } from './configFile';
 import { finish, type FinishOptions } from './finish';
 import { report } from './report';
 

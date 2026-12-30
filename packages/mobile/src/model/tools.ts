@@ -1,7 +1,7 @@
 /** What the tools of Apple and Android say of the devices that are there. */
 import { array, boolean, type InferOutput, object, record } from 'valibot';
 
-import { text } from '../../../pwa/src/model/text';
+import { text } from '../../../core/src/model/text';
 import { Target } from './names';
 
 /** One of an iPhone or iPad. */

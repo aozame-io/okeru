@@ -2,8 +2,8 @@
  * Mock Service Worker (MSW) answers the requests of a page with a worker of its own. A folder has one worker, so okeru's
  * would take the place of that one, and the page would get no more answers from it.
  */
+import { tableOf } from '../../../core/src/shape';
 import { MOCKS, SAID, WAIT } from '../mocks';
-import { tableOf } from '../shape';
 
 export const isMocks = (worker: ServiceWorker | null | undefined): boolean =>
   MOCKS.test(worker?.scriptURL ?? '');

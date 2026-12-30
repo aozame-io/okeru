@@ -2,9 +2,9 @@
 /** The command line: `okeru-mobile <folder> --id io.example.app`, or only `okeru-mobile` where okeru.config.ts says the rest. */
 import { parseArgs } from 'node:util';
 
-import { passedOver, said } from '../../pwa/src/configFile';
-import { read } from '../../pwa/src/model/read';
-import { versionIn } from '../../webview/src/configFile';
+import { versionIn } from '../../core/src/app/project';
+import { passedOver, said } from '../../core/src/configFile';
+import { read } from '../../core/src/model/read';
 import { version as own } from '../package.json';
 import { type Device, DEVICES } from './about';
 import { mobileConfigIn } from './configFile';

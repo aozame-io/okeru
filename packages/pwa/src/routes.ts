@@ -1,6 +1,11 @@
 /** What an app says about addresses that are not files: the page that is shown, or that they are left alone. */
+import {
+  entriesOf,
+  type FileAddress,
+  type FilePath,
+  type OwnPattern,
+} from '../../core/src/model/names';
 import type { Build, PageRule } from './build';
-import { entriesOf, type FileAddress, type FilePath, type OwnPattern } from './model/names';
 import type { Settings } from './model/options';
 
 type Rules = Pick<Build, 'offlineAt' | 'pages' | 'ignore'>;

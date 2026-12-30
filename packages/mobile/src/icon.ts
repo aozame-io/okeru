@@ -1,7 +1,7 @@
 /** The icons that the systems want, all made of one picture. */
-import { reach, plate } from '../../pwa/src/icons';
-import { readPng, writePng, type Picture } from '../../pwa/src/png';
-import { shrink } from '../../pwa/src/shrink';
+import { reach, plate } from '../../core/src/picture/icons';
+import { readPng, writePng, type Picture } from '../../core/src/picture/png';
+import { shrink } from '../../core/src/picture/shrink';
 
 const WHITE = [255, 255, 255];
 /** What Apple wants of the one picture that all sizes are made of. */

@@ -1,7 +1,7 @@
 /** What this package takes from `okeru.config.ts` in the folder of the app. */
 import { resolve } from 'node:path';
 
-import { configIn, said } from '../../pwa/src/configFile';
+import { configIn, said } from '../../core/src/configFile';
 import { configOf, tell } from './model/options';
 import type { MobileConfig } from './options';
 

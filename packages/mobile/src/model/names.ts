@@ -1,10 +1,10 @@
 /** What an app and its parts are called. */
 import { check, type InferOutput, picklist, pipe, regex } from 'valibot';
 
-import { amount, text } from '../../../pwa/src/model/text';
+import { amount, text } from '../../../core/src/model/text';
 import { ALLOWABLE, DEVICES } from '../about';
 
-export { AppId } from '../../../webview/src/model/names';
+export { AppId } from '../../../core/src/model/app';
 
 /** Android knows no `-` in it, and Apple no `_`. */
 export const AndroidId = pipe(

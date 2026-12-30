@@ -2,7 +2,7 @@
  * The middleware for hono on a server. Says in the head of every page what okeru wrote into the folder of files, and
  * starts the service worker. Runs on every server hono does, so it reads no files and uses nothing of Node or Bun.
  */
-import { onlyTags, tagsIn, withTags } from './head';
+import { onlyTags, tagsIn, withTags } from '../../core/src/app/head';
 import { lateStartSource, START_FILE } from './start';
 
 /** The part of hono's context this uses, written here so that hono is not a dependency. */

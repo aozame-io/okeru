@@ -3,9 +3,9 @@ import { spawn } from 'node:child_process';
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { PackageJson } from '../model/others';
-import { jsonIn, read } from '../model/read';
-import { usualEnv } from '../rust';
+import { PackageJson } from '../../../core/src/model/others';
+import { jsonIn, read } from '../../../core/src/model/read';
+import { usualEnv } from '../../../core/src/rust/cargo';
 import { type Finding, warning } from './finding';
 
 export type Project = {

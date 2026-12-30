@@ -4,7 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { square } from '../../mobile/tests/square';
+import { square } from '../../core/tests/square';
 import type { Config } from '../src/config';
 import { toldIn, webviewConfigIn } from '../src/configFile';
 import type { webview as Webview } from '../src/vite';

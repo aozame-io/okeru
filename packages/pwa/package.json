@@ -74,19 +74,9 @@
   "devDependencies": {
     "@aozame/dev-tools": "0.1.12",
     "@fontsource-variable/noto-sans-jp": "5.3.2",
-    "@jsquash/avif": "2.1.1",
-    "@jsquash/jpeg": "1.6.0",
-    "@jsquash/webp": "1.5.0",
     "@najimu/theme": "0.2.0",
     "@playwright/test": "1.66.1",
-    "@resvg/resvg-wasm": "2.6.2",
-    "@types/omggif": "1.0.5",
-    "@valibot/to-json-schema": "1.8.1",
-    "ajv": "8.21.0",
     "chibi-runtime": "0.6.0",
-    "omggif": "1.0.10",
-    "oxc-parser": "0.164.0",
-    "smol-toml": "1.9.1",
     "subset-font": "2.10.0",
     "valibot": "1.6.0"
   }

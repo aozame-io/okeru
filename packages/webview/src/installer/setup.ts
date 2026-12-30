@@ -6,7 +6,7 @@ import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-import { readPng, writeIco, type Picture } from '../../../pwa/src/png';
+import { readPng, writeIco, type Picture } from '../../../core/src/picture/png';
 import { ICON, helperOf } from '../about';
 import { scriptsOf } from '../command';
 import { numbersOf } from '../exe';

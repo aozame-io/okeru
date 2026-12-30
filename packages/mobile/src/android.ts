@@ -2,8 +2,8 @@
 import { chmod, copyFile, cp, mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
-import { read } from '../../pwa/src/model/read';
-import { escaped } from '../../webview/src/macApp';
+import { read } from '../../core/src/model/read';
+import { escaped } from '../../core/src/plist';
 import { type App, numbersOf, sideOf } from './app';
 import { addScript, layAbout, layPage, OWN } from './files';
 import { androidIcon, isLight } from './icon';

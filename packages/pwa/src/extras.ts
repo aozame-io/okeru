@@ -5,9 +5,9 @@ import { Script } from 'node:vm';
 
 import { object, parse } from 'valibot';
 
+import type { Manifest } from '../../core/src/app/manifest';
+import { entriesOf, type FileAddress, filePath, type FilePath } from '../../core/src/model/names';
 import type { Build, KeepRule, Receiving } from './build';
-import type { Manifest } from './manifest';
-import { entriesOf, type FileAddress, filePath, type FilePath } from './model/names';
 import { Days, Entries, Seconds, type Settings } from './model/options';
 import type { Fields } from './received';
 import { START_FILE } from './start';

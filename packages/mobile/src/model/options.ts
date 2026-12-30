@@ -11,9 +11,9 @@ import {
   record,
 } from 'valibot';
 
-import { DiskPath } from '../../../pwa/src/model/names';
-import { checked, type Checked } from '../../../pwa/src/model/read';
-import { Reason } from '../../../webview/src/model/names';
+import { Reason } from '../../../core/src/model/app';
+import { DiskPath } from '../../../core/src/model/names';
+import { checked, type Checked } from '../../../core/src/model/read';
 import { DEVICES } from '../about';
 import type { MobileConfig, PackOptions } from '../options';
 import { AppId, Build, DeviceName, StoreVersion, Team, What } from './names';

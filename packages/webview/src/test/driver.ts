@@ -3,7 +3,7 @@
  * `AT` stands before it: where the test listens.
  */
 /* oxlint-disable unicorn/prefer-dom-node-text-content -- 人に見えている文だけを読む */
-import { isText, jsonIn, tableIn, tableOf } from '../../../pwa/src/shape';
+import { isText, jsonIn, tableIn, tableOf } from '../../../core/src/shape';
 import type { Command, Outcome } from './commands';
 
 declare const AT: string;

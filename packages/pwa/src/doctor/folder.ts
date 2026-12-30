@@ -2,9 +2,9 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { basename, dirname, join, sep } from 'node:path';
 
-import type { Found } from '../detect';
+import type { Found } from '../../../core/src/app/detect';
+import type { FileAddress } from '../../../core/src/model/names';
 import type { WrittenBuild } from '../model/buildFile';
-import type { FileAddress } from '../model/names';
 import { buildIn, files, type Finding, isOf, mistake, some, warning } from './finding';
 import { howToWire, type Project } from './project';
 

@@ -10,13 +10,13 @@ okeru が外から受け取るデータは、入ってくる所で確かめ、**
 
 ## 書き方（ビルドのとき）
 
-- **読むのは `packages/pwa/src/model/read.ts` から。** 文字列は `readJson`、もう値になっているものは `read`。何がいけないかを人に言うなら
+- **読むのは `packages/core/src/model/read.ts` から。** 文字列は `readJson`、もう値になっているものは `read`。何がいけないかを人に言うなら
   `checked`。`JSON.parse` や `.json()` を直に呼ばない … **lint**
-- **文字列と数には、ブランドと最小・最大を付ける。** `src/model/text.ts` の `text`・`amount` で作る。Valibot の `string`・`number` は直に使わない … **lint**
+- **文字列と数には、ブランドと最小・最大を付ける。** `packages/core/src/model/text.ts` の `text`・`amount` で作る。Valibot の `string`・`number` は直に使わない … **lint**
 - **決まった値にブランドは付けない。** `literal`・`picklist` で書く … レビュー
 - 型はモデルから出す（`InferOutput`）。確かめたあとに `as` で見直さない … レビュー
-- いくつものモデルが使う名前は `src/model/names.ts`、1 つだけが使う名前はそのモデルの横に置く … レビュー
-- `packages/webview` は `read.ts`・`text.ts` と、共通の名前（`DiskPath` など）を `packages/pwa` から借りる。窓だけの名前は `packages/webview/src/model/names.ts` … レビュー
+- いくつものモデルが使う名前は `packages/core/src/model/`（アプリの名前や id は `app.ts`、ほかは `names.ts`）、1 つだけが使う名前はそのモデルの横に置く … レビュー
+- `packages/pwa`・`webview`・`mobile` は、どれも `packages/core` のモデルを使う。窓だけの名前は `packages/webview/src/model/names.ts` … レビュー
 
 取り違えると不具合になる値は、形が同じでも別の型になっている。
 
@@ -31,7 +31,7 @@ okeru が外から受け取るデータは、入ってくる所で確かめ、**
 
 ## 書き方（ブラウザ）
 
-- **`JSON.parse` と `.json()` は `packages/pwa/src/shape.ts` の中だけ。** ほかの所は `tableIn`・`jsonIn` で読み、使う項目を 1 つずつ確かめる … **lint**
+- **`JSON.parse` と `.json()` は `packages/core/src/shape.ts` の中だけ。** ほかの所は `tableIn`・`jsonIn` で読み、使う項目を 1 つずつ確かめる … **lint**
 - 窓の答えは `packages/webview/src/page/given.ts` で確かめる。形が違えば `TypeError` … レビュー
 - 取り違えると不具合になる値には、ここでも型を付ける。`ClientId`（どの画面か）と `BuildId`（どの版か）、`Moment`（時刻）、`FileNumber`（窓が渡したファイル） … レビュー
 - 前の版の okeru が書いたものも読む。保存する形と、メッセージの形は変えない（`docs/RELEASE.md`） … レビュー
@@ -79,17 +79,17 @@ okeru が外から受け取るデータは、入ってくる所で確かめ、**
 
 ## 設定を TOML で書く人のエディター
 
-`okeru.config.toml` のための JSON Schema（`dist/config.schema.json`）は、`packages/pwa/configSchema.ts` が、読むときに使うモデルから作る。設定を足すときは、
+`okeru.config.toml` のための JSON Schema（`dist/config.schema.json`）は、`packages/config/schema.ts` が、読むときに使うモデルから作る。設定を足すときは、
 今までどおり `model/options.ts` と `options.ts` に書けばよい。説明は `options.ts` のコメントから取る。
 
 - **形は `check` より `regex` で書く。** `check` の中身は JSON Schema に出せず、エディターでは分からない（読むときには止まる） … レビュー
 - 2 つの形を取るものは `model/either.ts` の `either` で書く。`lazy` をじかに使うと、片方の形しかエディターに伝わらない … レビュー
-- 手で書いた型とモデルがずれていないこと、エディターと読む所が同じものを止めることは、`packages/pwa/tests/configSchema.test.ts` が見る … **試験**
+- 手で書いた型とモデルがずれていないこと、エディターと読む所が同じものを止めることは、`packages/config/tests/schema.test.ts` が見る … **試験**
 
 ## 使う人に見せない
 
 配る型（`dist/*.d.ts`）には、ブランドも Valibot の型も出さない。設定の型は、どちらのパッケージも `src/options.ts` に手で書いたふつうの型で、モデルは別のファイルにある。
-配る型から Valibot に辿れると、`packages/pwa/publishedTypes.ts` が落とす。
+配る型から Valibot に辿れると、`packages/core/build/publishedTypes.ts` が落とす。
 
 ## 中まで見ないもの
 

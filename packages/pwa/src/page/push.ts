@@ -1,5 +1,5 @@
 /** Asks for notifications, and signs up for what the server pushes. */
-import { isText, jsonIn, tableOf } from '../shape';
+import { isText, jsonIn, tableOf } from '../../../core/src/shape';
 import { besideManifest } from './beside';
 import { openedAsApp } from './opened';
 import { byHand } from './way';

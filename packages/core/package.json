@@ -1,0 +1,18 @@
+{
+  "name": "@okeru/core",
+  "version": "0.2.0-alpha.2",
+  "private": true,
+  "//": "npm には出さない。packages/pwa・webview・mobile が、自分の dist に取り込む",
+  "type": "module",
+  "license": "MIT",
+  "devDependencies": {
+    "@jsquash/avif": "2.1.1",
+    "@jsquash/jpeg": "1.6.0",
+    "@jsquash/webp": "1.5.0",
+    "@resvg/resvg-wasm": "2.6.2",
+    "@types/omggif": "1.0.5",
+    "omggif": "1.0.10",
+    "smol-toml": "1.9.1",
+    "valibot": "1.6.0"
+  }
+}

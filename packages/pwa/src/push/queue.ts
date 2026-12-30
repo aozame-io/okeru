@@ -2,7 +2,7 @@
  * Notifications for the windows of `@okeru/webview`. No push service reaches those, so they ask the server themselves while the app
  * runs, and what they are to show waits here until they do.
  */
-import { isText, isTexts, tableIn } from '../shape';
+import { isText, isTexts, tableIn } from '../../../core/src/shape';
 import type { NoticeMessage } from './message';
 
 /** One notification that waits for a window. It is plain JSON, to be kept in any database. */

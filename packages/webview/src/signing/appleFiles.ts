@@ -16,9 +16,9 @@ import { promisify } from 'node:util';
 
 import { object } from 'valibot';
 
-import { read, readJson } from '../../../pwa/src/model/read';
-import { ran } from '../../../pwa/src/ran';
-import { exists } from '../model/manifest';
+import { exists } from '../../../core/src/folder';
+import { read, readJson } from '../../../core/src/model/read';
+import { ran } from '../../../core/src/ran';
 import { run } from '../run';
 import { type Kind, security } from './keychain';
 import { PROFILE } from './mac';

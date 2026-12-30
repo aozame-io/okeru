@@ -4,12 +4,8 @@ import { createHash } from 'node:crypto';
 import { readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { basename, extname, join, relative } from 'node:path';
 
-import { makeApp } from './app';
-import { BIG, type Build } from './build';
-import { calledIn, ownCode, receivingOf, rulesOf, START } from './extras';
-import { addressFrom, tagsIn, withTags } from './head';
-import { checkManifest } from './manifest';
-import type { BuildFile } from './model/buildFile';
+import { addressFrom, tagsIn, withTags } from '../../core/src/app/head';
+import { checkManifest } from '../../core/src/app/manifest';
 import {
   type Base,
   buildId,
@@ -21,7 +17,11 @@ import {
   INDEX,
   ROOT,
   WORKER,
-} from './model/names';
+} from '../../core/src/model/names';
+import { makeApp } from './app';
+import { BIG, type Build } from './build';
+import { calledIn, ownCode, receivingOf, rulesOf, START } from './extras';
+import type { BuildFile } from './model/buildFile';
 import { type Needed, settingsOf } from './model/options';
 import type { FinishOptions } from './options';
 import { routesOf } from './routes';

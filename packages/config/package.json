@@ -1,0 +1,14 @@
+{
+  "name": "@okeru/config",
+  "version": "0.2.0-alpha.2",
+  "private": true,
+  "//": "npm には出さない。3 つのパッケージの設定を 1 つに合わせた形で、どの dist にも同じ物が入る",
+  "type": "module",
+  "license": "MIT",
+  "devDependencies": {
+    "@valibot/to-json-schema": "1.8.1",
+    "ajv": "8.21.0",
+    "oxc-parser": "0.164.0",
+    "valibot": "1.6.0"
+  }
+}

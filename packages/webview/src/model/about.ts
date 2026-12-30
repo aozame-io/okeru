@@ -13,25 +13,27 @@ import {
   tuple,
 } from 'valibot';
 
-import { DiskPath } from '../../../pwa/src/model/names';
-import { checked, jsonIn } from '../../../pwa/src/model/read';
-import { text } from '../../../pwa/src/model/text';
-import { MARK } from '../about';
+import { MARK } from '../../../core/src/folder';
 import {
   AppId,
   AppName,
+  FileEnding,
+  PageAddress,
+  PagePath,
+  Kind,
+  Links,
+  Shortcut,
+} from '../../../core/src/model/app';
+import { DiskPath } from '../../../core/src/model/names';
+import { checked, jsonIn } from '../../../core/src/model/read';
+import { text } from '../../../core/src/model/text';
+import {
   Command,
   CommandName,
   ConnectRule,
   SiteRule,
-  FileEnding,
   FolderName,
-  LinkScheme,
   Maker,
-  MediaType,
-  PageAddress,
-  PagePath,
-  Place,
   Port,
   ProgramName,
   ServiceType,
@@ -40,16 +42,6 @@ import {
   What,
 } from './names';
 import { UpdateSource } from './update';
-
-/** `page`: the one that gets such files, when it is not the first one. */
-const Kind = object({ type: MediaType, endings: array(FileEnding), page: optional(Place) });
-export type Kind = InferOutput<typeof Kind>;
-
-const Links = object({ scheme: LinkScheme, page: Place });
-export type Links = InferOutput<typeof Links>;
-
-const Shortcut = object({ name: AppName, url: PageAddress });
-export type Shortcut = InferOutput<typeof Shortcut>;
 
 const FileMenu = object({ name: AppName, url: PageAddress, files: array(FileEnding) });
 

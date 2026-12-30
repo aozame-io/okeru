@@ -21,30 +21,32 @@ import {
   unknown,
 } from 'valibot';
 
-import { either } from '../../../pwa/src/model/either';
-import { DiskPath } from '../../../pwa/src/model/names';
-import { checked, type Checked } from '../../../pwa/src/model/read';
-import { text } from '../../../pwa/src/model/text';
-import { FILE } from '../about';
-import type { InstallerOptions, PackOptions, WebviewConfig } from '../options';
-import { pageOf } from './manifest';
+import { pageOf } from '../../../core/src/app/manifestIn';
 import {
   AppId,
   AppName,
+  FileEnding,
+  Language,
+  PageAddress,
+  Reason,
+} from '../../../core/src/model/app';
+import { either } from '../../../core/src/model/either';
+import { DiskPath } from '../../../core/src/model/names';
+import { checked, type Checked } from '../../../core/src/model/read';
+import { text } from '../../../core/src/model/text';
+import { FILE } from '../about';
+import type { InstallerOptions, PackOptions, WebviewConfig } from '../options';
+import {
   CertificateName,
   Command,
   CommandName,
   CommandPart,
   ConnectRules,
   SiteRule,
-  FileEnding,
   FolderName,
-  Language,
   Mac,
   Maker,
-  PageAddress,
   ProfileName,
-  Reason,
   ServiceType,
   StoreName,
   StorePublisher,

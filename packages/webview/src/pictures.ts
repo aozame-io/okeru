@@ -1,7 +1,7 @@
 /** The icons that each system wants, all made of the largest one that the app has. */
-import type { Drawing } from '../../pwa/src/drawing';
-import { readPng, writePng } from '../../pwa/src/png';
-import { shrink } from '../../pwa/src/shrink';
+import type { Drawing } from '../../core/src/picture/drawing';
+import { readPng, writePng } from '../../core/src/picture/png';
+import { shrink } from '../../core/src/picture/shrink';
 
 /** PNG pictures by their width. Only smaller ones are made: a picture that was made larger looks bad. */
 export function smallerOnes(
