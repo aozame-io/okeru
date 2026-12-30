@@ -9,7 +9,7 @@ import { png } from '../packages/pwa/e2e/site';
 import { finish } from '../packages/pwa/src/finish';
 import type { Manifest } from '../packages/pwa/src/manifest';
 import { NAMES } from '../site/locales';
-import { DEMO_DIR } from '../site/meta';
+import { CATALOG_DIR, DEMO_DIR } from '../site/meta';
 import { MOVED } from '../site/moved';
 import { addressOf, DOCS, HOMES, LANGUAGES, listed, slugify } from '../site/pages';
 
@@ -65,7 +65,7 @@ test.each(['index.md', ...HOMES])(
       }),
     );
     expect(japanese.map((link) => link.replace(/^\/ja\//u, '/'))).toEqual(english);
-    const pages = english.filter((link) => link !== `/${DEMO_DIR}/`);
+    const pages = english.filter((link) => link !== `/${DEMO_DIR}/` && link !== `/${CATALOG_DIR}/`);
     expect(pages.filter((link) => !addresses.has(link.slice(1)))).toEqual([]);
     expect(japanese.filter((link) => link.startsWith('/ja/'))).toHaveLength(pages.length);
   },
@@ -100,7 +100,9 @@ test('リンクの先のファイルと見出しがある', async () => {
     const onSite = Array.from(
       text.matchAll(/\(https:\/\/aozame-io\.github\.io\/okeru\/(?:ja\/)?([^)#]*)[^)]*\)/gu),
       ([, to = '']) =>
-        to.startsWith(`${DEMO_DIR}/`) || addresses.has(to) ? [] : [`${page}: ${to}`],
+        to.startsWith(`${DEMO_DIR}/`) || to === `${CATALOG_DIR}/` || addresses.has(to)
+          ? []
+          : [`${page}: ${to}`],
     );
     const links = Array.from(text.matchAll(/\]\((?!https?:)([^)]+)\)/gu), async ([, to = '']) => {
       const [path = '', anchor] = to.split('#');
