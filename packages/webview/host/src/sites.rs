@@ -136,6 +136,14 @@ impl Sites {
             })
             .with_hotkeys_zoom(true)
             .with_url(address);
+        // What wry says when nobody says anything, but with SmartScreen: the page is of somebody else
+        #[cfg(windows)]
+        let builder = {
+            use wry::WebViewBuilderExtWindows;
+            builder.with_additional_browser_args(
+                "--disable-features=msWebOOUI,msPdfOOUI --autoplay-policy=no-user-gesture-required",
+            )
+        };
         #[cfg(not(target_os = "linux"))]
         let builder = {
             let ways = ways.clone();

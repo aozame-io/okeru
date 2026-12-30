@@ -67,6 +67,23 @@ export const loadAll = async (address: string): Promise<Results> => {
   const told = heard.filter((one) => one.includes(`connect to ${address}. Add it to`)).length;
   return { fetched, worker, connected, byWindow, told, script: 'wasLoaded' in globalThis };
 };
+/** Whether a frame that shows `path`, which the window has no page for, lets the page out. */
+export const byWayOf = async (path: string, address: string): Promise<string> => {
+  const frame = document.createElement('iframe');
+  frame.src = path;
+  document.body.append(frame);
+  await new Promise((resolve) => {
+    frame.addEventListener('load', resolve);
+    setTimeout(resolve, 2000);
+  });
+  try {
+    const other = frame.contentWindow as Window & typeof globalThis;
+    const answer = await other.fetch(`${address}/around`);
+    return await answer.text();
+  } catch (error) {
+    return (error as Error).name;
+  }
+};
 /** What the app has of its own is as in any browser. */
 export const useOwn = async (): Promise<Results> => {
   const picture = (src: string): Promise<boolean> =>
@@ -103,7 +120,7 @@ export const useOwn = async (): Promise<Results> => {
     functions: 'okeruWindow' in inside,
   };
 };
-/** Shows the other site, and speaks with it as web pages do. */
+/** Shows the other site, and speaks with it as web pages do. `at` is how far that came, should it hang. */
 export const meet = (address: string): Promise<Results> =>
   new Promise((resolve) => {
     const frame = document.createElement('iframe');
@@ -114,8 +131,9 @@ export const meet = (address: string): Promise<Results> =>
       Object.assign(said, data);
       if ('ready' in data) frame.contentWindow?.postMessage('milk', address);
       else if ('echo' in data) frame.contentWindow?.postMessage('begin', address);
-      else setTimeout(resolve, 1500, { ...said, still: location.href });
+      else if ('got' in data) setTimeout(resolve, 1500, { ...said, still: location.href });
     });
+    setTimeout(resolve, 60_000, said);
     frame.src = `${address}/frame`;
     document.body.append(frame);
   });

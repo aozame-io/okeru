@@ -92,6 +92,8 @@ The app was made with a note such as `the page loads from https://fonts.example.
 - [Updates](updates.md) come from the address in `update`, which does not have to stand in `connect`
 - WebRTC (`RTCPeerConnection`) speaks to other computers without asking for an address, so it is only there with `all`
 
+- `<link rel="preconnect">` and `dns-prefetch` still look up the server that they name, and may open a connection to it, but load nothing
+
 While you make the app, `okeru-webview dev` lets the page reach the servers on your computer, so that Vite can tell it what has changed.
 
 ## Coming from 0.1.0

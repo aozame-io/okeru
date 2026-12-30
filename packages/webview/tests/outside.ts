@@ -7,7 +7,7 @@ import type { open as Open } from '../src/test';
 import type { Page } from '../src/test/page';
 import { browser } from './browser';
 import { make } from './made';
-import { loadAll, meet, type Own, type Results, useOwn } from './outsideTasks';
+import { byWayOf, loadAll, meet, type Own, type Results, useOwn } from './outsideTasks';
 import { ORIGIN, site } from './stranger';
 
 const isLinux = process.platform === 'linux';
@@ -69,6 +69,12 @@ const NOTHING = {
 };
 const FETCHED = { fetched: 'hello', worker: 'hello', connected: 'open', told: 0, script: true };
 
+/** A window that does not answer would keep the test, and what it has said until then would be seen by nobody. */
+const LONGEST = 150_000;
+const late = setTimeout(() => {
+  throw new Error(`it hangs. ${Bun.inspect(problems, { depth: 9 })}`);
+}, LONGEST);
+
 await Promise.all([
   during(
     () => [],
@@ -87,6 +93,12 @@ await Promise.all([
       const { byWindow, ...said } = await page.evaluate(loadAll, address);
       same('by itself it connects to nobody', said, NOTHING);
       same('nor by way of the window', byWindow, 'NotAllowedError');
+      const around = await Promise.all(
+        ['/~okeru/nothing', '/nothing', 'about:blank'].map((path) =>
+          page.evaluate(byWayOf, path, address),
+        ),
+      );
+      same('nor by way of an empty frame', around.includes('hello'), false);
       same('and nobody was asked', names(asked), []);
     },
   ),
@@ -101,7 +113,8 @@ await Promise.all([
       same('with all that a page has', names(asked), ALL);
       const { byWindow, ...said } = await page.evaluate(loadAll, other);
       same('and to nobody else', [said, byWindow, names(others)], [NOTHING, 'NotAllowedError', []]);
-      const { echo, got, still } = await page.evaluate(meet, address);
+      const { echo, got = {}, still, at } = await page.evaluate(meet, address);
+      console.error(`okeru-webview: the other site came to: ${String(at)}`);
       const { windows, microphone, place, clipboard, ...rest } = got as Results;
       console.error(Bun.inspect({ microphone, place, clipboard }));
       same('they speak with one another', echo, 'milk');
@@ -149,6 +162,7 @@ await Promise.all([
   ),
 ]);
 
+clearTimeout(late);
 if (problems.length > 0) {
   console.error(Bun.inspect(problems, { depth: 9 }));
   process.exitCode = 1;

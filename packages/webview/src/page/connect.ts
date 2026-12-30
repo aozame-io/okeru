@@ -23,4 +23,5 @@ export function tellOfPolicy(): void {
   });
   // It would speak to other computers past every policy
   Reflect.deleteProperty(globalThis, 'RTCPeerConnection');
+  Reflect.deleteProperty(globalThis, 'webkitRTCPeerConnection');
 }

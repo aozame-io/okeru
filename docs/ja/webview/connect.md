@@ -92,6 +92,7 @@ export default defineConfig({
 - ほかのサイトへのリンク、`window.open()`、`location.href` での移動は、`sites` に指定したサイトを除いて、ユーザーのブラウザで開きます。URL に含めた情報も、そのままブラウザに渡ります
 - [コマンド](commands.md)と、同梱した[ヘルパー](helper.md)の通信は制限できません。okeru とは別のプログラムだからです
 - [自動更新](updates.md)では、`update` に指定した URL と通信します。`connect` に追加する必要はありません
+- `<link rel="preconnect">` と `dns-prefetch` は、指定していないサーバーに対しても、名前解決や接続だけは行います。ファイルの読み込みは行いません
 
 WebRTC（`RTCPeerConnection`）は、接続先を確認できないため、`all` を指定した場合だけ使えます。
 

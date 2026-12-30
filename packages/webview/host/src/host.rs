@@ -93,6 +93,15 @@ impl Stands {
         self.0.load(Ordering::Relaxed) > 0
     }
 }
+/// Whoever may not ask. A frame can show this, too, and it would be a page of the app without the policy that all others have.
+fn refused(status: StatusCode) -> Answer {
+    let mut answer = empty(status);
+    answer.headers_mut().insert(
+        "content-security-policy",
+        HeaderValue::from_static("default-src 'none'; sandbox"),
+    );
+    answer
+}
 impl Host {
     fn answer(self: &Arc<Self>, request: Request<Vec<u8>>, responder: RequestAsyncResponder) {
         let host = self.clone();
@@ -132,7 +141,7 @@ impl Host {
             return Some((answer, responder));
         };
         if !self.pass.is_with(request) || !is_of_page(request) {
-            return Some((empty(StatusCode::FORBIDDEN), responder));
+            return Some((refused(StatusCode::FORBIDDEN), responder));
         }
         if let Some(answer) = self.once.again(name, request) {
             return Some((answer, responder));
@@ -602,7 +611,7 @@ impl Hosts {
         match host {
             Some(host) => host.answer(request, responder),
             // The window has closed
-            None => responder.respond(answer(StatusCode::NOT_FOUND, "text/plain", vec![])),
+            None => responder.respond(refused(StatusCode::NOT_FOUND)),
         }
     }
 }

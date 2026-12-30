@@ -264,17 +264,27 @@ fn of_page_itself(script: &str) -> String {
 }
 /// For the frames in the page. There is nothing secret in it. Those of the app itself show their dialogs by way of the page: the web views
 /// show them as little as those of another site. And a link of another site that leads the whole window away goes to the browser anyway, but
-/// the web view of Linux would first give up what the page is loading.
-const IN_FRAMES: &str = r"if (window !== window.top) try {
-  const { alert, confirm, prompt } = window.top;
-  Object.assign(window, { alert, confirm, prompt });
-  if (!window.top.RTCPeerConnection) delete window.RTCPeerConnection;
-} catch {
-  addEventListener('click', (event) => {
-    const link = event.composedPath().find((one) => one instanceof HTMLAnchorElement);
-    if (link && (link.target === '_top' || (link.target === '_parent' && window.parent === window.top))) link.target = '_blank';
-  }, true);
-}";
+/// the web view of Linux would first give up what the page is loading. `closed`: the app says where it connects to. Then no frame that is
+/// not of another site has what no policy holds back (`src/page/connect.ts`), whatever the page has made of its own.
+fn in_frames(closed: bool) -> String {
+    format!(
+        r"if (window !== window.top) {{
+  if ({closed} && (location.href.startsWith('{WRITTEN}') || !/^https?:$/.test(location.protocol))) {{
+    delete window.RTCPeerConnection;
+    delete window.webkitRTCPeerConnection;
+  }}
+  try {{
+    const {{ alert, confirm, prompt }} = window.top;
+    Object.assign(window, {{ alert, confirm, prompt }});
+  }} catch {{
+    addEventListener('click', (event) => {{
+      const link = event.composedPath().find((one) => one instanceof HTMLAnchorElement);
+      if (link && (link.target === '_top' || (link.target === '_parent' && window.parent === window.top))) link.target = '_blank';
+    }}, true);
+  }}
+}}"
+    )
+}
 /// Whether it is a page of the app.
 pub fn is_own(address: &str) -> bool {
     address.starts_with(WRITTEN) || address.starts_with(ADDRESS)
@@ -599,7 +609,7 @@ impl App {
             .with_initialization_script_for_main_only(added, true)
             // On Linux the page asks the window for it (`src/page.ts`)
             .with_clipboard(cfg!(not(target_os = "linux")))
-            .with_initialization_script_for_main_only(IN_FRAMES, false)
+            .with_initialization_script_for_main_only(in_frames(host.policy.is_some()), false)
             .with_accept_first_mouse(self.about.click_through)
             .with_permission_handler(move |kind| allowed.answer(kind))
             .with_devtools(cfg!(debug_assertions) || self.about.dev.is_some())

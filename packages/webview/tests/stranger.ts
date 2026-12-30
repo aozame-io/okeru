@@ -6,6 +6,7 @@ const stranger = (own: string): string => `<!doctype html><title>Stranger</title
 <div id="edit" contenteditable>x</div><script>
 const got = {};
 const attempt = async (name, what) => {
+  parent.postMessage({ at: name }, '*');
   try {
     const late = new Promise((resolve) => setTimeout(resolve, 3000, 'nothing'));
     got[name] = await Promise.race([what(), late]);
