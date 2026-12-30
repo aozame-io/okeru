@@ -1,7 +1,7 @@
 /** What the window answers, looked at before the page gets it. The words are those of `host/src/`, and `tests/messages.json` has them. */
 import type { Brand } from 'valibot';
 
-import { isText, isTexts, jsonIn, tableOf } from '../../../pwa/src/shape';
+import { isText, isTexts, jsonIn, tableIn, tableOf } from '../../../pwa/src/shape';
 import type { WindowBounds } from './system';
 import type { AppWindow } from './windows';
 
@@ -102,7 +102,8 @@ export async function headIn(
   });
   return { status, statusText, headers: all };
 }
-export type Arrived = { number: number; data: string; files: Given[] };
+/** `text` is JSON, and may be large. */
+export type Arrived = { number: number; text: string; files: Given[] };
 export type DroppedAt = { left?: number; top?: number };
 /** The same words as `Verdict` in `host/src/identity.rs`. */
 const VERDICTS = ['verified', 'refused', 'unavailable'] as const;
@@ -254,11 +255,12 @@ export async function listIn(answer: Response): Promise<AppWindow[]> {
 }
 /** What another window has sent, with the files that are in it. */
 export async function arrivedIn(answer: Response): Promise<Arrived | null> {
-  const arrived = await jsonIn(answer);
-  if (arrived === null) return null;
-  const { number, data, files } = tableOf(arrived);
-  if (!Number.isSafeInteger(number) || !isText(data) || !Array.isArray(files)) throw wrong();
-  return { number: Number(number), data, files: files.map(givenOf) };
+  const all = await answer.text();
+  if (all === 'null') return null;
+  const end = all.indexOf('\n');
+  const { number, files } = tableIn(all.slice(0, end));
+  if (end === -1 || !Number.isSafeInteger(number) || !Array.isArray(files)) throw wrong();
+  return { number: Number(number), text: all.slice(end + 1), files: files.map(givenOf) };
 }
 /** Where it was let go. Nothing in it where the system does not say, and nothing at all when it is not to become a window. */
 export async function dropIn(answer: Response): Promise<DroppedAt | undefined> {
