@@ -15,7 +15,7 @@ on:
       - examples/photo/**
       - examples/bun.lock
       - packages/pwa/e2e/apps/together/**
-      - packages/webview/tests/together.ts
+      - packages/webview/e2e/together.ts
       - .github/workflows/samples.yml
   workflow_dispatch:
 

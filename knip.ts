@@ -31,11 +31,12 @@ export default {
         'src/inPage/helper.ts',
         'src/test/driver.ts',
         '{host,pack}.ts',
-        'tests/sample/{,makers/,dev/,updates/}main.ts',
-        'tests/sample/helper/helper.ts',
-        'tests/sample/fetch.ts',
+        'e2e/*.ts',
+        'e2e/sample/{,makers/,dev/,updates/}main.ts',
+        'e2e/sample/helper/helper.ts',
+        'e2e/sample/fetch.ts',
       ],
-      project: ['src/**', '*.ts', 'tests/**'],
+      project: ['src/**', '*.ts', 'e2e/**/*.ts', 'tests/**'],
     },
     'packages/mobile': {
       entry: [

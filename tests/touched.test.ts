@@ -33,7 +33,7 @@ test('知らないファイルが 1 つでもあれば、ブラウザの試験�
 test('mise.toml は、窓のタスクだけが変わったなら、ブラウザの試験は要らない', () => {
   const web = (now: string) => needed(['mise.toml'], { before: mise, now }).web;
   const task =
-    '\n[tasks."test:new"]\ndepends = ["build:webview"]\nrun = "bun packages/webview/tests/new.ts"\n';
+    '\n[tasks."test:new"]\ndepends = ["build:webview"]\nrun = "bun packages/webview/e2e/new.ts"\n';
   expect(web(`${mise}${task}`)).toBe(false);
   expect(web(`${mise}\n[tasks.other]\nrun = "bun other.ts"\n`)).toBe(true);
   expect(web(mise.replace(/^bun = .*$/mu, 'bun = "0.0.1"'))).toBe(true);

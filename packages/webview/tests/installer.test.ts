@@ -41,7 +41,10 @@ beforeAll(async () => {
     Bun.write(join(home(), 'memo'), 'window'),
     Bun.write(join(home(), 'memo-helper'), 'helper'),
     Bun.write(join(home(), 'page', LONG), 'long'),
-    Bun.write(join(home(), 'page/icon.png'), Bun.file(join(import.meta.dir, 'sample/icon.png'))),
+    Bun.write(
+      join(home(), 'page/icon.png'),
+      Bun.file(join(import.meta.dir, '../e2e/sample/icon.png')),
+    ),
   ]);
 });
 afterAll(async () => {
