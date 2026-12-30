@@ -1,8 +1,9 @@
 /** The page calls functions in Rust, and Rust calls functions of the page, in a real window: `mise run test:rust:helper`. Needs `cargo`. */
 import { cp } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 import type { open as Open } from '../src/test';
+import { errorLogOf } from './errorLogOf';
 import { make } from './made';
 import {
   answerLate,
@@ -62,6 +63,7 @@ const app = await made.cli(
   'rust',
   '--helper',
   'helper',
+  '--error-log',
 );
 const { open } = (await import(join(folder, 'node_modules/@okeru/webview/dist/test.js'))) as {
   open: typeof Open;
@@ -69,8 +71,10 @@ const { open } = (await import(join(folder, 'node_modules/@okeru/webview/dist/te
 
 const file = join(folder, "メモ '1' &.txt");
 await Bun.write(file, 'from the disk');
+const data = join(folder, 'kept');
 {
-  await using opened = await open({ app, files: [file] });
+  const env = { XDG_DATA_HOME: data, LOCALAPPDATA: data };
+  await using opened = await open({ app, files: [file], env });
   const page = await opened.window();
   same('a value goes there and comes back, with bytes in it', await page.evaluate(withinValue), {
     text: 'a\n"牛乳"\u{2028}',
@@ -148,6 +152,13 @@ await Bun.write(file, 'from the disk');
     'InvalidStateError: the helper of the app has ended',
     { text: 'newer', longName: null, picture: null },
   ]);
+}
+// A Mac keeps it elsewhere, under a name that only `open` knows
+if (process.platform !== 'darwin') {
+  const [log = ''] = await Array.fromAsync(new Bun.Glob('*/errors.log').scan({ cwd: data }));
+  const all = await errorLogOf(join(data, dirname(log)));
+  const ended = all.find(({ title }) => title === 'The helper crashed or failed');
+  same('why it has ended is written down', /: 3$/mu.test(ended?.text ?? ''), true);
 }
 if (problems.length > 0) {
   console.error(Bun.inspect(problems, { depth: 9 }));
