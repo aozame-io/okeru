@@ -4,7 +4,7 @@
  */
 import { join } from 'node:path';
 
-import { goThrough, hands, picture } from './hands';
+import { goThrough, hands, picture, untilTaken } from './hands';
 import { found, make } from './made';
 
 /** The addresses that a page in a window has. A server has to let them in. */
@@ -49,6 +49,7 @@ await Promise.all([
   ),
 ]);
 
+const drop = async (x: string): Promise<void> => console.error(await hands.drag([x, '450'], files));
 open(said);
 await goThrough(said, [
   [
@@ -67,8 +68,8 @@ await goThrough(said, [
       await hands.chooseAll(all, isWaiting);
     },
   ],
-  ['zone', async () => console.error(await hands.drag(['550', '450'], files))],
-  ['field', async () => console.error(await hands.drag(['900', '450'], files))],
+  ['zone', async (isWaiting) => untilTaken(isWaiting, () => drop('550'))],
+  ['field', async (isWaiting) => untilTaken(isWaiting, () => drop('900'))],
 ]);
 const hash = (content: string | Uint8Array): string => Bun.hash(content).toString(36);
 const [one, other] = [`写真.png ${hash(bytes)}`, `b c.txt ${hash('text')}`];

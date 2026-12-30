@@ -6,6 +6,8 @@ okeru が受け持つのは、ファイル・メニュー・通知といった�
 const { instance } = await WebAssembly.instantiateStreaming(fetch('/search.wasm'));
 ```
 
+Rust の場合は、この読み込みも不要です。okeru が[アプリと一緒にビルド](../pwa/rust.md)し、ページからは型の付いた関数としてインポートできます。
+
 - 時間のかかる処理は `Worker` で実行すると、その間もウィンドウを操作できます。`@okeru/webview/page` の関数はページでしか使えないため、ファイルはページで読み込み、その内容を Worker に渡してください
 - メモリーを共有しなくても、複数の Worker で処理を分担できます。Worker ごとに、別のファイルや、ファイルの別の部分を渡します
 - Content Security Policy を設定している場合、WebAssembly には `script-src 'self' 'wasm-unsafe-eval'` が必要です

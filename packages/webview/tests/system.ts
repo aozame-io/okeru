@@ -223,6 +223,7 @@ const pushAt = `http://127.0.0.1:${String(server.port)}`;
     if (platform === 'linux')
       expect(said, {
         location: 'unknown',
+        known: 'granted',
         permission: 'granted',
         shown: 'show',
         clicked: 'click',
@@ -266,6 +267,7 @@ const pushAt = `http://127.0.0.1:${String(server.port)}`;
     pushed: no,
   });
   if (platform !== 'darwin') expect(said, { location: 'refused', permission: 'denied' });
+  if (platform === 'linux') expect(said, { known: 'default' });
   // Without a camera, as here, Edge says NotFoundError before it asks whether the app may use one,
   // so that says nothing. The answer for a camera is tested in host/src/allowed.rs
 }

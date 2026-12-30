@@ -158,6 +158,8 @@ export async function trySystem(handle: Handle): Promise<void> {
     }
     return openApps();
   });
+  // What an app reads to know whether they are on, before it has asked
+  await step('known', async () => Notification.permission);
   // An app asks when the person has turned them on
   await step('permission', async () => {
     const { promise, resolve } = Promise.withResolvers<unknown>();

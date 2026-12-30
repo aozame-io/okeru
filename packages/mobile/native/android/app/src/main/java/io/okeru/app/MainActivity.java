@@ -13,6 +13,7 @@ import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.util.Base64;
 import android.util.Log;
 import android.view.View;
@@ -54,12 +55,15 @@ import org.json.JSONObject;
 public final class MainActivity extends Activity {
     private static final String HOST = "app.localhost";
     private static final String ORIGIN = "https://" + HOST;
+    /** For how long after a touch or a key the page may leave the app for a file, in milliseconds. Browsers take as long. */
+    private static final long ACTIVE = 5000;
 
     private FrameLayout root;
     private WebView web;
     private JSONArray allowed;
     private PageFiles files;
     private WebMessagePort port;
+    private long lastUsed = -ACTIVE;
     /** What fills the screen instead of the page, such as a video. */
     private View shown;
     private WebChromeClient.CustomViewCallback hidden;
@@ -115,7 +119,10 @@ public final class MainActivity extends Activity {
         settings.setAllowContentAccess(false);
         web.setWebViewClient(new Client());
         web.setWebChromeClient(new Chrome());
-        web.setDownloadListener((address, agent, disposition, type, length) -> openOutside(Uri.parse(address)));
+        web.setDownloadListener(
+                (address, agent, disposition, type, length) -> {
+                    if (SystemClock.uptimeMillis() - lastUsed < ACTIVE) openOutside(Uri.parse(address));
+                });
         root.addView(web, new FrameLayout.LayoutParams(-1, -1));
         web.loadUrl(ORIGIN + "/");
     }
@@ -145,6 +152,12 @@ public final class MainActivity extends Activity {
         if (shown != null) hidden.onCustomViewHidden();
         else if (web.canGoBack()) web.goBack();
         else moveTaskToBack(true);
+    }
+
+    @Override
+    public void onUserInteraction() {
+        super.onUserInteraction();
+        lastUsed = SystemClock.uptimeMillis();
     }
 
     /** Up to Android 12. */

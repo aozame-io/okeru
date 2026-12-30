@@ -164,6 +164,11 @@ const next = async (): Promise<void> => {
   }
   // oxlint-disable-next-line no-alert -- アプリが出すダイアログを試す
   if (what === 'confirm') void tell('answered', String(confirm('Do you want it?')));
+  if (what === 'file') {
+    const frame = document.createElement('iframe');
+    frame.src = `${SERVER}/file.zip`;
+    document.body.append(frame);
+  }
   if (what === 'leave') location.href = 'https://example.com/';
   if (what === 'dark')
     void tell('dark', String(matchMedia('(prefers-color-scheme: dark)').matches));

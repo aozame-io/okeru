@@ -4,8 +4,9 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
 import { readPng } from '../../../pwa/src/png';
+import { ran } from '../../../pwa/src/ran';
 import type { Installer } from '../model/about';
-import { again, ran, run } from '../run';
+import { again, run } from '../run';
 
 /** A disk that is gone from the desktop may still be held for a while, and until then nothing can be made of its file. */
 async function letGo(device: string, draft: string): Promise<void> {

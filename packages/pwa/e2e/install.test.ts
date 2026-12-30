@@ -7,7 +7,8 @@ import { join, relative } from 'node:path';
 import { writeTypes as writeMobileTypes } from '../../mobile/types';
 import { writeTypes } from '../../webview/types';
 import { exports as entries, name as packageName, version } from '../package.json';
-import { codeIn, OUTSIDE } from './guide';
+import { codeIn } from './guide';
+import { GUIDE_TYPES } from './guideTypes';
 import { manifest, png } from './site';
 
 const PACKAGE = join(import.meta.dir, '..');
@@ -208,7 +209,7 @@ test('ガイドと README に載せたコードが、固めた物の型に通る
   ]);
   expect(files.length).toBeGreaterThan(20);
   await Promise.all(
-    Object.entries(OUTSIDE).map(([name, types]) => Bun.write(join(app, name), types)),
+    Object.entries(GUIDE_TYPES).map(([name, types]) => Bun.write(join(app, name), types)),
   );
   const result = await run([
     BUN,
@@ -229,7 +230,7 @@ test('ガイドと README に載せたコードが、固めた物の型に通る
     'react-jsx',
     '--types',
     'node,react',
-    ...Object.keys(OUTSIDE),
+    ...Object.keys(GUIDE_TYPES),
     ...files,
   ]);
   expect(result).toMatchObject({ code: 0, out: '' });

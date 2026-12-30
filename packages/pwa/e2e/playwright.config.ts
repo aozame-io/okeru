@@ -14,6 +14,8 @@ const chromium = {
 /** `worker` と WebKit・Firefox では動かさないもの */
 const OTHERS = [
   'apps.spec.ts',
+  'rust.spec.ts',
+  'state.spec.ts',
   'moving.spec.ts',
   'movingNext.spec.ts',
   'examples.spec.ts',
@@ -53,7 +55,13 @@ export default defineConfig({
     // 依存を入れてビルドするので長い
     {
       name: 'apps',
-      testMatch: ['apps.spec.ts', 'movingNext.spec.ts', 'msw.spec.ts'],
+      testMatch: [
+        'apps.spec.ts',
+        'rust.spec.ts',
+        'state.spec.ts',
+        'movingNext.spec.ts',
+        'msw.spec.ts',
+      ],
       timeout: 120_000,
       expect: { timeout: 10_000 },
       use: chromium,

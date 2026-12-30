@@ -26,6 +26,8 @@ export default defineConfig({
 }
 ```
 
+`webview` のほかに `wasm` があり、[ページで使う Rust](../../pwa/rust.md) のフォルダーを指定します。例: `wasm: ['search']`。TOML では、最初の `[…]` より上に書きます。
+
 ## `webview`
 
 | オプション     | 省略時の値                                                   | 説明                                                                                                                                                                                                                                                                                                                      |
@@ -44,7 +46,7 @@ export default defineConfig({
 | `fileMenu`     | `[]`                                                         | [ファイルの右クリックメニュー](../files.md#ファイルの右クリックメニュー)の項目。`name`、`url`、`files` を書く                                                                                                                                                                                                             |
 | `services`     | `[]`                                                         | アプリで探す、[ネットワークの機器](../devices.md)の種類。`allow` の `network` も必要                                                                                                                                                                                                                                      |
 | `command`      | なし                                                         | [ターミナルからアプリを開く](../command.md)ためのコマンド名。例: `notes`                                                                                                                                                                                                                                                  |
-| `helper`       |                                                              | アプリに同梱する、ビルド済みの[独自のプログラム](../helper.md)のパス                                                                                                                                                                                                                                                      |
+| `helper`       |                                                              | [Rust で書いた関数](../rust.md)のフォルダー、またはビルド済みの[独自のプログラム](../helper.md)のパス                                                                                                                                                                                                                     |
 | `clickThrough` | `false`                                                      | macOS で、[後ろにあるウィンドウの最初のクリック](../tabs.md#macos-の後ろにあるウィンドウ)をページにも送る                                                                                                                                                                                                                 |
 | `errorLog`     | `false`                                                      | アプリで起きたエラーやクラッシュを、ユーザーのパソコンの[ログ](../error-log.md)に記録する                                                                                                                                                                                                                                 |
 | `update`       |                                                              | `{ from, publicKey }`。[自動更新](../updates.md)のファイルを公開する場所の URL と、公開鍵                                                                                                                                                                                                                                 |

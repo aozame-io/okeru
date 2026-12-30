@@ -33,6 +33,8 @@ const failed = (what: string, error: unknown): void => {
 function create(options: UpdateOptions): Updates {
   const listeners = new Set<(state: UpdateState) => void>();
   let state = NOTHING;
+  /** Whether the app is asked already, or its time runs. */
+  let isGoing = false;
   const update = async (): Promise<void> => {
     if (!state.ready) return;
     try {
@@ -42,18 +44,15 @@ function create(options: UpdateOptions): Updates {
     }
   };
   watch(options, (version, tried) => {
-    const { ready, until } = state;
-    state = {
-      ready: true,
-      version,
-      // One that is newer still does not put it off
-      until: ready || tried ? until : momentIn(options.within),
-    };
+    // One that could not be put in a short while ago is left to the person: the app is not to end again and again for it
+    const begins = !tried && !isGoing;
+    isGoing ||= begins;
+    // One that is newer still does not put it off
+    state = { ready: true, version, until: begins ? momentIn(options.within) : state.until };
     listeners.forEach((listener) => {
       listener(state);
     });
-    // It could not be put in a short while ago. The app is not to end again and again for it, but a person may try
-    if (!ready && !tried) updateWhen(options.reload, state.until, update);
+    if (begins) updateWhen(options.reload, state.until, update);
   });
   return {
     subscribe(listener) {
@@ -108,14 +107,16 @@ function watch(
   found: (version: string, tried: boolean) => void,
 ): void {
   let looked = 0;
-  let last: string | undefined;
+  let last: Newer | undefined;
   let timer: ReturnType<typeof setInterval> | undefined;
   const look = async (): Promise<void> => {
     looked = Date.now();
     try {
       const next = await newer();
-      if (next === undefined || next.version === last) return;
-      last = next.version;
+      if (next === undefined) return;
+      // The same one is news only once it may be tried again
+      if (next.version === last?.version && (next.tried || !last.tried)) return;
+      last = next;
       found(next.version, next.tried);
     } catch (error) {
       // Its maker has not said where newer versions are (`update`), and that is no mistake

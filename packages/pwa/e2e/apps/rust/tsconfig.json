@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "target": "esnext",
+    "lib": ["esnext", "dom"],
+    "types": [],
+    "noEmit": true
+  },
+  "include": ["*.ts"],
+  "exclude": ["okeru.config.ts", "vite.config.ts"]
+}

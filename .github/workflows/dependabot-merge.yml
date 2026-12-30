@@ -1,0 +1,52 @@
+# Dependabot の PR のうち、いちばん左の数字が変わらない npm の更新（.github/dependabot.yml の auto と auto-security）に、
+# GitHub の自動マージを付ける。マージされるのは、main のルールの必須チェックが全部通ってから。落ちたら、PR が開いたまま残る。
+#
+# リポジトリの Settings → General → Allow auto-merge がオンのときだけ働く。
+# GITHUB_TOKEN で付けた自動マージでは、main への push のワークフロー（CI・Pages・Release）は動かない。同じ中身は PR で試してあり、
+# サイトは毎朝の Pages で新しくなる。
+name: Dependabot merge
+
+on:
+  pull_request:
+    types: [opened, reopened]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  auto:
+    name: 小さい更新を自動でマージする
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.base.ref == 'main'
+      && startsWith(github.event.pull_request.head.ref, 'dependabot/bun/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      # 自動マージを付ける
+      contents: write
+      pull-requests: write
+    steps:
+      # 中の依存が全部、自動でよいグループのものか。グループは、Dependabot がコミットの説明の終わりに書く
+      # （dependency-name と dependency-group の組）。枝の名前では、脆弱性の直しのグループを見分けられない
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          URL: ${{ github.event.pull_request.html_url }}
+        shell: bash
+        run: |
+          auto=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/commits" --jq '
+            length == 1 and .[0].author.login == "dependabot[bot]" and (
+              .[0].commit.message
+              | [scan("(?m)^- dependency-name: ")] != []
+                and ([scan("(?m)^- dependency-name: ")] | length)
+                  == ([scan("(?m)^  dependency-group: (?:auto|auto-security)$")] | length)
+            )')
+          echo "自動でマージする: $auto" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [[ $auto == true ]]; then
+            gh pr merge --auto --merge "$URL"
+          fi

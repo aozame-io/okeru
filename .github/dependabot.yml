@@ -1,48 +1,85 @@
-# 依存の定期更新。週に 1 回、出てから 7 日たった版だけを PR にする。マージは人が決める
+# 依存の定期更新。週に 1 回、月曜の朝、種類ごとに 1 本の PR にまとめる。
+#
+#   auto・auto-security  npm の、いちばん左の数字が変わらない更新。必須チェックが通れば dependabot-merge.yml が
+#                        自動でマージする。グループの名前で見分けるので、変えたらそこも変える
+#   ほかの全部           Claude が中身を見てマージする。CI だけでは確かめきれないもの:
+#                        大きい更新、Rust（ふだんの CI は Linux しか試さない）、GitHub Actions（公開の流れは PR では動かない）、
+#                        Najimu（見た目が変わる）
+#
+# 出てから 7 日たった版だけを使う（乗っ取られた版を拾わないため）。待つのは定期の更新だけで、脆弱性の直しはすぐ出る。
+# @types/bun は Bun（mise.toml と packageManager）と同じ版にするので、Bun と一緒に手で上げる。
 version: 2
 updates:
+  - package-ecosystem: bun
+    directories: [/, /examples]
+    schedule:
+      interval: weekly
+      day: monday
+      time: '05:00'
+      timezone: Asia/Tokyo
+    cooldown:
+      default-days: 7
+      # 自分たちのパッケージは待たない
+      exclude: ['@aozame/*', '@najimu/*']
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: '⬆️'
+    ignore:
+      - dependency-name: '@types/bun'
+    groups:
+      najimu:
+        patterns: ['@najimu/*']
+      auto:
+        update-types: [minor, patch]
+        exclude-patterns: ['@najimu/*']
+      auto-security:
+        applies-to: security-updates
+        update-types: [minor, patch]
+        exclude-patterns: ['@najimu/*']
+
+  # 窓（packages/webview）と、写真のサンプルの Rust
+  - package-ecosystem: cargo
+    directories: [/packages/webview/host, /examples/photo/ui]
+    schedule:
+      interval: weekly
+      day: monday
+      time: '05:00'
+      timezone: Asia/Tokyo
+    cooldown:
+      default-days: 7
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: '⬆️'
+    # 定期の更新だけを止める。脆弱性の直しは来る
+    ignore:
+      # tao・wry・webview2-com と型をやり取りするので、そちらが使う版に合わせる。先に上げると Windows の窓が組み立てられない
+      - dependency-name: windows
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      - dependency-name: windows-core
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      - dependency-name: windows-future
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      - dependency-name: windows-sys
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      # 1.0.0 にわざと止めてある（Cargo.toml）
+      - dependency-name: idna_adapter
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+    groups:
+      crates:
+        update-types: [minor, patch]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
       day: monday
-      time: '09:00'
+      time: '05:00'
       timezone: Asia/Tokyo
     cooldown:
       default-days: 7
+    open-pull-requests-limit: 3
     commit-message:
       prefix: '⬆️'
     groups:
       actions:
-        update-types: [minor, patch]
-
-  # 窓（packages/webview）の Rust
-  - package-ecosystem: cargo
-    directory: /packages/webview/host
-    schedule:
-      interval: weekly
-      day: monday
-      time: '09:00'
-      timezone: Asia/Tokyo
-    cooldown:
-      default-days: 7
-    commit-message:
-      prefix: '⬆️'
-    groups:
-      crates:
-        update-types: [minor, patch]
-
-  - package-ecosystem: bun
-    directory: /
-    schedule:
-      interval: weekly
-      day: monday
-      time: '09:00'
-      timezone: Asia/Tokyo
-    cooldown:
-      default-days: 7
-    commit-message:
-      prefix: '⬆️'
-    groups:
-      packages:
         update-types: [minor, patch]

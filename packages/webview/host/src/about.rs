@@ -3,6 +3,7 @@ use crate::allowed::What;
 use crate::connect::Rule;
 use crate::dev::DevServer;
 use crate::disk::Rules;
+use crate::helper::Speaks;
 use crate::launch::{Kind, Links};
 use crate::names::{AppId, AppName, AppVersion, Argument, CommandName, PageAddress, ServiceType};
 use crate::update::Source;
@@ -67,9 +68,9 @@ pub struct About {
     /// Whether what goes wrong is written down (`log.rs`).
     #[serde(default, rename = "errorLog")]
     pub error_log: bool,
-    /// Whether a program of whoever makes the app lies beside this one (`helper.rs`).
+    /// How the program of whoever makes the app speaks, which lies beside this one (`helper.rs`). Nothing where there is none.
     #[serde(default)]
-    pub helper: bool,
+    pub helper: Option<Speaks>,
 }
 #[derive(Clone, Deserialize)]
 pub struct Shortcut {

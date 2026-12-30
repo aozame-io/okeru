@@ -11,6 +11,7 @@ export {
   askPersist,
   canPush,
   closeNotice,
+  createTask,
   every,
   keepAwake,
   notify,
@@ -40,6 +41,8 @@ export type {
   PushState,
   Received,
   StorageState,
+  Task,
+  TaskState,
   WaitingRequest,
 } from '../../pwa/src/page';
 export type { MenuLine, Tray } from './page/menu';

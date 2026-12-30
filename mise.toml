@@ -217,7 +217,17 @@ run = "bun packages/webview/pack.ts"
 [tasks."lint:rust"]
 description = "窓の Rust の検査（clippy。警告も 1 件で落とす）"
 depends = ["setup"]
-run = "bunx --bun dev-tools rust lint"
+run = [
+  "bunx --bun dev-tools rust lint",
+  # 上は、クレート okeru を画面の側（features の page）だけで見る。ヘルパーの側も見る
+  "xargs cargo clippy --manifest-path packages/webview/rust/Cargo.toml --workspace --all-targets --locked -- < node_modules/@aozame/dev-tools/clippy.args",
+]
+
+[tasks."lint:rust:others"]
+description = "窓の Rust のうち、Mac と Windows だけのコードを検査する（どの OS の上でもできる）"
+depends = ["setup"]
+tools = { rust = "{{vars.rust}}" }
+run = "bun scripts/otherSystems.ts"
 
 [tasks."test:rust"]
 description = "窓の Rust の試験（cargo test）"
@@ -334,6 +344,11 @@ description = "アプリを作る人が使う試験の道具（@okeru/webview/te
 depends = ["build:webview"]
 run = "bun packages/webview/tests/makers.ts"
 
+[tasks."test:together"]
+description = "@okeru/pwa・@okeru/webview・@okeru/mobile を固めて 1 つの新しいアプリに入れ、PWA・ウィンドウ・インストーラー・スマホのプロジェクトを作る（CI では samples.yml が毎晩動かす）"
+depends = ["build", "build:webview", "build:mobile"]
+run = "bun packages/webview/tests/together.ts"
+
 [tasks."test:dev"]
 description = "okeru-webview dev で、Vite の画面を本物の窓に出し、書き換えるとすぐ映ることを試す"
 depends = ["build:webview"]
@@ -379,7 +394,7 @@ run = [
 ]
 
 [tasks."test:editor"]
-description = "サンプルのエディター（examples/editor）を作り、本物の窓で使う（画面と Rust が要る。CI では動かさない）"
+description = "サンプルのエディター（examples/editor）を作り、本物の窓で使う（画面と Rust が要る。CI では samples.yml が毎晩動かす）"
 depends = ["build:webview"]
 tools = { rust = "{{vars.rust}}" }
 run = [
@@ -399,7 +414,7 @@ run = [
 ]
 
 [tasks."test:photo"]
-description = "画面を全部 Rust で作ったサンプル（examples/photo）を作り、本物の窓で使う（画面と Rust が要る。初めは道具のビルドで数分かかる。CI では動かさない）"
+description = "画面を全部 Rust で作ったサンプル（examples/photo）を作り、本物の窓で使う（画面と Rust が要る。初めは道具のビルドで数分かかる。CI では samples.yml が毎晩動かす）"
 depends = ["build:webview"]
 tools = { rust = "{{vars.rust}}" }
 run = [
@@ -413,6 +428,15 @@ run = [
 description = "アプリに同梱したプログラムを、本物の窓の画面から呼ぶ"
 depends = ["build:webview"]
 run = "bun packages/webview/tests/helper.ts"
+
+[tasks."test:rust:helper"]
+description = "Rust で書いたサイドカーと画面（TypeScript と Rust）が呼び合うのと、開発モードで入れ替わるのを、本物の窓で試す"
+depends = ["build:webview"]
+run = [
+  "bun packages/webview/tests/rust.ts",
+  "bun packages/webview/tests/rustPage.ts",
+  "bun packages/webview/tests/rustDev.ts",
+]
 
 [tasks."test:errors"]
 description = "本物の窓でエラーを起こし、アプリとヘルパーを落として、ログに残るか試す。ログに入れないものが入っていないかも見る"

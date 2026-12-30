@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 import { readPng, writePng, type Picture } from '../../../pwa/src/png';
+import { ran } from '../../../pwa/src/ran';
 import { shrink } from '../../../pwa/src/shrink';
 import { ICON, MARK, helperOf } from '../about';
 import { clear } from '../folder';
@@ -16,7 +17,7 @@ import { escaped } from '../macApp';
 import { type About, aboutOf } from '../model/about';
 import { exists, langIn } from '../model/manifest';
 import { type StoreSettings, tell } from '../model/options';
-import { ran, run } from '../run';
+import { run } from '../run';
 import { kitProgram } from '../signing/windows';
 
 export type Wanted = {
@@ -217,9 +218,9 @@ async function lay(folder: string, { about, home, store }: Wanted): Promise<void
       cp(join(home, file), join(folder, file)),
     ),
     cp(join(home, `${before}.exe`), join(folder, `${program}.exe`)),
-    ...(about.helper === true
-      ? [cp(join(home, `${helperOf(before)}.exe`), join(folder, `${helperOf(program)}.exe`))]
-      : []),
+    ...(about.helper === undefined
+      ? []
+      : [cp(join(home, `${helperOf(before)}.exe`), join(folder, `${helperOf(program)}.exe`))]),
     writeFile(join(folder, MARK), JSON.stringify(own)),
     writeFile(join(folder, MANIFEST), text),
     ...[...picturesOf(readPng(await readFile(join(home, 'page', icon))))].map(([name, picture]) =>

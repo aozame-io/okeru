@@ -8,6 +8,7 @@
  *   bun scripts/release.ts step <前の版>      前の版と npm に出ている版の次に出してよい版か（数字が飛んだら落とす）
  *   bun scripts/release.ts step-main          origin/main の版と比べて step する（lint:deps。比べられなければ飛ばす）
  *   bun scripts/release.ts plan               npm にまだ無い版かを見る（GITHUB_OUTPUT に publish・url・tag）
+ *   bun scripts/release.ts approved           正式版なら、GITHUB_SHA になった PR を人が承認したかを見る（無ければ落とす）
  *   bun scripts/release.ts pack               公開するパッケージを、1 つずつ packed/ に固める
  *   bun scripts/release.ts publish            まだ出ていないパッケージを、packed/ から npm に出す
  *   bun scripts/release.ts retag              古い版を指す dist-tag を、この版に寄せる
@@ -19,6 +20,7 @@
 import { appendFile, mkdir, readdir, stat } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 
+import { requireApproval } from './releaseApproval';
 import { notesOf } from './releaseNotes';
 import {
   type Manifest,
@@ -284,6 +286,7 @@ const commands: Record<string, (argument?: string) => void | Promise<void>> = {
   step,
   'step-main': stepMain,
   plan,
+  approved: () => requireApproval(version, fail),
   pack,
   publish,
   retag,

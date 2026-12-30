@@ -10,6 +10,8 @@ This runs the Vite of the folder and opens the window. What you save is there at
 
 The page has all that it has in the finished app: [files](files.md), [menus](menus.md), [the tray](tray.md) and what you [allow](permissions.md). In the browser, much of that is missing.
 
+[Functions in Rust](rust.md) are built with it, and built again when you save.
+
 The id comes from [okeru.config.ts](api/config.md), from `webview()` in `vite.config.ts`, or from `--id`.
 
 ## Look into the page

@@ -4,6 +4,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 import { readJson } from '../../pwa/src/model/read';
+import { usualEnv } from '../../pwa/src/rust';
 import { exists } from '../../webview/src/model/manifest';
 import type { Device } from './about';
 import { androidIdOf } from './android';
@@ -19,7 +20,7 @@ async function run(
   const parts: Buffer[] = [];
   const child = spawn(tool, rest, {
     ...(cwd === undefined ? {} : { cwd }),
-    env: { ...process.env, ...env },
+    env: { ...usualEnv(), ...env },
     stdio: ['ignore', quiet ? 'pipe' : 'inherit', quiet ? 'pipe' : 'inherit'],
     // Windows starts a .bat only with a shell. Nothing that others wrote goes in there
     shell: tool.endsWith('.bat'),

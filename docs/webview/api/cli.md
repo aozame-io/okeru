@@ -3,6 +3,8 @@
 ```text
 okeru-webview [folder] [--id <id>] [options]
 okeru-webview dev [folder] [--id <id>] [--allow <what>] [--connect <address>] [--site <address>] [--service <type>]
+okeru-webview helper [folder]
+okeru-webview wasm
 okeru-webview installer [app] [options]
 okeru-webview signing [file ...] [options]
 okeru-webview update-key [--id <id>]
@@ -27,7 +29,7 @@ All of it can be in [okeru.config.ts or okeru.config.toml](config.md) instead, a
 | `--site <address>`                    | sites of others that open [in a window of the app](../connect.md#other-sites-in-a-window-of-the-app), such as `https://help.example.com`. Say it again for more                                       |
 | `--read <folder>`, `--write <folder>` | For `--allow files`: a folder that [the app uses without asking](../disk.md#what-the-app-can-reach). Say it again for more. With either of them, all of `files` in the configuration file is left out |
 | `--update <address>`                  | the folder on the web with [newer versions](../updates.md), and `--public-key <key>` with what `update-key` says                                                                                      |
-| `--helper <file>`                     | a [program of your own](../helper.md) that goes into the app, already built                                                                                                                           |
+| `--helper <path>`                     | the folder of your [functions in Rust](../rust.md), or another [program of your own](../helper.md), already built                                                                                     |
 | `--click-through`                     | on macOS, [a click into a window behind another one](../tabs.md#windows-behind-another-one-on-macos) is for the page, too                                                                             |
 | `--error-log`                         | writes errors and crashes of the app into a [log](../error-log.md) on the person's computer                                                                                                           |
 | `--command <name>`                    | [what opens the app in a terminal](../command.md), such as `notes`                                                                                                                                    |
@@ -37,6 +39,10 @@ All of it can be in [okeru.config.ts or okeru.config.toml](config.md) instead, a
 ## See it while you make it
 
 `dev` runs the Vite of `[folder]` (`.`), and shows its page in the window of the app. `--id`, `--allow`, `--connect`, `--site`, `--service` and `--helper` are those above. More in [While you make the app](../developing.md).
+
+`helper [folder]` builds the [functions in Rust](../rust.md) in that folder, or in the one that `helper` names in okeru.config.ts, and writes `@okeru/helper` for the page.
+
+`wasm` builds the [Rust for the page](../../pwa/rust.md), in the folders that `wasm` names in okeru.config.ts. `dev` and the plugin of Vite do both by themselves.
 
 ## Make an installer
 

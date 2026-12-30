@@ -176,7 +176,7 @@ test.skipIf(Bun.which('makensis') === null)('NSIS makes an installer of the scri
       const script = join(folder, `memo-${String(at)}.nsi`);
       const text = scriptFor({
         ...installerOf({
-          about: { ...about, ...(options.choices ? { helper: true } : {}) },
+          about: { ...about, ...(options.choices ? { helper: 'lines' } : {}) },
           home: home(),
           maker: 'A',
           outdir: folder,
@@ -195,7 +195,7 @@ test.skipIf(Bun.which('makensis') === null)('NSIS makes an installer of the scri
 
 test('the helper is put there where the app has one, and always removed', () => {
   const parts = { home: '/app', maker: 'A', choices: false, outdir: '/' };
-  const scripts = [about, { ...about, helper: true }].map((one) =>
+  const scripts = [about, { ...about, helper: 'lines' }].map((one) =>
     scriptFor({ ...installerOf({ about: one, ...parts }), path: '/out.exe' }),
   );
   expect(scripts.map((script) => /^File .*memo-helper\.exe"$/mu.test(script))).toEqual([

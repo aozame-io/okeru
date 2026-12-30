@@ -10,12 +10,13 @@ use crate::files::Files;
 use crate::guide::Look;
 #[cfg(target_os = "macos")]
 use crate::guide::{Begun, Guide};
-use crate::helper::Helper;
+use crate::helper::{self, Helper, Speaks};
 use crate::host::{Host, Hosts, Stands};
 use crate::icon;
 use crate::identity::{self, Verify};
 use crate::launch::{self, Begin, Launch, Launches};
 use crate::leaving::{self, Ways};
+use crate::link::{Linked, Links};
 use crate::menus::{self, Chosen, Item, Popup, Role, Shared, Shortcut, Tray, What, WhenClosed};
 use crate::names::{AppName, Keys, NoticeId, Pasted, Place, WindowName};
 use crate::notices::{self, Notice};
@@ -212,6 +213,7 @@ pub struct App {
     allowed: Arc<Allowed>,
     disk: Option<disk::Shared>,
     helper: Option<Arc<Helper>>,
+    links: Option<Arc<Links>>,
     news: EventLoopProxy<News>,
     /// Where the web view keeps what the page stores.
     context: WebContext,
@@ -371,6 +373,13 @@ impl App {
                 .then(|| Arc::new(Disk::new(about.files.clone(), beside, &folder))),
             allowed: Arc::new(Allowed::new(about.allow.clone())),
             helper: Helper::of(&about)?.map(Arc::new),
+            links: (about.helper == Some(Speaks::Frames))
+                .then(|| {
+                    helper::beside().map(|path| {
+                        Arc::new(Links::new(path, about.dev.is_some(), about.error_log))
+                    })
+                })
+                .transpose()?,
             news,
             hosts: Hosts::default(),
             windows: HashMap::new(),
@@ -395,7 +404,7 @@ impl App {
     /// What runs in the page of a window before all else.
     fn added_for(&self, host: &Host) -> serde_json::Result<String> {
         Ok(of_page_itself(&format!(
-            "const PASS = \"{}\", CLOSED = {}, WINDOW = {}, SYSTEM = \"{}\", ALLOWED = {}, OVERLAY = {}, RUNS = {}, ERRORS = {};\n{}",
+            "const PASS = \"{}\", CLOSED = {}, WINDOW = {}, SYSTEM = \"{}\", ALLOWED = {}, OVERLAY = {}, RUNS = {}, LINKED = {}, ERRORS = {};\n{}",
             host.pass.word(),
             host.policy.is_some(),
             serde_json::to_string(&WindowName::from(host.id))?,
@@ -403,6 +412,7 @@ impl App {
             self.allowed.names(),
             self.about.overlay,
             self.allowed.has(allowed::What::AnyCommand) || !self.about.runs.is_empty(),
+            self.links.is_some(),
             self.about.error_log,
             self.added
         )))
@@ -490,6 +500,8 @@ impl App {
             news: self.news.clone(),
             awake: Mutex::default(),
             helper: self.helper.clone(),
+            links: self.links.clone(),
+            linked: Linked::default(),
             programs: Programs::default(),
             reloaded: Reloaded::default(),
             stands: Stands::default(),
@@ -643,13 +655,11 @@ impl App {
                 }
             })
             .with_hotkeys_zoom(true)
-            .with_transparent(self.allowed.has(allowed::What::Transparent))
-            .with_url(address);
+            .with_transparent(self.allowed.has(allowed::What::Transparent));
         #[cfg(not(target_os = "linux"))]
-        let builder = {
-            let ways = ways.clone();
-            builder.with_navigation_handler(move |address| ways.goes(address))
-        };
+        let builder = builder
+            .with_url(address)
+            .with_navigation_handler(move |address| ways.goes(address));
         #[cfg(target_os = "macos")]
         let builder = {
             use wry::WebViewBuilderExtDarwin;
@@ -676,6 +686,8 @@ impl App {
             let view = builder.build_gtk(window.default_vbox().ok_or("the window has no room")?)?;
             system::as_elsewhere(&view, window, &self.name, &self.allowed, host);
             leaving::guard(&view.webview(), &ways);
+            // Only now: with the first page begins the process that asks what is allowed (`Allowed::tell`), and it asks once
+            view.load_url(address)?;
             view
         };
         #[cfg(target_os = "macos")]

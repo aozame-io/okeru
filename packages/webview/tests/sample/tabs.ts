@@ -128,7 +128,13 @@ export async function withTabs(handle: Handle): Promise<void> {
     look: (event: DragEvent) => Promise<T>,
   ): Promise<T> => {
     const { promise, resolve } = Promise.withResolvers<T>();
-    tab.addEventListener('dragend', (event) => resolve(look(event)), { once: true });
+    const end = async (event: DragEvent): Promise<T> => {
+      // What it asks of the event is there only now
+      const seen = look(event);
+      await write(handle, JSON.stringify({ next: `after ${step}` }));
+      return seen;
+    };
+    tab.addEventListener('dragend', (event) => resolve(end(event)), { once: true });
     await write(handle, JSON.stringify({ next: step, drag: { from, to } }));
     return promise;
   };

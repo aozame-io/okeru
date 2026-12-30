@@ -3,7 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { dirname, join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { optionsIn } from './model/options';
+import { optionsIn, Wasm } from './model/options';
 import { Table } from './model/others';
 import { checked, type Checked } from './model/read';
 import type { FinishOptions } from './options';
@@ -66,15 +66,10 @@ async function exported(folder: string, { name, at }: Changed): Promise<unknown>
   return all.default;
 }
 
-export type Read<Value> = { path: string; value: Value };
-
-/** One part of the file in this folder, and `undefined` where there is none. No other folder is looked at. */
-export async function configIn<Value>(
+/** The file in this folder. No other folder is looked at. */
+async function fileIn(
   folder: string,
-  part: (typeof PARTS)[number],
-  check: (value: unknown) => Checked<Value>,
-  tell: (note: string) => void,
-): Promise<Read<Value> | undefined> {
+): Promise<{ name: string; all: Readonly<Record<string, unknown>> } | undefined> {
   const [file, other] = await namesIn(folder);
   if (file === undefined) return undefined;
   if (other !== undefined) {
@@ -82,19 +77,45 @@ export async function configIn<Value>(
   }
   const all = checked(Table, await written(folder, file));
   if ('wrong' in all) throw new Error(`${file.name}: ${all.wrong}`);
-  Object.keys(all.value)
-    .filter((name) => !PARTS.some((known) => known === name))
+  return { name: file.name, all: all.value };
+}
+
+export type Read<Value> = { path: string; value: Value };
+
+/** One part of the file in this folder, and `undefined` where there is none. */
+export async function configIn<Value>(
+  folder: string,
+  part: (typeof PARTS)[number],
+  check: (value: unknown) => Checked<Value>,
+  tell: (note: string) => void,
+): Promise<Read<Value> | undefined> {
+  const file = await fileIn(folder);
+  if (file === undefined) return undefined;
+  Object.keys(file.all)
+    .filter((name) => name !== 'wasm' && !PARTS.some((known) => known === name))
     .forEach((name) => {
       tell(
         `${file.name}: \`${name}\` does nothing here. Write it into \`pwa\`, \`webview\` or \`mobile\``,
       );
     });
-  const own = Object.entries(all.value).find(([name]) => name === part)?.[1];
+  const own = file.all[part];
   if (own === undefined) return undefined;
   const found = checked(Table, own);
   const right = 'wrong' in found ? found : check(found.value);
   if ('wrong' in right) throw new Error(`${file.name}, in \`${part}\`: ${right.wrong}`);
   return { path: resolve(folder, file.name), value: right.value };
+}
+
+/** The folders of the crates for the page, which every package builds the same way. */
+export async function wasmConfigIn(folder: string): Promise<Read<string[]> | undefined> {
+  const file = await fileIn(folder);
+  if (file?.all['wasm'] === undefined) return undefined;
+  const found = checked(Wasm, file.all['wasm']);
+  if ('wrong' in found) throw new Error(`${file.name}, in \`wasm\`: ${found.wrong}`);
+  return {
+    path: resolve(folder, file.name),
+    value: found.value.map((path) => resolve(folder, path)),
+  };
 }
 
 /** A file beside the app that nobody reads, since the command runs in another folder: in a monorepo, for example. */
