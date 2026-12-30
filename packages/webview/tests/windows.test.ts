@@ -14,7 +14,7 @@ afterAll(endAsking);
 
 test('the page asks for the size and the place of its window as it is written', async () => {
   const { okeru } = await import('../src/page/system');
-  const { opening, sized } = await import('../src/page/bounds');
+  const { sized } = await import('../src/page/bounds');
   expect(
     await asks(async () => {
       // The answer here is one of a file
@@ -23,17 +23,13 @@ test('the page asks for the size and the place of its window as it is written', 
       await okeru.setWindowState('minimized');
       await okeru.setWindowState('fullscreen');
       await okeru.setWindowState('normal');
-      const open = opening(() => null);
-      open('notes.html', '', 'popup,Width=400,height=300, screenY=20,left=x');
-      open('notes.html', '_self', 'width=400');
-      open('https://example.com', '', 'width=400');
       sized.resizeTo(640, 480.5);
       sized.moveTo(-20, 40);
     }),
-  ).toEqual(wanted('state', 'open', 'resize', 'move').filter(({ body }) => !isSending(body)));
+  ).toEqual(wanted('state', 'resize', 'move'));
 });
 
-test('on Windows the page asks for what opens elsewhere, and leaves the rest to the web view', async () => {
+test('the page asks for what opens elsewhere, and leaves the rest to the web view', async () => {
   const { openingElsewhere } = await import('../src/page/another');
   const left: unknown[] = [];
   const open = openingElsewhere((url) => {
@@ -43,6 +39,7 @@ test('on Windows the page asks for what opens elsewhere, and leaves the rest to 
   expect(
     await asks(async () => {
       open('notes.html', '', 'left=5,width=400');
+      open('notes.html', '', 'popup,Width=400,height=300, screenY=20,left=x');
       open('https://example.com/', '_blank');
       open('notes.html', '_self');
       open('notes.html', 'inner');
@@ -50,7 +47,7 @@ test('on Windows the page asks for what opens elsewhere, and leaves the rest to 
       open('');
     }),
   ).toEqual(wanted('visit'));
-  expect(left).toEqual(['notes.html', 'notes.html', 'mailto:a@example.com', '']);
+  expect(left).toEqual(['notes.html', 'notes.html', '']);
 });
 
 test('the page asks for other windows as it is written', async () => {

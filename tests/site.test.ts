@@ -11,6 +11,8 @@ import { SITE } from '../site/meta';
 import { MOVED } from '../site/moved';
 import { DOCS, HOMES, LANGUAGES, listed } from '../site/pages';
 
+/** 動画のあるトップページ */
+const FILMED = HOMES.filter((home) => home !== 'mobile/index.md');
 let out = '';
 let names: ReadonlySet<string> = new Set();
 const read = (file: string): Promise<string> => readFile(join(out, file), 'utf8');
@@ -81,7 +83,7 @@ test('注意書きは箱になる', async () => {
   const texts = await Promise.all(sources.flat().map((file) => readFile(join(DOCS, file), 'utf8')));
   const written = texts.join('\n').match(/^> \[!\w+\]$/gmu)?.length ?? 0;
   expect(written).toBeGreaterThan(0);
-  const pages = [...names].filter((name) => /(?:pwa|webview)\/.*\.html$/u.test(name));
+  const pages = [...names].filter((name) => /(?:pwa|webview|mobile)\/.*\.html$/u.test(name));
   const htmls = await Promise.all(pages.map(read));
   const html = htmls.join('\n');
   expect(html).not.toContain('[!');
@@ -91,7 +93,7 @@ test('注意書きは箱になる', async () => {
 test('トップページに絵がある。動画は、押すまで読まない', async () => {
   await Promise.all(
     LANGUAGES.flatMap(({ folder }) =>
-      HOMES.map(async (home) => {
+      FILMED.map(async (home) => {
         const html = await read(`${folder}${home.replace(/\.md$/u, '.html')}`);
         const images = Array.from(
           html.matchAll(/src="\/okeru\/(images\/[^"]+)"/gu),
