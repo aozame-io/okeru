@@ -8,7 +8,7 @@ import { basename, join } from 'node:path';
 
 import { copied, put } from './board';
 import { desktop } from './desktop';
-import { goThrough, hands, hasTitle, picture, type Step } from './hands';
+import { goThrough, hands, hasTitle, type IsWaiting, picture, type Step } from './hands';
 import { found, ID, make, type Made } from './made';
 
 const { platform } = process;
@@ -30,6 +30,15 @@ await using desk =
 if (desk !== null) await Bun.sleep(1000);
 /** Where the app finds the desktop. */
 const way = linux === undefined ? {} : { DBUS_SESSION_BUS_ADDRESS: linux.address };
+
+/** On a busy computer the window may not have the keys yet, and then nobody hears the first one. */
+async function pressA(isWaiting: IsWaiting, tries = 3): Promise<void> {
+  await hands.press('a');
+  await Bun.sleep(3000);
+  if (tries === 1 || !(await isWaiting())) return;
+  console.error('okeru-webview: nobody heard the key, so it is pressed again');
+  await pressA(isWaiting, tries - 1);
+}
 
 /** Which system this is, as another program says it. */
 async function thisSystem(): Promise<object> {
@@ -123,8 +132,8 @@ async function pressNotice({ kept, open }: Made): Promise<void> {
   ]);
   const app = made.open(file);
   const steps: Step[] = [
-    ['html', () => hands.press('a')],
-    ['picture', () => hands.press('a')],
+    ['html', pressA],
+    ['picture', pressA],
     [
       'apps',
       async () => {
@@ -204,9 +213,9 @@ async function pressNotice({ kept, open }: Made): Promise<void> {
   await Promise.all([Bun.write(file, 'first'), put('秘密')]);
   made.open(file);
   await goThrough(file, [
-    ['html', () => hands.press('a')],
-    ['picture', () => hands.press('a')],
-    ['permission', () => hands.press('a')],
+    ['html', pressA],
+    ['picture', pressA],
+    ['permission', pressA],
   ]);
   const said = await found(file, isEnd);
   console.error(Bun.inspect(said, { depth: 9 }));
