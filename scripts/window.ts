@@ -2,9 +2,11 @@
  * 前に公開した窓（packages/webview の Rust の部分）を使い回せるかを決めて、取ってくる。
  * .github/workflows の ci.yml・release.yml・release-window.yml・window.yml が使う。依存のパッケージは使わない（release.yml は bun だけを入れる）。
  *
- *   bun scripts/window.ts compare      一番近い版のタグと比べる（GITHUB_OUTPUT に次の 2 つ）
+ *   bun scripts/window.ts compare [commit]
+ *                                      一番近い版のタグと比べる（GITHUB_OUTPUT に次の 2 つ）
  *                                      base:   窓の組み立てに使う物が同じなら、その版のタグ。違えば空
- *                                      tested: 窓の試験に関わる物が全部同じで、その版で試してあれば true
+ *                                      tested: 窓の試験に関わる物が全部同じで、その版で試してあれば true。
+ *                                              PR では、取り込む先の main（commit）と全部同じときも true
  *   bun scripts/window.ts prepared     この commit になった PR の枝で、同じ窓を全部の OS で試してあれば、その実行の番号
  *                                      （GITHUB_OUTPUT に prepared。無ければ空。試している途中なら待つ）
  *   bun scripts/window.ts fetch <タグ> その版の 4 つの窓を npm から取り、このリポジトリの Release が作った物だと確かめて bin/ に置く
@@ -12,6 +14,8 @@
 import { appendFile, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
+
+import { sameMise } from './mise';
 
 process.chdir(resolve(import.meta.dir, '..'));
 
@@ -110,11 +114,24 @@ async function output(name: string, value: string): Promise<void> {
   console.log(`${name}=${value}`);
 }
 
-async function compare(): Promise<void> {
+/** 組み立てから試験まで、窓に関わる物が、その commit と全部同じか */
+async function isUntouched(commit: string): Promise<boolean> {
+  const [before, now, ...same] = await Promise.all([
+    Bun.$`git show ${`${commit}:mise.toml`}`.text(),
+    Bun.file('mise.toml').text(),
+    isSame(commit, [...BUILD, 'bun.lock', 'bunfig.toml']),
+    isSameTried(commit),
+  ]);
+  // 窓のジョブは mise のタスクを使わない（window.yml が bun を直接呼ぶ）。道具の版と設定とフックだけを比べる
+  return same.every(Boolean) && sameMise(before, now, () => true);
+}
+
+async function compare(onto = ''): Promise<void> {
   const found = await Bun.$`git describe --tags --abbrev=0 --match ${'v[0-9]*'}`.quiet().nothrow();
   const tag = found.exitCode === 0 ? found.text().trim() : '';
   const base = tag !== '' && (await isSame(tag, BUILD)) ? tag : '';
-  const tested = base !== '' && (await isTested(base));
+  const tested =
+    (base !== '' && (await isTested(base))) || (onto !== '' && (await isUntouched(onto)));
   console.log(`比べた版: ${tag === '' ? '無し' : tag}`);
   await output('base', base);
   await output('tested', String(tested));
@@ -168,8 +185,8 @@ async function prepared(): Promise<string> {
   const [tried, merged, ...same] = await Promise.all([
     manifestAt(head, 'package.json'),
     manifestAt('HEAD', 'package.json'),
-    isSame(head, [...BUILD, `.github/workflows/${TRIED}`, 'bun.lock', 'bunfig.toml', 'mise.toml']),
-    isSameTried(head),
+    isSame(head, [`.github/workflows/${TRIED}`]),
+    isUntouched(head),
   ]);
   // 版が違うと、Mac で試すかどうかも違うことがある
   return tried.version === merged.version && same.every(Boolean) ? triedRun(head) : '';
@@ -215,7 +232,7 @@ async function take(tag = ''): Promise<void> {
 }
 
 const [command, tag] = process.argv.slice(2);
-if (command === 'compare') await compare();
+if (command === 'compare') await compare(tag);
 else if (command === 'prepared')
   await output(
     'prepared',
@@ -226,4 +243,4 @@ else if (command === 'prepared')
     }),
   );
 else if (command === 'fetch' && tag !== undefined) await take(tag);
-else throw new Error('使い方: bun scripts/window.ts compare | prepared | fetch <タグ>');
+else throw new Error('使い方: bun scripts/window.ts compare [commit] | prepared | fetch <タグ>');

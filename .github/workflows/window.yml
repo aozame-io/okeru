@@ -74,24 +74,38 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # ふだんの CI だけ、Rust が前と同じなら、前に組み立てた窓を使う（main で作った物か、同じ PR で作った物）。
+      # npm に出す窓（every: true）では、ほかのジョブが書いたキャッシュを信じない
+      - name: 同じ Rust から組み立てた窓
+        id: kept
+        if: ${{ !inputs.every }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: packages/webview/bin/
+          key: window-${{ matrix.window }}-${{ matrix.os }}-${{ hashFiles('packages/webview/host/**', 'packages/webview/host.ts', 'rust-toolchain.toml') }}
       - name: 窓が Linux で使う WebView
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && steps.kept.outputs.cache-hit != 'true'
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev
       # 検査の道具は Windows で動かないものがあり、ここでは要らない。`mise run` は全部入れようとするので、bun を直接呼ぶ
       - name: mise（bun だけ）
+        if: steps.kept.outputs.cache-hit != 'true'
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           version: 2026.12.13
           install_args: bun
           cache: false
-      - run: bun install --frozen-lockfile
-      - run: bun packages/webview/host.ts
+      - if: steps.kept.outputs.cache-hit != 'true'
+        run: bun install --frozen-lockfile
+      - if: steps.kept.outputs.cache-hit != 'true'
+        run: bun packages/webview/host.ts
       # サンプルの Rust は OS で変わらないので、ci.yml が Linux で 1 回だけ見る。全部の OS で見ると、Mac では 10 分以上延びる
       - run: rm -rf examples
         shell: bash
-      # その OS の時だけ使うコードがあるので、どの OS でも見る
-      - run: bunx --bun dev-tools rust lint
-      - run: bunx --bun dev-tools rust test
+      # その OS の時だけ使うコードがあるので、どの OS でも見る。ふだんの CI では、窓の試験を待たせないよう、ci.yml の「Rust の検査」が見る
+      - if: inputs.every
+        run: bunx --bun dev-tools rust lint
+      - if: inputs.every
+        run: bunx --bun dev-tools rust test
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: window-${{ matrix.window }}

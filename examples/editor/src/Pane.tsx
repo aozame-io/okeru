@@ -1,9 +1,11 @@
 import { EditorView } from '@codemirror/view';
-import { CloseIcon } from '@najimu/icons/react';
-import { Empty, IconButton, Tab, TabList } from '@najimu/ui/react';
+import { DocumentTabs, Empty, TabPanel } from '@najimu/ui/react';
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 
 import * as desk from './desk';
+import { idOf, listOf, pathOf } from './windows';
+
+const nameOf = (path: string): string => path.split('/').pop() ?? path;
 
 /** タブと、選んだファイルのエディター */
 export function Pane({ group }: { group: desk.Group }) {
@@ -17,9 +19,10 @@ export function Pane({ group }: { group: desk.Group }) {
     if (document === undefined || place.current === null) return undefined;
     const own = document.show(place.current);
     view.current = own;
-    own.focus();
+    // 分けた欄が作り直されても、使っていた欄のまま
+    if (desk.get().focused === id) own.focus();
     return () => document.hide(own);
-  }, [document]);
+  }, [document, id]);
   useEffect(() => {
     const own = view.current;
     if (own === undefined || goTo === undefined || focused !== id || goTo.path !== shown) return;
@@ -34,6 +37,12 @@ export function Pane({ group }: { group: desk.Group }) {
     desk.arrived();
   }, [goTo, focused, id, shown, document]);
 
+  const list = listOf(id);
+  const selected = shown === undefined ? undefined : idOf(id, shown);
+  // 同じ名前のファイルを並べたときは、フォルダーも見せる
+  const isDouble = (path: string): boolean =>
+    tabs.some((other) => other !== path && nameOf(other) === nameOf(path));
+
   return (
     <section
       className="pane"
@@ -41,35 +50,24 @@ export function Pane({ group }: { group: desk.Group }) {
       data-focused={focused === id}
       onFocus={() => desk.focus(id)}
     >
-      {/* Najimu の Tabs には、閉じるボタンと未保存の印がまだ無い（頼んである）。それまでは TabList と Tab を並べる */}
-      <TabList aria-label="開いているファイル" className="tabs">
-        {tabs.map((path) => (
-          <span key={path} className="tab">
-            <Tab
-              selected={path === shown}
-              title={path}
-              onClick={() => void desk.openFile(path, undefined, id)}
-              onAuxClick={(event) => {
-                if (event.button === 1) desk.closeTab(id, path);
-              }}
-            >
-              {path.split('/').pop()}
-              {unsaved.has(path) && <span aria-label="未保存"> ●</span>}
-            </Tab>
-            <IconButton
-              icon={<CloseIcon />}
-              label={`${path} を閉じる`}
-              size="s"
-              tabIndex={-1}
-              onClick={() => desk.closeTab(id, path)}
-            />
-          </span>
-        ))}
-      </TabList>
-      {document === undefined ? (
+      <DocumentTabs
+        id={list}
+        label="開いているファイル"
+        items={tabs.map((path) => ({
+          id: idOf(id, path),
+          title: isDouble(path) ? path : nameOf(path),
+          unsaved: unsaved.has(path),
+        }))}
+        selected={selected}
+        onSelect={(tab) => void desk.openFile(pathOf(tab), undefined, id)}
+        onClose={(tab) => desk.closeTab(id, pathOf(tab))}
+      />
+      {document === undefined || selected === undefined ? (
         <Empty title="ファイルを選んでね" />
       ) : (
-        <div key={shown} ref={place} className="editor" />
+        <TabPanel tabs={list} selected={selected}>
+          <div key={shown} ref={place} className="editor" />
+        </TabPanel>
       )}
     </section>
   );

@@ -780,12 +780,16 @@ mod tests {
             let number = anything(|may| self.0.begin(start(what), may))?;
             Ok(ProgramNumber(number))
         }
-        fn next(&self, number: ProgramNumber, which: Which) -> io::Result<Vec<u8>> {
+        /// Nothing where it says nothing for so long.
+        fn part(&self, number: ProgramNumber, which: Which) -> Option<io::Result<Vec<u8>>> {
             let (give, take) = channel();
             self.0.take(number, which, move |part| {
                 let _ = give.send(part);
             });
-            take.recv_timeout(Duration::from_secs(20)).unwrap()
+            take.recv_timeout(Duration::from_secs(20)).ok()
+        }
+        fn next(&self, number: ProgramNumber, which: Which) -> io::Result<Vec<u8>> {
+            self.part(number, which).expect("it says nothing")
         }
         fn all(&self, number: ProgramNumber, which: Which) -> String {
             let mut all = vec![];
@@ -799,13 +803,20 @@ mod tests {
         }
         /// Until it has said this.
         fn hears(&self, number: ProgramNumber, wanted: &str) -> String {
-            let mut all = String::new();
-            while !all.contains(wanted) {
-                let part = self.next(number, Which::Output).unwrap();
-                assert!(!part.is_empty(), "it ended after {all:?}");
-                all += &String::from_utf8_lossy(&part);
+            // A letter may come in two parts, so they are put together before they are read
+            let mut all = vec![];
+            loop {
+                let said = String::from_utf8_lossy(&all).into_owned();
+                if said.contains(wanted) {
+                    return said;
+                }
+                let Some(part) = self.part(number, Which::Output) else {
+                    panic!("it does not say {wanted:?}, but {said:?}");
+                };
+                let part = part.unwrap();
+                assert!(!part.is_empty(), "it ended after {said:?}");
+                all.extend(part);
             }
-            all
         }
         fn types(&self, number: ProgramNumber, text: &str) {
             let (give, take) = channel();
