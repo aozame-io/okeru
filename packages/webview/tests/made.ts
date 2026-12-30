@@ -13,6 +13,14 @@ export const ID = 'io.example.sample';
 /** What the app has in the menu of a file. */
 export const ENTRY = 'Try it & more';
 
+/** As Partner Center would say it. */
+export const STORE = {
+  name: 'okeru.Sample',
+  publisher: 'CN=okeru store test',
+  publisherName: 'Example',
+  languages: ['ja', 'en-us'],
+};
+
 export type Made = {
   /** For all that the test writes. It goes away with the app. */
   readonly folder: string;
@@ -59,7 +67,7 @@ export async function make(
     Bun.write(join(page, 'letters.txt'), 'abcdefghijklmnopqrstuvwxyz'),
     Bun.write(
       join(folder, 'okeru.config.ts'),
-      `export default { webview: { fileMenu: [{ name: '${ENTRY}', url: './index.html?from=files', files: ['.okerusample', '.txt'] }] } };`,
+      `export default { webview: { fileMenu: [{ name: '${ENTRY}', url: './index.html?from=files', files: ['.okerusample', '.txt'] }], installer: { store: ${JSON.stringify(STORE)} } } };`,
     ),
     Bun.write(join(folder, 'package.json'), '{ "private": true, "version": "1.2.3" }'),
   ]);
