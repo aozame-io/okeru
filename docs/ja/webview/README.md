@@ -47,6 +47,7 @@
 - [アプリのテスト](./testing.md)
 - [インストーラーの作成](./installer.md)
 - [署名](./signing.md)
+- [Microsoft Store での公開](./store.md)
 - [3 つの OS 向けに作成する](./three-systems.md)
 - [自動更新](./updates.md)
 
