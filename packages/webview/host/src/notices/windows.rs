@@ -2,13 +2,15 @@
 //! and that one tells the one that runs. Any page in a browser can open such a link, so it has a word that nobody can guess, and which page
 //! that is for lies in a file of the app.
 //!
-//! An app without a package has to be written into the registry before Windows shows its name (`AppUserModelId`).
+//! An app without a package has to be written into the registry before Windows shows its name (`AppUserModelId`). One from the Store says
+//! all of it in its package (`src/installer/store.ts`), and Windows knows which app asks.
 use super::{Notice, Shown};
 use crate::about::About;
 use crate::asked::json;
 use crate::files::write_beside;
 use crate::launch::NOTICE;
 use crate::names::{AppId, NoticeId, Place};
+use crate::store;
 use crate::window::News;
 use serde::{Deserialize, Serialize};
 use std::error::Error;
@@ -84,7 +86,7 @@ fn number_of(text: &str) -> String {
     let hash = text.bytes().fold(0xcbf2_9ce4_8422_2325, add);
     format!("{hash:016x}")
 }
-/// What the links of its notifications begin with. An id can be longer than Windows lets it be.
+/// What the links of its notifications begin with. An id can be longer than Windows lets it be. The same as in `src/installer/store.ts`.
 fn scheme(id: &AppId) -> String {
     format!("okeru-{}", number_of(id.as_str()))
 }
@@ -118,7 +120,11 @@ pub fn forget(id: &AppId) {
 }
 
 fn notifier(id: &AppId) -> windows::core::Result<ToastNotifier> {
-    ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(id.as_str()))
+    if store::is_from() {
+        ToastNotificationManager::CreateToastNotifier()
+    } else {
+        ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(id.as_str()))
+    }
 }
 /// Those with this tag do not come any more, or none at all.
 fn take_waiting(notifier: &ToastNotifier, tag: Option<&HSTRING>) {
@@ -195,7 +201,9 @@ pub fn show(
     });
 }
 fn show_now(notice: &Notice, about: &About, folder: &Path) -> Result<Shown, Box<dyn Error>> {
-    sign_in(about)?;
+    if !store::is_from() {
+        sign_in(about)?;
+    }
     let notifier = notifier(&about.id)?;
     // Before the first one Windows may not know the app, and says so
     if notifier
@@ -235,9 +243,14 @@ pub fn take_back(id: &NoticeId, about: &About, _: &EventLoopProxy<News>) {
     if let Ok(notifier) = notifier(&about.id) {
         take_waiting(&notifier, Some(&tag));
     }
-    let own = HSTRING::from(about.id.as_str());
-    let _ = ToastNotificationManager::History()
-        .and_then(|shown| shown.RemoveGroupedTagWithId(&tag, &HSTRING::from(GROUP), &own));
+    let group = HSTRING::from(GROUP);
+    let _ = ToastNotificationManager::History().and_then(|shown| {
+        if store::is_from() {
+            shown.RemoveGroupedTag(&tag, &group)
+        } else {
+            shown.RemoveGroupedTagWithId(&tag, &group, &HSTRING::from(about.id.as_str()))
+        }
+    });
 }
 
 #[cfg(test)]
@@ -254,6 +267,13 @@ mod tests {
         assert_eq!(page(&format!("okeru-0:{word}/0")).as_deref(), Some("/b"));
         assert_eq!(page("okeru-0:/admin/"), None);
         std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    /// A package for the Store has the same (`tests/store.test.ts`).
+    #[test]
+    fn its_links_are_the_ones_of_its_package() {
+        let id = "io.example.notes".to_owned().try_into().unwrap();
+        assert_eq!(scheme(&id), "okeru-191c9b7775f26b2a");
     }
 
     #[test]

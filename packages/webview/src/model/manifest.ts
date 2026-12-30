@@ -10,7 +10,16 @@ import { manifestFrom } from '../../../pwa/src/model/manifest';
 import { checked, type Checked, jsonIn, read } from '../../../pwa/src/model/read';
 import { iconFor, iconIfGood, nameOf, sourceOf } from '../complete';
 import type { Kind, Links, Shortcut } from './about';
-import { AppName, FileEnding, LinkScheme, MediaType, PagePath, Place, PageAddress } from './names';
+import {
+  AppName,
+  FileEnding,
+  Language,
+  LinkScheme,
+  MediaType,
+  PagePath,
+  Place,
+  PageAddress,
+} from './names';
 
 export async function exists(path: string): Promise<boolean> {
   try {
@@ -177,6 +186,12 @@ async function writtenIn(page: string): Promise<unknown> {
   const found = await Promise.all(names.map((name) => exists(join(page, name))));
   const file = names.find((_, at) => found[at] === true);
   return file === undefined ? {} : jsonOf(await readFile(join(page, file), 'utf8'), file);
+}
+
+/** The language that the app itself says it is in. */
+export async function langIn(page: string): Promise<Language | undefined> {
+  const { manifest } = manifestFrom(await writtenIn(page));
+  return read(Language, manifest?.lang);
 }
 
 export async function manifestIn(

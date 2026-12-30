@@ -58,3 +58,4 @@ It gives the path of the installer.
 | `welcome` |                     | the path of a text that is shown first                                                                                                           |
 | `picture` |                     | the path of a PNG ([sizes](../installer.md#make-it-yours))                                                                                       |
 | `sign`    | `false`             | `true`, or [which certificate](../signing.md#where-there-are-several-certificates): signs the app and the installer. It changes the app in `app` |
+| `store`   |                     | `{ name, publisher, publisherName, languages }`: makes a package for the [Microsoft Store](../store.md) instead. Only on Windows                 |

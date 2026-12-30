@@ -42,4 +42,6 @@ On Windows, an installer with `--choices` also runs without its windows: `/S`, w
 With `--sign`, the app and the installer are [signed](signing.md) on the way. A new version is installed over the old one, by hand or [by the app itself](updates.md). Removing the app
 leaves what it stored.
 
+`--store` makes a package for the [Microsoft Store](store.md) instead, which signs it for you.
+
 From code, it is `makeInstaller({ app: 'native', outdir: 'release', choices: true })`.
