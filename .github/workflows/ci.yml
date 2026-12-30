@@ -24,7 +24,8 @@ jobs:
   # main に入った中身が、PR で全部試したものとまったく同じなら、もう 1 回は試さない。
   # 同じと言えるのは、PR が main の先頭を取り込んでいて（behind_by が 0）、ファイルが全部同じとき（tree）だけ。分からなければ試す。
   # PR では関わる試験しか動かしていないので、その前の main の commit が通っていることも要る（止めた・落ちた・まだ途中なら試す）。
-  # 版を上げる PR（枝が release/…）は全部試すので、前の commit を待たない
+  # 版を上げる PR（枝が release/…）は全部試すので、前の commit を待たない。
+  # その PR が通っていれば、試している間に main が進んでいても、PR の先頭（tried）から変わった所に関わる試験だけにする（下の touched）
   seen:
     name: PR で試した中身と同じか
     if: github.event_name == 'push'
@@ -36,6 +37,7 @@ jobs:
       pull-requests: read
     outputs:
       same: ${{ steps.seen.outputs.same }}
+      tried: ${{ steps.seen.outputs.tried }}
     steps:
       - id: seen
         shell: bash
@@ -43,7 +45,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           api="repos/$GITHUB_REPOSITORY"
-          same=false
+          same=false passed=
           # その commit の CI で、all-green が通ったか
           green() {
             local run
@@ -60,9 +62,11 @@ jobs:
             behind=$(gh api "$api/compare/$parent...$head" --jq .behind_by)
             if [[ $tree == "$tried" && $behind == 0 ]] && green "$head" pull_request && { [[ $branch == release/* ]] || green "$parent" push; }; then
               same=true
+            elif [[ $branch == release/* ]] && green "$head" pull_request; then
+              passed=$head
             fi
           fi
-          echo "same=$same" | tee -a "$GITHUB_OUTPUT"
+          printf 'same=%s\ntried=%s\n' "$same" "$passed" | tee -a "$GITHUB_OUTPUT"
 
   check:
     name: 検査と試験
@@ -204,10 +208,14 @@ jobs:
       - id: onto
         if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release/')
         run: echo "commit=$(git rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
+      # main では全部試す。版を上げた commit だけは、PR で全部試して通った先頭と比べる（その commit が手元に無ければ全部）
       - id: touched
-        run: bun scripts/touched.ts "$ONTO"
+        run: |
+          if [[ -n $TRIED ]] && git cat-file -e "$TRIED^{commit}"; then ONTO=$TRIED; fi
+          bun scripts/touched.ts "$ONTO"
         env:
           ONTO: ${{ steps.onto.outputs.commit }}
+          TRIED: ${{ needs.seen.outputs.tried }}
       - id: window
         run: bun scripts/window.ts compare "$ONTO"
         env:
