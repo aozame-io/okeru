@@ -31,6 +31,9 @@ fn kind(path: &Path) -> &'static str {
         "mp3" => "audio/mpeg",
         "mp4" => "video/mp4",
         "webm" => "video/webm",
+        "wav" => "audio/wav",
+        "ogg" => "audio/ogg",
+        "m4a" => "audio/mp4",
         "pdf" => "application/pdf",
         _ => "application/octet-stream",
     }

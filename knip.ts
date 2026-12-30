@@ -15,7 +15,8 @@ export default {
       entry: [
         // ワーカーは pack.ts が文字列にして finish.ts に埋めるので、import では辿れない
         'src/{page,finish,config,vite,nuxt,sveltekit,hono,push,cli}.ts',
-        'src/worker/{worker,dev}.ts',
+        'src/worker/{worker,dev,beside}.ts',
+        'src/page/relayed.ts',
         // pack.ts が more.ts と差し替える
         'src/worker/less.ts',
         'e2e/*.{setup,spec,test}.ts',

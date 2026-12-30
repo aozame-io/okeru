@@ -9,6 +9,7 @@ Not released yet
 **Fixed:**
 
 - On Linux, an app no longer crashes now and then at the very end, when a key is pressed just as it quits
+- On Linux, a video or a sound of the app did not play when its file stood in `src`, in `<source>` or in `new Audio()`. Now it [plays as on macOS and Windows](in-the-window.md#videos-and-sounds-on-linux)
 
 ## 0.2.0-alpha.4
 
