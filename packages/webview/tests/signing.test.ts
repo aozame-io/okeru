@@ -162,7 +162,7 @@ const heard = async (): Promise<string[]> => {
 const HEAR = String.raw`import { appendFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 const args = process.argv.slice(2);
-const secrets = Object.keys(process.env).filter((name) => /^OKERU_(APPLE|WINDOWS)/.test(name));
+const secrets = Object.keys(process.env).filter((name) => /^OKERU_/.test(name));
 appendFileSync(join(import.meta.dir, 'heard'), [basename(process.argv[1]), ...args, ...secrets].join(' ') + '\n');
 `;
 
@@ -189,7 +189,12 @@ if (args[1] === 'log') console.log('{"status":"Invalid","issues":[{"severity":"e
       ]);
       await signer.notarize('a.pkg');
     });
-  const env = { PATH: `${folder}:${before['PATH'] ?? ''}`, ...NOTARY };
+  const env = {
+    PATH: `${folder}:${before['PATH'] ?? ''}`,
+    ...NOTARY,
+    OKERU_UPDATE_KEY: PEM,
+    OKERU_UPDATE_KEY_PASSWORD: 'p',
+  };
   await having({ ...env, ANSWER: 'Accepted' }, work);
   const said = await heard();
   expect(said[0]).toStartWith('xcrun notarytool history --key ');
@@ -201,7 +206,7 @@ if (args[1] === 'log') console.log('{"status":"Invalid","issues":[{"severity":"e
   expect(said[4]).toStartWith('xcrun notarytool wait 1-2');
   expect(said[5]).toBe('xcrun stapler staple a.pkg');
   // Neither in the arguments nor in what the programs are given
-  expect(said.join('\n')).not.toMatch(/MIGH|OKERU_APPLE/u);
+  expect(said.join('\n')).not.toMatch(/MIGH|OKERU_/u);
   await having({ ...env, ANSWER: 'Invalid' }, () =>
     expect(work()).rejects.toThrow('(Invalid):\n- a.app/a: It is not signed.'),
   );
