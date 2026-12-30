@@ -93,24 +93,3 @@ onSent(async (data) => {
   const { wants, by, to } = message;
   return giveTab(wants, (tab) => sendToWindow(by, { tab, to } satisfies Message));
 });
-
-/**
- * Mac と Linux の WebView（WebKit）は、ドラッグのあとの 1 回目に pointerdown を出さず、mousedown だけを出す。Najimu は pointerdown で
- * タブをつかめるようにするので、出なかったときだけ代わりに出す。Najimu で直ったら消す。
- */
-let isPressed = false;
-window.addEventListener('pointerdown', () => (isPressed = true), true);
-window.addEventListener(
-  'mousedown',
-  (event) => {
-    if (!isPressed) {
-      const { button, buttons, clientX, clientY } = event;
-      const same = { button, buttons, clientX, clientY, pointerType: 'mouse', pointerId: 1 };
-      event.target?.dispatchEvent(
-        new PointerEvent('pointerdown', { ...same, bubbles: true, cancelable: true }),
-      );
-    }
-    isPressed = false;
-  },
-  true,
-);

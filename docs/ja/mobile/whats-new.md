@@ -2,9 +2,9 @@
 
 `@okeru/mobile` の変更点を新しい順にまとめています。すべてのパッケージは、常に同じバージョン番号で同時にリリースします。ほかのパッケージについては、[@okeru/pwa の新着情報](../pwa/whats-new.md)と [@okeru/webview の新着情報](../webview/whats-new.md)を参照してください。インストールされているバージョンは `bunx @okeru/mobile --version` で確認できます。
 
-## 0.2.0-alpha.4
+## 0.2.0-alpha.3
 
-まだリリースしていません。
+2026 年 12 月 30 日
 
 **修正:**
 
