@@ -29,8 +29,8 @@ function own(): typeof disk {
 // oxlint-disable-next-line require-await -- 投げたものも約束に入れるために async にする
 const through = async <T>(task: (all: typeof disk) => Promise<T>): Promise<T> => task(own());
 
-/** Asks the person for a folder. The app may use all that is in it from then on. `null` when they press Cancel. */
-export const chooseFolder = (options?: Pick<Choice, 'remember'>): Promise<string | null> =>
+/** Asks the person for a folder. The app may use all that is in it from then on. `undefined` when they press Cancel. */
+export const chooseFolder = (options?: Pick<Choice, 'remember'>): Promise<string | undefined> =>
   through((all) => all.chooseFolder(options));
 /** Asks the person for files. None when they press Cancel. */
 export const chooseFiles = (options?: Choice): Promise<string[]> =>
@@ -39,14 +39,16 @@ export const chooseFiles = (options?: Choice): Promise<string[]> =>
 export const remembered = (): Promise<string[]> => through((all) => all.remembered());
 /** The app may not use it any more. */
 export const forget = (path: string): Promise<void> => through((all) => all.forget(path));
-/** Where a folder of the system is, or `null` where there is none. */
-export const placeOf = (name: Place): Promise<string | null> => through((all) => all.placeOf(name));
+/** Where a folder of the system is, or `undefined` where there is none. */
+export const placeOf = (name: Place): Promise<string | undefined> =>
+  through((all) => all.placeOf(name));
 
 /** What is in a folder, in no order. */
 export const listFolder = (path: string, options?: ListOptions): Promise<Entry[]> =>
   through((all) => all.listFolder(path, options));
-/** What there is at a path, or `null` where there is nothing. */
-export const infoOf = (path: string): Promise<Entry | null> => through((all) => all.infoOf(path));
+/** What there is at a path, or `undefined` where there is nothing. */
+export const infoOf = (path: string): Promise<Entry | undefined> =>
+  through((all) => all.infoOf(path));
 /** Tells of what changes in a folder and in all folders in it, a few changes at a time. Gives what ends it. */
 export const watchFolder = (
   path: string,
@@ -58,9 +60,10 @@ export const watchFolder = (
 export const readFile = (path: string, options?: RangeOptions): Promise<Uint8Array<ArrayBuffer>> =>
   through((all) => all.readFile(path, options));
 export const readText = (path: string): Promise<string> => through((all) => all.readText(path));
-/** Many files with one question, which is faster than one after another. `null` for each that cannot be read. */
-export const readFiles = (paths: readonly string[]): Promise<(Uint8Array<ArrayBuffer> | null)[]> =>
-  through((all) => all.readFiles(paths));
+/** Many files with one question, which is faster than one after another. `undefined` for each that cannot be read. */
+export const readFiles = (
+  paths: readonly string[],
+): Promise<(Uint8Array<ArrayBuffer> | undefined)[]> => through((all) => all.readFiles(paths));
 /** A large file, piece by piece. */
 export const streamFile = (path: string): ReadableStream<Uint8Array<ArrayBuffer>> =>
   own().streamFile(path);
@@ -91,8 +94,8 @@ export const openFile = (path: string): Promise<FileSystemFileHandle> =>
 /** The folder as `showDirectoryPicker()` gives it. */
 export const openFolder = (path: string): Promise<FileSystemDirectoryHandle> =>
   through((all) => all.openFolder(path));
-/** Where the file or the folder is that the person has chosen or opened the app with. `null` for one that is not of the window. */
+/** Where the file or the folder is that the person has chosen or opened the app with. `undefined` for one that is not of the window. */
 export const pathOf = (
   handle: FileSystemHandle,
   options?: Pick<Choice, 'remember'>,
-): Promise<string | null> => through((all) => all.pathOf(handle, options));
+): Promise<string | undefined> => through((all) => all.pathOf(handle, options));

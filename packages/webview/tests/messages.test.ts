@@ -47,6 +47,7 @@ test('the page is given what the app was opened with', async () => {
 test('the page asks for menus, the tray and keys as it is written', async () => {
   const { okeru } = await import('../src/page/system');
   const { ask } = await import('../src/page/ask');
+  const { newer, putIn } = await import('../src/page/updates');
   // A role that is not here is an error of the types
   const roles: Record<NonNullable<MenuLine['role']>, true> = {
     close: true,
@@ -96,11 +97,20 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.openSettings('camera');
       expect(await okeru.canVerifyPerson()).toBe(true);
       expect(await okeru.verifyPerson('open the diary')).toBe('verified');
-      const lets = await okeru.preventSleep();
-      const goesOff = await okeru.preventSleep({ screen: true });
-      await goesOff();
-      await lets();
-      await lets();
+      const prevent = async (screen: boolean): Promise<() => void> => {
+        const { promise, resolve } = Promise.withResolvers<unknown>();
+        const stop = okeru.preventSleep({ screen, onChange: resolve });
+        expect(await promise).toBe('on');
+        return stop;
+      };
+      const lets = await prevent(false);
+      const goesOff = await prevent(true);
+      // Nobody is told when the window has heard that it was stopped
+      goesOff();
+      await Bun.sleep(1);
+      lets();
+      lets();
+      await Bun.sleep(1);
       await okeru.getSecret('token').catch(() => undefined);
       await okeru.setSecret('token', '秘密');
       await okeru.setSecret('token', null);
@@ -122,8 +132,8 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.showWindow();
       await okeru.hideWindow();
       await okeru.setAlwaysOnTop(true);
-      await okeru.newer().catch(() => undefined);
-      await okeru.update();
+      await newer().catch(() => undefined);
+      await putIn();
     }),
   ).toEqual(
     wanted(

@@ -20,7 +20,7 @@ The page uses the functions of `@okeru/webview/files`:
 import { chooseFolder, listFolder, readText, writeFile } from '@okeru/webview/files';
 
 const folder = await chooseFolder();
-if (folder !== null) {
+if (folder !== undefined) {
   const entries = await listFolder(folder, { deep: true, skip: ['.git', 'node_modules'] });
   const file = entries.find(({ kind, name }) => kind === 'file' && name.endsWith('.md'));
   if (file !== undefined) {
@@ -88,9 +88,9 @@ This it cannot prevent:
 ```ts
 import { chooseFolder, infoOf, remembered } from '@okeru/webview/files';
 
-export async function openLast(): Promise<string | null> {
+export async function openLast(): Promise<string | undefined> {
   const [last] = await remembered();
-  if (last !== undefined && (await infoOf(last)) !== null) return last;
+  if (last !== undefined && (await infoOf(last)) !== undefined) return last;
   return chooseFolder({ remember: true });
 }
 ```
