@@ -29,11 +29,14 @@ use crate::title_bar::{self, Bar, Hold};
 use crate::update::Updates;
 #[cfg(target_os = "macos")]
 use objc2::{rc::Retained, runtime::AnyObject};
+use std::cell::OnceCell;
 use std::collections::HashMap;
 #[cfg(target_os = "macos")]
 use std::collections::VecDeque;
 use std::error::Error;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
+use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tao::error::OsError;
@@ -205,6 +208,8 @@ pub struct App {
     /// The one that the person used last.
     front: Option<WindowId>,
     count: u64,
+    /// Tells of what was sent and nobody has taken, once something has been sent.
+    late: OnceCell<Sender<between::Late>>,
     /// All windows are to close, and where they are is kept already.
     is_leaving: bool,
     /// The web views of windows that have just closed.
@@ -337,6 +342,7 @@ impl App {
             windows: HashMap::new(),
             front: None,
             count: 0,
+            late: OnceCell::new(),
             is_leaving: false,
             #[cfg(target_os = "macos")]
             leaving: VecDeque::new(),
@@ -427,6 +433,7 @@ impl App {
             launches: Launches::default(),
             fetches: Arc::default(),
             mail: Arc::default(),
+            hears_windows: AtomicBool::new(false),
             pass: Pass::new(),
             about: self.about.clone(),
             allowed: self.allowed.clone(),
