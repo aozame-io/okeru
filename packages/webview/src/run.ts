@@ -1,7 +1,7 @@
 /** Runs programs of the system that have to do what they are asked. */
 import { setTimeout as pause } from 'node:timers/promises';
 
-import { ran } from '../../pwa/src/ran';
+import { ran } from '../../core/src/ran';
 
 export async function run(program: string, ...args: readonly string[]): Promise<string> {
   const { code, out, error } = await ran(program, args);

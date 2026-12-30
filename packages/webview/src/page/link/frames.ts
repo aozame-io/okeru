@@ -1,5 +1,5 @@
 /** What goes between the page and the helper, as `rust/src/wire.rs` has it. */
-import { isText, tableIn, tableOf } from '../../../../pwa/src/shape';
+import { isText, tableIn, tableOf } from '../../../../core/src/shape';
 
 /** Three numbers of 32 bits: the page, or which one it is, and the lengths of the two parts that follow. */
 const FIRST = 12;

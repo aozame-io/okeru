@@ -7,7 +7,7 @@ import { promisify } from 'node:util';
 
 import { parse } from 'valibot';
 
-import type { AppId } from '../model/names';
+import type { AppId } from '../../../core/src/model/app';
 import { PublicKey } from '../model/update';
 
 const generated = promisify(generateKeyPair);

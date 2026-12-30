@@ -1,6 +1,6 @@
 /** Brings a file of a build from the server, and sees whether it is the right one. */
 /* oxlint-disable no-await-in-loop -- the names of a file are tried in order */
-import type { Build } from '../build';
+import type { Build } from '../shared/build';
 import { absolute } from './shared';
 
 export type Whole = { name: string; files: Build['files'] };

@@ -125,7 +125,7 @@ main のルール（Settings → Rules）で必須にするチェックは **all
 使う人の端末には、前の版の okeru が書いたものと、前の版の okeru で開いた画面が残っている。次のものは、変えると古い側と話が通じなくなる。足すのはよい。変えるなら、古い形も読めるようにする。
 
 - キャッシュの名前（`okeru:<scope>:build:` / `pins` / `data:`）。変えると、古いキャッシュが消されずに残り、`forget()` でも消えない
-- 画面とワーカーの間の言葉（`okeru:build`、`okeru:forget`、`okeruSeen` など。`packages/pwa` の `src/worker.ts` の `hear`）。開いたままの古い画面が、新しいワーカーに話しかける
-- 送り待ち（`src/waiting.ts`）と共有（`src/received.ts`）の書き方。前の版が書いたものを、新しい版が読む
+- 画面とワーカーの間の言葉（`okeru:build`、`okeru:forget`、`okeruSeen` など。`packages/pwa` の `src/worker/worker.ts` の `hear`）。開いたままの古い画面が、新しいワーカーに話しかける
+- 送り待ち（`src/shared/waiting.ts`）と共有（`src/shared/received.ts`）の書き方。前の版が書いたものを、新しい版が読む
 - `sw.js` という名前。変えると、前に来た人の端末で古いワーカーが動き続ける
 - `start_url` と `id` の既定（書かれなければ `start_url` は `./`、`id` は書かない）。変えると、入れたアプリが別のアプリとして扱われる

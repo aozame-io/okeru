@@ -2,7 +2,7 @@
  * Shows the notifications a server pushes. They are written in the form of Declarative Web Push, which Safari shows by
  * itself, so that a server sends the same to every browser.
  */
-import { isText, tableIn, tableOf } from '../shape';
+import { isText, tableIn, tableOf } from '../../../core/src/shape';
 import { type Pressed, type Pushed, scope, worker } from './shared';
 
 type Action = { action: string; title: string; navigate?: unknown };

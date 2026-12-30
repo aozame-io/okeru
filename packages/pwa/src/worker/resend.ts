@@ -1,7 +1,7 @@
 /** Sends what a page sent without a network, once there is one again. What puts it there is in hold.ts. */
 /* oxlint-disable no-await-in-loop -- what was sent first arrives first */
-import { isTexts, tableIn } from '../shape';
-import { aboutOf, WAITING, waitingIn, type WaitingRequest } from '../waiting';
+import { isTexts, tableIn } from '../../../core/src/shape';
+import { aboutOf, WAITING, waitingIn, type WaitingRequest } from '../shared/waiting';
 import { DATA, stillKeeping, tellPages } from './data';
 import { absolute, scope } from './shared';
 

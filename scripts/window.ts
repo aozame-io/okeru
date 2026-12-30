@@ -38,10 +38,12 @@ const APART = ['README.md', 'package.json', 'tests/*.test.ts'].map(
 
 /** ビルドが書き出す（git に無い）ファイルは、元のファイルを見る。ここを動かすジョブは、依存を入れず、ビルドもしない */
 const WRITTEN: Partial<Record<string, string[]>> = {
-  './workerSource': ['./worker', './worker/less', './dev/worker'],
+  'packages/pwa/src/build/workerSource': ['worker', 'less', 'dev'].map((name) =>
+    resolve(`packages/pwa/src/worker/${name}`),
+  ),
 };
 
-/** packages/webview は、npm に出すときに packages/pwa の一部を取り込む。そのファイルを import から探す */
+/** packages/webview は、npm に出すときに packages/core や packages/pwa の一部を取り込む。そのファイルを import から探す */
 async function outside(files: string[], seen = new Set<string>()): Promise<string[]> {
   const fresh = files.filter((file) => !seen.has(file));
   if (fresh.length === 0) return [...seen].filter((file) => !file.startsWith(`${PACKAGE}/`));
@@ -55,7 +57,7 @@ async function outside(files: string[], seen = new Set<string>()): Promise<strin
       const imports = reader.scanImports(text.replace(/^#!.*/u, ''));
       const own = imports
         .filter(({ path }) => path.startsWith('.'))
-        .flatMap(({ path }) => WRITTEN[path] ?? [path]);
+        .flatMap(({ path }) => WRITTEN[relative('.', resolve(dirname(file), path))] ?? [path]);
       return Promise.all(own.map((path) => Bun.resolve(path, resolve(dirname(file)))));
     }),
   );
@@ -83,6 +85,8 @@ async function manifestAt(commit: string, path: string): Promise<Manifest> {
 
 /** 版のほかは同じか */
 async function isSameManifest(tag: string, path: string): Promise<boolean> {
+  const there = await Bun.$`git cat-file -e ${`${tag}:${path}`}`.quiet().nothrow();
+  if (there.exitCode !== 0) return false;
   const [before, now] = await Promise.all([manifestAt(tag, path), manifestAt('HEAD', path)]);
   return Bun.deepEquals({ ...before, version: '' }, { ...now, version: '' });
 }
@@ -93,10 +97,13 @@ async function isSameTried(commit: string): Promise<boolean> {
   const own = listed.split(/\s+/u).filter((path) => path !== '');
   const same = await Promise.all([
     isSame(commit, [PACKAGE, 'tsconfig.json', ...(await outside(own)), ...APART]),
-    // 根元には、組み立てに使う Bun の版が、packages/pwa には、取り込む部品（Valibot）の版がある
-    ...['package.json', 'packages/pwa/package.json', `${PACKAGE}/package.json`].map((path) =>
-      isSameManifest(commit, path),
-    ),
+    // 根元には、組み立てに使う Bun の版が、packages/core と config には、取り込む部品（Valibot など）の版がある
+    ...[
+      'package.json',
+      'packages/core/package.json',
+      'packages/config/package.json',
+      `${PACKAGE}/package.json`,
+    ].map((path) => isSameManifest(commit, path)),
   ]);
   return same.every(Boolean);
 }

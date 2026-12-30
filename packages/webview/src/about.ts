@@ -49,8 +49,6 @@ export const PLACES = [
 
 /** The picture of a window, which lies beside it when the app has an icon. A Mac takes it from the app instead. */
 export const ICON = 'icon.png';
-/** Only this tells what was made here from what somebody else has put there. */
-export const MARK = 'okeru.json';
 /** The program that comes with the app, beside its window. `host/src/helper.rs` looks for this name. */
 export const helperOf = (program: string): string => `${program}-helper`;
 /** Of a program. */

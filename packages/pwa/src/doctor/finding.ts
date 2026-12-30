@@ -1,11 +1,11 @@
 /** What the doctor says, and how it reads the service worker of a build. */
 import { createHash } from 'node:crypto';
 
-import { cleanupSource } from '../cleanup';
-import { WrittenBuild } from '../model/buildFile';
-import type { FileHash } from '../model/names';
-import { readJson } from '../model/read';
-import { pushWorkerSource } from '../workerSource';
+import type { FileHash } from '../../../core/src/model/names';
+import { readJson } from '../../../core/src/model/read';
+import { cleanupSource } from '../build/cleanup';
+import { WrittenBuild } from '../build/model/buildFile';
+import { pushWorkerSource } from '../build/workerSource';
 
 export type Finding = {
   /** A mistake stops something from working. A warning may be meant that way. */

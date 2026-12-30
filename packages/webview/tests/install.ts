@@ -6,7 +6,7 @@ import { mkdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
-import { writePng } from '../../pwa/src/png';
+import { writePng } from '../../core/src/picture/png';
 import { chosenOnMac, chosenOnWindows, ENDING } from './fileMenu';
 import { jumpLists } from './frame';
 import { ends, found, ID, make, type Made } from './made';

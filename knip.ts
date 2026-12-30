@@ -9,11 +9,13 @@ export default {
       entry: ['scripts/*.ts', 'scripts/lint/*.ts', 'sodatsu.config.ts'],
       project: ['scripts/**', 'tests/**'],
     },
+    'packages/core': { project: ['src/**', 'build/*.ts', 'tests/**'] },
+    'packages/config': { project: ['src/**', '*.ts', 'tests/**'] },
     'packages/pwa': {
       entry: [
-        // worker.ts は pack.ts が文字列にして finish.ts に埋めるので、import では辿れない
-        'src/{page,finish,config,vite,nuxt,sveltekit,hono,push,cli,worker}.ts',
-        'src/dev/worker.ts',
+        // ワーカーは pack.ts が文字列にして finish.ts に埋めるので、import では辿れない
+        'src/{page,finish,config,vite,nuxt,sveltekit,hono,push,cli}.ts',
+        'src/worker/{worker,dev}.ts',
         // pack.ts が more.ts と差し替える
         'src/worker/less.ts',
         'e2e/*.{setup,spec,test}.ts',

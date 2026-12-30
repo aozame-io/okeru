@@ -1,7 +1,7 @@
-import type { Manifest } from '../../pwa/src/manifest';
 /** What both kinds of projects are made of. */
-import type { Picture } from '../../pwa/src/png';
-import type { AppName } from '../../webview/src/model/names';
+import type { Manifest } from '../../core/src/app/manifest';
+import type { AppName } from '../../core/src/model/app';
+import type { Picture } from '../../core/src/picture/png';
 import type { AppId, Build, Language, StoreVersion, Team } from './model/names';
 import type { Settings } from './model/options';
 

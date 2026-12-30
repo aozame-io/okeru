@@ -2,7 +2,7 @@
  * What another app shares comes as a form that is sent to the server. It is kept here instead, also without a network,
  * and the page that opens reads it with onReceived().
  */
-import { isStale, RECEIVED, receivedCache } from '../received';
+import { isStale, RECEIVED, receivedCache } from '../shared/received';
 import { absolute, type Asked, own, plain, scope } from './shared';
 
 const { received } = own;

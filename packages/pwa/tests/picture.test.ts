@@ -4,9 +4,9 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
+import type { Manifest } from '../../core/src/app/manifest';
 import { png } from '../e2e/site';
 import { finish, type FinishOptions } from '../src/finish';
-import type { Manifest } from '../src/manifest';
 
 const made: string[] = [];
 afterEach(async () => {

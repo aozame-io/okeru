@@ -2,7 +2,7 @@
  * What the app adds to a page before anything else runs in it: what the web views of the systems lack, and the browsers have. An app that
  * works as an installed web app needs no line of code for it. Not for the pages that are shown inside the page: `pack.ts` sees to it.
  */
-import { tableIn } from '../../pwa/src/shape';
+import { tableIn } from '../../core/src/shape';
 
 type Said = { name: 'save'; file: string; type: string; data: string } | Shared | Awake;
 type Shared = { name: 'share'; text: string; title?: string };

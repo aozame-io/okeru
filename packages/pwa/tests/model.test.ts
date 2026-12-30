@@ -1,10 +1,10 @@
 /** 外から来るデータの確かめ方（docs/DATA.md）。合わないものを受け取らないことと、直し方が分かる文を出すこと */
 import { describe, expect, test } from 'bun:test';
 
+import { manifestFrom } from '../../core/src/model/manifest';
+import { baseOf } from '../../core/src/model/names';
+import { settingsOf } from '../src/build/model/options';
 import type { FinishOptions } from '../src/finish';
-import { manifestFrom } from '../src/model/manifest';
-import { baseOf } from '../src/model/names';
-import { settingsOf } from '../src/model/options';
 
 /** 型の無い JavaScript から来る設定 */
 const settings = (options: unknown): ReturnType<typeof settingsOf> =>

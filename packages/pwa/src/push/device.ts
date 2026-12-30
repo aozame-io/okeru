@@ -1,7 +1,7 @@
 /** What a browser says about where it is reached. Anyone can send it to the server, so nothing in it is believed. */
 import type { Brand } from 'valibot';
 
-import { isText, tableOf } from '../shape';
+import { isText, tableOf } from '../../../core/src/shape';
 import { fromText } from './bytes';
 import { PUBLIC_LENGTH } from './key';
 import { isWindow } from './queue';

@@ -12,7 +12,7 @@
     "types": ["node"]
   },
   "include": [
-    "src/drawing/wasm.d.ts",
+    "../core/src/picture/wasm.d.ts",
     "src/page.ts",
     "src/finish.ts",
     "src/config.ts",

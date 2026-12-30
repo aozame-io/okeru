@@ -3,9 +3,9 @@ import { spawn } from 'node:child_process';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-import { readJson } from '../../pwa/src/model/read';
-import { usualEnv } from '../../pwa/src/rust';
-import { exists } from '../../webview/src/model/manifest';
+import { exists } from '../../core/src/folder';
+import { readJson } from '../../core/src/model/read';
+import { usualEnv } from '../../core/src/rust/cargo';
 import type { Device } from './about';
 import { androidIdOf } from './android';
 import { madeIn } from './model/made';

@@ -13,7 +13,7 @@
     "packages/pwa/e2e/apps",
     "examples",
     "**/test-results",
-    "packages/pwa/src/workerSource.ts"
+    "packages/pwa/src/build/workerSource.ts"
   ],
   "overrides": [
     {
@@ -30,7 +30,7 @@
     },
     {
       // 読むのと、ブランドを付けるのは、ここだけ
-      "files": ["packages/pwa/src/model/{read,text}.ts"],
+      "files": ["packages/core/src/model/{read,text}.ts"],
       "rules": {
         "outside-data/read-with-model": "off",
         "outside-data/named-values": "off"
@@ -38,7 +38,7 @@
     },
     {
       // ブラウザで動く所。手書きの検証は、この 1 つのファイルを通す（docs/DATA.md）
-      "files": ["packages/pwa/src/shape.ts"],
+      "files": ["packages/core/src/shape.ts"],
       "rules": { "outside-data/read-with-model": "off" }
     },
     {
