@@ -179,7 +179,10 @@ const next = async (): Promise<void> => {
     document.body.append(frame);
   }
   if (what === 'signIn' || what === 'close') {
-    const link = await signInAt(`${SERVER}/${what}`, 'io.example.okeru-sample://signed-in');
+    // 断られたときも、待ち続けずに理由を知らせる
+    const link = await signInAt(`${SERVER}/${what}`, 'io.example.okeru-sample://signed-in').catch(
+      String,
+    );
     await tell('signedIn', String(link));
   }
   if (what === 'leave') location.href = 'https://example.com/';
