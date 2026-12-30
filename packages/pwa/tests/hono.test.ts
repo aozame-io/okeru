@@ -62,6 +62,12 @@ describe('hono のミドルウェア', () => {
     expect(await given.text()).toBe(page.replace('</head>', `${LINK}</head>`));
   });
 
+  test('スクリプトやコメントの中の </head> では、head が終わったと見なさない', async () => {
+    const start = '<html><!-- </head> --><head><script>const end = "</head>"</script>';
+    const given = await answer(new Response(slowly(`${start}</head><p>b`), { headers: HTML }));
+    expect(await given.text()).toBe(`${start}${LINK}</head><p>b`);
+  });
+
   test('head が来たら、続きを待たずに送る。長さと状態も合わせる', async () => {
     let more: (text: string) => void = () => undefined;
     let end = (): void => undefined;

@@ -15,6 +15,8 @@ const COMMANDS = {
   findInFolder: ['フォルダーを検索', 'CmdOrCtrl+Shift+F'],
   showFiles: ['ファイルの一覧', 'CmdOrCtrl+Shift+E'],
   split: ['隣にも開く', 'CmdOrCtrl+\\'],
+  toNewWindow: ['タブを新しいウィンドウへ', 'CmdOrCtrl+Shift+N'],
+  toOtherWindow: ['タブをほかのウィンドウへ', 'CmdOrCtrl+Shift+M'],
   terminal: ['ターミナル', 'CmdOrCtrl+J'],
   commands: ['コマンドを探す…', 'CmdOrCtrl+Shift+P'],
 } as const;
@@ -37,10 +39,10 @@ function keyOf(event: KeyboardEvent): string {
   return parts.filter(Boolean).join('+');
 }
 
+/** ブラウザではできないこと */
+const IN_APP: ReadonlySet<Name> = new Set(['terminal', 'toNewWindow', 'toOtherWindow']);
 let now: Doing | undefined;
-const names = (Object.keys(COMMANDS) as Name[]).filter(
-  (name) => name !== 'terminal' || isInWindow(),
-);
+const names = (Object.keys(COMMANDS) as Name[]).filter((name) => isInWindow() || !IN_APP.has(name));
 /** ボタンに添えるキー */
 export const keysOf = (name: Name): string => shown(COMMANDS[name][1]);
 export const commandsOf = (): Command[] =>
@@ -94,6 +96,8 @@ function showMenu(hasKeys: boolean): void {
         between,
         line('showFiles'),
         line('split'),
+        line('toNewWindow'),
+        line('toOtherWindow'),
         line('terminal'),
         { role: 'fullscreen', label: '全画面' },
       ],
