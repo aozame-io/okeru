@@ -1,7 +1,7 @@
 //! The windows of the app, each with a web view that fills it.
 use crate::about::About;
 use crate::allowed::{self, Allowed};
-use crate::asked::{Answer, Choice, Given, Pass, Saying, failed, json};
+use crate::asked::{Answer, Choice, Given, Once, Pass, Saying, failed, json};
 use crate::badge::{Mark, Marks};
 use crate::bounds::{self, Change, Wanted};
 use crate::disk::{self, Disk};
@@ -249,6 +249,11 @@ pub const WRITTEN: &str = if cfg!(windows) {
     ADDRESS
 };
 
+/// The address is no server. A page that asks for something of it gets it from the window, or not at all. The rest is what wry says when
+/// nobody says anything.
+#[cfg(windows)]
+const ARGUMENTS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required --host-resolver-rules=\"MAP app.localhost ^NOTFOUND\"";
+
 /// Windows runs what is added in every frame of the page, also in those of other sites. They must not come to know the word in it.
 fn of_page_itself(script: &str) -> String {
     format!(
@@ -439,6 +444,7 @@ impl App {
             mail: Arc::default(),
             hears_windows: AtomicBool::new(false),
             pass: Pass::new(),
+            once: Once::default(),
             about: self.about.clone(),
             allowed: self.allowed.clone(),
             updates: self.updates.clone(),
@@ -580,11 +586,7 @@ impl App {
             .with_document_title_changed_handler(move |title| titled.tell(News::Title(id, title)))
             .with_navigation_handler(|address| stays(&address))
             .with_new_window_req_handler(move |address, said| {
-                if is_own(&address) {
-                    opening.tell(News::Open(id, address, Wanted::from(&said)));
-                } else {
-                    system::visit(&address);
-                }
+                opening.visit(address, Wanted::from(&said));
                 NewWindowResponse::Deny
             })
             .with_on_page_load_handler(move |event, _| {
@@ -609,6 +611,11 @@ impl App {
             Some([red, green, blue]) => builder.with_background_color((red, green, blue, 255)),
             None => builder,
         };
+        #[cfg(windows)]
+        let builder = {
+            use wry::WebViewBuilderExtWindows;
+            builder.with_additional_browser_args(ARGUMENTS)
+        };
         #[cfg(target_os = "linux")]
         let view = {
             use tao::platform::unix::WindowExtUnix;
@@ -617,8 +624,14 @@ impl App {
             system::as_elsewhere(&view, window, &self.name, &self.allowed, host);
             view
         };
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(target_os = "macos")]
         let view = builder.build(window)?;
+        #[cfg(windows)]
+        let view = builder.build(window).inspect_err(|error| {
+            if system::has_older_open(error) {
+                system::tell_of_older(window, &self.name, &self.language);
+            }
+        })?;
         #[cfg(not(target_os = "linux"))]
         if !self.allowed.has(crate::allowed::What::Screen) {
             crate::screen::refuse(&view);
