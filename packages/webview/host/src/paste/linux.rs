@@ -149,6 +149,10 @@ impl Others {
     pub fn go(&self) -> Option<Target> {
         self.last().filter(|window| self.x.go(*window).is_ok())
     }
+    /// Whether it helps shows the next look.
+    pub fn again(&self, to: Target) {
+        let _ = self.x.go(to);
+    }
     pub fn front(&self, target: Target) -> Front {
         match self.x.other_in_front() {
             Some(window) if window != target => Front::Other,

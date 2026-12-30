@@ -7,6 +7,8 @@ use crate::bounds::{self, Change, Wanted};
 use crate::connect;
 use crate::disk::{self, Disk};
 use crate::files::Files;
+#[cfg(not(windows))]
+use crate::find::{Find, Finder};
 use crate::guide::Look;
 #[cfg(target_os = "macos")]
 use crate::guide::{Begun, Guide};
@@ -77,6 +79,9 @@ pub enum News {
     /// `alert` or `confirm`.
     Say(WindowId, Saying, RequestAsyncResponder),
     Print(WindowId),
+    /// The person looks for words in the page.
+    #[cfg(target_os = "linux")]
+    Find(WindowId, Find),
     /// The person clicked on this notification.
     #[cfg(target_os = "macos")]
     Notified(crate::notified::Name),
@@ -192,6 +197,9 @@ struct Shown {
     /// The windows are counted: one with a lower number was there before.
     number: u64,
     window: Window,
+    /// Once the person has looked for something. It goes before the web view that it asks.
+    #[cfg(not(windows))]
+    finder: Option<Finder>,
     view: WebView,
     host: Arc<Host>,
     closing: Closing,
@@ -579,6 +587,10 @@ impl App {
         let host = Arc::new(self.host(&window, begin));
         self.hosts.add(id.into(), host.clone());
         let view = self.view(&window, &host, &address)?;
+        #[cfg(windows)]
+        crate::find::watch(&view);
+        #[cfg(target_os = "linux")]
+        crate::find::listen(&window, &self.news);
         self.count += 1;
         #[cfg(windows)]
         let unseen = if self.about.overlay {
@@ -590,6 +602,8 @@ impl App {
             kind,
             number: self.count,
             window,
+            #[cfg(not(windows))]
+            finder: None,
             view,
             host,
             closing: Closing::No,
@@ -986,7 +1000,7 @@ impl App {
                 if let Some(bar) = made.clone().gtk_menubar_for_gtk_window(window) {
                     menus::color(&bar);
                 }
-                // Its place is that of the title bar, which the page paints. The keys go on
+                // Its place is that of the title bar, which the page paints. The page then looks for the keys (`src/page/system.ts`)
                 if self.about.overlay {
                     made.hide_for_gtk_window(window)?;
                 }
@@ -1140,7 +1154,25 @@ impl App {
         let mut all = self.windows.keys().copied();
         all.find(|id| WindowName::from(*id) == *name)
     }
+    #[cfg(not(windows))]
+    fn find(&mut self, id: WindowId, find: Find) {
+        if let Some(shown) = self.windows.get_mut(&id) {
+            if shown.finder.is_none() {
+                shown.finder = Finder::new(&shown.view, self.about.overlay, &self.language);
+            }
+            if let Some(finder) = &shown.finder {
+                finder.go(&shown.view, find);
+            }
+        }
+    }
     fn choose(&mut self, chosen: Chosen) -> Result<(), Box<dyn Error>> {
+        #[cfg(target_os = "macos")]
+        if let Chosen::Find(find) = chosen {
+            if let Some(id) = self.front {
+                self.find(id, find);
+            }
+            return Ok(());
+        }
         let Chosen::Of(name, what) = chosen else {
             self.quit();
             return Ok(());
@@ -1163,6 +1195,14 @@ impl App {
         match what {
             What::Does(Role::Quit) => self.quit(),
             What::Does(Role::Close) => self.ask_to_close(id),
+            #[cfg(not(windows))]
+            What::Does(Role::Find) => self.find(id, Find::Open),
+            #[cfg(windows)]
+            What::Does(Role::Find) => {
+                if let Some(shown) = self.windows.get(&id) {
+                    crate::find::open(&shown.view)?;
+                }
+            }
             What::Does(Role::Minimize) => {
                 if let Some(shown) = self.windows.get(&id) {
                     shown.window.set_minimized(true);
@@ -1534,6 +1574,8 @@ impl App {
             News::AskToClose(id) => self.ask_to_close(id),
             #[cfg(target_os = "macos")]
             News::Notified(name) => self.notified(&name)?,
+            #[cfg(target_os = "linux")]
+            News::Find(id, find) => self.find(id, find),
             News::Print(id) => {
                 if let Some(shown) = self.windows.get(&id) {
                     shown.view.print()?;

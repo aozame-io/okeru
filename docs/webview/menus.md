@@ -48,7 +48,7 @@ Call it when the page starts. Calling `setMenu()` again takes the place of what 
 | `items`    | the entries of a menu in the menu                                           |
 | `role`     | the system does it itself. Its words are English, unless you give a `label` |
 
-A `role` is one of `undo`, `redo`, `cut`, `copy`, `paste`, `selectAll`, `minimize`, `fullscreen`, `close`, `quit` and `separator`, which is a line between entries.
+A `role` is one of `undo`, `redo`, `cut`, `copy`, `paste`, `selectAll`, `find`, `minimize`, `fullscreen`, `close`, `quit` and `separator`, which is a line between entries. `find` opens the bar to [find words in the page](in-the-window.md#find-in-the-page).
 
 macOS always has the menus to quit and to edit, also when you do not write them.
 

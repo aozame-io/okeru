@@ -46,6 +46,7 @@ export async function withMenus(handle: Handle): Promise<void> {
     items: [
       { label: 'By hand', onClick: choose('byHand') },
       { label: 'All', role: 'selectAll' },
+      { label: 'Find', role: 'find' },
       { label: 'By key', key: 'CmdOrCtrl+J', onClick: choose('byKey') },
       { role: 'separator' },
       { label: 'Marked', checked: true },
@@ -88,8 +89,10 @@ export async function withMenus(handle: Handle): Promise<void> {
     const { promise, resolve } = Promise.withResolvers<string>();
     getSelection()?.removeAllRanges();
     document.body.replaceChildren(text);
+    // Not the first letters of what is still typed
     const look = (): void => {
-      if (String(getSelection()) !== '') resolve(String(getSelection()));
+      const now = String(getSelection());
+      if (now === (next === 'find' ? 'needle' : text)) resolve(now);
     };
     document.addEventListener('selectionchange', look);
     await write(handle, JSON.stringify({ ...done, next }));
@@ -98,6 +101,7 @@ export async function withMenus(handle: Handle): Promise<void> {
     return found;
   };
   done['bySystem'] = await selected('all of it', 'bySystem');
+  done['find'] = await selected('a needle in the hay', 'find');
   document.documentElement.style.height = '100%';
   document.addEventListener('contextmenu', (event) => {
     void (async () => {

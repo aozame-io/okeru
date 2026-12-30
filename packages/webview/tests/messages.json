@@ -132,20 +132,21 @@
             { "role": "close", "id": "menu-1" },
             { "role": "copy", "id": "menu-2" },
             { "role": "cut", "id": "menu-3" },
-            { "role": "fullscreen", "id": "menu-4" },
-            { "role": "minimize", "id": "menu-5" },
-            { "role": "paste", "id": "menu-6" },
-            { "role": "quit", "id": "menu-7" },
-            { "role": "redo", "id": "menu-8" },
-            { "role": "selectAll", "id": "menu-9" },
-            { "role": "separator", "id": "menu-10" },
-            { "role": "undo", "id": "menu-11" },
+            { "role": "find", "id": "menu-4" },
+            { "role": "fullscreen", "id": "menu-5" },
+            { "role": "minimize", "id": "menu-6" },
+            { "role": "paste", "id": "menu-7" },
+            { "role": "quit", "id": "menu-8" },
+            { "role": "redo", "id": "menu-9" },
+            { "role": "selectAll", "id": "menu-10" },
+            { "role": "separator", "id": "menu-11" },
+            { "role": "undo", "id": "menu-12" },
             {
               "label": "New",
               "key": "CmdOrCtrl+N",
               "checked": true,
               "disabled": false,
-              "id": "menu-12"
+              "id": "menu-13"
             }
           ]
         }

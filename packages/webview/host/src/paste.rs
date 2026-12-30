@@ -22,6 +22,10 @@ const TRIES: u8 = 60;
 const BETWEEN: Duration = Duration::from_millis(25);
 /// So often in a row it has to be: the system says so a little before the app has the keys.
 const SURE: u8 = 3;
+/// After so many the desktop is asked once more. The window of this app may have come to the front only after the first time: when the page
+/// shows it and pastes at once, the two go to the desktop on ways of their own, and either can be the first.
+#[cfg(target_os = "linux")]
+const AGAIN: u8 = 20;
 
 /// What is in front, as seen from where the text is to go.
 #[derive(Clone, Copy)]
@@ -116,8 +120,13 @@ impl Paster {
         let (Some(others), Some(mut now)) = (&self.others, self.now.take()) else {
             return;
         };
-        match now.wait.next(others.front(now.to)) {
+        let front = others.front(now.to);
+        match now.wait.next(front) {
             Next::Look => {
+                #[cfg(target_os = "linux")]
+                if matches!(front, Front::Neither) && now.wait.left.is_multiple_of(AGAIN) {
+                    others.again(now.to);
+                }
                 self.now = Some(now);
                 later(news);
             }

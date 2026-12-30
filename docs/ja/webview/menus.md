@@ -48,7 +48,7 @@ export async function showMenu(): Promise<void> {
 | `items`    | サブメニューの項目                                                                    |
 | `role`     | OS 標準の動作を割り当てる。`label` を省略すると英語で表示される                       |
 
-`role` には、`undo`、`redo`、`cut`、`copy`、`paste`、`selectAll`、`minimize`、`fullscreen`、`close`、`quit`、`separator` のいずれかを指定します。`separator` は項目の間の区切り線です。
+`role` には、`undo`、`redo`、`cut`、`copy`、`paste`、`selectAll`、`find`、`minimize`、`fullscreen`、`close`、`quit`、`separator` のいずれかを指定します。`find` は[ページの中を検索する](in-the-window.md#ページの中を検索する)バーを開きます。`separator` は項目の間の区切り線です。
 
 macOS では、「編集」メニューと、アプリを終了するためのメニューが、指定しなくても必ず表示されます。
 

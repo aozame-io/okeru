@@ -307,6 +307,8 @@ impl App {
             kind,
             number,
             window,
+            #[cfg(not(windows))]
+            finder,
             view,
             host,
             closing,
@@ -329,6 +331,8 @@ impl App {
             use wry::WebViewExtUnix;
             view.webview().terminate_web_process();
         }
+        #[cfg(not(windows))]
+        drop(finder);
         drop(view);
         health.begin();
         host.reloaded.next(why);
@@ -353,10 +357,14 @@ impl App {
                 return Err(error);
             }
         };
+        #[cfg(windows)]
+        crate::find::watch(&view);
         let shown = Shown {
             kind,
             number,
             window,
+            #[cfg(not(windows))]
+            finder: None,
             view,
             host,
             closing,
