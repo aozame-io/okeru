@@ -65,7 +65,7 @@
     { "name": "launched", "body": true },
     { "name": "launched", "body": false },
     { "name": "reloaded" },
-    { "name": "read/1" },
+    { "name": "read/1", "body": { "from": 0, "length": 1048576 } },
     { "name": "write/1", "body": "any bytes" },
     { "name": "overwrite/1", "body": "any bytes" },
     {
@@ -91,7 +91,7 @@
     { "name": "disk", "body": { "place": { "name": "documents" } } },
     { "name": "disk", "body": { "list": { "path": "/a", "deep": true, "skip": [".git"] } } },
     { "name": "disk", "body": { "about": { "path": "/a" } } },
-    { "name": "disk", "body": { "read": { "path": "/a", "from": 0, "length": null } } },
+    { "name": "disk", "body": { "read": { "path": "/a", "from": 0, "length": 1048576 } } },
     { "name": "disk", "body": { "read": { "path": "/a", "from": 2, "length": 3 } } },
     { "name": "disk", "body": { "readAll": { "paths": ["/a", "/b"] } } },
     { "name": "disk", "body": { "makeFolder": { "path": "/a" } } },
@@ -263,13 +263,14 @@
       "body": {
         "address": "app://localhost/tab.html",
         "place": { "left": 500, "top": 300.5, "width": 400, "height": 300 },
-        "data": "{\"text\":\"メモ\",\"file\":{\"okeru:file\":0}}",
         "files": [0]
-      }
+      },
+      "sent": "{\"text\":\"メモ\",\"file\":{\"okeru:file\":0}}"
     },
     { "name": "open", "body": { "address": "app://localhost/", "place": {}, "files": [] } },
     { "name": "windows" },
-    { "name": "send", "body": { "to": "WindowId(1)", "data": "null", "files": [] } },
+    { "name": "hearwindows" },
+    { "name": "send", "body": { "to": "WindowId(1)", "files": [] }, "sent": "null" },
     { "name": "take" },
     { "name": "took/3", "body": null },
     { "name": "took/3", "body": "Error: no room" },
@@ -324,7 +325,6 @@
   "fetchHead": { "status": 200, "statusText": "OK", "headers": [["content-type", "text/plain"]] },
   "arrived": {
     "number": 3,
-    "data": "{\"okeru:file\":0}",
     "files": [{ "number": 0, "name": "メモ.txt", "isFolder": false }]
   },
   "listed": { "id": "WindowId(1)", "title": "メモ", "isOwn": true },
