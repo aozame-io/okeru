@@ -1,7 +1,8 @@
 //! The files that a page may touch: those that the person chose for it or opened it with, and no others. The page knows them by
 //! a number and a name, never by where they are.
-use crate::asked::{Inside, Range};
-use crate::disk;
+pub mod disk;
+
+use crate::host::asked::{Inside, Range};
 use crate::names::EntryName;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};

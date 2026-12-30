@@ -1,5 +1,5 @@
 /**
- * `appFetch()` of `@okeru/webview/page`: `fetch()`, but the window speaks to the server (`host/src/fetch.rs`), so that it does not
+ * `appFetch()` of `@okeru/webview/page`: `fetch()`, but the window speaks to the server (`host/src/host/fetch.rs`), so that it does not
  * matter whether the server lets other sites in. The window never follows to another address. That is done here, by asking it anew, and
  * so it looks at each address.
  */

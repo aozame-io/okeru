@@ -42,7 +42,7 @@ export function keepOwn(): void {
 }
 const TRIES = 5;
 let count = 0;
-/** Each question has one of its own, by which the window does nothing twice (`Once` in `host/src/asked.rs`). */
+/** Each question has one of its own, by which the window does nothing twice (`Once` in `host/src/host/pass.rs`). */
 function next(): string {
   count += 1;
   return `${String(performance.timeOrigin)}-${String(count)}`;
@@ -63,7 +63,7 @@ async function send(address: string, init: RequestInit, tries: number): Promise<
   });
   return send(address, init, tries - 1);
 }
-/** One of the questions that the window knows (`host/src/asked.rs`). */
+/** One of the questions that the window knows (`host/src/host/asked.rs`). */
 export async function ask(name: string, body?: BodyInit): Promise<Response> {
   const headers = { ...HEADERS, 'x-okeru-number': next() };
   const init = { method: 'POST', headers, body: body ?? '' };

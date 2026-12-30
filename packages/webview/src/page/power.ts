@@ -1,4 +1,4 @@
-/** The battery, and the sleep of the computer (`host/src/power.rs`). */
+/** The battery, and the sleep of the computer (`host/src/computer/power.rs`). */
 import { ask, isAllowed } from './ask';
 import { type PowerInfo, powerIn } from './given';
 

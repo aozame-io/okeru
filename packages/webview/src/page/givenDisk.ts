@@ -1,4 +1,4 @@
-/** What the window answers about files and folders by where they are, looked at before the page gets it (`host/src/disk.rs`). */
+/** What the window answers about files and folders by where they are, looked at before the page gets it (`host/src/files/disk.rs`). */
 import { isText, jsonIn, tableIn, tableOf } from '../../../core/src/shape';
 import type { Entry } from '../filesTypes';
 import { wrong } from './given';
