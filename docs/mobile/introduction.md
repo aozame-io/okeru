@@ -22,10 +22,10 @@ The app is made for iOS and iPadOS 16 or later, and for Android 8 or later.
 ```sh
 bun add -d @okeru/mobile@alpha
 bun run build
-bunx @okeru/mobile dist --id io.example.app
+bunx @okeru/mobile --id io.example.app
 ```
 
-`dist` is the folder that your build wrote. The name is the `<title>` of the page. If there is a `manifest.webmanifest` in the folder, the name, the colour and the icon are taken from it. `--id` is what the app is called among all apps, and can never be changed once the app is in a store.
+The folder of your build is found by itself, such as `dist`, `build` or `out`. To name another one, write it first: `bunx @okeru/mobile www --id io.example.app`. The name is the `<title>` of the page. If there is a `manifest.webmanifest` in the folder, the name, the colour and the icon are taken from it. `--id` is what the app is called among all apps, and can never be changed once the app is in a store.
 
 The projects come into `mobile`:
 

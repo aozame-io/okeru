@@ -9,6 +9,45 @@ export const system = SYSTEM;
 declare const ALLOWED: readonly string[];
 export const isAllowed = (name: string): boolean => ALLOWED.includes(name);
 
+/** For what the page asks for and the maker of the app has not said. */
+export const notAllowed = (what: string): DOMException =>
+  new DOMException(
+    `the app does not say that it uses this. Add \`${what}\` to \`allow\` in okeru.config.ts, or give --allow ${what} to the command`,
+    'NotAllowedError',
+  );
+/** What each question needs (`needed` in `host/src/host.rs`). The window decides, and says nothing more than that it may not be. */
+const NEEDS: Readonly<Record<string, string>> = {
+  disk: 'files',
+  diskwrite: 'files',
+  diskdraft: 'files',
+  tray: 'tray',
+  whenclosed: 'tray',
+  notice: 'notifications',
+  noticepicture: 'notifications',
+  unnotice: 'notifications',
+  shortcuts: 'shortcuts',
+  shortcut: 'shortcuts',
+  login: 'login',
+  identity: 'identity',
+  top: 'top',
+  progress: 'badge',
+  secret: 'secrets',
+  setsecret: 'secrets',
+  awake: 'awake',
+  idle: 'idle',
+  power: 'power',
+  watchsleep: 'power',
+  paste: 'paste',
+  maypaste: 'paste',
+  asktopaste: 'paste',
+  device: 'device',
+  load: 'load',
+  apps: 'apps',
+  find: 'network',
+  usb: 'usb',
+  bluetooth: 'bluetooth',
+};
+
 /** In full, for a `<base>` that gets into the page would send all else to another site, with the word in it. */
 const whole = (name: string): string => new URL(`/~okeru/${name}`, location.href).href;
 /** What the window shows as from the page itself: a frame of another site in it does not know the word. */
@@ -71,6 +110,8 @@ export async function ask(name: string, body?: BodyInit): Promise<Response> {
   if (answer.ok) return answer;
   const text = await answer.text();
   if (answer.status === 400) throw new TypeError(text);
+  const needed = NEEDS[name.replace(/\/.*$/u, '')];
+  if (answer.status === 403 && needed !== undefined && !isAllowed(needed)) throw notAllowed(needed);
   throw new DOMException(text, KINDS[answer.status] ?? 'InvalidStateError');
 }
 /** The page stands still until the window has answered, as `alert` wants it. */

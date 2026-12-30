@@ -1,6 +1,6 @@
 /** What the web has no name for: the functions of `@okeru/webview/page` (`../inPage.ts`) come here through `okeruWindow`. */
 import type { Allowable } from '../about';
-import { ask, isAllowed, system } from './ask';
+import { ask, isAllowed, notAllowed, system } from './ask';
 import { preventSleep } from './awake';
 import {
   type BluetoothDevice,
@@ -192,8 +192,7 @@ export const okeru = {
   },
   systemLoad: loadNow,
   watchSystemLoad(tell: (load: SystemLoad) => void, every?: number): () => void {
-    if (!isAllowed('load'))
-      throw new DOMException('the app does not use the load', 'NotAllowedError');
+    if (!isAllowed('load')) throw notAllowed('load');
     return watchLoad(tell, every);
   },
   async openApps(): Promise<OpenApp[]> {
@@ -242,8 +241,7 @@ export const okeru = {
   startUpdates,
   async hideWindow(): Promise<void> {
     // Without the picture there would be no way back
-    if (!isAllowed('tray'))
-      throw new DOMException('the app does not use the tray', 'NotAllowedError');
+    if (!isAllowed('tray')) throw notAllowed('tray');
     await ask('hide');
   },
   async getWindowBounds(): Promise<WindowBounds> {

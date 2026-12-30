@@ -1,6 +1,6 @@
 # Keeping the screen on
 
-For a timer, a recipe, a score:
+Keeps the **screen** from going off while the page is shown, for a timer, a recipe or a score. To keep the **computer** at work while the window is hidden, an app made with `@okeru/webview` has [`preventSleep()`](../webview/awake.md).
 
 ```ts
 import { keepAwake } from '@okeru/pwa';

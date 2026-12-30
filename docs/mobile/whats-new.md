@@ -4,12 +4,17 @@ What changed for `@okeru/mobile`, newest first. All packages get the same versio
 
 ## 0.2.0-alpha.6
 
-Not released yet
+30 December 2026
 
 **Added:**
 
 - The name of the app, and why it wants the camera and others, can be [in many languages](stores.md#in-many-languages)
 - In `allow`, `true` is the same as an empty text. For iPhones, the build tells you where a reason is missing
+
+**Changed:**
+
+- The [folder of your build](introduction.md#make-the-projects) is found by itself, as in the other packages
+- A command, an option or a value that is written wrong is answered with the nearest right one, such as `Did you mean --allow?`
 
 ## 0.2.0-alpha.4
 

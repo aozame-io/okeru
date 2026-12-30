@@ -7,11 +7,8 @@ It uses the functions that Chrome and Edge have, also on macOS and Linux, whose 
 ## Open and save
 
 ```ts
-// TypeScript does not know these functions yet
-declare function showOpenFilePicker(): Promise<FileSystemFileHandle[]>;
-declare function showSaveFilePicker(options?: {
-  suggestedName?: string;
-}): Promise<FileSystemFileHandle>;
+// Gives TypeScript the types of these functions
+import type {} from '@okeru/webview/page';
 
 let file: FileSystemFileHandle | undefined;
 
@@ -36,9 +33,7 @@ These functions work in Chrome and Edge too, but not in Safari and Firefox. If t
 ## A whole folder
 
 ```ts
-declare function showDirectoryPicker(options?: {
-  mode?: 'read' | 'readwrite';
-}): Promise<FileSystemDirectoryHandle>;
+import type {} from '@okeru/webview/page';
 
 export async function filesInFolder(): Promise<string[]> {
   const folder = await showDirectoryPicker();
@@ -77,13 +72,13 @@ onReceived(async ({ files }) => {
 A folder comes in the same way, as when somebody runs `notes ./my-folder`. It is a `FileSystemDirectoryHandle` among the `files` of `launchQueue`:
 
 ```ts
-declare const launchQueue: {
-  setConsumer(consumer: (launch: { files: FileSystemHandle[] }) => void): void;
-};
+import type {} from '@okeru/webview/page';
 
-launchQueue.setConsumer(({ files: [first] }) => {
-  if (first?.kind === 'directory') console.log(`the folder ${first.name}`);
-});
+if (typeof launchQueue !== 'undefined') {
+  launchQueue.setConsumer(({ files: [first] }) => {
+    if (first?.kind === 'directory') console.log(`the folder ${first.name}`);
+  });
+}
 ```
 
 `onReceived()` is for files. Do not use both, for the page has only one place that is told.

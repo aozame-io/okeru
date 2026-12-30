@@ -15,7 +15,7 @@ export async function madeIn(folder: string): Promise<InferOutput<typeof Made>> 
   const made = readJson(Made, text);
   if (made === undefined)
     throw new Error(
-      `there is no app in ${folder}. Make it first: npx @okeru/mobile dist --id io.example.app`,
+      `there is no app in ${folder}. Make it first: bunx @okeru/mobile --id io.example.app`,
     );
   return made;
 }

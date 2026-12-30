@@ -4,13 +4,23 @@
 
 ## 0.2.0-alpha.6
 
-まだリリースしていません
+2026 年 12 月 30 日
+
+**対応が必要な場合がある変更:**
+
+- [`onSystemLoad()`](computer.md#負荷と空き容量) と [`onPowerChanged()`](power.md) の `every` を、`everyMs` に変えました。単位が分の `startPwa()` の `every` と違い、単位がミリ秒のためです。前の名前で指定しても使われません
 
 **追加:**
 
 - アプリ名、カメラなどを使う理由、ファイルの右クリックメニューの項目、使用許諾、Windows のインストーラーの文章を、[言語ごとに指定](languages.md)できるようになりました
 - Windows のインストーラーが、繁体字中国語に対応しました
 - `allow` で、理由の要らない機能に `notifications: true` のように `true` を指定できるようになりました。空の文字列も引き続き使えます。理由が必要な機能に書いていないと、Mac でのビルド時に警告します
+
+**変更:**
+
+- [`allow`](permissions.md) に指定していない機能を使うと、追加する権限の名前が `NotAllowedError` のメッセージに表示されます
+- コマンド、オプション、値を書き間違えると、`Did you mean --allow?` のように近い名前を表示します
+- `showOpenFilePicker()`、`showSaveFilePicker()`、`showDirectoryPicker()`、`launchQueue` の型を追加しました。ページで [`@okeru/webview/page` から import する](files.md)と使えます
 
 ## 0.2.0-alpha.5
 

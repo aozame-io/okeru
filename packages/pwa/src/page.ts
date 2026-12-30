@@ -243,6 +243,10 @@ async function watch(
 
 let texts: PwaTexts = {};
 let started: Pwa | undefined;
+let first: PwaOptions = {};
+/** A function that is written into the call is another one each time, so it is only looked whether there was one. */
+const isOther = (value: unknown, before: unknown): boolean =>
+  typeof value === 'function' ? before === undefined : value !== undefined && value !== before;
 
 /** What a page has while the server draws it. */
 const onServer: Pwa = {
@@ -258,12 +262,26 @@ const onServer: Pwa = {
 
 /**
  * Starts the app's service worker, and in a window of `@okeru/webview` its updates. Call it once, early; every call returns the same
- * thing.
+ * thing, and only the options of the first one count, besides the `texts`.
  */
 export function startPwa(options: PwaOptions = {}): Pwa {
   if (typeof document === 'undefined') return onServer;
-  // Also those of a later call, which would be lost without a word
+  // Also those of a later call: what loads the languages may come after the start
   texts = { ...texts, ...options.texts };
-  started ??= create(options);
+  if (started === undefined) {
+    started = create(options);
+    first = options;
+    return started;
+  }
+  const given = Object.entries({ ...options });
+  const passed = given
+    // Their texts are not left out
+    .filter(([name, value]) => name !== 'texts' && isOther(value, { ...first }[name]))
+    .map(([name]) => name);
+  if (passed.length > 0) {
+    console.warn(
+      `okeru: startPwa() was called before, so this call leaves out ${passed.join(', ')}. Give all options to the first call`,
+    );
+  }
   return started;
 }

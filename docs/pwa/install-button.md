@@ -48,6 +48,20 @@ The steps are in Japanese when the `lang` of `<html>` is `ja`, and in English fo
 
 `install()` gives `true` when the app was installed. After the steps it gives `false`, for Safari does not say whether the person did it.
 
+To tell a “no” from steps that were shown, look at `way` before you call it:
+
+```ts
+import { startPwa } from '@okeru/pwa';
+
+const pwa = startPwa();
+
+export async function install(): Promise<'installed' | 'refused' | 'steps'> {
+  const { way } = pwa.get();
+  if (await pwa.install()) return 'installed';
+  return way === 'prompt' ? 'refused' : 'steps';
+}
+```
+
 ## Steps of your own
 
 To show the steps in your own design, look at `way` and leave `install()` for `'prompt'`:

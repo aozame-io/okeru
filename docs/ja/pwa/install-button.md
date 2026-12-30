@@ -48,6 +48,20 @@ export function InstallButton() {
 
 `install()` は、アプリがインストールされると `true` を返します。手順を表示した場合は、実際に追加されたかどうかを Safari から取得できないため、`false` を返します。
 
+ユーザーがインストールを断ったのか、手順を表示したのかを区別するには、呼び出す前の `way` を確認します。
+
+```ts
+import { startPwa } from '@okeru/pwa';
+
+const pwa = startPwa();
+
+export async function install(): Promise<'installed' | 'refused' | 'steps'> {
+  const { way } = pwa.get();
+  if (await pwa.install()) return 'installed';
+  return way === 'prompt' ? 'refused' : 'steps';
+}
+```
+
 ## 独自の手順を表示する
 
 独自のデザインで手順を表示する場合は、`way` の値で表示を切り替えます。`install()` は、`way` が `'prompt'` のときだけ呼び出してください。

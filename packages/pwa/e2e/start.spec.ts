@@ -201,3 +201,26 @@ test('@okeru/webview のウィンドウの中では、インストール済み�
     site.close();
   }
 });
+
+test('2 回目の startPwa() に別の設定を渡すと、使われないことをコンソールで言う', async ({
+  page,
+}) => {
+  const folder = await build('v1');
+  const site = await serve(folder);
+  const said: string[] = [];
+  page.on('console', (message) => said.push(message.text()));
+  try {
+    await page.goto(site.url);
+    await page.waitForFunction(() => globalThis.version === 'v1');
+    const isSame = await page.evaluate(() => {
+      okeru.startPwa();
+      return okeru.startPwa({ within: 50 }) === pwa;
+    });
+    expect(isSame).toBe(true);
+    const about = said.filter((text) => text.includes('startPwa()'));
+    expect(about).toHaveLength(1);
+    expect(about[0]).toContain('leaves out within');
+  } finally {
+    site.close();
+  }
+});

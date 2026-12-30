@@ -4,12 +4,17 @@ What changed for `@okeru/pwa`, newest first. All packages get the same version a
 
 ## 0.2.0-alpha.6
 
-Not released yet
+30 December 2026
 
 **Added:**
 
 - What okeru says in the page can be [in your own words and in other languages](languages.md): the steps that `install()` shows, as `startPwa({ texts })`
 - The name of the app and its shortcuts can be in many languages, as `name_localized` in the manifest
+
+**Changed:**
+
+- A command, an option or a value that is written wrong is answered with the nearest right one, such as `Did you mean --keep?`
+- When `startPwa()` is called again with other options, the console says that they are not used. Only those of the first call count, as before
 
 **Fixed:**
 

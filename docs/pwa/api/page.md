@@ -2,8 +2,8 @@
 
 All of these come from `@okeru/pwa`, and do nothing while a server draws the page.
 
-`startPwa({ every, within, reload, worker, texts })` starts the service worker. Every call returns the same thing. `every` and `within` are in minutes, and are explained
-with `reload` in [Updates](../updates.md). `texts` is what okeru says to people, [in many languages](../languages.md#the-steps-to-install-it). If you changed
+`startPwa({ every, within, reload, worker, texts })` starts the service worker. Every call returns the same thing, and only the options of the first one count. `every` and `within` are in minutes, and are explained
+with `reload` in [Updates](../updates.md). `texts` is what okeru says to people, [in many languages](../languages.md#the-steps-to-install-it), and those of a later call are added. If you changed
 the name with the option `worker`, say its address here too, such as `startPwa({ worker: '/worker.js' })`. Never change
 that name after you published: people who have been there keep the old one.
 
