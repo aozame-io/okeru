@@ -109,10 +109,15 @@ addEventListener('message', ({ data }: MessageEvent<string>) => {
 
 ```ts
 const worker = new Worker(new URL('count.ts', import.meta.url), { type: 'module' });
+worker.addEventListener('message', ({ data }: MessageEvent<number>) => {
+  console.log(data);
+});
 worker.postMessage('one\ntwo');
 ```
 
 What is sent before the WebAssembly is ready waits, and nothing is lost. Each worker has a memory of its own.
+
+A function that is not `async` gives a plain value and no `Promise`, so in React, Vue and Svelte you call it where you draw. For what an `async` function, a worker or a stream gives you, [`createTask()`](api/page.md) keeps the state.
 
 ## The whole app in Rust
 

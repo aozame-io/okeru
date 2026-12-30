@@ -99,6 +99,23 @@ export const streams = async (): Promise<unknown> => {
     failed: await failing().catch(String),
   };
 };
+/** The signal of the call ends the stream that it gave, too, and `for await` is there in every web view. */
+export const signalled = async (): Promise<unknown> => {
+  const { helper } = globalThis as unknown as Own;
+  const stop = new AbortController();
+  const stream = (await helper['countUp']?.(1e9, { signal: stop.signal })) as ReadableStream;
+  let count = 0;
+  try {
+    // oxlint-disable-next-line no-restricted-syntax -- この書き方がどこでも使えるのを見る
+    for await (const _ of stream) {
+      count += 1;
+      if (count === 3) stop.abort(new Error('enough'));
+    }
+    return 'it came to its end';
+  } catch (error) {
+    return [count, String(error)];
+  }
+};
 /** Who sends waits for who reads, in both directions, and hears when nobody reads any more. */
 export const slow = async (): Promise<unknown> => {
   const { helper } = globalThis as unknown as Own;
@@ -166,10 +183,16 @@ export const calledBack = async (): Promise<unknown> => {
       if (told.length === 2) resolve();
     });
   });
+  // Another part of the page hears it, too, until it is gone
+  const other: string[] = [];
+  const leave = helper['onTell']?.((text: string) => {
+    other.push(text);
+    leave?.();
+  });
   await helper['tellLater']?.();
   await both;
   helper['onLoad']?.((name: string) => new Blob([name.repeat(1000)]).stream());
-  return { before, during, failed, told, loaded: await helper['loadFromPage']?.('abc') };
+  return { before, during, failed, told, other, loaded: await helper['loadFromPage']?.('abc') };
 };
 /** What the helper does for a page that goes, it hears of. */
 export const waitAndGo = (): void => {

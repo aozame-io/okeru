@@ -8,7 +8,7 @@
 import { jsonIn } from '../../../pwa/src/shape';
 import { ask } from './ask';
 import { type Bytes, errorOf, framed, framesIn, type Head } from './link/frames';
-import { cancelAll, letGo, Receiving } from './link/receiving';
+import { cancelAll, letGo, Receiving, stopOf } from './link/receiving';
 import { type Give, quietly, Sending } from './link/sending';
 
 declare const LINKED: boolean;
@@ -19,8 +19,22 @@ type Handler = (values: unknown[]) => unknown;
 
 type Waiting = PromiseWithResolvers<unknown> & { turn: number };
 
-/** The functions of the page that the helper may call. They stay when the helper begins anew. */
-const handlers = new Map<string, Handler>();
+/**
+ * The functions of the page that the helper may call, by their names. They stay when the helper begins anew. What gives something is
+ * asked of the last one, and what only tells something is told to all: several parts of a page may show it.
+ */
+const handlers = new Map<string, { run: Handler; hearsAll: boolean }[]>();
+async function handled(name: string, given: unknown): Promise<unknown> {
+  const all = handlers.get(name) ?? [];
+  const last = all.at(-1);
+  if (last === undefined) {
+    cancelAll(given);
+    throw new Error(`the page has not said what ${name} does`);
+  }
+  if (!last.hearsAll) return last.run(listOf(given));
+  await Promise.all(all.map(({ run }) => run(listOf(given))));
+  return undefined;
+}
 
 const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 async function openLink(): Promise<number> {
@@ -106,7 +120,12 @@ class Link {
     };
     void taken();
     try {
-      return await waiting.promise;
+      const value = await waiting.promise;
+      // As with `fetch()`, it also ends what is still coming
+      const end = stopOf(value);
+      if (end !== undefined)
+        signal?.addEventListener('abort', () => end(signal.reason), { once: true });
+      return value;
     } finally {
       signal?.removeEventListener('abort', stop);
     }
@@ -182,13 +201,7 @@ class Link {
   /** The helper calls a function of the page. */
   async #answer(id: number, name: string, values: Promise<unknown>): Promise<void> {
     try {
-      const given = await values;
-      const handler = handlers.get(name);
-      if (handler === undefined) {
-        cancelAll(given);
-        throw new Error(`the page has not said what ${name} does`);
-      }
-      const { packed, body, begin } = this.#sending.pack(await handler(listOf(given)));
+      const { packed, body, begin } = this.#sending.pack(await handled(name, await values));
       const { turn, sent } = this.#send(framed({ kind: 'answer', id, packed }, body));
       const rooms = begin(turn);
       try {
@@ -225,10 +238,11 @@ export const helper = LINKED
       call: (name: string, values: Values, options?: CallOptions): Promise<unknown> =>
         linkOfNow().call(name, values, options),
       /** Gives what ends it. The function gets all values as one list, for one in Rust cannot take any number (`rust/src/web.rs`). */
-      onList(name: string, handler: Handler): () => void {
-        handlers.set(name, handler);
+      onList(name: string, run: Handler, hearsAll = false): () => void {
+        const own = { run, hearsAll };
+        handlers.set(name, [...(handlers.get(name) ?? []), own]);
         return () => {
-          if (handlers.get(name) === handler) handlers.delete(name);
+          handlers.set(name, handlers.get(name)?.filter((one) => one !== own) ?? []);
         };
       },
     }

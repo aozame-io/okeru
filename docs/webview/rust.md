@@ -199,7 +199,7 @@ document.querySelector('#stop')?.addEventListener('click', () => {
 const lines = await countLines(file, true, { signal: stop.signal });
 ```
 
-The call in the page fails at once with an `AbortError`, and Rust goes on. For Rust to stop as well, take a `Page` and look at it in long work. The page does not give this one, okeru does:
+The call in the page fails at once with an `AbortError`, and Rust goes on. If the function has already returned a stream, it is the stream that ends with this error. For Rust to stop as well, take a `Page` and look at it in long work. The page does not give this one, okeru does:
 
 ```rust
 #[okeru::function]
@@ -218,6 +218,49 @@ fn search(word: String, page: okeru::Page) -> Vec<String> {
 ```
 
 `is_stopped()` is also true once the page was closed or loaded again.
+
+## Show it with React, Vue or Svelte
+
+What Rust gives you is a plain function that returns a `Promise`, so you can hand it to the library you already use. With TanStack Query:
+
+```tsx
+import { search } from '@okeru/helper';
+import { useQuery } from '@tanstack/react-query';
+
+function Found({ word }: { word: string }) {
+  const { data, error } = useQuery({
+    queryKey: ['search', word],
+    queryFn: ({ signal }) => search(word, { signal }),
+  });
+  return <p>{error?.message ?? data?.length}</p>;
+}
+```
+
+SWR takes it in the same way.
+
+Without such a library, `createTask()` keeps the state for you. When a new call begins, it stops the one before, so an old answer never takes the place of a newer one:
+
+```tsx
+import { search } from '@okeru/helper';
+import { createTask } from '@okeru/webview/page';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+
+function Found({ word }: { word: string }) {
+  const [task] = useState(() => createTask((signal, text: string) => search(text, { signal })));
+  const { value, error, isRunning } = useSyncExternalStore(task.subscribe, task.get);
+  useEffect(() => {
+    task.run(word);
+    return task.stop;
+  }, [task, word]);
+  return <p>{isRunning ? '…' : (error?.message ?? value?.length)}</p>;
+}
+```
+
+The state is `{ isRunning, value, error }`. `value` stays while the next call runs.
+
+In Svelte, a task is a store as it is, so `$task.value` is enough. In Vue, copy the state into a `shallowRef` in `task.subscribe()`.
+
+When the function returns a `Stream`, `value` is the last piece that came, which is what you need to show how far it is. Read the stream yourself when you need every piece.
 
 ## Rust calls the page
 
@@ -239,6 +282,8 @@ fn empty_file(file: File, page: Page) -> Result<()> {
 }
 ```
 
+Rust gives the `Page` first when it calls the function. It stands for the page that called Rust.
+
 The page says what it does, with `on` before the name:
 
 ```ts
@@ -250,7 +295,8 @@ const end = onConfirm((question) => window.confirm(question));
 - Rust can call only what is written this way, and not any function of the page
 - The call goes to the window that called Rust, and not to others. Keep the `Page`, also on another thread, to call that window later
 - It is an error in Rust when the page has not said what the function does, when it threw, or when the page is gone. Rust never waits for a page that is not there
-- `onConfirm()` gives a function that ends it. A second `onConfirm()` takes the place of the first
+- `onConfirm()` gives a function that ends it. When several places have called `onConfirm()`, the last one answers
+- A function that returns nothing and takes no stream only tells the page something, so every place that listens gets it. Several parts of a screen can each listen to it
 - After the page was loaded again, it is a new page, and the old `Page` stays gone
 
 ## The Rust of the page calls the helper

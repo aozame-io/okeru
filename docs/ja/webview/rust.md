@@ -199,7 +199,7 @@ document.querySelector('#stop')?.addEventListener('click', () => {
 const lines = await countLines(file, true, { signal: stop.signal });
 ```
 
-中止すると、ページ側の呼び出しは `AbortError` ですぐに失敗しますが、Rust の処理は続きます。Rust の処理も止めるには、`Page` を引数に加え、時間のかかる処理の途中で確認します。この引数は okeru が渡すので、ページからは指定しません。
+中止すると、ページ側の呼び出しは `AbortError` ですぐに失敗しますが、Rust の処理は続きます。関数がすでにストリームを返している場合は、呼び出しではなく、そのストリームが同じエラーで終わります。Rust の処理も止めるには、`Page` を引数に加え、時間のかかる処理の途中で `is_stopped()` を確認します。`true` なら、処理を終えてください。この引数は okeru が渡すので、ページからは指定しません。
 
 ```rust
 #[okeru::function]
@@ -219,9 +219,52 @@ fn search(word: String, page: okeru::Page) -> Vec<String> {
 
 ページを閉じたときや再読み込みしたときも、`is_stopped()` は `true` になります。
 
+## React、Vue、Svelte で表示する
+
+Rust の関数は、ページから見ると `Promise` を返す普通の関数です。そのため、使い慣れたライブラリにそのまま渡せます。TanStack Query では次のように書きます。
+
+```tsx
+import { search } from '@okeru/helper';
+import { useQuery } from '@tanstack/react-query';
+
+function Found({ word }: { word: string }) {
+  const { data, error } = useQuery({
+    queryKey: ['search', word],
+    queryFn: ({ signal }) => search(word, { signal }),
+  });
+  return <p>{error?.message ?? data?.length}</p>;
+}
+```
+
+SWR にも同じように渡せます。
+
+こうしたライブラリを使わない場合は、`createTask()` で状態を管理できます。新しい呼び出しを始めると前の呼び出しを中止するので、古い結果が新しい結果を上書きすることはありません。
+
+```tsx
+import { search } from '@okeru/helper';
+import { createTask } from '@okeru/webview/page';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+
+function Found({ word }: { word: string }) {
+  const [task] = useState(() => createTask((signal, text: string) => search(text, { signal })));
+  const { value, error, isRunning } = useSyncExternalStore(task.subscribe, task.get);
+  useEffect(() => {
+    task.run(word);
+    return task.stop;
+  }, [task, word]);
+  return <p>{isRunning ? '…' : (error?.message ?? value?.length)}</p>;
+}
+```
+
+状態は `{ isRunning, value, error }` です。次の呼び出しの実行中も、`value` には前の結果が残ります。
+
+Svelte では、`createTask()` の戻り値をそのままストアとして使えるので、`$task.value` と書くだけです。Vue では、`task.subscribe()` で受け取った状態を `shallowRef` に入れます。
+
+関数が `Stream` を返す場合、`value` は最後に届いた値になります。進み具合の表示に向いています。届いた値がすべて必要なときは、ストリームを直接読み取ってください。
+
 ## Rust からページを呼び出す
 
-呼び出したいページの関数を、Rust で宣言します。`#[okeru::page]` を付け、本体の代わりに `;` を書きます。
+Rust から呼び出したい関数を、Rust のコードで宣言します。関数の中身は、ページ側に書きます。`#[okeru::page]` を付け、本体の代わりに `;` を書きます。
 
 ```rust
 use okeru::{File, Page, Result};
@@ -239,6 +282,8 @@ fn empty_file(file: File, page: Page) -> Result<()> {
 }
 ```
 
+呼び出すときは、最初の引数に `Page` を渡します。`Page` は、Rust を呼び出したページを表します。
+
 ページでは、`confirm` が呼び出されたときの処理を、名前の先頭に `on` を付けた `onConfirm()` で登録します。
 
 ```ts
@@ -250,8 +295,9 @@ const end = onConfirm((question) => window.confirm(question));
 - Rust から呼び出せるのは、このように宣言した関数だけです。ページのほかの関数は呼び出せません
 - 呼び出しは、Rust を呼び出したウィンドウにだけ届きます。`Page` を保持しておけば、別のスレッドからでも、あとで同じウィンドウを呼び出せます
 - ページが処理を登録していない場合、処理が例外を投げた場合、ページがなくなった場合は、Rust 側でエラーになります。なくなったページを待ち続けることはありません
-- `onConfirm()` は、登録を解除する関数を返します。もう一度 `onConfirm()` を呼び出すと、前の登録と置き換わります
-- 再読み込みしたページは、別のページとして扱います。再読み込み前の `Page` は、使えなくなったままです
+- `onConfirm()` は、登録を解除する関数を返します。複数の場所で登録した場合は、最後に登録した処理だけを実行し、その戻り値を Rust に返します
+- ただし、戻り値がなく、引数にストリームも含まない関数は、ページへの通知として扱います。この場合は、登録したすべての処理を実行するので、画面の複数の部品でそれぞれ受け取れます
+- 再読み込みしたページは、別のページとして扱います。再読み込み前の `Page` は、再読み込みのあとも使えません
 
 ## ページの Rust からヘルパーを呼び出す
 

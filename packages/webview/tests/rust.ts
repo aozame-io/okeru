@@ -8,6 +8,7 @@ import {
   answerLate,
   leaveBytes,
   notFinite,
+  signalled,
   twice,
   call,
   callOld,
@@ -137,6 +138,7 @@ await Bun.write(file, 'from the disk');
     isFew: true,
     isCancelled: true,
   });
+  same('the signal ends the stream, too', await page.evaluate(signalled), [3, 'Error: enough']);
   same('a call can be stopped', await page.evaluate(stopping), ['Error: enough', 1]);
   same('what nobody takes any more holds nothing up', await page.evaluate(leaveBytes), true);
   same(
@@ -149,6 +151,7 @@ await Bun.write(file, 'from the disk');
     during: { text: '123!', longName: null, picture: null },
     failed: 'Error: not today',
     told: ['one', 'two'],
+    other: ['one'],
     loaded: 3000,
   });
   same('lines are not for this one', await page.evaluate(callOld), 'NotAllowedError');

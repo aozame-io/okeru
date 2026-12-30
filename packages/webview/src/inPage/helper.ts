@@ -20,6 +20,10 @@ export function call(
     window === undefined ? 'a browser has no helper' : 'this app was made without this helper';
   return Promise.reject(new DOMException(why, 'NotSupportedError'));
 }
-/** What the page does when the helper calls this function. Gives what ends it. */
-export const on = (name: string, handler: (...values: unknown[]) => unknown): (() => void) =>
-  own()?.helper?.onList(name, (values) => handler(...values)) ?? (() => undefined);
+/** What the page does when the helper calls this function. Gives what ends it. `hearsAll`: it only tells something. */
+export const on = (
+  name: string,
+  handler: (...values: unknown[]) => unknown,
+  hearsAll = false,
+): (() => void) =>
+  own()?.helper?.onList(name, (values) => handler(...values), hearsAll) ?? (() => undefined);

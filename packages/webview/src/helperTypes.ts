@@ -72,9 +72,12 @@ function moduleOf({ functions, asked, types }: Everything): { js: string; dts: s
       const values = takes.map((_, at) => `v${String(at)}`);
       return `export const ${name} = (${[...values, 'options'].join(', ')}) => $call('${name}', [${values.join(', ')}], options);`;
     }),
-    ...asked.map(
-      ({ name }) => `export const ${onOf(name)} = (handler) => $on('${name}', handler);`,
-    ),
+    ...asked.map(({ name, takes, gives }) => {
+      // A stream can be read once
+      const hearsAll =
+        gives === 'null' && !takes.some(([, kind]) => kind.includes('ReadableStream'));
+      return `export const ${onOf(name)} = (handler) => $on('${name}', handler, ${String(hearsAll)});`;
+    }),
   ];
   const dts = [
     "import type { CallOptions as $CallOptions } from '@okeru/webview/helper';",

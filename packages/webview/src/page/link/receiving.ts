@@ -21,6 +21,28 @@ export async function letGo(value: Promise<unknown>): Promise<void> {
   }
 }
 
+/** What ends each stream before its end. It does not keep the stream, so that one that nobody reads is still let go of. */
+const stops = new WeakMap<object, (why: unknown) => void>();
+export const stopOf = (value: unknown): ((why: unknown) => void) | undefined =>
+  value instanceof ReadableStream ? stops.get(value) : undefined;
+
+/** `for await`, where the web view does not have it. */
+async function* piecesOf(this: ReadableStream): AsyncGenerator {
+  const reader = this.getReader();
+  try {
+    let next = await reader.read();
+    // oxlint-disable-next-line no-restricted-syntax -- 届いたものを順に渡す
+    while (!next.done) {
+      yield next.value;
+      // oxlint-disable-next-line no-await-in-loop -- 同上
+      next = await reader.read();
+    }
+  } finally {
+    await quietly(reader.cancel());
+    reader.releaseLock();
+  }
+}
+
 export class Receiving {
   readonly #comes = new Map<number, Arriving>();
   readonly #say: (head: Head) => void;
@@ -94,7 +116,14 @@ export class Receiving {
       this.#cancel(id);
     };
     // Nothing is asked for before somebody reads
-    return new ReadableStream({ pull, cancel }, { highWaterMark: 0 });
+    const stream = new ReadableStream({ pull, cancel }, { highWaterMark: 0 });
+    stops.set(stream, (why) => {
+      arriving.stop(why instanceof Error ? why : new Error(String(why)));
+      cancel();
+    });
+    if (!(Symbol.asyncIterator in stream))
+      Object.defineProperty(stream, Symbol.asyncIterator, { value: piecesOf });
+    return stream;
   }
   async #whole(id: number, size: number): Promise<Bytes> {
     const arriving = this.#incoming(id);

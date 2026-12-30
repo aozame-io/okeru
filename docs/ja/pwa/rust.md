@@ -66,7 +66,7 @@ const count = countLines('one\ntwo\none more', 'one');
 
 検査にかかる時間は、数値 1 つなら数ナノ秒、100 万個の数値が入った `Array` で約 5 ミリ秒です。`Vec<u32>` のようなリストには、`Uint32Array` を渡すほうが速くなります。
 
-半径の上限のような、アプリ独自の条件は、関数の中で検査します。`Err` を返すと、ページでは `Error` が投げられます。
+アプリ独自の条件は、関数の中で検査します。次の例では、画像をぼかす半径を 1 から 100 までに制限しています。`Err` を返すと、ページでは `Error` が投げられます。
 
 ```rust
 /// Makes a picture softer.
@@ -109,10 +109,15 @@ addEventListener('message', ({ data }: MessageEvent<string>) => {
 
 ```ts
 const worker = new Worker(new URL('count.ts', import.meta.url), { type: 'module' });
+worker.addEventListener('message', ({ data }: MessageEvent<number>) => {
+  console.log(data);
+});
 worker.postMessage('one\ntwo');
 ```
 
 WebAssembly の準備ができる前に送ったメッセージも、失われずに届きます。メモリーは Worker ごとに別々です。
+
+非同期でない関数は、`Promise` ではなく値をそのまま返します。そのため、React、Vue、Svelte のコンポーネントでは、レンダリングの中で直接呼び出せます。非同期関数や Worker の結果、ストリームのように、あとから届くものを表示するときは、[`createTask()`](api/page.md) で状態を管理できます。
 
 ## アプリ全体を Rust で書く
 

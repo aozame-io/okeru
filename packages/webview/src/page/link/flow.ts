@@ -14,6 +14,12 @@ export class Arriving {
     this.#end ??= { error };
     this.#wake?.(undefined);
   }
+  /** Now, whatever still waits. */
+  stop(error: Error): void {
+    this.#waits.length = 0;
+    this.#end = { error };
+    this.#wake?.(undefined);
+  }
   /** Nothing at the end. */
   async next(): Promise<{ value: unknown; size: number } | undefined> {
     if (this.#waits.length === 0 && this.#end === undefined) {

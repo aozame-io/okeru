@@ -248,8 +248,15 @@ test('ガイドと README に載せたコードが、固めた物の型に通る
       type Options = { signal?: AbortSignal | undefined };
       type Bytes = ReadableStream<Uint8Array<ArrayBuffer>>;
       export const countLines: (file: FileSystemHandle, empty: boolean, options?: Options) => Promise<number>;
+      export const search: (word: string, options?: Options) => Promise<string[]>;
       export const upper: (text: Bytes, options?: Options) => Promise<Bytes>;
       export const onConfirm: (handler: (question: string) => boolean | Promise<boolean>) => () => void;
+    }
+    declare module '@tanstack/react-query' {
+      export function useQuery<Data>(query: {
+        queryKey: unknown[];
+        queryFn: (given: { signal: AbortSignal }) => Promise<Data>;
+      }): { data: Data | undefined; error: Error | null };
     }
     declare module '@okeru/wasm/search' {
       export function countLines(text: string, word: string): number;
