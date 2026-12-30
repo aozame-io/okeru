@@ -6,7 +6,7 @@
 
 2026 年 12 月 30 日
 
-必須の変更はありません。このバージョンの変更の多くは [`@okeru/webview`](../webview/whats-new.md) のものです。
+`icon.svg` と `icon.png` の両方があるアプリ（「変更」を参照）を除いて、必須の変更はありません。このバージョンの変更の多くは [`@okeru/webview`](../webview/whats-new.md) のものです。
 
 **追加:**
 

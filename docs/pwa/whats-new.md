@@ -6,7 +6,7 @@ What changed for `@okeru/pwa`, newest first. All packages get the same version a
 
 30 December 2026
 
-There is nothing you have to change. Most of this version is about [`@okeru/webview`](../webview/whats-new.md).
+There is nothing you have to change, unless your app has both `icon.svg` and `icon.png` (see Changed). Most of this version is about [`@okeru/webview`](../webview/whats-new.md).
 
 **Added:**
 

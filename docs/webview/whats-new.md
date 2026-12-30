@@ -14,7 +14,7 @@ What an app such as an editor needs: files by path, tabs that become windows, a 
 
 **You may have to change:**
 
-- On a Mac, apps are for Apple silicon only. The option `mac` is gone, also on the command line: with `x64` the app is not made, and `arm64` can stay or go. If you need Macs with Intel, stay with 0.1.0. The app for macOS is smaller for it
+- On a Mac, apps are for Apple silicon only. The option `mac` is gone, also on the command line: with `x64` the app is not made, and `arm64` can stay or go. If you need Macs with Intel, take 0.1.1. The app for macOS is smaller for it
 - On Windows, a handle of `showDirectoryPicker()` can no longer be kept in IndexedDB or sent with `postMessage()`. To open the last folder again, use [`remember`](disk.md#open-the-last-folder-again)
 
 **Added, for whoever makes the app:**
@@ -25,6 +25,7 @@ What an app such as an editor needs: files by path, tabs that become windows, a 
 - The options can also be in [`okeru.config.toml`](api/config.md). With the place of the schema on its first line, the editor offers the options, explains them and marks mistakes while you write
 - **The page changes as you write it.** `bunx @okeru/webview dev` runs your Vite and shows the page in the window of the app, with files, menus and all that a browser does not have. What you save is there at once. See [While you make the app](developing.md)
 - `okeru-webview installer --sign` [signs your app and its installer](signing.md), and on a Mac has Apple notarize it. `okeru-webview signing` tells you the next step in getting the certificates. Without `--sign`, nothing changes
+- `okeru-webview installer --store` makes [a package for the Microsoft Store](store.md) (`.msix`). The Store signs it, so you need no certificate
 - `app.choose()` of [the tests](testing.md) takes a folder too
 
 **Added, the app itself:**
