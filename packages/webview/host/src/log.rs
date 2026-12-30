@@ -345,6 +345,17 @@ mod tests {
         fs::remove_dir_all(folder).unwrap();
     }
 
+    /// A program that another test starts has the lock, too, until it is really that program. So the one before may be there for a moment.
+    fn begin_after(folder: &Path) -> Running {
+        let until = std::time::Instant::now() + std::time::Duration::from_secs(20);
+        loop {
+            if let Some(running) = Running::begin(folder).unwrap() {
+                return running;
+            }
+            assert!(std::time::Instant::now() < until, "it is never let go");
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+    }
     #[test]
     fn the_next_start_knows_that_the_app_was_cut() {
         let folder = folder("running");
@@ -352,13 +363,13 @@ mod tests {
         assert!(!first.was_cut);
         assert!(Running::begin(&folder).unwrap().is_none());
         drop(first);
-        let second = Running::begin(&folder).unwrap().unwrap();
+        let second = begin_after(&folder);
         assert!(second.was_cut);
         second.file.set_len(0).unwrap();
         drop(second);
-        assert!(!Running::begin(&folder).unwrap().unwrap().was_cut);
+        assert!(!begin_after(&folder).was_cut);
         fs::write(folder.join(RUNNING), "another day").unwrap();
-        assert!(!Running::begin(&folder).unwrap().unwrap().was_cut);
+        assert!(!begin_after(&folder).was_cut);
         fs::remove_dir_all(folder).unwrap();
     }
 }
