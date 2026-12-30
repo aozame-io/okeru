@@ -141,3 +141,63 @@ test('https でない場所の全画面でも、startPwa() と outbox() はア�
     site.close();
   }
 });
+
+test('@okeru/webview のウィンドウの中では、インストール済みになり、更新はウィンドウに任せる', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    // ウィンドウがページより先に置くもの。サービスワーカーは無い
+    delete (Navigator.prototype as unknown as Record<string, unknown>)['serviceWorker'];
+    type State = { ready: boolean; version: string | undefined; until: Date | undefined };
+    let tell: ((state: State) => void) | undefined;
+    const found: { updated: number; options: object } = { updated: 0, options: {} };
+    Object.assign(globalThis, {
+      found,
+      find: () => tell?.({ ready: true, version: '1.3.0', until: undefined }),
+      okeruWindow: {
+        startUpdates: (options: object) => {
+          found.options = options;
+          return {
+            subscribe(listener: (state: State) => void) {
+              tell = listener;
+              listener({ ready: false, version: undefined, until: undefined });
+            },
+            update: () => (found.updated += 1),
+          };
+        },
+      },
+    });
+  });
+  const folder = await build('v1');
+  const file = join(folder, 'app.js');
+  const code = await readFile(file, 'utf8');
+  await writeFile(file, code.replace('okeru.startPwa()', 'okeru.startPwa({ within: 50 })'));
+  const site = await serve(folder);
+  try {
+    await page.goto(site.url);
+    await page.waitForFunction(() => globalThis.version === 'v1');
+    const said = await page.evaluate(() => {
+      const before = pwa.get();
+      const { find, found } = globalThis as unknown as { find: () => void; found: object };
+      find();
+      const { ready, version } = pwa.get();
+      pwa.update();
+      return {
+        before: [before.installed, before.way, before.ready],
+        ready,
+        version,
+        asApp: okeru.openedAsApp(),
+        found,
+      };
+    });
+    expect(said).toEqual({
+      before: [true, undefined, false],
+      ready: true,
+      version: '1.3.0',
+      asApp: true,
+      found: { updated: 1, options: { within: 50 } },
+    });
+  } finally {
+    site.close();
+  }
+});

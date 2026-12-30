@@ -40,11 +40,30 @@ export default defineConfig({
 
 設定ファイルに書いたパスは、設定ファイルのあるフォルダーが基準になります。`root` を指定した場合、`icon` だけは `root` が基準になります。
 
+## TOML で書く
+
+同じ設定を `okeru.config.toml` にも書けます。TypeScript より TOML に慣れている場合や、TypeScript を使わないプロジェクトに向いています。`leaveOut` を除き、使えるオプションと設定のチェックの内容は、`okeru.config.ts` と同じです。
+
+```toml
+#:schema ./node_modules/@okeru/pwa/dist/config.schema.json
+
+[pwa.keep]
+"/api/*" = { how = "network-first", days = 7 }
+
+[webview]
+page = "dist"
+id = "io.example.app"
+```
+
+1 行目を書いておくと、エディターでオプションの補完と説明が表示され、長すぎる文字列や大きすぎる数値などの誤りも、入力中にわかります。VS Code では、[Even Better TOML](https://marketplace.visualstudio.com/items?itemName=tamasfe.even-better-toml) などの TOML の拡張機能が必要です。1 行目のパスは、設定ファイルのあるフォルダーが基準です。モノレポでは、`../../node_modules` で始まる場合があります。1 行目がなくても設定は読み込まれますが、エディターの補完は表示されません。
+
+`leaveOut` は関数なので、TOML では書けません。使う場合は、`okeru.config.toml` の代わりに `okeru.config.ts` を使ってください。
+
 ## ファイル名
 
-`okeru.config.ts`、`okeru.config.mts`、`okeru.config.js`、`okeru.config.mjs` のいずれかです。複数あるとエラーになります。
+`okeru.config.ts`、`okeru.config.mts`、`okeru.config.js`、`okeru.config.mjs`、`okeru.config.toml` のいずれかです。複数あるとエラーになります。
 
-`.ts` と `.mts` は、Node 22.18 以降または Bun で読み込めます。それより古い Node では、`okeru.config.mjs` を使ってください。Node は型を取り除くだけなので、`enum` などの構文は使えません。
+`.ts` と `.mts` は、Node 22.18 以降または Bun で読み込めます。それより古い Node では、`okeru.config.mjs` か `okeru.config.toml` を使ってください。Node は型を取り除くだけなので、`enum` などの構文は使えません。
 
 ## エラー
 

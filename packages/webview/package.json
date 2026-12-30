@@ -51,6 +51,11 @@
   "files": [
     "dist"
   ],
+  "sideEffects": [
+    "./dist/cli.js",
+    "./dist/driver.js",
+    "./dist/page.js"
+  ],
   "engines": {
     "node": ">=22.12"
   },

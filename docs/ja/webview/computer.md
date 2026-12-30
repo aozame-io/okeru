@@ -1,6 +1,6 @@
 # パソコンの情報
 
-ウィンドウのページから、アプリを実行しているパソコンの情報を取得できます。ブラウザでは `null` か空の配列を返します。
+ウィンドウのページから、アプリを実行しているパソコンの情報を取得できます。ブラウザでは `undefined` か空の配列を返します。
 
 | 関数                                            | `--allow` | 取得できる情報                           |
 | ----------------------------------------------- | --------- | ---------------------------------------- |
@@ -74,11 +74,11 @@ const { address } = await answer.json();
 `--allow load` の指定が必要です。
 
 ```ts
-import { systemLoad, watchSystemLoad } from '@okeru/webview/page';
+import { systemLoad, onSystemLoad } from '@okeru/webview/page';
 
 const load = await systemLoad();
 
-const stop = watchSystemLoad(
+const stop = onSystemLoad(
   ({ cpu, memory, disk }) => {
     console.log(`CPU: ${Math.round(cpu * 100)}%`);
     console.log(`Memory: ${memory.used} / ${memory.total}`);
@@ -91,7 +91,7 @@ stop();
 ```
 
 - `systemLoad()` は、現在の値を 1 回だけ取得します。CPU の使用率を測るため、結果が返るまでに 0.5 秒かかります
-- `watchSystemLoad()` は、値を繰り返し取得します。間隔は `every` にミリ秒で指定します。省略すると 2 秒、最短は 1 秒です。ウィンドウが非表示か最小化されている間は計測を止めるので、アプリ自身が負荷になるのを防げます
+- `onSystemLoad()` は、値を繰り返し取得します。間隔は `every` にミリ秒で指定します。省略すると 2 秒、最短は 1 秒です。ウィンドウが非表示か最小化されている間は計測を止めるので、アプリ自身が負荷になるのを防げます
 - `cpu` は、すべての CPU コアを合わせた使用率です。0 から 1 の値になります
 - `memory` と `disk` の単位はバイトです。`memory.used` には、システムがいつでも解放できるメモリーを含みません。macOS では、アクティビティモニタの「使用済みメモリ」と同じ計算方法です
 - `disk` は、ユーザーのホームフォルダーがあるディスクの値です。macOS の Finder は削除可能なデータの分も空き容量に含めるため、Finder の表示のほうが大きくなる場合があります
@@ -112,7 +112,7 @@ const front = apps.find(({ isFront }) => isFront);
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `id`       | OS がアプリを区別するための名前。macOS では `com.apple.Safari`、Windows では `chrome.exe`、Linux では `org.mozilla.firefox` など。判定に使う |
 | `name`     | 表示用の名前。ユーザーの言語によって変わる場合がある                                                                                         |
-| `isFront`  | 最前面のアプリかどうか。OS から取得できない場合は `null`                                                                                     |
+| `isFront`  | 最前面のアプリかどうか。OS から取得できない場合は `undefined`                                                                                |
 
 - 取得できるのは、macOS では Dock、Windows と Linux ではタスクバーに表示されるアプリです。自分のアプリも含みます。バックグラウンドだけで動いているプログラムは含みません
 - ウィンドウのタイトルは、ファイル名や人の名前が入っていることがあるため、取得しません。ほかのアプリを終了したり操作したりすることもできません

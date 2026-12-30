@@ -74,20 +74,21 @@ export async function sendToWindow(id: string, data: unknown): Promise<void> {
 }
 /**
  * Gets what `openWindow()` and `sendToWindow()` send to this window, also what came before. The other window hears that it is there
- * when `receiver` is done; what it throws is passed on. A second call takes the place of the first.
+ * when `receiver` is done; what it throws is passed on. A second call takes the place of the first. Gives a function that ends it.
  */
-export function onSent(receiver: (data: unknown) => unknown): void {
-  own()?.onSent(receiver);
+export function onSent(receiver: (data: unknown) => unknown): () => void {
+  return own()?.onSent(receiver) ?? (() => undefined);
 }
 /** Tells when a window of the app opens, closes or has another title. Gives a function that ends it. */
 export function onWindowsChanged(listener: (windows: AppWindow[]) => void): () => void {
   return own()?.onWindowsChanged(listener) ?? (() => undefined);
 }
 /**
- * For `dragend`: where the person has let go of a tab outside of all windows of the app, for `openWindow()`. `null` when it is not to
+ * For `dragend`: where the person has let go of a tab outside of all windows of the app, for `openWindow()`. `undefined` when it is not to
  * become a window: another window took it, it was let go over a window, or the person pressed Escape. Where the system does not tell
  * the place (Wayland), there is no `left` and `top` in it.
  */
-export async function droppedAt(event: DragEvent): Promise<DroppedAt | null> {
-  return (await own()?.droppedAt(event)) ?? null;
+export async function droppedAt(event: DragEvent): Promise<DroppedAt | undefined> {
+  const found = await own()?.droppedAt(event);
+  return found;
 }

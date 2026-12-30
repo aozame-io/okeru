@@ -13,8 +13,6 @@ import {
 import { appFetch } from './fetch';
 import {
   isYes,
-  type Newer,
-  newerIn,
   reasonIn,
   type Reloaded,
   textsIn,
@@ -42,6 +40,7 @@ import type { MenuLine, Tray } from './menu';
 import { powerNow, watchPower, watchSleep } from './power';
 import { openTerminal, runCommand, runInShell, startCommand } from './programs';
 import { setTitleBarHeight } from './titleBar';
+import { startUpdates } from './updates';
 
 /** How a window fills the screen. */
 export type WindowState = 'fullscreen' | 'maximized' | 'minimized' | 'normal';
@@ -147,7 +146,7 @@ export const okeru = {
   runInShell,
   startCommand,
   openTerminal,
-  async whyReloaded(): Promise<Reloaded | null> {
+  async whyReloaded(): Promise<Reloaded | undefined> {
     return reasonIn(await ask('reloaded'));
   },
   async canVerifyPerson(): Promise<boolean> {
@@ -165,7 +164,7 @@ export const okeru = {
   async screens(): Promise<ScreenInfo[]> {
     return screensIn(await ask('screens'));
   },
-  async getSecret(name: string): Promise<string | null> {
+  async getSecret(name: string): Promise<string | undefined> {
     return secretIn(await ask('secret', JSON.stringify({ name })));
   },
   async setSecret(
@@ -229,13 +228,8 @@ export const okeru = {
   async showWindow(): Promise<void> {
     await ask('show');
   },
-  /** The newer version that is on this computer now. */
-  async newer(): Promise<Newer | undefined> {
-    return newerIn(await ask('newer'));
-  },
-  async update(): Promise<void> {
-    await ask('update');
-  },
+  /** `startPwa()` of `@okeru/pwa` calls it. */
+  startUpdates,
   async hideWindow(): Promise<void> {
     // Without the picture there would be no way back
     if (!isAllowed('tray'))
