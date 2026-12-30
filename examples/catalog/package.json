@@ -4,7 +4,7 @@
   "type": "module",
   "//": "サンプルの部品のカタログ（Soroe）。描く道具ごとに 1 つのフォルダ。`build` を置かないので、scripts/examples.ts はアプリとして扱わない",
   "dependencies": {
-    "@najimu/ui": "0.2.0",
+    "@najimu/ui": "0.2.1-alpha.3",
     "@okeru/pwa": "file:../../packages/pwa",
     "hono": "5.0.5",
     "preact": "11.3.0",
