@@ -80,6 +80,12 @@ function builtFrom(own: readonly Made[], folder: string): string {
  */
 const START = `// Written by okeru from the crate. It is written anew each time
 import start from './made.js';
+/** What the crate \`okeru\` has for the helper of an app: each of these is a function that the helper may call from now on. */
+const begin = (made) => {
+  Object.keys(made)
+    .filter((name) => name.startsWith('__okeru_'))
+    .forEach((name) => made[name]());
+};
 if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScope) {
   const early = [];
   const keep = (event) => {
@@ -95,7 +101,7 @@ if (typeof WorkerGlobalScope !== 'undefined' && self instanceof WorkerGlobalScop
       early.forEach((event) => dispatchEvent(new MessageEvent('message', event)));
     });
   }
-} else if (typeof document !== 'undefined') await start();
+} else if (typeof document !== 'undefined') begin(await start());
 export * from './made.js';
 `;
 const TYPES = `// Written by okeru from the crate. It is written anew each time

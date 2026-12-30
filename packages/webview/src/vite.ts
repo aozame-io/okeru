@@ -6,6 +6,7 @@ import { isIn } from '../../pwa/src/isIn';
 import { checkCalls } from '../../pwa/src/typeCheck';
 import { type Resolved, wasmPart, type WasmPart } from '../../pwa/src/viteWasm';
 import { toldIn, webviewConfigIn } from './configFile';
+import { checkRust, type Line } from './fits';
 import { MODULE, prepared } from './helperTypes';
 import { pack } from './index';
 import { tell } from './model/options';
@@ -41,6 +42,7 @@ export function webview(given: Partial<PackOptions> = {}): VitePlugin {
   let built = '';
   let isApp = false;
   let hasHelper = false;
+  let rust: readonly Line[] = [];
   let target: string | undefined;
   const wasm = wasmPart(NAME, tell);
   return {
@@ -75,6 +77,7 @@ export function webview(given: Partial<PackOptions> = {}): VitePlugin {
         const made = await prepared(path, folder, command !== 'build');
         if (made !== undefined) target = dirname(dirname(made.program));
         hasHelper = made?.isKnown === true;
+        rust = made?.rust ?? [];
       }
       await wasm.prepare(folder, config);
       if (command !== 'build') return;
@@ -95,6 +98,7 @@ export function webview(given: Partial<PackOptions> = {}): VitePlugin {
       // Vite starts with this once all plugins have written what the page may import
       if (isApp && hasHelper) await checkCalls(MODULE, folder, tell);
       await wasm.check();
+      if (isApp) await checkRust(rust, folder);
     },
     configureServer: wasm.serve,
     closeBundle: {

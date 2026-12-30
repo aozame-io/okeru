@@ -15,7 +15,7 @@ declare const LINKED: boolean;
 
 export type CallOptions = { signal?: AbortSignal | undefined };
 type Values = readonly unknown[];
-type Handler = (...values: unknown[]) => unknown;
+type Handler = (values: unknown[]) => unknown;
 
 type Waiting = PromiseWithResolvers<unknown> & { turn: number };
 
@@ -188,7 +188,7 @@ class Link {
         cancelAll(given);
         throw new Error(`the page has not said what ${name} does`);
       }
-      const { packed, body, begin } = this.#sending.pack(await handler(...listOf(given)));
+      const { packed, body, begin } = this.#sending.pack(await handler(listOf(given)));
       const { turn, sent } = this.#send(framed({ kind: 'answer', id, packed }, body));
       const rooms = begin(turn);
       try {
@@ -224,8 +224,8 @@ export const helper = LINKED
   ? {
       call: (name: string, values: Values, options?: CallOptions): Promise<unknown> =>
         linkOfNow().call(name, values, options),
-      /** Gives what ends it. */
-      on(name: string, handler: Handler): () => void {
+      /** Gives what ends it. The function gets all values as one list, for one in Rust cannot take any number (`rust/src/web.rs`). */
+      onList(name: string, handler: Handler): () => void {
         handlers.set(name, handler);
         return () => {
           if (handlers.get(name) === handler) handlers.delete(name);

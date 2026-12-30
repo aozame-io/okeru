@@ -219,3 +219,11 @@ export const twice = async (): Promise<unknown> => {
   const [is] = await Promise.allSettled([helper['echo']?.([stream, stream])]);
   return is.status === 'rejected' && String(is.reason);
 };
+/** The Rust of the page does it (`sample/rustPage`), with the files that the app was opened with. */
+export const tried = async (what: string): Promise<unknown> => {
+  const { tryIt, files } = globalThis as unknown as {
+    tryIt: (what: string, files: object[]) => Promise<string>;
+    files: object[];
+  };
+  return tryIt(what, files);
+};

@@ -220,6 +220,49 @@ const end = onConfirm((question) => window.confirm(question));
 - `onConfirm()` は、登録を解除する関数を返します。もう一度 `onConfirm()` を呼び出すと、前の登録と置き換わります
 - 再読み込みしたページは、別のページとして扱います。前の `Page` は、再読み込みのあとも使えません
 
+## ページの Rust からヘルパーを呼び出す
+
+[ページ用に Rust で書いたコード](../pwa/rust.md)からも、TypeScript を介さずにヘルパーを直接呼び出せます。ヘルパーからページの Rust を呼び出すこともできます。ページ側のクレートの依存関係にも `okeru` を追加し、フィーチャー `page` を有効にしてください。
+
+```toml
+# search/Cargo.toml
+[dependencies]
+okeru = { path = "../node_modules/@okeru/webview/rust", features = ["page"] }
+wasm-bindgen = "0.2"
+web-sys = { version = "0.3", features = ["Navigator", "Window"] }
+```
+
+```rust
+// search/src/lib.rs
+use okeru::{File, Result};
+
+/// That of the helper, as it is written there.
+#[okeru::helper]
+fn count_lines(file: File, empty: bool) -> usize;
+
+/// The helper asks this one with `language(&page)`.
+#[okeru::function]
+fn language() -> Option<String> {
+    web_sys::window()?.navigator().language()
+}
+
+pub async fn all_lines(files: Vec<File>) -> Result<usize> {
+    let mut all = 0;
+    for file in files {
+        all += count_lines(file, true).await?;
+    }
+    Ok(all)
+}
+```
+
+- 呼び出したいヘルパーの関数を、`#[okeru::helper]` を付けて宣言します。本体の代わりに `;` を書きます。呼び出しは非同期で、結果は `Result` になります
+- ヘルパーから呼び出す関数には、`#[okeru::function]` を付けます。ヘルパー側では、同じ関数を `#[okeru::page]` を付けて宣言します。`async` も使えます。`onConfirm()` のような登録は要りません
+- `Bytes`、`File`、`Stream` と、`#[okeru::value]` を付けた型は、ヘルパーと同じように、どちらの方向にも渡せます。`File` は、ハンドルの `JsValue` から `File::from(handle)` で作ります
+- `Stream` は `while let Some(piece) = stream.next().await` で読み取ります。作るときは `Stream::new(async move |into| { into.send(piece).await })` と書きます
+- 結果を待っている Future を破棄すると、呼び出しを中止したことがヘルパーに伝わり、`is_stopped()` が `true` になります
+- 関数の名前、引数の数、型がページ側とヘルパー側で一致しないと、ビルドはエラーで止まります。両方で使う独自の型は、共通のクレートにまとめ、それぞれの `Cargo.toml` からパスで参照することをおすすめします
+- ヘルパーを呼び出せるのはページからだけで、`Worker` からは呼び出せません。ブラウザで開いた場合は、ヘルパーの呼び出しだけがエラーになります。ほかの処理は動くので、同じクレートを PWA でも使えます
+
 ## ヘルパーの動作
 
 - 呼び出しごとに別のスレッドで動くので、時間のかかる処理があっても、ほかの呼び出しは進みます

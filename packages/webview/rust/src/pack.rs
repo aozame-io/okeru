@@ -1,8 +1,8 @@
 //! Puts a value into JSON and what does not fit in there beside it, and takes both apart again.
 use crate::Result;
+use crate::bytes::Bytes;
 use crate::page::Link;
 use crate::stream::{Begin, Incoming};
-use crate::value::Bytes;
 use crate::wire::{PIECE, Packed, Part};
 use serde::de::{DeserializeOwned, Error as _};
 use serde::ser::{Error as _, SerializeMap};

@@ -22,4 +22,4 @@ export function call(
 }
 /** What the page does when the helper calls this function. Gives what ends it. */
 export const on = (name: string, handler: (...values: unknown[]) => unknown): (() => void) =>
-  own()?.helper?.on(name, handler) ?? (() => undefined);
+  own()?.helper?.onList(name, (values) => handler(...values)) ?? (() => undefined);

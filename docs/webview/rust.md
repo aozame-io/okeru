@@ -220,6 +220,49 @@ const end = onConfirm((question) => window.confirm(question));
 - `onConfirm()` gives a function that ends it. A second `onConfirm()` takes the place of the first
 - After the page was loaded again, it is a new page, and the old `Page` stays gone
 
+## The Rust of the page calls the helper
+
+What you write [in Rust for the page](../pwa/rust.md) can call the helper by itself, without any TypeScript in between, and the helper can call it. Take the crate `okeru` there, too, with the feature `page`:
+
+```toml
+# search/Cargo.toml
+[dependencies]
+okeru = { path = "../node_modules/@okeru/webview/rust", features = ["page"] }
+wasm-bindgen = "0.2"
+web-sys = { version = "0.3", features = ["Navigator", "Window"] }
+```
+
+```rust
+// search/src/lib.rs
+use okeru::{File, Result};
+
+/// That of the helper, as it is written there.
+#[okeru::helper]
+fn count_lines(file: File, empty: bool) -> usize;
+
+/// The helper asks this one with `language(&page)`.
+#[okeru::function]
+fn language() -> Option<String> {
+    web_sys::window()?.navigator().language()
+}
+
+pub async fn all_lines(files: Vec<File>) -> Result<usize> {
+    let mut all = 0;
+    for file in files {
+        all += count_lines(file, true).await?;
+    }
+    Ok(all)
+}
+```
+
+- `#[okeru::helper]` is a function of the helper, with `;` instead of a body. The call is `async`, and gives a `Result`
+- `#[okeru::function]` is one of the page, which the helper has as `#[okeru::page]`. It may be `async`. Nothing has to say `onConfirm()`
+- `Bytes`, `File`, `Stream` and your own types with `#[okeru::value]` go both ways as they do in the helper. A `File` is made of a handle: `File::from(handle)`, with a `JsValue`
+- Read a `Stream` with `while let Some(piece) = stream.next().await`, and make one with `Stream::new(async move |into| { into.send(piece).await })`
+- When whoever waits for a call is dropped, the helper is told so, and its `is_stopped()` is true
+- The build stops when both sides have not written the same types, name or number of values. Types of your own that both need are best in a crate that both take by its path
+- It works in the page, and not in a `Worker`. In a browser each call is an error, so the same crate can be in a PWA
+
 ## How it runs
 
 - Each call has a thread of its own. It may take its time, and the others go on

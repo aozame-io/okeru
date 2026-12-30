@@ -309,10 +309,13 @@ jobs:
         run: ${{ matrix.screen }} bun packages/webview/tests/helper.ts
       # Rust は、GitHub の機械に入っている物を使う
       - name: Rust で書いた関数と、画面の関数が呼び合う
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.half != '後半' }}
         run: ${{ matrix.screen }} bun packages/webview/tests/rust.ts
+      - name: 画面の Rust と、サイドカーの Rust が呼び合う
+        if: ${{ !cancelled() && matrix.half != '後半' }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/rustPage.ts
       - name: Rust で書いた関数を、開発モードで入れ替え、アプリと一緒にビルドする
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.half != '前半' }}
         run: ${{ matrix.screen }} bun packages/webview/tests/rustDev.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures

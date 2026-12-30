@@ -12,6 +12,7 @@ import { text } from '../../pwa/src/model/text';
 import { ran } from '../../pwa/src/ran';
 import { builtProgram, isCrate } from '../../pwa/src/rust';
 import { written } from '../../pwa/src/written';
+import { Line } from './fits';
 import { speaks } from './helper';
 
 /** The name of a function or of what it takes, as the crate has made it out of the one in Rust. */
@@ -29,6 +30,7 @@ const Everything = object({
   asked: array(Told),
   types: array(Code),
   wrong: array(text('Mistake', { min: 1, max: 10_000 })),
+  rust: array(Line),
 });
 type Told = InferOutput<typeof Told>;
 type Everything = InferOutput<typeof Everything>;
@@ -92,7 +94,7 @@ function moduleOf({ functions, asked, types }: Everything): { js: string; dts: s
 }
 
 /** The module for what a helper in Rust says of itself. */
-export function moduleFrom(said: string): { js: string; dts: string } {
+export function moduleFrom(said: string): { js: string; dts: string; rust: readonly Line[] } {
   const told = readJson(Everything, said);
   if (told === undefined)
     throw new Error(
@@ -117,7 +119,7 @@ export function moduleFrom(said: string): { js: string; dts: string } {
   ];
   if (wrong.length > 0)
     throw new Error(`the helper cannot be called: ${[...new Set(wrong)].join('; ')}`);
-  return moduleOf(told);
+  return { ...moduleOf(told), rust: told.rust };
 }
 
 type Prepared = {
@@ -126,6 +128,8 @@ type Prepared = {
   folders: readonly string[];
   isKnown: boolean;
   isChanged: boolean;
+  /** How its functions are written, for the Rust of the page. */
+  rust: readonly Line[];
 };
 /** Builds the helper when it is a crate, and writes the module for the app in this folder. Gives the program that was built. */
 export async function prepared(
@@ -137,15 +141,18 @@ export async function prepared(
   const { program, folders } = await builtProgram(path, isDev);
   // One without the crate `okeru` answers lines, and the page calls it by callHelper()
   const isKnown = speaks(await readFile(program)) === 'frames';
-  const isChanged = isKnown && (await writeModule(program, folder));
-  return { program, folders, isKnown, isChanged };
+  const module = isKnown ? await writeModule(program, folder) : { isChanged: false, rust: [] };
+  return { program, folders, isKnown, ...module };
 }
 
 /** Writes the module for the app in this folder. Gives whether it has changed. */
-async function writeModule(program: string, folder: string): Promise<boolean> {
+async function writeModule(
+  program: string,
+  folder: string,
+): Promise<Pick<Prepared, 'isChanged' | 'rust'>> {
   const { code, out, error } = await ran(program, [], { env: { OKERU_TELL_TYPES: '1' } });
   if (code !== 0) throw new Error(`the helper does not run (${String(code)}):\n${error}`);
-  const { js, dts } = moduleFrom(out);
+  const { js, dts, rust } = moduleFrom(out);
   const at = join(folder, 'node_modules', ...MODULE.split('/'));
   const files = {
     'package.json': `${JSON.stringify({
@@ -159,5 +166,5 @@ async function writeModule(program: string, folder: string): Promise<boolean> {
     'index.js': js,
     'index.d.ts': dts,
   };
-  return written(at, files);
+  return { isChanged: await written(at, files), rust };
 }

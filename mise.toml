@@ -191,7 +191,11 @@ run = "bun packages/webview/pack.ts"
 [tasks."lint:rust"]
 description = "窓の Rust の検査（clippy。警告も 1 件で落とす）"
 depends = ["setup"]
-run = "bunx --bun dev-tools rust lint"
+run = [
+  "bunx --bun dev-tools rust lint",
+  # 上は、クレート okeru を画面の側（features の page）だけで見る。ヘルパーの側も見る
+  "xargs cargo clippy --manifest-path packages/webview/rust/Cargo.toml --workspace --all-targets --locked -- < node_modules/@aozame/dev-tools/clippy.args",
+]
 
 [tasks."test:rust"]
 description = "窓の Rust の試験（cargo test）"
@@ -333,9 +337,13 @@ depends = ["build:webview"]
 run = "bun packages/webview/tests/helper.ts"
 
 [tasks."test:rust:helper"]
-description = "Rust で書いたサイドカーと画面が呼び合うのと、開発モードで入れ替わるのを、本物の窓で試す"
+description = "Rust で書いたサイドカーと画面（TypeScript と Rust）が呼び合うのと、開発モードで入れ替わるのを、本物の窓で試す"
 depends = ["build:webview"]
-run = ["bun packages/webview/tests/rust.ts", "bun packages/webview/tests/rustDev.ts"]
+run = [
+  "bun packages/webview/tests/rust.ts",
+  "bun packages/webview/tests/rustPage.ts",
+  "bun packages/webview/tests/rustDev.ts",
+]
 
 [tasks."test:installer"]
 description = "インストーラーを作り、このパソコンに入れ、使って、消す（管理者の権限を使うことがあるので、ふだんは CI だけで）"

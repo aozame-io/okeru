@@ -19,15 +19,23 @@ pub struct Function {
     pub docs: &'static str,
     pub run: fn(&mut Arguments) -> Result<Parcel>,
     pub shape: fn(&mut Types) -> Shape,
+    /// How it is written, for the Rust of the page (`src/fits.ts`).
+    pub rust: &'static str,
 }
 /// A function that the page has.
 pub struct Asked {
     pub name: &'static str,
     pub docs: &'static str,
     pub shape: fn(&mut Types) -> Shape,
+    pub rust: &'static str,
+}
+/// A type of the maker.
+pub struct Value {
+    pub rust: &'static str,
 }
 inventory::collect!(Function);
 inventory::collect!(Asked);
+inventory::collect!(Value);
 
 /// What the page gives, one after the other.
 pub struct Arguments {
@@ -173,6 +181,8 @@ pub struct Everything {
     asked: Vec<Told>,
     types: Vec<String>,
     wrong: Vec<String>,
+    /// A line of JSON of each function and type, as the Rust of the page has them, too.
+    rust: Vec<&'static str>,
 }
 impl Everything {
     pub fn new() -> Self {
@@ -208,7 +218,13 @@ impl Everything {
                 }
             }
         }
+        let mut rust: Vec<_> = (inventory::iter::<Function>.into_iter().map(|one| one.rust))
+            .chain(inventory::iter::<Asked>.into_iter().map(|one| one.rust))
+            .chain(inventory::iter::<Value>.into_iter().map(|one| one.rust))
+            .collect();
+        rust.sort_unstable();
         Self {
+            rust,
             functions,
             asked,
             types: types.all.into_values().collect(),

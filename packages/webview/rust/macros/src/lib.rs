@@ -1,4 +1,7 @@
-//! `#[okeru::function]`, `#[okeru::page]` and `#[okeru::value]`. All that they add stays inside the compiler.
+//! `#[okeru::function]`, `#[okeru::page]`, `#[okeru::helper]` and `#[okeru::value]`. All that they add stays inside the compiler.
+//!
+//! With the feature `page` they write what the Rust of the page has, and otherwise what the helper has.
+mod told;
 use proc_macro::TokenStream;
 use proc_macro2::TokenStream as Tokens;
 use quote::{format_ident, quote};
@@ -8,7 +11,8 @@ use syn::{
     Signature, Token, TraitItemFn, Type, parse_macro_input,
 };
 
-/// The page can call this function. Each call runs on a thread of its own, so it may take its time.
+/// The other side can call this function. In the helper, each call runs on a thread of its own, so it may take its time. In the Rust of
+/// the page it is better `async`, for the page stands still while it runs.
 #[proc_macro_attribute]
 pub fn function(options: TokenStream, item: TokenStream) -> TokenStream {
     let function = parse_macro_input!(item as ItemFn);
@@ -27,7 +31,17 @@ pub fn function(options: TokenStream, item: TokenStream) -> TokenStream {
 pub fn page(options: TokenStream, item: TokenStream) -> TokenStream {
     let function = parse_macro_input!(item as TraitItemFnWithVisibility);
     none(options)
-        .and_then(|()| asked(&function))
+        .and_then(|()| asked(&function, Whose::Page))
+        .unwrap_or_else(|error| error.to_compile_error())
+        .into()
+}
+
+/// A function that the helper has, for the Rust of the page. It is written without a body, and as it is there.
+#[proc_macro_attribute]
+pub fn helper(options: TokenStream, item: TokenStream) -> TokenStream {
+    let function = parse_macro_input!(item as TraitItemFnWithVisibility);
+    none(options)
+        .and_then(|()| asked(&function, Whose::Helper))
         .unwrap_or_else(|error| error.to_compile_error())
         .into()
 }
@@ -106,16 +120,10 @@ struct Shape {
 /// What both kinds of functions have to be like.
 fn shape(signature: &Signature) -> Result<Shape> {
     let refuse = |what: &dyn quote::ToTokens, why: &str| Err(Error::new_spanned(what, why));
-    if let Some(word) = &signature.asyncness {
-        return refuse(
-            word,
-            "write it without `async`. Each call has a thread of its own, and may wait there",
-        );
-    }
     if !signature.generics.params.is_empty() {
         return refuse(
             &signature.generics,
-            "the page cannot say which type it means. Write the function without generics",
+            "the other side cannot say which type it means. Write the function without generics",
         );
     }
     let mut shape = Shape {
@@ -124,7 +132,7 @@ fn shape(signature: &Signature) -> Result<Shape> {
     };
     for (at, input) in signature.inputs.iter().enumerate() {
         let FnArg::Typed(input) = input else {
-            return refuse(input, "the page has no `self` to give");
+            return refuse(input, "the other side has no `self` to give");
         };
         if let Type::Reference(kind) = &*input.ty {
             return refuse(
@@ -140,6 +148,8 @@ fn shape(signature: &Signature) -> Result<Shape> {
     }
     Ok(shape)
 }
+
+const IS_PAGE: bool = cfg!(feature = "page");
 
 fn called(function: &ItemFn) -> Result<Tokens> {
     let Shape { names, types } = shape(&function.sig)?;
@@ -157,15 +167,36 @@ fn called(function: &ItemFn) -> Result<Tokens> {
         ),
         ReturnType::Type(_, kind) => (quote!(#kind), quote!(okeru::__::sure)),
     };
-    Ok(quote! {
-        // What comes from the page belongs to the function, also where it only looks at it
-        #[allow(clippy::needless_pass_by_value, reason = "it comes from the page")]
-        #function
-        const _: () = {
+    let rust = told::function("function", &script, &function.sig);
+    let known = if IS_PAGE {
+        let waits = function.sig.asyncness.map(|_| quote!(.await));
+        let told = told::section(&rust);
+        let begin = format!("__okeru_{script}");
+        quote! {
+            #told
+            // Whoever starts the module calls it (`index.js` of `@okeru/wasm`)
+            #[unsafe(export_name = #begin)]
+            extern "C" fn begin() {
+                okeru::__::on(#script, |arguments| async move {
+                    #(let #values = arguments.take::<#types>(#names)?;)*
+                    arguments.end()?;
+                    #wrap(#name(#(#values),*) #waits)
+                });
+            }
+        }
+    } else if let Some(word) = &function.sig.asyncness {
+        return Err(Error::new_spanned(
+            word,
+            "write it without `async`. Each call has a thread of its own, and may wait there. (In the Rust of the page it may be `async`: \
+             give `okeru` features = [\"page\"] in its Cargo.toml)",
+        ));
+    } else {
+        quote! {
             okeru::__::inventory::submit! {
                 okeru::__::Function {
                     name: #script,
                     docs: #docs,
+                    rust: #rust,
                     run: |arguments| {
                         #(let #values = arguments.take::<#types>(#names)?;)*
                         arguments.end()?;
@@ -177,19 +208,53 @@ fn called(function: &ItemFn) -> Result<Tokens> {
                     },
                 }
             }
-        };
+        }
+    };
+    Ok(quote! {
+        // What comes from the other side belongs to the function, also where it only looks at it
+        #[allow(clippy::needless_pass_by_value, reason = "it comes from the other side")]
+        #function
+        const _: () = { #known };
     })
 }
 
-fn asked(with: &TraitItemFnWithVisibility) -> Result<Tokens> {
+/// Who has the body of a function.
+#[derive(Clone, Copy, PartialEq)]
+enum Whose {
+    Page,
+    Helper,
+}
+fn asked(with: &TraitItemFnWithVisibility, whose: Whose) -> Result<Tokens> {
     let TraitItemFnWithVisibility {
         visibility,
         function,
     } = with;
+    match whose {
+        Whose::Helper if !IS_PAGE => {
+            return Err(Error::new_spanned(
+                &function.sig,
+                "only the Rust of the page calls the helper this way. If this is it, give `okeru` features = [\"page\"] in its Cargo.toml",
+            ));
+        }
+        Whose::Page if IS_PAGE => {
+            return Err(Error::new_spanned(
+                &function.sig,
+                "only the helper asks the page. In the Rust of the page, `#[okeru::helper]` is a function of the helper, and \
+                 `#[okeru::function]` one that the helper asks for",
+            ));
+        }
+        _ => {}
+    }
     if let Some(body) = &function.default {
         return Err(Error::new_spanned(
             body,
-            "the page has the body of this function. End it with `;` here",
+            "the other side has the body of this function. End it with `;` here",
+        ));
+    }
+    if let Some(word) = &function.sig.asyncness {
+        return Err(Error::new_spanned(
+            word,
+            "write it without `async`, whatever the function itself is",
         ));
     }
     let Shape { names, types } = shape(&function.sig)?;
@@ -201,7 +266,7 @@ fn asked(with: &TraitItemFnWithVisibility) -> Result<Tokens> {
         ReturnType::Type(_, kind) if is_result(kind) => {
             return Err(Error::new_spanned(
                 kind,
-                "write only what the page gives. The call gives a `Result` by itself, for the page may be gone",
+                "write only what is inside the `Result`. The call gives a `Result` by itself, for the other side may be gone",
             ));
         }
         ReturnType::Type(_, kind) => quote!(#kind),
@@ -219,6 +284,17 @@ fn asked(with: &TraitItemFnWithVisibility) -> Result<Tokens> {
             FnArg::Receiver(_) => format_ident!("value{at}"),
         })
         .collect();
+    let rust = told::function("asked", &script, &function.sig);
+    if IS_PAGE {
+        let told = told::section(&rust);
+        return Ok(quote! {
+            #(#attrs)*
+            #visibility async fn #name(#(#values: #types),*) -> okeru::Result<#gives> {
+                okeru::__::ask(#script, &(#(#values,)*)).await
+            }
+            const _: () = { #told };
+        });
+    }
     Ok(quote! {
         #(#attrs)*
         #visibility fn #name(page: &okeru::Page, #(#values: #types),*) -> okeru::Result<#gives> {
@@ -229,6 +305,7 @@ fn asked(with: &TraitItemFnWithVisibility) -> Result<Tokens> {
                 okeru::__::Asked {
                     name: #script,
                     docs: #docs,
+                    rust: #rust,
                     shape: |types| okeru::__::Shape {
                         takes: vec![#((#names, types.name::<#types>())),*],
                         gives: types.name::<#gives>(),
@@ -262,11 +339,24 @@ fn known(item: &Item) -> Result<Tokens> {
             matches!(item, Item::Enum(_)).then(|| quote!(, rename_all_fields = "camelCase"));
         quote!(#[serde(rename_all = "camelCase" #fields)])
     });
+    let rust = told::value(item);
+    let known = if IS_PAGE {
+        told::section(&rust)
+    } else {
+        quote!(okeru::__::inventory::submit! { okeru::__::Value { rust: #rust } })
+    };
+    let types = (!IS_PAGE).then(|| {
+        quote! {
+            #[derive(okeru::__::ts_rs::TS)]
+            #[ts(crate = "okeru::__::ts_rs")]
+        }
+    });
     Ok(quote! {
-        #[derive(okeru::__::serde::Serialize, okeru::__::serde::Deserialize, okeru::__::ts_rs::TS)]
+        #[derive(okeru::__::serde::Serialize, okeru::__::serde::Deserialize)]
+        #types
         #[serde(crate = "okeru::__::serde")]
-        #[ts(crate = "okeru::__::ts_rs")]
         #names
         #item
+        const _: () = { #known };
     })
 }

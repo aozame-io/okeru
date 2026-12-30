@@ -7,10 +7,13 @@ description = "The macros of okeru"
 license = "MIT"
 publish = false
 
+[features]
+page = []
+
 [lib]
 proc-macro = true
 
 [dependencies]
 proc-macro2 = "1"
 quote = "1"
-syn = { version = "2", features = ["full"] }
+syn = { version = "2", features = ["full", "visit-mut"] }

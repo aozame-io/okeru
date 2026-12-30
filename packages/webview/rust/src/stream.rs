@@ -1,8 +1,8 @@
 //! What comes or goes bit by bit. Whoever sends waits for whoever reads.
 use crate::Result;
+use crate::bytes::Bytes;
 use crate::pack::{Arrived, Came, Goes, give, pack, take};
 use crate::page::Link;
-use crate::value::Bytes;
 use crate::wire::{Head, Id, PIECE, ROOM};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
