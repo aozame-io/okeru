@@ -110,7 +110,7 @@ app.get('/google/back', async (c) => {
 });
 
 app.post('/api/token', async (c) => {
-  const { code, verifier } = await c.req.json();
+  const { code, verifier } = await c.req.json<{ code: string; verifier: string }>();
   const one = signedIn.get(code);
   signedIn.delete(code);
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
