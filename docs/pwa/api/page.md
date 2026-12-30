@@ -2,25 +2,9 @@
 
 All of these come from `@okeru/pwa`, and do nothing while a server draws the page.
 
-`startPwa({ every, within, reload, worker, texts })` starts the service worker. Every call returns the same thing, and only the options of the first one count. `every` and `within` are in minutes, and are explained
-with `reload` in [Updates](../updates.md). `texts` is what okeru says to people, [in many languages](../languages.md#the-steps-to-install-it), and those of a later call are added. If you changed
-the name with the option `worker`, say its address here too, such as `startPwa({ worker: '/worker.js' })`. Never change
-that name after you published: people who have been there keep the old one.
-
-| Of `startPwa()`       | What it is                                                                                                 |
-| --------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `get()`               | `{ canInstall, way, installed, ready, version, until, online, copied }`                                    |
-| `subscribe(listener)` | calls the listener now and on every change, and returns the way to stop                                    |
-| `install()`           | has the browser ask whether to [install](../install-button.md) the app, or shows how. Gives whether it was |
-| `update()`            | reloads into the [new version](../updates.md)                                                              |
-| `forget()`            | removes what is kept [about a person](../signing-in.md)                                                    |
-
-`version` is the number of the new version. Only [an app with a window of its own](../../webview/updates.md) knows it: in a browser it is `undefined`.
-
-`online` is what the browser says in `navigator.onLine`, which can be `true` without a working network.
-
 | Function                                                  | What it does                                                                                                                                                                       |
 | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`startPwa(options)`](#startpwa)                          | starts the service worker. Its object says whether the app can be [installed](../install-button.md) or [updated](../updates.md): `get`, `subscribe`, `install`, `update`, `forget` |
 | [`outbox()`](#outbox)                                     | [what waits to be sent](../sending.md#show-what-waits): `get`, `subscribe`, `read`, `send`, `drop`                                                                                 |
 | [`onChanged(listener)`](#onchanged)                       | tells that a kept answer [has changed](../api-answers.md)                                                                                                                          |
 | [`onReceived(listener)`](#onreceived)                     | gives [what other apps share](../sharing.md), and opened files                                                                                                                     |
@@ -39,6 +23,115 @@ that name after you published: people who have been there keep the old one.
 | [`askPersist()`](#askpersist)                             | asks the browser not to clear it                                                                                                                                                   |
 
 The types, what holds when something is left out, and an example of each are below.
+
+## Start
+
+### `startPwa()`
+
+```typescript
+function startPwa(options?: PwaOptions): Pwa;
+
+type PwaOptions = {
+  worker?: string;
+  every?: number;
+  reload?: () => boolean | Promise<boolean>;
+  within?: number;
+  texts?: PwaTexts;
+};
+
+type PwaTexts = {
+  addToHomeScreen?: Localized;
+  addToHomeScreenSteps?: Localized;
+  addToDock?: Localized;
+  addToDockSteps?: Localized;
+  openInBrowser?: Localized;
+  openInBrowserSteps?: Localized;
+  close?: Localized;
+};
+
+type Localized = string | Readonly<Record<string, string>>;
+
+type Pwa = {
+  get: () => PwaState;
+  subscribe: (listener: (state: PwaState) => void) => () => void;
+  update: () => void;
+  install: () => Promise<boolean>;
+  forget: () => Promise<void>;
+};
+
+type PwaState = {
+  canInstall: boolean;
+  way: 'prompt' | 'ios' | 'mac' | 'browser' | undefined;
+  installed: boolean;
+  ready: boolean;
+  version: string | undefined;
+  until: Date | undefined;
+  online: boolean;
+  copied: Date | undefined;
+};
+```
+
+Starts the service worker, and in [a window of `@okeru/webview`](../../webview/updates.md) the updates of the app. Call it once, early. Every call returns the same thing, and only the options of the first one count. A later call that brings others says so in the console. Only `texts` are added.
+
+| Of `options` | What it is                                                                                                                                                                         | When left out                                     |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `every`      | minutes between [looks for a new version](../updates.md#when-it-looks) while the page is open. With `0` it only looks when somebody opens the page or comes back to it             | `60`                                              |
+| `within`     | minutes until the page [reloads by itself](../updates.md#set-a-limit) into a new version, counted from when it found it. At least `1`                                              | no limit                                          |
+| `reload`     | is asked every 5 seconds once a new version is here. With `true` [the page is reloaded](../updates.md#a-screen-nobody-reloads), and what was not saved is lost. May give a promise | the page is not reloaded, unless `within` says so |
+| `worker`     | the address of the service worker, such as `/worker.js`, if you changed its name with the option `worker` of the build                                                             | the `sw.js` beside the manifest                   |
+| `texts`      | [what `install()` shows](../languages.md#the-steps-to-install-it), each as one text (`Localized`) for everyone or one for each language                                            | in Japanese or English                            |
+
+> [!WARNING]
+> Never change the name of the service worker after you published: people who have been there keep the old one.
+
+| Of `texts`                                | Where it is shown                                    |
+| ----------------------------------------- | ---------------------------------------------------- |
+| `addToHomeScreen`, `addToHomeScreenSteps` | on an iPhone and an iPad                             |
+| `addToDock`, `addToDockSteps`             | in Safari on a Mac                                   |
+| `openInBrowser`, `openInBrowserSteps`     | in an app that cannot install anything, such as LINE |
+| `close`                                   | on the button under the steps                        |
+
+`startPwa()` throws no error when the service worker does not start. It says so in the console, and the app goes on as a page that needs the network.
+
+It returns an object with these:
+
+| Of what it returns    | What it does                                                                                                                                                           |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get()`               | gives the state as it is now                                                                                                                                           |
+| `subscribe(listener)` | calls the listener now and on every change, and returns the way to stop                                                                                                |
+| `install()`           | has the browser ask whether to [install](../install-button.md) the app, or shows the steps. Gives `true` when the person said yes, and always `false` after the steps  |
+| `update()`            | reloads the page into the [new version](../updates.md). In a window of `@okeru/webview` the app opens again as the new version, and nothing happens when there is none |
+| `forget()`            | removes what is kept [about a person](../signing-in.md), and what still waits to be sent. Call it when they sign out                                                   |
+
+Call `install()` when a button is pressed. [The browser asks](https://developer.mozilla.org/en-US/docs/Web/API/BeforeInstallPromptEvent/prompt) only after something the person did.
+
+The state has these:
+
+| Of the state | What it is                                                                                                                                                      |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `canInstall` | whether to show a [button that installs the app](../install-button.md)                                                                                          |
+| `way`        | how it is installed here: `'prompt'` (the browser asks), `'ios'`, `'mac'` or `'browser'` (first open the page in a real browser). `undefined` when it cannot be |
+| `installed`  | whether the app runs in a window of its own, or was installed just now                                                                                          |
+| `ready`      | whether a [new version](../updates.md) is here                                                                                                                  |
+| `version`    | its number. Only [an app with a window of its own](../../webview/updates.md) knows it: in a browser it is `undefined`                                           |
+| `until`      | when the page is reloaded at the latest, if you gave `within` and a new version is here                                                                         |
+| `online`     | what the browser says in `navigator.onLine`, which can be `true` without a working network                                                                      |
+| `copied`     | when this page was made, if it is [a copy from an earlier visit](../server-pages.md). Otherwise `undefined`                                                     |
+
+```ts
+import { startPwa } from '@okeru/pwa';
+
+const pwa = startPwa({ every: 30 });
+const install = document.querySelector<HTMLButtonElement>('#install')!;
+const update = document.querySelector<HTMLButtonElement>('#update')!;
+
+pwa.subscribe(({ canInstall, ready }) => {
+  install.hidden = !canInstall;
+  update.hidden = !ready;
+});
+install.addEventListener('click', () => pwa.install());
+update.addEventListener('click', () => pwa.update());
+```
 
 ## Notifications
 
