@@ -34,19 +34,5 @@ jobs:
           install_args: bun
           cache: false
       - run: mkdir ../try && cp mise.toml ../try/ && cd ../try && mise trust && unzip -q ../okeru/probe.zip
-      - name: ダウンロードした物として印を付ける
-        if: runner.os == 'macOS'
-        run: xattr -rw com.apple.quarantine "0083;00000000;Safari;" ../try
-      - run: cd ../try/okeru-check && bun install && bun start && sleep 8
-      - name: 開いたか
-        if: runner.os == 'macOS'
-        run: |
-          pgrep -fl okeru-check
-          xattr -r ../try/okeru-check/native | head
-          codesign -dv ../try/okeru-check/native/*.app || true
-          pkill -f okeru-check || true
-      - name: 開いたか
-        if: runner.os == 'Windows'
-        run: tasklist | grep -i okeru; taskkill //F //IM "okeru*" || true
-      - run: cd ../try && bun drive.ts "$PWD/okeru-check"
-        timeout-minutes: 4
+      - run: cd ../try && mise exec -- bun go.ts
+        timeout-minutes: 5
