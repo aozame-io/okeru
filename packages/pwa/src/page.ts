@@ -3,6 +3,7 @@ import { ask } from './page/ask';
 import { besideManifest } from './page/beside';
 import { sendWhenBack } from './page/data';
 import { showGuide } from './page/guide';
+import { isMocked } from './page/mocks';
 import { openedAsApp } from './page/opened';
 import { momentIn, reloadBy, reloadWhen } from './page/reload';
 import type { Pwa, PwaOptions, PwaState } from './page/state';
@@ -177,6 +178,7 @@ async function watch(
     void askBuild();
   });
 
+  if (await isMocked(worker)) return;
   let registration: ServiceWorkerRegistration;
   try {
     registration = await serviceWorker.register(worker, { updateViaCache: 'none' });

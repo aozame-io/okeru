@@ -5,13 +5,13 @@ import type { Serving } from './again';
 import { makeApp, TYPES, type App } from './app';
 import { pwaConfigIn, said } from './configFile';
 import { answerDev, type DevRequest } from './dev/push';
+import { devWorker } from './dev/source';
 import { finish, type FinishOptions } from './finish';
 import { withTags } from './head';
 import { baseOf, filePath, INDEX, ROOT } from './model/names';
 import { settingsOf, workerOf } from './model/options';
 import { report } from './report';
 import { type Resolved, wasmPart, type WasmPart } from './viteWasm';
-import { pushWorkerSource } from './workerSource';
 
 /** The part of Vite's plugin this uses, written here so that Vite is not a dependency. */
 export type VitePlugin = {
@@ -79,6 +79,8 @@ export function okeru(given: FinishOptions = {}): VitePlugin {
   });
   let base = ROOT;
   let isApp = true;
+  /** With the plugin of MSW, its worker is in no folder. */
+  let mocked = false;
   return {
     name: 'okeru',
     enforce: 'post',
@@ -88,6 +90,7 @@ export function okeru(given: FinishOptions = {}): VitePlugin {
       folder = resolve(config.root, config.build.outDir);
       ({ root, publicDir: assets } = config);
       base = baseOf(config.base);
+      mocked = config.plugins?.some(({ name }) => name === 'msw') ?? false;
       // Vite closes the bundle of the development server too, such as when it starts again
       const isServer = Boolean(config.build.ssr);
       isApp = config.command === 'build' && !isServer;
@@ -116,7 +119,9 @@ export function okeru(given: FinishOptions = {}): VitePlugin {
           response.end(body);
         };
         if (name === workerOf(options)) {
-          send('text/javascript', pushWorkerSource);
+          void (async () => {
+            send('text/javascript', await devWorker(assets, mocked));
+          })();
           return;
         }
         const type = TYPES[extname(name)];

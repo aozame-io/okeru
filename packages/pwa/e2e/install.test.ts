@@ -188,6 +188,8 @@ test('ガイドと README に載せたコードが、固めた物の型に通る
           return [];
         const name = `guide-${relative(PACKAGE, page).replaceAll(/\W+/gu, '-')}-${String(at)}.${language === 'tsx' ? 'tsx' : 'ts'}`;
         await Bun.write(join(app, name), code);
+        // MSW のページは、次のコードからこのファイルを読む
+        if (code.startsWith('// src/mocks.ts')) await Bun.write(join(app, 'mocks.ts'), code);
         return [name];
       });
       const all = await Promise.all(names);

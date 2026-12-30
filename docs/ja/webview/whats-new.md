@@ -2,6 +2,14 @@
 
 `@okeru/webview` の変更点を新しい順にまとめています。すべてのパッケージは、常に同じバージョン番号で同時にリリースします。ほかのパッケージについては、[@okeru/pwa の新着情報](../pwa/whats-new.md)と [@okeru/mobile の新着情報](../mobile/whats-new.md)を参照してください。インストールされているバージョンは `bunx @okeru/webview --version` で確認できます。
 
+## 0.2.0-alpha.3
+
+2026 年 12 月 30 日
+
+**修正:**
+
+- ページで [MSW](testing.md#msw-でサーバーをモックする)（Mock Service Worker）を使っているときに、ファイルの選択など、okeru とウィンドウの間の通信まで MSW を通っていた問題を修正しました
+
 ## 0.2.0-alpha.2
 
 2026 年 12 月 30 日

@@ -1,0 +1,9 @@
+{
+  "name": "okeru-e2e-msw",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "msw": "3.0.13",
+    "vite": "8.4.4"
+  }
+}

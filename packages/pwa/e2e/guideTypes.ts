@@ -64,4 +64,16 @@ export const GUIDE_TYPES = {
     declare module '@okeru/wasm/search' {
       export function countLines(text: string, word: string): number;
     }`,
+  // MSW も、使う所だけを書く。本物とは msw.spec.ts で動かす
+  'guide-msw.d.ts': `declare module 'msw' {
+      type Handler = { info: object };
+      export const http: { get: (path: string, answer: () => Response) => Handler };
+      export const HttpResponse: { json: (body: unknown) => Response };
+    }
+    declare module 'msw/browser' {
+      import type { http } from 'msw';
+      export const setupWorker: (...all: ReturnType<typeof http.get>[]) => {
+        start: () => Promise<unknown>;
+      };
+    }`,
 };

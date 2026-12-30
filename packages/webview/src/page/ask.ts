@@ -28,6 +28,18 @@ const KINDS: Partial<Record<number, string>> = {
   425: 'NetworkError',
   501: 'NotSupportedError',
 };
+const now = (): Pick<typeof globalThis, 'fetch' | 'XMLHttpRequest'> => ({
+  fetch: globalThis.fetch,
+  XMLHttpRequest: globalThis.XMLHttpRequest,
+});
+let own: ReturnType<typeof now> | undefined;
+/**
+ * Keeps those of before the page runs. What answers requests in place of a server (MSW), or writes them down, puts its own into
+ * their place, and is not to see or change what is asked of the window.
+ */
+export function keepOwn(): void {
+  own = now();
+}
 const TRIES = 5;
 let count = 0;
 /** Each question has one of its own, by which the window does nothing twice (`Once` in `host/src/asked.rs`). */
@@ -41,7 +53,8 @@ function next(): string {
  */
 async function send(address: string, init: RequestInit, tries: number): Promise<Response> {
   try {
-    return await fetch(address, init);
+    const { fetch: get } = own ?? now();
+    return await get.call(globalThis, address, init);
   } catch (error) {
     if (system !== 'windows' || tries <= 1) throw error;
   }
@@ -62,7 +75,8 @@ export async function ask(name: string, body?: BodyInit): Promise<Response> {
 }
 /** The page stands still until the window has answered, as `alert` wants it. */
 export function askAndWait(name: string, body: string): string {
-  const request = new XMLHttpRequest();
+  const { XMLHttpRequest: Asking } = own ?? now();
+  const request = new Asking();
   request.open('POST', whole(name), false);
   Object.entries(HEADERS).forEach(([header, value]) => request.setRequestHeader(header, value));
   request.send(body);

@@ -2,6 +2,15 @@
 
 What changed for `@okeru/pwa`, newest first. All packages get the same version at the same time. For the others, see what's new in [@okeru/webview](../webview/whats-new.md) and [@okeru/mobile](../mobile/whats-new.md). `bunx okeru --version` says which one you have.
 
+## 0.2.0-alpha.3
+
+30 December 2026
+
+**Added:**
+
+- [MSW](testing.md#without-your-server-with-msw) (Mock Service Worker) works together with okeru, with nothing to set. While MSW answers a page, okeru does not start its own service worker there. Before, it took the place of the one of MSW, whose answers then stopped without an error
+- `mockServiceWorker.js` is not kept on people's devices any more when it is in your build
+
 ## 0.2.0-alpha.2
 
 30 December 2026

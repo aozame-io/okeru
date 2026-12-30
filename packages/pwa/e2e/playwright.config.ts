@@ -19,6 +19,7 @@ const OTHERS = [
   'moving.spec.ts',
   'movingNext.spec.ts',
   'examples.spec.ts',
+  'msw.spec.ts',
 ];
 
 /** 乗り換えの試験（moving.spec.ts）。アプリのビルドは 1 回だけで、どのブラウザも同じものを使う */
@@ -54,7 +55,13 @@ export default defineConfig({
     // 依存を入れてビルドするので長い
     {
       name: 'apps',
-      testMatch: ['apps.spec.ts', 'rust.spec.ts', 'state.spec.ts', 'movingNext.spec.ts'],
+      testMatch: [
+        'apps.spec.ts',
+        'rust.spec.ts',
+        'state.spec.ts',
+        'movingNext.spec.ts',
+        'msw.spec.ts',
+      ],
       timeout: 120_000,
       expect: { timeout: 10_000 },
       use: chromium,

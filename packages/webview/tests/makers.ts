@@ -37,7 +37,23 @@ await Promise.all([
     export default { build: { target: 'esnext' }, plugins: [webview()] };`,
   ),
 ]);
-await Bun.$`${process.execPath} add vite@8.4.4`.cwd(folder).quiet();
+// It answers requests in place of a server. In a browser it needs a service worker, which a window does not have
+await Bun.write(
+  join(folder, 'notes-app/mocks.ts'),
+  `import { http, HttpResponse } from 'msw';
+  import { setupWorker } from 'msw/browser';
+  const worker = setupWorker(
+    http.get('/api/word', () => HttpResponse.json('mocked')),
+    http.get('https://api.example.com/word', () => HttpResponse.json('mocked far away')),
+  );
+  Object.assign(globalThis, { mock: () => worker.start({ quiet: true, onUnhandledRequest: 'bypass' }) });`,
+);
+const index = Bun.file(join(folder, 'notes-app/index.html'));
+const written = await index.text();
+await index.write(
+  written.replace('<script', '<script type="module" src="./mocks.ts"></script><script'),
+);
+await Bun.$`${process.execPath} add vite@8.4.4 msw@3.0.13`.cwd(folder).quiet();
 await Bun.$`${process.execPath} --bun x --no-install vite build`.cwd(join(folder, 'notes-app'));
 const native = join(folder, 'native-notes');
 const inside = await readdir(native);
@@ -98,6 +114,17 @@ const list = (): string[] => [...document.querySelectorAll('li')].map((one) => o
     await page.evaluate((one: { a: number }, two: number) => one.a + two, { a: 1 }, 2),
     3,
   );
+
+  const mocked = await page.evaluate(async () => {
+    const { mock } = globalThis as unknown as { mock: () => Promise<unknown> };
+    await mock();
+    const answers = await Promise.all(
+      ['/api/word', 'https://api.example.com/word'].map((url) => fetch(url)),
+    );
+    return Promise.all(answers.map((answer) => answer.json() as Promise<unknown>));
+  });
+  // It stays on, so that all below is also seen beside it
+  same('MSW answers the page', mocked, ['mocked', 'mocked far away']);
 
   const shared = await page.evaluate(async () => {
     const worker = new Worker('/adds.js');

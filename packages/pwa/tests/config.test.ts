@@ -153,6 +153,11 @@ describe('コマンド', () => {
     await write(root, { 'public/a.txt': '' });
     expect(await command(root, 'clean')).toMatchObject({ code: 0 });
     expect(await Bun.file(join(root, 'public/w.js')).text()).toContain('unregister');
+    // MSW のあるプロジェクトでは、そのワーカーを道連れにしない
+    expect(await Bun.file(join(root, 'public/w.js')).text()).not.toContain('okeruMocked = true');
+    await write(root, { 'public/mockServiceWorker.js': '' });
+    expect(await command(root, 'clean')).toMatchObject({ code: 0 });
+    expect(await Bun.file(join(root, 'public/w.js')).text()).toContain('okeruMocked = true');
     // ワーカーの名前もファイルから分かる
     expect(await command(root, 'doctor')).toMatchObject({ code: 1, error: '' });
     const { out } = await command(root, 'doctor');
