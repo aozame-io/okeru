@@ -42,6 +42,8 @@ async function build(name: Name, commit: string): Promise<string> {
   };
   await Bun.$`bun install --frozen-lockfile --ignore-scripts`.cwd(tree).env(env).quiet();
   await Bun.$`bun packages/webview/host.ts`.cwd(tree).env(env).quiet();
+  // 新しい版の webview は、pwa が書き出したものも使う
+  await Bun.$`bun packages/pwa/pack.ts`.cwd(tree).env(env).quiet();
   await Bun.$`bun packages/webview/pack.ts`.cwd(tree).env(env).quiet();
   const made = (await import(join(tree, 'packages/webview/dist/index.js'))) as {
     pack: typeof Pack;

@@ -28,6 +28,8 @@ async function measure(commit: string): Promise<Row> {
   };
   await Bun.$`bun install --frozen-lockfile --ignore-scripts`.cwd(TREE).env(env).quiet();
   await Bun.$`bun packages/webview/host.ts`.cwd(TREE).env(env).quiet();
+  // 新しい版の webview は、pwa が書き出したものも使う
+  await Bun.$`bun packages/pwa/pack.ts`.cwd(TREE).env(env).quiet();
   await Bun.$`bun packages/webview/pack.ts`.cwd(TREE).env(env).quiet();
   const sizes =
     await Bun.$`bun ${join(OWN, 'one.ts')} ${join(TREE, 'packages/webview')} ${join(OUT, 'app')}`.quiet();
