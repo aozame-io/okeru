@@ -25,20 +25,26 @@ export function kindOf(bytes: Uint8Array): Kind | undefined {
   return /<svg[\s>/]/u.test(new TextDecoder().decode(bytes)) ? 'svg' : undefined;
 }
 
+/** A comment, or the start of a part that is not drawn here as a browser draws it. */
+const PARTS = /<!--[\s\S]*?(?:-->|$)|<(?:\w+:)?(text|foreignObject|image)(?=[\s/>])([^>]*)/gu;
 /** Why an SVG would not be drawn as a browser draws it, since what is left out is not said otherwise. */
 export function missingIn(svg: Uint8Array): string | undefined {
-  const text = new TextDecoder().decode(svg).replaceAll(/<!--[\s\S]*?-->/gu, '');
-  if (/<(?:\w+:)?text[\s>]/u.test(text)) {
+  const parts = Array.from(
+    new TextDecoder().decode(svg).matchAll(PARTS),
+    ([, name, attributes = '']) => ({ name, attributes }),
+  );
+  if (parts.some(({ name }) => name === 'text')) {
     return 'has text in it, which looks different on every computer. Turn the text into paths ("Create outlines", "Object to Path")';
   }
   // Illustrator puts its own data into one that nobody else reads
-  if (/<(?:\w+:)?foreignObject(?![^>]*requiredExtensions)[\s>]/u.test(text)) {
-    return 'has HTML in it (foreignObject), which only a browser draws';
-  }
-  if (/<(?:\w+:)?image\s[^>]*href\s*=\s*["'](?!\s*data:)/u.test(text)) {
-    return 'shows a picture from another file. Put that picture into the SVG';
-  }
-  return undefined;
+  const isHtml = ({ name, attributes }: (typeof parts)[number]): boolean =>
+    name === 'foreignObject' && !attributes.includes('requiredExtensions');
+  if (parts.some(isHtml)) return 'has HTML in it (foreignObject), which only a browser draws';
+  const isElsewhere = ({ name, attributes }: (typeof parts)[number]): boolean =>
+    name === 'image' && /href\s*=\s*["'](?!\s*data:)/u.test(attributes);
+  return parts.some(isElsewhere)
+    ? 'shows a picture from another file. Put that picture into the SVG'
+    : undefined;
 }
 
 /** The parts of a JPEG by their markers, up to where the dots start. */
