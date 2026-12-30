@@ -318,7 +318,7 @@ run = "bun packages/webview/tests/programs.ts"
 description = "サンプルの小さいエディター（examples/editor）を、ウィンドウで開く。初めは Rust のビルドで数分かかる"
 depends = ["build:webview"]
 tools = { rust = "{{vars.rust}}" }
-run = ["bun install --cwd examples --frozen-lockfile", "bun run --cwd examples/editor dev"]
+run = ["bun install --cwd examples --frozen-lockfile", "bun --bun run --cwd examples/editor dev"]
 
 [tasks."editor:app"]
 description = "サンプルのエディターから、この OS で実行できるアプリ（examples/editor/native）とインストーラー（examples/editor/release）を作る。Windows では NSIS が要る"
@@ -326,8 +326,8 @@ depends = ["build:webview"]
 tools = { rust = "{{vars.rust}}" }
 run = [
   "bun install --cwd examples --frozen-lockfile",
-  "bun run --cwd examples/editor app",
-  "bun run --cwd examples/editor installer",
+  "bun --bun run --cwd examples/editor app",
+  "bun --bun run --cwd examples/editor installer",
   "echo アプリ: {{config_root}}/examples/editor/native インストーラー: {{config_root}}/examples/editor/release",
 ]
 
@@ -335,7 +335,7 @@ run = [
 description = "画面を全部 Rust で作った写真のサンプル（examples/photo）を、ウィンドウで開く。初めは道具のビルドもあり、さらに数分かかる"
 depends = ["build:webview"]
 tools = { rust = "{{vars.rust}}" }
-run = ["bun install --cwd examples --frozen-lockfile", "bun run --cwd examples/photo dev"]
+run = ["bun install --cwd examples --frozen-lockfile", "bun --bun run --cwd examples/photo dev"]
 
 [tasks."photo:app"]
 description = "写真のサンプルから、この OS で実行できるアプリ（examples/photo/native）とインストーラー（examples/photo/release）を作る。Windows では NSIS が要る"
@@ -343,8 +343,8 @@ depends = ["build:webview"]
 tools = { rust = "{{vars.rust}}" }
 run = [
   "bun install --cwd examples --frozen-lockfile",
-  "bun run --cwd examples/photo app",
-  "bun run --cwd examples/photo installer",
+  "bun --bun run --cwd examples/photo app",
+  "bun --bun run --cwd examples/photo installer",
   "echo アプリ: {{config_root}}/examples/photo/native インストーラー: {{config_root}}/examples/photo/release",
 ]
 
@@ -354,8 +354,8 @@ depends = ["build:webview"]
 tools = { rust = "{{vars.rust}}" }
 run = [
   "bun install --cwd examples --frozen-lockfile",
-  "bun run --cwd examples/editor app",
-  "bun run --cwd examples/editor test",
+  "bun --bun run --cwd examples/editor app",
+  "bun --bun run --cwd examples/editor test",
 ]
 
 [tasks."test:photo"]
@@ -365,8 +365,8 @@ tools = { rust = "{{vars.rust}}" }
 run = [
   "bun install --cwd examples --frozen-lockfile",
   "cargo test --locked --manifest-path examples/photo/ui/Cargo.toml",
-  "bun run --cwd examples/photo app",
-  "bun run --cwd examples/photo test",
+  "bun --bun run --cwd examples/photo app",
+  "bun --bun run --cwd examples/photo test",
 ]
 
 [tasks."test:helper"]
