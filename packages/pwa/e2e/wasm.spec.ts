@@ -69,6 +69,21 @@ test('画面が読んだばかりの大きい wasm は、もう一度ダウン�
   expect(site.asked.filter((path) => path.endsWith('.wasm'))).toHaveLength(1);
 });
 
+test('最初に来たとき、画面が読んだファイルを、もう一度サーバーに聞かない', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'ブラウザのキャッシュに何を残すかは、ブラウザが決める');
+  site = await serve(await appOf(1, 0));
+  site.headers = { 'cache-control': 'public, max-age=31536000, immutable' };
+  await page.goto(site.url);
+  await controlled(page);
+  await shows(page, 1);
+  const read = ['/app.js', '/page.js', '/run-1.wasm'];
+  await Promise.all(read.map((path) => isKept(page, path)));
+  expect(site.asked.filter((path) => read.includes(path)).toSorted()).toEqual(read);
+});
+
 test('needs に書いた大きい wasm は、新しい版でも、使う前からつながらずに動く', async ({ page }) => {
   site = await serve(await appOf(1, 6_000_000, needs));
   await page.goto(site.url);

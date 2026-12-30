@@ -2,6 +2,14 @@
 
 What changed for `@okeru/pwa`, newest first. All packages get the same version at the same time. For the others, see what's new in [@okeru/webview](../webview/whats-new.md) and [@okeru/mobile](../mobile/whats-new.md). `bunx okeru --version` says which one you have.
 
+## 0.2.0-alpha.7
+
+31 December 2026
+
+**Changed:**
+
+- On the first visit, the service worker no longer downloads again what the page has just loaded. It takes those files from the browser's own cache, once their content is checked. Until now, a first visit sent most files twice
+
 ## 0.2.0-alpha.6
 
 30 December 2026
