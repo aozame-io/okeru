@@ -8,7 +8,7 @@
     "album": {
       "name": "album",
       "dependencies": {
-        "@najimu/ui": "0.2.0-alpha.9",
+        "@najimu/ui": "0.2.0",
         "@okeru/pwa": "file:../../packages/pwa",
         "react": "19.3.1",
         "react-dom": "19.3.1",
@@ -23,8 +23,8 @@
     "budget": {
       "name": "budget",
       "dependencies": {
-        "@najimu/icons": "0.2.0-alpha.9",
-        "@najimu/ui": "0.2.0-alpha.9",
+        "@najimu/icons": "0.2.0",
+        "@najimu/ui": "0.2.0",
         "@okeru/pwa": "file:../../packages/pwa",
         "hono": "5.0.5",
       },
@@ -35,8 +35,8 @@
     "calendar": {
       "name": "calendar",
       "dependencies": {
-        "@najimu/icons": "0.2.0-alpha.9",
-        "@najimu/ui": "0.2.0-alpha.9",
+        "@najimu/icons": "0.2.0",
+        "@najimu/ui": "0.2.0",
         "@okeru/pwa": "file:../../packages/pwa",
         "preact": "11.3.0",
       },
@@ -47,7 +47,7 @@
     "catalog": {
       "name": "catalog",
       "dependencies": {
-        "@najimu/ui": "0.2.0-alpha.9",
+        "@najimu/ui": "0.2.0",
         "@okeru/pwa": "file:../../packages/pwa",
         "hono": "5.0.5",
         "preact": "11.3.0",
@@ -67,7 +67,7 @@
     "check": {
       "name": "check",
       "dependencies": {
-        "@najimu/ui": "0.2.0-alpha.9",
+        "@najimu/ui": "0.2.0",
         "@okeru/pwa": "file:../../packages/pwa",
         "hono": "5.0.5",
       },
@@ -91,8 +91,8 @@
         "@codemirror/state": "6.7.6",
         "@codemirror/view": "6.44.5",
         "@lezer/highlight": "1.2.5",
-        "@najimu/icons": "0.2.0-alpha.9",
-        "@najimu/ui": "0.2.0-alpha.9",
+        "@najimu/icons": "0.2.0",
+        "@najimu/ui": "0.2.0",
         "@okeru/webview": "file:../../packages/webview",
         "@xterm/addon-fit": "0.11.0",
         "@xterm/xterm": "6.0.0",
@@ -121,8 +121,8 @@
     "photo": {
       "name": "photo",
       "dependencies": {
-        "@najimu/theme": "0.2.0-alpha.9",
-        "@najimu/ui": "0.2.0-alpha.9",
+        "@najimu/theme": "0.2.0",
+        "@najimu/ui": "0.2.0",
         "@okeru/webview": "file:../../packages/webview",
       },
       "devDependencies": {
@@ -151,8 +151,8 @@
     "todo": {
       "name": "todo",
       "dependencies": {
-        "@najimu/icons": "0.2.0-alpha.9",
-        "@najimu/ui": "0.2.0-alpha.9",
+        "@najimu/icons": "0.2.0",
+        "@najimu/ui": "0.2.0",
         "@okeru/pwa": "file:../../packages/pwa",
         "react": "19.3.1",
         "react-dom": "19.3.1",
@@ -371,13 +371,13 @@
 
     "@marijn/find-cluster-break": ["@marijn/find-cluster-break@1.0.4", "", {}, "sha512-Wy0V7+SGUjnF9/TkiM1hKVDPj7jKXduPNboMVtHTA8dySMURWqfg/JZ9E2Sq8JgSJmkl7k7Qe9FLeMSrSraWmQ=="],
 
-    "@najimu/core": ["@najimu/core@0.2.0-alpha.9", "", { "dependencies": { "@najimu/theme": "0.2.0-alpha.9" }, "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-cQz2b2vNig4gc5uJYnvx9DjHgc8wleFdsUzsu3ZV+10vTPCwSTZrO+g5s/U+89JXbITa5B2rVwyUbK8Nuhi2Ig=="],
+    "@najimu/core": ["@najimu/core@0.2.0", "", { "dependencies": { "@najimu/theme": "0.2.0" }, "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-nT1K3rPeHSsDSIhX70e82cVFKgbm32yfbHcLjWtR5xcMnkyVFak4eXqcPqMBVRc8GojZmHq+bqVgLieYa8LkZw=="],
 
-    "@najimu/icons": ["@najimu/icons@0.2.0-alpha.9", "", { "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-80Dp0ZVFHLOLUbGvyBJTzbJnYXCsePv2kuPNk0fVnQ73dk2/FIDfg8byGQKIw3dwN78Zje2NCQZgRFOXpYuTcQ=="],
+    "@najimu/icons": ["@najimu/icons@0.2.0", "", { "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-tIl+205HqXc3OA/wl9iO9UdGwHjDS0fQN/mz+RQ57tF+IwVlOMOzi06FjaAp81IJVn79xzOuUReUW0+Zn39rqg=="],
 
-    "@najimu/theme": ["@najimu/theme@0.2.0-alpha.9", "", {}, "sha512-FZtU9b4BSmKf8nFsneivHpoDCEZ4TBUeLWylROXb7b6OwMnm2kgmAcFqGqd2JjDIyPCXQcHUhI/084JPtKbAyQ=="],
+    "@najimu/theme": ["@najimu/theme@0.2.0", "", {}, "sha512-+99htqVtVwxUCyXJZFSwHHnoX/aXQUKwpVxByBwByB73B2DBkYAoCMKzXYjO5zHvRSQnE8jEn6jMBN7i3Xq2+g=="],
 
-    "@najimu/ui": ["@najimu/ui@0.2.0-alpha.9", "", { "dependencies": { "@najimu/core": "0.2.0-alpha.9", "@najimu/theme": "0.2.0-alpha.9" }, "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-6clSatGtqx5eMRzEv1hjYqNU/R0fbHpT3mrliMrUPcEGCTtRGKGc8h2B1qLgP1UMmoq4DdwVhmE2wUvfugKdnA=="],
+    "@najimu/ui": ["@najimu/ui@0.2.0", "", { "dependencies": { "@najimu/core": "0.2.0", "@najimu/theme": "0.2.0" }, "peerDependencies": { "hono": ">=5", "preact": ">=11", "react": ">=19" }, "optionalPeers": ["hono", "preact", "react"] }, "sha512-eWE1iuffoCki33GoYmC4eVzriIYY/tMCr3G95M9ry9gwID64kR/YHkDb+Pq5QjIQ5VUEMI/xLOqq4FhdXFHDKg=="],
 
     "@napi-rs/wasm-runtime": ["@napi-rs/wasm-runtime@1.3.1", "", { "dependencies": { "@tybys/wasm-util": "^0.11.0" }, "peerDependencies": { "@emnapi/core": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3 || 2.0.0-beta.4 || 2.0.0-beta.5 || 2.0.0-beta.6 || 2.0.0-rc.1", "@emnapi/runtime": "^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3 || 2.0.0-beta.4 || 2.0.0-beta.5 || 2.0.0-beta.6 || 2.0.0-rc.1" } }, "sha512-HwDMQm8QfcE7bkg1ufyYB6N+cQ6weleHcU7WDwqviUmO5NLdxQCVd+TSXuLuor5moiGiH74mYsJUNhyI21wjzQ=="],
 
@@ -959,7 +959,7 @@
 
     "@bruits/satteri-wasm32-wasi/@emnapi/runtime": ["@emnapi/runtime@1.11.1", "", { "dependencies": { "tslib": "^2.4.0" } }, "sha512-vgj7R3y3Wgx24IQaGPA/R6YFXLHVMOZ0uVEyIQPaWs+rd1AzfEMXlAC22FYwO1XkKR6NPsq7mUandH8oIRdZFw=="],
 
-    "album/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@aozame/dev-tools": "0.1.12", "@fontsource-variable/noto-sans-jp": "5.3.2", "@jsquash/avif": "2.1.1", "@jsquash/jpeg": "1.6.0", "@jsquash/webp": "1.5.0", "@najimu/theme": "0.2.0-alpha.9", "@playwright/test": "1.66.1", "@resvg/resvg-wasm": "2.6.2", "@types/omggif": "1.0.5", "@valibot/to-json-schema": "1.8.1", "ajv": "8.21.0", "chibi-runtime": "0.6.0", "omggif": "1.0.10", "oxc-parser": "0.162.0", "smol-toml": "1.9.1", "subset-font": "2.10.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
+    "album/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@aozame/dev-tools": "0.1.12", "@fontsource-variable/noto-sans-jp": "5.3.2", "@jsquash/avif": "2.1.1", "@jsquash/jpeg": "1.6.0", "@jsquash/webp": "1.5.0", "@najimu/theme": "0.2.0", "@playwright/test": "1.66.1", "@resvg/resvg-wasm": "2.6.2", "@types/omggif": "1.0.5", "@valibot/to-json-schema": "1.8.1", "ajv": "8.21.0", "chibi-runtime": "0.6.0", "omggif": "1.0.10", "oxc-parser": "0.162.0", "smol-toml": "1.9.1", "subset-font": "2.10.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
 
     "anymatch/picomatch": ["picomatch@2.3.2", "", {}, "sha512-V7+vQEJ06Z+c5tSye8S+nHUfI51xoXIXjHQ99cQtKUkQqqO1kO/KCJUfZXuB47h/YBlDhah2H3hdUGXn8ie0oA=="],
 
@@ -969,13 +969,13 @@
 
     "astro/rolldown": ["rolldown@1.5.1", "", { "dependencies": { "@oxc-project/types": "=0.163.0", "@rolldown/pluginutils": "^1.0.0" }, "optionalDependencies": { "@rolldown/binding-android-arm-eabi": "1.5.1", "@rolldown/binding-android-arm64": "1.5.1", "@rolldown/binding-darwin-arm64": "1.5.1", "@rolldown/binding-darwin-x64": "1.5.1", "@rolldown/binding-freebsd-x64": "1.5.1", "@rolldown/binding-linux-arm-gnueabihf": "1.5.1", "@rolldown/binding-linux-arm64-gnu": "1.5.1", "@rolldown/binding-linux-arm64-musl": "1.5.1", "@rolldown/binding-linux-ppc64-gnu": "1.5.1", "@rolldown/binding-linux-s390x-gnu": "1.5.1", "@rolldown/binding-linux-x64-gnu": "1.5.1", "@rolldown/binding-linux-x64-musl": "1.5.1", "@rolldown/binding-openharmony-arm64": "1.5.1", "@rolldown/binding-wasm32-wasi": "1.5.1", "@rolldown/binding-win32-arm64-msvc": "1.5.1", "@rolldown/binding-win32-x64-msvc": "1.5.1" }, "bin": { "rolldown": "./bin/cli.mjs" } }, "sha512-KWyt0TfYKmhdnGQk1+fXT2KWrH6bwdBL3hbUk4or2hA5NO3pVaKSY4905CwzntZi1pXIp9tcKNazviqlm0JAwQ=="],
 
-    "budget/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@aozame/dev-tools": "0.1.12", "@fontsource-variable/noto-sans-jp": "5.3.2", "@jsquash/avif": "2.1.1", "@jsquash/jpeg": "1.6.0", "@jsquash/webp": "1.5.0", "@najimu/theme": "0.2.0-alpha.9", "@playwright/test": "1.66.1", "@resvg/resvg-wasm": "2.6.2", "@types/omggif": "1.0.5", "@valibot/to-json-schema": "1.8.1", "ajv": "8.21.0", "chibi-runtime": "0.6.0", "omggif": "1.0.10", "oxc-parser": "0.162.0", "smol-toml": "1.9.1", "subset-font": "2.10.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
+    "budget/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@aozame/dev-tools": "0.1.12", "@fontsource-variable/noto-sans-jp": "5.3.2", "@jsquash/avif": "2.1.1", "@jsquash/jpeg": "1.6.0", "@jsquash/webp": "1.5.0", "@najimu/theme": "0.2.0", "@playwright/test": "1.66.1", "@resvg/resvg-wasm": "2.6.2", "@types/omggif": "1.0.5", "@valibot/to-json-schema": "1.8.1", "ajv": "8.21.0", "chibi-runtime": "0.6.0", "omggif": "1.0.10", "oxc-parser": "0.162.0", "smol-toml": "1.9.1", "subset-font": "2.10.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
 
-    "calendar/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@aozame/dev-tools": "0.1.12", "@fontsource-variable/noto-sans-jp": "5.3.2", "@jsquash/avif": "2.1.1", "@jsquash/jpeg": "1.6.0", "@jsquash/webp": "1.5.0", "@najimu/theme": "0.2.0-alpha.9", "@playwright/test": "1.66.1", "@resvg/resvg-wasm": "2.6.2", "@types/omggif": "1.0.5", "@valibot/to-json-schema": "1.8.1", "ajv": "8.21.0", "chibi-runtime": "0.6.0", "omggif": "1.0.10", "oxc-parser": "0.162.0", "smol-toml": "1.9.1", "subset-font": "2.10.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
+    "calendar/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@aozame/dev-tools": "0.1.12", "@fontsource-variable/noto-sans-jp": "5.3.2", "@jsquash/avif": "2.1.1", "@jsquash/jpeg": "1.6.0", "@jsquash/webp": "1.5.0", "@najimu/theme": "0.2.0", "@playwright/test": "1.66.1", "@resvg/resvg-wasm": "2.6.2", "@types/omggif": "1.0.5", "@valibot/to-json-schema": "1.8.1", "ajv": "8.21.0", "chibi-runtime": "0.6.0", "omggif": "1.0.10", "oxc-parser": "0.162.0", "smol-toml": "1.9.1", "subset-font": "2.10.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
 
-    "catalog/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@aozame/dev-tools": "0.1.12", "@fontsource-variable/noto-sans-jp": "5.3.2", "@jsquash/avif": "2.1.1", "@jsquash/jpeg": "1.6.0", "@jsquash/webp": "1.5.0", "@najimu/theme": "0.2.0-alpha.9", "@playwright/test": "1.66.1", "@resvg/resvg-wasm": "2.6.2", "@types/omggif": "1.0.5", "@valibot/to-json-schema": "1.8.1", "ajv": "8.21.0", "chibi-runtime": "0.6.0", "omggif": "1.0.10", "oxc-parser": "0.162.0", "smol-toml": "1.9.1", "subset-font": "2.10.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
+    "catalog/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@aozame/dev-tools": "0.1.12", "@fontsource-variable/noto-sans-jp": "5.3.2", "@jsquash/avif": "2.1.1", "@jsquash/jpeg": "1.6.0", "@jsquash/webp": "1.5.0", "@najimu/theme": "0.2.0", "@playwright/test": "1.66.1", "@resvg/resvg-wasm": "2.6.2", "@types/omggif": "1.0.5", "@valibot/to-json-schema": "1.8.1", "ajv": "8.21.0", "chibi-runtime": "0.6.0", "omggif": "1.0.10", "oxc-parser": "0.162.0", "smol-toml": "1.9.1", "subset-font": "2.10.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
 
-    "check/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@aozame/dev-tools": "0.1.12", "@fontsource-variable/noto-sans-jp": "5.3.2", "@jsquash/avif": "2.1.1", "@jsquash/jpeg": "1.6.0", "@jsquash/webp": "1.5.0", "@najimu/theme": "0.2.0-alpha.9", "@playwright/test": "1.66.1", "@resvg/resvg-wasm": "2.6.2", "@types/omggif": "1.0.5", "@valibot/to-json-schema": "1.8.1", "ajv": "8.21.0", "chibi-runtime": "0.6.0", "omggif": "1.0.10", "oxc-parser": "0.162.0", "smol-toml": "1.9.1", "subset-font": "2.10.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
+    "check/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@aozame/dev-tools": "0.1.12", "@fontsource-variable/noto-sans-jp": "5.3.2", "@jsquash/avif": "2.1.1", "@jsquash/jpeg": "1.6.0", "@jsquash/webp": "1.5.0", "@najimu/theme": "0.2.0", "@playwright/test": "1.66.1", "@resvg/resvg-wasm": "2.6.2", "@types/omggif": "1.0.5", "@valibot/to-json-schema": "1.8.1", "ajv": "8.21.0", "chibi-runtime": "0.6.0", "omggif": "1.0.10", "oxc-parser": "0.162.0", "smol-toml": "1.9.1", "subset-font": "2.10.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
 
     "csso/css-tree": ["css-tree@2.2.1", "", { "dependencies": { "mdn-data": "2.0.28", "source-map-js": "^1.0.1" } }, "sha512-OA0mILzGc1kCOCSJerOeqDxDQ4HOh+G8NbOJFOTgOCzpw7fCBubk0fEyxp8AgOL/jvLgYA/uV0cMbe43ElF1JA=="],
 
@@ -983,19 +983,19 @@
 
     "editor/@okeru/webview": ["@okeru/webview@file:../packages/webview", { "devDependencies": { "valibot": "1.6.0" }, "bin": { "okeru-webview": "dist/cli.js" } }],
 
-    "memo/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@aozame/dev-tools": "0.1.12", "@fontsource-variable/noto-sans-jp": "5.3.2", "@jsquash/avif": "2.1.1", "@jsquash/jpeg": "1.6.0", "@jsquash/webp": "1.5.0", "@najimu/theme": "0.2.0-alpha.9", "@playwright/test": "1.66.1", "@resvg/resvg-wasm": "2.6.2", "@types/omggif": "1.0.5", "@valibot/to-json-schema": "1.8.1", "ajv": "8.21.0", "chibi-runtime": "0.6.0", "omggif": "1.0.10", "oxc-parser": "0.162.0", "smol-toml": "1.9.1", "subset-font": "2.10.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
+    "memo/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@aozame/dev-tools": "0.1.12", "@fontsource-variable/noto-sans-jp": "5.3.2", "@jsquash/avif": "2.1.1", "@jsquash/jpeg": "1.6.0", "@jsquash/webp": "1.5.0", "@najimu/theme": "0.2.0", "@playwright/test": "1.66.1", "@resvg/resvg-wasm": "2.6.2", "@types/omggif": "1.0.5", "@valibot/to-json-schema": "1.8.1", "ajv": "8.21.0", "chibi-runtime": "0.6.0", "omggif": "1.0.10", "oxc-parser": "0.162.0", "smol-toml": "1.9.1", "subset-font": "2.10.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
 
     "oxc-parser/@oxc-project/types": ["@oxc-project/types@0.162.0", "", {}, "sha512-SVukuGasuFVkkizEZzNKauDslMfxkN7zxH/62XF81EBwOutSbuiR+ZfhUNB5ub3qPou2Wdr0Pho2Q5fGal2hLQ=="],
 
     "photo/@okeru/webview": ["@okeru/webview@file:../packages/webview", { "devDependencies": { "valibot": "1.6.0" }, "bin": { "okeru-webview": "dist/cli.js" } }],
 
-    "reader/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@aozame/dev-tools": "0.1.12", "@fontsource-variable/noto-sans-jp": "5.3.2", "@jsquash/avif": "2.1.1", "@jsquash/jpeg": "1.6.0", "@jsquash/webp": "1.5.0", "@najimu/theme": "0.2.0-alpha.9", "@playwright/test": "1.66.1", "@resvg/resvg-wasm": "2.6.2", "@types/omggif": "1.0.5", "@valibot/to-json-schema": "1.8.1", "ajv": "8.21.0", "chibi-runtime": "0.6.0", "omggif": "1.0.10", "oxc-parser": "0.162.0", "smol-toml": "1.9.1", "subset-font": "2.10.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
+    "reader/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@aozame/dev-tools": "0.1.12", "@fontsource-variable/noto-sans-jp": "5.3.2", "@jsquash/avif": "2.1.1", "@jsquash/jpeg": "1.6.0", "@jsquash/webp": "1.5.0", "@najimu/theme": "0.2.0", "@playwright/test": "1.66.1", "@resvg/resvg-wasm": "2.6.2", "@types/omggif": "1.0.5", "@valibot/to-json-schema": "1.8.1", "ajv": "8.21.0", "chibi-runtime": "0.6.0", "omggif": "1.0.10", "oxc-parser": "0.162.0", "smol-toml": "1.9.1", "subset-font": "2.10.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
 
     "subset-font/p-limit": ["p-limit@3.1.0", "", { "dependencies": { "yocto-queue": "^0.1.0" } }, "sha512-TYOanM3wGwNGsZN2cVTYPArw454xnXj5qmWF1bEoAc4+cU/ol7GVh7odevjp1FNHduHc3KZMcFduxU5Xc6uJRQ=="],
 
-    "timer/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@aozame/dev-tools": "0.1.12", "@fontsource-variable/noto-sans-jp": "5.3.2", "@jsquash/avif": "2.1.1", "@jsquash/jpeg": "1.6.0", "@jsquash/webp": "1.5.0", "@najimu/theme": "0.2.0-alpha.9", "@playwright/test": "1.66.1", "@resvg/resvg-wasm": "2.6.2", "@types/omggif": "1.0.5", "@valibot/to-json-schema": "1.8.1", "ajv": "8.21.0", "chibi-runtime": "0.6.0", "omggif": "1.0.10", "oxc-parser": "0.162.0", "smol-toml": "1.9.1", "subset-font": "2.10.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
+    "timer/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@aozame/dev-tools": "0.1.12", "@fontsource-variable/noto-sans-jp": "5.3.2", "@jsquash/avif": "2.1.1", "@jsquash/jpeg": "1.6.0", "@jsquash/webp": "1.5.0", "@najimu/theme": "0.2.0", "@playwright/test": "1.66.1", "@resvg/resvg-wasm": "2.6.2", "@types/omggif": "1.0.5", "@valibot/to-json-schema": "1.8.1", "ajv": "8.21.0", "chibi-runtime": "0.6.0", "omggif": "1.0.10", "oxc-parser": "0.162.0", "smol-toml": "1.9.1", "subset-font": "2.10.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
 
-    "todo/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@aozame/dev-tools": "0.1.12", "@fontsource-variable/noto-sans-jp": "5.3.2", "@jsquash/avif": "2.1.1", "@jsquash/jpeg": "1.6.0", "@jsquash/webp": "1.5.0", "@najimu/theme": "0.2.0-alpha.9", "@playwright/test": "1.66.1", "@resvg/resvg-wasm": "2.6.2", "@types/omggif": "1.0.5", "@valibot/to-json-schema": "1.8.1", "ajv": "8.21.0", "chibi-runtime": "0.6.0", "omggif": "1.0.10", "oxc-parser": "0.162.0", "smol-toml": "1.9.1", "subset-font": "2.10.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
+    "todo/@okeru/pwa": ["@okeru/pwa@file:../packages/pwa", { "devDependencies": { "@aozame/dev-tools": "0.1.12", "@fontsource-variable/noto-sans-jp": "5.3.2", "@jsquash/avif": "2.1.1", "@jsquash/jpeg": "1.6.0", "@jsquash/webp": "1.5.0", "@najimu/theme": "0.2.0", "@playwright/test": "1.66.1", "@resvg/resvg-wasm": "2.6.2", "@types/omggif": "1.0.5", "@valibot/to-json-schema": "1.8.1", "ajv": "8.21.0", "chibi-runtime": "0.6.0", "omggif": "1.0.10", "oxc-parser": "0.162.0", "smol-toml": "1.9.1", "subset-font": "2.10.0", "valibot": "1.6.0" }, "bin": { "okeru": "dist/cli.js" } }],
 
     "@astrojs/vite-plugin-astro/rolldown/@oxc-project/types": ["@oxc-project/types@0.163.0", "", {}, "sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w=="],
 
