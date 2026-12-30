@@ -73,6 +73,11 @@ export async function develop({ device, on, ...given }: DevOptions): Promise<voi
     await server.listen();
     const page = join(temporary, 'page');
     await layFrom(port, page);
+    // Its title is the name of an app that has no manifest
+    const first = await fetch(`http://127.0.0.1:${String(port)}/`, {
+      headers: { accept: 'text/html' },
+    });
+    if (first.ok) await writeFile(join(page, 'index.html'), await first.text());
     const app = join(temporary, 'app');
     // What it stores while it is being made is not that of the real app, and both can be on one phone
     const made = await pack({

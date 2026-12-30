@@ -6,6 +6,10 @@ What changed for `@okeru/mobile`, newest first. All packages get the same versio
 
 30 December 2026
 
+**Added:**
+
+- `bunx @okeru/mobile dev iphone` shows your page [in the app while you write it](developing.md): what you save is there at once. It works on simulators, emulators and Android phones
+
 **Changed:**
 
 - The [folder of your build](introduction.md#make-the-projects) is found by itself, as in the other packages
