@@ -56,7 +56,10 @@ async function during(
     join(made.folder, 'node_modules/@okeru/webview/dist/test.js')
   )) as { open: typeof Open };
   await using app = await open({ app: made.app, env });
-  await attempt({ page: await app.window(), asked: [one.asked, other.asked], addresses, visited });
+  console.error('okeru-webview: an app is open');
+  const page = await app.window();
+  console.error('okeru-webview: its page is there');
+  await attempt({ page, asked: [one.asked, other.asked], addresses, visited });
 }
 const names = (asked: readonly string[] | undefined): string[] =>
   [...new Set(asked)].filter((name) => name !== 'favicon.ico').toSorted();

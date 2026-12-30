@@ -86,6 +86,14 @@ export const byWayOf = async (path: string, address: string): Promise<string> =>
 };
 /** What the app has of its own is as in any browser. */
 export const useOwn = async (): Promise<Results> => {
+  // What never comes is not to hang the test
+  const soon = <Value>(what: Promise<Value>): Promise<Value | undefined> =>
+    Promise.race([
+      what,
+      new Promise<undefined>((resolve) => {
+        setTimeout(() => resolve(undefined), 5000);
+      }),
+    ]);
   const picture = (src: string): Promise<boolean> =>
     new Promise((resolve) => {
       const one = Object.assign(new Image(), { src });
@@ -99,24 +107,26 @@ export const useOwn = async (): Promise<Results> => {
   const frame = document.createElement('iframe');
   frame.src = '/other.html?frame';
   document.body.append(frame);
-  await new Promise((resolve) => {
-    frame.addEventListener('load', resolve);
-  });
+  const isLoaded = await soon(
+    new Promise((resolve) => {
+      frame.addEventListener('load', () => resolve(true));
+    }),
+  );
   const inside = frame.contentWindow as (Window & typeof globalThis & Results) | null;
-  if (inside === null) return {};
+  if (inside === null || isLoaded !== true) return { isLoaded };
   inside.eval(
     'globalThis.fromFrame = parent.document.title === "" ? "" : "read"; parent.hello = "from the frame"',
   );
-  const letters = await inside.fetch('/letters.txt');
+  const letters = await soon(inside.fetch('/letters.txt'));
   return {
-    picture: await picture('/icon.png'),
-    data: await picture(data),
-    blob: await picture(URL.createObjectURL(blob)),
+    picture: await soon(picture('/icon.png')),
+    data: await soon(picture(data)),
+    blob: await soon(picture(URL.createObjectURL(blob))),
     // oxlint-disable-next-line no-eval -- it is what is tried
     evaluated: globalThis.eval('1 + 1'),
     reads: inside['fromFrame'],
     writes: (globalThis as unknown as Results)['hello'],
-    letters: await letters.text(),
+    letters: await letters?.text(),
     functions: 'okeruWindow' in inside,
   };
 };
