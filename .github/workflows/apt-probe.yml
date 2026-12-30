@@ -4,6 +4,14 @@ on:
     branches: [try/apt]
 permissions:
   contents: read
+concurrency:
+  group: apt-probe
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
 jobs:
   probe:
     strategy:
@@ -30,5 +38,5 @@ jobs:
       - run: |
           for m in http://azure.archive.ubuntu.com http://archive.ubuntu.com http://azure.ports.ubuntu.com/ubuntu-ports http://ports.ubuntu.com/ubuntu-ports; do
             u=$m; [[ $m == *archive* ]] && u=$m/ubuntu
-            curl -sL -m 30 -o /dev/null -w "$m %{http_code} %{speed_download}\n" $u/dists/noble/universe/binary-$(dpkg --print-architecture)/Packages.gz || true
+            curl -sL -m 30 -o /dev/null -w "$m %{http_code} %{speed_download}\n" "$u/dists/noble/universe/binary-$(dpkg --print-architecture)/Packages.gz" || true
           done
