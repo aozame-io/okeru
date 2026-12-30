@@ -44,7 +44,7 @@ import {
   Version,
   What,
 } from './names';
-import { InstallerTexts } from './texts';
+import { InstallerTexts, WindowTexts } from './texts';
 import { UpdateSource } from './update';
 
 const FileMenu = object({ name: localized(AppName), url: PageAddress, files: array(FileEnding) });
@@ -56,6 +56,8 @@ const About = object({
   names: optional(Names),
   /** The language that it is in by itself. */
   lang: optional(Language),
+  /** What the window says in other words, or in more languages (`host/src/app/texts.rs`). */
+  texts: optional(WindowTexts),
   /** What the installer for Windows says in other words, or in more languages. */
   installerTexts: optional(InstallerTexts),
   program: ProgramName,

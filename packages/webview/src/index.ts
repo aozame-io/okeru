@@ -20,6 +20,7 @@ import { notConnected } from './connect';
 import { dressed } from './exe';
 import { helperFor } from './helper';
 import { icnsOf, plistFor, typesOf, withoutReason } from './macApp';
+import { tellOfMissing } from './missing';
 import { aboutOf } from './model/about';
 import { packSettings, tell } from './model/options';
 import { orderedOf, updateFileFor } from './model/update';
@@ -109,12 +110,15 @@ export async function pack(options: PackOptions): Promise<string> {
   const lost = await notConnected(page, connect);
   if (lost !== undefined) tell(lost);
   const { name, names, short, shorts, icon, made, drawing, kinds, links, reuses, shortcuts } = said;
+  const { installer: installerTexts, ...windowTexts } = texts ?? {};
+  tellOfMissing(windowTexts);
   const about = aboutOf({
     id,
     name,
     names: Object.keys(names).length === 0 ? undefined : names,
     lang: read(Language, said.lang),
-    installerTexts: texts?.installer,
+    texts: Object.keys(windowTexts).length === 0 ? undefined : windowTexts,
+    installerTexts,
     // On a Mac the command opens the app and not its program, whose name has to follow from that of the app (`programIn`)
     program:
       process.platform === 'darwin' ? programNameOf(short) : (command ?? programNameOf(short)),

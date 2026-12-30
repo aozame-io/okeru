@@ -1,6 +1,6 @@
 /** The files that the person gave to the page, as `FileSystemFileHandle` has them. */
 import { ask } from './ask';
-import { allGivenIn, type FileNumber, type Given } from './given';
+import { allGivenIn, type FileNumber, type Given, textIn } from './given';
 import { inParts } from './large';
 
 type Kind = { description?: string; accept?: Record<string, string | readonly string[]> };
@@ -146,17 +146,11 @@ class ReadFile extends File {
   }
 }
 
-/** In the language of the person, for the page may know nothing of it. */
-const changedIn = (name: string): string => {
-  const texts: Record<string, string> = {
-    ja: `「${name}」は、開いたあとにほかの場所で変更されました。上書きすると、その変更は失われます。上書きしますか？`,
-    zh: `“${name}”在打开后已在别处被更改。覆盖后，那些更改将会丢失。要覆盖吗？`,
-  };
-  return (
-    texts[navigator.language.slice(0, 2)] ??
-    `“${name}” was changed somewhere else after it was opened. If you replace it, those changes are lost. Replace it?`
-  );
-};
+/** In the words of the window, for the page may know nothing of it. */
+export async function questionFor(name: string): Promise<string> {
+  const said = await ask('changed', name);
+  return textIn(said);
+}
 /** Two windows can have the same file open, and other apps too. Nothing that one of them wrote is lost without a word. */
 async function saveGiven({ name, number }: GivenFile, all: Uint8Array<ArrayBuffer>): Promise<void> {
   try {
@@ -164,7 +158,7 @@ async function saveGiven({ name, number }: GivenFile, all: Uint8Array<ArrayBuffe
   } catch (error) {
     const isChanged = error instanceof DOMException && error.name === 'AbortError';
     // oxlint-disable-next-line no-alert -- どのアプリの画面でも、その見た目に頼らずに聞く
-    if (!isChanged || !confirm(changedIn(name))) throw error;
+    if (!isChanged || !confirm(await questionFor(name))) throw error;
     await ask(`overwrite/${String(number)}`, all);
   }
 }

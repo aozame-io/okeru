@@ -11,6 +11,10 @@ use serde::Deserialize;
 #[cfg(target_os = "macos")]
 pub use shown::{Begun, Guide, later};
 
+#[cfg(any(target_os = "macos", test))]
+use crate::app::texts::{Text, Texts};
+#[cfg(any(target_os = "macos", test))]
+use crate::names::AppName;
 use crate::names::{Color, GuideText};
 
 /// What the app may change.
@@ -29,32 +33,13 @@ pub struct Look {
 
 /// What to do in the settings, by the version of what macOS is built on: 22.0 is that of macOS 13, and 26.3 that of 27.3.
 #[cfg(any(target_os = "macos", test))]
-fn steps(version: (u32, u32), language: &str, name: &str) -> Option<String> {
-    let is_split = match version {
-        (22..=25, _) | (26, 0..=2) => false,
-        (26, 3) => true,
+fn steps(version: (u32, u32), name: &AppName, texts: &Texts) -> Option<String> {
+    let text = match version {
+        (22..=25, _) | (26, 0..=2) => Text::TurnOn,
+        (26, 3) => Text::AddApp,
         _ => return None,
     };
-    Some(match (language.get(..2), is_split) {
-        (Some("ja"), false) => format!(
-            "1. 一覧から「{name}」を探します。無ければ、＋をクリックして追加します\n2. 右側のスイッチをオンにします\n3. 確認を求められたら、Mac のパスワードを入力します"
-        ),
-        (Some("ja"), true) => format!(
-            "1. ＋をクリックして「{name}」を追加します\n2. 許可するアプリの範囲を選びます\n3. 確認画面の内容を読んで進み、Mac のパスワードを入力します"
-        ),
-        (Some("zh"), false) => format!(
-            "1. 在列表中找到“{name}”。如果没有，请点按＋添加\n2. 打开右侧的开关\n3. 如果需要确认，请输入 Mac 的密码"
-        ),
-        (Some("zh"), true) => format!(
-            "1. 点按＋，添加“{name}”\n2. 选择允许的 App 范围\n3. 阅读确认内容后继续，并输入 Mac 的密码"
-        ),
-        (_, false) => format!(
-            "1. Find “{name}” in the list, or add it with + when it is not there\n2. Turn on the switch beside it\n3. If you are asked, enter the password of your Mac"
-        ),
-        (_, true) => format!(
-            "1. Click + and add “{name}”\n2. Choose which apps you allow it for\n3. Read what you are asked, go on, and enter the password of your Mac"
-        ),
-    })
+    Some(texts.say_of(text, name))
 }
 
 /// Left, top, width and height, from the top left corner of the first screen.

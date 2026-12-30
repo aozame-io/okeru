@@ -11,6 +11,7 @@ use objc2_foundation::{NSPoint, NSRect, NSSize};
 use wry::{WebView, WebViewExtMacOS as _};
 
 use super::Find;
+use crate::app::texts::Texts;
 
 struct Inside {
     web: Retained<NSView>,
@@ -161,7 +162,7 @@ pub struct Finder {
 }
 
 impl Finder {
-    pub fn new(view: &WebView, is_below: bool, _: &str) -> Option<Self> {
+    pub fn new(view: &WebView, is_below: bool, _: &Texts) -> Option<Self> {
         let first = MainThreadMarker::new()?;
         let web = view.webview();
         let web: &NSView = &web;

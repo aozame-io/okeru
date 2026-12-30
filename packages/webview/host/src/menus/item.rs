@@ -4,6 +4,7 @@ use muda::PredefinedMenuItem;
 use muda::accelerator::Accelerator;
 use serde::Deserialize;
 
+use crate::app::texts::Text;
 use crate::names::{ItemId, Keys, Label, WindowName};
 #[cfg(target_os = "macos")]
 use crate::window::find::Find;
@@ -63,29 +64,29 @@ pub enum Role {
 }
 
 impl Role {
-    /// Those that a line is made for here, by the word in the id of that line, and how it is called unless the page has another word.
-    pub(super) const OWN: [(Self, &str, &str); 11] = [
-        (Self::Close, "close", "Close"),
-        (Self::Copy, "copy", "Copy"),
-        (Self::Cut, "cut", "Cut"),
-        (Self::Find, "find", "Find…"),
-        (Self::Fullscreen, "fullscreen", "Full Screen"),
-        (Self::Minimize, "minimize", "Minimize"),
-        (Self::Paste, "paste", "Paste"),
-        (Self::Quit, "quit", "Quit"),
-        (Self::Redo, "redo", "Redo"),
-        (Self::SelectAll, "selectAll", "Select All"),
-        (Self::Undo, "undo", "Undo"),
+    /// Those that a line is made for here, by the word in its id, and how it is called unless the page has another word for it.
+    pub(super) const OWN: [(Self, &str, Text); 11] = [
+        (Self::Close, "close", Text::Close),
+        (Self::Copy, "copy", Text::Copy),
+        (Self::Cut, "cut", Text::Cut),
+        (Self::Find, "find", Text::Find),
+        (Self::Fullscreen, "fullscreen", Text::Fullscreen),
+        (Self::Minimize, "minimize", Text::Minimize),
+        (Self::Paste, "paste", Text::Paste),
+        (Self::Quit, "quit", Text::Quit),
+        (Self::Redo, "redo", Text::Redo),
+        (Self::SelectAll, "selectAll", Text::SelectAll),
+        (Self::Undo, "undo", Text::Undo),
     ];
 
-    pub(super) fn own(self) -> Option<(&'static str, &'static str)> {
+    pub(super) fn own(self) -> Option<(&'static str, Text)> {
         let own = Self::OWN.iter().find(|(role, ..)| *role == self);
-        own.map(|(_, word, label)| (*word, *label))
+        own.map(|(_, word, text)| (*word, *text))
     }
 
     /// Those that the system does. To close and to quit ask the page first, wherever they are.
     pub(super) fn of_system(self, label: &str) -> Option<PredefinedMenuItem> {
-        let text = Some(label).filter(|label| !label.is_empty());
+        let text = Some(label);
         match self {
             Self::Separator => Some(PredefinedMenuItem::separator()),
             _ if cfg!(target_os = "linux") => None,
@@ -131,14 +132,14 @@ pub(super) const QUIT: &str = "quit";
 /// No window is called so, and the address of a page of the app comes after it.
 #[cfg(target_os = "macos")]
 pub const PAGE: &str = "page:";
-/// The id, the word and the key of each.
+/// The id, the text and the key of each.
 #[cfg(target_os = "macos")]
-pub(super) const FINDS: [(&str, &str, &str, Find); 3] = [
-    ("find", "Find…", "CmdOrCtrl+F", Find::Open),
-    ("find-next", "Find Next", "CmdOrCtrl+G", Find::Next),
+pub(super) const FINDS: [(&str, Text, &str, Find); 3] = [
+    ("find", Text::Find, "CmdOrCtrl+F", Find::Open),
+    ("find-next", Text::FindNext, "CmdOrCtrl+G", Find::Next),
     (
         "find-previous",
-        "Find Previous",
+        Text::FindPrevious,
         "CmdOrCtrl+Shift+G",
         Find::Previous,
     ),

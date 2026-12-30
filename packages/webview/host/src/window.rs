@@ -16,6 +16,7 @@ mod begin;
 mod between;
 mod close;
 mod hear;
+mod language;
 mod menu;
 mod news;
 mod open;
@@ -52,6 +53,7 @@ use crate::app::about::About;
 use crate::app::allowed;
 use crate::app::allowed::Allowed;
 use crate::app::log::failed;
+use crate::app::texts::Texts;
 use crate::app::update::Updates;
 use crate::exchange::paste::Paster;
 use crate::files::disk;
@@ -60,8 +62,8 @@ use crate::host::page::Page;
 use crate::host::{Host, Hosts};
 #[cfg(target_os = "macos")]
 use crate::menus;
-use crate::menus::Shared;
 use crate::menus::badge::Marks;
+use crate::menus::{Item, Shared, Tray};
 use crate::names::{AppName, WindowName};
 #[cfg(windows)]
 use crate::notices;
@@ -85,6 +87,8 @@ struct Shown {
     /// It was put away instead of closed, and the person has not been back in it.
     is_away: bool,
     menu: Option<muda::Menu>,
+    /// What it was made of, to make it again in another language.
+    lines: Vec<Item>,
     /// The one that was opened last in the page. What is chosen is told only after it has closed.
     popup: Option<muda::Menu>,
     #[cfg(windows)]
@@ -105,7 +109,7 @@ pub struct App {
     news: EventLoopProxy<News>,
     /// Where the web view keeps what the page stores.
     context: WebContext,
-    language: String,
+    texts: Arc<Texts>,
     hosts: Hosts,
     windows: HashMap<WindowId, Shown>,
     sites: Sites,
@@ -128,6 +132,8 @@ pub struct App {
     /// `Slept` comes.
     hears_sleep: bool,
     shared: Shared,
+    /// The picture beside the clock, as the page of this window wants it.
+    tray: Option<(WindowId, Tray)>,
     /// Where to paste. Nobody looks when the app does not paste.
     paster: Paster,
     marks: Marks,
@@ -145,6 +151,7 @@ impl App {
         about: About,
         page: Arc<Page>,
         added: String,
+        texts: Texts,
         news: EventLoopProxy<News>,
     ) -> Result<Self, Box<dyn Error>> {
         let folder = system::kept_in(&about.id)?;
@@ -173,7 +180,6 @@ impl App {
                 .transpose()?,
             news,
             context: WebContext::new(Some(folder.clone())),
-            language: system::language(),
             hosts: Hosts::default(),
             windows: HashMap::new(),
             sites,
@@ -187,12 +193,15 @@ impl App {
             is_updating: false,
             hears_sleep: false,
             shared: Shared::default(),
+            tray: None,
+
             paster: Paster::new(about.allow.contains(&allowed::What::Paste)),
             marks: Marks::default(),
             #[cfg(target_os = "macos")]
             guide: None,
             #[cfg(target_os = "macos")]
-            menu: menus::menu(&[], &WindowName::given(""))?,
+            menu: menus::menu(&[], &WindowName::given(""), &about.name, &texts)?,
+            texts: Arc::new(texts),
             folder,
             about,
         })

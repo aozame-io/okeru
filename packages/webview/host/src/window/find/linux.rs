@@ -13,6 +13,7 @@ use webkit2gtk::{FindController, FindControllerExt as _, FindOptions, WebViewExt
 use wry::{WebView, WebViewExtUnix as _};
 
 use super::Find;
+use crate::app::texts::{Text, Texts};
 use crate::window::News;
 
 /// More are not counted, for that would hold up a long page.
@@ -53,15 +54,6 @@ fn wanted(key: Key, held: ModifierType) -> Option<Find> {
         keys::g if held == ModifierType::CONTROL_MASK => Some(again),
         keys::F3 if held.is_empty() => Some(again),
         _ => None,
-    }
-}
-
-/// The words of the three buttons, for a mouse that stays on one and for whoever has the screen read out.
-fn words(language: &str) -> [&'static str; 3] {
-    match language.get(..2) {
-        Some("ja") => ["前へ", "次へ", "閉じる"],
-        Some("zh") => ["上一个", "下一个", "关闭"],
-        _ => ["Previous", "Next", "Close"],
     }
 }
 
@@ -121,6 +113,7 @@ impl Seeks {
     }
 }
 
+/// `word`: for a mouse that stays on it, and for whoever has the screen read out.
 fn button(icon: &str, word: &str) -> gtk::Button {
     let button = gtk::Button::from_icon_name(Some(icon), gtk::IconSize::Menu);
     button.set_relief(gtk::ReliefStyle::None);
@@ -133,7 +126,7 @@ fn button(icon: &str, word: &str) -> gtk::Button {
 }
 
 impl Finder {
-    pub fn new(view: &WebView, _: bool, language: &str) -> Option<Self> {
+    pub fn new(view: &WebView, _: bool, texts: &Texts) -> Option<Self> {
         let web = view.webview();
         let room = web.parent()?.downcast::<gtk::Box>().ok()?;
         let seeks = Seeks {
@@ -144,10 +137,9 @@ impl Finder {
         seeks.count.style_context().add_class("dim-label");
         let entry = gtk::SearchEntry::new();
         entry.set_width_chars(30);
-        let [back, on, close] = words(language);
-        let back = button("go-up-symbolic", back);
-        let on = button("go-down-symbolic", on);
-        let close = button("window-close-symbolic", close);
+        let back = button("go-up-symbolic", &texts.say(Text::FindPrevious));
+        let on = button("go-down-symbolic", &texts.say(Text::FindNext));
+        let close = button("window-close-symbolic", &texts.say(Text::Close));
 
         let bar = gtk::Box::new(gtk::Orientation::Horizontal, 4);
         // A theme paints a bar so, also where the window behind it has the color of the page

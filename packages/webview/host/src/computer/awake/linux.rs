@@ -6,6 +6,7 @@ use gtk::glib::Variant;
 use gtk::glib::variant::ToVariant as _;
 
 use super::{AppName, Awake};
+use crate::app::texts::{Text, Texts};
 
 /// Where to ask, and what the way back is called there.
 struct Place {
@@ -68,21 +69,21 @@ pub struct Held {
 }
 
 impl Held {
-    pub fn new(what: Awake, app: &AppName) -> Result<Self> {
+    pub fn new(what: Awake, app: &AppName, texts: &Texts) -> Result<Self> {
         let nobody = || {
             let why = "nothing on this desktop keeps the computer awake";
             Error::new(ErrorKind::Unsupported, why)
         };
         let bus = bus_get_sync(BusType::Session, Cancellable::NONE).map_err(|_| nobody())?;
-        let (app, why) = (app.as_ref(), "The app is working");
+        let (app, why) = (app.as_ref(), texts.say(Text::Working));
         let (flags, wanted) = match what {
             Awake::System => (NO_SUSPEND, &[&POWER][..]),
             Awake::Screen => (NO_SUSPEND | NO_IDLE, &[&POWER, &SCREEN][..]),
         };
-        let session = SESSION.hold(&bus, &(app, 0_u32, why, flags).to_variant());
+        let session = SESSION.hold(&bus, &(app, 0_u32, &why, flags).to_variant());
         let at = session.map_or_else(
             || {
-                let ask = |place: &&'static Place| place.hold(&bus, &(app, why).to_variant());
+                let ask = |place: &&'static Place| place.hold(&bus, &(app, &why).to_variant());
                 wanted.iter().filter_map(ask).collect()
             },
             |held| vec![held],

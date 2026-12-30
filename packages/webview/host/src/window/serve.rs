@@ -35,7 +35,7 @@ impl App {
         self.guide = look.filter(|_| !may).and_then(|look| {
             Guide::new(&Begun {
                 name: &self.name,
-                language: &self.language,
+                texts: &self.texts,
                 look,
             })
         });

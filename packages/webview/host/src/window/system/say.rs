@@ -6,34 +6,22 @@ use rfd::{AsyncMessageDialog, MessageButtons, MessageDialogResult};
 use tao::window::Window;
 
 use super::Later;
+#[cfg(windows)]
+use super::ask;
 #[cfg(target_os = "linux")]
 use crate::app::allowed::Allowed;
+use crate::app::texts::{Text, Texts};
 #[cfg(target_os = "linux")]
 use crate::exchange::drag::tell;
 #[cfg(target_os = "linux")]
 use crate::host::Host;
 use crate::names::{AppName, Said};
 
-/// Asks before what is not saved is lost, in the words of `language`.
-pub fn may_leave(window: &Window, name: &AppName, language: &str) -> Later<bool> {
-    let (text, leave, stay) = match language.get(..2) {
-        Some("ja") => ("保存していない変更は失われます。", "閉じる", "キャンセル"),
-        Some("zh") => ("未保存的更改将会丢失。", "关闭", "取消"),
-        _ => (
-            "Changes that are not saved will be lost.",
-            "Close",
-            "Cancel",
-        ),
-    };
-    let buttons = MessageButtons::OkCancelCustom(leave.into(), stay.into());
-    let said = shown(window, name, text, buttons);
-    Box::pin(async move {
-        match said.await {
-            MessageDialogResult::Ok | MessageDialogResult::Yes => true,
-            MessageDialogResult::Custom(said) => said == leave,
-            MessageDialogResult::Cancel | MessageDialogResult::No => false,
-        }
-    })
+/// Asks before what is not saved is lost.
+pub fn may_leave(window: &Window, name: &AppName, texts: &Texts) -> Later<bool> {
+    let buttons = [Text::Close, Text::Cancel].map(|text| texts.say(text));
+    let said = ask(window, name, &texts.say(Text::Unsaved), buttons);
+    Box::pin(async move { said.await == Some(true) })
 }
 
 /// Whether the web view does not begin because an app with the same folder has it open with other `ARGUMENTS` (`ERROR_INVALID_STATE`).
@@ -45,56 +33,35 @@ pub fn has_older_open(error: &wry::Error) -> bool {
 
 /// The person would see nothing at all. Returns once they have read it.
 #[cfg(windows)]
-pub fn tell_of_older(window: &Window, name: &AppName, language: &str) {
-    let text = match language.get(..2) {
-        Some("ja") => {
-            "このアプリの別のバージョンが開いています。閉じてから、もう一度開いてください。"
-        }
-        Some("zh") => "此应用的另一个版本正在运行。请先关闭，然后重新打开。",
-        _ => "Another version of this app is open. Close it, and open this one again.",
-    };
+pub fn tell_of_older(window: &Window, name: &AppName, texts: &Texts) {
     rfd::MessageDialog::new()
         .set_parent(window)
         .set_title(name.as_ref())
-        .set_description(text)
+        .set_description(texts.say(Text::AlreadyOpen))
         .show();
 }
 
-fn shown(
-    window: &Window,
-    name: &AppName,
-    text: &str,
-    buttons: MessageButtons,
-) -> Later<MessageDialogResult> {
-    let dialog = AsyncMessageDialog::new()
-        .set_parent(window)
-        .set_title(name.as_ref())
-        .set_description(text)
-        .set_buttons(buttons);
-    Box::pin(dialog.show())
-}
-
-/// Whether the person has chosen the first of two buttons, which Enter presses. Nothing when it was neither, such as with Escape. On
-/// Windows they are always Yes and No.
-#[cfg(not(target_os = "linux"))]
+/// Whether the person has chosen the first of two buttons, which Enter presses. Nothing when it was neither, such as with Escape.
+#[cfg(target_os = "macos")]
 pub fn ask(
     window: &Window,
     name: &AppName,
     text: &str,
-    [first, second]: [&'static str; 2],
+    [first, second]: [String; 2],
 ) -> Later<Option<bool>> {
-    let buttons = if cfg!(windows) {
-        MessageButtons::YesNo
-    } else {
-        MessageButtons::OkCancelCustom(first.into(), second.into())
-    };
-    let said = shown(window, name, text, buttons);
+    let dialog = AsyncMessageDialog::new()
+        .set_parent(window)
+        .set_title(name.as_ref())
+        .set_description(text)
+        .set_buttons(MessageButtons::OkCancelCustom(first.clone(), second));
+    let said = dialog.show();
     Box::pin(async move {
         match said.await {
-            MessageDialogResult::Yes => Some(true),
-            MessageDialogResult::No => Some(false),
             MessageDialogResult::Custom(said) => Some(said == first),
-            MessageDialogResult::Cancel | MessageDialogResult::Ok => None,
+            MessageDialogResult::Yes
+            | MessageDialogResult::No
+            | MessageDialogResult::Cancel
+            | MessageDialogResult::Ok => None,
         }
     })
 }
@@ -105,7 +72,7 @@ pub fn ask(
     window: &Window,
     name: &AppName,
     text: &str,
-    [first, second]: [&'static str; 2],
+    [first, second]: [String; 2],
 ) -> Later<Option<bool>> {
     use gtk::prelude::*;
     use tao::platform::unix::WindowExtUnix as _;
@@ -118,8 +85,8 @@ pub fn ask(
     );
     dialog.set_title(name.as_ref());
     dialog.set_position(gtk::WindowPosition::CenterOnParent);
-    dialog.add_button(first, gtk::ResponseType::Yes);
-    dialog.add_button(second, gtk::ResponseType::No);
+    dialog.add_button(&first, gtk::ResponseType::Yes);
+    dialog.add_button(&second, gtk::ResponseType::No);
     dialog.set_default_response(gtk::ResponseType::Yes);
     let (give, take) = mpsc::channel();
     dialog.connect_response(move |dialog, said| {

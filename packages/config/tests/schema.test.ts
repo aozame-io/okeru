@@ -69,6 +69,8 @@ icon = "assets/icon.png"
 manifest = { name = "Notes" }
 
 [webview.texts]
+close = "Quit"
+unsaved = { ja = "まだ保存していません", ko = "저장하지 않았습니다" }
 installer = { onlyMe = { ja = "わたしだけ" } }
 
 [webview.installer]
