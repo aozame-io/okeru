@@ -1,20 +1,21 @@
 //! What is shown. All of it is called on the first thread.
-use super::{Look, Place, steps};
-use crate::names::{AppName, Color};
-use crate::person::settings;
-use crate::window::News;
-use objc2::MainThreadMarker;
+use std::time::{Duration, Instant};
+
 use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
-use objc2::{MainThreadOnly, msg_send};
+use objc2::{MainThreadMarker, MainThreadOnly, msg_send};
 use objc2_app_kit::{
     NSApplication, NSBackingStoreType, NSBox, NSBoxType, NSColor, NSFloatingWindowLevel, NSFont,
     NSImageView, NSRunningApplication, NSScreen, NSTextField, NSTitlePosition, NSView, NSWindow,
     NSWindowCollectionBehavior, NSWindowStyleMask, NSWorkspace,
 };
 use objc2_foundation::{NSArray, NSDictionary, NSPoint, NSRect, NSSize, NSString, ns_string};
-use std::time::{Duration, Instant};
 use tao::event_loop::EventLoopProxy;
+
+use super::{Look, Place, steps};
+use crate::names::{AppName, Color};
+use crate::person::settings;
+use crate::window::News;
 
 #[link(name = "CoreGraphics", kind = "framework")]
 unsafe extern "C" {
@@ -58,7 +59,7 @@ pub struct Guide {
 
 impl Guide {
     /// Nothing for a version whose steps are not known. It is seen only once the settings are there.
-    pub fn new(begun: &Begun) -> Option<Self> {
+    pub fn new(begun: &Begun<'_>) -> Option<Self> {
         let thread = MainThreadMarker::new()?;
         let steps = steps(settings::darwin(), begun.language, begun.name.as_ref())?;
         let dots = begun.look.color.as_ref().map_or(RED, dots);
@@ -229,7 +230,13 @@ fn plain_box(thread: MainThreadMarker) -> Retained<NSBox> {
     one
 }
 /// The icon and the name of the app, so that nobody takes it for a part of the settings, and what it says. Gives how high it is.
-fn fill(text: &NSBox, begun: &Begun, steps: &str, ink: &NSColor, thread: MainThreadMarker) -> f64 {
+fn fill(
+    text: &NSBox,
+    begun: &Begun<'_>,
+    steps: &str,
+    ink: &NSColor,
+    thread: MainThreadMarker,
+) -> f64 {
     let wide = 2.0_f64.mul_add(-INSIDE, WIDTH);
     let line = |words: &str, font: &NSFont, wide: f64| {
         let line = NSTextField::wrappingLabelWithString(&NSString::from_str(words), thread);

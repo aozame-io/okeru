@@ -1,12 +1,14 @@
 //! The server of whoever is making the app (`src/dev.ts`), in place of the folder with what is built. `okeru.json` names it, and only
 //! in the app that `okeru-webview dev` opens: `pack()` never writes it. It is only a number, so that it cannot lead off this computer.
-use crate::host::answer::Answer;
-use serde::Deserialize;
 use std::borrow::Cow;
 use std::io::{self, BufRead, BufReader, Error, ErrorKind, Read, Write};
 use std::net::{Ipv4Addr, TcpStream};
 use std::num::NonZeroU16;
+
+use serde::Deserialize;
 use wry::http::{HeaderMap, HeaderName, HeaderValue, Method, Request, Response, StatusCode};
+
+use crate::host::answer::Answer;
 
 #[derive(Clone, Copy, Deserialize)]
 pub struct DevServer(NonZeroU16);
@@ -133,8 +135,9 @@ fn read(mut from: impl BufRead, method: &Method) -> io::Result<Answer> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use std::net::TcpListener;
+
+    use super::*;
 
     #[test]
     fn it_is_only_a_port_of_this_computer() {
@@ -210,6 +213,6 @@ mod tests {
         assert!(asked.starts_with("POST /api/a?b=c HTTP/1.1\r\n"), "{asked}");
         assert!(asked.contains("\r\naccept: text/css\r\n"), "{asked}");
         assert_eq!(asked.matches("host: ").count(), 1, "{asked}");
-        assert!(server_at.answer(&request).is_err());
+        server_at.answer(&request).unwrap_err();
     }
 }

@@ -1,6 +1,7 @@
 //! What is paired with the computer over Bluetooth, and whether it is connected now. Nothing here looks for others that are near.
-use serde::{Deserialize, Serialize};
 use std::io::Result;
+
+use serde::{Deserialize, Serialize};
 
 #[cfg(target_os = "linux")]
 #[path = "bluetooth/linux.rs"]

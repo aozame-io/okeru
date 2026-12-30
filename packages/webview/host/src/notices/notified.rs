@@ -1,6 +1,8 @@
 //! Notifications on a Mac. Its web view has none, while the others only have to be allowed to show them.
-use crate::names::{NoticeId, NoticeText, WindowName};
-use crate::window::News;
+use std::cell::Cell;
+use std::ptr::NonNull;
+use std::sync::{Mutex, OnceLock, PoisonError};
+
 use block2::{DynBlock, RcBlock};
 use objc2::rc::Retained;
 use objc2::runtime::{Bool, ProtocolObject};
@@ -13,11 +15,11 @@ use objc2_user_notifications::{
     UNUserNotificationCenterDelegate,
 };
 use serde::Deserialize;
-use std::cell::Cell;
-use std::ptr::NonNull;
-use std::sync::{Mutex, OnceLock, PoisonError};
 use tao::event_loop::EventLoopProxy;
 use wry::RequestAsyncResponder;
+
+use crate::names::{NoticeId, NoticeText, WindowName};
+use crate::window::News;
 
 #[derive(Deserialize)]
 pub struct Notice {

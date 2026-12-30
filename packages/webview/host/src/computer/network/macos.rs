@@ -1,13 +1,14 @@
 //! `dns_sd.h`, which every Mac has. The Mac asks the person the first time, with the text of `NSLocalNetworkUsageDescription`, and
 //! refuses until there is an answer (Apple TN3179).
-use super::{ANSWER, Device, details, without_dot};
-use crate::names::ServiceType;
 use std::cell::RefCell;
 use std::ffi::{CStr, CString, c_char, c_void};
 use std::io::{Error, ErrorKind, Result};
 use std::net::IpAddr;
 use std::ptr::null_mut;
 use std::time::{Duration, Instant};
+
+use super::{ANSWER, Device, details, without_dot};
+use crate::names::ServiceType;
 
 type Service = *mut c_void;
 type Context = *mut c_void;
@@ -129,7 +130,7 @@ impl Drop for Question {
         unsafe { DNSServiceRefDeallocate(self.0) };
     }
 }
-/// SAFETY: `text` ends with a zero, or is null.
+/// # Safety `text` ends with a zero, or is null.
 unsafe fn text(text: *const c_char) -> String {
     if text.is_null() {
         return String::new();

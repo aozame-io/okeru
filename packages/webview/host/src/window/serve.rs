@@ -1,5 +1,11 @@
 //! What a window does for its page, once the page has asked for it.
 #[cfg(target_os = "macos")]
+use std::error::Error;
+
+use tao::window::WindowId;
+use wry::RequestAsyncResponder;
+
+#[cfg(target_os = "macos")]
 use super::title_bar;
 use super::title_bar::Bar;
 use super::{App, News, screens, system};
@@ -11,10 +17,6 @@ use crate::person::guide::Begun;
 #[cfg(target_os = "macos")]
 use crate::person::guide::Guide;
 use crate::person::guide::Look;
-#[cfg(target_os = "macos")]
-use std::error::Error;
-use tao::window::WindowId;
-use wry::RequestAsyncResponder;
 
 impl App {
     /// Whether the app may paste already.

@@ -1,14 +1,16 @@
 //! Where on the disk the page may read and write: what the maker of the app has said (`files` in `okeru.json`), what the person has
 //! chosen, and a folder of the app's own. Every path of a page goes through here, and only what comes out of here is touched.
-use crate::files::write_beside;
-use crate::names::DiskPath;
-use serde::Deserialize;
 use std::fs;
 use std::io::{self, ErrorKind};
 use std::path::{Component, Path, PathBuf};
 use std::sync::{
     Mutex, MutexGuard, OnceLock, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard,
 };
+
+use serde::Deserialize;
+
+use crate::files::write_beside;
+use crate::names::DiskPath;
 
 /// The folders that each system has a place for.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
@@ -26,7 +28,7 @@ pub enum Place {
     Videos,
 }
 /// `all`, `documents`, `documents/Notes` or the whole path of a folder.
-#[derive(Clone, Debug, Deserialize, PartialEq)]
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 #[serde(try_from = "DiskPath")]
 pub enum Said {
     All,
@@ -393,7 +395,7 @@ fn plain(path: &DiskPath) -> io::Result<&Path> {
                 // Or several at once, or another name than it seems: Windows leaves out what is at the end
                 name.contains([':', '*', '?', '"', '<', '>', '|']) || name.ends_with(['.', ' '])
             }
-            _ => false,
+            Component::RootDir | Component::CurDir | Component::ParentDir => false,
         });
         if is_strange {
             return Err(wrong("it is no file or folder"));
@@ -416,9 +418,12 @@ fn server_of(path: &Path) -> Option<String> {
             Prefix::DeviceNS(name) | Prefix::Verbatim(name) => {
                 Some(format!(r"\{}", name.to_string_lossy()))
             }
-            _ => None,
+            Prefix::VerbatimDisk(_) | Prefix::Disk(_) => None,
         },
-        _ => None,
+        Some(
+            Component::RootDir | Component::CurDir | Component::ParentDir | Component::Normal(_),
+        )
+        | None => None,
     }
 }
 #[cfg(not(windows))]
@@ -494,7 +499,7 @@ fn lower(path: &Path) -> String {
 }
 /// What tells a file or a folder from all others, whatever it is called.
 #[cfg(unix)]
-#[derive(PartialEq)]
+#[derive(PartialEq, Eq)]
 pub struct Id(u64, u64);
 #[cfg(unix)]
 impl Id {
@@ -510,7 +515,7 @@ impl Id {
     }
 }
 #[cfg(windows)]
-#[derive(PartialEq)]
+#[derive(PartialEq, Eq)]
 pub struct Id(same_file::Handle);
 #[cfg(windows)]
 impl Id {

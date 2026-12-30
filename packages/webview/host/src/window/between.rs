@@ -1,5 +1,13 @@
 //! What the windows of one app have to do with each other: a page opens another one at a place, sends it something, such as a tab, and
 //! knows which there are.
+use std::sync::atomic::Ordering;
+use std::sync::mpsc::{Sender, channel};
+use std::time::Instant;
+
+use tao::event_loop::{EventLoopProxy, EventLoopWindowTarget};
+use tao::window::WindowId;
+use wry::RequestAsyncResponder;
+
 use super::hear::answered;
 use super::{App, News, Shown, is_own};
 use crate::app::launch::Begin;
@@ -9,12 +17,6 @@ use crate::host::answer::{Answer, failed, json};
 use crate::host::asked::{Listed, Opening};
 use crate::host::mail;
 use crate::names::{Sent, WindowName};
-use std::sync::atomic::Ordering;
-use std::sync::mpsc::{Sender, channel};
-use std::time::Instant;
-use tao::event_loop::{EventLoopProxy, EventLoopWindowTarget};
-use tao::window::WindowId;
-use wry::RequestAsyncResponder;
 
 pub enum Between {
     /// As `News::Open`, but with a place, and with something for the page.

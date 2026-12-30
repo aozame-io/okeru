@@ -1,10 +1,12 @@
 //! What leads out of the page: to the browser, or to another window. The page itself asks for that (`src/page/another.ts`), and the window
 //! does it. What only the web view tells may come from a frame with a page of somebody else. That counts when the person has clicked, as
 //! in a browser.
-use crate::window::bounds::Wanted;
 use std::rc::Rc;
+
 #[cfg(not(target_os = "linux"))]
 use wry::WebView;
+
+use crate::window::bounds::Wanted;
 
 /// What one web view shows, and what becomes of all else.
 #[derive(Clone)]
@@ -105,7 +107,7 @@ pub fn guard(view: &webkit2gtk::WebView, ways: &Ways) {
             ways.visit(address.into(), Wanted::default());
             true
         }
-        _ => false,
+        PolicyDecisionType::NewWindowAction | _ => false,
     });
     // It would show in place of the app that nobody has answered
     view.connect_load_failed(move |_, _, address, error| {
@@ -123,13 +125,14 @@ pub fn guard(view: &webkit2gtk::WebView, ways: &Ways) {
 /// wry does not say whether it is a frame, so it is asked only afterwards. In the class of the delegate: it is so for every window of the app.
 #[cfg(target_os = "macos")]
 pub fn guard(view: &WebView) {
+    use std::sync::OnceLock;
+
     use block2::DynBlock;
     use objc2::ffi::method_setImplementation;
     use objc2::rc::Retained;
     use objc2::runtime::{AnyObject, Imp, Sel};
     use objc2::{msg_send, sel};
     use objc2_foundation::NSString;
-    use std::sync::OnceLock;
     use wry::WebViewExtMacOS;
 
     /// `WKNavigationActionPolicyAllow`
@@ -212,12 +215,18 @@ pub fn guard(view: &WebView) {
     let name = sel!(webView:decidePolicyForNavigationAction:decisionHandler:);
     FIRST.get_or_init(|| {
         let method = delegate.class().instance_method(name);
+        #[expect(
+            clippy::expect_used,
+            reason = "without it the page could go anywhere, so the app is not to open"
+        )]
         let method = method.expect("wry has it, for it was given a navigation handler");
         // SAFETY: both functions take what WebKit gives to this method, as the types say. Only the first thread comes here.
         unsafe {
             let before =
                 method_setImplementation(method, std::mem::transmute::<Decide, Imp>(decide));
-            std::mem::transmute::<Imp, Decide>(before.expect("a method always has one"))
+            #[expect(clippy::expect_used, reason = "as above")]
+            let before = before.expect("a method always has one");
+            std::mem::transmute::<Imp, Decide>(before)
         }
     });
 }

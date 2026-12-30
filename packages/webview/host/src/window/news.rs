@@ -1,4 +1,9 @@
 //! What has to be done on the first thread, where the windows are. Whoever is on another thread sends it.
+use std::path::PathBuf;
+
+use tao::window::WindowId;
+use wry::RequestAsyncResponder;
+
 use super::Between;
 use super::bounds::{Change, Wanted};
 #[cfg(not(windows))]
@@ -13,9 +18,6 @@ use crate::names::{Keys, NoticeId, Pasted, Place};
 use crate::notices::Notice;
 use crate::person::guide::Look;
 use crate::person::identity::Verify;
-use std::path::PathBuf;
-use tao::window::WindowId;
-use wry::RequestAsyncResponder;
 
 /// What has to be done on the first thread, where the windows are.
 pub enum News {

@@ -3,8 +3,9 @@
 //! is allowed to read other apps could find out, which is what the person is only being asked for.
 //!
 //! The steps are those of the versions that are known. A newer one may have others, and then nothing is shown: wrong steps are worse.
-use crate::names::{Color, GuideText};
 use serde::Deserialize;
+
+use crate::names::{Color, GuideText};
 
 /// What the app may change.
 #[derive(Default, Deserialize)]

@@ -1,10 +1,12 @@
 //! Pasting into the app that the person used before this one. The page can neither press another key nor learn anything of that app: it
 //! gets back only whether the keys for pasting were sent. What it wanted to paste is in the clipboard either way.
-use crate::names::Pasted;
-use crate::window::News;
 use std::time::Duration;
+
 use tao::event_loop::EventLoopProxy;
 use wry::RequestAsyncResponder;
+
+use crate::names::Pasted;
+use crate::window::News;
 
 #[cfg(target_os = "linux")]
 #[path = "paste/linux.rs"]

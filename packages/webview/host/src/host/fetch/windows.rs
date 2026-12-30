@@ -1,11 +1,11 @@
 //! `WinHTTP`. It tells of each step on some thread of its own, which wakes the one of the request. The certificates and the proxies are
 //! those of Windows.
-use super::{Body, Exchange, Head, Outgoing, WebAddress, latin, taken};
 use std::cell::UnsafeCell;
 use std::ffi::c_void;
 use std::fmt::Write as _;
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::task::{Poll, Waker};
+
 #[cfg_attr(
     not(test),
     expect(
@@ -16,6 +16,8 @@ use std::task::{Poll, Waker};
 use windows::Win32::Networking::WinHttp::*;
 use windows::core::{HSTRING, PCWSTR};
 use wry::http::Method;
+
+use super::{Body, Exchange, Head, Outgoing, WebAddress, latin, taken};
 
 /// What is read at once.
 const PIECE: u32 = 64 * 1024;
@@ -384,7 +386,7 @@ async fn receive(request: &Handle, steps: &Steps, exchange: &Exchange) -> Result
         let read = steps.done(began).await? as usize;
         // SAFETY: Windows is done with it, and nothing else has begun.
         let into = unsafe { &*steps.into.get() };
-        exchange.has(&into[..read]);
+        exchange.has(into.get(..read).unwrap_or_default());
     }
 }
 

@@ -1,9 +1,10 @@
 //! The keys that macOS itself uses, such as those of Spotlight and of the pictures of the screen, as the person has set them. An app
 //! can take them without an error, so they have to be looked at apart.
+use std::ptr::null_mut;
+
 use global_hotkey::hotkey::{HotKey, Modifiers};
 use objc2::rc::Retained;
 use objc2_foundation::{NSArray, NSDictionary, NSNumber, NSString, ns_string};
-use std::ptr::null_mut;
 use tao::keyboard::KeyCode;
 
 type All = NSArray<NSDictionary<NSString, NSNumber>>;
@@ -23,7 +24,7 @@ const HELD: [(Modifiers, isize); 4] = [
 ];
 /// The `fn` key. No app can ask for it, so `fn+Ctrl+F` of the system leaves `Ctrl+F` to the apps.
 const FN: isize = 1 << 17;
-const ALL_HELD: isize = 1 << 8 | 1 << 9 | 1 << 11 | 1 << 12 | FN;
+const ALL_HELD: isize = (1 << 8) | (1 << 9) | (1 << 11) | (1 << 12) | FN;
 /// These have the mark of `fn` whether it is held or not, as do those from F1 on.
 const ALWAYS_WITH_FN: [&str; 10] = [
     "ArrowDown",

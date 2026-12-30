@@ -48,9 +48,10 @@ pub fn plain(text: &str) -> Option<String> {
     let mut rest = text.as_bytes();
     while let [first, after @ ..] = rest {
         if *first == b'%' {
-            let two = std::str::from_utf8(after.get(..2)?).ok()?;
+            let (two, next) = after.split_at_checked(2)?;
+            let two = std::str::from_utf8(two).ok()?;
             all.push(u8::from_str_radix(two, 16).ok()?);
-            rest = &after[2..];
+            rest = next;
         } else {
             all.push(*first);
             rest = after;

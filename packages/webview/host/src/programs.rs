@@ -14,13 +14,6 @@ mod unix;
 #[cfg(windows)]
 mod windows;
 
-use crate::app::allowed::{Allowed, What};
-use crate::files::{FileNumber, Files};
-use crate::host::answer::{answer, failed, json};
-use crate::host::asked::said;
-use crate::names::{Argument, PageWord, ShellText, ToRun, VariableName};
-use output::Said;
-use serde::Deserialize;
 use std::collections::{HashMap, HashSet};
 use std::ffi::OsString;
 use std::io::{self, Error, ErrorKind, Read, Write};
@@ -31,12 +24,21 @@ use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::Duration;
+
+use output::Said;
+use serde::Deserialize;
 #[cfg(unix)]
 use unix as system;
 #[cfg(windows)]
 use windows as system;
 use wry::RequestAsyncResponder;
 use wry::http::StatusCode;
+
+use crate::app::allowed::{Allowed, What};
+use crate::files::{FileNumber, Files};
+use crate::host::answer::{answer, failed, json};
+use crate::host::asked::said;
+use crate::names::{Argument, PageWord, ShellText, ToRun, VariableName};
 
 /// A program that was asked to end has so long for it.
 const GRACE: Duration = Duration::from_secs(2);
@@ -149,7 +151,7 @@ fn refused(why: &str) -> Error {
 }
 
 impl Start {
-    fn ready(self, may: &May) -> io::Result<Ready> {
+    fn ready(self, may: &May<'_>) -> io::Result<Ready> {
         let May {
             allowed,
             commands,
@@ -348,16 +350,14 @@ fn read_all(mut from: Box<dyn Read + Send>, said: &Said, is_terminal: bool) {
             Ok(0) => break,
             Ok(length) => {
                 // What was left behind may still write, and must not fail for it. In a terminal it is to see that it has closed
-                if !said.push(&part[..length]) && is_terminal {
+                if !said.push(part.get(..length).unwrap_or_default()) && is_terminal {
                     break;
                 }
             }
-            Err(error) => match error.kind() {
-                ErrorKind::Interrupted => {}
-                ErrorKind::TimedOut if !said.has_ended() => {}
-                // Linux ends a terminal with an error
-                _ => break,
-            },
+            Err(error) if error.kind() == ErrorKind::Interrupted => {}
+            Err(error) if error.kind() == ErrorKind::TimedOut && !said.has_ended() => {}
+            // Linux ends a terminal with an error
+            Err(_) => break,
         }
     }
     said.end();
@@ -429,7 +429,7 @@ impl Program {
             let code = running.wait();
             living(|count| *count -= 1);
             end.push(
-                code.map_or("null".into(), |code| code.to_string())
+                code.map_or_else(|| "null".into(), |code| code.to_string())
                     .as_bytes(),
             );
             end.end();
@@ -565,7 +565,7 @@ impl Inside {
 #[derive(Default)]
 pub struct Programs(Mutex<Inside>);
 impl Programs {
-    pub fn answer(&self, question: Question, may: &May, responder: RequestAsyncResponder) {
+    pub fn answer(&self, question: Question, may: &May<'_>, responder: RequestAsyncResponder) {
         let respond = |said: io::Result<Vec<u8>>| match said {
             Ok(bytes) => answer(StatusCode::OK, "application/octet-stream", bytes),
             Err(error) => failed(&error),
@@ -602,7 +602,7 @@ impl Programs {
     fn turn_to(&self, page: &PageWord) {
         locked(&self.0).turn_to(page);
     }
-    fn begin(&self, start: Start, may: &May) -> io::Result<u32> {
+    fn begin(&self, start: Start, may: &May<'_>) -> io::Result<u32> {
         let gone = || Error::other("the page has gone");
         let page = start.page.clone();
         // Nobody puts something else in the place of what the page has been given, while it is looked up
@@ -684,8 +684,9 @@ impl Programs {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use serde_json::{Value, json};
+
+    use super::*;
 
     fn start(mut what: Value) -> Start {
         let usual = json!({ "page": "a", "args": [], "env": {} });
@@ -705,7 +706,7 @@ mod tests {
         ]))
         .unwrap()
     }
-    fn anything<T>(task: impl FnOnce(&May) -> T) -> T {
+    fn anything<T>(task: impl FnOnce(&May<'_>) -> T) -> T {
         task(&May {
             allowed: &Allowed::new(vec![What::AnyCommand]),
             commands: &[],
@@ -861,16 +862,14 @@ mod tests {
         let window = window();
         let shell = if cfg!(windows) { "cmd" } else { "sh" };
         let number = window.begin(json!({ "program": shell })).unwrap();
-        assert!(window.begin(json!({ "program": shell })).is_ok());
+        window.begin(json!({ "program": shell })).unwrap();
         window.0.turn_to(&"b".to_owned().try_into().unwrap());
         let gone = window.next(number, Which::Output).unwrap_err();
         assert_eq!(gone.kind(), ErrorKind::NotFound);
-        assert!(window.begin(json!({ "program": shell })).is_err());
-        assert!(
-            window
-                .begin(json!({ "page": "b", "program": shell }))
-                .is_ok()
-        );
+        window.begin(json!({ "program": shell })).unwrap_err();
+        window
+            .begin(json!({ "page": "b", "program": shell }))
+            .unwrap();
     }
 
     #[cfg(unix)]
@@ -996,7 +995,7 @@ mod tests {
         window.types(number, "exit 4\r");
         window.all(number, Which::Output);
         assert_eq!(window.all(number, Which::End), "4");
-        assert!(window.next(number, Which::Errors).is_err());
+        window.next(number, Which::Errors).unwrap_err();
     }
 
     #[cfg(unix)]

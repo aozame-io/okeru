@@ -1,7 +1,8 @@
 //! This computer among others: what it is called, and where it is in its network. A name mostly has that of a person in it, so the maker
 //! of the app has to say that it uses this (`device`).
-use serde::Serialize;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, UdpSocket};
+
+use serde::Serialize;
 
 /// `deviceInfo()` of `src/inPage.ts`.
 #[derive(Debug, Serialize)]
@@ -96,7 +97,7 @@ fn all() -> std::io::Result<Vec<IpAddr>> {
     unsafe { libc::freeifaddrs(first) };
     Ok(found)
 }
-/// SAFETY: `at` leads to an address of the system, or nowhere.
+/// # Safety `at` leads to an address of the system, or nowhere.
 #[cfg(unix)]
 unsafe fn address_at(at: *const libc::sockaddr) -> Option<IpAddr> {
     // SAFETY: it is given so
@@ -166,7 +167,7 @@ fn all() -> std::io::Result<Vec<IpAddr>> {
         .filter_map(|one| unsafe { address_at(one.Address.lpSockaddr) })
         .collect())
 }
-/// SAFETY: `at` leads to an address of the system, or nowhere.
+/// # Safety `at` leads to an address of the system, or nowhere.
 #[cfg(windows)]
 unsafe fn address_at(
     at: *const windows_sys::Win32::Networking::WinSock::SOCKADDR,

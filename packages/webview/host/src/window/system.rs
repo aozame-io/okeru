@@ -1,17 +1,18 @@
 //! What the system shows for a page: windows to choose a file and to ask, and the browser.
-#[cfg(target_os = "linux")]
-use crate::host::Host;
-use crate::host::asked::Choice;
-use crate::names::{AppId, AppName, Ending, Said};
-use rfd::{AsyncFileDialog, AsyncMessageDialog, FileHandle, MessageButtons, MessageDialogResult};
 use std::error::Error;
-use std::future::Future;
 use std::path::PathBuf;
 use std::pin::Pin;
 use std::process::{Command, Stdio};
 #[cfg(target_os = "linux")]
 use std::sync::Arc;
+
+use rfd::{AsyncFileDialog, AsyncMessageDialog, FileHandle, MessageButtons, MessageDialogResult};
 use tao::window::Window;
+
+#[cfg(target_os = "linux")]
+use crate::host::Host;
+use crate::host::asked::Choice;
+use crate::names::{AppId, AppName, Ending, Said};
 
 pub type Later<T> = Pin<Box<dyn Future<Output = T> + Send>>;
 
@@ -94,7 +95,9 @@ pub fn is_dark() -> bool {
 }
 #[cfg(target_os = "macos")]
 pub fn is_dark() -> bool {
-    use objc2::{class, msg_send, rc::Retained, runtime::AnyObject};
+    use objc2::rc::Retained;
+    use objc2::runtime::AnyObject;
+    use objc2::{class, msg_send};
     use objc2_foundation::{NSString, ns_string};
     // SAFETY: both take and give what is written here. The key is there only while the Mac is dark.
     let style: Option<Retained<NSString>> = unsafe {
@@ -146,7 +149,7 @@ pub fn may_leave(window: &Window, name: &AppName, language: &str) -> Later<bool>
         match said.await {
             MessageDialogResult::Ok | MessageDialogResult::Yes => true,
             MessageDialogResult::Custom(said) => said == leave,
-            _ => false,
+            MessageDialogResult::Cancel | MessageDialogResult::No => false,
         }
     })
 }
@@ -205,7 +208,7 @@ pub fn ask(
             MessageDialogResult::Yes => Some(true),
             MessageDialogResult::No => Some(false),
             MessageDialogResult::Custom(said) => Some(said == first),
-            _ => None,
+            MessageDialogResult::Cancel | MessageDialogResult::Ok => None,
         }
     })
 }
@@ -233,11 +236,9 @@ pub fn ask(
     dialog.set_default_response(gtk::ResponseType::Yes);
     let (give, take) = std::sync::mpsc::channel();
     dialog.connect_response(move |dialog, said| {
-        let _ = give.send(match said {
-            gtk::ResponseType::Yes => Some(true),
-            gtk::ResponseType::No => Some(false),
-            _ => None,
-        });
+        let is_first = said == gtk::ResponseType::Yes;
+        let is_one = is_first || said == gtk::ResponseType::No;
+        let _ = give.send(is_one.then_some(is_first));
         // SAFETY: nothing else has this window
         unsafe { dialog.destroy() };
     });
@@ -324,7 +325,7 @@ fn say_as_app(view: &webkit2gtk::WebView, window: &Window, name: &AppName, host:
         let buttons = match kind {
             ScriptDialogType::Alert => gtk::ButtonsType::Ok,
             ScriptDialogType::Confirm | ScriptDialogType::Prompt => gtk::ButtonsType::OkCancel,
-            _ => return false,
+            ScriptDialogType::BeforeUnloadConfirm | _ => return false,
         };
         let text = dialog.message().unwrap_or_default();
         // One of a frame would look as if the app said it. It is as if the person had closed it at once

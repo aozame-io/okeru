@@ -51,6 +51,7 @@ pub fn open(view: &WebView) -> windows_core::Result<()> {
 pub fn watch(view: &WebView) {
     use std::cell::Cell;
     use std::ptr::null_mut;
+
     use windows_sys::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
     use windows_sys::Win32::UI::WindowsAndMessaging::{EVENT_OBJECT_HIDE, WINEVENT_OUTOFCONTEXT};
     use wry::WebViewExtWindows;

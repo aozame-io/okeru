@@ -4,13 +4,9 @@
 //!
 //! Windows has a list of recent files of its own for each app. It takes only kinds of files that the app is registered for, and no folders.
 //! What it is given in another way it leaves out, without a word (tried on Windows Server 2025). So the app keeps its own, as others do.
-use crate::app::about::Shortcut;
-use crate::app::launch::OPEN;
-use crate::app::store;
-use crate::files::write_beside;
-use crate::window::system;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
+
 use windows::Win32::Storage::EnhancedStorage::PKEY_Title;
 use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
 use windows::Win32::System::Com::{
@@ -23,6 +19,12 @@ use windows::Win32::UI::Shell::{
     DestinationList, EnumerableObjectCollection, ICustomDestinationList, IShellLinkW, ShellLink,
 };
 use windows::core::{HSTRING, Interface, PCWSTR, Result};
+
+use crate::app::about::Shortcut;
+use crate::app::launch::OPEN;
+use crate::app::store;
+use crate::files::write_beside;
+use crate::window::system;
 
 /// In the folder where the app stores things. The newest is the first.
 const KEPT: &str = "recent.json";

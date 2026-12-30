@@ -1,10 +1,9 @@
 //! Programs on Windows. A command is in a job, so that what it has begun itself is stopped with it. A shell is in a pseudo console (`ConPTY`,
 //! which came with Windows 10 1809), and what runs in that ends when it closes, as with the window of a console.
-use super::{GRACE, Ready, Size, Started};
 use std::collections::BTreeMap;
 use std::ffi::{OsStr, OsString, c_void};
 use std::io::{self, Error, pipe};
-use std::mem::{size_of, zeroed};
+use std::mem::zeroed;
 use std::os::windows::ffi::OsStrExt;
 use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::os::windows::process::CommandExt;
@@ -12,6 +11,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::ptr::{null, null_mut};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+
 use windows_sys::Win32::Foundation::{HANDLE, INVALID_HANDLE_VALUE, WAIT_OBJECT_0};
 use windows_sys::Win32::System::Console::{
     COORD, ClosePseudoConsole, CreatePseudoConsole, HPCON, ResizePseudoConsole,
@@ -27,6 +27,8 @@ use windows_sys::Win32::System::Threading::{
     PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE, PROCESS_INFORMATION, STARTF_USESTDHANDLES, STARTUPINFOEXW,
     TerminateProcess, UpdateProcThreadAttribute, WaitForSingleObject,
 };
+
+use super::{GRACE, Ready, Size, Started};
 
 /// What a program ends with when it was stopped here, as when its console closes (`STATUS_CONTROL_C_EXIT`).
 const STOPPED: u32 = 0xC000_013A;
@@ -438,7 +440,7 @@ mod tests {
     #[test]
     fn programs_are_found_by_their_name() {
         assert!(found(OsStr::new("cmd")).unwrap().is_absolute());
-        assert!(found(OsStr::new("cmd.exe")).is_ok());
+        found(OsStr::new("cmd.exe")).unwrap();
         for wrong in ["okeru-none", ""] {
             assert!(found(OsStr::new(wrong)).is_err(), "{wrong}");
         }

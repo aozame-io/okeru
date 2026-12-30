@@ -1,19 +1,21 @@
 //! The entries of the app in the menu of a file in the Finder. A Mac calls them services. `Info.plist` lists them (`src/macApp.ts`), and
 //! the Mac opens the app when one is chosen, and then asks it here.
-use crate::app::launch::Launch;
-use crate::window::News;
-use objc2::ffi::class_addMethod;
-use objc2::rc::Retained;
-use objc2::runtime::{AnyClass, AnyObject, Imp, Sel};
-use objc2::{class, msg_send, sel};
-use objc2_foundation::{NSArray, NSString, ns_string};
 use std::error::Error;
 use std::ffi::CStr;
 use std::path::PathBuf;
 use std::ptr::{from_ref, null};
 use std::sync::{Mutex, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
+
+use objc2::ffi::class_addMethod;
+use objc2::rc::Retained;
+use objc2::runtime::{AnyClass, AnyObject, Imp, Sel};
+use objc2::{class, msg_send, sel};
+use objc2_foundation::{NSArray, NSString, ns_string};
 use tao::event_loop::EventLoopProxy;
+
+use crate::app::launch::Launch;
+use crate::window::News;
 
 static NEWS: OnceLock<Mutex<EventLoopProxy<News>>> = OnceLock::new();
 /// Until when the Mac may still tell what it has opened the app for. If nothing comes until then, the app opens as always.

@@ -94,7 +94,6 @@ pub fn zoom(window: &Window) {
 
 #[cfg(target_os = "macos")]
 pub mod mac {
-    use super::Height;
     use objc2::rc::Retained;
     use objc2::runtime::AnyObject;
     use objc2::{class, msg_send};
@@ -104,6 +103,8 @@ pub mod mac {
     use tao::platform::macos::WindowExtMacOS;
     use tao::window::Window;
     use wry::{WebView, WebViewExtMacOS};
+
+    use super::Height;
 
     /// What the person has chosen in the settings of the system.
     pub fn on_two_clicks() -> Option<String> {
@@ -204,9 +205,9 @@ pub mod mac {
 /// that the window can snap to. The other one lies on the upper edge, by which the window is made larger. The other edges lie outside.
 #[cfg(windows)]
 pub mod windows {
-    use super::Button;
     use std::cell::Cell;
     use std::ffi::c_void;
+
     use tao::platform::windows::WindowExtWindows;
     use tao::window::Window;
     use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
@@ -223,6 +224,8 @@ pub mod windows {
         WS_CLIPSIBLINGS,
     };
     use windows::core::w;
+
+    use super::Button;
 
     /// What the page has to know, as it paints the button.
     #[derive(Clone, Copy, Debug)]
@@ -409,6 +412,6 @@ mod tests {
         let bar: Bar =
             serde_json::from_str(r#"{ "height": 1e300, "button": [1, 2, 3, 4] }"#).unwrap();
         assert_eq!(bar.height, Height(400.0));
-        assert!(serde_json::from_str::<Hold>(r#""middle""#).is_err());
+        serde_json::from_str::<Hold>(r#""middle""#).unwrap_err();
     }
 }

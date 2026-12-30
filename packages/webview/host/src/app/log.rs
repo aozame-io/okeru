@@ -3,17 +3,19 @@
 //!
 //! It is to say nothing of the person: `page/errors.ts` leaves out what an error quotes, and here a panic gives only its place, for its
 //! words may have a part of a text in them. No path has the name of the person in it.
-use crate::app::about::About;
-use crate::names::{AppName, AppVersion};
-use crate::{computer::os, files::disk};
 use std::error::Error;
 use std::fmt::Write as _;
 use std::fs::{self, File, OpenOptions};
-use std::io::{self, Read, Seek, Write};
+use std::io::{self, Seek, Write};
 use std::panic::PanicHookInfo;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock, PoisonError};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use crate::app::about::About;
+use crate::computer::os;
+use crate::files::disk;
+use crate::names::{AppName, AppVersion};
 
 const NAME: &str = "errors.log";
 /// It has something in it while the app runs.
@@ -91,7 +93,7 @@ pub fn show() -> io::Result<bool> {
 }
 
 /// Where it was, and what is written there in the code. All other words are made only then, and could be of the person.
-fn place_of(info: &PanicHookInfo) -> String {
+fn place_of(info: &PanicHookInfo<'_>) -> String {
     let place = info.location().map(ToString::to_string);
     let place = place.unwrap_or_default();
     match info.payload().downcast_ref::<&str>() {
@@ -170,7 +172,7 @@ fn newest<'a>(all: &'a str, since: &str, longest: usize) -> &'a str {
             .strip_prefix('[')
             .is_some_and(|time| time.get(..since.len()).is_some_and(|time| time >= since));
         if is_first && all.len() - from <= longest {
-            return &all[from..];
+            return all.get(from..).unwrap_or_default();
         }
         from += line.len();
     }
@@ -213,8 +215,7 @@ impl Running {
         if file.try_lock().is_err() {
             return Ok(None);
         }
-        let mut before = String::new();
-        file.read_to_string(&mut before)?;
+        let before = io::read_to_string(&mut file)?;
         let now = session();
         file.set_len(0)?;
         file.rewind()?;
@@ -322,7 +323,7 @@ mod tests {
     fn what_is_old_or_too_much_goes() {
         let all =
             "[2026-01-01T] a\n  x\n\n[2026-02-01T] b\n  [2026-03-01T] y\n\n[2026-03-01T] c\n\n";
-        let from = |text: &str| &all[all.find(text).unwrap()..];
+        let from = |text: &str| all.get(all.find(text).unwrap()..).unwrap();
         assert_eq!(newest(all, "2025", 1000), all);
         assert_eq!(newest(all, "2026-01-15", 1000), from("[2026-02"));
         assert_eq!(newest(all, "2025", all.len() - 1), from("[2026-02"));
@@ -347,13 +348,13 @@ mod tests {
 
     /// A program that another test starts has the lock, too, until it is really that program. So the one before may be there for a moment.
     fn begin_after(folder: &Path) -> Running {
-        let until = std::time::Instant::now() + std::time::Duration::from_secs(20);
+        let until = std::time::Instant::now() + Duration::from_secs(20);
         loop {
             if let Some(running) = Running::begin(folder).unwrap() {
                 return running;
             }
             assert!(std::time::Instant::now() < until, "it is never let go");
-            std::thread::sleep(std::time::Duration::from_millis(20));
+            std::thread::sleep(Duration::from_millis(20));
         }
     }
     #[test]

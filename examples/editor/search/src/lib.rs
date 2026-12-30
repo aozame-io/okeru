@@ -9,8 +9,9 @@ const LINE: usize = 400;
 
 /// 見つけた場所
 #[wasm_bindgen(getter_with_clone)]
-#[derive(Debug, PartialEq)]
+#[derive(Debug, PartialEq, Eq)]
 pub struct Hit {
+    /// `put` に渡した番号
     pub file: u32,
     /// 1 から数える
     pub line: usize,
@@ -32,9 +33,12 @@ pub fn put(file: u32, bytes: Vec<u8>) {
         if files.len() <= at {
             files.resize_with(at + 1, || None);
         }
-        files[at] = Some(bytes);
+        if let Some(place) = files.get_mut(at) {
+            *place = Some(bytes);
+        }
     });
 }
+/// 中身を忘れる
 #[wasm_bindgen]
 pub fn forget(file: u32) {
     FILES.with_borrow_mut(|files| {
@@ -61,6 +65,10 @@ pub fn find(words: &str, ignores_case: bool, most: usize) -> Vec<Hit> {
 #[expect(
     clippy::naive_bytecount,
     reason = "数えるのは見つけた場所の間だけ。クレートを足すほどではない"
+)]
+#[expect(
+    clippy::indexing_slicing,
+    reason = "場所はどれも text の中で見つけたもの。全部のファイルを通る、いちばん急ぐ所"
 )]
 fn look(
     file: u32,

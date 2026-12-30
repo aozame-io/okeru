@@ -1,8 +1,9 @@
 //! The word that opens the app in a terminal, such as `notes .`. `pack()` lays a script with this name beside the app (`src/command.ts`),
 //! and it does nothing until the person wants it: then it is put where terminals look. A command of another app is never taken away.
-use crate::names::CommandName;
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
+
+use crate::names::CommandName;
 
 #[cfg_attr(windows, path = "command/windows.rs")]
 #[cfg_attr(not(windows), path = "command/unix.rs")]

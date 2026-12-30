@@ -1,17 +1,19 @@
 //! A Mac lets an app press keys for others only when the person has allowed it in the settings: under "Accessibility", which macOS 27.3
 //! has named "System & App Protection Override" and split up. There it can be allowed for some apps only, and then keys for the others
 //! are thrown away without a word, so each app is asked for something harmless first.
-use super::Front;
-use crate::person::settings;
+use std::cell::RefCell;
+use std::ffi::c_void;
+use std::ptr::{NonNull, null, null_mut};
+use std::rc::Rc;
+
 use block2::RcBlock;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, Bool};
 use objc2::{class, msg_send};
 use objc2_foundation::{NSString, ns_string};
-use std::cell::RefCell;
-use std::ffi::c_void;
-use std::ptr::{NonNull, null, null_mut};
-use std::rc::Rc;
+
+use super::Front;
+use crate::person::settings;
 
 type Ref = *const c_void;
 #[link(name = "AppKit", kind = "framework")]

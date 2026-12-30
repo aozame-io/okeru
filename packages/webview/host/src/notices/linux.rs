@@ -1,21 +1,23 @@
 //! The desktop shows them (<https://specifications.freedesktop.org/notification-spec/latest/>). It shows one picture, and none at a later
 //! time, so the app waits itself.
-use super::{Notice, Shown};
-use crate::app::about::About;
-use crate::host::answer::json;
-use crate::names::{AppName, NoticeId, Place};
-use crate::window::News;
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::path::Path;
+use std::time::Duration;
+
 use gtk::gio::{
     BusType, Cancellable, DBusCallFlags, DBusConnection, DBusSignalFlags, bus_get_sync,
 };
 use gtk::glib::variant::ToVariant;
 use gtk::glib::{ControlFlow, SourceId, Variant, timeout_add_local};
-use std::cell::RefCell;
-use std::collections::HashMap;
-use std::path::Path;
-use std::time::Duration;
 use tao::event_loop::EventLoopProxy;
 use wry::RequestAsyncResponder;
+
+use super::{Notice, Shown};
+use crate::app::about::About;
+use crate::host::answer::json;
+use crate::names::{AppName, NoticeId, Place};
+use crate::window::News;
 
 const NAME: &str = "org.freedesktop.Notifications";
 const PLACE: &str = "/org/freedesktop/Notifications";
@@ -76,7 +78,7 @@ fn bus(news: &EventLoopProxy<News>) -> Option<DBusConnection> {
             _ => {}
         },
     );
-    // For as long as the app runs
+    #[expect(clippy::mem_forget, reason = "for as long as the app runs")]
     std::mem::forget(listens);
     ALL.with_borrow_mut(|all| all.bus = Some(bus.clone()));
     Some(bus)

@@ -4,20 +4,13 @@
 //!
 //! An app without a package has to be written into the registry before Windows shows its name (`AppUserModelId`). One from the Store says
 //! all of it in its package (`src/installer/store.ts`), and Windows knows which app asks.
-use super::{Notice, Shown};
-use crate::app::about::About;
-use crate::app::launch::NOTICE;
-use crate::app::store;
-use crate::files::write_beside;
-use crate::host::answer::json;
-use crate::names::{AppId, NoticeId, Place};
-use crate::window::News;
-use serde::{Deserialize, Serialize};
 use std::error::Error;
 use std::fmt::Write;
 use std::hash::{BuildHasher, Hasher, RandomState};
 use std::path::Path;
 use std::time::Duration;
+
+use serde::{Deserialize, Serialize};
 use tao::event_loop::EventLoopProxy;
 use windows::Data::Xml::Dom::XmlDocument;
 use windows::Foundation::DateTime;
@@ -28,6 +21,15 @@ use windows::UI::Notifications::{
 use windows::core::HSTRING;
 use windows_registry::CURRENT_USER;
 use wry::RequestAsyncResponder;
+
+use super::{Notice, Shown};
+use crate::app::about::About;
+use crate::app::launch::NOTICE;
+use crate::app::store;
+use crate::files::write_beside;
+use crate::host::answer::json;
+use crate::names::{AppId, NoticeId, Place};
+use crate::window::News;
 
 const APPS: &str = r"Software\Classes\AppUserModelId";
 const CLASSES: &str = r"Software\Classes";

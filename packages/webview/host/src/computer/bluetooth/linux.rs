@@ -1,8 +1,10 @@
 //! `BlueZ`, which has the Bluetooth of Linux, over D-Bus (`org.bluez.Device1`).
-use super::Device;
+use std::io::{Error, Result};
+
 use gtk::gio::{BusType, Cancellable, DBusCallFlags, DBusError, bus_get_sync};
 use gtk::glib::VariantDict;
-use std::io::{Error, Result};
+
+use super::Device;
 
 const BLUEZ: &str = "org.bluez";
 const LONGEST: i32 = 5000;

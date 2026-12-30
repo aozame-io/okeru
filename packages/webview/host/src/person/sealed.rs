@@ -1,9 +1,10 @@
 //! Secrets that nobody gets before the person at the computer has shown who they are, as in `identity.rs`. That is no question which this
 //! program asks and could leave out: what is kept is locked, and the system opens it only for the person. A Mac has the key in its Secure
 //! Enclave, and Windows makes it anew from what Windows Hello signs.
-use crate::names::{AppId, Prompt, SecretName};
 use std::io::{Error, ErrorKind, Result};
 use std::sync::{Mutex, PoisonError};
+
+use crate::names::{AppId, Prompt, SecretName};
 
 /// No text in UTF-8 begins so. The number after it is for another form in the future.
 const MARK: [u8; 2] = [0xff, 1];
@@ -81,10 +82,10 @@ fn whose<'a>(id: &'a AppId, name: &'a SecretName, prompt: &'a str) -> Whose<'a> 
 mod system {
     use super::{Error, ErrorKind, Result, Whose};
 
-    pub fn lock(_: &Whose, _: &[u8]) -> Result<(Vec<u8>, Vec<u8>)> {
+    pub fn lock(_: &Whose<'_>, _: &[u8]) -> Result<(Vec<u8>, Vec<u8>)> {
         Err(Error::from(ErrorKind::Unsupported))
     }
-    pub fn unlock(_: &Whose, _: &[u8], _: &[u8]) -> Result<Vec<u8>> {
+    pub fn unlock(_: &Whose<'_>, _: &[u8], _: &[u8]) -> Result<Vec<u8>> {
         Err(Error::from(ErrorKind::Unsupported))
     }
 }
@@ -94,8 +95,8 @@ mod system {
 /// enclave gives it out (`toid`), which only the enclave of this Mac can read. `CryptoKit` gives the same as `dataRepresentation`.
 #[cfg(target_os = "macos")]
 mod system {
-    use super::{Error, ErrorKind, Result, Whose, broken};
-    use crate::person::identity;
+    use std::ptr::{NonNull, null_mut};
+
     use objc2::rc::Retained;
     use objc2_core_foundation::{
         CFBoolean, CFData, CFDictionary, CFError, CFNumber, CFRetained, CFString, CFType,
@@ -110,7 +111,9 @@ mod system {
         kSecKeyAlgorithmECIESEncryptionCofactorVariableIVX963SHA256AESGCM, kSecPrivateKeyAttrs,
         kSecUseAuthenticationContext,
     };
-    use std::ptr::{NonNull, null_mut};
+
+    use super::{Error, ErrorKind, Result, Whose, broken};
+    use crate::person::identity;
 
     type Table = CFRetained<CFDictionary<CFString, CFType>>;
     fn table(entries: &[(&CFString, &CFType)]) -> Table {
@@ -176,7 +179,7 @@ mod system {
         unsafe { LAContext::new() }
     }
 
-    pub fn lock(_: &Whose, text: &[u8]) -> Result<(Vec<u8>, Vec<u8>)> {
+    pub fn lock(_: &Whose<'_>, text: &[u8]) -> Result<(Vec<u8>, Vec<u8>)> {
         let flags = SecAccessControlCreateFlags::PrivateKeyUsage
             | SecAccessControlCreateFlags::UserPresence;
         let bits = CFNumber::new_i32(256);
@@ -215,7 +218,7 @@ mod system {
         })?;
         Ok((kept, locked.to_vec()))
     }
-    pub fn unlock(whose: &Whose, key: &[u8], locked: &[u8]) -> Result<Vec<u8>> {
+    pub fn unlock(whose: &Whose<'_>, key: &[u8], locked: &[u8]) -> Result<Vec<u8>> {
         let context = context();
         // SAFETY: it is not empty (`Prompt`)
         unsafe { context.setLocalizedReason(&NSString::from_str(whose.prompt)) };
@@ -245,7 +248,6 @@ mod system {
 /// it signed is as good as a key. So the person is asked when a secret is put away, too. Windows takes no words for what it asks.
 #[cfg(windows)]
 mod system {
-    use super::{Error, ErrorKind, Result, Whose, broken};
     use windows::Security::Credentials::{
         KeyCredential, KeyCredentialCreationOption, KeyCredentialManager, KeyCredentialStatus,
     };
@@ -256,6 +258,8 @@ mod system {
     use windows::Security::Cryptography::CryptographicBuffer;
     use windows::Storage::Streams::IBuffer;
     use windows::core::{Array, HSTRING, Result as Said};
+
+    use super::{Error, ErrorKind, Result, Whose, broken};
 
     /// What is signed, and what makes each locking another one (AES-GCM).
     const SIGNED: u32 = 32;
@@ -322,10 +326,10 @@ mod system {
             .CreateSymmetricKey(&hash)
     }
     /// It is read only as what it was put away as.
-    fn beside(whose: &Whose) -> Said<IBuffer> {
+    fn beside(whose: &Whose<'_>) -> Said<IBuffer> {
         buffer(format!("{}\0{}\0{}", whose.id, whose.name, whose.prompt).as_bytes())
     }
-    pub(super) fn lock_with(signature: &IBuffer, whose: &Whose, text: &[u8]) -> Said<Vec<u8>> {
+    pub(super) fn lock_with(signature: &IBuffer, whose: &Whose<'_>, text: &[u8]) -> Said<Vec<u8>> {
         let nonce = CryptographicBuffer::GenerateRandom(NONCE)?;
         let made = CryptographicEngine::EncryptAndAuthenticate(
             &key(signature)?,
@@ -339,7 +343,7 @@ mod system {
     }
     pub(super) fn unlock_with(
         signature: &IBuffer,
-        whose: &Whose,
+        whose: &Whose<'_>,
         locked: &[u8],
     ) -> Result<Vec<u8>> {
         let (nonce, rest) = locked.split_at_checked(NONCE as usize).ok_or_else(broken)?;
@@ -357,14 +361,14 @@ mod system {
         open().map_err(|error| wrong(&error))
     }
 
-    pub fn lock(whose: &Whose, text: &[u8]) -> Result<(Vec<u8>, Vec<u8>)> {
+    pub fn lock(whose: &Whose<'_>, text: &[u8]) -> Result<(Vec<u8>, Vec<u8>)> {
         let credential = there_or_new(whose.id)?;
         let what = CryptographicBuffer::GenerateRandom(SIGNED).map_err(|error| wrong(&error))?;
         let signature = signed(&credential, &what)?;
         let locked = lock_with(&signature, whose, text).map_err(|error| wrong(&error))?;
         Ok((bytes(&what).map_err(|error| wrong(&error))?, locked))
     }
-    pub fn unlock(whose: &Whose, key: &[u8], locked: &[u8]) -> Result<Vec<u8>> {
+    pub fn unlock(whose: &Whose<'_>, key: &[u8], locked: &[u8]) -> Result<Vec<u8>> {
         let what = buffer(key).map_err(|error| wrong(&error))?;
         let signature = signed(&there(whose.id)?, &what)?;
         unlock_with(&signature, whose, locked)
@@ -405,7 +409,7 @@ mod tests {
             said => said.unwrap(),
         };
         assert!(!key.is_empty() && !locked.windows(6).any(|part| part == "秘密".as_bytes()));
-        assert!(system::unlock_unasked(&key, &locked).is_err());
+        system::unlock_unasked(&key, &locked).unwrap_err();
     }
 
     #[cfg(windows)]

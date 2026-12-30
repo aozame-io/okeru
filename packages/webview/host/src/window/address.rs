@@ -20,7 +20,7 @@ pub(super) fn of_page_itself(script: &str) -> String {
 /// no frame that is not of another site has what no policy holds back (`src/page/connect.ts`), whatever the page has made of its own.
 pub(super) fn in_frames(closed: bool) -> String {
     format!(
-        r"if (window !== window.top) {{
+        "if (window !== window.top) {{
   if ({closed} && (location.href.startsWith('{WRITTEN}') || !/^https?:$/.test(location.protocol))) {{
     delete window.RTCPeerConnection;
     delete window.webkitRTCPeerConnection;

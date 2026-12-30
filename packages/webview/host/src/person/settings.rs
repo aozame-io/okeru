@@ -79,7 +79,25 @@ fn address(what: What, id: &AppId) -> Option<String> {
         What::Paste => PASTE,
         What::Screen => private!("ScreenCapture"),
         // The web view of a Mac has no place to give, and the person is asked for none of the others
-        _ => return None,
+        What::AnyCommand
+        | What::Badge
+        | What::Awake
+        | What::Apps
+        | What::Clipboard
+        | What::Files
+        | What::Identity
+        | What::Idle
+        | What::Device
+        | What::Load
+        | What::Location
+        | What::Power
+        | What::Secrets
+        | What::Shortcuts
+        | What::Top
+        | What::Threads
+        | What::Transparent
+        | What::Tray
+        | What::Usb => return None,
     };
     Some(address.to_owned())
 }
@@ -92,7 +110,28 @@ fn address(what: What, _: &AppId) -> Option<String> {
         What::Microphone => "privacy-microphone",
         What::Notifications => "notifications",
         // Windows asks nobody for the others
-        _ => return None,
+        What::AnyCommand
+        | What::Badge
+        | What::Awake
+        | What::Apps
+        | What::Bluetooth
+        | What::Clipboard
+        | What::Files
+        | What::Identity
+        | What::Idle
+        | What::Device
+        | What::Load
+        | What::Network
+        | What::Paste
+        | What::Power
+        | What::Screen
+        | What::Secrets
+        | What::Shortcuts
+        | What::Top
+        | What::Threads
+        | What::Transparent
+        | What::Tray
+        | What::Usb => return None,
     };
     Some(format!("ms-settings:{page}"))
 }

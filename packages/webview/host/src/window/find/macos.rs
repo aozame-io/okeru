@@ -1,5 +1,6 @@
 //! The bar that the system has for every app. It asks the web view, which knows how to answer, and is put here above the page.
-use super::Find;
+use std::cell::{Cell, RefCell};
+
 use objc2::rc::Retained;
 use objc2::runtime::{NSObject, NSObjectProtocol, ProtocolObject, Sel};
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
@@ -7,8 +8,9 @@ use objc2_app_kit::{
     NSAutoresizingMaskOptions, NSTextFinder, NSTextFinderAction, NSTextFinderBarContainer, NSView,
 };
 use objc2_foundation::{NSPoint, NSRect, NSSize};
-use std::cell::{Cell, RefCell};
 use wry::{WebView, WebViewExtMacOS};
+
+use super::Find;
 
 struct Inside {
     web: Retained<NSView>,

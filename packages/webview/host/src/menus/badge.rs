@@ -1,11 +1,12 @@
 //! What the icon of the app says in the Dock or the taskbar: a number on it, and how far something has come.
 //! The number is that of the app, whichever window has said it. Only Windows has a bar for each window.
-#[cfg(target_os = "linux")]
-use crate::names::AppId;
 use serde::Deserialize;
 use tao::window::WindowId;
 #[cfg(not(target_os = "linux"))]
 use tao::window::{ProgressBarState, ProgressState, Window};
+
+#[cfg(target_os = "linux")]
+use crate::names::AppId;
 
 /// How many things wait for the person. On Windows it is in the picture.
 #[cfg(not(windows))]
@@ -123,7 +124,8 @@ impl Marks {
     }
     #[cfg(target_os = "linux")]
     fn said(&self, id: &AppId) -> gtk::glib::Variant {
-        use gtk::glib::{VariantDict, prelude::ToVariant};
+        use gtk::glib::VariantDict;
+        use gtk::glib::prelude::ToVariant;
         let says = VariantDict::new(None);
         // A dock has no dot, so a badge without a number is a 1
         let count = self.badge.as_ref().map(|badge| badge.count);
@@ -161,7 +163,7 @@ mod tests {
         let part: Part = serde_json::from_str("7.5").unwrap();
         assert_eq!(part, Part(1.0));
         #[cfg(not(windows))]
-        assert!(serde_json::from_str::<Count>("-1").is_err());
+        serde_json::from_str::<Count>("-1").unwrap_err();
     }
 
     #[cfg(target_os = "linux")]

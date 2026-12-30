@@ -1,16 +1,18 @@
 //! The folder with the script is written into the `Path` of the person, behind all others. Windows gives it to the terminals that are
 //! opened from then on.
-use super::first;
-use crate::app::store;
-use crate::names::CommandName;
 use std::io;
 use std::path::{Path, PathBuf};
+
 use windows::Win32::Foundation::{LPARAM, WPARAM};
 use windows::Win32::UI::WindowsAndMessaging::{
     HWND_BROADCAST, SMTO_ABORTIFHUNG, SendMessageTimeoutW, WM_SETTINGCHANGE,
 };
 use windows::core::w;
 use windows_registry::{CURRENT_USER, Type};
+
+use super::first;
+use crate::app::store;
+use crate::names::CommandName;
 
 const PATH: &str = "Path";
 
@@ -149,7 +151,7 @@ mod tests {
         assert_eq!(without(&after, r"C:\A\bin"), before.trim_end_matches(';'));
         assert_eq!(with("", r"C:\a\bin"), r"C:\a\bin");
         assert_eq!(without(r"C:\a\bin", r"C:\a\bin"), "");
-        assert!(folder_of(Path::new(r"C:\a;b\bin\notes")).is_err());
+        folder_of(Path::new(r"C:\a;b\bin\notes")).unwrap_err();
         let folder = folder_of(Path::new(r"\\?\C:\a b\bin\notes"));
         assert_eq!(folder.unwrap(), r"C:\a b\bin");
     }

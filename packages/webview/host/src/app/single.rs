@@ -1,11 +1,12 @@
 //! An app that is opened again hands over to the one that runs, which then opens another window. On Linux two programs cannot use what the
 //! web view stores at the same time, and everywhere two of them would each have a picture beside the clock. A Mac does this itself.
-use crate::app::launch::Launch;
-use crate::names::AppId;
 use std::io::{self, BufRead, BufReader, ErrorKind, Read, Write};
 use std::path::Path;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
+
+use crate::app::launch::Launch;
+use crate::names::AppId;
 
 #[cfg_attr(target_os = "linux", path = "single/linux.rs")]
 #[cfg_attr(windows, path = "single/windows.rs")]
@@ -97,9 +98,10 @@ fn answer(mut from: impl Read + Write, open: impl Fn(Launch) -> bool) -> io::Res
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use std::path::PathBuf;
     use std::sync::mpsc::Receiver;
+
+    use super::*;
 
     fn place(name: &str) -> PathBuf {
         // Linux may have one folder for the doors of all apps, so each test is an app of its own

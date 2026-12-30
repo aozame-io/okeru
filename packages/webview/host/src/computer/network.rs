@@ -1,11 +1,13 @@
 //! Devices on the same network that say of themselves that they are there (DNS-SD over mDNS, also called Bonjour), such as printers.
 //! Each system listens for them already, and is asked for what it has heard. Nothing here knocks at addresses to see who answers.
-use crate::names::ServiceType;
-use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::io::Result;
 use std::net::IpAddr;
 use std::time::Duration;
+
+use serde::{Deserialize, Serialize};
+
+use crate::names::ServiceType;
 
 #[cfg(target_os = "linux")]
 #[path = "network/linux.rs"]
@@ -36,7 +38,7 @@ pub struct Search {
     pub wait: Wait,
 }
 
-#[derive(Debug, Deserialize, PartialEq, Serialize)]
+#[derive(Debug, Deserialize, PartialEq, Eq, Serialize)]
 pub struct Device {
     pub name: String,
     pub host: String,
@@ -138,7 +140,7 @@ mod tests {
 
     #[test]
     fn it_does_not_wait_for_ever() {
-        assert!(Wait::try_from(3000).is_ok());
+        Wait::try_from(3000).unwrap();
         assert!(Wait::try_from(0).is_err() && Wait::try_from(60_000).is_err());
     }
 }

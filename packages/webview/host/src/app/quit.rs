@@ -1,13 +1,15 @@
 //! "Quit" in the menu of the Dock, and logging out: a Mac then asks the app whether it may end, and tao has no answer to that, so the
 //! app would end without asking its pages.
-use crate::window::News;
-use objc2::ffi::class_addMethod;
-use objc2::runtime::{AnyClass, AnyObject, Imp, Sel};
-use objc2::{class, msg_send, sel};
 use std::error::Error;
 use std::ptr::{from_ref, null_mut};
 use std::sync::{Mutex, OnceLock, PoisonError};
+
+use objc2::ffi::class_addMethod;
+use objc2::runtime::{AnyClass, AnyObject, Imp, Sel};
+use objc2::{class, msg_send, sel};
 use tao::event_loop::EventLoopProxy;
+
+use crate::window::News;
 
 static NEWS: OnceLock<Mutex<EventLoopProxy<News>>> = OnceLock::new();
 /// `NSTerminateCancel`. The app ends by itself once its last window has closed.

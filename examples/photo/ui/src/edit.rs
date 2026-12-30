@@ -14,6 +14,10 @@ pub struct Look {
 pub const BARS: usize = 64;
 
 /// 直した写真と、その明るさの分布。スライダーを動かすたびに全部の点を通るので、速い整数で計算する。
+#[expect(
+    clippy::indexing_slicing,
+    reason = "u8 は 256 個の表から外れず、棒は 0〜255 を割った番号。全部の点を通るので、確かめ直さない"
+)]
 pub fn apply(photo: &RgbaImage, look: Look) -> (RgbaImage, [u32; BARS]) {
     let gain = (look.contrast / 100.0).exp2();
     // 256 通りしかないので、先に全部計算しておく
@@ -60,7 +64,8 @@ fn level(value: i32) -> u8 {
 pub fn sample(width: u32, height: u32) -> RgbaImage {
     let mix = |from: [f32; 3], to: [f32; 3], at: f32| -> [f32; 3] {
         let at = at.clamp(0.0, 1.0);
-        std::array::from_fn(|one| from[one] + (to[one] - from[one]) * at)
+        let ([a, b, c], [d, e, f]) = (from, to);
+        [(a, d), (b, e), (c, f)].map(|(from, to)| from + (to - from) * at)
     };
     let sky = |x: f32, y: f32| {
         let base = if y < 0.35 {

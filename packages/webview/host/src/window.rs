@@ -11,6 +11,29 @@ pub mod sites;
 pub mod system;
 pub mod title_bar;
 
+use std::cell::OnceCell;
+use std::collections::HashMap;
+#[cfg(target_os = "macos")]
+use std::collections::VecDeque;
+use std::error::Error;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::mpsc::Sender;
+
+use close::Closing;
+#[cfg(not(windows))]
+use find::Finder;
+#[cfg(target_os = "macos")]
+use objc2::rc::Retained;
+#[cfg(target_os = "macos")]
+use objc2::runtime::AnyObject;
+use placed::Kind;
+use recover::Health;
+use sites::Sites;
+use tao::event_loop::EventLoopProxy;
+use tao::window::{Icon, Window, WindowId};
+use wry::{WebContext, WebView};
+
 use crate::app::about::About;
 use crate::app::allowed::{self, Allowed};
 use crate::app::update::Updates;
@@ -29,27 +52,6 @@ use crate::notices;
 use crate::person::guide::Guide;
 use crate::programs::helper::{self, Helper, Speaks};
 use crate::programs::link::Links;
-use close::Closing;
-#[cfg(not(windows))]
-use find::Finder;
-#[cfg(target_os = "macos")]
-use objc2::rc::Retained;
-#[cfg(target_os = "macos")]
-use objc2::runtime::AnyObject;
-use placed::Kind;
-use recover::Health;
-use sites::Sites;
-use std::cell::OnceCell;
-use std::collections::HashMap;
-#[cfg(target_os = "macos")]
-use std::collections::VecDeque;
-use std::error::Error;
-use std::path::{Path, PathBuf};
-use std::sync::Arc;
-use std::sync::mpsc::Sender;
-use tao::event_loop::EventLoopProxy;
-use tao::window::{Icon, Window, WindowId};
-use wry::{WebContext, WebView};
 mod address;
 mod begin;
 mod between;

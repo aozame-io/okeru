@@ -1,14 +1,16 @@
 //! Avahi, which listens on most desktops of Linux, over D-Bus (`org.freedesktop.Avahi.Server.xml` of Avahi 0.8).
-use super::{ANSWER, Device, details, without_dot};
-use crate::names::ServiceType;
-use gtk::gio::{
-    BusType, Cancellable, DBusCallFlags, DBusConnection, DBusSignalFlags, bus_get_sync,
-};
-use gtk::glib::{MainContext, Variant};
 use std::cell::RefCell;
 use std::io::{Error, Result};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
+
+use gtk::gio::{
+    BusType, Cancellable, DBusCallFlags, DBusConnection, DBusSignalFlags, bus_get_sync,
+};
+use gtk::glib::{MainContext, Variant};
+
+use super::{ANSWER, Device, details, without_dot};
+use crate::names::ServiceType;
 
 const AVAHI: &str = "org.freedesktop.Avahi";
 const BROWSER: &str = "org.freedesktop.Avahi.ServiceBrowser";

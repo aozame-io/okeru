@@ -1,9 +1,5 @@
 //! A newer version of the app. Its maker has signed it with a key that nobody else has (`src/update/sign.ts`), and nothing is put in that
 //! this key does not fit: not from the server, not from the network, and not what lies on this computer. There is no way around it.
-use crate::app::about::About;
-use crate::names::{AppId, AppVersion, PublicKey, Signature, UpdateFile, UpdateFolder};
-use semver::Version;
-use serde::{Deserialize, Serialize};
 use std::cmp::Ordering;
 use std::ffi::OsStr;
 use std::fs::{self, File};
@@ -12,6 +8,12 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
+
+use semver::Version;
+use serde::{Deserialize, Serialize};
+
+use crate::app::about::About;
+use crate::names::{AppId, AppVersion, PublicKey, Signature, UpdateFile, UpdateFolder};
 
 /// What the app says of its newer versions.
 #[derive(Clone, Deserialize)]
@@ -83,7 +85,7 @@ fn check(key: &PublicKey, signature: &Signature, mut from: impl Read) -> io::Res
     loop {
         match from.read(&mut part)? {
             0 => return state.verify().map_err(wrong),
-            count => state.absorb(&part[..count]),
+            count => state.absorb(part.get(..count).unwrap_or_default()),
         }
     }
 }
@@ -288,7 +290,10 @@ impl Updates {
             if reopens {
                 again.arg(REOPEN);
             }
-            // It reads until this program has ended, and with it all that it holds
+            #[expect(
+                clippy::mem_forget,
+                reason = "it reads until this program has ended, and with it all that it holds"
+            )]
             std::mem::forget(again.stdin(Stdio::piped()).spawn()?);
         }
         Ok(())
@@ -357,8 +362,9 @@ mod place {
 /// The package for Debian, which only an administrator can put in.
 #[cfg(target_os = "linux")]
 mod place {
-    use super::{About, AppId, Command, Path, PathBuf, Stdio, io, is_open, other};
     use std::io::Write;
+
+    use super::{About, AppId, Command, Path, PathBuf, Stdio, io, is_open, other};
 
     const PKEXEC: &str = "/usr/bin/pkexec";
     /// The package comes in from outside, so that nobody else can lay another one there. What it needs besides comes along.
@@ -416,10 +422,11 @@ apt-get -qq -o DPkg::Lock::Timeout=60 install -y --no-remove "$folder/update.deb
 
 #[cfg(target_os = "macos")]
 mod place {
-    use super::{About, AppId, Command, Path, PathBuf, Stdio, fs, io, is_open, other};
     use std::ffi::{CString, c_char, c_int, c_uint};
     use std::os::unix::ffi::OsStrExt;
     use std::os::unix::fs::MetadataExt;
+
+    use super::{About, AppId, Command, Path, PathBuf, Stdio, fs, io, is_open, other};
 
     unsafe extern "C" {
         fn renamex_np(from: *const c_char, to: *const c_char, flags: c_uint) -> c_int;
@@ -509,12 +516,13 @@ mod place {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use ed25519_compact::{KeyPair, Seed};
     use serde_json::json;
 
+    use super::*;
+
     fn hex(bytes: &[u8]) -> String {
-        let two = |all: String, byte: &u8| all + &format!("{byte:02x}");
+        let two = |all: String, byte: &u8| format!("{all}{byte:02x}");
         bytes.iter().fold(String::new(), two)
     }
     fn pair(seed: u8) -> KeyPair {
@@ -584,7 +592,7 @@ mod tests {
         assert!(newer("1.0.0-rc.1", "1.0.0"));
         assert!(!newer("1.2.3", "1.2.3") && !newer("1.2.3", "1.2.2"));
         assert!(!newer("1.0.0", "1.0.0-rc.1") && !newer("1.0.0+1", "1.0.0+2"));
-        assert!(is_newer("1.2", "1.3").is_err());
+        is_newer("1.2", "1.3").unwrap_err();
     }
 
     #[test]

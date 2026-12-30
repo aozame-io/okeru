@@ -1,7 +1,4 @@
 //! What the program does all the time: it takes what the window sends, and begins what the pages call.
-use crate::function::Everything;
-use crate::page::Link;
-use crate::{Result, standard, wire};
 use std::any::Any;
 use std::collections::{HashMap, VecDeque};
 use std::fs::File;
@@ -9,6 +6,10 @@ use std::io::{self, BufReader};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Condvar, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::{env, thread};
+
+use crate::function::Everything;
+use crate::page::Link;
+use crate::{Result, standard, wire};
 
 /// By this, whoever puts the app together knows that the program speaks in frames, and in which ones (`src/helper.ts`).
 #[used]
@@ -24,6 +25,11 @@ static BUSY: (Mutex<usize>, Condvar) = (Mutex::new(0), Condvar::new());
 ///
 /// # Panics
 /// When the program was not opened by an app.
+#[expect(
+    clippy::expect_used,
+    clippy::print_stdout,
+    reason = "the build reads what is printed, and only the maker sees it stop"
+)]
 pub fn run() {
     if env::var_os(TELL).is_some() {
         let told = serde_json::to_string(&Everything::new());

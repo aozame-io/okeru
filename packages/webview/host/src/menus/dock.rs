@@ -1,13 +1,15 @@
 //! The picture of the app in the Dock of a Mac: whether it is there, and its menu.
-use crate::app::about::Shortcut;
-use crate::menus::PAGE;
+use std::cell::OnceCell;
+use std::error::Error;
+use std::ptr::{from_ref, null_mut};
+
 use muda::{ContextMenu, Menu, MenuItem};
 use objc2::ffi::class_addMethod;
 use objc2::runtime::{AnyClass, AnyObject, Imp, Sel};
 use objc2::{class, msg_send, sel};
-use std::cell::OnceCell;
-use std::error::Error;
-use std::ptr::{from_ref, null_mut};
+
+use crate::app::about::Shortcut;
+use crate::menus::PAGE;
 
 /// `NSApplicationActivationPolicyRegular` and `NSApplicationActivationPolicyAccessory`.
 const AS_OTHERS: isize = 0;

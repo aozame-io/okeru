@@ -1,9 +1,11 @@
 //! `Windows.Devices.Bluetooth`. There are two kinds: the older one of headphones, and the one that takes little power.
-use super::Device;
 use std::io::{Error, Result};
+
 use windows::Devices::Bluetooth::{BluetoothConnectionStatus, BluetoothDevice, BluetoothLEDevice};
 use windows::Devices::Enumeration::DeviceInformation;
 use windows::core::HSTRING;
+
+use super::Device;
 
 type Query = windows::core::Result<HSTRING>;
 

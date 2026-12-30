@@ -1,9 +1,10 @@
 //! Whether the person at the computer is the one it belongs to: Touch ID, Windows Hello, or what the system takes in their place (the
 //! password of the Mac, the PIN of Windows). The system asks and looks. Neither the page nor this program gets a finger, a face or a
 //! password, only the answer.
-use crate::names::Reason;
 use serde::{Deserialize, Serialize};
 use tao::window::Window;
+
+use crate::names::Reason;
 
 #[derive(Deserialize)]
 pub struct Verify {
@@ -40,12 +41,14 @@ mod asks {
 
 #[cfg(target_os = "macos")]
 mod asks {
-    use super::{Reason, Verdict, Window};
+    use std::cell::Cell;
+
     use block2::RcBlock;
     use objc2::runtime::Bool;
     use objc2_foundation::{NSError, NSString};
     use objc2_local_authentication::{LAContext, LAError, LAPolicy};
-    use std::cell::Cell;
+
+    use super::{Reason, Verdict, Window};
 
     /// A finger or an Apple Watch, and the password of the Mac where there is none of them.
     const POLICY: LAPolicy = LAPolicy::DeviceOwnerAuthentication;
@@ -99,7 +102,6 @@ mod asks {
 
 #[cfg(windows)]
 mod asks {
-    use super::{Reason, Verdict, Window};
     use tao::platform::windows::WindowExtWindows;
     use windows::Security::Credentials::UI::{
         UserConsentVerificationResult as Said, UserConsentVerifier,
@@ -110,6 +112,8 @@ mod asks {
     use windows::core::{HSTRING, Result, factory};
     use windows_future::IAsyncOperation;
 
+    use super::{Reason, Verdict, Window};
+
     pub fn can() -> bool {
         let said = UserConsentVerifier::CheckAvailabilityAsync().and_then(|later| later.join());
         said.is_ok_and(|said| said == Availability::Available)
@@ -118,7 +122,7 @@ mod asks {
     fn ask(window: &Window, reason: &HSTRING) -> Result<IAsyncOperation<Said>> {
         match factory::<UserConsentVerifier, IUserConsentVerifierInterop>() {
             Ok(interop) => {
-                let window = HWND(window.hwnd() as *mut _);
+                let window = HWND(window.hwnd() as *mut std::ffi::c_void);
                 // SAFETY: it is the handle of a window that is there, as it is one of ours.
                 unsafe { interop.RequestVerificationForWindowAsync(window, reason) }
             }

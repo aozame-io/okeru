@@ -69,7 +69,7 @@ struct TraitItemFnWithVisibility {
     function: TraitItemFn,
 }
 impl syn::parse::Parse for TraitItemFnWithVisibility {
-    fn parse(input: syn::parse::ParseStream) -> Result<Self> {
+    fn parse(input: syn::parse::ParseStream<'_>) -> Result<Self> {
         let attrs = input.call(Attribute::parse_outer)?;
         let visibility = input.parse()?;
         let mut function: TraitItemFn = input.parse()?;
@@ -100,15 +100,17 @@ fn camel(name: &str) -> String {
 }
 
 fn docs(attrs: &[Attribute]) -> String {
-    let line = |attr: &Attribute| match &attr.meta {
-        Meta::NameValue(pair) if pair.path.is_ident("doc") => match &pair.value {
-            Expr::Lit(ExprLit {
-                lit: Lit::Str(text),
-                ..
-            }) => Some(text.value().trim().to_owned()),
-            _ => None,
-        },
-        _ => None,
+    let line = |attr: &Attribute| {
+        let pair = attr.meta.require_name_value().ok()?;
+        let Expr::Lit(ExprLit {
+            lit: Lit::Str(text),
+            ..
+        }) = &pair.value
+        else {
+            return None;
+        };
+        let is_doc = pair.path.is_ident("doc");
+        is_doc.then(|| text.value().trim().to_owned())
     };
     attrs.iter().filter_map(line).collect::<Vec<_>>().join("\n")
 }
@@ -140,9 +142,10 @@ fn shape(signature: &Signature) -> Result<Shape> {
                 "what comes from the other side belongs to the function. Take it without `&`, such as `String` instead of `&str`",
             );
         }
-        shape.names.push(match &*input.pat {
-            Pat::Ident(name) => camel(&name.ident.to_string()),
-            _ => format!("value{}", at + 1),
+        shape.names.push(if let Pat::Ident(name) = &*input.pat {
+            camel(&name.ident.to_string())
+        } else {
+            format!("value{}", at + 1)
         });
         shape.types.push((*input.ty).clone());
     }
@@ -243,7 +246,7 @@ fn asked(with: &TraitItemFnWithVisibility, whose: Whose) -> Result<Tokens> {
                  `#[okeru::function]` one that the helper asks for",
             ));
         }
-        _ => {}
+        Whose::Helper | Whose::Page => {}
     }
     if let Some(body) = &function.default {
         return Err(Error::new_spanned(
@@ -277,10 +280,13 @@ fn asked(with: &TraitItemFnWithVisibility, whose: Whose) -> Result<Tokens> {
         .iter()
         .enumerate()
         .map(|(at, input)| match input {
-            FnArg::Typed(input) => match &*input.pat {
-                Pat::Ident(name) => name.ident.clone(),
-                _ => format_ident!("value{at}"),
-            },
+            FnArg::Typed(input) => {
+                if let Pat::Ident(name) = &*input.pat {
+                    name.ident.clone()
+                } else {
+                    format_ident!("value{at}")
+                }
+            }
             FnArg::Receiver(_) => format_ident!("value{at}"),
         })
         .collect();
@@ -321,12 +327,10 @@ fn is_result(kind: &Type) -> bool {
 }
 
 fn known(item: &Item) -> Result<Tokens> {
-    let attrs = match item {
-        Item::Struct(item) => &item.attrs,
-        Item::Enum(item) => &item.attrs,
-        _ => {
-            return Err(Error::new_spanned(item, "this is for a struct or an enum"));
-        }
+    let (Item::Struct(syn::ItemStruct { attrs, .. }) | Item::Enum(syn::ItemEnum { attrs, .. })) =
+        item
+    else {
+        return Err(Error::new_spanned(item, "this is for a struct or an enum"));
     };
     // Whoever writes names of their own means it
     let mut has_names = false;

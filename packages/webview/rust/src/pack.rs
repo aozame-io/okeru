@@ -1,16 +1,18 @@
 //! Puts a value into JSON and what does not fit in there beside it, and takes both apart again.
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+use std::hash::{BuildHasher, Hasher, RandomState};
+use std::sync::{Arc, OnceLock};
+
+use serde::de::{DeserializeOwned, Error as _};
+use serde::ser::{Error as _, SerializeMap};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
 use crate::Result;
 use crate::bytes::Bytes;
 use crate::page::Link;
 use crate::stream::{Begin, Incoming};
 use crate::wire::{PIECE, Packed, Part};
-use serde::de::{DeserializeOwned, Error as _};
-use serde::ser::{Error as _, SerializeMap};
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
-use std::cell::RefCell;
-use std::collections::BTreeMap;
-use std::hash::{BuildHasher, Hasher, RandomState};
-use std::sync::{Arc, OnceLock};
 
 /// What goes beside the JSON.
 pub enum Goes {
@@ -18,6 +20,7 @@ pub enum Goes {
     Stream(Begin),
 }
 /// What came beside the JSON.
+#[derive(Debug)]
 pub enum Came {
     Bytes(Vec<u8>),
     Long(Incoming, usize),
@@ -73,6 +76,7 @@ pub fn forget() {
 }
 
 /// A value on its way, with what is to begin once it has been sent.
+#[derive(Debug)]
 pub struct Parcel {
     pub packed: Packed,
     pub body: Vec<Bytes>,
@@ -120,6 +124,7 @@ pub fn pack(value: &(impl Serialize + ?Sized), link: &Arc<Link>) -> Result<Parce
 }
 
 /// What came, before anybody has looked at the value. The streams in it are known from now on, so that nothing of them is lost.
+#[derive(Debug)]
 pub struct Arrived {
     mark: String,
     json: Vec<u8>,

@@ -1,4 +1,8 @@
 //! The menus of the windows and the picture beside the clock, and what the person chooses in them.
+use std::error::Error;
+
+use tao::window::{Fullscreen, WindowId};
+
 #[cfg(windows)]
 use super::find;
 #[cfg(not(windows))]
@@ -7,8 +11,6 @@ use super::find::Find;
 use super::find::Finder;
 use super::{App, Shown, icon};
 use crate::menus::{self, Chosen, Item, Popup, Role, Tray, What};
-use std::error::Error;
-use tao::window::{Fullscreen, WindowId};
 
 impl App {
     pub(super) fn set_menu(&mut self, id: WindowId, items: &[Item]) -> Result<(), Box<dyn Error>> {
@@ -128,7 +130,7 @@ impl App {
             self.shared.remove_tray();
             // There is no other way back to a window that is hidden
             #[cfg(target_os = "macos")]
-            crate::menus::dock::show(true);
+            menus::dock::show(true);
             return Ok(());
         };
         let file = match &tray.icon {
@@ -169,6 +171,10 @@ impl App {
         if let What::Does(role @ (Role::Close | Role::Minimize | Role::Fullscreen)) = &what
             && let Some(site) = self.sites.front()
         {
+            #[expect(
+                clippy::wildcard_enum_match_arm,
+                reason = "it is one of the three above"
+            )]
             match role {
                 Role::Close => drop(self.close_site(site)),
                 Role::Minimize => self.sites.minimize(site),

@@ -1,0 +1,10 @@
+# clippy の決まりのうち、オンとオフでないもの。どの決まりを見るかは scripts/lint/rust.ts に書く。
+# 試験は、落ちて知らせるのが仕事なので、落ちる書き方を許す
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true
+allow-print-in-tests = true
+allow-dbg-in-tests = true
+# 2 行以上のブロックは、最後の `;` を中に置いてよい
+semicolon-outside-block-ignore-multiline = true

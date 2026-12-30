@@ -78,7 +78,12 @@ impl Allowed {
             PermissionKind::ClipboardRead => What::Clipboard,
             // The person has chosen the file or the folder
             PermissionKind::FileSystemAccess => return PermissionResponse::Allow,
-            _ => return PermissionResponse::Default,
+            // The web view asks for these itself, or has none of them
+            PermissionKind::Midi
+            | PermissionKind::Sensors
+            | PermissionKind::MediaKeySystemAccess
+            | PermissionKind::LocalFonts
+            | _ => return PermissionResponse::Default,
         };
         if self.has(what) {
             PermissionResponse::Allow

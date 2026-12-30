@@ -1,4 +1,10 @@
 //! What a page asks of its window and of the system.
+use std::sync::PoisonError;
+use std::sync::atomic::Ordering;
+
+use wry::RequestAsyncResponder;
+use wry::http::StatusCode;
+
 use super::Host;
 use super::answer::{Answer, done, empty, failed, json, said};
 use super::asked::{Arrived, Asked};
@@ -13,13 +19,13 @@ use crate::notices::notified;
 use crate::person::{identity, secrets, settings};
 use crate::programs::May;
 use crate::window::{Between, News};
-use std::sync::PoisonError;
-use std::sync::atomic::Ordering;
-use wry::RequestAsyncResponder;
-use wry::http::StatusCode;
 
 impl Host {
     /// Whatever is not about files or what the person is told: the window itself, its menus, and what the web has no name for.
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "all others go on to `at_once`"
+    )]
     pub(super) fn of_the_window(
         &self,
         asked: Asked,

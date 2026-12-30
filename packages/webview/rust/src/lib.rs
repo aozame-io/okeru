@@ -62,6 +62,7 @@ mod web;
 mod wire;
 
 pub use bytes::Bytes;
+pub use okeru_macros::{function, helper, page, value};
 #[cfg(feature = "page")]
 pub use web::{File, Sink, Stream};
 #[cfg(not(feature = "page"))]
@@ -72,8 +73,7 @@ pub use {
     stream::{Sink, Stream},
 };
 
-pub use okeru_macros::{function, helper, page, value};
-
+/// What went wrong, of any library.
 pub type Error = Box<dyn std::error::Error + Send + Sync>;
 /// What a function gives that may fail. `?` takes the error of any library, and the page gets its text.
 pub type Result<T, E = Error> = std::result::Result<T, E>;
@@ -82,7 +82,6 @@ pub type Result<T, E = Error> = std::result::Result<T, E>;
 #[doc(hidden)]
 pub mod __ {
     pub use serde;
-
     #[cfg(not(feature = "page"))]
     pub use {
         crate::function::{Asked, Fallible, Function, Shape, Value, perhaps, sure, takes},

@@ -1,4 +1,10 @@
 //! The app is opened, for the first time or again: with files, with links or by a notification.
+use std::error::Error;
+use std::path::{Path, PathBuf};
+
+use tao::event_loop::EventLoopWindowTarget;
+use tao::window::WindowId;
+
 use super::{App, News, Shown};
 use crate::app::launch::{self, Begin, Launch};
 #[cfg(not(windows))]
@@ -6,10 +12,6 @@ use crate::menus::recent;
 use crate::names::Place;
 #[cfg(windows)]
 use crate::notices;
-use std::error::Error;
-use std::path::{Path, PathBuf};
-use tao::event_loop::EventLoopWindowTarget;
-use tao::window::WindowId;
 
 impl App {
     /// The app is opened, for the first time or again.

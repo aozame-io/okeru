@@ -1,10 +1,4 @@
 //! The page that has called, and what is under way with it.
-use crate::pack::{Arrived, Parcel, pack};
-use crate::stream::{Arriving, Begin, Incoming, Room};
-use crate::wire::{self, Frame, Head, Id, PageNumber};
-use crate::{Error, Result, run};
-use serde::Serialize;
-use serde::de::DeserializeOwned;
 use std::collections::HashMap;
 use std::hash::{BuildHasher, Hasher, RandomState};
 use std::io;
@@ -12,12 +6,20 @@ use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+
+use crate::pack::{Arrived, Parcel, pack};
+use crate::stream::{Arriving, Begin, Incoming, Room};
+use crate::wire::{self, Frame, Head, Id, PageNumber};
+use crate::{Error, Result, run};
+
 const GONE: &str = "the page has been closed or loaded again";
 
 /// The page that called this function. A function that takes this gets it by itself: the page does not give it.
 ///
 /// It can be kept and sent to another thread, and then called again at any time while the page is open.
-#[derive(Clone)]
+#[derive(Debug, Clone)]
 pub struct Page {
     link: Arc<Link>,
     is_stopped: Arc<AtomicBool>,
@@ -41,12 +43,13 @@ fn random() -> u32 {
 }
 
 /// Everything with one page.
+#[derive(Debug)]
 pub struct Link {
     number: PageNumber,
     next: AtomicU32,
     state: Mutex<State>,
 }
-#[derive(Default)]
+#[derive(Default, Debug)]
 struct State {
     is_gone: bool,
     /// What the page has called, and whether it still waits.
@@ -58,6 +61,7 @@ struct State {
 }
 /// Streams that begin once the page has heard of them. When it does not come to that, they never do.
 #[must_use]
+#[derive(Debug)]
 pub struct Begins {
     link: Arc<Link>,
     all: Vec<(Id, Arc<Room>, Begin)>,
@@ -92,7 +96,8 @@ impl Link {
     pub fn incoming(self: &Arc<Self>, id: Id) -> Incoming {
         let arriving = Arc::<Arriving>::default();
         // No page of okeru gives a number twice
-        if let Some(before) = self.state().comes.insert(id, arriving.clone()) {
+        let before = self.state().comes.insert(id, arriving.clone());
+        if let Some(before) = before {
             before.end(Some(GONE.to_owned()));
         }
         Incoming {
@@ -156,7 +161,8 @@ impl Link {
         match head {
             Head::Call { id, name, packed } => {
                 let is_stopped = Arc::<AtomicBool>::default();
-                if let Some(before) = self.state().calls.insert(id, is_stopped.clone()) {
+                let before = self.state().calls.insert(id, is_stopped.clone());
+                if let Some(before) = before {
                     before.store(true, Ordering::Relaxed);
                 }
                 let arrived = Arrived::new(packed, body, self);

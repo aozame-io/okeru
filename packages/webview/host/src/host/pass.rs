@@ -1,9 +1,11 @@
 //! Whether a question comes from the page itself, and whether it has been here before.
-use super::answer::{Answer, answer};
 use std::collections::VecDeque;
 use std::hash::{BuildHasher, Hasher, RandomState};
 use std::sync::{Mutex, MutexGuard, PoisonError};
+
 use wry::http::{HeaderValue, Request, StatusCode};
+
+use super::answer::{Answer, answer};
 
 /// The word that only the page itself was given. A frame of another site in the page does not know it.
 pub struct Pass(String);

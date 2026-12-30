@@ -1,12 +1,13 @@
 //! What one window sends to another, such as a tab with all that was written in it. Whoever has sent it is told only once the page there
 //! has it, and keeps its own until then: nothing is lost when that page fails, or its window closes too soon.
-use crate::files::Handle;
-use crate::host::answer::{Answer, failed, json};
-use crate::names::{Failure, Sent};
 use std::io::{Error, ErrorKind};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
+
+use crate::files::Handle;
+use crate::host::answer::{Answer, failed, json};
+use crate::names::{Failure, Sent};
 
 /// A page that has not asked for it after this long does not take anything.
 pub const WAITS: Duration = Duration::from_secs(30);
@@ -99,9 +100,11 @@ pub fn gone() -> Answer {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use std::sync::Arc;
+
     use wry::http::StatusCode;
+
+    use super::*;
 
     type Said = Arc<Mutex<Vec<StatusCode>>>;
     fn put(mail: &Mail, text: &str, said: &Said) -> u64 {

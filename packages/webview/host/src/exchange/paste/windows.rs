@@ -1,9 +1,9 @@
 //! Windows asks nobody, but throws away what is pressed for an app that runs as administrator, without a word. So that is looked at first.
-use super::Front;
 use std::cell::RefCell;
 use std::ffi::c_void;
-use std::mem::{size_of, zeroed};
+use std::mem::zeroed;
 use std::ptr::null_mut;
+
 use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, HWND};
 use windows_sys::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
 use windows_sys::Win32::Security::{
@@ -23,6 +23,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
     GetWindowThreadProcessId, IsIconic, IsWindowVisible, SetForegroundWindow,
     WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WS_EX_TOOLWINDOW,
 };
+
+use super::Front;
 
 thread_local! {
     /// What was in front, the last one last. Windows also tells of what is there only while the person changes from one app to another.

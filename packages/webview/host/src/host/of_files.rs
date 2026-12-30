@@ -1,4 +1,6 @@
 //! What a page asks of the files: of the app, of the person, and by where they are.
+use wry::http::{HeaderValue, Request, StatusCode};
+
 use super::Host;
 use super::answer::{Answer, answer, done, empty, failed, json, said};
 use super::asked::{Asked, Given};
@@ -6,10 +8,13 @@ use crate::app::allowed::What;
 use crate::files::{FileNumber, Files};
 use crate::notices::Picture;
 use crate::window::News;
-use wry::http::{HeaderValue, Request, StatusCode};
 
 impl Host {
     /// A file that the page has as a handle, or what lies in such a folder.
+    #[expect(
+        clippy::wildcard_enum_match_arm,
+        reason = "`answer` in host.rs gives it only these"
+    )]
     pub(super) fn of_a_file(&self, asked: Asked, body: &[u8]) -> std::io::Result<Answer> {
         Ok(match asked {
             Asked::Read(number, range) => {
