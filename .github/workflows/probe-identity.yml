@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, windows-2025]
+        os: [windows-2025]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     permissions:
@@ -33,6 +33,6 @@ jobs:
           version: 2026.12.13
           install_args: bun
           cache: false
-      - run: mkdir ../try && cp mise.toml ../try/ && cd ../try && mise trust && unzip -q ../okeru/probe.zip
-      - run: cd ../try && mise exec -- bun go.ts
+      - run: mkdir ../try && cd ../try && /c/Windows/System32/tar.exe -xf ../okeru/probe.zip
+      - run: cd ../try && bun go.ts
         timeout-minutes: 5
