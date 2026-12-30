@@ -231,6 +231,26 @@ export async function goThrough(
   }, Promise.resolve());
 }
 
+/** Whether it still waits after some time, in which a slow page may get what was done. */
+async function goesOnWaiting(isWaiting: IsWaiting, looks = 20): Promise<boolean> {
+  // The page may be writing just now
+  const waits = await isWaiting().catch(() => true);
+  if (!waits || looks === 1) return waits;
+  await Bun.sleep(250);
+  return goesOnWaiting(isWaiting, looks - 1);
+}
+/** Does it again while the page has not got it, for a busy computer can miss what the mouse does. The page has to write down at once that it has. */
+export async function untilTaken(
+  isWaiting: IsWaiting,
+  act: () => Promise<unknown>,
+  tries = 3,
+): Promise<void> {
+  await act();
+  if (tries === 1 || !(await goesOnWaiting(isWaiting))) return;
+  console.error('okeru-webview: the page has not got it, so it is done again');
+  await untilTaken(isWaiting, act, tries - 1);
+}
+
 /** What was on the screen when it went wrong, for whoever has to find out. */
 export async function picture(name: string): Promise<void> {
   const to = process.env['PICTURES'];

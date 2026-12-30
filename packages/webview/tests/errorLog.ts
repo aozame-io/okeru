@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { programIn } from '../src/index';
 import type { open as Open } from '../src/test';
 import { errorLogOf, type Noted } from './errorLogOf';
-import { ends, make } from './made';
+import { ends, make, removed } from './made';
 
 const LONGEST = 60_000;
 await using made = await make();
@@ -144,7 +144,7 @@ same('one that was closed was not cut', await cuts(), 1);
   };
   const data = join(folder, 'other');
   // A Mac takes no other folder: there it is the one that the apps before had
-  await Bun.$`rm -rf ${kept}`.quiet();
+  await removed(kept);
   const itsKept = process.platform === 'darwin' ? kept : data;
   await mkdir(itsKept, { recursive: true });
   await using opened = await open({
@@ -166,7 +166,7 @@ same('one that was closed was not cut', await cuts(), 1);
   const files = await Array.fromAsync(new Bun.Glob('**/{errors.log,running}').scan(itsKept));
   same('and no file', files, []);
 }
-await Bun.$`rm -rf ${kept}`.quiet();
+await removed(kept);
 if (problems.length > 0) {
   console.error(Bun.inspect(problems, { depth: 9 }));
   process.exitCode = 1;

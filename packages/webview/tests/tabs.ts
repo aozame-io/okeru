@@ -4,7 +4,7 @@
  */
 import { join } from 'node:path';
 
-import { goThrough, picture } from './hands';
+import { goThrough, type IsWaiting, picture, untilTaken } from './hands';
 import { found, make } from './made';
 import type { Tabs } from './sample/tabs';
 
@@ -46,10 +46,10 @@ await Bun.write(file, 'first');
 made.open(file);
 const step =
   (escapes = false) =>
-  async () => {
+  async (isWaiting: IsWaiting) => {
     const said = (await Bun.file(file).json()) as { drag: Drag };
     console.error(said.drag);
-    await drag(said.drag, escapes);
+    await untilTaken(isWaiting, () => drag(said.drag, escapes));
   };
 await goThrough(file, [
   ['over', step()],
