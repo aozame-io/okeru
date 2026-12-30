@@ -11,7 +11,7 @@ write no Swift and no Java.
 ## Start
 
 ```sh
-bun add -d @okeru/mobile
+bun add -d @okeru/mobile@alpha
 bunx @okeru/mobile dist --id io.example.app
 ```
 

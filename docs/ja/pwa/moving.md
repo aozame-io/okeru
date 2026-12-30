@@ -24,7 +24,7 @@ vite-plugin-pwa または next-pwa を使って、すでに公開しているア
 
 ```sh
 bun remove vite-plugin-pwa workbox-window
-bun add -d @okeru/pwa
+bun add -d @okeru/pwa@alpha
 ```
 
 `vite.config.ts` の `VitePWA()` を `okeru()` に置き換えます。

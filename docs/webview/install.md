@@ -3,8 +3,10 @@
 Add the package to the project as a development dependency.
 
 ```sh
-bun add -d @okeru/webview
+bun add -d @okeru/webview@alpha
 ```
+
+If a command here has a tag such as `@alpha`, keep it: this guide describes that version. Without the tag, you get the latest stable release, which does not have everything that is described here.
 
 It has the windows for all systems in it, about 8 MB together. Your app gets only the one for the system you make it on. For npm, see [With npm](#with-npm).
 

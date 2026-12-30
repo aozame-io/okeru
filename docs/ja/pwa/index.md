@@ -40,7 +40,7 @@ features:
 ## Vite のアプリに追加する
 
 ```sh
-bun add -d @okeru/pwa
+bun add -d @okeru/pwa@alpha
 ```
 
 `public` に アイコンの画像（`icon.svg`、または 1024x1024 の `icon.png`）を置き、プラグインを追加します。

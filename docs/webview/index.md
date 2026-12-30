@@ -39,7 +39,7 @@ features:
 ## Open what you have built
 
 ```sh
-bun add -d @okeru/webview
+bun add -d @okeru/webview@alpha
 bun run build
 bunx @okeru/webview dist --id io.example.app
 ```

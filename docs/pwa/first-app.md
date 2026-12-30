@@ -13,8 +13,10 @@ bun install
 ## 2. Add okeru
 
 ```sh
-bun add -d @okeru/pwa
+bun add -d @okeru/pwa@alpha
 ```
+
+If the command has a tag such as `@alpha`, keep it: this guide describes that version. Without the tag, you get the latest stable release, which does not have everything that is described here.
 
 The name is `@okeru/pwa`. The command it brings is `okeru`.
 

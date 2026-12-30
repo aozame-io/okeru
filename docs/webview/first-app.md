@@ -8,8 +8,10 @@ You make a small app for notes, open it in its window, and make an installer for
 bun create vite notes --template vanilla-ts
 cd notes
 bun install
-bun add -d @okeru/webview
+bun add -d @okeru/webview@alpha
 ```
+
+If the last command has a tag such as `@alpha`, keep it: this guide describes that version. Without the tag, you get the latest stable release, which does not have everything that is described here.
 
 ## 2. Give it a name and an icon
 
