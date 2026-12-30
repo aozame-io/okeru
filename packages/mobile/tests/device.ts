@@ -176,8 +176,7 @@ export default defineConfig({ mobile: { page: 'page', id: '${ID}', allow: { came
   const started = Date.now();
   await Bun.$`${BUN} ${cli} run ${device}`.cwd(folder);
   console.log(`組み立てて開くまで: ${String(Math.round((Date.now() - started) / 1000))} 秒`);
-  // カメラを使ってよいかを、Android が人に聞く
-  if (isAndroid) await press(/^while using the app$/iu);
+  if (isAndroid) await press(/^while using the app$/iu); // カメラを使ってよいか
   const first = JSON.parse(await said('results')) as Record<string, string>;
   console.log(first);
   await Bun.sleep(1000);
@@ -207,6 +206,8 @@ export default defineConfig({ mobile: { page: 'page', id: '${ID}', allow: { came
     database: '"open"',
     awake: 'true',
     microphone: '"NotAllowedError"',
+    besideOther: 'true',
+    besideOwn: 'true',
     frame: isAndroid ? '["undefined","no way"]' : '["undefined","refused"]',
   });
   expect(times).toBe('1');

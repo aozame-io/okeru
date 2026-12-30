@@ -113,6 +113,42 @@ await check('frame', async () => {
   document.body.append(frame);
   return promise;
 });
+/** The app still answers the page, whatever a frame in it has asked for. */
+const isAnswered = async (): Promise<boolean> => {
+  const { promise, resolve } = Promise.withResolvers<boolean>();
+  setTimeout(resolve, 5000, false);
+  const lock = async (): Promise<void> => {
+    const held = await navigator.wakeLock.request('screen');
+    await held.release();
+    resolve(true);
+  };
+  void lock();
+  return promise;
+};
+const shown = async (frame: HTMLIFrameElement): Promise<void> => {
+  const { promise, resolve } = Promise.withResolvers<unknown>();
+  frame.addEventListener('load', resolve);
+  frame.hidden = true;
+  document.body.append(frame);
+  await promise;
+  // What it asks for as it opens takes a moment to come to the app
+  const waited = Promise.withResolvers<unknown>();
+  setTimeout(waited.resolve, 1000);
+  await waited.promise;
+};
+await check('besideOther', async () => {
+  const frame = document.createElement('iframe');
+  frame.sandbox.add('allow-scripts');
+  frame.srcdoc = `<script>fetch('${location.origin}/~okeru/hello', { mode: 'no-cors' }).catch(() => {});</script>`;
+  await shown(frame);
+  return isAnswered();
+});
+await check('besideOwn', async () => {
+  const frame = document.createElement('iframe');
+  frame.src = '/in/';
+  await shown(frame);
+  return isAnswered();
+});
 await tell('results', JSON.stringify(results));
 
 /** このパソコンから、次に何をするかを聞く */
