@@ -10,13 +10,13 @@ okeru push <title> [--open <page>]
 
 Run it as `bunx okeru` (`npx okeru` with npm), or by its name in the scripts of `package.json`. `bunx okeru` needs `@okeru/pwa` in the project.
 
-| Command                            | What it does                                                                                                                                                                  |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `okeru [folder]`                   | finishes a build. Without a folder, it finds the one that was built                                                                                                           |
-| `okeru clean [folder]`             | writes a `sw.js` that removes the service worker and what okeru kept. For development it goes into `static` or `public`                                                       |
-| `okeru doctor [folder or address]` | looks for mistakes and says what to do about them. It changes nothing ([okeru doctor](../doctor.md))                                                                          |
-| `okeru push-key`                   | makes the key a server needs to [send notifications](../notifications.md), and writes it into `.env.local`                                                                    |
-| `okeru push <title>`               | sends a notification to the browsers that asked for them [in the development server of Vite](../notifications.md#try-it-with-vite). `--open <page>` is the page a press opens |
+| Command                            | What it does                                                                                                                                                                                                                   |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `okeru [folder]`                   | finishes a build. Without a folder, it finds the one that was built                                                                                                                                                            |
+| `okeru clean [folder]`             | for development: writes a `sw.js` into `static` or `public` that clears an old build and lets [notifications](../notifications.md) be tried. With a folder, such as `dist`, one that removes okeru from the browsers of people |
+| `okeru doctor [folder or address]` | looks for mistakes and says what to do about them. It changes nothing ([okeru doctor](../doctor.md))                                                                                                                           |
+| `okeru push-key`                   | makes the key a server needs to [send notifications](../notifications.md), and writes it into `.env.local`                                                                                                                     |
+| `okeru push <title>`               | sends a notification to the browsers that asked for them [in the development server of Vite](../notifications.md#from-the-server-try-it-with-vite). `--open <page>` is the page a press opens                                  |
 
 ## Options
 

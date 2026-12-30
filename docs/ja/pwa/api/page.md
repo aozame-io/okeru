@@ -19,6 +19,7 @@
 | `outbox()`                                      | [送信待ちのデータ](../sending.md#送信待ちのデータを表示する)を扱う。`get`、`subscribe`、`read`、`send`、`drop` がある                                    |
 | `onChanged(listener)`                           | キャッシュしたレスポンスの[内容が変わった](../api-answers.md)ときに通知する                                                                              |
 | `onReceived(listener)`                          | [ほかのアプリから共有されたデータ](../sharing.md)や、アプリで開いたファイルを受け取る                                                                    |
+| `notify({ title, body, open })`                 | アプリを開いている間に、[通知](../notifications.md#ページから表示する)を表示する                                                                         |
 | `canPush()`                                     | このブラウザで[通知](../notifications.md)を受け取れるかどうかを返す                                                                                      |
 | `startPush({ server })`                         | 通知の許可を求め、端末をサーバーに登録する。[状態](../notifications.md#2-ページにボタンを置く)を返す。代わりに公開鍵を渡すと、サーバーに必要な情報を返す |
 | `renewPush()`                                   | 許可を求めずに状態を返し、端末の現在の送信先をサーバーに伝える                                                                                           |

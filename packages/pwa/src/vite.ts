@@ -2,9 +2,8 @@
 import { dirname, extname, join, resolve } from 'node:path';
 
 import { makeApp, TYPES, type App } from './app';
-import { cleanupSource } from './cleanup';
 import { pwaConfigIn, said } from './configFile';
-import { answerDev, type DevRequest, hasKey } from './dev/push';
+import { answerDev, type DevRequest } from './dev/push';
 import { finish, type FinishOptions } from './finish';
 import { withTags } from './head';
 import { baseOf, filePath, INDEX, ROOT } from './model/names';
@@ -50,6 +49,8 @@ export function okeru(given: FinishOptions = {}): VitePlugin {
   let options = given;
   let folder = '';
   let root = '';
+  /** The folder `okeru push` is called in. `root` of Vite may be one inside it. */
+  let besides = '';
   let assets = '';
   let shown: Promise<App | undefined> | undefined;
   /** The app as it is shown while developing, where a mistake is said and stops nothing. */
@@ -80,8 +81,9 @@ export function okeru(given: FinishOptions = {}): VitePlugin {
       const isServer = Boolean(config.build.ssr);
       isApp = config.command === 'build' && !isServer;
       const { configFile = join(root, 'vite.config.ts'), configFileDependencies } = config;
+      besides = given.root ?? dirname(configFile);
       try {
-        const file = await pwaConfigIn(given.root ?? dirname(configFile));
+        const file = await pwaConfigIn(besides);
         if (file === undefined) return;
         configFileDependencies?.push(file.path);
         options = { ...file.value, ...said(given) };
@@ -100,10 +102,7 @@ export function okeru(given: FinishOptions = {}): VitePlugin {
           response.end(body);
         };
         if (name === workerOf(options)) {
-          void (async () => {
-            // One that was asked to push stays, and does nothing else
-            send('text/javascript', (await hasKey(root)) ? pushWorkerSource : cleanupSource);
-          })();
+          send('text/javascript', pushWorkerSource);
           return;
         }
         const type = TYPES[extname(name)];
@@ -122,7 +121,7 @@ export function okeru(given: FinishOptions = {}): VitePlugin {
       return () => {
         middlewares.use((request, response, next) => {
           void (async () => {
-            const answer = await answerDev(root, request);
+            const answer = await answerDev(besides, request);
             if (answer === undefined) {
               next();
               return;

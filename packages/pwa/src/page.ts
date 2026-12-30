@@ -13,6 +13,7 @@ export { type AwakeOptions, type AwakeState, keepAwake } from './page/awake';
 export { onChanged, outbox, type Outbox } from './page/data';
 export { every, type EveryOptions, type Job } from './page/every';
 export { toggleFullscreen } from './page/fullscreen';
+export { notify } from './page/notify';
 export { openedAsApp } from './page/opened';
 export {
   canPush,
@@ -24,6 +25,7 @@ export {
 } from './page/push';
 export { onReceived, type Received } from './page/receive';
 export { askPersist, storageState, type StorageState } from './page/storage';
+export type { NoticeMessage } from './push/message';
 export type { WaitingRequest } from './waiting';
 
 export type PwaState = {

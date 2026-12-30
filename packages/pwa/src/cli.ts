@@ -14,11 +14,13 @@ import { finish } from './finish';
 import { How } from './model/options';
 import { read as readAs } from './model/read';
 import { report } from './report';
+import { pushWorkerSource } from './workerSource';
 
 const HELP = `okeru ${version}: makes a built web app installable and usable offline
 
   okeru [folder] [options]  finishes a build. Left out, the folder is found
-  okeru clean [folder]      for development: removes the worker a build left behind in the browser
+  okeru clean               for development: removes what a build left behind in the browser
+  okeru clean <folder>      writes a worker that removes okeru from the browsers of people
   okeru doctor [folder or address]  looks for mistakes, and says what to do about them. Changes nothing. Left
                             out, it looks at the project here. With the address of a published app, such as
                             https://example.com, at what the host makes of it. Takes --also and --worker
@@ -118,11 +120,14 @@ async function refuseBuiltServer(at: string): Promise<void> {
   }
 }
 
-/** The folder of files that are served as they are. SvelteKit calls it static. */
+/**
+ * For a folder that is named, okeru is to go from the browsers of people. Without one it is for development, where the
+ * worker stays for notifications. The folder of files that are served as they are is called static in SvelteKit.
+ */
 async function cleanIn(folder: string | undefined, worker = 'sw.js'): Promise<void> {
   const into = folder ?? ((await exists('static')) ? 'static' : 'public');
   if (!(await exists(into))) throw new Error(`okeru: there is no folder ${into}`);
-  await writeFile(join(into, worker), cleanupSource);
+  await writeFile(join(into, worker), folder === undefined ? pushWorkerSource : cleanupSource);
 }
 
 /** Prints what is wrong. A mistake makes the command fail, so that CI can run it. */

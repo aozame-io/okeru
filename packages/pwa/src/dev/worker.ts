@@ -1,7 +1,7 @@
 import { pressed, pushed } from '../worker/push';
 /**
- * The worker of the development server of Vite, for an app with a key for notifications. It shows what is pushed, and
- * keeps no files, so that every change is seen at once.
+ * The worker of a development server: that of Vite and Nuxt, and what `okeru clean` writes for others. It is the one of `cleanup.ts` until the person has allowed notifications,
+ * and then stays to show them. It keeps no files, so that every change is seen at once.
  */
 import { type Pressed, type Pushed, worker } from '../worker/shared';
 
@@ -12,10 +12,12 @@ async function clear(): Promise<void> {
   const names = await caches.keys();
   const old = names.filter((name) => name.startsWith(PREFIX));
   await Promise.all(old.map((name) => caches.delete(name)));
-  await worker.clients.claim();
-  if (old.length === 0) return;
+  const stays = Notification.permission === 'granted';
+  await (stays ? worker.clients.claim() : worker.registration.unregister());
+  if (stays && old.length === 0) return;
   const pages = await worker.clients.matchAll({ type: 'window' });
-  await Promise.all(pages.map((page) => page.navigate(page.url)));
+  // Not waited for: the pages wait until this worker is active
+  pages.forEach((page) => void page.navigate(page.url));
 }
 
 worker.addEventListener('install', (event) => {

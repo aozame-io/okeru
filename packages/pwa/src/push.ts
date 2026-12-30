@@ -6,25 +6,12 @@ import { encode, fromText } from './push/bytes';
 import { deviceIn, endpointIn, type PushDevice } from './push/device';
 import { encrypt, MOST } from './push/encrypt';
 import { PUBLIC_LENGTH, readKey, type ServerKey, tokenFor } from './push/key';
+import type { NoticeMessage } from './push/message';
 import { tableIn } from './shape';
 
 export type { PushDevice } from './push/device';
 
-export type PushMessage = {
-  title: string;
-  body?: string;
-  /** The page a press on it opens: `/inbox`, or a whole address. Left out, it is the first page. */
-  open?: string;
-  /** A picture beside the text. Safari shows the icon of the app instead. */
-  icon?: string;
-  /** The number on the icon of the app. 0 takes it away. */
-  badge?: number;
-  /** A notification takes the place of the one before with the same tag. */
-  tag?: string;
-  /** Without a sound. */
-  silent?: boolean;
-  /** Up to two, each with the page it opens. Not every browser shows them. */
-  buttons?: readonly { title: string; open: string }[];
+export type PushMessage = NoticeMessage & {
   /** Wakes a phone that lies there unused. For what cannot wait, such as a call or a message of a person. */
   urgent?: boolean;
   /** For how long it is worth something to a device that is off. Left out, four weeks. With 0 only one that is on gets it. */
@@ -79,7 +66,7 @@ function siteOf(site: string): URL {
 
 /** In the form of Declarative Web Push, which Safari shows by itself, and okeru's worker in the others. */
 function written(message: PushMessage, site: URL): string {
-  const { title, body, open = '/', icon, badge, tag, silent, buttons = [] } = message;
+  const { title, body, open = '/', icon, image, badge, tag, silent, buttons = [] } = message;
   if (title === '') throw new Error('okeru: a notification needs a title');
   const at = (address: string): string => {
     if (!URL.canParse(address, site)) throw new Error(`okeru: ${address} is no address to open`);
@@ -92,6 +79,7 @@ function written(message: PushMessage, site: URL): string {
       body,
       navigate: at(open),
       icon: icon === undefined ? undefined : at(icon),
+      image: image === undefined ? undefined : at(image),
       app_badge: badge,
       tag,
       silent,

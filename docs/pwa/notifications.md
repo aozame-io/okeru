@@ -1,14 +1,32 @@
 # Notifications
 
-Your server sends a message, and the device shows it, also while the app is closed. okeru has all the parts: the key, the
-button, and the sending.
+A notification can come from the page, while the app is open, or from your server, also while the app is closed. Both have
+the same title, text, pictures and buttons.
 
 > [!NOTE]
-> TRIED
+> Tried with the real push services of Google, Microsoft and Mozilla: signing up and sending, in Chrome, Edge and Firefox on
+> Linux. In Chrome and Edge the notification was seen too. Not tried yet: iPhones, iPads, Macs and Android phones, and a
+> press by a person.
 
-## Try it with Vite
+## From the page
 
-There is nothing to set up. Put a button into the page and open the development server:
+```ts
+import { notify } from '@okeru/pwa';
+
+await notify({ title: 'Your video is ready', body: 'It took 3 minutes', open: '/videos' });
+```
+
+The person is asked first if they were not yet. Browsers only allow that question right after a press on a button, so the
+first `notify()` belongs there. It works while the app is open, also in the background. A phone may stop an app in the
+background, so send what must arrive from the server.
+
+`notify()` says `'on'` when it is shown, and otherwise [why not](#2-a-button-in-the-page). [What it can
+have](#what-a-notification-can-have) is the same as from the server.
+
+## From the server: try it with Vite
+
+With the [plugin of Vite](frameworks/react.md) there is nothing to set up. Put `<button id="notify">` into the page, and
+open the development server at `http://localhost`:
 
 ```ts
 import { startPush } from '@okeru/pwa';
@@ -22,9 +40,8 @@ Press the button, allow the notifications, and send one from another terminal:
 bunx okeru push "Hello" --open /inbox
 ```
 
-The [plugin of Vite](frameworks/react.md) stands in for your server here, with a key of its own. As soon as your own
-server answers at `/okeru-push`, such as through `server.proxy`, that one is asked instead. Other development servers have
-no service worker, so build the app and look at the result there.
+The plugin stands in for your server here, with a key of its own. As soon as your own server answers at `/okeru-push`,
+such as through `server.proxy`, that one is asked instead, and you send from there.
 
 ## 1. Make the key, once
 
@@ -32,8 +49,12 @@ no service worker, so build the app and look at the result there.
 bunx okeru push-key
 ```
 
-This writes `OKERU_PUSH_KEY` into `.env.local`, or into the `.dev.vars` or `.env` you have, and sees to it that Git leaves
-that file alone. Give the same line to your server as a secret. A new key ends all sign-ups, so keep it.
+This writes `OKERU_PUSH_KEY` into `.env.local`, or into the `.dev.vars` or `.env` you have. A file that is in Git is left
+alone, and one that Git would take is added to `.gitignore`. Give the value, which is what stands after the `=`, to your
+server as the environment variable or secret `OKERU_PUSH_KEY`.
+
+A new key ends all sign-ups, so keep it. If you tried it with Vite before, press the button once more: the key was another
+one then.
 
 ## 2. A button in the page
 
@@ -59,48 +80,45 @@ button.addEventListener('click', async () => {
 `startPush()` asks the person and signs the device up at your server. `renewPush()` tells the server the address of today,
 since browsers change it now and then. Both say how it stands:
 
-| State           | What it means                                                                                              |
-| --------------- | ---------------------------------------------------------------------------------------------------------- |
-| `'on'`          | notifications are on                                                                                       |
-| `'off'`         | they are not, and can be turned on                                                                         |
-| `'refused'`     | the person said no. Only the settings of the browser change that                                           |
-| `'install'`     | an iPhone or iPad where the app is not on the Home Screen yet. Show [how to install it](install-button.md) |
-| `'unsupported'` | this browser has no notifications                                                                          |
+| State           | What it means                                                                                                                                                 |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `'on'`          | notifications are on                                                                                                                                          |
+| `'off'`         | they are not, and can be turned on                                                                                                                            |
+| `'refused'`     | the person said no. Only the settings of the browser change that                                                                                              |
+| `'install'`     | an iPhone or iPad where the app is not on the Home Screen yet, or a page opened inside another app, such as LINE. Show [how to install it](install-button.md) |
+| `'unsupported'` | this browser has no notifications                                                                                                                             |
 
 Call `startPush()` from a press on a button. Browsers refuse or hide the question otherwise, and after a “no” the page
 cannot ask again. Say first what the notifications are for.
 
 ## 3. The server
 
-`createPush()` runs wherever `fetch()` does: Bun, Node, Deno and Cloudflare Workers. What it needs from you is a place to
-keep the devices. This is all of it, with hono and the database in Bun:
+`createPush()` runs wherever `fetch()` does, also on Cloudflare Workers. What it needs from you is a place to keep the
+devices. This example has the database of Bun. Any other will do:
 
 ```ts
+// push.ts
 import { Database } from 'bun:sqlite';
 
 import { createPush, type PushDevice } from '@okeru/pwa/push';
-import { Hono } from 'hono';
 
 const db = new Database('app.db');
 db.run('CREATE TABLE IF NOT EXISTS devices (endpoint TEXT PRIMARY KEY, person TEXT, device TEXT)');
 
-const push = createPush<string>({
+export const push = createPush<string>({
   key: process.env['OKERU_PUSH_KEY'],
+  // While developing, the address there, such as http://localhost:3000
   site: 'https://app.example.com',
-  save: ({ endpoint, keys }, person) =>
+  save: (device, person) =>
     db.run('REPLACE INTO devices VALUES (?, ?, ?)', [
-      endpoint,
+      device.endpoint,
       person,
-      JSON.stringify({ endpoint, keys }),
+      JSON.stringify(device),
     ]),
   remove: (endpoint) => db.run('DELETE FROM devices WHERE endpoint = ?', [endpoint]),
 });
 
-// Answers the page. Your own middleware has set who is signed in
-const app = new Hono<{ Variables: { person: string } }>();
-app.all('/okeru-push', (c) => push.answer(c.req.raw, c.get('person')));
-
-// Sends to all devices of one person
+/** Sends to all devices of one person. */
 export async function tell(person: string, title: string): Promise<void> {
   const rows = db.query('SELECT device FROM devices WHERE person = ?').all(person) as {
     device: string;
@@ -110,36 +128,70 @@ export async function tell(person: string, title: string): Promise<void> {
 }
 ```
 
-- `answer()` takes a standard `Request` and gives a `Response`, so it fits every server that has them. Its second
-  argument is handed on to `save()`. **Take it from the session, and never from what the page says**
+Then hand what comes to `/okeru-push` to `push.answer()`. `personOf()` stands for your own way to find out who is signed in:
+
+hono:
+
+```jsx
+app.all('/okeru-push', async (c) => push.answer(c.req.raw, await personOf(c.req.raw)));
+```
+
+Next.js:
+
+```jsx
+import { push } from '../../push';
+// app/okeru-push/route.js
+import { personOf } from '../../session';
+
+export const GET = async (request) => push.answer(request, await personOf(request));
+export { GET as POST, GET as DELETE };
+```
+
+Astro:
+
+```jsx
+// src/pages/okeru-push.js
+import { push } from '../push';
+import { personOf } from '../session';
+
+export const prerender = false;
+export const ALL = async ({ request }) => push.answer(request, await personOf(request));
+```
+
+SvelteKit:
+
+```jsx
+// src/routes/okeru-push/+server.js
+import { push } from '#lib/server/push';
+import { personOf } from '#lib/server/session';
+
+export const fallback = async ({ request }) => push.answer(request, await personOf(request));
+```
+
+Nuxt:
+
+```jsx
+// server/routes/okeru-push.js, with push.js and session.js in server/utils
+export default defineEventHandler(async (event) => {
+  const request = toWebRequest(event);
+  return push.answer(request, await personOf(request));
+});
+```
+
+- Each of these was tried in its development server. For the service worker there, run `okeru clean` before it starts, as
+  the pages of the [frameworks](frameworks/index.md) say. The plugin of Vite and the module of Nuxt need no command
+- `answer()` takes a standard `Request` and gives a `Response`, so it fits other servers too. Its second argument is
+  handed on to `save()`. **Take it from the session, and never from what the page says**
 - `remove()` is called when somebody turns notifications off, and by `send()` for devices that are gone
-- `send()` gives `{ sent, gone, failed }`. `failed` has the devices it did not work for this time, with the reason
+- `send()` gives `{ sent, gone, failed }`. `gone` has the addresses of devices that are signed up no more, and `failed` the devices it did not work for this time, with the reason
 - The route may have another address: `startPush({ server: '/api/push' })`
 - Only the push services of Google, Mozilla, Microsoft and Apple are called. An address of any other host is refused, so
   that nobody can make your server call one inside your network
 
-What a message can have:
-
-| Name      | What it does                                                                              |
-| --------- | ----------------------------------------------------------------------------------------- |
-| `title`   | the first line. The only one that is needed                                               |
-| `body`    | the text                                                                                  |
-| `open`    | the page a press opens (`/`)                                                              |
-| `icon`    | a picture beside the text. Safari shows the icon of the app instead                       |
-| `badge`   | the number on the icon of the app. `0` takes it away                                      |
-| `tag`     | a notification takes the place of the one before with the same tag. iPhones may show both |
-| `silent`  | without a sound                                                                           |
-| `buttons` | up to two `{ title, open }`. Not every browser shows them                                 |
-| `urgent`  | wakes a phone that lies unused. For what cannot wait                                      |
-| `hours`   | for how long it is worth something to a device that is off (four weeks)                   |
-
-> [!WARNING]
-> A notification is shown on the lock screen, where anyone can read it. And a device that is not signed off gets those of
-> the person before: [Signing in](signing-in.md) has the way to sign out.
-
 ### Cloudflare Workers
 
-One Worker is enough. Put the key there with `bunx wrangler secret put OKERU_PUSH_KEY`, and the devices into D1:
+Put the key there with `bunx wrangler secret put OKERU_PUSH_KEY`, and make a D1 database with the table of the example
+above, bound as `DB`:
 
 ```ts
 import { createPush } from '@okeru/pwa/push';
@@ -159,29 +211,58 @@ export const pushOf = ({ OKERU_PUSH_KEY, DB }: Env) =>
   });
 ```
 
-Each device is one request of the Worker, and [a Worker may make only so many](https://developers.cloudflare.com/workers/platform/limits/).
-For many devices, send in parts, such as with Queues.
+In the route, call `pushOf(env).answer(request, person)`. Each device is one request of the Worker, and
+[a Worker may make only so many](https://developers.cloudflare.com/workers/platform/limits/). For many devices, send in
+parts, such as with Queues.
 
-## With a server that has its own way
+## What a notification can have
 
-`startPush(key)` with a public VAPID key signs nobody up, and gives what the browser gave, for a server with `web-push` or
-a service. Messages have to be in the form of
-[Declarative Web Push](https://webkit.org/blog/16535/meet-declarative-web-push/). **Any other form is not shown.**
+| Name      | What it does                                                                                                  |
+| --------- | ------------------------------------------------------------------------------------------------------------- |
+| `title`   | the first line. The only one that is needed                                                                   |
+| `body`    | the text                                                                                                      |
+| `open`    | the page a press opens. Left out, it is the home page of the app                                              |
+| `icon`    | a small picture beside the text. Safari shows the icon of the app instead                                     |
+| `image`   | a large picture, such as a photo. Only Chrome, Edge and other Chromium browsers have it, and not every system |
+| `badge`   | the number on the icon of the app. `0` takes it away                                                          |
+| `tag`     | a notification takes the place of the one before with the same tag. iPhones may show both                     |
+| `silent`  | without a sound                                                                                               |
+| `buttons` | up to two `{ title, open }`. Not every browser shows them                                                     |
+| `urgent`  | wakes a sleeping phone. For what cannot wait. Only from the server                                            |
+| `hours`   | for how long it waits for a device that is off, up to 672, which it is when left out. Only from the server    |
+
+Pictures and buttons are missing in some browsers, so write a text that is enough without them.
+
+> [!WARNING]
+> A notification is shown on the lock screen, where anyone can read it. And a device that was not signed off gets those of
+> the person before, also after they signed out: [Signing in](signing-in.md) has the way to sign out.
+
+## With `web-push` or a service
+
+`startPush(key)` with a public VAPID key gives what the browser gave, for a server with `web-push` or a service. Keeping it
+and sending are up to you there:
+
+- Call `startPwa()` before it
+- It gives `undefined` when the person said no, or the browser cannot do it
+- Call it again whenever the app opens and `Notification.permission` is `'granted'`, since the address changes now and then
+
+Messages have to be in the form of [Declarative Web Push](https://webkit.org/blog/16535/meet-declarative-web-push/). **Any
+other form is not shown.**
 
 ```json
 { "web_push": 8030, "notification": { "title": "Hello", "navigate": "https://app.example.com/" } }
 ```
 
-Keys you have from `web-push` work here too: `OKERU_PUSH_KEY` is the public key, a dot, and the private key.
+Keys you have from `web-push` work with `createPush()` too: `OKERU_PUSH_KEY` is the public key, a dot, and the private key.
 
 ## In a window of @okeru/webview
 
 Web Push does not work there: the window has no service worker, and Apple
 [leaves it out of web views](https://developer.apple.com/forums/thread/760767). `renewPush()` says `'unsupported'`. Let the
-app [go on in the tray](../webview/closing.md), listen to your server there, and show a
-[`Notification`](../webview/permissions.md). It gets nothing while it is not running.
+app [go on in the tray](../webview/closing.md), listen to your server there, and show a `Notification`, for which the app
+is made with [`--allow notifications` and `--allow tray`](../webview/permissions.md). It gets nothing while it is not running.
 
 ## iPhones
 
-Apple allows this from iOS 16.4 on, and only for an app that was added to the Home Screen. The state is `'install'` before
+Apple allows this from iOS 16.4 on, and only for an app that was added to the Home Screen. `startPush()` and `renewPush()` say `'install'` before
 that.

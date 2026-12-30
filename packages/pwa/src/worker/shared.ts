@@ -46,6 +46,7 @@ type Worker = {
   skipWaiting: () => Promise<void>;
   registration: {
     scope: string;
+    unregister: () => Promise<boolean>;
     installing: unknown;
     waiting: unknown;
     navigationPreload?: { enable: () => Promise<void>; disable: () => Promise<void> };

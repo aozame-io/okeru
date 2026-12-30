@@ -56,7 +56,7 @@ export const canPush = (): boolean =>
   // The window of @okeru/webview on Windows has all of these, and nothing ever comes
   location.hostname !== 'app.localhost';
 
-const whyNot = (): PushState => {
+export const whyNot = (): PushState => {
   if (typeof document === 'undefined' || openedAsApp()) return 'unsupported';
   const way = byHand();
   return way === 'ios' || way === 'browser' ? 'install' : 'unsupported';
@@ -93,14 +93,25 @@ async function keyOf(server: string): Promise<string> {
   );
 }
 
-async function signUp(server: string): Promise<void> {
-  const key = await keyOf(server);
+/** Also where there is one: that of the development server goes away until the person has allowed notifications. */
+export async function startWorker(): Promise<ServiceWorkerRegistration> {
   const { serviceWorker } = navigator;
-  // Also where there is one: the development server has another worker as soon as there is a key
   const before = await serviceWorker.getRegistration();
   const worker = before?.active?.scriptURL ?? besideManifest();
-  await serviceWorker.register(worker, { updateViaCache: 'none' });
-  const device = await subscribed(await serviceWorker.ready, key);
+  try {
+    await serviceWorker.register(worker, { updateViaCache: 'none' });
+  } catch (error) {
+    throw new Error(
+      `okeru: notifications need ${worker}. While developing, run \`okeru clean\` before the server starts`,
+      { cause: error },
+    );
+  }
+  return serviceWorker.ready;
+}
+
+async function signUp(server: string): Promise<void> {
+  const key = await keyOf(server);
+  const device = await subscribed(await startWorker(), key);
   const { ok, status } = await say(server, 'POST', device);
   if (!ok) throw new Error(`okeru: ${server} did not keep this device (${String(status)})`);
   remember(server);

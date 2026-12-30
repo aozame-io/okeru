@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { answerDev, hasKey, sendDev, writeKey } from '../src/dev/push';
+import { answerDev, sendDev, writeKey } from '../src/dev/push';
 import { toText } from '../src/push/bytes';
 
 let root = '';
@@ -32,12 +32,10 @@ const textOf = (name: string): Promise<string> => readFile(join(root, name), 'ut
 test('鍵を git に入らない所へ書き、2 回目は変えない', async () => {
   await git('init', '--quiet');
   await writeFile(join(root, '.gitignore'), 'dist');
-  expect(await hasKey(root)).toBe(false);
   expect(await writeKey(root)).toContain('.env.local is in .gitignore now');
   expect(await textOf('.gitignore')).toBe('dist\n.env.local\n');
   const kept = await textOf('.env.local');
   expect(kept).toMatch(/^OKERU_PUSH_KEY=[\w-]{87}\.[\w-]{43}\n$/u);
-  expect(await hasKey(root)).toBe(true);
   expect(await writeKey(root)).toContain('there is a key already');
   expect(await textOf('.env.local')).toBe(kept);
 });

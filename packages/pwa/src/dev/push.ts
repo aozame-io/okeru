@@ -94,12 +94,11 @@ export async function writeKey(root: string): Promise<string> {
     await appendFile(ignored, inNewLine(await textIn(ignored), file));
   }
   const path = join(root, file);
-  const line = `${KEY_NAME}=${await makeKey()}`;
-  await appendFile(path, inNewLine(await textIn(path), line), { mode: 0o600 });
+  const key = await makeKey();
+  await appendFile(path, inNewLine(await textIn(path), `${KEY_NAME}=${key}`), { mode: 0o600 });
   return `okeru: made a key for notifications, ${KEY_NAME} in ${file}${open ? `. ${file} is in .gitignore now` : ''}
-Give the same line to the server that runs the app, as a secret:
-  Cloudflare Workers: bunx wrangler secret put ${KEY_NAME}
-  others: the environment variable ${KEY_NAME}`;
+Give it to the server that runs the app too, as the secret or environment variable ${KEY_NAME}. Its value is what stands after the =
+  Cloudflare Workers: bunx wrangler secret put ${KEY_NAME}`;
 }
 
 /** The key is one only for here, until the app has its own. Vite would start again if it were in .env. */
@@ -135,10 +134,6 @@ async function forget(root: string, endpoint: string): Promise<void> {
 async function devKey(root: string): Promise<string | undefined> {
   const [own, { key }] = await Promise.all([findKey(root), seenIn(root)]);
   return own?.key ?? key;
-}
-export async function hasKey(root: string): Promise<boolean> {
-  const key = await devKey(root);
-  return key !== undefined;
 }
 
 /** Answers `startPush()` for an app whose server does not. Undefined when something else was asked for. */

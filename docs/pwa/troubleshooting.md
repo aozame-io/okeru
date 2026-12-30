@@ -67,10 +67,11 @@ The server does not look at the `Idempotency-Key`:
 
 ## No notification comes
 
-- The message has another form. `web_push: 8030`, `title` and `navigate` have to be there
+- With `web-push` or a service: the message has another form. `web_push: 8030`, `title` and `navigate` have to be there
 - The person said no. `Notification.permission` is `'denied'`, and only they can change it, in the settings of
   the browser
 - The server uses other keys than the ones the device signed up with
+- While developing without Vite, `okeru clean` did not run before the server started
 - On an iPhone, the app is not on the home screen
 
 ## The app is not in the share menu
