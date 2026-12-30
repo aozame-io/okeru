@@ -16,6 +16,7 @@
 - サーバーの API などを使って、[自分の処理で更新を決める](updates.md#自分の処理で更新を決める)方法をガイドに追加しました
 - [サーバーからの通知](notifications.md)を、数行で送信できるようにしました。`@okeru/pwa/push` の `createPush()` が端末の登録と送信を受け持ち、`okeru push-key` が鍵を作ります。ページでは、`startPush()` で登録、`renewPush()` で登録の更新、`stopPush()` で解除します。`startPush(key)` の動作は変わりません。Vite のプラグインを使っていれば、開発中は `okeru push "Hello"` で、自分のサーバーがなくても送信を試せます
 - [`notify()`](notifications.md#ページから表示する) で、画像やボタンの付いた通知をページから表示できます。`closeNotice(tag)` で取り消せます
+- `startPush()` と `renewPush()` に `headers` を指定できます。トークンでユーザーを確認するサーバーで使います。`createPush()` の `queue` では、`@okeru/webview` の[ウィンドウ宛ての通知の保存先](notifications.md#ウィンドウ宛ての通知の保存先)に、データベースなどを指定できます。指定しない場合は、サーバーのメモリーに保存します
 - [アイコン](name-and-icon.md#アイコン)を、PNG だけでなく、SVG、WebP、AVIF、JPEG、GIF からも作れるようにしました。追加でインストールするものはありません。`public/icon.svg` のように、`icon` という名前で `public` に置きます。複数ある場合は、SVG、なければ一番大きい画像を使い、どれを使ったかをビルド時に表示します。インストール後のパッケージは、約 1.1 MB 大きくなります。ブラウザが読み込む量は変わりません
 
 **変更:**

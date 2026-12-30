@@ -34,6 +34,7 @@ What an app such as an editor needs: files by path, tabs that become windows, a 
 - [Commands and a terminal](commands.md): a page can run the programs of the computer, or show a terminal in the app. Read there [about safety](commands.md#safety) first: with it, code in the page can do nearly all that the person can
 - [Links that open the app](links.md), such as `notes://item/3`, and [a command for the terminal](command.md), such as `notes .`
 - [`notify()`](notifications.md), as in a browser: a notification with a picture and buttons, also at a time that you say (`at`). A press opens a page of the app, and `closeNotice(tag)` takes one back
+- [Notifications from your server](notifications.md#from-a-server) reach a window too, with `startPush({ server, headers })`, `renewPush({ headers })` and `stopPush()`. It is the same server as for browsers. The app asks it while it runs, and what was sent while it was closed is shown when it opens
 - [After a crash or a hang](recovery.md), the window brings the page back. `whyReloaded()` says what happened. There is nothing to turn on
 
 **Added, windows and menus:**
@@ -78,7 +79,7 @@ What an app such as an editor needs: files by path, tabs that become windows, a 
 - When a file has changed since it was read, in another window or app, [saving asks first](files.md#the-same-file-in-two-windows)
 - On Linux, the menu bar can be read on a dark `background_color`
 
-**Not tried yet:** this is an alpha version. [What has been tried](introduction.md#what-has-been-tried) has the list.
+**Not tried yet:** this is an alpha version. Notifications have not been seen on macOS, since nobody is there to allow them in the tests. [What has been tried](introduction.md#what-has-been-tried) has the list.
 
 ## 0.1.1
 

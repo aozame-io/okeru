@@ -16,6 +16,7 @@ There is nothing you have to change. Most of this version is about [`@okeru/webv
 - The guide shows how to [decide with code of your own](updates.md#decide-with-code-of-your-own) when a page updates, such as with an API of your server
 - [Notifications from your server](notifications.md) in a few lines: `createPush()` of `@okeru/pwa/push` keeps the devices and sends, and `okeru push-key` makes the key. In the page, `startPush()` signs a device up, `renewPush()` keeps it signed up and `stopPush()` takes it out. `startPush(key)` stays as it was. With the plugin of Vite, `okeru push "Hello"` sends one while you develop, without a server of your own
 - [`notify()`](notifications.md#from-the-page) shows a notification from the page, with a picture and buttons. `closeNotice(tag)` takes it back
+- `startPush()` and `renewPush()` take `headers`, for servers that know people by a token. `createPush()` takes a `queue`: the place where [notifications for windows](notifications.md#where-notifications-wait-for-a-window) of `@okeru/webview` wait, such as your database. Without it, that is the memory of the server
 - [The icon](name-and-icon.md#the-icon) can be made of an SVG, WebP, AVIF, JPEG or GIF too, not only of a PNG, with nothing more to install. Put it into `public` as `icon`, such as `public/icon.svg`. With more than one, the SVG is taken, or else the largest, and the build says which. The package is about 1.1 MB larger for it when installed. What browsers load is not
 
 **Changed:**
