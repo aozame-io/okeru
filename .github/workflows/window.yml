@@ -1,5 +1,5 @@
 # 自分の窓（packages/webview）を組み立て、1 つのパッケージにして、本物の窓で動かす。
-# ふだんの CI は Linux（x64）だけ。全部の OS で試すのは、npm に出す前の Release だけ（every: true）。alpha では Mac を除く。
+# ふだんの CI は Linux（x64）だけ。全部の OS で試すのは、npm に出す前だけ（every: true。release-window.yml か release.yml）。alpha では Mac を除く。
 # 手で全部の OS を試すのは window-every.yml。
 name: 窓
 
@@ -56,7 +56,8 @@ jobs:
         with:
           name: window-before
           path: packages/webview/bin/
-          retention-days: 1
+          # 版を上げる PR で作った物は、マージされるまで置いておく（release-window.yml）
+          retention-days: 14
           if-no-files-found: error
 
   build:
@@ -85,6 +86,9 @@ jobs:
           cache: false
       - run: bun install --frozen-lockfile
       - run: bun packages/webview/host.ts
+      # サンプルの Rust は OS で変わらないので、ci.yml が Linux で 1 回だけ見る。全部の OS で見ると、Mac では 10 分以上延びる
+      - run: rm -rf examples
+        shell: bash
       # その OS の時だけ使うコードがあるので、どの OS でも見る
       - run: bunx --bun dev-tools rust lint
       - run: bunx --bun dev-tools rust test
@@ -92,7 +96,8 @@ jobs:
         with:
           name: window-${{ matrix.window }}
           path: packages/webview/bin/
-          retention-days: 1
+          # 版を上げる PR で作った物は、マージされるまで置いておく（release-window.yml）
+          retention-days: 14
           if-no-files-found: error
 
   build-others:
@@ -166,7 +171,7 @@ jobs:
 
   # ci.yml は、このジョブが通ったかを API に聞く（名前を変えたら、ci.yml も変える）
   test:
-    name: ${{ matrix.window }} で動かす
+    name: ${{ matrix.window }} で動かす（${{ matrix.half }}）
     needs: [before, build, built]
     if: >-
       !cancelled() && !inputs.tested
@@ -174,9 +179,12 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     strategy:
+      # 1 台で続けると、いちばん遅い Windows で 20 分を超えるので、2 台に分ける
+      fail-fast: false
       matrix:
         include:
-          - { window: linux-x64, os: ubuntu-24.04, screen: xvfb-run --auto-servernum }
+          - { window: linux-x64, half: 前半, os: ubuntu-24.04, screen: xvfb-run --auto-servernum }
+          - { window: linux-x64, half: 後半, os: ubuntu-24.04, screen: xvfb-run --auto-servernum }
     steps: &try
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -199,104 +207,105 @@ jobs:
       # --all は、4 つの窓が全部そろっていなければ落とす
       - run: bun packages/webview/pack.ts ${{ inputs.every && '--all' || '' }}
       - name: 窓を開いて、読み書きする（速さも測る）
+        if: matrix.half != '後半'
         run: ${{ matrix.screen }} bun packages/webview/tests/window.ts
-      # 1 つ落ちても、ほかの結果は見たい
+      # 1 つ落ちても、ほかの結果は見たい。half を書かずに足した試験は、前半でも後半でも動く
       - name: 開いているアプリを、リンクやファイルでもう一度開く
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.half != '後半' }}
         run: ${{ matrix.screen }} bun packages/webview/tests/launch.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
       - name: キーを打って、OS のファイルを選ぶ画面などを使う
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.half != '後半' }}
         run: ${{ matrix.screen }} bun packages/webview/tests/keys.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
       - name: ファイルを選んで、マウスで落として、サーバーへ送る
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.half != '後半' }}
         run: ${{ matrix.screen }} bun packages/webview/tests/upload.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
       - name: 通知やクリップボードなど、OS の機能を使う
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.half != '後半' }}
         run: ${{ matrix.screen }} bun packages/webview/tests/system.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
       - name: カメラとマイクの代わりになる物と、録画に要る GStreamer のプラグイン
-        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        if: ${{ !cancelled() && matrix.half != '後半' && runner.os == 'Linux' }}
         run: sudo apt-get install -y --no-install-recommends gcc libc6-dev pipewire pipewire-pulse wireplumber pulseaudio-utils gstreamer1.0-tools gstreamer1.0-pipewire gstreamer1.0-plugins-good gstreamer1.0-plugins-bad
       - name: カメラ・マイク・画面を写し、録って保存する
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.half != '後半' }}
         run: ${{ matrix.screen }} bun packages/webview/tests/media.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
       - name: パスを指定して、ファイルとフォルダーを使う（速さも測る）
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.half != '後半' }}
         run: ${{ matrix.screen }} bun packages/webview/tests/disk.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
       - name: CORS を許さないサーバーと話す
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.half != '後半' }}
         run: ${{ matrix.screen }} bun packages/webview/tests/fetch.ts
       - name: パスワードなどを OS の保管庫に入れて、取り出す
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.half != '後半' }}
         run: ${{ matrix.screen }} bun packages/webview/tests/secrets.ts
       - name: スリープと画面が消えるのを止める
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.half != '後半' }}
         run: ${{ matrix.screen }} bun packages/webview/tests/awake.ts
       - name: 電池・離席の時間・画面の一覧を読み、スリープの知らせを受け取る
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.half != '後半' }}
         run: ${{ matrix.screen }} bun packages/webview/tests/power.ts
       - name: メニュー・トレイ・どこでも効くキー・ログインで開く設定を使う
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.half != '後半' }}
         run: ${{ matrix.screen }} bun packages/webview/tests/menus.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
       - name: ほかのアプリに貼り付けて、OS の設定の画面を開く
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.half != '後半' }}
         run: ${{ matrix.screen }} bun packages/webview/tests/paste.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
       - name: 画面を落としたり固まらせたりして、元に戻す
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.half != '前半' }}
         run: ${{ matrix.screen }} bun packages/webview/tests/recover.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
       - name: Mac の設定の横に、許可の手順を出す
-        if: ${{ !cancelled() && runner.os == 'macOS' }}
+        if: ${{ !cancelled() && matrix.half != '前半' && runner.os == 'macOS' }}
         run: bun packages/webview/tests/guide.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
       - name: ウィンドウの見せ方とアイコンを変える
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.half != '前半' }}
         run: ${{ matrix.screen }} bun packages/webview/tests/look.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
       - name: ウィンドウを閉じても残り、戻せて、終われるか
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.half != '前半' }}
         run: ${{ matrix.screen }} bun packages/webview/tests/closing.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
       - name: つながっている機器を探す
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.half != '前半' }}
         run: ${{ matrix.screen }} bun packages/webview/tests/devices.ts
       - name: タブを渡し、ウィンドウの外へ出す
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.half != '前半' }}
         run: ${{ matrix.screen }} bun packages/webview/tests/tabs.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
       - name: アプリを作る人の試験の道具で、アプリを試す
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.half != '前半' }}
         run: ${{ matrix.screen }} bun packages/webview/tests/makers.ts
       - name: Vite の画面を窓に出して、書き換える
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.half != '前半' }}
         run: ${{ matrix.screen }} bun packages/webview/tests/dev.ts
         env:
           PICTURES: ${{ runner.temp }}/pictures
       - name: コマンドとターミナルを動かす
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.half != '前半' }}
         run: ${{ matrix.screen }} bun packages/webview/tests/programs.ts
       - name: アプリに同梱したプログラムを、画面から呼ぶ
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.half != '前半' }}
         run: ${{ matrix.screen }} bun packages/webview/tests/helper.ts
       # Rust は、GitHub の機械に入っている物を使う
       - name: Rust で書いた関数と、画面の関数が呼び合う
@@ -311,23 +320,23 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: pictures-${{ matrix.window }}
+          name: pictures-${{ matrix.window }}${{ matrix.half }}
           path: ${{ runner.temp }}/pictures/
           retention-days: 3
           if-no-files-found: ignore
       - name: Windows のインストーラーを作る NSIS
-        if: ${{ !cancelled() && runner.os == 'Windows' }}
+        if: ${{ !cancelled() && matrix.half != '前半' && runner.os == 'Windows' }}
         shell: pwsh
         run: if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis --yes --no-progress }
       - name: インストーラーを作り、入れて、使って、消す
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.half != '前半' }}
         run: ${{ matrix.screen }} bun packages/webview/tests/install.ts
       - name: 古い版のアプリを入れて、新しい版に入れ替わるのを見る
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.half != '前半' }}
         run: ${{ matrix.screen }} bun packages/webview/tests/update.ts
 
   test-others:
-    name: ${{ matrix.window }} で動かす
+    name: ${{ matrix.window }} で動かす（${{ matrix.half }}）
     needs: built
     if: ${{ !cancelled() && !inputs.tested && inputs.every && needs.built.result == 'success' }}
     runs-on: ${{ matrix.os }}
@@ -336,21 +345,33 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { window: win32-x64, os: windows-2025 }
-          - { window: linux-arm64, os: ubuntu-24.04-arm, screen: xvfb-run --auto-servernum }
+          - { window: win32-x64, half: 前半, os: windows-2025 }
+          - { window: win32-x64, half: 後半, os: windows-2025 }
+          - {
+              window: linux-arm64,
+              half: 前半,
+              os: ubuntu-24.04-arm,
+              screen: xvfb-run --auto-servernum,
+            }
+          - {
+              window: linux-arm64,
+              half: 後半,
+              os: ubuntu-24.04-arm,
+              screen: xvfb-run --auto-servernum,
+            }
     steps: *try
 
-  # 空かなかったときの試し方は build-mac と同じ。Intel の Mac には対応しない（あおきさんの決定、2026-12-30）
+  # Mac は機械が足りないので、1 台で前半も後半も動かす（half は全部）。空かなかったときの試し方は build-mac と同じ。Intel の Mac には対応しない（あおきさんの決定、2026-12-30）
   mac:
     name: darwin で動かす
     needs: built
     if: ${{ !cancelled() && !inputs.tested && inputs.every && inputs.mac && needs.built.result == 'success' }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 35
     strategy:
       matrix:
         include:
-          - { window: darwin, os: macos-15, screen: '' }
+          - { window: darwin, half: 全部, os: macos-15, screen: '' }
     steps: *try
 
   mac-second:
@@ -358,11 +379,11 @@ jobs:
     needs: [built, mac]
     if: ${{ !cancelled() && needs.built.result == 'success' && needs.mac.result == 'abandoned' }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 35
     strategy:
       matrix:
         include:
-          - { window: darwin, os: macos-15, screen: '' }
+          - { window: darwin, half: 全部, os: macos-15, screen: '' }
     steps: *try
 
   mac-third:
@@ -370,14 +391,14 @@ jobs:
     needs: [built, mac-second]
     if: ${{ !cancelled() && needs.built.result == 'success' && needs.mac-second.result == 'abandoned' }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    timeout-minutes: 35
     strategy:
       matrix:
         include:
-          - { window: darwin, os: macos-15, screen: '' }
+          - { window: darwin, half: 全部, os: macos-15, screen: '' }
     steps: *try
 
-  # release.yml は、このジョブが通ったかを API に聞く（名前を変えたら、release.yml も変える）。
+  # release.yml と scripts/window.ts は、このジョブが通ったかを API に聞く（名前を変えたら、両方も変える）。
   # Mac が 1 回でも空かないと、全部通っても、呼んだ側の needs には結果も outputs も届かない（2026-12-27）
   passed:
     name: 試す OS の全部で動いた

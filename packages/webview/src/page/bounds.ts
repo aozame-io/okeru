@@ -41,7 +41,7 @@ const FEATURES = {
   top: ['top', 'screeny'],
 };
 /** `width=400,height=300`: only what is a number. */
-function placeIn(features: string): Record<string, number> {
+export function placeIn(features: string): Record<string, number> {
   const said = new Map(
     features
       .toLowerCase()

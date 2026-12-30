@@ -50,6 +50,29 @@ test('the page speaks with the helper as it is written', async () => {
   expect(names.toSorted()).toEqual(known.toSorted());
 });
 
+test('no call waits for ever when one does not come to the window, or its answer not to the page', async () => {
+  const { helper } = await import('../src/page/link');
+  const waits = helper?.call('wait', []);
+  const isTold = expect(waits).rejects.toHaveProperty('name', 'NetworkError');
+  await Bun.sleep(5);
+  // Any other mistake is of this one call
+  has.call = 404;
+  await expect(helper?.call('read', [])).rejects.toHaveProperty('name', 'NotFoundError');
+  expect(await Promise.race([waits, Bun.sleep(5).then(() => 'waits')])).toBe('waits');
+  has.call = 425;
+  await expect(helper?.call('write', [])).rejects.toHaveProperty('name', 'NetworkError');
+  await isTold;
+  has.call = 200;
+  const control = new AbortController();
+  const next = await asks(async () => {
+    const asking = helper?.call('write', [], { signal: control.signal });
+    await Bun.sleep(5);
+    control.abort(new Error('enough'));
+    await expect(asking).rejects.toThrow('enough');
+  });
+  expect(next[0]?.name).toBe('linkopen');
+});
+
 test('the page is given what the app was opened with', async () => {
   const { launchedIn } = await import('../src/page/given');
   const launched: unknown = await launchedIn(Response.json(messages.launched));

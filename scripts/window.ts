@@ -1,10 +1,12 @@
 /**
  * 前に公開した窓（packages/webview の Rust の部分）を使い回せるかを決めて、取ってくる。
- * .github/workflows の ci.yml・release.yml・window.yml が使う。依存のパッケージは使わない（release.yml は bun だけを入れる）。
+ * .github/workflows の ci.yml・release.yml・release-window.yml・window.yml が使う。依存のパッケージは使わない（release.yml は bun だけを入れる）。
  *
  *   bun scripts/window.ts compare      一番近い版のタグと比べる（GITHUB_OUTPUT に次の 2 つ）
  *                                      base:   窓の組み立てに使う物が同じなら、その版のタグ。違えば空
  *                                      tested: 窓の試験に関わる物が全部同じで、その版で試してあれば true
+ *   bun scripts/window.ts prepared     この commit になった PR の枝で、同じ窓を全部の OS で試してあれば、その実行の番号
+ *                                      （GITHUB_OUTPUT に prepared。無ければ空。試している途中なら待つ）
  *   bun scripts/window.ts fetch <タグ> その版の 4 つの窓を npm から取り、このリポジトリの Release が作った物だと確かめて bin/ に置く
  */
 import { appendFile, mkdtemp, rm } from 'node:fs/promises';
@@ -23,6 +25,8 @@ const BUILD = [
   'rust-toolchain.toml',
   '.github/workflows/window.yml',
 ];
+/** 版を上げる PR の枝で、窓を先に試すワークフロー */
+const TRIED = 'release-window.yml';
 /** 窓の試験に関わらない物。*.test.ts は、CI の「検査と試験」がいつも動かす。package.json は下で、版を除いて比べる */
 const APART = ['README.md', 'package.json', 'tests/*.test.ts'].map(
   (path) => `:(exclude)${PACKAGE}/${path}`,
@@ -72,20 +76,31 @@ async function isSameManifest(tag: string, path: string): Promise<boolean> {
   return Bun.deepEquals({ ...before, version: '' }, { ...now, version: '' });
 }
 
+/** 窓の試験に関わる物が、その commit と全部同じか */
+async function isSameTried(commit: string): Promise<boolean> {
+  const listed = await Bun.$`git ls-files ${`${PACKAGE}/*.ts`}`.text();
+  const own = listed.split(/\s+/u).filter((path) => path !== '');
+  const same = await Promise.all([
+    isSame(commit, [PACKAGE, 'tsconfig.json', ...(await outside(own)), ...APART]),
+    // 根元には、組み立てに使う Bun の版が、packages/pwa には、取り込む部品（Valibot）の版がある
+    ...['package.json', 'packages/pwa/package.json', `${PACKAGE}/package.json`].map((path) =>
+      isSameManifest(commit, path),
+    ),
+  ]);
+  return same.every(Boolean);
+}
+
 async function isTested(tag: string): Promise<boolean> {
   const { version } = await manifestAt('HEAD', 'package.json');
   // alpha では Mac で動かしていない（release.yml）。beta からは、ここで初めて Mac でも試す
   if (tag.includes('-alpha.') && !version.includes('-alpha.')) return false;
-  const listed = await Bun.$`git ls-files ${`${PACKAGE}/*.ts`}`.text();
-  const own = listed.split(/\s+/u).filter((path) => path !== '');
-  const same = await Promise.all([
-    isSame(tag, [PACKAGE, 'tsconfig.json', ...(await outside(own)), ...APART]),
-    // 根元には、組み立てに使う Bun の版が、packages/pwa には、取り込む部品（Valibot）の版がある
-    ...['package.json', 'packages/pwa/package.json', `${PACKAGE}/package.json`].map((path) =>
-      isSameManifest(tag, path),
-    ),
-  ]);
-  return same.every(Boolean);
+  return isSameTried(tag);
+}
+
+async function output(name: string, value: string): Promise<void> {
+  const file = process.env['GITHUB_OUTPUT'];
+  if (file !== undefined) await appendFile(file, `${name}=${value}\n`);
+  console.log(`${name}=${value}`);
 }
 
 async function compare(): Promise<void> {
@@ -93,10 +108,64 @@ async function compare(): Promise<void> {
   const tag = found.exitCode === 0 ? found.text().trim() : '';
   const base = tag !== '' && (await isSame(tag, BUILD)) ? tag : '';
   const tested = base !== '' && (await isTested(base));
-  const said = `base=${base}\ntested=${String(tested)}\n`;
-  const output = process.env['GITHUB_OUTPUT'];
-  if (output !== undefined) await appendFile(output, said);
-  console.log(`比べた版: ${tag === '' ? '無し' : tag}\n${said}`);
+  console.log(`比べた版: ${tag === '' ? '無し' : tag}`);
+  await output('base', base);
+  await output('tested', String(tested));
+}
+
+/** GitHub の API に聞く。jq が何も返さなければ空 */
+async function ask(path: string, jq: string): Promise<string> {
+  const said = await Bun.$`gh api ${`repos/${REPO}/${path}`} --jq ${jq}`.text();
+  return said.trim();
+}
+
+/** その commit で TRIED が全部通っていれば、その実行の番号。無い・落ちた・窓がもう消えたなら空 */
+async function triedRun(head: string): Promise<string> {
+  const found = await ask(
+    `actions/workflows/${TRIED}/runs?head_sha=${head}&event=push&per_page=1`,
+    `.workflow_runs[0] | select(.) | select(.head_repository.full_name == "${REPO}") | "\\(.id) \\(.status)"`,
+  );
+  const [run = '', status = ''] = found.split(' ');
+  if (run === '') return '';
+  // 実行の全体の結果では見ない。Mac の機械が 1 回でも空かないと、試し直して全部通っても success にならない
+  const passed = await ask(
+    `actions/runs/${run}/jobs?per_page=100`,
+    `any(.jobs[]; .name == "自分の窓（@okeru/webview） / 試す OS の全部で動いた" and .conclusion == "success")`,
+  );
+  if (passed === 'true') {
+    const kept = await ask(
+      `actions/runs/${run}/artifacts?per_page=100`,
+      `[.artifacts[] | select(.name | startswith("window-"))] | length > 0 and all(.[]; .expired == false)`,
+    );
+    return kept === 'true' ? run : '';
+  }
+  if (status === 'completed') return '';
+  console.log(`${TRIED} の ${run} が終わるのを待つ`);
+  await Bun.sleep(20_000);
+  return triedRun(head);
+}
+
+/**
+ * 信じるのは、この commit になった PR の最後の commit だけ。承認とレビューを受けて main に入った中身なので。
+ * そのあと main で窓に関わる所が変わっていたら（取り込まずにマージしたとき）、使わずに試し直す。
+ */
+async function prepared(): Promise<string> {
+  const now = await Bun.$`git rev-parse HEAD`.text();
+  const sha = now.trim();
+  const head = await ask(
+    `commits/${sha}/pulls`,
+    `[.[] | select(.merge_commit_sha == "${sha}" and .merged_at != null and .head.repo.full_name == "${REPO}")][0].head.sha // empty`,
+  );
+  if (head === '') return '';
+  await Bun.$`git fetch --quiet --no-tags origin ${head}`;
+  const [tried, merged, ...same] = await Promise.all([
+    manifestAt(head, 'package.json'),
+    manifestAt('HEAD', 'package.json'),
+    isSame(head, [...BUILD, `.github/workflows/${TRIED}`]),
+    isSameTried(head),
+  ]);
+  // 版が違うと、Mac で試すかどうかも違うことがある
+  return tried.version === merged.version && same.every(Boolean) ? triedRun(head) : '';
 }
 
 async function get(url: string): Promise<Response> {
@@ -135,5 +204,14 @@ async function take(tag = ''): Promise<void> {
 
 const [command, tag] = process.argv.slice(2);
 if (command === 'compare') await compare();
+else if (command === 'prepared')
+  await output(
+    'prepared',
+    await prepared().catch((error: unknown) => {
+      // 分からなければ、Release が自分で組み立てて試す
+      console.log(`::warning::先に試した窓を使えるか分からない: ${String(error)}`);
+      return '';
+    }),
+  );
 else if (command === 'fetch' && tag !== undefined) await take(tag);
-else throw new Error('使い方: bun scripts/window.ts compare | fetch <タグ>');
+else throw new Error('使い方: bun scripts/window.ts compare | prepared | fetch <タグ>');
