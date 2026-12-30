@@ -17,8 +17,11 @@ declare const sending: {
 const MB = 1024 * 1024;
 /** More than what stands in between holds, and much less than there is. */
 const HELD = 64;
-/** What is sent to see whether it is kept. Chromium keeps some hundred MB of any form until it tidies up. */
-const LARGE = process.platform === 'win32' ? 1200 : 400;
+const isWindows = process.platform === 'win32';
+/** What is sent to see whether it is kept. */
+const LARGE = isWindows ? 1200 : 400;
+/** Chromium keeps up to about 600 MB of a form until it tidies up, and no more of one of 3000 MB. */
+const KEPT = isWindows ? 900 : 200;
 
 /** How much went over the wire of the last request, and whether the other side has broken off. */
 const wire = { mb: 0, isGone: false };
@@ -205,7 +208,7 @@ export async function streams(
     const more = Math.round(await growth(send(how)));
     same(
       `${String(LARGE)} MB leave without staying in memory (${how}): ${String(more)} MB more`,
-      [wire.mb >= LARGE, more < LARGE / 2],
+      [wire.mb >= LARGE, more < KEPT],
       [true, true],
     );
   }, Promise.resolve());

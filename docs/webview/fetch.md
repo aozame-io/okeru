@@ -113,7 +113,7 @@ export async function upload(file: File, show: (part: number) => void, signal: A
 - In a browser this is the usual `fetch()`, and most browsers do not send streams. When the app is also a website, give the `File` itself there
 - Pieces of a few bytes take long, as each goes to the window on its own. Up to 1 MB, larger ones are faster
 
-Without a stream of your own, a `File`, a `Blob` and a `FormData` with files in it are also sent piece by piece and need little memory. A `Request` is different: its body is read to the end before anything is sent. Give a large body in the second argument, as above.
+Without a stream of your own, a `File`, a `Blob` and a `FormData` with files in it are also sent piece by piece and need little memory. On Windows, WebView2 may keep some hundred MB of a stream or a form until it tidies up, but that does not grow with the size. A `Request` is different: its body is read to the end before anything is sent. Give a large body in the second argument, as above.
 
 ## Keys and logins
 
