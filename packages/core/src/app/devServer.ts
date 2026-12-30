@@ -66,6 +66,8 @@ type Wanted = {
   /** What it does not watch. */
   ignored?: readonly unknown[];
   plugin: { name: string } & Readonly<Record<string, unknown>>;
+  /** Where the page hears of changes. Left out, it is this computer as it calls itself. */
+  hears?: { host: string; port: number; path: string };
 };
 
 /** Does not listen yet. */
@@ -75,6 +77,7 @@ export async function devServer<Given = object>({
   exclude = [],
   ignored = [],
   plugin,
+  hears = { host: 'localhost', port, path: '' },
 }: Wanted): Promise<DevServer<Given>> {
   const vite = await viteOf<Given>(folder);
   const server = await vite.createServer({
@@ -87,14 +90,14 @@ export async function devServer<Given = object>({
       open: false,
       watch: { ignored },
       // The page has another address, by which it would not find the server
-      hmr: { protocol: 'ws', host: 'localhost', clientPort: port },
+      hmr: { protocol: 'ws', host: hears.host, clientPort: hears.port, path: hears.path },
     },
     plugins: [
       {
         ...plugin,
         transformIndexHtml: (page: string): string =>
           letIn(page, {
-            'connect-src': `ws://localhost:${String(port)}`,
+            'connect-src': `ws://${hears.host}:${String(hears.port)}`,
             'script-src': "'unsafe-inline'",
             'style-src': "'unsafe-inline'",
           }),

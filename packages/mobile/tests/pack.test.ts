@@ -7,9 +7,10 @@ import { join } from 'node:path';
 
 import { readPng } from '../../core/src/picture/png';
 import { square } from '../../core/tests/square';
+import { chosenOf } from '../src/apple';
 import { mobileConfigIn } from '../src/configFile';
 import type { pack as Pack, PackOptions } from '../src/index';
-import { chosenOf, readyIn } from '../src/open';
+import { readyIn } from '../src/open';
 
 const id = 'io.example.my-app';
 const NATIVE = join(import.meta.dir, '../native');

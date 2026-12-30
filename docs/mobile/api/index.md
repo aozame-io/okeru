@@ -39,7 +39,7 @@ The parts for [`@okeru/pwa`](../../pwa/api/config.md) and [`@okeru/webview`](../
 bunx @okeru/mobile run iphone --on "iPhone 17"
 ```
 
-Builds the projects that were made, and opens the app. Name `iphone`, `ipad` or `android`. `--on` chooses the simulator by its name, or the phone as `adb devices` calls it. Without it, one that is there is taken.
+Builds the projects that were made, and opens the app. Name `iphone`, `ipad` or `android`. `--on` chooses the simulator by its name, [your own iPhone or iPad](../developing.md#on-your-own-iphone-or-ipad) by the name in its settings, or the Android phone as `adb devices` calls it. Without it, a simulator or an Android phone that is there is taken.
 
 ## `dev`
 
@@ -47,7 +47,7 @@ Builds the projects that were made, and opens the app. Name `iphone`, `ipad` or 
 bunx @okeru/mobile dev android
 ```
 
-Runs the Vite of the folder and shows its page in the app, on what `run` would open. It takes `--on` as well, and `--id`, `--allow`, `--icon` and `--app-version` as above: [Development](../developing.md).
+Runs the Vite of the folder and shows its page in the app, on what `run` would open. It takes `--on` as well, and `--id`, `--allow`, `--icon`, `--team` and `--app-version` as above: [Development](../developing.md).
 
 ## From code
 

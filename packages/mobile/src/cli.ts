@@ -43,7 +43,8 @@ const HELP = `okeru-mobile ${own}: makes a built web app an app for iPhone, iPad
                    on what \`run\` opens. What you save is there at once. Ctrl+C ends it
   run <device>     builds the app that was made, and opens it: on a simulator (on a Mac with Xcode),
                    or on an Android phone or emulator (with Android Studio)
-  --on <name>      which simulator, such as "iPhone 17", or which phone, as adb devices calls it`;
+  --on <name>      which simulator, such as "iPhone 17", or your own iPhone or iPad by the name in its
+                   settings. For Android, which phone, as adb devices calls it`;
 
 const deviceOf = (name: string | undefined): Device => {
   const device = read(DeviceName, name);
@@ -94,6 +95,7 @@ async function run(): Promise<void> {
   const given: Partial<PackOptions> = said({
     id: values.id,
     icon: values.icon,
+    team: values.team,
     version: values['app-version'],
     allow: values.allow === undefined ? undefined : allowOf(values.allow),
   });
@@ -120,7 +122,6 @@ async function run(): Promise<void> {
   const { id, ...told } = await toldIn('.', given);
   const made = await pack({
     ...told,
-    ...said({ team: values.team }),
     page,
     outdir,
     id,

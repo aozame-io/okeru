@@ -2,6 +2,12 @@
 
 `@okeru/mobile` の変更点を新しい順にまとめています。すべてのパッケージは、常に同じバージョン番号で同時にリリースします。ほかのパッケージについては、[@okeru/pwa の新着情報](../pwa/whats-new.md)と [@okeru/webview の新着情報](../webview/whats-new.md)を参照してください。インストールされているバージョンは `bunx @okeru/mobile --version` で確認できます。
 
+## 0.2.0-alpha.8
+
+**追加:**
+
+- `dev` と `run` で、[自分の iPhone や iPad](developing.md#自分の-iphone-や-ipad-で開く) でもアプリを開けるようになりました。`bunx @okeru/mobile dev iphone --on "Dana's iPhone"` のように、端末の名前を指定します。実機ではまだ確認していません
+
 ## 0.2.0-alpha.7
 
 2026 年 12 月 31 日

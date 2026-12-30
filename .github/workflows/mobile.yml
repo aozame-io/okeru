@@ -54,6 +54,11 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           DEVICE: ${{ matrix.device }}
+      # 自分の iPhone や iPad で開く道を、実機の代わりにシミュレーターで通す
+      - run: bun packages/mobile/tests/dev.ts "$DEVICE" own
+        if: ${{ !cancelled() }}
+        env:
+          DEVICE: ${{ matrix.device }}
       - name: 画面の写し
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
