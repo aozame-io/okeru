@@ -32,15 +32,16 @@ import react from '@vitejs/plugin-react';
 export default { plugins: [tanstackStart(), react(), okeru()] };
 ```
 
-マニフェストへのリンクは、`src/routes/__root.tsx` の `head` に追加します。
+マニフェストへのリンクは、`src/routes/__root.tsx` の `head` に追加します。`component` など、すでにあるものは残してください。
 
 ```tsx
 // src/routes/__root.tsx
+import { createRootRoute } from '@tanstack/react-router';
+
 export const Route = createRootRoute({
   head: () => ({
     links: [{ rel: 'manifest', href: '/manifest.webmanifest', crossOrigin: 'use-credentials' }],
   }),
-  component: Root,
 });
 ```
 
@@ -62,7 +63,12 @@ export const Route = createRootRoute({
 リンクを押して移動するときは、ページ全体は読み込まれません。`loader` がサーバー関数を呼び出す場合は、そのデータだけをサーバーから取得します。オフラインでもこのようなページへリンクで移動できるようにするには、サーバー関数のレスポンスもキャッシュします。
 
 ```ts
-okeru({ visited: ['/articles/*'], keep: { '/_serverFn/*': 'network-first' } });
+// okeru.config.ts
+import { defineConfig } from '@okeru/pwa/config';
+
+export default defineConfig({
+  pwa: { visited: ['/articles/*'], keep: { '/_serverFn/*': 'network-first' } },
+});
 ```
 
 オフラインで使えるのは、一度リンクで開いたページのデータだけです。また、対象になるのは、メソッドが `GET`（省略時の値）のサーバー関数だけです。

@@ -42,9 +42,14 @@ Make a `public/offline.html`, which is shown for pages that were not kept. Name 
 A press on a link does not load a page. React Router asks the server for the data of the `loader` (`/articles/7.data`) and for the routes it does not know yet (`/__manifest`). For links to work without a network, keep these answers as well:
 
 ```ts
-okeru({
-  visited: ['/articles/*'],
-  keep: { '/articles/*.data': 'network-first', '/__manifest': 'network-first' },
+// okeru.config.ts
+import { defineConfig } from '@okeru/pwa/config';
+
+export default defineConfig({
+  pwa: {
+    visited: ['/articles/*'],
+    keep: { '/articles/*.data': 'network-first', '/__manifest': 'network-first' },
+  },
 });
 ```
 

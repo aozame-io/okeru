@@ -24,7 +24,6 @@ Not released yet
 - On the first visit, the service worker no longer downloads again what the page has just loaded. It takes those files from the browser's own cache, once their content is checked. Until now, a first visit sent most files twice
 - A command, an option or a value that is written wrong is answered with the nearest right one, such as `Did you mean --keep?`
 - When `startPwa()` is called again with other options, the console says that they are not used. Only those of the first call count, as before
-- On the first visit, the service worker no longer downloads again what the page has just loaded. It takes those files from the browser's own cache, once their content is checked. Until now, a first visit sent most files twice
 
 **Fixed:**
 

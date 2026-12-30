@@ -42,9 +42,14 @@ export const links = () => [
 リンクを押して移動するときは、ページ全体は読み込まれません。React Router は、`loader` のデータ（`/articles/7.data`）と、まだ読み込んでいないルートの情報（`/__manifest`）をサーバーから取得します。オフラインでもリンクで移動できるようにするには、これらのレスポンスもキャッシュします。
 
 ```ts
-okeru({
-  visited: ['/articles/*'],
-  keep: { '/articles/*.data': 'network-first', '/__manifest': 'network-first' },
+// okeru.config.ts
+import { defineConfig } from '@okeru/pwa/config';
+
+export default defineConfig({
+  pwa: {
+    visited: ['/articles/*'],
+    keep: { '/articles/*.data': 'network-first', '/__manifest': 'network-first' },
+  },
 });
 ```
 

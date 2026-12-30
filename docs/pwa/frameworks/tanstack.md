@@ -32,15 +32,16 @@ import react from '@vitejs/plugin-react';
 export default { plugins: [tanstackStart(), react(), okeru()] };
 ```
 
-Link the manifest in the root route, beside what you have in `head`:
+Link the manifest in the root route, in `head`. Leave what else you have there, such as `component`:
 
 ```tsx
 // src/routes/__root.tsx
+import { createRootRoute } from '@tanstack/react-router';
+
 export const Route = createRootRoute({
   head: () => ({
     links: [{ rel: 'manifest', href: '/manifest.webmanifest', crossOrigin: 'use-credentials' }],
   }),
-  component: Root,
 });
 ```
 
@@ -62,7 +63,12 @@ Make a `public/offline.html`, which is shown for pages that were not kept. Name 
 A press on a link does not load a page, and a `loader` that calls a server function asks the server for its data. For such links to work without a network, keep these answers as well:
 
 ```ts
-okeru({ visited: ['/articles/*'], keep: { '/_serverFn/*': 'network-first' } });
+// okeru.config.ts
+import { defineConfig } from '@okeru/pwa/config';
+
+export default defineConfig({
+  pwa: { visited: ['/articles/*'], keep: { '/_serverFn/*': 'network-first' } },
+});
 ```
 
 Only what was opened with a link once is there, and only server functions with the method `GET`, which is what they have when you name none.
