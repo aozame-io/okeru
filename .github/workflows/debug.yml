@@ -1,5 +1,8 @@
 name: 調べ用
 on: { push: { branches: ['debug/media-size*'] } }
+concurrency:
+  group: debug-${{ github.ref }}
+  cancel-in-progress: true
 permissions: { contents: read }
 jobs:
   look:
