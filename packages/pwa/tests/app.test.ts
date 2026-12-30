@@ -201,11 +201,28 @@ describe('ページの head', () => {
     expect(withTags(`<head></head><!-- ${icon}`, tags)).toContain('href="/a"');
   });
 
+  test('コメントやスクリプトの中の文字は、タグと見なさない', () => {
+    const added = withTags('<head></head>', tags).slice('<head>'.length, -'</head>'.length);
+    const pages: [string, string][] = [
+      ['<head><script>const page = "<head></head>"</script>', '</head>'],
+      ['<head><script>const page = "<link rel=icon>"</script>', '</head>'],
+      ['<!-- <head></head> --><head>', '</head>'],
+      ['<head><title>What </head> is for</title>', '</head>'],
+      ['<head><STYLE media="a">a::after { content: "</head>" }</Style>', '</head>'],
+      ['<!-- <head> --><!doctype html><meta charset=utf-8>', '<script>"</head>"</script>'],
+    ];
+    pages.forEach(([before, after]) => {
+      expect(withTags(before + after, tags)).toBe(before + added + after);
+    });
+  });
+
   test('閉じていないタグやコメントが並んでいても、すぐ終わる', () => {
     const started = performance.now();
-    ['<!--', '<link', '<head', '<meta charset'].forEach((part) => {
-      withTags(part.repeat(100_000), tags);
-    });
+    ['<!--', '<link', '<head', '<meta charset', '<script', '<script>', '<title></title'].forEach(
+      (part) => {
+        withTags(part.repeat(100_000), tags);
+      },
+    );
     expect(performance.now() - started).toBeLessThan(2000);
   });
 

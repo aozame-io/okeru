@@ -122,14 +122,14 @@ export async function make(
     async [Symbol.asyncDispose]() {
       opened.forEach((one) => one.kill());
       await Promise.all(opened.map((one) => one.exited));
-      await removed(folder);
-      await removed(kept);
+      await removed(folder, 20);
+      await removed(kept, 20);
     },
   };
 }
 
 /** The web view of Windows is a program of its own, and lets go of its files a little later. */
-export async function removed(path: string, left = 20): Promise<void> {
+async function removed(path: string, left: number): Promise<void> {
   try {
     await rm(path, { recursive: true, force: true });
   } catch (error) {

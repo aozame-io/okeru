@@ -30,7 +30,8 @@ const server = Bun.serve({
   },
 });
 
-await using made = await make();
+const address = `http://localhost:${String(server.port)}`;
+await using made = await make([], {}, {}, () => ['--connect', address]);
 const { folder, kept, open } = made;
 const said = join(folder, 'upload.txt');
 const bytes = new Uint8Array(100_000).map((_, at) => at * 7);
@@ -38,7 +39,7 @@ const all = join(folder, 'all');
 const files = ['写真.png', 'b c.txt'].map((name) => join(all, name));
 const [first = ''] = files;
 await Promise.all([
-  Bun.write(said, `http://localhost:${String(server.port)}/upload`),
+  Bun.write(said, `${address}/upload`),
   Bun.write(first, bytes),
   Bun.write(join(all, 'b c.txt'), 'text'),
   // Beside the small window that the files are taken from

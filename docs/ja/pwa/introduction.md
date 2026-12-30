@@ -19,7 +19,7 @@
 | [ほかのライブラリからの移行](moving.md)      | vite-plugin-pwa や next-pwa から移行する                                     |
 | [トラブルシューティング](troubleshooting.md) | うまく動かない原因を調べる                                                   |
 
-アプリをファイルとして配布し、専用のウィンドウで開けるようにするには、[@okeru/webview](../webview/index.md) を使います。
+アプリをファイルとして配布し、専用のウィンドウで開けるようにするには、[@okeru/webview](../webview/index.md) を使います。App Store や Google Play で公開するアプリにするには、[@okeru/mobile](../mobile/index.md) を使います。
 
 > [!CAUTION]
 > エラーが出ないまま、アプリのユーザーに被害が及ぶ間違いが 3 つあります。公開する前に必ず読んでください。

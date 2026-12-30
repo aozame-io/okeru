@@ -25,20 +25,12 @@ function attributesOf(tag: string): Record<string, string> {
   );
 }
 
-/** A page without its comments. As in browsers, one that is not closed goes on to the end, and `<!-->` is whole. */
-function withoutComments(page: string): string {
-  let text = '';
-  let from = 0;
-  // oxlint-disable-next-line no-restricted-syntax -- each search starts where the last comment ended
-  for (;;) {
-    const start = page.indexOf('<!--', from);
-    if (start === -1) return text + page.slice(from);
-    text += page.slice(from, start);
-    const end = page.indexOf('-->', start + 2);
-    if (end === -1) return text;
-    from = end + 3;
-  }
-}
+/** Comments, and what is only text to a browser. As there, one that is not closed goes on to the end, and `<!-->` is whole. */
+const NOT_TAGS =
+  /<!--(?:-?>|.*?(?:-->|$))|<(script|style|title|textarea)(?=[\s/>])[^>]*(?:$|>.*?(?:<\/\1(?=[\s/>])|$))/gisu;
+/** A page with spaces in the place of what looks like a tag there and is none. Every other letter stays where it was. */
+export const onlyTags = (page: string): string =>
+  page.replaceAll(NOT_TAGS, (part) => ' '.repeat(part.length));
 
 /** Finds opening tags. Reads the page once: one expression for a whole tag gets slow on many that are not closed. */
 function* opened(page: string, names: string): Generator<{ text: string; end: number }> {
@@ -54,7 +46,7 @@ function* opened(page: string, names: string): Generator<{ text: string; end: nu
 
 /** The links and the named values that are in a page. */
 export const tagsIn = (page: string): Record<string, string>[] =>
-  Array.from(opened(withoutComments(page), 'link|meta'), ({ text }) => attributesOf(text));
+  Array.from(opened(onlyTags(page), 'link|meta'), ({ text }) => attributesOf(text));
 
 /** Puts in the tags the page does not have yet, and what comes after them. */
 export function withTags(page: string, tags: readonly Tag[], more = ''): string {
@@ -68,14 +60,16 @@ export function withTags(page: string, tags: readonly Tag[], more = ''): string 
     .join('');
   const text = missing + more;
   if (text === '') return page;
-  if (/<\/head>/iu.test(page)) return page.replace(/<\/head>/iu, (end) => text + end);
+  const real = onlyTags(page);
+  const over = real.search(/<\/head>/iu);
+  if (over !== -1) return page.slice(0, over) + text + page.slice(over);
   // Both tags of the head may be left out, and some that make pages smaller do so
   const [start] = ['head', 'html', '!doctype'].flatMap((name) =>
-    [...opened(page, name)].slice(0, 1),
+    [...opened(real, name)].slice(0, 1),
   );
   if (start === undefined) return page;
   // Browsers look for the encoding in the first 1024 bytes only, so it stays in front
-  const encoding = [...opened(page, 'meta')].find((tag) => /\bcharset\b/iu.test(tag.text));
+  const encoding = [...opened(real, 'meta')].find((tag) => /\bcharset\b/iu.test(tag.text));
   const { end } = encoding ?? start;
   return page.slice(0, end) + text + page.slice(end);
 }
