@@ -1,0 +1,41 @@
+name: tmp push
+on:
+  push:
+    branches: [tmp/push-real]
+permissions: {}
+concurrency:
+  group: tmp-push
+  cancel-in-progress: true
+jobs:
+  push:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: [chrome, msedge, firefox]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.13
+          cache: false
+      - run: mise run build
+      - if: matrix.channel == 'firefox'
+        run: bunx --bun playwright install --with-deps firefox
+      - working-directory: packages/pwa/e2e/apps/tmp-push
+        env:
+          CHANNEL: ${{ matrix.channel }}
+          PW: ${{ github.workspace }}/packages/pwa/package.json
+        run: |
+          bun install
+          mkdir -p node_modules/@okeru/pwa
+          cp -R ../../../dist ../../../package.json node_modules/@okeru/pwa/
+          bunx --bun vite --port 5173 > vite.log 2>&1 &
+          sleep 3
+          xvfb-run -a bun drive.mjs || true
+          cat vite.log
