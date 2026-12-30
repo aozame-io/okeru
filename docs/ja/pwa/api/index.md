@@ -4,7 +4,7 @@
 | -------------------------------- | -------------------------------------------------------------- |
 | [ビルドのオプション](options.md) | プラグイン、モジュール、コマンドに指定できるすべてのオプション |
 | [okeru.config.ts](config.md)     | オプションを書く設定ファイル                                   |
-| [コマンドライン](cli.md)         | `okeru`、`okeru clean`、`okeru doctor`                         |
+| [コマンドライン](cli.md)         | `okeru`、`okeru clean`、`okeru doctor`、`okeru push`           |
 | [ページで使う関数](page.md)      | `startPwa()` など、ブラウザで使う関数                          |
 
 ## パッケージのエントリーポイント
@@ -14,6 +14,7 @@
 | `@okeru/pwa`               | [ページで使う関数](page.md)                                                                           |
 | `@okeru/pwa/vite`          | Vite のプラグイン `okeru()`                                                                           |
 | `@okeru/pwa/hono`          | `okeru()`。サーバー用のミドルウェア（[hono](../frameworks/hono.md#サーバーでレンダリングする場合)）   |
+| `@okeru/pwa/push`          | `createPush()`。サーバーから[通知](../notifications.md#3-サーバーを用意する)を送る                    |
 | `@okeru/pwa/sveltekit`     | アダプターをラップする `okeru()`（[SvelteKit](../frameworks/sveltekit.md)）                           |
 | `@okeru/pwa/nuxt`          | [Nuxt](../frameworks/nuxt.md) のモジュール                                                            |
 | `@okeru/pwa/config`        | [okeru.config.ts](config.md) で使う `defineConfig()`                                                  |

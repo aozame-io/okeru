@@ -5,13 +5,13 @@
 import { extname, resolve } from 'node:path';
 
 import { makeApp, TYPES } from './app';
-import { cleanupSource } from './cleanup';
 import { pwaConfigIn, said } from './configFile';
 import { finish, type FinishOptions } from './finish';
 import { kindOf } from './head';
 import { baseOf, INDEX } from './model/names';
 import { settingsOf, workerOf } from './model/options';
 import { report } from './report';
+import { pushWorkerSource } from './workerSource';
 
 type DevEvent = { node: { res: { setHeader: (name: string, value: string) => unknown } } };
 type Attributes = Record<string, unknown>;
@@ -63,7 +63,7 @@ export default async function okeru(given: FinishOptions, nuxt: Nuxt): Promise<v
     if (!same) there.push({ ...attributes });
   });
   if (dev) {
-    serve(workerOf(options), 'text/javascript', () => cleanupSource);
+    serve(workerOf(options), 'text/javascript', () => pushWorkerSource);
     app.files.forEach((draw, name) => {
       serve(name, TYPES[extname(name)] ?? 'application/json', draw);
     });

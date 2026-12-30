@@ -2,9 +2,11 @@
 import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { said } from '../../../pwa/src/configFile';
 import type { Manifest } from '../../../pwa/src/manifest';
 import { manifestFrom } from '../../../pwa/src/model/manifest';
 import { checked, type Checked, jsonIn, read } from '../../../pwa/src/model/read';
+import { iconFor, nameOf } from '../complete';
 import type { Kind, Links, Shortcut } from './about';
 import { AppName, FileEnding, LinkScheme, MediaType, PagePath, Place, PageAddress } from './names';
 
@@ -34,6 +36,8 @@ type Said = {
   readonly overlay: boolean;
   /** The path of the largest PNG picture. */
   readonly icon: PagePath | undefined;
+  /** Where no picture was in the page: the one that was made, which has to be put there. */
+  readonly made: Uint8Array | undefined;
   /** What was left out. */
   readonly notes: readonly string[];
 };
@@ -138,19 +142,48 @@ function shortcutsOf({ shortcuts = [] }: Manifest, notes: string[]): Shortcut[] 
   });
 }
 
-export async function manifestIn(page: string): Promise<Said> {
-  if (!(await exists(join(page, 'index.html')))) throw new Error(`${page} has no index.html`);
+type Told = {
+  /** Goes before the one in the page. */
+  readonly manifest?: Manifest | undefined;
+  /** The picture that the icon is made of. */
+  readonly icon?: string | undefined;
+  /** The folder with package.json. */
+  readonly root: string;
+};
+async function writtenIn(page: string): Promise<unknown> {
   const names = ['manifest.webmanifest', 'manifest.json'];
   const found = await Promise.all(names.map((name) => exists(join(page, name))));
   const file = names.find((_, at) => found[at] === true);
-  if (file === undefined) throw new Error(`${page} has no manifest.webmanifest`);
-  const { manifest, notes } = manifestFrom(jsonOf(await readFile(join(page, file), 'utf8'), file));
-  const name = read(AppName, manifest?.name);
-  if (manifest === undefined || name === undefined) throw new Error(`${file} has no name`);
+  return file === undefined ? {} : jsonOf(await readFile(join(page, file), 'utf8'), file);
+}
+
+export async function manifestIn(
+  page: string,
+  { manifest: told, icon, root }: Told,
+): Promise<Said> {
+  if (!(await exists(join(page, 'index.html')))) throw new Error(`${page} has no index.html`);
+  const { manifest = {}, notes } = manifestFrom(told ?? (await writtenIn(page)));
+  const short = read(AppName, manifest.short_name);
+  const name = read(AppName, manifest.name) ?? short ?? (await nameOf(page, root));
+  if (name === undefined)
+    throw new Error(
+      'the app has no name. Write a <title> into index.html, or a `name` into the manifest',
+    );
+  if (manifest.name === undefined && short === undefined)
+    notes.push(
+      `the app is called "${name}". To change it, write another <title>, or \`name\` in the manifest`,
+    );
+  const own = icon === undefined ? await iconOf(page, manifest) : undefined;
+  const background = manifest.background_color;
+  const { made, notes: more } =
+    own === undefined
+      ? await iconFor(page, { ...said({ icon, background }), root })
+      : { notes: [] };
+  notes.push(...more);
   return {
     name,
-    short: read(AppName, manifest.short_name) ?? name,
-    background: manifest.background_color,
+    short: short ?? name,
+    background,
     backgroundDark: manifest.color_scheme_dark?.background_color,
     lang: manifest.lang,
     orientation: manifest.orientation,
@@ -160,7 +193,8 @@ export async function manifestIn(page: string): Promise<Said> {
     shortcuts: shortcutsOf(manifest, notes),
     overlay:
       manifest.display_override?.find((one) => one !== 'tabbed') === 'window-controls-overlay',
-    icon: await iconOf(page, manifest),
+    icon: own ?? made?.path,
+    made: made?.bytes,
     notes,
   };
 }

@@ -175,3 +175,72 @@ test('サーバーに渡す宛先を返す。断られたら undefined、鍵が�
     'unsubscribe',
   ]);
 });
+
+test('サーバーに answer() があれば、startPush() だけで入る。開き直すと伝え直し、やめると消す', async ({
+  page,
+  context,
+}) => {
+  site = await serve(await build('v1'));
+  const log: string[] = [];
+  site.api = ({ method, path, body }) => {
+    if (path !== '/okeru-push') return undefined;
+    if (method === 'GET') return { body: JSON.stringify({ key: 'AQID' }) };
+    const { endpoint } = JSON.parse(body) as { endpoint: string };
+    log.push(`${method} ${endpoint}`);
+    return { status: 200, body: '' };
+  };
+  // 本物の宛先はブラウザの会社のサーバーが作るので、その手前までを確かめる
+  await context.addInitScript(() => {
+    let current: object | null = null;
+    const pushManager = {
+      getSubscription: () => Promise.resolve(current),
+      subscribe: ({ applicationServerKey }: { applicationServerKey: Uint8Array }) => {
+        const endpoint = `https://push.invalid/${applicationServerKey.join('')}`;
+        current = {
+          options: { applicationServerKey: Uint8Array.from(applicationServerKey).buffer },
+          toJSON: () => ({ endpoint }),
+          unsubscribe: () => {
+            current = null;
+            return Promise.resolve(true);
+          },
+        };
+        return Promise.resolve(current);
+      },
+    };
+    Object.defineProperty(ServiceWorkerRegistration.prototype, 'pushManager', {
+      get: () => pushManager,
+    });
+    const Notification = {
+      get permission() {
+        return localStorage.getItem('answer') ?? 'default';
+      },
+      requestPermission: () => Promise.resolve(Notification.permission),
+    };
+    Object.assign(globalThis, { PushManager: true, Notification });
+  });
+  await page.goto(site.url);
+  await controlled(page);
+  const start = (): Promise<unknown> => page.evaluate(() => okeru.startPush());
+  const renew = (): Promise<unknown> => page.evaluate(() => okeru.renewPush());
+  const answer = (given: string): Promise<void> =>
+    page.evaluate((said) => {
+      localStorage.setItem('answer', said);
+    }, given);
+  expect([await renew(), await start()]).toEqual(['off', 'off']);
+  await answer('denied');
+  expect([await renew(), await start()]).toEqual(['refused', 'refused']);
+  await answer('granted');
+  // 許可だけが残っていても、入っていなければ勝手には入れない
+  expect(await renew()).toBe('off');
+  expect(log).toEqual([]);
+  expect(await start()).toBe('on');
+  await page.reload();
+  expect(await renew()).toBe('on');
+  await page.evaluate(() => okeru.stopPush());
+  expect(await renew()).toBe('off');
+  const there = 'https://push.invalid/123';
+  expect(log).toEqual([`POST ${there}`, `POST ${there}`, `DELETE ${there}`]);
+
+  site.api = () => ({ body: '<html></html>' });
+  await expect(start()).rejects.toThrow('did not answer with a key');
+});

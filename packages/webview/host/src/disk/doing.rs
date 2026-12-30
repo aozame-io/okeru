@@ -4,9 +4,9 @@ use crate::files::beside;
 use crate::names::EntryName;
 use serde::Serialize;
 use std::fs::{self, Metadata};
-use std::io::{self, ErrorKind, Read, Seek, SeekFrom, Write};
+use std::io::{self, ErrorKind, Read as _, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
-use std::time::UNIX_EPOCH;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 /// What a page can hold at once. More than that is read in parts.
 const LARGEST: u64 = 1 << 31;
@@ -138,12 +138,31 @@ pub fn open(path: &Path) -> io::Result<(fs::File, u64)> {
     }
     Ok((fs::File::open(path)?, about.len()))
 }
+/// What was read of a file.
+#[derive(Debug)]
+pub struct Read {
+    pub bytes: Vec<u8>,
+    /// Of the whole file.
+    pub size: u64,
+    /// Another one once the file has been written, or another file has come to its place.
+    pub state: String,
+}
+fn state(about: &Metadata) -> String {
+    let nanos = |time: io::Result<SystemTime>| {
+        let since = time
+            .ok()
+            .and_then(|time| time.duration_since(UNIX_EPOCH).ok());
+        since.map_or(0, |since| since.as_nanos())
+    };
+    #[cfg(unix)]
+    let number = std::os::unix::fs::MetadataExt::ino(about);
+    #[cfg(windows)]
+    let number = 0;
+    let (written, made) = (nanos(about.modified()), nanos(about.created()));
+    format!("{}-{written}-{made}-{number}", about.len())
+}
 /// All of a file, or `length` bytes `from` there on.
-pub fn read(
-    (mut file, size): (fs::File, u64),
-    from: u64,
-    length: Option<u64>,
-) -> io::Result<Vec<u8>> {
+pub fn read((mut file, size): (fs::File, u64), from: u64, length: Option<u64>) -> io::Result<Read> {
     let there = size.saturating_sub(from);
     let length = length.unwrap_or(u64::MAX);
     if there.min(length) > LARGEST {
@@ -158,15 +177,24 @@ pub fn read(
     let room = usize::try_from(there.min(length)).unwrap_or_default();
     let mut bytes = Vec::with_capacity(room);
     // What the system makes up as it is read (`/proc`) says that it has no length
-    file.take(length.min(LARGEST)).read_to_end(&mut bytes)?;
-    Ok(bytes)
+    (&mut file)
+        .take(length.min(LARGEST))
+        .read_to_end(&mut bytes)?;
+    // After it, so that what was written meanwhile shows
+    let about = file.metadata()?;
+    Ok(Read {
+        bytes,
+        size: about.len(),
+        state: state(&about),
+    })
 }
 /// Several at once: a line with how long each is, and then all of them. One that cannot be read is `null`.
 pub fn read_all(files: impl Iterator<Item = io::Result<(fs::File, u64)>>) -> io::Result<Vec<u8>> {
     let mut all = vec![];
     let mut lengths = vec![];
     for file in files {
-        let bytes = file.and_then(|file| read(file, 0, None)).ok();
+        let read = file.and_then(|file| read(file, 0, None));
+        let bytes = read.ok().map(|read| read.bytes);
         lengths.push(bytes.as_ref().map(Vec::len));
         all.extend(bytes.unwrap_or_default());
         if all.len() as u64 > LARGEST {
