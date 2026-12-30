@@ -85,7 +85,7 @@
     "ajv": "8.21.0",
     "chibi-runtime": "0.6.0",
     "omggif": "1.0.10",
-    "oxc-parser": "0.162.0",
+    "oxc-parser": "0.164.0",
     "smol-toml": "1.9.1",
     "subset-font": "2.10.0",
     "valibot": "1.6.0"
