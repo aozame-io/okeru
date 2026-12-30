@@ -643,13 +643,11 @@ impl App {
                 }
             })
             .with_hotkeys_zoom(true)
-            .with_transparent(self.allowed.has(allowed::What::Transparent))
-            .with_url(address);
+            .with_transparent(self.allowed.has(allowed::What::Transparent));
         #[cfg(not(target_os = "linux"))]
-        let builder = {
-            let ways = ways.clone();
-            builder.with_navigation_handler(move |address| ways.goes(address))
-        };
+        let builder = builder
+            .with_url(address)
+            .with_navigation_handler(move |address| ways.goes(address));
         #[cfg(target_os = "macos")]
         let builder = {
             use wry::WebViewBuilderExtDarwin;
@@ -676,6 +674,8 @@ impl App {
             let view = builder.build_gtk(window.default_vbox().ok_or("the window has no room")?)?;
             system::as_elsewhere(&view, window, &self.name, &self.allowed, host);
             leaving::guard(&view.webview(), &ways);
+            // Only now: with the first page begins the process that asks what is allowed (`Allowed::tell`), and it asks once
+            view.load_url(address)?;
             view
         };
         #[cfg(target_os = "macos")]
