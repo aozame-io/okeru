@@ -2,9 +2,9 @@ import { cp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 
+import { letIn } from '../../../core/src/app/policy';
 import { MARK } from '../../../core/src/folder';
 import { aboutIn } from '../model/about';
-import { letIn } from '../policy';
 import { run } from '../run';
 
 export const isMac = process.platform === 'darwin';

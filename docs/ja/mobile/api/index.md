@@ -41,6 +41,14 @@ bunx @okeru/mobile run iphone --on "iPhone 17"
 
 出力済みのプロジェクトをビルドして、アプリを開きます。`iphone`、`ipad`、`android` のいずれかを指定します。`--on` には、シミュレーターの名前か、`adb devices` に表示される端末の名前を指定します。省略すると、使えるものの中から自動で選びます。
 
+## `dev`
+
+```sh
+bunx @okeru/mobile dev android
+```
+
+現在のフォルダーの Vite を起動し、そのページを、`run` と同じシミュレーターや端末のアプリに表示します。`--on` のほか、上の表の `--id`、`--allow`、`--icon`、`--app-version` も指定できます。詳しくは[開発とデバッグ](../developing.md)を参照してください。
+
 ## コードから使う
 
 `pack()` はプロジェクトを出力し、`open()` は `run` と同じ処理をします。どちらも Bun と Node で動きます。

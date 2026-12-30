@@ -41,6 +41,14 @@ bunx @okeru/mobile run iphone --on "iPhone 17"
 
 Builds the projects that were made, and opens the app. Name `iphone`, `ipad` or `android`. `--on` chooses the simulator by its name, or the phone as `adb devices` calls it. Without it, one that is there is taken.
 
+## `dev`
+
+```sh
+bunx @okeru/mobile dev android
+```
+
+Runs the Vite of the folder and shows its page in the app, on what `run` would open. It takes `--on` as well, and `--id`, `--allow`, `--icon` and `--app-version` as above: [Development](../developing.md).
+
 ## From code
 
 `pack()` writes the projects, and `open()` does what `run` does. Both work in Bun and in Node:

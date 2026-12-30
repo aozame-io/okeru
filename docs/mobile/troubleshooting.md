@@ -34,7 +34,7 @@
 
 ## I still see the old page
 
-`run` only builds what is in `mobile`. After a change, build the page and make the projects anew first. [One script](developing.md#in-the-app) does all of it.
+`run` only builds what is in `mobile`. After a change, build the page and make the projects anew first. [One script](developing.md#the-finished-app) does all of it.
 
 ## Requests fail
 
