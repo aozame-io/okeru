@@ -145,12 +145,15 @@ windows-registry = "0.6"
 version = "0.62"
 default-features = false
 features = [
+  "ApplicationModel",
+  "ApplicationModel_Activation",
   "Devices_Bluetooth",
   "Devices_Enumeration",
   "Foundation_Collections",
   "Security_Credentials_UI",
   "Security_Cryptography_Core",
   "Storage_Streams",
+  "UI_StartScreen",
   "Win32_Foundation",
   "Win32_Graphics_Gdi",
   "Win32_NetworkManagement_Dns",
@@ -187,6 +190,7 @@ features = [
   "Win32_Networking_WinSock",
   "Win32_Security",
   "Win32_Storage_FileSystem",
+  "Win32_Storage_Packaging_Appx",
   "Win32_System_Console",
   "Win32_System_DataExchange",
   "Win32_System_JobObjects",

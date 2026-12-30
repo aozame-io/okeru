@@ -60,6 +60,8 @@ mod services;
 mod settings;
 #[cfg(not(target_os = "macos"))]
 mod single;
+#[cfg(windows)]
+mod store;
 #[cfg(target_os = "macos")]
 mod symbolic;
 mod system;
@@ -142,6 +144,10 @@ fn run() -> Result<(), Box<dyn Error>> {
     let page = Page::new(beside.join("page"));
     let added = std::fs::read_to_string(beside.join("page.js"))?;
     let mut first = Launch::read(std::env::args_os().skip(1));
+    #[cfg(windows)]
+    if first.is_plain() && store::is_hidden(&system::kept_in(&about.id)?) {
+        first.is_hidden = true;
+    }
 
     #[cfg(not(target_os = "macos"))]
     let door = match single::begin(&about.id, &system::kept_in(&about.id)?, &first) {

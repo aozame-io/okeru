@@ -115,7 +115,10 @@ pub fn is_dark() -> bool {
 pub fn kept_in(id: &AppId) -> Result<PathBuf, Box<dyn Error>> {
     let from = |name: &str| std::env::var_os(name).map(PathBuf::from);
     let folder = if cfg!(windows) {
-        from("LOCALAPPDATA")
+        let local = from("LOCALAPPDATA");
+        #[cfg(windows)]
+        let local = local.map(|local| crate::store::folder(&local).unwrap_or(local));
+        local
     } else if cfg!(target_os = "macos") {
         from("HOME").map(|home| home.join("Library/Application Support"))
     } else {
