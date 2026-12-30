@@ -8,7 +8,7 @@ bunx @okeru/webview dist --id io.example.app --allow notifications --allow "came
 
 | `--allow` の値  | ページで使う API                                                                                                                           | macOS                          | Windows              | Linux                           |
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ | -------------------- | ------------------------------- |
-| `notifications` | `Notification`                                                                                                                             | 対応                           | 対応                 | 対応                            |
+| `notifications` | `notify()`（[通知](notifications.md)）、`Notification`                                                                                     | 対応                           | 対応                 | 対応                            |
 | `clipboard`     | `navigator.clipboard.readText()`。確認なしで読み取れる                                                                                     | 対応                           | 対応                 | 対応                            |
 | `files`         | `@okeru/webview/files`（[パスを指定したファイル操作](disk.md)）                                                                            | 一部のフォルダーで許可を求める | 対応                 | 対応                            |
 | `camera`        | `getUserMedia({ video: true })`                                                                                                            | ユーザーに許可を求める         | 対応                 | 対応                            |

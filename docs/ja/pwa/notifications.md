@@ -101,7 +101,12 @@ export const push = createPush<string>({
       person,
       JSON.stringify(device),
     ]),
-  remove: (endpoint) => db.run('DELETE FROM devices WHERE endpoint = ?', [endpoint]),
+  // Only their own. `send()` gives no person, for a device that is gone
+  remove: (endpoint, person) =>
+    db.run('DELETE FROM devices WHERE endpoint = ? AND person = ifnull(?, person)', [
+      endpoint,
+      person ?? null,
+    ]),
 });
 
 /** Sends to all devices of one person. */
@@ -165,8 +170,8 @@ export default defineEventHandler(async (event) => {
 ```
 
 - どの例も、それぞれの開発サーバーで動作を確認しています。開発中にサービスワーカーを動かすには、[フレームワーク](frameworks/index.md)の各ページのとおり、起動前に `okeru clean` を実行します。Vite のプラグインと Nuxt のモジュールを使う場合は不要です
-- `answer()` は標準の `Request` を受け取り、`Response` を返します。この 2 つを扱えるサーバーなら、ほかのものでも使えます。2 つ目の引数は、そのまま `save()` に渡されます。**ユーザーの ID は、必ずセッションから取得してください。** ページから送られた値を使ってはいけません
-- `remove()` は、ユーザーが通知をオフにしたときと、`send()` の送信時に端末の登録が無効になっていたときに呼び出されます
+- `answer()` は標準の `Request` を受け取り、`Response` を返します。この 2 つを扱えるサーバーなら、ほかのものでも使えます。2 つ目の引数は、そのまま `save()` と `remove()` に渡されます。**ユーザーの ID は、必ずセッションから取得してください。** ページから送られた値を使ってはいけません。ログインしていない場合は、`answer()` を呼び出さず、401 を返してください
+- `remove()` は、ユーザーが通知をオフにしたときと、`send()` の送信時に端末の登録が無効になっていたときに呼び出されます。`send()` から呼び出されたときは、2 つ目の引数が `undefined` になります
 - `send()` は `{ sent, gone, failed }` を返します。`gone` は登録が無効になっていた端末の宛先 URL、`failed` は今回送信できなかった端末とその理由です
 - ルートの URL は変更できます。ページで `startPush({ server: '/api/push' })` のように指定します
 - 送信先は、Google、Mozilla、Microsoft、Apple のプッシュサービスに限られます。それ以外のホストは拒否するため、社内ネットワークなどへのリクエストに悪用されることはありません
@@ -189,7 +194,10 @@ export const pushOf = ({ OKERU_PUSH_KEY, DB }: Env) =>
       DB.prepare('REPLACE INTO devices VALUES (?, ?, ?)')
         .bind(device.endpoint, person, JSON.stringify(device))
         .run(),
-    remove: (endpoint) => DB.prepare('DELETE FROM devices WHERE endpoint = ?').bind(endpoint).run(),
+    remove: (endpoint, person) =>
+      DB.prepare('DELETE FROM devices WHERE endpoint = ? AND person = ifnull(?, person)')
+        .bind(endpoint, person ?? null)
+        .run(),
   });
 ```
 
@@ -236,7 +244,7 @@ export const pushOf = ({ OKERU_PUSH_KEY, DB }: Env) =>
 
 ## @okeru/webview のウィンドウで使う
 
-ウィンドウの中では、Web Push は使えません。サービスワーカーが動作せず、macOS の WebView も [Web Push に対応していない](https://developer.apple.com/forums/thread/760767)ためです。`renewPush()` は `'unsupported'` を返します。代わりに、[ウィンドウを閉じてもトレイで動作を続ける](../webview/closing.md)ようにして、アプリからサーバーに接続し、`Notification` で通知を表示してください。アプリの作成時に [`--allow notifications` と `--allow tray`](../webview/permissions.md) の指定が必要です。アプリが終了している間は、通知は届きません。
+`notify()` は、ウィンドウの中でも使えます。画像やボタンのほか、[日時も指定](../webview/notifications.md#日時を指定する)できます。Web Push は使えず、`startPush()` と `renewPush()` は `'unsupported'` を返します。サーバーから通知する方法は、[デスクトップアプリの通知](../webview/notifications.md#サーバーから通知する)を参照してください。
 
 ## iPhone
 
