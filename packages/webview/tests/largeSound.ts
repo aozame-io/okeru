@@ -60,55 +60,75 @@ async function memory(): Promise<number> {
   const own = all.split('\n').filter((one) => one.includes('okeru-test') && !one.includes('ps -'));
   return Math.max(0, ...own.map((one) => Number.parseInt(one, 10))) / 1024;
 }
-const play = async (): Promise<unknown> => {
-  const sound = new Audio();
-  sound.muted = true;
-  const on = (name: string): Promise<unknown> => {
-    const begun = performance.now();
-    return new Promise((resolve) => {
-      sound.addEventListener(name, () => resolve(Math.round(performance.now() - begun)), {
-        once: true,
-      });
-      sound.addEventListener('error', () => resolve(`error ${String(sound.error?.message)}`));
-      setTimeout(() => resolve('timeout'), 20_000);
+if (isWindows) {
+  const maker = join(folder, 'ffmpeg.exe');
+  const from =
+    'https://github.com/eugeneware/ffmpeg-static/releases/download/b6.0/ffmpeg-win32-x64';
+  await Bun.write(maker, await fetch(from));
+  // 1 秒に約 3 MB、20 秒。場所の表は、ふつうに作ったとおり最後に置く
+  await Bun.$`${maker} -loglevel error -f lavfi -i testsrc2=size=1280x720:rate=30:duration=20,noise=alls=40:allf=t -c:v libx264 -preset ultrafast -pix_fmt yuv420p -b:v 24M -maxrate 24M -bufsize 24M ${join(page, 'v.mp4')}`;
+  console.log('video', Bun.file(join(page, 'v.mp4')).size / MB);
+  await Bun.$`${process.execPath} ${cli} page --id io.example.media --out app`.cwd(folder).quiet();
+}
+const play = async (what: string, rate: number, seconds: number): Promise<unknown> => {
+  const film = document.createElement('video');
+  film.muted = true;
+  document.body.replaceChildren(film);
+  const names = ['waiting', 'stalled', 'error', 'seeked', 'canplay'];
+  const seen: string[] = [];
+  const begun = performance.now();
+  const now = (): number => Math.round(performance.now() - begun);
+  names.forEach((name) => {
+    film.addEventListener(name, () => {
+      seen.push(`${name}@${String(now())}`);
     });
-  };
-  const pause = (): Promise<void> =>
+  });
+  const pause = (ms: number): Promise<void> =>
     new Promise((resolve) => {
-      setTimeout(resolve, 3000);
+      setTimeout(resolve, ms);
     });
-  const [known, can] = [on('loadedmetadata'), on('canplay')];
-  sound.src = '/a.wav';
-  const begun = [await known, await can];
-  let played = 'plays';
+  film.src = what;
+  film.playbackRate = rate;
+  film.defaultPlaybackRate = rate;
   try {
-    await sound.play();
+    await film.play();
   } catch (error) {
-    played = String(error);
+    seen.push(String(error));
   }
-  await pause();
-  const at = sound.currentTime;
-  const sought = on('seeked');
-  sound.currentTime = 2000;
-  const seek = await sought;
-  await pause();
-  return { begun, played, at, seek, after: sound.currentTime, long: sound.duration };
+  const plays = now();
+  await pause(seconds * 1000);
+  const at = film.currentTime;
+  const quality = film.getVideoPlaybackQuality();
+  film.currentTime = film.duration * 0.6;
+  await pause(3000);
+  const after = film.currentTime - film.duration * 0.6;
+  const error = film.error?.message;
+  return {
+    plays,
+    at,
+    after,
+    seen,
+    dropped: quality.droppedVideoFrames,
+    frames: quality.totalVideoFrames,
+    long: film.duration,
+    error,
+  };
 };
-for (const cap of [0, 4 * MB, 16 * MB, 0, 4 * MB]) {
-  try {
-    await using opened = await open({ app, env: { OKERU_CAP: String(cap) } });
-    const window = await opened.window();
-    let peak = 0;
-    const timer = setInterval(() => {
-      const look = async (): Promise<void> => {
-        peak = Math.max(peak, await memory());
-      };
-      if (!isWindows) void look();
-    }, 150);
-    const result = await window.evaluate(play);
-    clearInterval(timer);
-    console.log('RESULT', cap / MB, result, Math.round(isWindows ? await memory() : peak), 'MB');
-  } catch (error) {
-    console.log('FAILED', cap, String(error));
+const tries = [
+  ['/v.mp4', 1, 10],
+  ['/v.mp4', 2, 8],
+  ['/a.wav', 16, 15],
+] as const;
+for (const cap of [1024 * MB, 4 * MB, 1024 * MB, 4 * MB, MB]) {
+  for (const [what, rate, seconds] of tries) {
+    try {
+      await using opened = await open({ app, env: { OKERU_CAP: String(cap) } });
+      const window = await opened.window();
+      const result = await window.evaluate(play, what, rate, seconds);
+      const most = Math.round(await memory());
+      console.log('RESULT', cap / MB, what, rate, JSON.stringify(result), most, 'MB');
+    } catch (error) {
+      console.log('FAILED', cap, what, String(error));
+    }
   }
 }

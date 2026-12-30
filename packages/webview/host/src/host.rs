@@ -574,9 +574,6 @@ impl Host {
                 answer(StatusCode::BAD_GATEWAY, "text/plain", text.into_bytes())
             });
         }
-        if path.ends_with("wav") {
-            eprintln!("HEAD {:?}", request.headers());
-        }
         let range = request.headers().get("range");
         let range = range.and_then(|range| range.to_str().ok());
         let part = match self.page.read(path, range) {

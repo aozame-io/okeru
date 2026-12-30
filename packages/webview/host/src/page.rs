@@ -3,6 +3,10 @@ use std::fs;
 use std::io::{self, Read, Seek, SeekFrom};
 use std::path::{Component, Path, PathBuf};
 
+/// How much of a video or a sound is given at once, in bytes. The web view of Windows asks for all from a place on, and the answer has
+/// to be in memory as a whole. It plays what it got, and asks for what comes after.
+const AT_ONCE: u64 = 4 << 20;
+
 pub struct Page {
     folder: PathBuf,
 }
@@ -29,6 +33,7 @@ fn kind(path: &Path) -> &'static str {
         "ttf" => "font/ttf",
         "wasm" => "application/wasm",
         "mp3" => "audio/mpeg",
+        "wav" => "audio/wav",
         "mp4" => "video/mp4",
         "webm" => "video/webm",
         "pdf" => "application/pdf",
@@ -86,16 +91,21 @@ impl Page {
         let mut file = fs::File::open(&path)?;
         let whole = file.metadata()?.len();
         let asked = range.and_then(|range| part_of(range, whole));
-        let (from, mut length) = asked.unwrap_or((0, whole));
-        let most: u64 = std::env::var("OKERU_CAP")
-            .ok()
-            .and_then(|m| m.parse().ok())
-            .filter(|most| *most > 0)
-            .unwrap_or(u64::MAX);
-        if asked.is_some() {
-            length = length.min(most);
-        }
-        eprintln!("READ {address} {range:?} {length}");
+        let kind = kind(&path);
+        let is_played = kind.starts_with("video/") || kind.starts_with("audio/");
+        let (from, length) = match asked {
+            // Who says where it ends gets all of it
+            Some((from, length))
+                if is_played && range.is_some_and(|range| range.ends_with('-')) =>
+            {
+                let most = std::env::var("OKERU_CAP")
+                    .ok()
+                    .and_then(|most| most.parse().ok());
+                eprintln!("READ {address} {from}");
+                (from, length.min(most.unwrap_or(AT_ONCE)))
+            }
+            asked => asked.unwrap_or((0, whole)),
+        };
         if from > 0 {
             file.seek(SeekFrom::Start(from))?;
         }
@@ -103,7 +113,7 @@ impl Page {
         file.take(length).read_to_end(&mut bytes)?;
         Ok(Part {
             bytes,
-            kind: kind(&path),
+            kind,
             from: asked.map(|(from, _)| from),
             whole,
         })
@@ -197,6 +207,33 @@ mod tests {
             let part = page.read("/a.mp4", range).unwrap();
             assert_eq!((part.from, part.whole), (from, 10), "{range:?}");
             assert_eq!(part.bytes, text.as_bytes(), "{range:?}");
+        }
+        fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn what_is_played_is_not_read_to_its_end() {
+        let folder = folder("played");
+        let whole = AT_ONCE + 10;
+        for name in ["a.mp4", "a.pdf"] {
+            let file = fs::File::create(folder.join(name)).unwrap();
+            file.set_len(whole).unwrap();
+        }
+        let page = Page::new(folder.clone());
+        let all = format!("bytes=0-{}", whole - 1);
+        for (address, range, length) in [
+            ("/a.mp4", Some("bytes=0-"), AT_ONCE),
+            ("/a.mp4", Some("bytes=20-"), whole - 20),
+            ("/a.mp4", Some(all.as_str()), whole),
+            ("/a.mp4", None, whole),
+            ("/a.pdf", Some("bytes=0-"), whole),
+        ] {
+            let part = page.read(address, range).unwrap();
+            assert_eq!(
+                (part.bytes.len() as u64, part.whole),
+                (length, whole),
+                "{address} {range:?}"
+            );
         }
         fs::remove_dir_all(folder).unwrap();
     }
