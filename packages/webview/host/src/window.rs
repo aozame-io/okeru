@@ -630,6 +630,8 @@ impl App {
         }
         #[cfg(not(target_os = "macos"))]
         recover::watch(&view, id, &self.news);
+        #[cfg(windows)]
+        crate::find::watch(&view);
         Ok(view)
     }
     /// The app is opened, for the first time or again.
