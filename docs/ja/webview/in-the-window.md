@@ -28,3 +28,29 @@
 - ドロップされたファイルは読み取り専用です。同じファイルに書き込む場合は、ユーザーに `showOpenFilePicker()` で選択してもらってください
 
 ページがアクセスできるのは、ユーザーが選択またはドロップしたファイル、選択したフォルダー、このアプリで開いたファイルだけです。ファイルの保存場所も、ページには伝わりません。[`files`](disk.md) を指定したアプリだけは、パスを取得したり、指定したフォルダーにアクセスしたりできます。
+
+## ページの中を検索する
+
+macOS では Command + F、Windows と Linux では Ctrl + F を押すと、ブラウザと同じようにページの中の文字を検索できます。コードを書く必要はありません。検索バーは、macOS と Linux ではページの外側に、Windows ではページの右上に重ねて表示されます。
+
+| キー                                                                | 動作           |
+| ------------------------------------------------------------------- | -------------- |
+| Enter、macOS では Command + G、Windows と Linux では Ctrl + G か F3 | 次の結果に進む |
+| Shift を押しながら同じキー                                          | 前の結果に戻る |
+| Esc                                                                 | 検索を終了する |
+
+アプリ独自の検索がある場合は、ブラウザと同じように `keydown` で `preventDefault()` を呼び出すと、検索バーは表示されません。
+
+```ts
+addEventListener('keydown', (event) => {
+  const isFind = event.key === 'f' && (event.metaKey || event.ctrlKey);
+  if (!isFind) return;
+  event.preventDefault();
+  document.querySelector<HTMLInputElement>('#search')?.focus();
+});
+```
+
+- CodeMirror のように、同じキーで検索を開くエディターは、そのまま使えます
+- [メニュー](menus.md)の項目に `key: 'CmdOrCtrl+F'` を指定すると、その項目が選択されます
+- メニューから検索バーを開くには、項目に `role: 'find'` を指定します
+- 見つかるのは、ページに表示されている文字だけです。スクロールした分だけを描画する長いリストでは、まだ描画していない行は見つかりません
