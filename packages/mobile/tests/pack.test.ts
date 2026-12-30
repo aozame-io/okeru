@@ -131,7 +131,7 @@ describe('pack', () => {
     const wrong: [object, string][] = [
       [{ id: 'io.example.2app' }, 'Android does not take the id io.example.2app'],
       [{ version: '1.2.3.4' }, 'the stores do not take the version 1.2.3.4'],
-      [{ version: '0.0.0' }, 'too low'],
+      [{ version: '9999.0.0' }, 'too high'],
       [{ team: 'me' }, 'team'],
       [{ devices: [] }, 'devices'],
       [{ allow: { tray: '' } }, 'allow'],

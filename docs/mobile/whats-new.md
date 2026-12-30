@@ -2,6 +2,14 @@
 
 What changed for `@okeru/mobile`, newest first. All packages get the same version at the same time. For the others, see what's new in [@okeru/pwa](../pwa/whats-new.md) and [@okeru/webview](../webview/whats-new.md). `bunx @okeru/mobile --version` says which one you have.
 
+## 0.2.0-alpha.4
+
+Not released yet.
+
+**Fixed:**
+
+- A project with the version `0.0.0`, which new projects of Vite have, stopped with an error unless it had a `build`
+
 ## 0.2.0-alpha.2
 
 30 December 2026

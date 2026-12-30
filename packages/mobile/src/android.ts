@@ -28,9 +28,10 @@ export function androidIdOf(id: AppId): AndroidId {
 export function codeOf({ version, build }: Pick<App, 'version' | 'build'>): Build {
   if (build !== undefined) return build;
   const [first, second, third] = numbersOf(version);
-  const code = read(Build, first * 1_000_000 + second * 1000 + third);
+  // 0.0.0 is what new projects of Vite begin with, and the lowest number is 1
+  const code = read(Build, Math.max(1, first * 1_000_000 + second * 1000 + third));
   if (code === undefined)
-    throw new Error(`the version ${version} is too high or too low for Google Play. Say \`build\``);
+    throw new Error(`the version ${version} is too high for Google Play. Say \`build\``);
   return code;
 }
 
