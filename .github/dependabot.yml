@@ -50,6 +50,20 @@ updates:
     open-pull-requests-limit: 3
     commit-message:
       prefix: '⬆️'
+    # 定期の更新だけを止める。脆弱性の直しは来る
+    ignore:
+      # tao・wry・webview2-com と型をやり取りするので、そちらが使う版に合わせる。先に上げると Windows の窓が組み立てられない
+      - dependency-name: windows
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      - dependency-name: windows-core
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      - dependency-name: windows-future
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      - dependency-name: windows-sys
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      # 1.0.0 にわざと止めてある（Cargo.toml）
+      - dependency-name: idna_adapter
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
     groups:
       crates:
         update-types: [minor, patch]
