@@ -3,8 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "app": "bun search/build.ts && bun check && vite build",
-    "dev": "bun search/build.ts && okeru-webview dev",
+    "app": "vite build && bun check",
+    "dev": "okeru-webview dev",
     "installer": "okeru-webview installer",
     "test": "bun test.ts",
     "test:drag": "bun drag.ts"
