@@ -52,6 +52,7 @@ fn nothing_hides_from_the_end() {
     let number = window.begin(json!({ "shell": line })).unwrap();
     ends_all(&window, number, 2);
 }
+
 fn ends_all(window: &Window, number: ProgramNumber, count: usize) {
     let mut said = String::new();
     let found = loop {

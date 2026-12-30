@@ -2,6 +2,7 @@
 //! between the frames, and a program that is begun from here would read what is for this one.
 use std::fs::File;
 use std::io;
+#[cfg(unix)]
 use std::os::fd::BorrowedFd;
 
 #[cfg(unix)]
@@ -29,7 +30,7 @@ pub fn take() -> io::Result<(File, File)> {
 #[cfg(windows)]
 pub fn take() -> io::Result<(File, File)> {
     use std::ffi::c_void;
-    use std::os::windows::io::{AsHandle, AsRawHandle, IntoRawHandle};
+    use std::os::windows::io::{AsHandle as _, AsRawHandle as _, IntoRawHandle as _};
     #[link(name = "kernel32")]
     unsafe extern "system" {
         fn SetHandleInformation(handle: *mut c_void, which: u32, what: u32) -> i32;

@@ -31,11 +31,13 @@ pub enum Over {
     Goes,
     Clicks,
 }
+
 struct Unseen {
     /// On the button to fill the screen, and not on the edge.
     button: Option<Box<dyn Fn(Over)>>,
     is_over: Cell<bool>,
 }
+
 /// They end with the window that they lie in.
 pub struct Both {
     edge: HWND,
@@ -86,6 +88,7 @@ impl Both {
             })
         }
     }
+
     /// Puts them before the web view again, for the page has another size now.
     pub fn place(&self, window: &Window, button: Option<Button>) {
         let is_whole = window.is_maximized() || window.fullscreen().is_some();
@@ -141,6 +144,7 @@ fn at_edge(own: HWND, at: LPARAM) -> u32 {
         HTTOP
     }
 }
+
 fn result(what: u32) -> LRESULT {
     LRESULT(isize::try_from(what).unwrap_or_default())
 }

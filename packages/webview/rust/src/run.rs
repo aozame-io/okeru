@@ -52,6 +52,7 @@ pub fn run() {
         .wait_while(locked(&BUSY.0), |count| *count > 0)
         .unwrap_or_else(PoisonError::into_inner);
 }
+
 fn listen(from: File) -> io::Result<()> {
     let mut from = BufReader::with_capacity(64 * 1024, from);
     let mut pages = HashMap::new();
@@ -75,16 +76,20 @@ fn listen(from: File) -> io::Result<()> {
     }
     read
 }
+
 pub fn send(write: impl FnOnce(&mut File) -> io::Result<()>) -> io::Result<()> {
     let into = INTO.get().ok_or(io::ErrorKind::NotConnected)?;
     write(&mut locked(into))
 }
+
 type Task = Box<dyn FnOnce() + Send>;
+
 /// Threads that have nothing to do, and what they are to do next. To begin one takes longer than most calls.
 struct Rest {
     tasks: VecDeque<Task>,
     free: usize,
 }
+
 static REST: (Mutex<Rest>, Condvar) = (
     Mutex::new(Rest {
         tasks: VecDeque::new(),
@@ -116,6 +121,7 @@ pub fn thread(task: impl FnOnce() + Send + 'static) {
         }
     });
 }
+
 pub(super) fn next() -> Option<Task> {
     let mut rest = locked(&REST.0);
     if let Some(task) = rest.tasks.pop_front() {
@@ -132,10 +138,12 @@ pub(super) fn next() -> Option<Task> {
     rest.free -= 1;
     rest.tasks.pop_front()
 }
+
 /// One function that panics does not end the others, and the page hears of it.
 pub fn caught<T>(task: impl FnOnce() -> Result<T>) -> Result<T> {
     catch_unwind(AssertUnwindSafe(task)).unwrap_or_else(|why| Err(text(&*why).into()))
 }
+
 fn text(why: &(dyn Any + Send)) -> String {
     let text = why
         .downcast_ref::<&str>()

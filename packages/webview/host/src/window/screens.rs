@@ -19,6 +19,7 @@ pub struct Screen {
     /// The one with the window.
     is_current: bool,
 }
+
 pub fn all(window: &Window) -> Vec<Screen> {
     let (primary, current) = (window.primary_monitor(), window.current_monitor());
     let is = |one: &MonitorHandle, other: &Option<MonitorHandle>| {

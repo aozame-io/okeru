@@ -3,6 +3,7 @@
 #[cfg(target_os = "macos")]
 #[path = "bounds/macos.rs"]
 mod mac;
+
 use serde::{Deserialize, Serialize};
 #[cfg(target_os = "macos")]
 use tao::dpi::PhysicalPosition;
@@ -22,6 +23,7 @@ pub enum State {
     Minimized,
     Fullscreen,
 }
+
 #[derive(Serialize)]
 pub struct Bounds {
     state: State,
@@ -35,16 +37,19 @@ pub struct Bounds {
 #[derive(Clone, Copy, Deserialize)]
 #[serde(from = "f64")]
 pub struct Side(pub f64);
+
 impl From<f64> for Side {
     fn from(length: f64) -> Self {
         // Smaller, nobody could take hold of it. Larger than any screen, and still no trouble to count with
         Self(length.clamp(120.0, 20_000.0))
     }
 }
+
 /// A place on the screens. It may lie before the first of them.
 #[derive(Clone, Copy, Deserialize)]
 #[serde(from = "f64")]
 pub struct Along(pub f64);
+
 impl From<f64> for Along {
     fn from(at: f64) -> Self {
         Self(at.clamp(-1_000_000.0, 1_000_000.0))
@@ -59,6 +64,7 @@ pub enum Change {
     /// Whether it stays in front of the windows of all other apps.
     Top(bool),
 }
+
 impl Change {
     pub fn apply(&self, window: &Window) {
         match self {
@@ -78,6 +84,7 @@ pub struct Wanted {
     pub left: Option<Along>,
     pub top: Option<Along>,
 }
+
 impl From<&wry::NewWindowFeatures> for Wanted {
     fn from(said: &wry::NewWindowFeatures) -> Self {
         Self {
@@ -88,11 +95,13 @@ impl From<&wry::NewWindowFeatures> for Wanted {
         }
     }
 }
+
 /// How large the page is: the window without its frame.
 #[cfg(not(target_os = "macos"))]
 pub fn inside(window: &Window) -> LogicalSize<f64> {
     window.inner_size().to_logical(window.scale_factor())
 }
+
 /// `inner_size()` stays at what it was at first, for it asks the view that the web view has taken the place of. The frame of a Mac is only
 /// the title bar, and where the inside begins is told rightly.
 #[cfg(target_os = "macos")]
@@ -105,6 +114,7 @@ pub fn inside(window: &Window) -> LogicalSize<f64> {
     let bar = top(window.inner_position()) - top(window.outer_position());
     LogicalSize::new(whole.width, whole.height - bar.max(0.0))
 }
+
 pub fn of(window: &Window) -> Bounds {
     let scale = window.scale_factor();
     let size: LogicalSize<f64> = window.outer_size().to_logical(scale);
@@ -143,6 +153,7 @@ fn come_up(window: &Window) {
         window.set_focus();
     }
 }
+
 fn set(window: &Window, wanted: State) {
     if wanted == State::Minimized {
         return window.set_minimized(true);
@@ -168,6 +179,7 @@ fn set(window: &Window, wanted: State) {
         window.set_maximized(!is_large);
     }
 }
+
 /// Such that it can have a size and a place of its own.
 fn free(window: &Window) {
     come_up(window);

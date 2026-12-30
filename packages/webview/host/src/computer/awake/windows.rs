@@ -16,6 +16,7 @@ use super::{AppName, Awake};
 pub struct Held {
     _request: Owned<HANDLE>,
 }
+
 // SAFETY: a handle of Windows is not bound to a thread
 unsafe impl Send for Held {}
 impl Held {

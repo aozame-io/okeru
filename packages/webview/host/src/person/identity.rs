@@ -10,6 +10,10 @@ mod asks;
 #[cfg(windows)]
 #[path = "identity/windows.rs"]
 mod asks;
+
+#[cfg(target_os = "macos")]
+pub use asks::is_refused;
+pub use asks::{can, verify};
 use serde::{Deserialize, Serialize};
 use tao::window::Window;
 
@@ -34,7 +38,3 @@ pub enum Verdict {
     /// This computer cannot ask, or nothing is set up.
     Unavailable,
 }
-
-#[cfg(target_os = "macos")]
-pub use asks::is_refused;
-pub use asks::{can, verify};

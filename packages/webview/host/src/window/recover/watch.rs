@@ -36,6 +36,7 @@ pub fn watch(view: &WebView, id: WindowId, news: &EventLoopProxy<News>) {
         }
     });
 }
+
 #[cfg(windows)]
 pub fn watch(view: &WebView, id: WindowId, news: &EventLoopProxy<News>) {
     use webview2_com::Microsoft::Web::WebView2::Win32::{
@@ -69,6 +70,7 @@ pub fn watch(view: &WebView, id: WindowId, news: &EventLoopProxy<News>) {
         log::failed(&error);
     }
 }
+
 /// Only `App::beat` finds out that a page hangs. That it has ended is said to what makes the web view.
 #[cfg(target_os = "macos")]
 pub fn beat(news: EventLoopProxy<News>) {
@@ -86,6 +88,7 @@ pub(super) fn call(view: &WebView, id: WindowId, news: &EventLoopProxy<News>) {
         let _ = news.send_event(News::Alive(id));
     });
 }
+
 pub(super) fn look_later(id: WindowId, turn: u32, news: &EventLoopProxy<News>) {
     let news = news.clone();
     thread::spawn(move || {

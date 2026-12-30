@@ -24,16 +24,19 @@ pub(super) fn copy(window: &Window, text: &str) -> bool {
     use tao::platform::windows::WindowExtWindows as _;
     clipboard::write(text, window.hwnd() as *mut ffi::c_void)
 }
+
 #[cfg(unix)]
 pub(super) fn copy(_: &Window, text: &str) -> bool {
     clipboard::write(text)
 }
+
 pub(super) fn answered(said: Result<(), String>) -> Answer {
     match said {
         Ok(()) => json(&()),
         Err(error) => failed(&io::Error::other(error)),
     }
 }
+
 impl App {
     pub fn hear(
         &mut self,
@@ -123,6 +126,7 @@ impl App {
         }
         Ok(())
     }
+
     /// What only the window itself is to do, or what the person is asked in it.
     pub(super) fn hear_of_one(&mut self, news: News) -> Result<(), Box<dyn Error>> {
         match news {

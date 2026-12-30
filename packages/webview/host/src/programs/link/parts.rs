@@ -12,6 +12,7 @@ pub(super) const FIRST: usize = 12;
 /// No head is longer. It has no values in it, but the text of a mistake.
 pub(super) const LONGEST_HEAD: usize = 16 * 1024 * 1024;
 type Id = u32;
+
 #[derive(Deserialize, Serialize)]
 #[serde(rename_all = "lowercase", deny_unknown_fields)]
 enum Part<F> {
@@ -24,6 +25,7 @@ enum Part<F> {
     /// From the page the number of one that it was given, and to the helper where that is.
     File(F),
 }
+
 #[derive(Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 struct Packed<F> {
@@ -32,6 +34,7 @@ struct Packed<F> {
     #[serde(default = "Vec::new")]
     parts: Vec<Part<F>>,
 }
+
 /// Only what a page may say. That it is gone, the window says.
 #[derive(Deserialize, Serialize)]
 #[serde(tag = "kind", rename_all = "lowercase", deny_unknown_fields)]
@@ -70,9 +73,11 @@ enum Head<F> {
         id: Id,
     },
 }
+
 fn nothing<T>() -> Option<T> {
     None
 }
+
 impl Packed<FileNumber> {
     fn found(self, files: &Files) -> io::Result<Packed<String>> {
         let parts = self.parts.into_iter().map(|part| {
@@ -90,6 +95,7 @@ impl Packed<FileNumber> {
         })
     }
 }
+
 impl Head<FileNumber> {
     /// The person has chosen these files, or the maker of the app has said that the page may use them.
     fn found(self, files: &Files) -> io::Result<Head<String>> {
@@ -115,6 +121,7 @@ impl Head<FileNumber> {
         })
     }
 }
+
 /// The page, and the lengths of what follows.
 pub(super) fn first(frame: &[u8]) -> Option<(u32, usize, usize)> {
     let number = |at: usize| {
@@ -124,6 +131,7 @@ pub(super) fn first(frame: &[u8]) -> Option<(u32, usize, usize)> {
     let length = |at| usize::try_from(number(at)?).ok();
     Some((number(0)?, length(4)?, length(8)?))
 }
+
 pub(super) fn framed(link: LinkNumber, head: &impl Serialize, body: &[u8]) -> io::Result<Vec<u8>> {
     let head = serde_json::to_vec(head)?;
     let long = |length: usize| u32::try_from(length).map_err(Error::other);
@@ -135,6 +143,7 @@ pub(super) fn framed(link: LinkNumber, head: &impl Serialize, body: &[u8]) -> io
     frame.extend(body);
     Ok(frame)
 }
+
 /// A frame of the page as the helper gets it. Nothing of what the page has written stays but what a page may say.
 pub fn checked(link: LinkNumber, frame: &[u8], files: &Files) -> io::Result<Vec<u8>> {
     let wrong = |why: &str| Error::new(io::ErrorKind::InvalidInput, why.to_owned());

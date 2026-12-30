@@ -4,14 +4,6 @@
 #[cfg(target_os = "linux")]
 #[path = "secrets/linux.rs"]
 mod system;
-use std::io::{Error, Result};
-use std::result;
-
-use serde::Deserialize;
-
-use crate::names::{AppId, AppName, Prompt, SecretName};
-use crate::person::sealed;
-
 #[cfg(target_os = "macos")]
 #[expect(
     non_upper_case_globals,
@@ -23,16 +15,27 @@ mod system;
 #[path = "secrets/windows.rs"]
 mod system;
 
+use std::io::{Error, Result};
+use std::result;
+
+use serde::Deserialize;
+
+use crate::names::{AppId, AppName, Prompt, SecretName};
+use crate::person::sealed;
+
 /// Windows takes no more (`CRED_MAX_CREDENTIAL_BLOB_SIZE`). It is the same everywhere, so that an app does not fail only there.
 const MOST: usize = 2560;
 /// What seals a secret, and what the person is asked, take some of that room.
 const MOST_SEALED: usize = 2048;
+
 /// Without `Debug`, so that nobody prints it.
 #[derive(Deserialize)]
 #[serde(try_from = "String")]
 pub struct SecretText(String);
+
 impl TryFrom<String> for SecretText {
     type Error = &'static str;
+
     fn try_from(text: String) -> result::Result<Self, &'static str> {
         // libsecret would keep only what is before it
         let fits = text.len() <= MOST && !text.contains('\0');
@@ -44,6 +47,7 @@ impl TryFrom<String> for SecretText {
 pub struct Named {
     pub name: SecretName,
 }
+
 #[derive(Deserialize)]
 pub struct Secret {
     pub name: SecretName,
@@ -53,6 +57,7 @@ pub struct Secret {
     #[serde(default)]
     pub verify: Option<Prompt>,
 }
+
 impl Secret {
     /// What serde says of a wrong one could have the secret in it.
     pub fn read(body: &[u8]) -> result::Result<Self, String> {
@@ -84,6 +89,7 @@ pub fn get(id: &AppId, name: &SecretName) -> Result<Option<String>> {
     text.map(Some)
         .map_err(|_| Error::other("the secret is not a text"))
 }
+
 pub fn set(id: &AppId, app: &AppName, secret: &Secret) -> Result<()> {
     let name = secret.name.as_ref();
     let Some(SecretText(text)) = &secret.text else {

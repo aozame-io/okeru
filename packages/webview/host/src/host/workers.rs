@@ -14,6 +14,7 @@ fn next(tasks: &Mutex<Receiver<Task>>) -> Option<Task> {
     let tasks = locked(tasks);
     tasks.recv().ok()
 }
+
 pub(super) fn begin() -> Sender<Task> {
     let (give, take) = channel::<Task>();
     let take = Arc::new(Mutex::new(take));
@@ -28,6 +29,7 @@ pub(super) fn begin() -> Sender<Task> {
     }
     give
 }
+
 pub fn run(task: impl FnOnce() + Send + 'static) {
     static TASKS: LazyLock<Sender<Task>> = LazyLock::new(begin);
     // The threads never go, so there is always one to take it

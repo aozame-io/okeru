@@ -14,6 +14,7 @@ use super::{Error, Result};
 fn target(id: &str, name: &str) -> HSTRING {
     format!("{id}/{name}").into()
 }
+
 /// Nothing when there is no such entry.
 fn found(said: core::Result<()>) -> Result<Option<()>> {
     match said {
@@ -46,6 +47,7 @@ pub fn get(id: &str, name: &str) -> Result<Option<Vec<u8>>> {
         Ok(Some(text))
     }
 }
+
 pub fn set(id: &str, app: &str, name: &str, text: &[u8]) -> Result<()> {
     let (target, app) = (target(id, name), HSTRING::from(app));
     let mut text = text.to_vec();
@@ -63,6 +65,7 @@ pub fn set(id: &str, app: &str, name: &str, text: &[u8]) -> Result<()> {
     let said = unsafe { CredWriteW(&raw const entry, 0) };
     said.map_err(|error| Error::other(error.message()))
 }
+
 pub fn remove(id: &str, name: &str) -> Result<()> {
     // SAFETY: it only reads the name
     found(unsafe { CredDeleteW(&target(id, name), CRED_TYPE_GENERIC, None) }).map(drop)

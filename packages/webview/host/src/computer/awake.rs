@@ -8,7 +8,10 @@ mod system;
 #[cfg(target_os = "linux")]
 #[path = "awake/linux.rs"]
 mod system;
+
 use serde::Deserialize;
+/// Lasts until it is dropped.
+pub use system::Held;
 
 use crate::names::AppName;
 
@@ -20,5 +23,3 @@ pub enum Awake {
     /// The screen stays on, and so does the computer.
     Screen,
 }
-/// Lasts until it is dropped.
-pub use system::Held;

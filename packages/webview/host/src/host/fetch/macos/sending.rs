@@ -47,6 +47,7 @@ pub(super) fn stream_from(
     });
     Ok(from)
 }
+
 struct Writing(Retained<NSOutputStream>);
 // SAFETY: it goes to the one thread that uses it from then on.
 unsafe impl Send for Writing {}

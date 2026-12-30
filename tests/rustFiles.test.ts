@@ -3,6 +3,8 @@
  *
  * - 長さは、TypeScript の max-lines と同じ 300 行まで（空行も説明も数える）
  * - `#[derive(…)]` は名前の順に並べる
+ * - コメントは 1 行 140 文字まで（rustfmt の `wrap_comments` は、日本語の行を空白で切ってしまう）
+ * - 関数・型・`impl` の前と、頭の `mod` のまとまりの後は、1 行空ける（`impl` の中は rustfmt が空ける）
  */
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
@@ -43,4 +45,40 @@ test('derive は名前の順', () => {
       .map((names) => ({ file, names })),
   );
   expect(mixed).toEqual([]);
+});
+
+/** ファイルと、行の番号と、その行 */
+const linesWhere = (isWrong: (line: string, before: string) => boolean) =>
+  all.flatMap(({ file, text }) => {
+    const lines = text.split('\n');
+    return lines
+      .map((line, at) => ({ file, at: at + 1, line, before: lines[at - 1] ?? '' }))
+      .filter(({ line, before }) => isWrong(line, before))
+      .map(({ at, line }) => `${file}:${at} ${line}`);
+  });
+
+test('コメントは 1 行 140 文字まで', () => {
+  expect(linesWhere((line) => /^\s*\/\//u.test(line) && line.length > 140)).toEqual([]);
+});
+
+const BIG =
+  /^(?:pub(?:\([^)]*\))? )?(?:(?:const|async|unsafe|extern "[^"]*") )*(?:fn|struct|enum|union|trait|impl|macro_rules!)\b/u;
+/** 説明（`///`）と属性（`#[…]`）は、下のものに付く */
+const isAbove = (line: string) => /^(?:\/\/\/|#\[|\)\]| {4})/u.test(line);
+
+test('関数・型・impl の前と、mod のまとまりの後は、1 行空ける', () => {
+  expect(linesWhere((line, before) => before === '}' && line !== '')).toEqual([]);
+  expect(
+    linesWhere(
+      (line, before) => /^(?:pub )?mod \w+;$/u.test(before) && /^(?:pub )?use /u.test(line),
+    ),
+  ).toEqual([]);
+  const close = all.flatMap(({ file, text }) => {
+    const lines = text.split('\n');
+    return lines
+      .map((line, at) => ({ line, above: lines.slice(0, at).findLast((one) => !isAbove(one)) }))
+      .filter(({ line, above }) => BIG.test(line) && (above ?? '').endsWith(';'))
+      .map(({ line }) => `${file} ${line}`);
+  });
+  expect(close).toEqual([]);
 });

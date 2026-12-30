@@ -12,6 +12,7 @@ mod place;
 #[path = "update/macos.rs"]
 mod place;
 mod signed;
+
 use std::ffi::OsStr;
 #[cfg(windows)]
 use std::fs::File;
@@ -93,6 +94,7 @@ struct Found {
     #[cfg(windows)]
     release: Release,
 }
+
 /// The one of an app that says where its newer versions are.
 pub struct Updates {
     about: Arc<About>,
@@ -103,6 +105,7 @@ pub struct Updates {
     found: Mutex<Option<Found>>,
     looking: Mutex<()>,
 }
+
 impl Updates {
     pub fn new(about: &Arc<About>, beside: &Path, folder: &Path) -> Option<Self> {
         Some(Self {
@@ -114,12 +117,15 @@ impl Updates {
             looking: Mutex::default(),
         })
     }
+
     fn found(&self) -> MutexGuard<'_, Option<Found>> {
         locked(&self.found)
     }
+
     pub fn is_ready(&self) -> bool {
         self.found().is_some()
     }
+
     /// Gets the newer version onto this computer, when there is one. All windows ask, and only one gets it.
     pub fn look(&self) -> io::Result<Option<Newer>> {
         let _only = locked(&self.looking);
@@ -177,14 +183,16 @@ impl Updates {
         });
         Ok(Some(newer))
     }
+
     fn was_tried(&self, version: &str) -> bool {
         let path = self.folder.join(TRIED);
         let age = fs::metadata(&path).and_then(|about| about.modified());
         let is_new = age.is_ok_and(|at| at.elapsed().is_ok_and(|age| age < REST));
         is_new && fs::read_to_string(path).is_ok_and(|tried| tried == version)
     }
-    /// Begins what puts the newer version in, once this program has ended. `reopens`: the person wants to go on with it. Otherwise it is only
-    /// done when the system asks nobody for a password, as whoever closes an app expects no question.
+
+    /// Begins what puts the newer version in, once this program has ended. `reopens`: the person wants to go on with it. Otherwise it is
+    /// only done when the system asks nobody for a password, as whoever closes an app expects no question.
     pub fn install(&self, reopens: bool) -> io::Result<()> {
         let found = self.found();
         let Some(found) = &*found else {

@@ -35,12 +35,14 @@ pub fn may_leave(window: &Window, name: &AppName, language: &str) -> Later<bool>
         }
     })
 }
+
 /// Whether the web view does not begin because an app with the same folder has it open with other `ARGUMENTS` (`ERROR_INVALID_STATE`).
 #[cfg(windows)]
 pub fn has_older_open(error: &wry::Error) -> bool {
     use webview2_com::Error::WindowsError;
     matches!(error, wry::Error::WebView2Error(WindowsError(error)) if error.code().0.cast_unsigned() == 0x8007_139F)
 }
+
 /// The person would see nothing at all. Returns once they have read it.
 #[cfg(windows)]
 pub fn tell_of_older(window: &Window, name: &AppName, language: &str) {
@@ -57,6 +59,7 @@ pub fn tell_of_older(window: &Window, name: &AppName, language: &str) {
         .set_description(text)
         .show();
 }
+
 fn shown(
     window: &Window,
     name: &AppName,
@@ -70,6 +73,7 @@ fn shown(
         .set_buttons(buttons);
     Box::pin(dialog.show())
 }
+
 /// Whether the person has chosen the first of two buttons, which Enter presses. Nothing when it was neither, such as with Escape. On
 /// Windows they are always Yes and No.
 #[cfg(not(target_os = "linux"))]
@@ -94,6 +98,7 @@ pub fn ask(
         }
     })
 }
+
 /// The dialogs of `rfd` would not tell the second button from Escape here.
 #[cfg(target_os = "linux")]
 pub fn ask(

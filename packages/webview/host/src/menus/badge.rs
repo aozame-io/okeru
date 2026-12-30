@@ -17,29 +17,35 @@ use crate::names::AppId;
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(from = "u64")]
 pub struct Count(u32);
+
 #[cfg(unix)]
 impl From<u64> for Count {
     fn from(count: u64) -> Self {
         Self(u32::try_from(count).unwrap_or(u32::MAX))
     }
 }
+
 /// From nothing (0) to all (1).
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 #[serde(from = "f64")]
 pub struct Part(f64);
+
 impl From<f64> for Part {
     fn from(part: f64) -> Self {
         Self(part.clamp(0.0, 1.0))
     }
 }
+
 /// The mark on the icon in the taskbar of Windows, which shows only pictures. The page draws it (`src/page/badge.ts`).
 #[cfg(windows)]
 #[derive(Deserialize)]
 #[serde(try_from = "Vec<u8>")]
 pub struct Picture(Icon);
+
 #[cfg(windows)]
 impl TryFrom<Vec<u8>> for Picture {
     type Error = String;
+
     fn try_from(dots: Vec<u8>) -> Result<Self, String> {
         const SIDE: u32 = 32;
         let icon = Icon::from_rgba(dots, SIDE, SIDE);
@@ -69,6 +75,7 @@ pub struct Marks {
     /// The window that has spoken last is the last one.
     running: Vec<(WindowId, Part)>,
 }
+
 impl Marks {
     pub fn hear(&mut self, from: WindowId, mark: Mark) {
         match mark {
@@ -79,16 +86,19 @@ impl Marks {
             }
         }
     }
+
     /// The window has closed, or nothing runs in it any more. Gives whether something ran.
     pub fn forget(&mut self, id: WindowId) -> bool {
         let before = self.running.len();
         self.running.retain(|(of, _)| *of != id);
         self.running.len() < before
     }
+
     #[cfg(unix)]
     fn latest(&self) -> Option<Part> {
         self.running.last().map(|(_, part)| *part)
     }
+
     /// Windows forgets it when the button in the taskbar goes away, as it does with a hidden window.
     #[cfg(windows)]
     pub fn show(&self, window: &Window) {
@@ -98,6 +108,7 @@ impl Marks {
         let own = self.running.iter().find(|(of, _)| *of == window.id());
         window.set_progress_bar(bar(own.map(|(_, part)| *part)));
     }
+
     /// Any window will do: there is one icon in the Dock.
     #[cfg(target_os = "macos")]
     pub fn show(&self, window: &Window) {
@@ -109,6 +120,7 @@ impl Marks {
         window.set_badge_label(label);
         window.set_progress_bar(bar(self.latest()));
     }
+
     /// The docks of Linux listen to this, and find the icon by the name of the file that the installer has put there: that of Ubuntu,
     /// Dash to Dock and Plasma. The others do not know it, and nothing happens. `tao` asks a library for it that only does it on Unity.
     #[cfg(target_os = "linux")]
@@ -126,6 +138,7 @@ impl Marks {
             Some(&self.said(id)),
         );
     }
+
     #[cfg(target_os = "linux")]
     fn said(&self, id: &AppId) -> Variant {
         use gtk::glib::VariantDict;
@@ -143,6 +156,7 @@ impl Marks {
         Variant::tuple_from_iter([name.to_variant(), says.end()])
     }
 }
+
 #[cfg(not(target_os = "linux"))]
 fn bar(part: Option<Part>) -> ProgressBarState {
     #[expect(

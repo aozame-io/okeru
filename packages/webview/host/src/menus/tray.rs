@@ -29,12 +29,14 @@ unsafe fn object_in<T>(indicator: *const T) -> *mut GObject {
     // SAFETY: as said above
     unsafe { indicator.cast::<*mut GObject>().read() }
 }
+
 fn is_connected(tray: &TrayIcon) -> bool {
     // SAFETY: both live as long as the tray, and the object is given one more reference
     let object: glib::Object = unsafe { from_glib_none(object_in(tray.app_indicator())) };
     // One without this property cannot be asked, and is left as it is
     object.find_property("connected").is_none() || object.property("connected")
 }
+
 /// Whether there is somebody to show it.
 pub fn has_watcher() -> bool {
     let Ok(bus) = bus_get_sync(BusType::Session, Cancellable::NONE) else {

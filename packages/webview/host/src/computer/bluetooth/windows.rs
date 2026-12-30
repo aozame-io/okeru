@@ -17,6 +17,7 @@ fn found(query: Query) -> core::Result<Vec<(HSTRING, String)>> {
         .map(|one| Ok((one.Id()?, one.Name()?.to_string_lossy())))
         .collect()
 }
+
 fn of_kind(paired: Query, connected: Query) -> core::Result<Vec<Device>> {
     let connected = found(connected)?;
     Ok(found(paired)?
@@ -27,6 +28,7 @@ fn of_kind(paired: Query, connected: Query) -> core::Result<Vec<Device>> {
         })
         .collect())
 }
+
 pub fn list() -> Result<Vec<Device>> {
     let now = BluetoothConnectionStatus::Connected;
     let older = of_kind(

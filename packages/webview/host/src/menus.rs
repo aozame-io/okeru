@@ -15,6 +15,7 @@ mod shared;
 pub mod symbolic;
 #[cfg(target_os = "linux")]
 pub mod tray;
+
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -68,8 +69,8 @@ pub fn listen(news: EventLoopProxy<News>) {
     })));
 }
 
-/// Most desktops draw no background of the bar. The color of the window (`background_color` of the page) would lie behind it, and words in the
-/// color of the desktop could not be read on it.
+/// Most desktops draw no background of the bar. The color of the window (`background_color` of the page) would lie behind it, and words
+/// in the color of the desktop could not be read on it.
 #[cfg(target_os = "linux")]
 pub fn color(bar: &gtk::MenuBar) {
     use gtk::prelude::*;

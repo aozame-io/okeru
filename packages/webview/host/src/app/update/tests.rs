@@ -11,12 +11,15 @@ fn hex(bytes: &[u8]) -> String {
     let two = |all: String, byte: &u8| format!("{all}{byte:02x}");
     bytes.iter().fold(String::new(), two)
 }
+
 fn pair(seed: u8) -> KeyPair {
     KeyPair::from_seed(Seed::new([seed; 32]))
 }
+
 fn signed(pair: &KeyPair, what: &[u8]) -> String {
     hex(pair.sk.sign(what, None).as_ref())
 }
+
 fn source() -> Source {
     serde_json::from_value(json!({
         "from": "https://example.com/latest",
@@ -25,6 +28,7 @@ fn source() -> Source {
     }))
     .unwrap()
 }
+
 fn told(by: &KeyPair, id: &str, target: &str) -> Vec<u8> {
     let signed_text = json!({
         "id": id, "for": target, "version": "1.2.4", "file": "a.deb", "size": 3,
@@ -36,6 +40,7 @@ fn told(by: &KeyPair, id: &str, target: &str) -> Vec<u8> {
         .to_string()
         .into_bytes()
 }
+
 fn why(text: &[u8]) -> String {
     let id = AppId::try_from("io.example.app".to_owned()).unwrap();
     let read = release_in(text, &source(), &id);

@@ -1,5 +1,6 @@
 //! The text in the clipboard. The web views of a Mac and of Linux give it to a page only after a question each time, or not at all;
-//! that of Windows gives it to a page that is allowed to have it, but only while that page is in front. On the first thread, as the systems want it.
+//! that of Windows gives it to a page that is allowed to have it, but only while that page is in front. On the first thread, as the
+//! systems want it.
 #[cfg(target_os = "linux")]
 use std::ptr;
 #[cfg(windows)]
@@ -27,10 +28,12 @@ use crate::menus;
 fn own() -> gtk::Clipboard {
     gtk::Clipboard::get(&gdk::SELECTION_CLIPBOARD)
 }
+
 #[cfg(target_os = "linux")]
 pub fn read(then: impl FnOnce(String) + 'static) {
     own().request_text(|_, text| then(text.unwrap_or_default().to_owned()));
 }
+
 #[cfg(target_os = "linux")]
 pub fn write(text: &str) -> bool {
     use gtk::glib::translate::ToGlibPtr as _;
@@ -86,17 +89,20 @@ pub fn edit(view: &wry::WebView, role: menus::Role) {
 fn kind() -> &'static NSString {
     ns_string!("public.utf8-plain-text")
 }
+
 #[cfg(target_os = "macos")]
 fn own() -> Retained<AnyObject> {
     // SAFETY: it takes nothing, and always gives the one that all apps share.
     unsafe { msg_send![class!(NSPasteboard), generalPasteboard] }
 }
+
 #[cfg(target_os = "macos")]
 pub fn read(then: impl FnOnce(String) + 'static) {
     // SAFETY: it takes a text, and gives one or nothing.
     let text: Option<Retained<NSString>> = unsafe { msg_send![&own(), stringForType: kind()] };
     then(text.map_or_default(|text| text.to_string()));
 }
+
 #[cfg(target_os = "macos")]
 pub fn write(text: &str) -> bool {
     let own = own();

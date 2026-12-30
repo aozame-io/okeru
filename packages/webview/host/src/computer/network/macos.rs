@@ -2,6 +2,7 @@
 //! refuses until there is an answer (Apple TN3179).
 #[path = "macos/bonjour.rs"]
 mod bonjour;
+
 use std::cell::RefCell;
 use std::ffi::{CStr, CString, c_char};
 use std::io::{Error, ErrorKind, Result};
@@ -41,6 +42,7 @@ fn failed(code: i32) -> Error {
 
 /// A question that the Mac goes on answering. What it says comes only while this waits for it, on the same thread.
 struct Question(Service);
+
 impl Question {
     fn new(ask: impl FnOnce(*mut Service) -> i32) -> result::Result<Self, i32> {
         let mut service = null_mut();
@@ -49,6 +51,7 @@ impl Question {
             code => Err(code),
         }
     }
+
     fn wait(&self, longest: Duration, is_done: impl Fn() -> bool) {
         let end = Instant::now() + longest;
         // SAFETY: the service lives as long as this
@@ -73,12 +76,14 @@ impl Question {
         }
     }
 }
+
 impl Drop for Question {
     fn drop(&mut self) {
         // SAFETY: nothing uses it after this
         unsafe { DNSServiceRefDeallocate(self.0) };
     }
 }
+
 /// # Safety `text` ends with a zero, or is null.
 unsafe fn text(text: *const c_char) -> String {
     if text.is_null() {
@@ -95,6 +100,7 @@ struct Browsed {
     found: Vec<(String, Way)>,
     error: Option<i32>,
 }
+
 unsafe extern "C" fn on_browse(
     _: Service,
     flags: u32,
@@ -115,6 +121,7 @@ unsafe extern "C" fn on_browse(
         browsed.found.push((unsafe { text(name) }, network));
     }
 }
+
 pub fn browse(service: &ServiceType, wait: Duration) -> Result<Vec<(String, Way)>> {
     let kind = CString::new(service.as_ref())?;
     let browsed = RefCell::new(Browsed::default());
@@ -149,6 +156,7 @@ struct Resolved {
     parts: Vec<u8>,
     is_done: bool,
 }
+
 unsafe extern "C" fn on_resolve(
     _: Service,
     _: u32,
@@ -180,6 +188,7 @@ unsafe extern "C" fn on_resolve(
         is_done: true,
     };
 }
+
 /// Each part has its length before it.
 fn parts(mut all: &[u8]) -> Vec<&[u8]> {
     let mut found = vec![];
@@ -192,6 +201,7 @@ fn parts(mut all: &[u8]) -> Vec<&[u8]> {
     }
     found
 }
+
 unsafe extern "C" fn on_address(
     _: Service,
     _: u32,
@@ -219,6 +229,7 @@ unsafe extern "C" fn on_address(
         *found.borrow_mut() = read;
     }
 }
+
 fn address_of(host: &CStr, network: Way) -> Option<IpAddr> {
     // An address of the older kind is the one that everything takes
     [IPV4, IPV6].into_iter().find_map(|protocol| {
@@ -242,6 +253,7 @@ fn address_of(host: &CStr, network: Way) -> Option<IpAddr> {
         found.into_inner()
     })
 }
+
 pub fn resolve(service: &ServiceType, name: &str, network: Way) -> Option<Device> {
     let kind = CString::new(service.as_ref()).ok()?;
     let own = CString::new(name).ok()?;

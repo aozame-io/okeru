@@ -10,6 +10,7 @@ mod own;
 #[cfg(windows)]
 #[path = "paste/windows.rs"]
 mod own;
+
 use std::thread;
 use std::time::Duration;
 
@@ -41,16 +42,19 @@ enum Front {
     /// The person has gone somewhere else, and what was meant for one app is not for another.
     Other,
 }
+
 #[derive(Debug, Eq, PartialEq)]
 enum Next {
     Look,
     Press,
     End,
 }
+
 struct Wait {
     left: u8,
     seen: u8,
 }
+
 impl Wait {
     const fn new() -> Self {
         Self {
@@ -58,6 +62,7 @@ impl Wait {
             seen: 0,
         }
     }
+
     fn next(&mut self, front: Front) -> Next {
         self.seen = match front {
             Front::Target => self.seen + 1,
@@ -89,6 +94,7 @@ pub struct Paster {
     others: Option<Others>,
     now: Option<Pasting>,
 }
+
 impl Paster {
     pub fn new(is_allowed: bool) -> Self {
         Self {
@@ -96,8 +102,9 @@ impl Paster {
             now: None,
         }
     }
-    /// Puts the text into the clipboard and goes to the other app. Without a text, what is in the clipboard already is pasted. While one is on
-    /// its way there is no second one, which would change what the first one pastes.
+
+    /// Puts the text into the clipboard and goes to the other app. Without a text, what is in the clipboard already is pasted. While one
+    /// is on its way there is no second one, which would change what the first one pastes.
     pub fn begin(
         &mut self,
         text: Option<&Pasted>,
@@ -120,6 +127,7 @@ impl Paster {
         });
         later(news);
     }
+
     pub fn go_on(&mut self, news: &EventLoopProxy<News>) {
         let (Some(others), Some(mut now)) = (&self.others, self.now.take()) else {
             return;
@@ -138,18 +146,20 @@ impl Paster {
             Next::End => say(now.responder, false),
         }
     }
+
     /// Whether the system lets the app do it.
     pub fn may(&self) -> bool {
         self.others.as_ref().is_some_and(Others::may)
     }
+
     /// The same, and the person is shown where to allow it.
     pub fn ask(&self) -> bool {
         self.others.as_ref().is_some_and(Others::ask)
     }
 }
 
-/// Only what is written. A terminal takes some of the others as orders, and one of them says that what is pasted ends there: what comes after
-/// it would be as if the person had written it.
+/// Only what is written. A terminal takes some of the others as orders, and one of them says that what is pasted ends there: what comes
+/// after it would be as if the person had written it.
 fn plain(text: &str) -> String {
     let text = text.replace("\r\n", "\n").replace('\r', "\n");
     let is_plain = |letter: &char| !letter.is_control() || matches!(letter, '\n' | '\t');
@@ -161,6 +171,7 @@ fn plain(text: &str) -> String {
         text
     }
 }
+
 fn later(news: &EventLoopProxy<News>) {
     let news = news.clone();
     thread::spawn(move || {
@@ -168,6 +179,7 @@ fn later(news: &EventLoopProxy<News>) {
         let _ = news.send_event(News::Pasting);
     });
 }
+
 fn say(responder: RequestAsyncResponder, is_done: bool) {
     responder.respond(json(&is_done));
 }

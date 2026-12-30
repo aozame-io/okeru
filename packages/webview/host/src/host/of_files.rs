@@ -47,11 +47,13 @@ impl Host {
             _ => empty(StatusCode::BAD_REQUEST),
         })
     }
+
     /// For a notification.
     pub(super) fn picture(&self, bytes: &[u8]) -> Answer {
         let folder = kept_in(&self.about.id).map_err(|error| io::Error::other(error.to_string()));
         said(folder.and_then(|folder| Picture::keep(&folder, bytes)))
     }
+
     pub(super) fn write(
         &self,
         number: FileNumber,
@@ -65,6 +67,7 @@ impl Host {
         }
         Ok(done(Ok(())))
     }
+
     pub(super) fn of_the_disk(&self, asked: Asked, body: &[u8]) -> Answer {
         match (&self.disk, asked) {
             (Some(disk), Asked::Disk(question)) => {
@@ -79,6 +82,7 @@ impl Host {
             _ => empty(StatusCode::FORBIDDEN),
         }
     }
+
     /// A file of the page, or the part of it that was asked for: a video is not read from its beginning each time.
     pub(super) fn file(&self, path: &str, request: &Request<Vec<u8>>) -> Answer {
         if let Some(server) = self.about.dev {
@@ -113,6 +117,7 @@ impl Host {
         }
         answer
     }
+
     /// A file with what the browser has to know of it.
     pub(super) fn marked(&self, mut answer: Answer) -> Answer {
         // Also with a file that is no page: a worker has the policy that it came with
@@ -126,6 +131,7 @@ impl Host {
         }
         answer
     }
+
     /// With what the page has as a handle, while nobody puts something else in its place.
     pub fn with_turn<T>(&self, task: impl FnOnce() -> T) -> T {
         let _turn = self.disk.as_ref().map(|disk| disk.together());

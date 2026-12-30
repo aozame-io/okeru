@@ -2,6 +2,8 @@
 //! a number and a name, never by where they are.
 mod beside;
 pub mod disk;
+mod places;
+
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
@@ -10,18 +12,20 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use std::{fs, io, thread};
 
 pub use beside::{BESIDE, beside, write_beside};
+use places::{as_it_is, in_folder, lies_in};
 use serde::{Deserialize, Serialize};
 
 use crate::app::locked::locked;
 use crate::host::asked::{Inside, Range};
-use crate::names::EntryName;
 
 /// What the page knows a file by. Only `Files::give` makes one that stands for a file.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 #[serde(transparent)]
 pub struct FileNumber(usize);
+
 impl FromStr for FileNumber {
     type Err = String;
+
     fn from_str(text: &str) -> Result<Self, String> {
         let number = text.parse().map(Self);
         number.map_err(|_| "it has no number of a file".into())
@@ -35,6 +39,7 @@ pub struct Handle {
     pub path: PathBuf,
     pub is_for_reading: bool,
 }
+
 /// Of one window.
 #[derive(Default)]
 pub struct Files {
@@ -42,6 +47,7 @@ pub struct Files {
     /// For an app that uses files by where they are: some of them stay as they are, whoever gives them.
     disk: Option<disk::Shared>,
 }
+
 /// Both ways, for a folder may have many files.
 #[derive(Default)]
 struct List {
@@ -55,6 +61,7 @@ struct List {
 
 /// It tells whether a file has changed, without a look at what is in it.
 type State = (SystemTime, u64);
+
 fn state(path: &Path) -> io::Result<State> {
     let about = fs::metadata(path)?;
     Ok((about.modified()?, about.len()))
@@ -111,6 +118,7 @@ impl Files {
             ..Self::default()
         }
     }
+
     /// Lets the page touch the file from now on. The same file has the same number.
     pub fn give(&self, path: &Path) -> FileNumber {
         self.take_over(&Handle {
@@ -118,6 +126,7 @@ impl Files {
             is_for_reading: false,
         })
     }
+
     /// Lets the page read the file. One that it may change already stays so.
     pub fn give_for_reading(&self, path: &Path) -> FileNumber {
         self.take_over(&Handle {
@@ -125,6 +134,7 @@ impl Files {
             is_for_reading: true,
         })
     }
+
     /// The path is not looked up again: a link that has come to its place since would lead to what nobody has given.
     pub fn take_over(&self, handle: &Handle) -> FileNumber {
         let Handle {
@@ -146,14 +156,17 @@ impl Files {
         }
         number
     }
+
     fn list(&self) -> MutexGuard<'_, List> {
         locked(&self.given)
     }
+
     /// These, for another window of the app. Only what this page may touch itself can be handed on.
     pub fn handles(&self, numbers: &[FileNumber]) -> io::Result<Vec<Handle>> {
         let handle = |number: &FileNumber| self.handle(*number);
         numbers.iter().map(handle).collect()
     }
+
     /// Where it is. The page never comes to know it, but the helper of the app does.
     pub fn path(&self, number: FileNumber) -> io::Result<PathBuf> {
         let path = self.list().paths.get(number.0).cloned();
@@ -165,6 +178,7 @@ impl Files {
         }
         Ok(path)
     }
+
     /// Where it is, and whether the page may only read it.
     pub fn handle(&self, number: FileNumber) -> io::Result<Handle> {
         Ok(Handle {
@@ -172,9 +186,11 @@ impl Files {
             is_for_reading: self.is_for_reading(number),
         })
     }
+
     pub fn is_for_reading(&self, number: FileNumber) -> bool {
         self.list().for_reading.contains(&number)
     }
+
     /// `path`: the one with this number, or what lies in it. `is_going`: it is to be taken away.
     fn may_change(&self, number: FileNumber, path: &Path, is_going: bool) -> io::Result<()> {
         let is_closed = |disk: &disk::Shared| !disk.may_change(path, is_going);
@@ -184,16 +200,19 @@ impl Files {
         }
         Ok(())
     }
+
     /// The path when nothing is there yet.
     pub fn not_there(&self, number: FileNumber) -> Option<PathBuf> {
         self.path(number).ok().filter(|path| !path.exists())
     }
+
     /// For another program. The page never learns it.
     pub fn usual_path(&self, number: FileNumber) -> io::Result<String> {
         let path = self.path(number)?.into_os_string().into_string();
         path.map(usual)
             .map_err(|_| io::Error::other("the name of the file is no text"))
     }
+
     /// What is in a folder. A link to somewhere else is left out: the person has not chosen that.
     pub fn inside(&self, number: FileNumber) -> io::Result<Vec<PathBuf>> {
         let folder = self.path(number)?;
@@ -206,6 +225,7 @@ impl Files {
         }
         Ok(paths)
     }
+
     /// A file or a folder right in a folder.
     pub fn within(&self, number: FileNumber, what: &Inside) -> io::Result<PathBuf> {
         let path = in_folder(&self.path(number)?, &what.name)?;
@@ -223,6 +243,7 @@ impl Files {
             _ => Ok(path),
         }
     }
+
     pub fn remove(&self, number: FileNumber, what: &Inside) -> io::Result<()> {
         let path = in_folder(&self.path(number)?, &what.name)?;
         self.may_change(number, &path, true)?;
@@ -232,6 +253,7 @@ impl Files {
             (false, _) => fs::remove_file(path),
         }
     }
+
     /// The names on the way from a folder to what lies in it, or nothing when it lies elsewhere.
     pub fn way(&self, folder: FileNumber, to: FileNumber) -> io::Result<Option<Vec<String>>> {
         let (folder, to) = (self.path(folder)?, self.path(to)?);
@@ -240,6 +262,7 @@ impl Files {
             names.collect()
         }))
     }
+
     /// What is in the file, or in a part of it, and when it was written.
     pub fn read(&self, number: FileNumber, range: Range) -> io::Result<(disk::Read, u64)> {
         let path = self.path(number)?;
@@ -247,6 +270,7 @@ impl Files {
         self.list().known.insert(number.0, now);
         Ok((read, in_millis(now.0)))
     }
+
     /// Not when another window or another app has written it since the page last had it: that would be lost, and nobody would know.
     pub fn write(&self, number: FileNumber, bytes: &[u8]) -> io::Result<()> {
         let now = state(&self.path(number)?).ok();
@@ -260,6 +284,7 @@ impl Files {
         }
         self.overwrite(number, bytes)
     }
+
     pub fn overwrite(&self, number: FileNumber, bytes: &[u8]) -> io::Result<()> {
         let path = self.path(number)?;
         self.may_change(number, &path, false)?;
@@ -269,25 +294,6 @@ impl Files {
         }
         Ok(())
     }
-}
-/// With all links followed. One that is not there yet has no other name than this.
-fn as_it_is(path: &Path) -> PathBuf {
-    disk::settled(path).unwrap_or_else(|_| path.to_owned())
-}
-/// Also when it is a link: what it leads to has to lie there.
-fn lies_in(path: &Path, folder: &Path) -> bool {
-    // To ask another computer where the link leads would already tell it who asks
-    !disk::leads_to_another_computer(path)
-        && path
-            .canonicalize()
-            .is_ok_and(|path| path.starts_with(folder))
-}
-fn in_folder(folder: &Path, name: &EntryName) -> io::Result<PathBuf> {
-    let path = folder.join(name.as_ref());
-    if fs::symlink_metadata(&path).is_ok() && !lies_in(&path, folder) {
-        return Err(io::ErrorKind::PermissionDenied.into());
-    }
-    Ok(path)
 }
 
 #[cfg(test)]

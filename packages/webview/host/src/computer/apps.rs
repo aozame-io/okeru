@@ -1,17 +1,21 @@
-//! The apps that the person has open (`apps`): what they are called, and which one is in front. No titles of windows, for they have the names
-//! of files and people in them, and nothing that ends or changes another app.
+//! The apps that the person has open (`apps`): what they are called, and which one is in front. No titles of windows, for they have the
+//! names of files and people in them, and nothing that ends or changes another app.
 #[cfg(target_os = "linux")]
 #[path = "apps/linux.rs"]
 mod on_linux;
 #[cfg(windows)]
 #[path = "apps/windows.rs"]
 mod on_windows;
+
 #[cfg(target_os = "linux")]
 use std::env;
 use std::io;
 
 #[cfg(target_os = "macos")]
 use objc2::rc;
+/// Those that the taskbar shows.
+#[cfg(windows)]
+use on_windows::all;
 use serde::Serialize;
 
 /// One of `openApps()` of `src/inPage.ts`.
@@ -24,10 +28,12 @@ pub struct App {
     /// Nothing where the system does not tell.
     is_front: Option<bool>,
 }
+
 /// Each app once, however many windows it has.
 pub fn read() -> io::Result<Vec<App>> {
     Ok(once(all()?))
 }
+
 fn once(all: Vec<App>) -> Vec<App> {
     let mut apps: Vec<App> = vec![];
     for app in all {
@@ -68,10 +74,6 @@ fn all() -> io::Result<Vec<App>> {
             .collect()
     }))
 }
-
-/// Those that the taskbar shows.
-#[cfg(windows)]
-use on_windows::all;
 
 #[cfg(target_os = "linux")]
 fn all() -> io::Result<Vec<App>> {

@@ -12,6 +12,7 @@ use crate::window::News;
 pub fn read() -> Power {
     read_in(Path::new("/sys/class/power_supply"))
 }
+
 /// Each folder in it is a battery, or something that gives power.
 pub fn read_in(folder: &Path) -> Power {
     let all = fs::read_dir(folder).into_iter().flatten().flatten();

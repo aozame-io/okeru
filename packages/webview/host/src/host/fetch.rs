@@ -14,6 +14,7 @@ mod system;
 #[cfg(windows)]
 #[path = "fetch/windows.rs"]
 mod system;
+
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::{mem, thread};
@@ -32,10 +33,12 @@ use crate::host::connect::WebAddress;
 fn bytes(body: Vec<u8>) -> Answer {
     answer(StatusCode::OK, "application/octet-stream", body)
 }
+
 /// The page makes a `TypeError` of it, as `fetch()` does when there is no answer.
 fn failed(why: &str) -> Answer {
     answer(StatusCode::BAD_REQUEST, "text/plain", why.into())
 }
+
 fn taken(reply: Reply) {
     reply.give(answer(StatusCode::OK, "text/plain", vec![]));
 }
@@ -43,6 +46,7 @@ fn taken(reply: Reply) {
 /// What the page of one window has begun.
 #[derive(Default)]
 pub struct Fetches(Mutex<Open>);
+
 #[derive(Default)]
 struct Open {
     load: Load,
@@ -51,10 +55,12 @@ struct Open {
     /// The window has closed.
     is_closed: bool,
 }
+
 impl Fetches {
     fn open(&self) -> MutexGuard<'_, Open> {
         locked(&self.0)
     }
+
     /// What is not there yet is answered once it is.
     pub fn answer(self: &Arc<Self>, asked: Asked, body: &[u8], about: &Arc<About>, reply: Give) {
         let reply = Reply(Some(reply));
@@ -90,6 +96,7 @@ impl Fetches {
             }
         }
     }
+
     /// Before anything that takes time, so that what an older page has asked never comes after what the page of now asks.
     fn enter(&self, load: &Load) -> Result<(FetchNumber, Arc<Exchange>), &'static str> {
         let mut open = self.open();
@@ -119,6 +126,7 @@ impl Fetches {
         }
         entered
     }
+
     fn with(&self, number: FetchNumber, reply: Reply, act: impl FnOnce(&Exchange, Reply)) {
         let exchange = self.open().all.get(&number).cloned();
         match exchange {
@@ -126,6 +134,7 @@ impl Fetches {
             None => reply.give(failed(GONE)),
         }
     }
+
     /// The page has all of it, or wants no more.
     fn stop(&self, number: FetchNumber) {
         let exchange = self.open().all.remove(&number);
@@ -133,6 +142,7 @@ impl Fetches {
             exchange.stop();
         }
     }
+
     /// The window has closed.
     pub fn stop_all(&self) {
         let mut open = self.open();

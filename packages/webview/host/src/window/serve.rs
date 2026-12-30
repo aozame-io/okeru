@@ -27,6 +27,7 @@ impl App {
     pub(super) fn ask_to_paste(&self, _: Option<Look>) -> bool {
         self.paster.ask()
     }
+
     #[cfg(target_os = "macos")]
     pub(super) fn ask_to_paste(&mut self, look: Option<Look>) -> bool {
         let may = self.paster.ask();
@@ -43,6 +44,7 @@ impl App {
         }
         may
     }
+
     #[cfg(target_os = "macos")]
     pub(super) fn follow(&mut self) {
         let may = self.paster.may();
@@ -51,6 +53,7 @@ impl App {
             later(&self.news);
         }
     }
+
     /// Gives the page how far from the left the buttons of the system reach.
     pub(super) fn lay_bar(&self, id: WindowId, bar: Bar, responder: RequestAsyncResponder) {
         let Some(shown) = self.windows.get(&id) else {
@@ -68,6 +71,7 @@ impl App {
         let reach = 0.0;
         responder.respond(json(&reach));
     }
+
     /// On the icon of the app, as the windows want it.
     pub fn show_marks(&self) {
         #[cfg(target_os = "linux")]
@@ -81,12 +85,14 @@ impl App {
             self.marks.show(&shown.window);
         }
     }
+
     pub(super) fn mark(&mut self, id: WindowId, mark: Mark) {
         if self.windows.contains_key(&id) {
             self.marks.hear(id, mark);
             self.show_marks();
         }
     }
+
     /// The person has clicked on a notification.
     #[cfg(target_os = "macos")]
     pub(super) fn notified(&self, name: &Name) -> Result<(), Box<dyn Error>> {
@@ -100,6 +106,7 @@ impl App {
         }
         Ok(())
     }
+
     pub(super) fn choose_files(
         &self,
         id: WindowId,
@@ -122,6 +129,7 @@ impl App {
             let _ = news.send_event(News::Used(paths));
         });
     }
+
     /// Only once, and only for an app that wants it.
     pub(super) fn watch_sleep(&mut self) -> io::Result<()> {
         if !self.hears_sleep {
@@ -130,16 +138,19 @@ impl App {
         }
         Ok(())
     }
+
     pub(super) fn slept(&self, is_asleep: bool) -> wry::Result<()> {
         let script = format!("okeruSlept({is_asleep})");
         self.windows
             .values()
             .try_for_each(|shown| shown.view.evaluate_script(&script))
     }
+
     pub(super) fn screens(&self, id: WindowId) -> Vec<screens::Screen> {
         let shown = self.windows.get(&id);
         shown.map_or_else(Vec::new, |shown| screens::all(&shown.window))
     }
+
     pub(super) fn say(&self, id: WindowId, saying: &Saying, responder: RequestAsyncResponder) {
         if let Some(shown) = self.windows.get(&id) {
             let said = system::say(&shown.window, &self.name, &saying.text, saying.asks);
@@ -151,6 +162,7 @@ impl App {
             });
         }
     }
+
     pub(super) fn retitle(&mut self, id: WindowId, title: &str) {
         if self.sites.has(id) {
             return self.sites.retitle(id, title.to_owned());

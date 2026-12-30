@@ -73,6 +73,7 @@ impl App {
         shown.menu = Some(made);
         Ok(())
     }
+
     /// The systems come back from it only once it is closed.
     pub(super) fn show_popup(&mut self, id: WindowId, popup: &Popup) -> Result<(), Box<dyn Error>> {
         use muda::ContextMenu as _;
@@ -113,6 +114,7 @@ impl App {
         }
         Ok(())
     }
+
     /// A Mac has the menus of the window in front.
     #[cfg(target_os = "macos")]
     pub fn show_menu(&self, id: Option<WindowId>) {
@@ -120,6 +122,7 @@ impl App {
         let own = shown.and_then(|shown| shown.menu.as_ref());
         own.unwrap_or(&self.menu).init_for_nsapp();
     }
+
     /// What the page would get there.
     pub(super) fn file(&self, address: &str) -> io::Result<Vec<u8>> {
         if let Some(server) = self.about.dev {
@@ -127,6 +130,7 @@ impl App {
         }
         self.page.read(address, None).map(|part| part.bytes)
     }
+
     pub(super) fn set_tray(
         &mut self,
         id: WindowId,
@@ -146,6 +150,7 @@ impl App {
         let picture = file.and_then(|file| icon::dots(&file));
         self.shared.set_tray(&tray, &id.into(), picture, &self.news)
     }
+
     #[cfg(unix)]
     pub(super) fn find(&mut self, id: WindowId, find: Find) {
         if let Some(shown) = self.windows.get_mut(&id) {
@@ -157,6 +162,7 @@ impl App {
             }
         }
     }
+
     pub(super) fn choose(&mut self, chosen: Chosen) -> Result<(), Box<dyn Error>> {
         #[cfg(target_os = "macos")]
         if let Chosen::Find(find) = chosen {
@@ -227,6 +233,7 @@ impl App {
         }
         Ok(())
     }
+
     pub(super) fn tell_chosen(
         &self,
         id: WindowId,

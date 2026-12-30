@@ -1,6 +1,6 @@
 //! What Windows shows when the picture of the app in the taskbar, or in the start menu, is clicked with the other button: the files that
-//! were opened last, and the entries of the app. Windows keeps it while the app does not run. Each opens the program once more, and that one
-//! tells the one that runs.
+//! were opened last, and the entries of the app. Windows keeps it while the app does not run. Each opens the program once more, and that
+//! one tells the one that runs.
 //!
 //! Windows has a list of recent files of its own for each app. It takes only kinds of files that the app is registered for, and no folders.
 //! What it is given in another way it leaves out, without a word (tried on Windows Server 2025). So the app keeps its own, as others do.
@@ -36,8 +36,8 @@ const MOST: usize = 10;
 /// As long as a path of Windows may be.
 const LONGEST: usize = 32_767;
 
-/// The entries take the place of those that an older version of the app had, and `opened` comes before what was opened earlier. The app is of
-/// use without them, so nothing is said when this fails, and it does not hold up the window.
+/// The entries take the place of those that an older version of the app had, and `opened` comes before what was opened earlier. The app
+/// is of use without them, so nothing is said when this fails, and it does not hold up the window.
 pub fn set(shortcuts: Vec<Shortcut>, folder: PathBuf, opened: Vec<PathBuf>) {
     // Two files may be opened one right after the other, and the list is written as a whole
     static ONE: Mutex<()> = Mutex::new(());
@@ -55,6 +55,7 @@ pub fn set(shortcuts: Vec<Shortcut>, folder: PathBuf, opened: Vec<PathBuf>) {
         }
     });
 }
+
 /// The app is being removed. Windows would keep the list for good.
 pub fn forget(folder: Option<PathBuf>) {
     on_this_thread(|| write(&[], &mut vec![]));
@@ -62,12 +63,14 @@ pub fn forget(folder: Option<PathBuf>) {
         let _ = fs::remove_file(folder.join(KEPT));
     }
 }
+
 fn read(file: &Path) -> Vec<PathBuf> {
     let text = fs::read(file).unwrap_or_default();
     let all: Vec<PathBuf> = serde_json::from_slice(&text).unwrap_or_default();
     let is_one = |path: &PathBuf| path.is_absolute() && path.as_os_str().len() <= LONGEST;
     all.into_iter().filter(is_one).take(MOST).collect()
 }
+
 fn with(before: Vec<PathBuf>, opened: Vec<PathBuf>) -> Vec<PathBuf> {
     let mut all: Vec<PathBuf> = vec![];
     for path in opened.into_iter().chain(before) {
@@ -77,6 +80,7 @@ fn with(before: Vec<PathBuf>, opened: Vec<PathBuf>) -> Vec<PathBuf> {
     }
     all
 }
+
 fn on_this_thread(task: impl FnOnce() -> Result<()>) {
     // SAFETY: what is begun here is ended here, on the same thread, after all that the task has made is gone.
     unsafe {
@@ -93,6 +97,7 @@ fn in_quotes(path: &Path) -> String {
     let end = if path.ends_with('\\') { "\\" } else { "" };
     format!("\"{path}{end}\"")
 }
+
 const fn heading(language: &str) -> &'static str {
     match language.as_bytes() {
         [b'j', b'a', ..] => "最近使った項目",
@@ -117,6 +122,7 @@ fn link(name: &str, words: &str) -> Result<IShellLinkW> {
         Ok(link)
     }
 }
+
 fn together(links: impl IntoIterator<Item = Result<IShellLinkW>>) -> Result<IObjectArray> {
     // SAFETY: each link is there for as long as the list has it, for the list holds it.
     unsafe {
@@ -128,6 +134,7 @@ fn together(links: impl IntoIterator<Item = Result<IShellLinkW>>) -> Result<IObj
         all.cast()
     }
 }
+
 /// The words of each link that the person has taken out of the list since it was written. Windows takes no list that has one of them again.
 fn words_of(removed: &IObjectArray) -> Vec<String> {
     // SAFETY: the number is one that the list has, and the room is as long as the call is told.
@@ -148,6 +155,7 @@ fn name_of(path: &Path) -> String {
     let name = path.file_name().unwrap_or(path.as_os_str());
     name.to_string_lossy().into_owned()
 }
+
 fn write_in_store(shortcuts: &[Shortcut], recent: &mut Vec<PathBuf>) -> Result<()> {
     let files: Vec<_> = recent
         .iter()
@@ -157,6 +165,7 @@ fn write_in_store(shortcuts: &[Shortcut], recent: &mut Vec<PathBuf>) -> Result<(
     recent.retain(|path| !removed.contains(&in_quotes(path)));
     Ok(())
 }
+
 fn write(shortcuts: &[Shortcut], recent: &mut Vec<PathBuf>) -> Result<()> {
     // SAFETY: all of these take what they are given here, and every text lives until the call is done.
     unsafe {

@@ -4,6 +4,7 @@
 mod head;
 #[path = "windows/steps.rs"]
 mod steps;
+
 use std::cell::UnsafeCell;
 use std::fmt::Write as _;
 use std::sync::{Arc, LazyLock, Mutex};
@@ -83,6 +84,7 @@ struct Opened {
     request: Handle,
     _connection: Handle,
 }
+
 fn open(url: &WebAddress, method: &Method, is_chunked: bool) -> Result<Opened, String> {
     let session = session()?;
     // SAFETY: the session is there, and the text ends where it should.

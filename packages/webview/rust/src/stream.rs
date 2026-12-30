@@ -1,6 +1,7 @@
 //! What comes or goes bit by bit. Whoever sends waits for whoever reads.
 mod arriving;
 mod room;
+
 use std::any::Any;
 use std::io::{Read, Write};
 use std::marker::PhantomData;
@@ -25,10 +26,12 @@ use crate::wire::{Head, Id, PIECE};
 /// A `ReadableStream` of the page. One that a function takes is read here, with `for` or as [`Read`], and one that it gives is made with
 /// [`Stream::new`] or [`Stream::read_from`]. Without a type it is of bytes.
 pub struct Stream<T = Bytes>(Mutex<Option<Kind<T>>>);
+
 enum Kind<T> {
     Came(Reading),
     Made(Make<T>),
 }
+
 type Make<T> = Box<dyn FnOnce(&mut Sink<T>) -> Result<()> + Send>;
 
 /// Where the function given to [`Stream::new`] puts what the page is to read.
@@ -44,6 +47,7 @@ pub struct Sink<T = Bytes> {
 /// What sends a stream, once the value that it is in has been sent.
 pub struct Begin(Sending);
 type Sending = Box<dyn FnOnce(Arc<Link>, Id, Arc<Room>) -> Result<()> + Send>;
+
 impl Begin {
     /// Bytes that the page gets whole.
     pub fn of(bytes: Bytes) -> Self {
@@ -54,6 +58,7 @@ impl Begin {
             })
         }))
     }
+
     pub fn run(self, link: &Arc<Link>, id: Id, room: Arc<Room>) {
         let done = caught(|| self.0(Arc::clone(link), id, room));
         let error = done.err().map(|error| error.to_string());
@@ -62,6 +67,7 @@ impl Begin {
         let _ = link.send(&Head::End { id, error }, &[]);
     }
 }
+
 impl<T: Serialize + 'static> Sink<T> {
     /// Waits while the page has not read what was sent before.
     ///
@@ -82,6 +88,7 @@ impl<T: Serialize + 'static> Sink<T> {
         Ok(())
     }
 }
+
 impl<T> Sink<T> {
     fn bytes(&self, bytes: &[u8]) -> io::Result<()> {
         let id = self.id;
@@ -91,11 +98,13 @@ impl<T> Sink<T> {
         })
     }
 }
+
 impl Write for Sink<Bytes> {
     fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
         self.bytes(buf)?;
         Ok(buf.len())
     }
+
     fn flush(&mut self) -> io::Result<()> {
         Ok(())
     }
@@ -117,6 +126,7 @@ impl<T: Serialize + 'static> Stream<T> {
         Self(Mutex::new(Some(Kind::Made(Box::new(make)))))
     }
 }
+
 impl Stream<Bytes> {
     /// All that this gives, such as a file.
     pub fn read_from(mut from: impl Read + Send + 'static) -> Self {
@@ -133,10 +143,12 @@ impl Stream<Bytes> {
         })
     }
 }
+
 impl<T> Stream<T> {
     fn kind(&mut self) -> &mut Option<Kind<T>> {
         self.0.get_mut().unwrap_or_else(PoisonError::into_inner)
     }
+
     fn reading(&mut self) -> Result<Option<&mut Reading>> {
         match self.kind() {
             Some(Kind::Came(reading)) => Ok(Some(reading)),
@@ -145,8 +157,10 @@ impl<T> Stream<T> {
         }
     }
 }
+
 impl<T: DeserializeOwned + 'static> Iterator for Stream<T> {
     type Item = Result<T>;
+
     fn next(&mut self) -> Option<Result<T>> {
         let reading = match self.reading() {
             Ok(reading) => reading?,
@@ -171,6 +185,7 @@ impl<T: DeserializeOwned + 'static> Iterator for Stream<T> {
         })
     }
 }
+
 impl Read for Stream<Bytes> {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
         if buf.is_empty() {
@@ -194,21 +209,25 @@ impl Read for Stream<Bytes> {
         }
     }
 }
+
 impl<T> fmt::Debug for Sink<T> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("Sink")
     }
 }
+
 impl fmt::Debug for Begin {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("Begin")
     }
 }
+
 impl<T> fmt::Debug for Stream<T> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("Stream")
     }
 }
+
 impl<T: Serialize + DeserializeOwned + 'static> Serialize for Stream<T> {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         let kind = locked(&self.0).take();
@@ -236,6 +255,7 @@ impl<T: Serialize + DeserializeOwned + 'static> Serialize for Stream<T> {
         give(serializer, Goes::Stream(begin))
     }
 }
+
 impl<'de, T> Deserialize<'de> for Stream<T> {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         match take(deserializer)? {
@@ -249,21 +269,26 @@ impl<'de, T> Deserialize<'de> for Stream<T> {
         }
     }
 }
+
 impl<T: TS + 'static> TS for Stream<T> {
-    type WithoutGenerics = Stream<ts_rs::Dummy>;
     type OptionInnerType = Self;
+    type WithoutGenerics = Stream<ts_rs::Dummy>;
+
     fn name(cfg: &Config) -> String {
         format!("ReadableStream<{}>", T::name(cfg))
     }
+
     fn inline(cfg: &Config) -> String {
         format!("ReadableStream<{}>", T::inline(cfg))
     }
+
     fn visit_dependencies(visitor: &mut impl ts_rs::TypeVisitor)
     where
         Self: 'static,
     {
         T::visit_dependencies(visitor);
     }
+
     fn visit_generics(visitor: &mut impl ts_rs::TypeVisitor)
     where
         Self: 'static,

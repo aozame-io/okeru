@@ -42,10 +42,13 @@ thread_local! {
     /// On the first thread, where the Mac asks for it. It is there for as long as the app runs.
     static MENU: OnceCell<Menu> = const { OnceCell::new() };
 }
+
 type Answer = extern "C-unwind" fn(&AnyObject, Sel, *mut AnyObject) -> *mut AnyObject;
+
 extern "C-unwind" fn menu(_: &AnyObject, _: Sel, _: *mut AnyObject) -> *mut AnyObject {
     MENU.with(|menu| menu.get().map_or(null_mut(), |menu| menu.ns_menu().cast()))
 }
+
 /// The entries above those that the Mac has there itself. It shows them only while the app runs.
 pub fn set_menu(shortcuts: &[Shortcut]) -> Result<(), Box<dyn Error>> {
     if shortcuts.is_empty() {

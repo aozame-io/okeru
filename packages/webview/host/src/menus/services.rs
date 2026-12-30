@@ -61,6 +61,7 @@ extern "C-unwind" fn chosen(
         let _ = news.send_event(News::Launch(launch));
     }
 }
+
 fn files_on(board: &AnyObject) -> Vec<PathBuf> {
     // SAFETY: the board gives an array of addresses for this class, or nothing. The options may be left out.
     let found: Option<Retained<NSArray<AnyObject>>> = unsafe {
@@ -84,6 +85,7 @@ fn files_on(board: &AnyObject) -> Vec<PathBuf> {
 }
 
 type Began = extern "C-unwind" fn(&AnyObject, Sel, &AnyObject);
+
 extern "C-unwind" fn began(own: &AnyObject, _: Sel, notice: &AnyObject) {
     // SAFETY: a notice has a dictionary or nothing, and this entry of it is a number. Sent to nothing, each of these gives nothing.
     unsafe {
@@ -152,6 +154,7 @@ pub fn listen(news: EventLoopProxy<News>) -> Result<(), Box<dyn Error>> {
     }
     Ok(())
 }
+
 fn add(to: &AnyObject, name: Sel, method: Imp, types: &CStr) -> Result<(), Box<dyn Error>> {
     let class = from_ref::<AnyClass>(to.class()).cast_mut();
     // SAFETY: `listen` gives types that fit the method.

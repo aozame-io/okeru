@@ -20,6 +20,7 @@ static NEWS: OnceLock<Mutex<EventLoopProxy<News>>> = OnceLock::new();
 const NOT_YET: usize = 0;
 
 type Answer = extern "C-unwind" fn(&AnyObject, Sel, *mut AnyObject) -> usize;
+
 extern "C-unwind" fn should_terminate(_: &AnyObject, _: Sel, _: *mut AnyObject) -> usize {
     if let Some(news) = NEWS.get() {
         let news = locked(news);

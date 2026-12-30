@@ -20,6 +20,7 @@ use crate::window::News;
 const CHARGES: u8 = 8;
 const NO_BATTERY: u8 = 128;
 const UNKNOWN: u8 = 255;
+
 pub fn read() -> Power {
     let mut said = SYSTEM_POWER_STATUS::default();
     // SAFETY: there is room for what Windows writes
@@ -35,6 +36,7 @@ pub fn read() -> Power {
 }
 
 static NEWS: OnceLock<Mutex<EventLoopProxy<News>>> = OnceLock::new();
+
 unsafe extern "system" fn heard(_: *const c_void, what: u32, _: *const c_void) -> u32 {
     let is_asleep = match what {
         PBT_APMSUSPEND => true,
@@ -47,6 +49,7 @@ unsafe extern "system" fn heard(_: *const c_void, what: u32, _: *const c_void) -
     }
     0
 }
+
 pub fn watch(news: &EventLoopProxy<News>) -> Result<()> {
     let _ = NEWS.set(Mutex::new(news.clone()));
     let mut to = DEVICE_NOTIFY_SUBSCRIBE_PARAMETERS {

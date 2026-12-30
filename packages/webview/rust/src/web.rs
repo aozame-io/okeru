@@ -6,6 +6,7 @@
 )]
 mod js;
 mod stream;
+
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::{fmt, mem, panic};
@@ -30,25 +31,31 @@ fn error(value: &JsValue) -> Error {
         .or_else(|| value.as_string());
     text.map_or_else(|| "it is not known why".into(), Into::into)
 }
+
 fn thrown(error: &Error) -> JsValue {
     js_sys::Error::new(&error.to_string()).into()
 }
+
 /// For what fails where nobody waits for it.
 fn quietly(promise: Promise) {
     spawn_local(async move {
         let _ = JsFuture::from(promise).await;
     });
 }
+
 thread_local! {
     static IS_HERE: Cell<bool> = const { Cell::new(false) };
 }
+
 /// While a value goes to the helper or comes from it. A `File` and a `Stream` are the number of a value of JavaScript then, and any
 /// other format could name the number of one that is not its own.
 struct Here(bool);
+
 impl Here {
     fn begin() -> Self {
         Self(IS_HERE.replace(true))
     }
+
     fn look<E>(error: fn(&'static str) -> E) -> Result<(), E> {
         if IS_HERE.get() {
             Ok(())
@@ -57,11 +64,13 @@ impl Here {
         }
     }
 }
+
 impl Drop for Here {
     fn drop(&mut self) {
         IS_HERE.set(self.0);
     }
 }
+
 /// Written as the page writes them: `null` for nothing, objects, and numbers.
 fn given(value: &impl Serialize) -> Result<JsValue> {
     let writer = serde_wasm_bindgen::Serializer::new()
@@ -70,10 +79,12 @@ fn given(value: &impl Serialize) -> Result<JsValue> {
     let _here = Here::begin();
     value.serialize(&writer).map_err(|why| error(&why.into()))
 }
+
 fn read<T: DeserializeOwned>(value: JsValue) -> Result<T> {
     let _here = Here::begin();
     serde_wasm_bindgen::from_value(value).map_err(|why| error(&why.into()))
 }
+
 /// What the window has put into the page.
 fn helper() -> Result<Helper> {
     let get = |of: &JsValue, name: &str| {
@@ -95,6 +106,7 @@ struct Waits {
     /// From then on it would end the stream that was given.
     is_answered: bool,
 }
+
 impl Drop for Waits {
     fn drop(&mut self) {
         if !self.is_answered {
@@ -102,6 +114,7 @@ impl Drop for Waits {
         }
     }
 }
+
 /// Calls a function of the helper, and waits for what it gives.
 pub async fn ask<T: DeserializeOwned>(name: &str, values: &impl Serialize) -> Result<T> {
     let helper = helper()?;
@@ -128,6 +141,7 @@ thread_local! {
     static ASKED: RefCell<BTreeMap<u32, Function>> = const { RefCell::new(BTreeMap::new()) };
     static COUNT: Cell<u32> = const { Cell::new(0) };
 }
+
 /// After a panic nothing here goes on. Whoever waits for it would wait for ever.
 fn tell_of_panics() {
     let before = panic::take_hook();
@@ -148,9 +162,11 @@ fn tell_of_panics() {
         }
     }));
 }
+
 /// What the helper gives, one after the other.
 #[derive(Debug)]
 pub struct Arguments(Array);
+
 impl Arguments {
     /// The next one. `name` is for the error.
     pub fn take<T: DeserializeOwned>(&self, name: &str) -> Result<T> {
@@ -163,6 +179,7 @@ impl Arguments {
         };
         read(value).map_err(|error| format!("`{name}` does not fit: {error}").into())
     }
+
     /// There are no more than were taken.
     pub fn end(&self) -> Result<()> {
         match self.0.length() {
@@ -171,6 +188,7 @@ impl Arguments {
         }
     }
 }
+
 /// The page has this function from now on.
 pub fn on<F: Future<Output = Result<JsValue>> + 'static>(name: &str, run: fn(Arguments) -> F) {
     // A browser has nobody who asks
@@ -196,10 +214,12 @@ pub fn on<F: Future<Output = Result<JsValue>> + 'static>(name: &str, run: fn(Arg
     // As long as the page is there
     handler.forget();
 }
+
 /// What a function gives that cannot fail.
 pub fn sure(value: impl Serialize) -> Result<JsValue> {
     given(&value)
 }
+
 /// What a function gives that may fail.
 pub fn perhaps<E: Into<Error>>(value: Result<impl Serialize, E>) -> Result<JsValue> {
     sure(value.map_err(Into::into)?)
@@ -212,17 +232,21 @@ impl Serialize for Bytes {
         serializer.serialize_bytes(self)
     }
 }
+
 impl<'de> Deserialize<'de> for Bytes {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         struct Whole;
         impl Visitor<'_> for Whole {
             type Value = Bytes;
+
             fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
                 formatter.write_str("a Uint8Array")
             }
+
             fn visit_bytes<E>(self, v: &[u8]) -> Result<Bytes, E> {
                 Ok(v.into())
             }
+
             fn visit_byte_buf<E>(self, v: Vec<u8>) -> Result<Bytes, E> {
                 Ok(v.into())
             }
@@ -235,27 +259,32 @@ impl<'de> Deserialize<'de> for Bytes {
 /// has it as a path, and only the page can give one.
 #[derive(Clone, Debug, PartialEq)]
 pub struct File(JsValue);
+
 impl From<JsValue> for File {
     fn from(handle: JsValue) -> Self {
         Self(handle)
     }
 }
+
 impl From<File> for JsValue {
     fn from(file: File) -> Self {
         file.0
     }
 }
+
 impl AsRef<JsValue> for File {
     fn as_ref(&self) -> &JsValue {
         &self.0
     }
 }
+
 impl Serialize for File {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         Here::look(ser::Error::custom)?;
         preserve::serialize(&self.0, serializer)
     }
 }
+
 impl<'de> Deserialize<'de> for File {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         Here::look(de::Error::custom)?;

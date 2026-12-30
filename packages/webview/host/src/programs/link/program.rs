@@ -18,6 +18,7 @@ pub(super) struct Running {
     /// The bytes of the frames that it has not read yet.
     pub(super) unread: Arc<AtomicUsize>,
 }
+
 /// Its input ends with this, and by that it knows that it is to end.
 fn write_all(
     frames: &Receiver<Vec<u8>>,
@@ -30,10 +31,12 @@ fn write_all(
         Ok(())
     })
 }
+
 impl Links {
     pub(super) fn written(&self) -> Option<SystemTime> {
         self.path.metadata().and_then(|about| about.modified()).ok()
     }
+
     pub(super) fn begin(self: &Arc<Self>) -> io::Result<Running> {
         let written = self.is_dev.then(|| self.written()).flatten();
         let (mut program, input, output) = helper::begin(&self.path, self.is_logged)?;
@@ -68,6 +71,7 @@ impl Links {
             unread,
         })
     }
+
     /// No answer of this one will come any more. The next frame of any page begins another.
     fn ended(&self, number: u64) {
         {
@@ -87,6 +91,7 @@ impl Links {
             }
         }
     }
+
     fn read_all(&self, number: u64, mut from: impl Read) -> io::Result<()> {
         loop {
             let mut frame = vec![0; FIRST];

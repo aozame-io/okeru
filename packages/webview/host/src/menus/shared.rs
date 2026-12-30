@@ -1,5 +1,6 @@
 //! What all windows of the app share: the picture beside the clock and the keys that work everywhere.
 mod keys;
+
 use std::collections::HashMap;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -33,6 +34,7 @@ pub struct Tray {
     /// The app goes on when its last window is closed: the window is only hidden.
     pub stays: bool,
 }
+
 /// What happens when the person closes the last window. The same words as in `WhenClosed` in `src/page/system.ts`.
 #[derive(Clone, Copy, Debug, Default, Deserialize, Eq, PartialEq)]
 #[serde(rename_all = "lowercase")]
@@ -68,6 +70,7 @@ fn show_icon(there: &TrayIcon, icon: Option<Icon>, tray: &Tray) -> tray_icon::Re
     }
     there.set_icon(icon)
 }
+
 /// Whether the window of this name asked for it.
 fn is_of(tray: &TrayIcon, of: &WindowName) -> bool {
     let of_which = tray.id().as_ref().split_once(BETWEEN);
@@ -88,6 +91,7 @@ pub struct Shared {
     /// By the name of the window that asked.
     taken: HashMap<WindowName, Vec<HotKey>>,
 }
+
 impl Shared {
     pub fn set_tray(
         &mut self,
@@ -119,6 +123,7 @@ impl Shared {
         }
         Ok(())
     }
+
     #[cfg(target_os = "linux")]
     fn look_later(&self, news: &EventLoopProxy<News>) {
         let (which, news) = (self.trays, news.clone());
@@ -126,6 +131,7 @@ impl Shared {
             let _ = news.send_event(News::LookAtTray(which));
         });
     }
+
     /// Makes the tray again if the desktop does not know of it. `which`: only if there was no other since.
     #[cfg(target_os = "linux")]
     pub fn look_at_tray(&mut self, which: u32, news: &EventLoopProxy<News>) {
@@ -144,6 +150,7 @@ impl Shared {
         self.made = Some(made);
         self.look_later(news);
     }
+
     fn make_tray(
         &mut self,
         tray: &Tray,
@@ -199,6 +206,7 @@ impl Shared {
         self.stays = tray.stays;
         Ok(())
     }
+
     pub fn remove_tray(&mut self) {
         self.tray = None;
         #[cfg(target_os = "linux")]
@@ -207,6 +215,7 @@ impl Shared {
         }
         self.stays = false;
     }
+
     /// `when_closed`, as far as the person has a way back: without a picture beside the clock the app stays in the Dock.
     pub fn when_closed(&self) -> WhenClosed {
         #[cfg(target_os = "linux")]
@@ -218,6 +227,7 @@ impl Shared {
             wanted @ (WhenClosed::Quit | WhenClosed::Dock | WhenClosed::Tray) => wanted,
         }
     }
+
     /// The window of this name is gone.
     pub fn forget(&mut self, of: &WindowName, news: &EventLoopProxy<News>) {
         self.set_keys(&[], of, news);

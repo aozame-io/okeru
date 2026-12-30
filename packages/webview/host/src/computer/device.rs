@@ -21,6 +21,7 @@ pub struct Device {
     /// The one that leads out of the network comes first.
     addresses: Vec<IpAddr>,
 }
+
 pub fn read() -> io::Result<Device> {
     let mut addresses: Vec<_> = all()?.into_iter().filter(is_for_others).collect();
     addresses.sort();
@@ -37,6 +38,7 @@ pub fn read() -> io::Result<Device> {
 
 /// Nobody has this address: it is for examples in texts, as 192.0.2.1 is.
 const PLACE_6: Ipv6Addr = Ipv6Addr::new(0x2001, 0xdb8, 0, 0, 0, 0, 0, 1);
+
 /// The address that the system would send from. To connect like this sends nothing, it only looks for the way.
 fn first(place: IpAddr) -> Option<IpAddr> {
     let own: IpAddr = match place {
@@ -47,6 +49,7 @@ fn first(place: IpAddr) -> Option<IpAddr> {
     socket.connect((place, 9)).ok()?;
     Some(socket.local_addr().ok()?.ip())
 }
+
 /// Not those that only this computer knows, or that say nothing without the name of a card.
 fn is_for_others(address: &IpAddr) -> bool {
     match address {
@@ -67,6 +70,7 @@ fn name() -> io::Result<String> {
         .output()?;
     Ok(String::from_utf8_lossy(&said.stdout).into_owned())
 }
+
 /// The other name of Windows is all in capitals, and ends after 15 of them.
 #[cfg(windows)]
 fn name() -> io::Result<String> {
@@ -75,6 +79,7 @@ fn name() -> io::Result<String> {
     key.and_then(|key| key.get_string("Hostname"))
         .map_err(io::Error::other)
 }
+
 #[cfg(target_os = "linux")]
 fn name() -> io::Result<String> {
     let given = fs::read_to_string("/etc/machine-info").ok();
@@ -107,6 +112,7 @@ fn all() -> io::Result<Vec<IpAddr>> {
     unsafe { libc::freeifaddrs(first) };
     Ok(found)
 }
+
 /// # Safety `at` leads to an address of the system, or nowhere.
 #[cfg(unix)]
 unsafe fn address_at(at: *const libc::sockaddr) -> Option<IpAddr> {
@@ -126,6 +132,7 @@ unsafe fn address_at(at: *const libc::sockaddr) -> Option<IpAddr> {
         _ => None,
     }
 }
+
 #[cfg(windows)]
 fn all() -> io::Result<Vec<IpAddr>> {
     use windows_sys::Win32::NetworkManagement::IpHelper::{
@@ -177,6 +184,7 @@ fn all() -> io::Result<Vec<IpAddr>> {
         .filter_map(|one| unsafe { address_at(one.Address.lpSockaddr) })
         .collect())
 }
+
 /// # Safety `at` leads to an address of the system, or nowhere.
 #[cfg(windows)]
 unsafe fn address_at(at: *const Win32::Networking::WinSock::SOCKADDR) -> Option<IpAddr> {

@@ -23,17 +23,20 @@ const V: u32 = 0x76;
 const CONTROL: u32 = 0xffe3;
 
 pub type Target = Window;
+
 pub struct Others {
     x: Arc<X>,
     /// The window of another app that was in front last. 0 before there was one.
     last: Arc<AtomicU32>,
 }
+
 struct X {
     way: RustConnection,
     root: Window,
     active: Atom,
     process: Atom,
 }
+
 impl X {
     fn new() -> Outcome<Self> {
         let (way, screen) = x11rb::connect(None)?;
@@ -52,20 +55,24 @@ impl X {
             process,
         })
     }
+
     fn number(&self, of: Window, what: Atom, kind: AtomEnum) -> Option<u32> {
         let asked = self.way.get_property(false, of, what, kind, 0, 1).ok()?;
         asked.reply().ok()?.value32()?.next()
     }
+
     /// None on a desktop where no window is in front.
     fn in_front(&self) -> Option<Window> {
         let window = self.number(self.root, self.active, AtomEnum::WINDOW);
         window.filter(|window| *window != 0)
     }
+
     fn other_in_front(&self) -> Option<Window> {
         let own = Some(process::id());
         let process = |window| self.number(window, self.process, AtomEnum::CARDINAL);
         self.in_front().filter(|window| process(*window) != own)
     }
+
     fn go(&self, to: Window) -> Outcome<()> {
         self.way.get_window_attributes(to)?.reply()?;
         // 2: the person wants it so. For any other the desktop may only let it blink
@@ -76,6 +83,7 @@ impl X {
             .check()?;
         Ok(())
     }
+
     /// The keys by which the person chose it would become a part of what is pressed.
     fn is_no_key_held(&self) -> Outcome<bool> {
         let held = self.way.query_pointer(self.root)?.reply()?.mask;
@@ -87,6 +95,7 @@ impl X {
         ];
         Ok(others.iter().all(|key| !held.contains(*key)))
     }
+
     fn press(&self) -> Outcome<()> {
         let (first, last) = (self.way.setup().min_keycode, self.way.setup().max_keycode);
         let all = self
@@ -137,25 +146,31 @@ impl Others {
         });
         Some(Self { x, last })
     }
+
     fn last(&self) -> Option<Window> {
         Some(self.last.load(Ordering::Relaxed)).filter(|window| *window != 0)
     }
+
     #[expect(clippy::unused_self, reason = "the other systems have to look")]
     pub fn may(&self) -> bool {
         true
     }
+
     #[expect(clippy::unused_self, reason = "the others are asked in the same way")]
     pub fn ask(&self) -> bool {
         true
     }
+
     /// The one that it goes to, if there is one.
     pub fn go(&self) -> Option<Target> {
         self.last().filter(|window| self.x.go(*window).is_ok())
     }
+
     /// Whether it helps shows the next look.
     pub fn again(&self, to: Target) {
         let _ = self.x.go(to);
     }
+
     pub fn front(&self, target: Target) -> Front {
         match self.x.other_in_front() {
             Some(window) if window != target => Front::Other,
@@ -163,6 +178,7 @@ impl Others {
             _ => Front::Neither,
         }
     }
+
     pub fn press(&self) -> bool {
         self.x.press().is_ok()
     }

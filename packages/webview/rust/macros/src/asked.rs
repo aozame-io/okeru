@@ -10,6 +10,7 @@ pub(super) struct TraitItemFnWithVisibility {
     visibility: syn::Visibility,
     function: TraitItemFn,
 }
+
 impl Parse for TraitItemFnWithVisibility {
     fn parse(input: ParseStream<'_>) -> Result<Self> {
         let attrs = input.call(Attribute::parse_outer)?;
@@ -29,6 +30,7 @@ pub(super) enum Whose {
     Page,
     Helper,
 }
+
 pub(super) fn asked(with: &TraitItemFnWithVisibility, whose: Whose) -> Result<Tokens> {
     let TraitItemFnWithVisibility {
         visibility,

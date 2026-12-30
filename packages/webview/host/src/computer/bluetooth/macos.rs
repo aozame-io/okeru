@@ -38,12 +38,15 @@ unsafe extern "C" {
         work: extern "C" fn(*mut c_void),
     );
 }
+
 type Task = Box<dyn FnOnce() + Send>;
+
 extern "C" fn run(task: *mut c_void) {
     // SAFETY: `on_first` gave it, and only once
     let task = unsafe { Box::from_raw(task.cast::<Task>()) };
     task();
 }
+
 /// `IOBluetooth` is only for the first thread.
 fn on_first<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Result<T> {
     let (give, take) = channel();

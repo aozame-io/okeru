@@ -27,6 +27,7 @@ pub type Way = (i32, i32);
 fn failed(error: impl fmt::Display) -> Error {
     Error::other(format!("Avahi does not answer: {error}"))
 }
+
 fn call(
     bus: &DBusConnection,
     (path, interface, method): (&str, &str, &str),
@@ -53,6 +54,7 @@ pub fn browse(service: &ServiceType, wait: Duration) -> Result<Vec<(String, Way)
         .with_thread_default(|| listen(&context, service, wait))
         .map_err(failed)?
 }
+
 fn listen(
     context: &MainContext,
     service: &ServiceType,

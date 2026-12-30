@@ -20,6 +20,7 @@ pub enum Goes {
     Bytes(Bytes),
     Stream(Begin),
 }
+
 /// What came beside the JSON.
 #[derive(Debug)]
 pub enum Came {
@@ -28,6 +29,7 @@ pub enum Came {
     Stream(Incoming),
     Path(String),
 }
+
 /// What the JSON of now is about. serde has no way to hand something along.
 #[derive(Default)]
 struct Inside {
@@ -35,6 +37,7 @@ struct Inside {
     mark: String,
     came: Vec<Option<Came>>,
 }
+
 thread_local! {
     static INSIDE: RefCell<Inside> = RefCell::default();
 }
@@ -57,6 +60,7 @@ pub fn give<S: Serializer>(serializer: S, what: Goes) -> Result<S::Ok, S::Error>
     map.serialize_entry(mark(), &at)?;
     map.end()
 }
+
 pub fn take<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Came, D::Error> {
     let wrong = || D::Error::custom("this is to be bytes, a file or a stream");
     let place = BTreeMap::<String, usize>::deserialize(deserializer).map_err(|_| wrong())?;
@@ -84,6 +88,7 @@ pub struct Parcel {
     pub body: Vec<Bytes>,
     pub begins: Vec<(u32, Begin)>,
 }
+
 pub fn pack(value: &(impl Serialize + ?Sized), link: &Arc<Link>) -> Result<Parcel> {
     // One within another happens when a value looks at itself while it is written. Its own is put back then
     let before = INSIDE.replace(Inside {
@@ -132,6 +137,7 @@ pub struct Arrived {
     json: Vec<u8>,
     came: Vec<Option<Came>>,
 }
+
 impl Arrived {
     pub fn new(Packed { json, mark, parts }: Packed, mut body: Vec<u8>, link: &Arc<Link>) -> Self {
         let mut rest = body.split_off(json.min(body.len()));
@@ -152,10 +158,12 @@ impl Arrived {
             came: came.collect(),
         }
     }
+
     /// What the value has no place for is let go of, and a stream among it is told so.
     pub fn read<T: DeserializeOwned>(self) -> Result<T> {
         self.with(|json| Ok(serde_json::from_slice(json)?))
     }
+
     pub fn with<T>(self, read: impl FnOnce(&[u8]) -> Result<T>) -> Result<T> {
         let before = INSIDE.replace(Inside {
             goes: None,

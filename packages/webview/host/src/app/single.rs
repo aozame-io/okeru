@@ -7,6 +7,7 @@ mod door;
 #[cfg(windows)]
 #[path = "single/windows.rs"]
 mod door;
+
 use std::io::{BufRead as _, BufReader, ErrorKind, Read, Write};
 use std::path::Path;
 use std::sync::mpsc;
@@ -36,6 +37,7 @@ const LARGEST: u64 = 1 << 20;
 pub fn begin(id: &AppId, folder: &Path, launch: &Launch) -> Begun {
     begin_at(&door::place(id, folder), launch)
 }
+
 fn begin_at(place: &Path, launch: &Launch) -> Begun {
     let end = Instant::now() + PATIENCE;
     loop {
@@ -90,6 +92,7 @@ pub fn listen(mut door: Door, open: impl Fn(Launch) -> bool + Clone + Send + 'st
         }
     });
 }
+
 fn answer(mut from: impl Read + Write, open: impl Fn(Launch) -> bool) -> io::Result<()> {
     let mut text = vec![];
     BufReader::new(Read::take(&mut from, LARGEST)).read_until(b'\n', &mut text)?;

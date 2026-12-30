@@ -24,12 +24,15 @@ fn bytes(buffer: &IBuffer) -> Said<Vec<u8>> {
     CryptographicBuffer::CopyToByteArray(buffer, &mut bytes)?;
     Ok(bytes.to_vec())
 }
+
 fn buffer(bytes: &[u8]) -> Said<IBuffer> {
     CryptographicBuffer::CreateFromByteArray(bytes)
 }
+
 fn wrong(error: &core::Error) -> Error {
     Error::other(error.message())
 }
+
 fn went(status: KeyCredentialStatus) -> Result<()> {
     let kind = match status {
         KeyCredentialStatus::Success => return Ok(()),
@@ -50,6 +53,7 @@ fn there(id: &str) -> Result<KeyCredential> {
     went(opened.Status().map_err(|error| wrong(&error))?)?;
     opened.Credential().map_err(|error| wrong(&error))
 }
+
 fn there_or_new(id: &str) -> Result<KeyCredential> {
     match there(id) {
         Err(error) if error.kind() == ErrorKind::NotFound => {}
@@ -62,6 +66,7 @@ fn there_or_new(id: &str) -> Result<KeyCredential> {
     went(made.Status().map_err(|error| wrong(&error))?)?;
     made.Credential().map_err(|error| wrong(&error))
 }
+
 /// Asks the person.
 fn signed(credential: &KeyCredential, what: &IBuffer) -> Result<IBuffer> {
     let signed = credential
@@ -78,10 +83,12 @@ fn key(signature: &IBuffer) -> Said<CryptographicKey> {
     SymmetricKeyAlgorithmProvider::OpenAlgorithm(&SymmetricAlgorithmNames::AesGcm()?)?
         .CreateSymmetricKey(&hash)
 }
+
 /// It is read only as what it was put away as.
 fn beside(whose: &Whose<'_>) -> Said<IBuffer> {
     buffer(format!("{}\0{}\0{}", whose.id, whose.name, whose.prompt).as_bytes())
 }
+
 pub(super) fn lock_with(signature: &IBuffer, whose: &Whose<'_>, text: &[u8]) -> Said<Vec<u8>> {
     let nonce = CryptographicBuffer::GenerateRandom(NONCE)?;
     let made = CryptographicEngine::EncryptAndAuthenticate(
@@ -94,6 +101,7 @@ pub(super) fn lock_with(signature: &IBuffer, whose: &Whose<'_>, text: &[u8]) -> 
     let parts: Said<Vec<_>> = parts.iter().map(bytes).collect();
     Ok(parts?.concat())
 }
+
 pub(super) fn unlock_with(
     signature: &IBuffer,
     whose: &Whose<'_>,
@@ -121,6 +129,7 @@ pub fn lock(whose: &Whose<'_>, text: &[u8]) -> Result<(Vec<u8>, Vec<u8>)> {
     let locked = lock_with(&signature, whose, text).map_err(|error| wrong(&error))?;
     Ok((bytes(&what).map_err(|error| wrong(&error))?, locked))
 }
+
 pub fn unlock(whose: &Whose<'_>, key: &[u8], locked: &[u8]) -> Result<Vec<u8>> {
     let what = buffer(key).map_err(|error| wrong(&error))?;
     let signature = signed(&there(whose.id)?, &what)?;

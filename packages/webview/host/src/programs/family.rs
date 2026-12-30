@@ -13,12 +13,14 @@ pub struct One {
     /// In what the system counts in. 0 when it has ended already.
     begun: u64,
 }
+
 impl One {
     pub fn now(number: libc::pid_t) -> Self {
         let begun = look(number).map_or(0, |seen| seen.one.begun);
         Self { number, begun }
     }
 }
+
 struct Seen {
     one: One,
     parent: libc::pid_t,
@@ -41,6 +43,7 @@ fn look(number: libc::pid_t) -> Option<Seen> {
         parent,
     })
 }
+
 #[cfg(target_os = "linux")]
 fn numbers() -> Vec<libc::pid_t> {
     let all = fs::read_dir("/proc").into_iter().flatten().flatten();
@@ -67,6 +70,7 @@ fn look(number: libc::pid_t) -> Option<Seen> {
         parent: about.pbi_ppid.cast_signed(),
     })
 }
+
 #[cfg(target_os = "macos")]
 fn numbers() -> Vec<libc::pid_t> {
     // More than a Mac lets run
@@ -82,6 +86,7 @@ pub struct Family {
     first: One,
     all: HashSet<One>,
 }
+
 impl Family {
     pub fn of(first: One) -> Self {
         let mut own = Self {
@@ -91,6 +96,7 @@ impl Family {
         own.look_again();
         own
     }
+
     /// Takes in those that were begun since, and leaves out those that have ended.
     pub fn look_again(&mut self) {
         let seen: Vec<Seen> = numbers().into_iter().filter_map(look).collect();
@@ -114,9 +120,11 @@ impl Family {
             }
         }
     }
+
     pub fn is_gone(&self) -> bool {
         self.all.is_empty()
     }
+
     pub fn signal(&self, signal: libc::c_int) {
         for one in &self.all {
             // 0 and less would be groups, and 1 is the system

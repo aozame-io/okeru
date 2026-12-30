@@ -10,6 +10,7 @@ mod system;
 #[cfg(windows)]
 #[path = "sealed/windows.rs"]
 mod system;
+
 use std::io::{Error, ErrorKind, Result};
 use std::str;
 use std::sync::Mutex;
@@ -34,12 +35,14 @@ fn joined(parts: &[&[u8]], last: &[u8]) -> Result<Vec<u8>> {
     all.extend(last);
     Ok(all)
 }
+
 /// One part, and what is after it.
 fn part(from: &[u8]) -> Result<(&[u8], &[u8])> {
     from.split_first_chunk::<2>()
         .and_then(|(length, rest)| rest.split_at_checked(u16::from_be_bytes(*length).into()))
         .ok_or_else(broken)
 }
+
 fn broken() -> Error {
     Error::other("the secret is broken")
 }
@@ -47,6 +50,7 @@ fn broken() -> Error {
 pub fn is(kept: &[u8]) -> bool {
     kept.first() == MARK.first()
 }
+
 /// What may be kept anywhere.
 pub fn seal(id: &AppId, name: &SecretName, prompt: &Prompt, text: &[u8]) -> Result<Vec<u8>> {
     if !can() {
@@ -58,6 +62,7 @@ pub fn seal(id: &AppId, name: &SecretName, prompt: &Prompt, text: &[u8]) -> Resu
     let (key, sealed) = system::lock(&whose(id, name, prompt), text)?;
     joined(&[prompt.as_bytes(), &key], &sealed)
 }
+
 /// Asks the person.
 pub fn open(id: &AppId, name: &SecretName, kept: &[u8]) -> Result<Vec<u8>> {
     let kept = kept.strip_prefix(&MARK).ok_or_else(broken)?;
@@ -81,6 +86,7 @@ struct Whose<'a> {
     name: &'a str,
     prompt: &'a str,
 }
+
 fn whose<'a>(id: &'a AppId, name: &'a SecretName, prompt: &'a str) -> Whose<'a> {
     Whose {
         id: id.as_str(),

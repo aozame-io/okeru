@@ -7,6 +7,12 @@ mod exchange;
 mod files;
 mod host;
 mod menus;
+mod names;
+mod notices;
+mod person;
+mod programs;
+mod window;
+
 use std::cell::Cell;
 use std::error::Error;
 use std::path::{Path, PathBuf};
@@ -46,11 +52,6 @@ use window::{App, News, system};
 
 #[cfg(test)]
 mod messages;
-mod names;
-mod notices;
-mod person;
-mod programs;
-mod window;
 
 /// The one that removes the app says so (`src/installer/setup.ts`). It has to be the first word: a link could have others in it.
 #[cfg(windows)]
@@ -85,6 +86,7 @@ fn errand(about: &About, _: &Path) -> Option<Result<(), Box<dyn Error>>> {
         Ok(())
     })
 }
+
 #[cfg(unix)]
 fn errand(about: &About, beside: &Path) -> Option<Result<(), Box<dyn Error>>> {
     update::Finishing::asked().map(|finishing| finishing.run(about, beside))
@@ -119,6 +121,7 @@ struct Told {
     has_file_menu: bool,
     has_notices: bool,
 }
+
 #[cfg(target_os = "macos")]
 impl Told {
     fn of(about: &About) -> Self {
@@ -128,6 +131,7 @@ impl Told {
             has_notices: about.allow.contains(&allowed::What::Notifications),
         }
     }
+
     fn listen(&self, events: &EventLoop<News>) -> Result<(), Box<dyn Error>> {
         dock::set_menu(&self.entries)?;
         quit::ask_first(events.create_proxy())?;
@@ -255,10 +259,10 @@ fn run() -> Result<(), Box<dyn Error>> {
     })
 }
 
-/// Lets the program end without the ends of its libraries. A thread of `tao` (`linux/device.rs`) hears of each key that is pressed anywhere,
-/// and goes on until the very last. Once libX11 has thrown its locks away, the next key would crash the app, which is all but gone:
-/// it lies in the logs as a crash, and the end takes as long as the picture of its memory. `tao` has no way to do without that thread.
-/// Of what the app itself has to do, nothing is left by then.
+/// Lets the program end without the ends of its libraries. A thread of `tao` (`linux/device.rs`) hears of each key that is pressed
+/// anywhere, and goes on until the very last. Once libX11 has thrown its locks away, the next key would crash the app, which is all but
+/// gone: it lies in the logs as a crash, and the end takes as long as the picture of its memory. `tao` has no way to do without that
+/// thread. Of what the app itself has to do, nothing is left by then.
 #[cfg(target_os = "linux")]
 fn skip_what_ends_libraries() {
     extern "C" fn end() {

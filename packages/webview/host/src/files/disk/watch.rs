@@ -1,8 +1,8 @@
 //! Tells the page what changes in a folder and in all folders in it.
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, channel};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 use std::{fs, io, thread};
 
@@ -29,6 +29,7 @@ pub enum Change {
     Changed,
     Gone,
 }
+
 #[derive(Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct News {
@@ -43,6 +44,16 @@ pub struct Watched {
     _watcher: Arc<Mutex<RecommendedWatcher>>,
 }
 
+/// Of one window. It ends with it.
+#[derive(Default)]
+pub struct Watching(Mutex<HashMap<usize, Watched>>);
+
+impl Watching {
+    pub(super) fn all(&self) -> MutexGuard<'_, HashMap<usize, Watched>> {
+        locked(&self.0)
+    }
+}
+
 /// The way in the folder, unless it goes through what is to be skipped.
 fn way<'a>(path: &'a Path, folder: &Path, skip: &[EntryName]) -> Option<&'a Path> {
     let way = path.strip_prefix(folder).ok()?;
@@ -54,6 +65,7 @@ fn way<'a>(path: &'a Path, folder: &Path, skip: &[EntryName]) -> Option<&'a Path
     let is_own = name.ends_with(".part") && name.starts_with(BESIDE);
     (!is_skipped && !is_own).then_some(way)
 }
+
 /// All folders in it that are to be watched, for Linux watches only one at a time.
 fn folders(folder: &Path, skip: &[EntryName]) -> Vec<PathBuf> {
     let mut all = vec![folder.to_owned()];
@@ -70,6 +82,7 @@ fn folders(folder: &Path, skip: &[EntryName]) -> Vec<PathBuf> {
     }
     all
 }
+
 #[expect(
     clippy::wildcard_enum_match_arm,
     reason = "the others say themselves what is wrong"
@@ -162,6 +175,7 @@ pub fn watch(
 }
 
 type Touched = BTreeMap<PathBuf, bool>;
+
 /// What has been touched until it is quiet again, and whether each may be new. Nothing once nobody watches any more.
 fn gathered(
     take: &Receiver<notify::Result<Event>>,

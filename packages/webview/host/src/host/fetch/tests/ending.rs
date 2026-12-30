@@ -163,6 +163,7 @@ fn there_is_an_end_to_how_many_run_at_once() {
     all[0].1.stop();
     fetches.enter(&load).unwrap();
 }
+
 /// Windows would do so for a server at home, with the name and the password of the person.
 #[test]
 fn nobody_logs_in_by_itself() {

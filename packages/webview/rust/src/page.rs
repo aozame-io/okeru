@@ -25,12 +25,14 @@ pub struct Page {
     link: Arc<Link>,
     is_stopped: Arc<AtomicBool>,
 }
+
 impl Page {
     /// Whether the page does not wait for this call any more: its `AbortSignal` says so, or the page is gone. Look at it in long work.
     #[must_use]
     pub fn is_stopped(&self) -> bool {
         self.is_stopped.load(Ordering::Relaxed) || self.link.state().is_gone
     }
+
     #[doc(hidden)]
     pub fn ask<T: DeserializeOwned>(&self, name: &str, values: &impl Serialize) -> Result<T> {
         self.link.call(name, values)?.read()
@@ -50,6 +52,7 @@ pub struct Link {
     next: AtomicU32,
     state: Mutex<State>,
 }
+
 #[derive(Debug, Default)]
 struct State {
     is_gone: bool,
@@ -60,6 +63,7 @@ struct State {
     comes: HashMap<Id, Arc<Arriving>>,
     goes: HashMap<Id, Arc<Room>>,
 }
+
 /// Streams that begin once the page has heard of them. When it does not come to that, they never do.
 #[must_use]
 #[derive(Debug)]
@@ -67,6 +71,7 @@ pub struct Begins {
     link: Arc<Link>,
     all: Vec<(Id, Arc<Room>, Begin)>,
 }
+
 impl Begins {
     pub fn go(self) {
         for (id, room, begin) in self.all {
@@ -75,6 +80,7 @@ impl Begins {
         }
     }
 }
+
 impl Link {
     pub fn new(number: PageNumber) -> Arc<Self> {
         Arc::new(Self {
@@ -84,15 +90,19 @@ impl Link {
             state: Mutex::default(),
         })
     }
+
     fn state(&self) -> MutexGuard<'_, State> {
         locked(&self.state)
     }
+
     pub fn next(&self) -> Id {
         self.next.fetch_add(1, Ordering::Relaxed)
     }
+
     pub fn send(&self, head: &Head, body: &[&[u8]]) -> io::Result<()> {
         run::send(|into| wire::write(into, self.number, head, body))
     }
+
     /// A stream that the page has told of.
     pub fn incoming(self: &Arc<Self>, id: Id) -> Incoming {
         let arriving = Arc::<Arriving>::default();
@@ -108,10 +118,12 @@ impl Link {
             taken: 0,
         }
     }
+
     /// Nobody reads this one any more. Whether the page still sends.
     pub fn read(&self, id: Id) -> bool {
         self.state().comes.remove(&id).is_some()
     }
+
     pub fn begins(self: &Arc<Self>, begins: Vec<(Id, Begin)>) -> Begins {
         let mut state = self.state();
         let is_gone = state.is_gone;
@@ -128,9 +140,11 @@ impl Link {
             link: Arc::clone(self),
         }
     }
+
     pub fn sent(&self, id: Id) {
         self.state().goes.remove(&id);
     }
+
     /// With what begins after it.
     fn parcel(
         self: &Arc<Self>,
@@ -143,6 +157,7 @@ impl Link {
         begins.go();
         Ok(())
     }
+
     fn call(self: &Arc<Self>, name: &str, values: &impl Serialize) -> Result<Arrived> {
         let parcel = pack(values, self)?;
         let (id, name) = (self.next(), name.to_owned());
@@ -157,6 +172,7 @@ impl Link {
         self.parcel(parcel, |packed| Head::Call { id, name, packed })?;
         answer.recv().map_err(|_| Error::from(GONE))?
     }
+
     /// Nothing here may wait: all that comes from any page comes through this.
     pub fn take(self: &Arc<Self>, Frame { head, body, .. }: Frame) {
         match head {
@@ -225,6 +241,7 @@ impl Link {
             Head::Gone => self.gone(),
         }
     }
+
     /// Whoever waits for this page is told, so that no thread stays for ever.
     pub fn gone(&self) {
         let mut state = self.state();
@@ -250,6 +267,7 @@ impl Link {
         }
     }
 }
+
 impl Page {
     fn answer(self, id: Id, name: &str, arrived: Arrived) {
         let link = Arc::clone(&self.link);
@@ -262,6 +280,7 @@ impl Page {
             let _ = link.send(&Head::Fail { id, error }, &[]);
         }
     }
+
     pub(crate) fn parcel(&self, value: &impl Serialize) -> Result<Parcel> {
         pack(value, &self.link)
     }

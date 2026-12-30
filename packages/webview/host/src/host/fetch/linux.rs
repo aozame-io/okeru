@@ -35,6 +35,7 @@ thread_local! {
         .timeout(0)
         .build();
 }
+
 fn thread() -> &'static MainContext {
     static THREAD: LazyLock<MainContext> = LazyLock::new(|| {
         let context = MainContext::new();
@@ -123,12 +124,14 @@ async fn speak(outgoing: Outgoing, exchange: &Exchange) -> Result<(), String> {
     };
     answer.map_err(|error| error.message().to_owned())
 }
+
 /// `libsoup` writes a proper end when it is told to stop in the middle of pieces, and the server would take what it has for all of it. So
 /// the connection breaks first, as with a browser.
 struct Breaks {
     socket: Rc<RefCell<Option<Socket>>>,
     is_armed: bool,
 }
+
 impl Breaks {
     fn new(message: &Message) -> Self {
         // It only tells of connections that are new
@@ -148,6 +151,7 @@ impl Breaks {
         }
     }
 }
+
 impl Drop for Breaks {
     fn drop(&mut self) {
         if self.is_armed
@@ -157,11 +161,13 @@ impl Drop for Breaks {
         }
     }
 }
+
 fn connection(end: UnixStream) -> Result<SocketConnection, String> {
     end.set_nonblocking(true).map_err(said)?;
     let socket = Socket::from_fd(OwnedFd::from(end)).map_err(said)?;
     Ok(socket.connection_factory_create_connection())
 }
+
 fn said(error: impl fmt::Display) -> String {
     error.to_string()
 }
@@ -182,6 +188,7 @@ async fn receive(
         exchange.has(&piece);
     }
 }
+
 /// Read without the functions of the crate: they take all text for UTF-8, and a server may send anything.
 fn head_of(message: &Message) -> Head {
     let text = |text: *const c_char| {

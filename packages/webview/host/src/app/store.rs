@@ -31,9 +31,11 @@ fn family() -> Option<&'static str> {
     });
     FAMILY.as_deref()
 }
+
 pub fn is_from() -> bool {
     family().is_some()
 }
+
 /// Where the app stores things. Anywhere else in `AppData` Windows would give it a place that other programs do not find.
 pub fn folder(local: &Path) -> Option<PathBuf> {
     family().map(|family| local.join("Packages").join(family).join("LocalState"))
@@ -50,15 +52,18 @@ fn apart<T: Send>(task: impl FnOnce() -> Result<T> + Send) -> io::Result<T> {
 fn login() -> Result<StartupTask> {
     StartupTask::GetAsync(h!("login"))?.join()
 }
+
 const fn is_on(state: StartupTaskState) -> bool {
     matches!(
         state,
         StartupTaskState::Enabled | StartupTaskState::EnabledByPolicy
     )
 }
+
 pub fn opens_at_login() -> bool {
     apart(|| login()?.State()).is_ok_and(is_on)
 }
+
 /// `kept`: where the app stores things.
 pub fn set_opens_at_login(wanted: bool, hidden: bool, kept: &Path) -> io::Result<()> {
     let mark = kept.join(HIDDEN);
@@ -84,6 +89,7 @@ pub fn set_opens_at_login(wanted: bool, hidden: bool, kept: &Path) -> io::Result
         "it was changed in the settings of Windows, and only the person can change it back there",
     ))
 }
+
 /// Whether Windows has opened the app at the login, and its window is not to be shown.
 pub fn is_hidden(kept: &Path) -> bool {
     is_from() && kept.join(HIDDEN).exists() && {
@@ -99,6 +105,7 @@ pub fn has_command(name: &str) -> bool {
     let place = local.map(|local| local.join(format!(r"Microsoft\WindowsApps\{name}.exe")));
     place.is_some_and(|place| fs::symlink_metadata(place).is_ok())
 }
+
 pub fn set_command() -> io::Error {
     io::Error::new(
         io::ErrorKind::PermissionDenied,

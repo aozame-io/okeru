@@ -10,6 +10,7 @@ mod system;
 #[cfg(windows)]
 #[path = "network/windows.rs"]
 mod system;
+
 use std::collections::BTreeMap;
 use std::io::Result;
 use std::net::IpAddr;
@@ -24,8 +25,10 @@ use crate::names::ServiceType;
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(try_from = "u64")]
 pub struct Wait(Duration);
+
 impl TryFrom<u64> for Wait {
     type Error = &'static str;
+
     fn try_from(wait: u64) -> result::Result<Self, Self::Error> {
         (100..=30_000)
             .contains(&wait)
@@ -33,6 +36,7 @@ impl TryFrom<u64> for Wait {
             .ok_or("it can wait from 100 to 30000 milliseconds")
     }
 }
+
 #[derive(Debug, Deserialize)]
 pub struct Search {
     pub service: ServiceType,
@@ -47,12 +51,14 @@ pub struct Device {
     pub port: u16,
     pub details: BTreeMap<String, String>,
 }
+
 /// One that was heard of, by its name, and by which ways it can be asked where it is.
 #[derive(Debug, PartialEq)]
 struct Heard<Way> {
     name: String,
     ways: Vec<Way>,
 }
+
 /// Anybody on the network can say that they are there, and as often as they like.
 const MOST: usize = 200;
 /// How long one may take to say where it is.
@@ -111,6 +117,7 @@ fn details<'a>(parts: impl IntoIterator<Item = &'a [u8]>) -> BTreeMap<String, St
     }
     all
 }
+
 fn without_dot(host: &str) -> String {
     host.strip_suffix('.').unwrap_or(host).to_owned()
 }

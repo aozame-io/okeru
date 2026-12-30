@@ -27,6 +27,7 @@ const OWN: [&str; 9] = [
     "if-modified-since",
     "expect",
 ];
+
 fn is_own(name: &HeaderName) -> bool {
     OWN.contains(&name.as_str())
 }
@@ -54,6 +55,7 @@ impl DevServer {
         stream.write_all(request.body())?;
         read(BufReader::new(stream), request.method())
     }
+
     /// A file that the window itself needs.
     pub fn file(self, address: &str) -> io::Result<Vec<u8>> {
         let address = format!("/{}", address.trim_start_matches('/'));
@@ -70,6 +72,7 @@ impl DevServer {
 fn wrong(why: impl Into<Box<dyn error::Error + Send + Sync>>) -> Error {
     Error::new(ErrorKind::InvalidData, why)
 }
+
 fn line(from: &mut impl BufRead) -> io::Result<String> {
     let mut line = String::new();
     if from.read_line(&mut line)? == 0 {
@@ -77,6 +80,7 @@ fn line(from: &mut impl BufRead) -> io::Result<String> {
     }
     Ok(line.trim_end().to_owned())
 }
+
 fn exactly(from: &mut impl Read, length: usize, into: &mut Vec<u8>) -> io::Result<()> {
     let read = from.take(length as u64).read_to_end(into)?;
     if read < length {

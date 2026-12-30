@@ -3,6 +3,7 @@ mod edit;
 mod files;
 mod menu;
 mod shown;
+
 use std::rc::Rc;
 
 use edit::{Look, apply, sample};
@@ -26,6 +27,7 @@ struct Photo {
     whole: Rc<RgbaImage>,
     shown: Rc<RgbaImage>,
 }
+
 impl Photo {
     fn new(name: String, whole: RgbaImage) -> Self {
         let (width, height) = whole.dimensions();
@@ -38,6 +40,7 @@ impl Photo {
         };
         Self { name, whole, shown }
     }
+
     fn turned(&self) -> Self {
         Self::new(self.name.clone(), imageops::rotate90(&*self.whole))
     }
@@ -51,6 +54,7 @@ const PARTS: [Part; 4] = [
     ("鮮やかさ", |look| &mut look.colour),
     ("暖かさ", |look| &mut look.warmth),
 ];
+
 const fn look(light: f32, contrast: f32, colour: f32, warmth: f32) -> Look {
     Look {
         light,
@@ -59,6 +63,7 @@ const fn look(light: f32, contrast: f32, colour: f32, warmth: f32) -> Look {
         warmth,
     }
 }
+
 const READY: [(&str, Look); 4] = [
     ("くっきり", look(4.0, 28.0, 24.0, 0.0)),
     ("夕暮れ", look(-4.0, 10.0, 18.0, 46.0)),

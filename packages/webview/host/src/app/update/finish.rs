@@ -10,12 +10,14 @@ use crate::app::about::About;
 pub(super) const FINISH: &str = "--okeru-update";
 #[cfg(unix)]
 pub(super) const REOPEN: &str = "--reopen";
+
 /// The program itself, begun by the one that ends. It replaces the app, which cannot be done while a page still reads its files.
 #[cfg(unix)]
 pub struct Finishing {
     told: PathBuf,
     reopens: bool,
 }
+
 #[cfg(unix)]
 impl Finishing {
     pub fn asked() -> Option<Self> {
@@ -26,6 +28,7 @@ impl Finishing {
             reopens: given.next().is_some_and(|last| last == REOPEN),
         })
     }
+
     pub fn run(self, about: &About, beside: &Path) -> Result<(), Box<dyn error::Error>> {
         io::copy(&mut io::stdin(), &mut io::sink())?;
         let done = self.put(about, beside);
@@ -34,6 +37,7 @@ impl Finishing {
         }
         Ok(done?)
     }
+
     /// Anybody can begin a program with these words, so all is looked at again.
     fn put(&self, about: &About, beside: &Path) -> io::Result<()> {
         let source = about.update.as_ref().ok_or(io::ErrorKind::Unsupported)?;

@@ -16,6 +16,7 @@ pub const WAITS: Duration = Duration::from_secs(30);
 
 /// Tells the one who has sent it.
 type Tell = Box<dyn FnOnce(Answer) + Send>;
+
 struct Letter {
     number: u64,
     text: Sent,
@@ -24,6 +25,7 @@ struct Letter {
     is_out: bool,
     tell: Tell,
 }
+
 /// What the page is to get.
 pub struct Handed {
     pub number: u64,
@@ -34,10 +36,12 @@ pub struct Handed {
 /// What has come for one window, the oldest first.
 #[derive(Default)]
 pub struct Mail(Mutex<Vec<Letter>>);
+
 impl Mail {
     fn all(&self) -> MutexGuard<'_, Vec<Letter>> {
         locked(&self.0)
     }
+
     /// Gives the number, by which `late` finds it.
     pub fn put(
         &self,
@@ -56,6 +60,7 @@ impl Mail {
         });
         number
     }
+
     /// The page takes one at a time. One that is still out was given to a page that has been loaded again since, so it comes once more.
     pub fn hand(&self) -> Option<Handed> {
         let mut all = self.all();
@@ -67,11 +72,13 @@ impl Mail {
             files: first.files.clone(),
         })
     }
+
     fn take(&self, fits: impl Fn(&Letter) -> bool) -> Option<Letter> {
         let mut all = self.all();
         let at = all.iter().position(fits)?;
         Some(all.remove(at))
     }
+
     /// The page has done what it does with it, or has said why it could not.
     pub fn done(&self, number: u64, failure: Option<Failure>) {
         if let Some(letter) = self.take(|one| one.number == number) {
@@ -81,6 +88,7 @@ impl Mail {
             });
         }
     }
+
     /// Nobody has asked for it. From now on nobody can, so that it is not in both windows in the end.
     pub fn late(&self, number: u64) {
         if let Some(letter) = self.take(|one| one.number == number && !one.is_out) {
@@ -88,6 +96,7 @@ impl Mail {
             (letter.tell)(failed(&Error::new(ErrorKind::TimedOut, why)));
         }
     }
+
     /// The window is gone.
     pub fn refuse(&self) {
         let all = mem::take(&mut *self.all());
@@ -96,6 +105,7 @@ impl Mail {
         }
     }
 }
+
 pub fn gone() -> Answer {
     failed(&Error::new(ErrorKind::NotFound, "that window has closed"))
 }

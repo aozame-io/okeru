@@ -30,6 +30,7 @@ struct State {
     /// Nothing is left of what it has begun.
     is_clear: bool,
 }
+
 pub struct Running {
     /// It leads its session.
     own: One,
@@ -46,6 +47,7 @@ fn done(answer: libc::c_int) -> io::Result<libc::c_int> {
         Ok(answer)
     }
 }
+
 fn shape(size: Size) -> libc::winsize {
     libc::winsize {
         ws_row: size.rows.into(),
@@ -160,9 +162,10 @@ pub fn start(ready: &Ready) -> io::Result<Started> {
     })
 }
 
-/// A terminal. When the shell has ended, what it left behind may hold it open for ever, so from time to time this looks up (`TimedOut`), and
-/// whoever reads can see that nobody wants any more.
+/// A terminal. When the shell has ended, what it left behind may hold it open for ever, so from time to time this looks up (`TimedOut`),
+/// and whoever reads can see that nobody wants any more.
 struct Patient(File);
+
 impl Read for Patient {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
         const LONG: libc::c_int = 500;
@@ -189,8 +192,9 @@ impl Running {
             terminal: Mutex::new(terminal),
         }
     }
-    /// Asks it and all that it has begun to end, and makes them end when they do not. What passes over the first is ended too: whether that is
-    /// meant to stay (`nohup`) or a server that reads its settings again, nobody can tell.
+
+    /// Asks it and all that it has begun to end, and makes them end when they do not. What passes over the first is ended too: whether
+    /// that is meant to stay (`nohup`) or a server that reads its settings again, nobody can tell.
     pub fn stop(self: &Arc<Self>) {
         // A shell passes over SIGTERM. SIGHUP is what it gets when its window closes
         let first = if locked(&self.terminal).is_some() {
@@ -228,6 +232,7 @@ impl Running {
             own.changed.notify_all();
         });
     }
+
     /// Until it has ended. Gives its code, or nothing when it was stopped.
     pub fn wait(&self) -> Option<i64> {
         loop {
@@ -254,10 +259,12 @@ impl Running {
         }
         status.ok()?.code().map(Into::into)
     }
+
     /// The terminal closes, and what the shell has left in it is told so.
     pub fn let_go(&self) {
         locked(&self.terminal).take();
     }
+
     pub fn resize(&self, size: Size) -> io::Result<()> {
         let terminal = locked(&self.terminal);
         let Some(terminal) = &*terminal else {

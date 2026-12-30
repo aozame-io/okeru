@@ -1,7 +1,8 @@
-//! Programs on Windows. A command is in a job, so that what it has begun itself is stopped with it. A shell is in a pseudo console (`ConPTY`,
-//! which came with Windows 10 1809), and what runs in that ends when it closes, as with the window of a console.
+//! Programs on Windows. A command is in a job, so that what it has begun itself is stopped with it. A shell is in a pseudo console
+//! (`ConPTY`, which came with Windows 10 1809), and what runs in that ends when it closes, as with the window of a console.
 mod console;
 mod words;
+
 use std::io::Error;
 use std::mem::zeroed;
 use std::os::windows::io::{AsRawHandle as _, FromRawHandle as _, OwnedHandle};
@@ -47,6 +48,7 @@ fn length<T>() -> u32 {
 
 /// Ends all that is in it, also when this app ends without a word.
 struct Job(OwnedHandle);
+
 impl Job {
     fn new() -> io::Result<Self> {
         // SAFETY: both may be left out: a job without a name, for nobody else.
@@ -59,6 +61,7 @@ impl Job {
         job.limit(JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE)?;
         Ok(job)
     }
+
     fn limit(&self, limits: JOB_OBJECT_LIMIT) -> io::Result<()> {
         // SAFETY: zeros are "no limits". It is read with the size that it has.
         done(unsafe {
@@ -79,12 +82,14 @@ struct State {
     is_gone: bool,
     is_stopping: bool,
 }
+
 pub struct Running {
     process: OwnedHandle,
     job: Mutex<Option<Job>>,
     console: Mutex<Option<Console>>,
     state: Mutex<State>,
 }
+
 impl Running {
     pub fn stop(self: &Arc<Self>) {
         let mut state = locked(&self.state);
@@ -110,6 +115,7 @@ impl Running {
             }
         });
     }
+
     /// Until it has ended. Gives its code, or nothing when it was stopped.
     pub fn wait(&self) -> Option<i64> {
         let mut code = 0;
@@ -132,10 +138,12 @@ impl Running {
         self.let_go();
         (is_known && !is_stopping).then_some(code.into())
     }
+
     pub fn let_go(&self) {
         let console = locked(&self.console).take();
         drop(console);
     }
+
     pub fn resize(&self, size: Size) -> io::Result<()> {
         let console = locked(&self.console);
         let Some(console) = &*console else {

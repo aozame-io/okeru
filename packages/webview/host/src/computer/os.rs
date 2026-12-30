@@ -22,11 +22,13 @@ pub struct System {
     /// Of the computer, also when this program was made for another one and is translated.
     cpu: &'static str,
 }
+
 impl fmt::Display for System {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{} {} {}", self.name, self.version, self.cpu)
     }
 }
+
 pub fn read() -> System {
     let (name, version) = called();
     System {
@@ -47,6 +49,7 @@ fn called() -> (String, String) {
     let version = said.map(|said| String::from_utf8_lossy(&said.stdout).trim().to_owned());
     ("macOS".into(), version.unwrap_or_default())
 }
+
 #[cfg(target_os = "macos")]
 fn cpu() -> &'static str {
     let mut translated: libc::c_int = 0;
@@ -85,6 +88,7 @@ fn called() -> (String, String) {
         version,
     )
 }
+
 /// Windows 11 still has the name of Windows 10 there.
 #[cfg(any(windows, test))]
 fn name_of_windows(name: &str, build: &str) -> String {
@@ -95,6 +99,7 @@ fn name_of_windows(name: &str, build: &str) -> String {
         name.into()
     }
 }
+
 /// What Windows itself runs on. A program for x64 is told that this is one, also on ARM.
 #[cfg(windows)]
 fn cpu() -> &'static str {
@@ -117,6 +122,7 @@ fn called() -> (String, String) {
         of("VERSION_ID").unwrap_or_default(),
     )
 }
+
 /// The file is written as a shell reads it: `NAME="Ubuntu"` or `ID=arch`.
 #[cfg(any(target_os = "linux", test))]
 pub fn value_in(text: &str, key: &str) -> Option<String> {
@@ -124,6 +130,7 @@ pub fn value_in(text: &str, key: &str) -> Option<String> {
     let (_, value) = lines.find(|(name, _)| *name == key)?;
     Some(value.trim().trim_matches(['"', '\'']).to_owned())
 }
+
 #[cfg(target_os = "linux")]
 fn cpu() -> &'static str {
     made_for()

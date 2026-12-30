@@ -2,6 +2,7 @@
 #[cfg(target_os = "macos")]
 #[path = "load/macos.rs"]
 mod mac;
+
 use std::env;
 #[cfg(unix)]
 use std::ffi::CString;
@@ -31,11 +32,13 @@ pub struct Load {
     /// In bytes, where the person has their files.
     disk: Part,
 }
+
 #[derive(Clone, Copy, Debug, Serialize)]
 struct Part {
     used: u64,
     total: u64,
 }
+
 pub fn read() -> Result<Load> {
     Ok(Load {
         cpu: cpu()?,
@@ -49,6 +52,7 @@ fn cpu() -> Result<Part> {
     let text = fs::read_to_string("/proc/stat")?;
     cpu_in(&text).ok_or_else(|| Error::other("/proc/stat has another form"))
 }
+
 /// `cpu  user nice system idle iowait irq softirq steal …`. What comes after these is in `user` and `nice` already.
 #[cfg(any(target_os = "linux", test))]
 fn cpu_in(text: &str) -> Option<Part> {
@@ -62,11 +66,13 @@ fn cpu_in(text: &str) -> Option<Part> {
         total,
     })
 }
+
 #[cfg(target_os = "linux")]
 fn memory() -> Result<Part> {
     let text = fs::read_to_string("/proc/meminfo")?;
     memory_in(&text).ok_or_else(|| Error::other("/proc/meminfo has another form"))
 }
+
 /// `MemTotal:       16000000 kB`
 #[cfg(any(target_os = "linux", test))]
 fn memory_in(text: &str) -> Option<Part> {
@@ -81,12 +87,14 @@ fn memory_in(text: &str) -> Option<Part> {
         total,
     })
 }
+
 #[cfg(unix)]
 fn home() -> Result<CString> {
     use std::os::unix::ffi::OsStringExt as _;
     let home = env::var_os("HOME").unwrap_or_else(|| "/".into());
     CString::new(home.into_vec()).map_err(Error::other)
 }
+
 #[cfg(target_os = "linux")]
 fn disk() -> Result<Part> {
     // SAFETY: only numbers, which may be 0
@@ -97,6 +105,7 @@ fn disk() -> Result<Part> {
     }
     Ok(room(said.f_blocks, said.f_bavail, said.f_frsize))
 }
+
 /// `free`: what the person can still use. The system may keep some more for itself.
 #[cfg(unix)]
 fn room(blocks: u64, free: u64, size: u64) -> Part {
@@ -117,6 +126,7 @@ fn cpu() -> Result<Part> {
         total,
     })
 }
+
 /// As the Activity Monitor counts it: what the apps have, what cannot be moved, and what was made smaller. Files that are only kept for
 /// later go away by themselves.
 #[cfg(target_os = "macos")]
@@ -150,6 +160,7 @@ fn memory() -> Result<Part> {
         total,
     })
 }
+
 #[cfg(target_os = "macos")]
 fn disk() -> Result<Part> {
     // SAFETY: only numbers, which may be 0
@@ -169,6 +180,7 @@ fn done(said: core::BOOL) -> Result<()> {
         Ok(())
     }
 }
+
 #[cfg(windows)]
 fn cpu() -> Result<Part> {
     use windows_sys::Win32::Foundation::FILETIME;
@@ -185,6 +197,7 @@ fn cpu() -> Result<Part> {
         total,
     })
 }
+
 #[cfg(windows)]
 fn memory() -> Result<Part> {
     use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
@@ -199,6 +212,7 @@ fn memory() -> Result<Part> {
         total: said.ullTotalPhys,
     })
 }
+
 #[cfg(windows)]
 fn disk() -> Result<Part> {
     use std::os::windows::ffi::OsStrExt as _;

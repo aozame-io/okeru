@@ -1,6 +1,7 @@
 //! What is shown. All of it is called on the first thread.
 #[path = "macos/drawn.rs"]
 mod drawn;
+
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -25,6 +26,7 @@ unsafe extern "C" {
     /// Where windows are, which any app may know. What is in them and what they are called is not told.
     fn CGWindowListCopyWindowInfo(which: u32, of: u32) -> *mut Windows;
 }
+
 type Windows = NSArray<NSDictionary<NSString, AnyObject>>;
 /// `kCGWindowListOptionOnScreenOnly` and `kCGWindowListExcludeDesktopElements`.
 const ON_SCREEN: u32 = 1 | 16;
@@ -47,6 +49,7 @@ pub struct Begun<'a> {
     pub language: &'a str,
     pub look: Look,
 }
+
 pub struct Guide {
     /// Clear, and as large as what it shows. Clicks go through all of it.
     window: Retained<NSWindow>,
@@ -118,6 +121,7 @@ impl Guide {
             thread,
         })
     }
+
     /// Goes to where the settings are now. `false` once they are gone.
     pub fn follow(&mut self) -> bool {
         let Some(found) = find(self.settings.map(|(number, _)| number)) else {
@@ -133,6 +137,7 @@ impl Guide {
         self.stand(framed(found.1));
         true
     }
+
     fn stand(&self, frame: Place) {
         let screens = NSScreen::screens(self.thread);
         // The first one has the menus, and all is counted from its corner: here from the top, and there from the bottom
@@ -182,6 +187,7 @@ impl Guide {
         self.window.orderFrontRegardless();
     }
 }
+
 impl Drop for Guide {
     fn drop(&mut self) {
         self.window.orderOut(None);
@@ -255,6 +261,7 @@ fn find(before: Option<isize>) -> Option<(isize, Place)> {
     let same = all.iter().find(|(own, _)| Some(*own) == before);
     same.or_else(|| all.first()).copied()
 }
+
 fn number(of: &NSDictionary<NSString, AnyObject>, name: &NSString) -> Option<f64> {
     let number = of.objectForKey(name)?;
     // SAFETY: the system has a number under each of these names.

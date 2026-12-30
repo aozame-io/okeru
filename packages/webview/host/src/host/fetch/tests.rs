@@ -1,8 +1,12 @@
+mod asking;
 mod ending;
+
 use std::io::{Read as _, Write as _};
 use std::net::{TcpListener, TcpStream};
-use std::sync::mpsc::{Receiver, channel};
+use std::sync::mpsc::channel;
 use std::time::Duration;
+
+use asking::{ask, asked, head, more, now};
 
 use super::asked::Begin;
 use super::exchange::letters;
@@ -15,9 +19,11 @@ fn wanted(url: &str, more: &str) -> Begin {
     );
     Begin::read(line.as_bytes()).unwrap()
 }
+
 fn home() -> Vec<Rule> {
     vec![Rule::try_from("http://127.0.0.1:*".to_owned()).unwrap()]
 }
+
 fn begin_with(fetches: &Arc<Fetches>, begin: Begin) -> Answer {
     let (number, exchange) = fetches.enter(&begin.wanted.load).unwrap();
     match begin.go(&home(), exchange) {
@@ -25,36 +31,15 @@ fn begin_with(fetches: &Arc<Fetches>, begin: Begin) -> Answer {
         Err(refused) => refused,
     }
 }
-/// What the page gets, once it gets it.
-fn asked(ask: impl FnOnce(Reply)) -> Receiver<Answer> {
-    let (give, take) = channel();
-    ask(Reply(Some(Box::new(move |answer| {
-        let _ = give.send(answer);
-    }))));
-    take
-}
-fn now(ask: impl FnOnce(Reply)) -> (u16, Vec<u8>) {
-    let answer = asked(ask).recv_timeout(Duration::from_secs(20)).unwrap();
-    (answer.status().as_u16(), answer.into_body().into_owned())
-}
-fn ask(fetches: &Arc<Fetches>, asked: Asked, body: &[u8], reply: Reply) {
-    let about = r#"{"id":"io.example.app","name":"a","version":"1.0.0","allow":[],"kinds":[],"links":[],"reuses":false}"#;
-    let about = Arc::new(serde_json::from_str(about).unwrap());
-    let give = Box::new(move |answer| reply.give(answer));
-    fetches.answer(asked, body, &about, give);
-}
-fn head(fetches: &Arc<Fetches>, number: FetchNumber, reply: Reply) {
-    ask(fetches, Asked::Head(number), b"", reply);
-}
-fn more(fetches: &Arc<Fetches>, number: FetchNumber, reply: Reply) {
-    ask(fetches, Asked::More(number), b"", reply);
-}
+
 fn send(fetches: &Arc<Fetches>, number: FetchNumber, piece: &[u8], reply: Reply) {
     ask(fetches, Asked::Send(number), piece, reply);
 }
+
 fn sent(fetches: &Arc<Fetches>, number: FetchNumber, reply: Reply) {
     ask(fetches, Asked::Sent(number), b"", reply);
 }
+
 /// All of an answer, as a page reads it: one piece after the other until there is nothing in one.
 fn all_of(fetches: &Arc<Fetches>, number: FetchNumber) -> Vec<u8> {
     let mut came = vec![];
@@ -67,6 +52,7 @@ fn all_of(fetches: &Arc<Fetches>, number: FetchNumber) -> Vec<u8> {
         came.extend(piece);
     }
 }
+
 /// A server for one request, on a thread of its own.
 fn server<T: Send + 'static>(
     serve: impl FnOnce(TcpStream) -> T + Send + 'static,
@@ -76,6 +62,7 @@ fn server<T: Send + 'static>(
     let thread = thread::spawn(move || serve(listener.accept().unwrap().0));
     (address, thread)
 }
+
 fn heard(stream: &mut TcpStream, end: &[u8]) -> String {
     let mut all = vec![];
     let mut some = [0; 4096];
@@ -86,6 +73,7 @@ fn heard(stream: &mut TcpStream, end: &[u8]) -> String {
     }
     letters(&all)
 }
+
 fn number(answer: &Answer) -> FetchNumber {
     let text = String::from_utf8(answer.body().to_vec()).unwrap();
     assert_eq!(answer.status(), 200, "{text}");

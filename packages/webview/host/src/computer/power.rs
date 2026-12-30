@@ -8,6 +8,7 @@ mod system;
 #[cfg(target_os = "linux")]
 #[path = "power/linux.rs"]
 mod system;
+
 use serde::Serialize;
 
 /// `powerInfo()` of `src/inPage.ts`.
@@ -19,6 +20,7 @@ pub struct Power {
     is_charging: bool,
     is_plugged_in: bool,
 }
+
 /// A battery that is neither charged nor used is plugged in.
 const WITHOUT: Power = Power {
     battery: None,

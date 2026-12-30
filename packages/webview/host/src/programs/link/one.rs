@@ -11,6 +11,7 @@ use crate::host::answer::{Answer, answer};
 
 /// What takes the answer to the page.
 pub type Give = Box<dyn FnOnce(Answer) + Send>;
+
 /// The page is told that all it has sent up to this turn is lost.
 #[derive(Serialize)]
 #[serde(tag = "kind", rename = "ended")]
@@ -18,6 +19,7 @@ struct Ended {
     until: u32,
     why: String,
 }
+
 #[derive(Serialize)]
 #[serde(tag = "kind", rename = "gone")]
 pub(super) struct Gone {}
@@ -41,6 +43,7 @@ pub(super) struct Link {
     pub(super) told: Option<(u64, u32)>,
     pub(super) is_closed: bool,
 }
+
 impl Link {
     fn hand(&mut self) {
         while !self.waits.is_empty()
@@ -57,6 +60,7 @@ impl Link {
             give(bytes(all));
         }
     }
+
     pub(super) fn wait(&mut self, give: Give, is_call: bool) {
         let all = if is_call {
             &mut self.called
@@ -71,6 +75,7 @@ impl Link {
         }
         self.hand();
     }
+
     /// What the page has sent up to this turn gets no answer.
     pub(super) fn end(&mut self, number: LinkNumber, until: u32, why: &Error) {
         let why = why.to_string();
@@ -78,6 +83,7 @@ impl Link {
             self.push(frame);
         }
     }
+
     pub(super) fn push(&mut self, mut frame: Vec<u8>) {
         if !self.is_closed {
             // The page knows which one it is
@@ -91,9 +97,11 @@ impl Link {
         }
     }
 }
+
 pub(super) fn bytes(body: Vec<u8>) -> Answer {
     answer(StatusCode::OK, "application/octet-stream", body)
 }
+
 /// The page begins anew when it hears this.
 pub fn closed() -> Answer {
     answer(

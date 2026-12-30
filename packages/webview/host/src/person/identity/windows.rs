@@ -16,6 +16,7 @@ pub fn can() -> bool {
     let said = UserConsentVerifier::CheckAvailabilityAsync().and_then(|later| later.join());
     said.is_ok_and(|said| said == Availability::Available)
 }
+
 /// In front of the window. An older Windows 10 can only ask without knowing it.
 fn ask(window: &Window, reason: &HSTRING) -> Result<IAsyncOperation<Said>> {
     match factory::<UserConsentVerifier, IUserConsentVerifierInterop>() {
@@ -27,6 +28,7 @@ fn ask(window: &Window, reason: &HSTRING) -> Result<IAsyncOperation<Said>> {
         Err(_) => UserConsentVerifier::RequestVerificationAsync(reason),
     }
 }
+
 pub fn verify(window: &Window, reason: &Reason, then: impl FnOnce(Verdict) + Send + 'static) {
     let asked = ask(window, &HSTRING::from(reason.as_ref()));
     // The person may take their time, and the windows go on

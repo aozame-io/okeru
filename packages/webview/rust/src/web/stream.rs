@@ -24,16 +24,19 @@ pub struct Stream<T = Bytes> {
     pub(super) is_given: Cell<bool>,
     kind: PhantomData<fn() -> T>,
 }
+
 /// Where the function given to [`Stream::new`] puts what is to be read.
 pub struct Sink<T = Bytes> {
     writer: Writer,
     kind: PhantomData<fn(T)>,
 }
+
 impl<T> fmt::Debug for Sink<T> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("Sink")
     }
 }
+
 impl<T: Serialize> Sink<T> {
     /// Waits until the other side has read it. It fails when that wants no more, so end with `?`.
     pub async fn send(&mut self, value: T) -> Result<()> {
@@ -42,6 +45,7 @@ impl<T: Serialize> Sink<T> {
         Ok(())
     }
 }
+
 impl<T: Serialize + 'static> Stream<T> {
     /// `make` runs beside everything else, and ends the stream when it is done: `Stream::new(async move |into| into.send(…).await)`.
     pub fn new(make: impl AsyncFnOnce(&mut Sink<T>) -> Result<()> + 'static) -> Self {
@@ -60,6 +64,7 @@ impl<T: Serialize + 'static> Stream<T> {
         Self::of(both.readable())
     }
 }
+
 impl<T> Stream<T> {
     fn of(from: Readable) -> Self {
         Self {
@@ -70,12 +75,14 @@ impl<T> Stream<T> {
         }
     }
 }
+
 /// Of a `ReadableStream`, such as the body of an answer from the network.
 impl<T> From<JsValue> for Stream<T> {
     fn from(stream: JsValue) -> Self {
         Self::of(stream.unchecked_into())
     }
 }
+
 impl<T: DeserializeOwned> Stream<T> {
     /// Waits for the next value. Nothing when it is over, which it also is after an error.
     pub async fn next(&mut self) -> Option<Result<T>> {
@@ -89,6 +96,7 @@ impl<T: DeserializeOwned> Stream<T> {
         }
         next
     }
+
     async fn read(&mut self) -> Result<Option<T>> {
         let reader = match &mut self.reader {
             Some(reader) => reader,
@@ -103,6 +111,7 @@ impl<T: DeserializeOwned> Stream<T> {
         web::read(get("value")).map(Some)
     }
 }
+
 /// Whoever sends is told that nobody reads it any more.
 impl<T> Drop for Stream<T> {
     fn drop(&mut self) {
@@ -114,11 +123,13 @@ impl<T> Drop for Stream<T> {
         }
     }
 }
+
 impl<T> fmt::Debug for Stream<T> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str("Stream")
     }
 }
+
 impl<T> Serialize for Stream<T> {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         Here::look(ser::Error::custom)?;
@@ -128,6 +139,7 @@ impl<T> Serialize for Stream<T> {
         preserve::serialize(&self.from, serializer)
     }
 }
+
 impl<'de, T> Deserialize<'de> for Stream<T> {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         Here::look(de::Error::custom)?;

@@ -19,6 +19,7 @@ const PATH: &str = "Path";
 fn wrong(error: impl error::Error + Send + Sync + 'static) -> io::Error {
     io::Error::other(error)
 }
+
 /// What is written there, and whether it has names such as `%USERPROFILE%` in it. Those have to stay names.
 pub(super) fn read() -> io::Result<(String, bool)> {
     let own = CURRENT_USER.create("Environment").map_err(wrong)?;
@@ -33,6 +34,7 @@ pub(super) fn read() -> io::Result<(String, bool)> {
         Err(error) => Err(wrong(error)),
     }
 }
+
 fn write(path: &str, has_names: bool) -> io::Result<()> {
     let own = CURRENT_USER.create("Environment").map_err(wrong)?;
     let done = if has_names {
@@ -55,13 +57,16 @@ fn write(path: &str, has_names: bool) -> io::Result<()> {
     }
     Ok(())
 }
+
 fn is_same(part: &str, folder: &str) -> bool {
     let plain = |text: &str| text.trim_matches('"').trim_end_matches('\\').to_lowercase();
     plain(part) == plain(folder)
 }
+
 fn has(path: &str, folder: &str) -> bool {
     path.split(';').any(|part| is_same(part, folder))
 }
+
 fn with(path: &str, folder: &str) -> String {
     let before = path.trim_end_matches(';');
     if before.is_empty() {
@@ -70,10 +75,12 @@ fn with(path: &str, folder: &str) -> String {
         format!("{before};{folder}")
     }
 }
+
 fn without(path: &str, folder: &str) -> String {
     let others = path.split(';').filter(|part| !is_same(part, folder));
     others.collect::<Vec<_>>().join(";")
 }
+
 /// As people write it: `canonicalize` puts `\\?\` in front, which terminals do not take.
 fn folder_of(own: &Path) -> io::Result<String> {
     let folder = own.parent().and_then(Path::to_str);
@@ -94,6 +101,7 @@ pub fn is_set(name: &CommandName, own: &Path) -> bool {
     let folder = folder_of(own);
     folder.is_ok_and(|folder| read().is_ok_and(|(path, _)| has(&path, &folder)))
 }
+
 pub fn other(name: &CommandName, own: &Path) -> Option<PathBuf> {
     // Whichever it is, nothing is put before it
     if store::is_from() {
@@ -111,6 +119,7 @@ pub fn other(name: &CommandName, own: &Path) -> Option<PathBuf> {
     let others = folders.filter(|one| one.to_str().is_none_or(|one| !is_same(one, &own)));
     first(others, &files)
 }
+
 pub fn add(name: &CommandName, own: &Path) -> io::Result<()> {
     if store::is_from() {
         return Err(store::set_command());
@@ -124,6 +133,7 @@ pub fn add(name: &CommandName, own: &Path) -> io::Result<()> {
     let (path, has_names) = read()?;
     write(&with(&path, &folder_of(own)?), has_names)
 }
+
 pub fn remove(_: &CommandName, own: &Path) -> io::Result<()> {
     if store::is_from() {
         return Err(store::set_command());
@@ -131,6 +141,7 @@ pub fn remove(_: &CommandName, own: &Path) -> io::Result<()> {
     let (path, has_names) = read()?;
     write(&without(&path, &folder_of(own)?), has_names)
 }
+
 /// Before the app is removed.
 pub fn forget(name: Option<&CommandName>) {
     if let Some(name) = name {

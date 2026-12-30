@@ -7,6 +7,7 @@
 mod one;
 mod parts;
 mod program;
+
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::str::FromStr;
@@ -28,15 +29,19 @@ use crate::programs::helper;
 /// Of a page that is open. When it is loaded again, it is another one.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, Serialize)]
 pub struct LinkNumber(u32);
+
 impl FromStr for LinkNumber {
     type Err = String;
+
     fn from_str(text: &str) -> Result<Self, String> {
         text.parse().map(Self).map_err(|_| "no number".into())
     }
 }
+
 /// Which of the frames of a page it is.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub struct Turn(u32);
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Asked {
     /// The page has begun.
@@ -46,6 +51,7 @@ pub enum Asked {
     Call(LinkNumber, Turn),
     More(LinkNumber),
 }
+
 impl Asked {
     pub fn read(name: &str, number: &str) -> Result<Self, String> {
         match name {
@@ -82,6 +88,7 @@ struct All {
     last: u32,
     links: HashMap<LinkNumber, Arc<Mutex<Link>>>,
 }
+
 /// The helper, and the pages of all windows. It begins when a page needs it first, and stays.
 ///
 /// Whoever holds a [`Link`] may take `running`, and never the other way round.
@@ -95,6 +102,7 @@ pub struct Links {
     /// Whether it is written down why the helper ends.
     is_logged: bool,
 }
+
 impl Links {
     pub fn new(path: PathBuf, is_dev: bool, is_logged: bool) -> Self {
         Self {
@@ -106,9 +114,11 @@ impl Links {
             is_logged,
         }
     }
+
     fn link(&self, number: LinkNumber) -> Option<Arc<Mutex<Link>>> {
         locked(&self.all).links.get(&number).cloned()
     }
+
     /// For a page that has just begun.
     pub fn open(&self) -> LinkNumber {
         let mut all = locked(&self.all);
@@ -117,6 +127,7 @@ impl Links {
         all.links.insert(number, Arc::default());
         number
     }
+
     /// The page is gone. What the helper does for it, it may leave.
     pub fn close(&self, number: LinkNumber) {
         let Some(link) = locked(&self.all).links.remove(&number) else {
@@ -141,6 +152,7 @@ impl Links {
             let _ = running.frames.send(frame);
         }
     }
+
     pub fn more(&self, number: LinkNumber, give: Give) {
         let Some(link) = self.link(number) else {
             return give(closed());
@@ -151,6 +163,7 @@ impl Links {
         }
         link.wait(give, false);
     }
+
     pub fn send(
         self: &Arc<Self>,
         number: LinkNumber,
@@ -202,6 +215,7 @@ impl Links {
             self.close(number);
         }
     }
+
     fn hand(
         self: &Arc<Self>,
         number: LinkNumber,
@@ -234,6 +248,7 @@ impl Links {
         let _ = one.frames.send(frame);
         Ok(())
     }
+
     /// It has not read for so long that no page may give it more.
     fn is_full(&self) -> bool {
         locked(&self.running)
@@ -241,9 +256,11 @@ impl Links {
             .is_some_and(|one| one.unread.load(Ordering::Relaxed) > MOST_HELD)
     }
 }
+
 /// For a window: the page that it shows now.
 #[derive(Default)]
 pub struct Linked(Mutex<Option<LinkNumber>>);
+
 impl Linked {
     /// The page before is gone.
     pub fn open(&self, links: &Links) -> LinkNumber {
@@ -254,12 +271,14 @@ impl Linked {
         }
         number
     }
+
     pub fn close(&self, links: &Links) {
         let number = locked(&self.0).take();
         if let Some(number) = number {
             links.close(number);
         }
     }
+
     /// A page says which one it is, and may be wrong.
     pub fn is(&self, number: LinkNumber) -> bool {
         *locked(&self.0) == Some(number)

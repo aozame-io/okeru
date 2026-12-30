@@ -6,11 +6,11 @@ mod question;
 mod reach;
 mod run;
 mod watch;
-use std::collections::HashMap;
+
 use std::io::ErrorKind;
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, RwLockReadGuard};
+use std::sync::{Arc, RwLockReadGuard};
 use std::{fs, io};
 
 pub use bin::show;
@@ -22,9 +22,9 @@ pub use question::{Question, Writing};
 use reach::{Reach, is_still, written};
 pub use reach::{Rules, leads_to_another_computer, settled};
 pub use run::run;
+pub use watch::Watching;
 use wry::http::StatusCode;
 
-use crate::app::locked::locked;
 use crate::files::{Files, Handle, write_beside};
 use crate::host::answer::{Answer, answer, failed, json};
 use crate::host::asked::{Given, Range};
@@ -37,9 +37,6 @@ const MOST_WATCHED: usize = 64;
 pub struct Disk {
     reach: Arc<Reach>,
 }
-/// Of one window. It ends with it.
-#[derive(Default)]
-pub struct Watching(Mutex<HashMap<usize, watch::Watched>>);
 
 impl Disk {
     /// `beside`: what belongs to the program. `kept`: where the app stores things.
@@ -48,14 +45,17 @@ impl Disk {
             reach: Arc::new(Reach::new(rules, beside, kept)),
         }
     }
+
     /// To be held from the look at a handle until it has been used.
     pub fn together(&self) -> RwLockReadGuard<'_, ()> {
         self.reach.together()
     }
+
     /// Whether a file or a folder may be changed that the page has as a handle.
     pub fn may_change(&self, path: &Path, is_going: bool) -> bool {
         self.reach.may_change(path, is_going)
     }
+
     /// `tell`: runs this in the page.
     pub fn answer(
         &self,
@@ -90,6 +90,7 @@ impl Disk {
         };
         done.unwrap_or_else(|error| failed(&error))
     }
+
     fn list(&self, path: &DiskPath, deep: bool, skip: &[EntryName]) -> io::Result<Answer> {
         let reach = &self.reach;
         let turn = reach.together();
@@ -109,6 +110,7 @@ impl Disk {
         };
         doing::list(&folder, deep, skip, open, follow).map(|rows| json(&rows))
     }
+
     fn go(&self, from: &DiskPath, to: &DiskPath, replace: bool) -> io::Result<Answer> {
         let turn = self.reach.alone();
         let (there, here) = (self.reach.itself(to)?, self.reach.itself(from)?);
@@ -124,6 +126,7 @@ impl Disk {
         }
         Ok(json(&()))
     }
+
     fn copy(&self, from: &DiskPath, to: &DiskPath, replace: bool) -> io::Result<Answer> {
         let turn = self.reach.together();
         let (from, to) = (self.reach.to_read(from)?, self.reach.itself(to)?);
@@ -131,6 +134,7 @@ impl Disk {
         doing::copy(&self.reach, &from, &to, replace)?;
         Ok(json(&()))
     }
+
     fn throw_away(&self, path: &DiskPath) -> io::Result<Answer> {
         // The bin may be where the page can write, and a link goes there as it is. Windows gives it a name that nobody knows before, and
         // may ask the person, for which nobody else should wait
@@ -143,10 +147,12 @@ impl Disk {
         bin::throw_away(&self.reach.itself(path)?)?;
         Ok(json(&()))
     }
+
     fn open(&self, path: &DiskPath) -> io::Result<(fs::File, u64)> {
         let _turn = self.reach.together();
         doing::open(&self.reach.to_read(path)?)
     }
+
     fn say(&self, asked: Question, files: &Files) -> io::Result<Answer> {
         let reach = &self.reach;
         let _turn = reach.together();
@@ -203,6 +209,7 @@ impl Disk {
         }
         Ok(json(&()))
     }
+
     pub(super) fn read(
         &self,
         path: &DiskPath,
@@ -211,6 +218,7 @@ impl Disk {
     ) -> io::Result<Answer> {
         doing::read(self.open(path)?, from, length).map(Read::told)
     }
+
     /// With `since`, two that have read the same must not both write.
     fn turn_for(&self, since: Option<u64>) -> Turn<'_> {
         if since.is_some() {
@@ -219,6 +227,7 @@ impl Disk {
             Turn::Together(self.reach.together())
         }
     }
+
     /// Gives when it was written, for the next time.
     pub fn write(&self, how: &Writing, all: &[u8]) -> Answer {
         let _turn = self.turn_for(how.since);
@@ -233,6 +242,7 @@ impl Disk {
         });
         written.map_or_else(|error| failed(&error), Changed::told)
     }
+
     fn watch(
         &self,
         path: &DiskPath,
@@ -260,10 +270,12 @@ impl Disk {
         Ok(json(&number))
     }
 }
+
 /// All of a file, or a part of it. It does not wait for ever for what is no file.
 pub fn read(path: &Path, Range { from, length }: Range) -> io::Result<Read> {
     doing::read(doing::open(path)?, from, length)
 }
+
 impl Read {
     /// A page that reads a large file asks for several parts at once, and has to know that they are all of the same file.
     pub fn told(self) -> Answer {
@@ -276,14 +288,11 @@ impl Read {
         answer
     }
 }
+
 fn bytes(all: Vec<u8>) -> Answer {
     answer(StatusCode::OK, "application/octet-stream", all)
 }
-impl Watching {
-    fn all(&self) -> MutexGuard<'_, HashMap<usize, watch::Watched>> {
-        locked(&self.0)
-    }
-}
+
 pub type Shared = Arc<Disk>;
 
 #[cfg(test)]

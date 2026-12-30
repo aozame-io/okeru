@@ -13,12 +13,14 @@ fn place(name: &str) -> PathBuf {
     fs::create_dir_all(&folder).unwrap();
     door::place(&AppId::try_from(id).unwrap(), &folder)
 }
+
 fn with(paths: &[&str]) -> Launch {
     Launch {
         paths: paths.iter().map(PathBuf::from).collect(),
         ..Launch::default()
     }
 }
+
 fn first(place: &Path) -> Receiver<Launch> {
     let Begun::First(door) = begin_at(place, &with(&[])) else {
         panic!("somebody is there");
@@ -52,6 +54,7 @@ fn the_one_that_runs_is_given_the_files() {
     drop(told);
     assert!(!hand_over(&place, &with(&[])));
 }
+
 /// Between two of them, a door of Windows is closed for a moment.
 fn knock(place: &Path) -> impl Read + Write + use<> {
     let mut tries = (0..100).map(|_| {

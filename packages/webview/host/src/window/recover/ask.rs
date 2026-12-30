@@ -8,10 +8,12 @@ use crate::window::{App, News, system};
 
 /// A question, and what its two buttons say.
 type Words = [&'static str; 3];
+
 pub(super) struct Questions {
     pub(super) frozen: Words,
     gone: Words,
 }
+
 /// The simple questions of Windows have only their own buttons, Yes and No, so there the text has to say what they do.
 #[cfg(windows)]
 pub(super) fn questions(language: &str) -> Questions {
@@ -32,6 +34,7 @@ pub(super) fn questions(language: &str) -> Questions {
     let [frozen, gone] = texts.map(|text| [text, "", ""]);
     Questions { frozen, gone }
 }
+
 #[cfg(unix)]
 pub(super) fn questions(language: &str) -> Questions {
     let [frozen, gone] = match language.get(..2) {
@@ -89,6 +92,7 @@ impl App {
             });
         });
     }
+
     pub(super) fn open_again(&mut self, id: WindowId) -> Result<(), Box<dyn Error>> {
         if let Some(shown) = self.windows.get_mut(&id) {
             shown.health = Health::default();

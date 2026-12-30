@@ -16,12 +16,14 @@ pub fn answer(status: StatusCode, kind: &str, body: Vec<u8>) -> Answer {
     }
     answer
 }
+
 pub fn json(value: &impl Serialize) -> Answer {
     match serde_json::to_vec(value) {
         Ok(body) => answer(StatusCode::OK, "application/json", body),
         Err(error) => failed(&error.into()),
     }
 }
+
 #[expect(
     clippy::wildcard_enum_match_arm,
     reason = "the system has dozens, and the page tells only these apart"
@@ -46,9 +48,11 @@ pub fn failed(error: &io::Error) -> Answer {
 pub fn empty(status: StatusCode) -> Answer {
     answer(status, "text/plain", vec![])
 }
+
 pub fn done(what: io::Result<()>) -> Answer {
     what.map_or_else(|error| failed(&error), |()| empty(StatusCode::OK))
 }
+
 pub fn said<T: Serialize>(what: io::Result<T>) -> Answer {
     match what {
         Ok(what) => json(&what),

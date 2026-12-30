@@ -5,6 +5,7 @@ use wry::http::StatusCode;
 use super::*;
 
 type Said = Arc<Mutex<Vec<StatusCode>>>;
+
 fn put(mail: &Mail, text: &str, said: &Said) -> u64 {
     let said = Arc::clone(said);
     mail.put(text.to_owned().try_into().unwrap(), vec![], move |answer| {

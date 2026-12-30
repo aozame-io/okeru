@@ -22,6 +22,7 @@ pub fn is_refused(code: isize) -> bool {
             | LAError::BiometryLockout
     )
 }
+
 fn why(error: &NSError) -> Verdict {
     if is_refused(error.code()) {
         Verdict::Refused
@@ -29,10 +30,12 @@ fn why(error: &NSError) -> Verdict {
         Verdict::Unavailable
     }
 }
+
 pub fn can() -> bool {
     // SAFETY: a new context, and one of the policies that the system has.
     unsafe { LAContext::new().canEvaluatePolicy_error(POLICY) }.is_ok()
 }
+
 pub fn verify(_: &Window, reason: &Reason, then: impl FnOnce(Verdict) + Send + 'static) {
     // SAFETY: `new` takes nothing. Another context each time: one that was verified would not ask again.
     let context = unsafe { LAContext::new() };

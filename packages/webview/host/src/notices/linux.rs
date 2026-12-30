@@ -28,6 +28,7 @@ const LOOKS: Duration = Duration::from_secs(30);
 
 /// Where a press on it goes: anywhere on it, and on each button.
 struct Way(Option<Place>, Vec<Place>);
+
 #[derive(Default)]
 struct All {
     bus: Option<DBusConnection>,
@@ -36,6 +37,7 @@ struct All {
     ways: HashMap<u32, Way>,
     waiting: HashMap<NoticeId, SourceId>,
 }
+
 thread_local! {
     static ALL: RefCell<All> = RefCell::default();
 }
@@ -129,6 +131,7 @@ pub fn show(
     ALL.with_borrow_mut(|all| all.waiting.insert(id, source));
     then.respond(json(&Shown::On));
 }
+
 fn show_now(
     notice: Notice,
     app: &AppName,
@@ -194,11 +197,13 @@ fn show_now(
         keep,
     );
 }
+
 fn stop_waiting(id: &NoticeId) {
     if let Some(source) = ALL.with_borrow_mut(|all| all.waiting.remove(id)) {
         source.remove();
     }
 }
+
 /// It is not to be shown any more, whether it is there or waits for its time.
 pub fn take_back(id: &NoticeId, _: &About, _: &EventLoopProxy<News>) {
     stop_waiting(id);

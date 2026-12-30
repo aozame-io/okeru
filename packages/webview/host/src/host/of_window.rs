@@ -137,6 +137,7 @@ impl Host {
         self.tell(news);
         None
     }
+
     /// What needs no answer of the first thread.
     pub(super) fn at_once(&self, asked: Asked) -> Answer {
         let told = |news| {
@@ -222,6 +223,7 @@ impl Host {
             _ => empty(StatusCode::BAD_REQUEST),
         }
     }
+
     pub(super) fn command(&self, wanted: Option<bool>) -> Answer {
         let Some(name) = &self.about.command else {
             return empty(StatusCode::FORBIDDEN);
@@ -235,6 +237,7 @@ impl Host {
         }
         done(command::set(name, wanted))
     }
+
     /// What the system calls a notification of this window.
     #[cfg(target_os = "macos")]
     pub(super) fn notice(&self, id: NoticeId) -> notified::Name {

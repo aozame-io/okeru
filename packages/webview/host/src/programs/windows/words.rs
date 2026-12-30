@@ -48,6 +48,7 @@ pub(super) fn wide(text: &OsStr) -> io::Result<Vec<u16>> {
     all.push(0);
     Ok(all)
 }
+
 /// As a program takes its line apart again (`CommandLineToArgvW`).
 pub(super) fn quoted(part: &str) -> String {
     if !part.is_empty() && !part.contains([' ', '\t', '\n', '\u{b}', '"']) {
@@ -71,6 +72,7 @@ pub(super) fn quoted(part: &str) -> String {
     all.push('"');
     all
 }
+
 /// What the program finds around it, as Windows wants it: `A=1\0B=2\0\0`, in order, and with names that are the same in any case.
 pub(super) fn around(more: &[(String, String)]) -> io::Result<Vec<u16>> {
     let own = env::vars_os();

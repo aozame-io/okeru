@@ -42,6 +42,7 @@ pub fn read() -> Power {
         told.next().unwrap_or(WITHOUT)
     }
 }
+
 /// Nothing for what is not in the computer, such as one that stands beside it.
 fn battery(source: &CFDictionary<CFString, CFType>) -> Option<Power> {
     let get = |key: &str| source.get(&CFString::from_str(key));
@@ -68,6 +69,7 @@ pub fn watch(news: &EventLoopProxy<News>) -> Result<()> {
     listen(false, "NSWorkspaceDidWakeNotification", news.clone());
     Ok(())
 }
+
 fn listen(is_asleep: bool, name: &str, news: EventLoopProxy<News>) {
     let block = RcBlock::new(move |_: NonNull<AnyObject>| {
         let _ = news.send_event(News::Slept(is_asleep));

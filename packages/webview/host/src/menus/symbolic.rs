@@ -57,6 +57,7 @@ pub fn has(key: &HotKey) -> bool {
         })
     })
 }
+
 /// Whether the keys that are held with it are these.
 fn is_held(key: &HotKey, its: isize) -> bool {
     let held = HELD.iter().filter(|(one, _)| key.mods.contains(*one));
@@ -72,6 +73,7 @@ fn is_held(key: &HotKey, its: isize) -> bool {
     };
     its & ALL_HELD == held
 }
+
 /// Whether the key is the one that the system knows by this number.
 fn is_at(key: &HotKey, code: isize) -> bool {
     // Both libraries call the keys what the web calls them

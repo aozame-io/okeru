@@ -30,6 +30,7 @@ pub struct Function {
     /// How it is written, for the Rust of the page (`src/fits.ts`).
     pub rust: &'static str,
 }
+
 /// A function that the page has.
 #[derive(Debug)]
 pub struct Asked {
@@ -42,12 +43,14 @@ pub struct Asked {
     /// As in [`Function`].
     pub rust: &'static str,
 }
+
 /// A type of the maker.
 #[derive(Debug)]
 pub struct Value {
     /// As in [`Function`].
     pub rust: &'static str,
 }
+
 inventory::collect!(Function);
 inventory::collect!(Asked);
 inventory::collect!(Value);
@@ -58,10 +61,12 @@ pub struct Arguments {
     values: IntoIter<Box<RawValue>>,
     page: Page,
 }
+
 impl Arguments {
     pub fn take<T: Argument>(&mut self, name: &str) -> Result<T> {
         T::take(self).map_err(|error| format!("`{name}` does not fit: {error}").into())
     }
+
     pub fn end(&self) -> Result<()> {
         match self.values.len() {
             0 => {
@@ -73,11 +78,13 @@ impl Arguments {
         }
     }
 }
+
 pub trait Argument: Sized {
     fn take(arguments: &mut Arguments) -> Result<Self>;
     /// Nothing for what the page does not give.
     fn name(types: &mut Types) -> Option<String>;
 }
+
 impl<T: DeserializeOwned + TS + 'static> Argument for T {
     fn take(arguments: &mut Arguments) -> Result<Self> {
         // What the page leaves out is `null`, which an `Option` can be
@@ -90,14 +97,17 @@ impl<T: DeserializeOwned + TS + 'static> Argument for T {
             text.strip_suffix(&place).unwrap_or(&text).into()
         })
     }
+
     fn name(types: &mut Types) -> Option<String> {
         Some(types.name::<T>())
     }
 }
+
 impl Argument for Page {
     fn take(arguments: &mut Arguments) -> Result<Self> {
         Ok(arguments.page.clone())
     }
+
     fn name(_: &mut Types) -> Option<String> {
         None
     }
@@ -107,6 +117,7 @@ impl Argument for Page {
 pub fn sure(value: impl Serialize, arguments: &Arguments) -> Result<Parcel> {
     arguments.page.parcel(&value)
 }
+
 /// What a function gives that may fail.
 pub fn perhaps<E: Into<Error>>(
     value: Result<impl Serialize, E>,
@@ -114,11 +125,13 @@ pub fn perhaps<E: Into<Error>>(
 ) -> Result<Parcel> {
     sure(value.map_err(Into::into)?, arguments)
 }
+
 /// So that the macros can name what is in a `Result`, however the maker has written that.
 pub trait Fallible {
     /// What is there when it went well.
     type Value;
 }
+
 impl<T, E> Fallible for Result<T, E> {
     type Value = T;
 }
@@ -147,6 +160,7 @@ pub struct Shape {
     /// A type.
     pub gives: String,
 }
+
 /// Without what the page does not give.
 #[must_use]
 pub fn takes<const COUNT: usize>(
@@ -156,6 +170,7 @@ pub fn takes<const COUNT: usize>(
         .filter_map(|(name, kind)| Some((name, kind?)))
         .collect()
 }
+
 #[derive(Debug, Default)]
 pub struct Types {
     seen: HashSet<TypeId>,
@@ -163,19 +178,23 @@ pub struct Types {
     pub all: BTreeMap<String, String>,
     pub wrong: Vec<String>,
 }
+
 fn config() -> Config {
     // JSON has only such numbers
     Config::new().with_large_int("number")
 }
+
 impl Types {
     pub fn name<T: TS + 'static>(&mut self) -> String {
         self.visit::<T>();
         T::name(&config())
     }
+
     pub fn argument<T: Argument>(&mut self) -> Option<String> {
         T::name(self)
     }
 }
+
 impl TypeVisitor for Types {
     fn visit<T: TS + 'static + ?Sized>(&mut self) {
         if !self.seen.insert(TypeId::of::<T>()) {
@@ -203,6 +222,7 @@ struct Told {
     takes: Vec<(&'static str, String)>,
     gives: String,
 }
+
 /// Everything that TypeScript is to know, as `src/helperTypes.ts` reads it.
 #[derive(Serialize)]
 pub struct Everything {
@@ -213,6 +233,7 @@ pub struct Everything {
     /// A line of JSON of each function and type, as the Rust of the page has them, too.
     rust: Vec<&'static str>,
 }
+
 impl Everything {
     pub fn new() -> Self {
         let mut types = Types::default();

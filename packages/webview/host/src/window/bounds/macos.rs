@@ -25,6 +25,7 @@ impl Native {
         }
     }
 }
+
 /// Makes the window as large as it should be, once it does not fill the whole screen any more.
 pub fn once_left(window: &Window, is_large: bool) {
     let native: *mut AnyObject = window.ns_window().cast();

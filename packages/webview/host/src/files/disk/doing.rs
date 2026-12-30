@@ -1,5 +1,6 @@
 //! What is done to files and folders, once `reach.rs` has said that it may be.
 mod listed;
+
 use std::fs::Metadata;
 use std::io::{ErrorKind, Read as _, Seek as _, SeekFrom, Write as _};
 #[cfg(unix)]
@@ -31,6 +32,7 @@ pub fn open(path: &Path) -> io::Result<(fs::File, u64)> {
     }
     Ok((fs::File::open(path)?, about.len()))
 }
+
 /// What was read of a file.
 #[derive(Debug)]
 pub struct Read {
@@ -40,6 +42,7 @@ pub struct Read {
     /// Another one once the file has been written, or another file has come to its place.
     pub state: String,
 }
+
 fn state(about: &Metadata) -> String {
     let nanos = |time: io::Result<SystemTime>| {
         let since = time
@@ -54,6 +57,7 @@ fn state(about: &Metadata) -> String {
     let (written, made) = (nanos(about.modified()), nanos(about.created()));
     format!("{}-{written}-{made}-{number}", about.len())
 }
+
 /// All of a file, or `length` bytes `from` there on.
 pub fn read((mut file, size): (fs::File, u64), from: u64, length: Option<u64>) -> io::Result<Read> {
     let there = size.saturating_sub(from);
@@ -81,6 +85,7 @@ pub fn read((mut file, size): (fs::File, u64), from: u64, length: Option<u64>) -
         state: state(&about),
     })
 }
+
 /// Several at once: a line with how long each is, and then all of them. One that cannot be read is `null`.
 pub fn read_all(files: impl Iterator<Item = io::Result<(fs::File, u64)>>) -> io::Result<Vec<u8>> {
     let mut all = vec![];
@@ -102,6 +107,7 @@ pub fn read_all(files: impl Iterator<Item = io::Result<(fs::File, u64)>>) -> io:
     answer.append(&mut all);
     Ok(answer)
 }
+
 pub fn append(path: &Path, bytes: &[u8]) -> io::Result<()> {
     if fs::metadata(path).is_ok_and(|about| !about.is_file() && !about.is_dir()) {
         return Err(ErrorKind::Unsupported.into());
@@ -128,6 +134,7 @@ fn is_free(from: &Path, to: &Path, replace: bool) -> io::Result<()> {
         "there is something already",
     ))
 }
+
 fn is_not_in(from: &Path, to: &Path) -> io::Result<()> {
     if to != from && to.starts_with(from) {
         return Err(io::Error::new(
@@ -137,8 +144,9 @@ fn is_not_in(from: &Path, to: &Path) -> io::Result<()> {
     }
     Ok(())
 }
-/// `as_named`: `to` as it was written. For a disk that takes `A` and `a` for one, `to` is the file that is there: that is only another name.
-/// `false`: it is on another disk, and has to be copied.
+
+/// `as_named`: `to` as it was written. For a disk that takes `A` and `a` for one, `to` is the file that is there: that is only another
+/// name. `false`: it is on another disk, and has to be copied.
 pub fn rename(from: &Path, to: &Path, as_named: &Path, replace: bool) -> io::Result<bool> {
     is_not_in(from, to)?;
     if from == to {
@@ -151,6 +159,7 @@ pub fn rename(from: &Path, to: &Path, as_named: &Path, replace: bool) -> io::Res
         done => done.map(|()| true),
     }
 }
+
 /// A folder with all that is in it. Links stay links. It may take long, so others have their turn after each file, and it is sure again
 /// each time that both places are still the same.
 pub fn copy(reach: &Reach, from: &Path, to: &Path, replace: bool) -> io::Result<()> {
@@ -201,11 +210,13 @@ pub fn copy(reach: &Reach, from: &Path, to: &Path, replace: bool) -> io::Result<
     }
     Ok(())
 }
+
 /// Something else has come to where a folder was.
 pub fn moved() -> io::Error {
     let why = "the folder was moved in the meantime";
     io::Error::new(ErrorKind::PermissionDenied, why)
 }
+
 fn link(from: &Path, to: &Path) -> io::Result<()> {
     let leads = fs::read_link(from)?;
     // What was there stays when no link can be made: not every disk has them
@@ -226,6 +237,7 @@ fn link(from: &Path, to: &Path) -> io::Result<()> {
         let _ = remove(&beside);
     })
 }
+
 /// For good. Of a link only itself.
 pub fn remove(path: &Path) -> io::Result<()> {
     let about = fs::symlink_metadata(path)?;

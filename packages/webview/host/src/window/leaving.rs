@@ -3,6 +3,7 @@
 //! in a browser.
 #[cfg(windows)]
 mod meant;
+
 #[cfg(target_os = "macos")]
 use std::mem;
 use std::rc::Rc;
@@ -24,6 +25,7 @@ pub struct Ways {
     shows: Rc<dyn Fn(&str) -> bool>,
     visit: Rc<dyn Fn(String, Wanted)>,
 }
+
 impl Ways {
     pub fn new(
         shows: impl Fn(&str) -> bool + 'static,
@@ -34,13 +36,16 @@ impl Ways {
             visit: Rc::new(visit),
         }
     }
+
     /// Also what a page writes into a frame by itself.
     fn stays(&self, address: &str) -> bool {
         is_written(address) || (self.shows)(address)
     }
+
     pub fn visit(&self, address: String, place: Wanted) {
         (self.visit)(address, place);
     }
+
     /// Whether the web view goes there. What it does not show goes elsewhere.
     #[cfg(not(target_os = "linux"))]
     pub fn goes(&self, address: String) -> bool {
@@ -51,9 +56,11 @@ impl Ways {
         stays
     }
 }
+
 fn is_written(address: &str) -> bool {
     address == "about:blank" || address == "about:srcdoc"
 }
+
 /// What may be in a frame besides, as in any browser. Such a page has nothing of the app. The web view of Windows does not ask for a frame.
 #[cfg(unix)]
 fn is_for_frame(address: &str) -> bool {
@@ -63,7 +70,8 @@ fn is_for_frame(address: &str) -> bool {
 }
 
 /// Before it asks for an address, the web view does not say whether it is the page that goes there or a frame in it, but it does once the
-/// answer comes. Until then the page of the app stays as it is. It tells of itself, where it has `navigation`, and so does not get that far.
+/// answer comes. Until then the page of the app stays as it is. It tells of itself, where it has `navigation`, and so does not get that
+/// far.
 #[cfg(target_os = "linux")]
 pub fn guard(view: &webkit2gtk::WebView, ways: &Ways) {
     use gtk::glib::object::Cast as _;
@@ -132,7 +140,8 @@ pub fn guard(view: &webkit2gtk::WebView, ways: &Ways) {
     });
 }
 
-/// wry does not say whether it is a frame, so it is asked only afterwards. In the class of the delegate: it is so for every window of the app.
+/// wry does not say whether it is a frame, so it is asked only afterwards. In the class of the delegate: it is so for every window of the
+/// app.
 #[cfg(target_os = "macos")]
 pub fn guard(view: &WebView) {
     use std::sync::OnceLock;
@@ -168,8 +177,8 @@ pub fn guard(view: &WebView) {
     }
     /// Whether the person has clicked.
     fn is_by_person(action: &AnyObject) -> bool {
-        // SAFETY: the first one is not in the documentation of Apple, but in WebKit (WKNavigationActionPrivate.h), so it is looked whether it
-        // is there. They give what is written here.
+        // SAFETY: the first one is not in the documentation of Apple, but in WebKit (WKNavigationActionPrivate.h), so it is looked
+        // whether it is there. They give what is written here.
         unsafe {
             let is_known: bool = msg_send![action, respondsToSelector: sel!(_isUserInitiated)];
             if is_known {

@@ -4,6 +4,7 @@
 mod line;
 #[path = "macos/sending.rs"]
 mod sending;
+
 use std::ptr::null_mut;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
@@ -75,6 +76,7 @@ define_class!(
         ) {
             follow.call((null_mut(),));
         }
+
         /// Whether to trust a server is for the Mac to say, and so is what a proxy wants. No server gets a password of the person.
         #[unsafe(method(URLSession:task:didReceiveChallenge:completionHandler:))]
         fn is_challenged(
@@ -95,6 +97,7 @@ define_class!(
             };
             answer.call((how, null_mut()));
         }
+
         /// What was sent in pieces is gone, and cannot be sent again.
         #[unsafe(method(URLSession:task:needNewBodyStream:))]
         fn wants_body_again(
@@ -105,6 +108,7 @@ define_class!(
         ) {
             answer.call((null_mut(),));
         }
+
         #[unsafe(method(URLSession:task:didCompleteWithError:))]
         fn has_ended(
             &self,
@@ -146,6 +150,7 @@ define_class!(
             }
             go_on.call((NSURLSessionResponseDisposition::Allow,));
         }
+
         #[unsafe(method(URLSession:dataTask:didReceiveData:))]
         fn has(&self, _session: &NSURLSession, _task: &NSURLSessionDataTask, data: &NSData) {
             if let Some(exchange) = self.exchange() {
@@ -207,6 +212,7 @@ struct Watch {
     task: Retained<NSURLSessionDataTask>,
     is_held: Mutex<bool>,
 }
+
 impl Wake for Watch {
     fn wake(self: Arc<Self>) {
         let mut is_held = locked(&self.is_held);

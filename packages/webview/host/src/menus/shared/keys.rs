@@ -34,6 +34,7 @@ pub enum KeyState {
     /// There is no such key, or the system has no keys that work everywhere.
     Unusable,
 }
+
 impl KeyState {
     /// A Mac lets many apps have the same key, and says so only if each of them wants it for itself alone.
     const NOBODY_HAS_IT: Self = if cfg!(target_os = "macos") {
@@ -54,12 +55,14 @@ fn have_keys() -> bool {
     #[cfg(not(target_os = "linux"))]
     true
 }
+
 impl Shared {
     fn begin_keys(&mut self) {
         if self.keys.is_none() && have_keys() {
             self.keys = GlobalHotKeyManager::new().ok();
         }
     }
+
     /// Whether the window of this name could have the key. Those that it has are free for it, as `set_keys` gives them back first.
     pub fn look_at_key(&mut self, key: &Keys, of: &WindowName) -> KeyState {
         let Ok(key) = key.as_ref().parse::<HotKey>() else {
@@ -91,6 +94,7 @@ impl Shared {
             Err(_) => KeyState::Unusable,
         }
     }
+
     /// Those of a window take the place of the ones it had. Gives the ids of those that another app has, or that are none.
     pub fn set_keys(
         &mut self,

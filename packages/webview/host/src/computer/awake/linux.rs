@@ -13,6 +13,7 @@ struct Place {
     path: &'static str,
     back: &'static str,
 }
+
 /// GNOME, Cinnamon and others.
 const SESSION: Place = Place {
     name: "org.gnome.SessionManager",
@@ -53,6 +54,7 @@ impl Place {
         );
         said.ok()
     }
+
     fn hold(&'static self, bus: &DBusConnection, given: &Variant) -> Option<(&'static Self, u32)> {
         let said = self.ask(bus, "Inhibit", given)?;
         let (number,) = said.get::<(u32,)>()?;
@@ -64,6 +66,7 @@ pub struct Held {
     bus: DBusConnection,
     at: Vec<(&'static Place, u32)>,
 }
+
 impl Held {
     pub fn new(what: Awake, app: &AppName) -> Result<Self> {
         let nobody = || {
@@ -93,6 +96,7 @@ impl Held {
         if is_all { Ok(held) } else { Err(nobody()) }
     }
 }
+
 impl Drop for Held {
     fn drop(&mut self) {
         for (place, number) in &self.at {

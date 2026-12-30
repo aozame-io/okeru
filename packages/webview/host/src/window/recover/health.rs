@@ -13,17 +13,21 @@ pub enum Why {
     Crashed,
     Frozen,
 }
+
 /// It is for the page that comes next, and not for one after that, such as when the person reloads.
 #[derive(Default)]
 pub struct Reloaded(Mutex<(Option<Why>, Option<Why>)>);
+
 impl Reloaded {
     pub(super) fn next(&self, why: Why) {
         locked(&self.0).0 = Some(why);
     }
+
     pub fn page_begins(&self) {
         let mut both = locked(&self.0);
         both.1 = both.0.take();
     }
+
     pub fn why(&self) -> Option<Why> {
         locked(&self.0).1
     }
@@ -37,6 +41,7 @@ pub(super) const WITHIN: Duration = Duration::from_mins(5);
 const LOOKS: u8 = 2;
 /// The same after the person has chosen to wait.
 pub(super) const LOOKS_LATER: u8 = 6;
+
 /// How the page of a window is.
 #[derive(Default)]
 pub struct Health {
@@ -50,12 +55,14 @@ pub struct Health {
     /// It crashed too often, and nothing is in the window.
     pub is_gone: bool,
 }
+
 #[derive(Debug, Eq, PartialEq)]
 pub(super) enum Look {
     Nothing,
     Again,
     Ask,
 }
+
 impl Health {
     /// Whether it is worth to load the page anew.
     pub(super) fn crashed(&mut self, now: Instant) -> bool {
@@ -65,11 +72,13 @@ impl Health {
         self.begin();
         self.crashes.len() < MOST
     }
+
     /// Another page is there.
     pub(super) fn begin(&mut self) {
         self.silent = None;
         self.turn = self.turn.wrapping_add(1);
     }
+
     /// The turn that begins, if none goes on.
     pub(super) fn suspect(&mut self) -> Option<u32> {
         if self.silent.is_some() || self.is_asked || self.is_gone {
@@ -77,11 +86,13 @@ impl Health {
         }
         Some(self.wait(LOOKS))
     }
+
     pub(super) fn wait(&mut self, looks: u8) -> u32 {
         self.begin();
         self.silent = Some(looks);
         self.turn
     }
+
     /// `stands`: it is silent because it waits for the person, such as for the answer to `confirm`.
     pub(super) fn look(&mut self, turn: u32, stands: bool) -> Look {
         match self.silent {

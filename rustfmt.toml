@@ -23,3 +23,5 @@ normalize_doc_attributes = true
 normalize_comments = true
 float_literal_trailing_zero = "Always"
 format_macro_matchers = true
+# `impl` の中は、型・定数・関数の順。間は 1 行空ける
+reorder_impl_items = true

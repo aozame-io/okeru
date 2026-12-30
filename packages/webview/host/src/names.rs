@@ -18,17 +18,20 @@ fn checked(text: String, least: usize, most: usize, fits: Fits) -> Result<String
     fits(&text)?;
     Ok(text)
 }
+
 /// For the systems, that is the end of a text.
 fn no_zero(text: &str) -> Result<(), &'static str> {
     (!text.contains('\0'))
         .then_some(())
         .ok_or("it has a zero in it")
 }
+
 fn is_hex(text: &str) -> Result<(), &'static str> {
     let fits = text.bytes().all(|letter| letter.is_ascii_hexdigit());
     fits.then_some(())
         .ok_or("it has other letters than 0 to 9 and a to f")
 }
+
 /// `Name: 1..=10`, and what else has to be so.
 macro_rules! named {
     ($($(#[$about:meta])* $name:ident: $least:literal..=$most:literal, $fits:expr;)*) => {$(
@@ -49,6 +52,7 @@ macro_rules! named {
         }
     )*};
 }
+
 named! {
     /// What the app is called among all apps. The folder with what it stores has this name. `src/model/names.ts` has the same rule, and
     /// a test puts some letters behind it.
@@ -168,6 +172,7 @@ named! {
     /// 64 bytes of Ed25519.
     Signature: 128..=128, is_hex;
 }
+
 impl AppId {
     pub fn as_str(&self) -> &str {
         &self.0
@@ -178,34 +183,41 @@ impl AppId {
 #[derive(Clone, Debug, Deserialize, Eq, Hash, PartialEq, Serialize)]
 #[serde(try_from = "String", into = "String")]
 pub struct WindowName(String);
+
 impl From<WindowId> for WindowName {
     fn from(id: WindowId) -> Self {
         Self(format!("{id:?}"))
     }
 }
+
 impl TryFrom<String> for WindowName {
     type Error = String;
+
     /// As a page has it from the list of the windows.
     fn try_from(name: String) -> Result<Self, String> {
         checked(name, 1, 1000, |_| Ok(())).map(Self)
     }
 }
+
 impl WindowName {
     /// As the system gives it back.
     pub fn given(name: &str) -> Self {
         Self(name.to_owned())
     }
 }
+
 impl From<WindowName> for String {
     fn from(name: WindowName) -> Self {
         name.0
     }
 }
+
 impl AsRef<str> for WindowName {
     fn as_ref(&self) -> &str {
         &self.0
     }
 }
+
 impl fmt::Display for WindowName {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&self.0)

@@ -20,6 +20,7 @@ fn is_held(window: &Window) -> bool {
     let (_, _, _, down) = own.device_position(&pointer);
     down.intersects(ModifierType::BUTTON1_MASK | ModifierType::BUTTON3_MASK)
 }
+
 #[cfg(windows)]
 fn is_held(_: &Window) -> bool {
     #[link(name = "user32")]
@@ -33,6 +34,7 @@ fn is_held(_: &Window) -> bool {
         state < 0
     })
 }
+
 #[cfg(target_os = "macos")]
 fn is_held(_: &Window) -> bool {
     use objc2::{class, msg_send};
@@ -49,6 +51,7 @@ fn is_told(window: &Window) -> bool {
     let display = window.gtk_window().display();
     !display.type_().name().contains("Wayland")
 }
+
 #[cfg(not(target_os = "linux"))]
 fn is_told(_: &Window) -> bool {
     true
@@ -62,6 +65,7 @@ fn counted(at: f64, scale: f64) -> f64 {
         at
     }
 }
+
 pub(super) fn is_over(window: &Window, at: (f64, f64)) -> bool {
     let Ok(from) = window.outer_position() else {
         return false;
@@ -87,6 +91,7 @@ pub enum Dropped {
     /// The system does not say.
     Unknown,
 }
+
 impl Dropped {
     pub fn of<'a>(window: &Window, mut all: impl Iterator<Item = &'a Window>) -> Self {
         if !is_told(window) {
@@ -110,6 +115,7 @@ impl Dropped {
         };
         Self::At(at.0 / scale, at.1 / scale)
     }
+
     /// `[left, top]`, `[]` where nobody knows, and else nothing.
     pub fn told(&self) -> Option<Vec<f64>> {
         match self {

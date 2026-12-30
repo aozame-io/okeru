@@ -42,6 +42,7 @@ pub enum Step {
         number: usize,
     },
 }
+
 struct Draft {
     path: DiskPath,
     /// Where that was in the beginning.
@@ -49,6 +50,7 @@ struct Draft {
     beside: PathBuf,
     file: fs::File,
 }
+
 impl Draft {
     /// The page can see its name, and may have put something else there since, such as a link.
     fn is_there(&self) -> bool {
@@ -57,6 +59,7 @@ impl Draft {
             && Id::of(&self.beside).is_some_and(|there| Id::of_file(&self.file) == Some(there))
     }
 }
+
 impl Drop for Draft {
     fn drop(&mut self) {
         // It is not once it has taken the place of the file. This does not wait for the turn: a window that closes would stand still
@@ -66,18 +69,22 @@ impl Drop for Draft {
         }
     }
 }
+
 /// Of one window.
 #[derive(Default)]
 pub struct Drafts(Mutex<HashMap<usize, Arc<Mutex<Draft>>>>);
+
 impl Drafts {
     fn all(&self) -> MutexGuard<'_, HashMap<usize, Arc<Mutex<Draft>>>> {
         locked(&self.0)
     }
+
     /// The page that wrote them is gone.
     pub fn clear(&self) {
         self.all().clear();
     }
 }
+
 fn none() -> io::Error {
     io::Error::new(
         ErrorKind::InvalidInput,
@@ -110,6 +117,7 @@ impl Disk {
         };
         done.unwrap_or_else(|error| failed(&error))
     }
+
     pub(super) fn begin(&self, path: DiskPath, drafts: &Drafts) -> io::Result<usize> {
         /// A page that has been loaded again must not write into what the one before has begun.
         static NEXT: AtomicUsize = AtomicUsize::new(0);
@@ -142,6 +150,7 @@ impl Disk {
         all.insert(number, Arc::new(Mutex::new(draft)));
         Ok(number)
     }
+
     fn finish(&self, draft: &Mutex<Draft>, since: Option<u64>) -> io::Result<Changed> {
         let draft = locked(draft);
         // It may take long, and nobody else should wait for it

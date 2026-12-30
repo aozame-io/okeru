@@ -48,10 +48,12 @@ pub fn apply(photo: &RgbaImage, look: Look) -> (RgbaImage, [u32; BARS]) {
     }
     (out, bars)
 }
+
 #[expect(clippy::cast_possible_truncation, reason = "大きくても数百")]
 fn whole(value: f32) -> i32 {
     value.round() as i32
 }
+
 #[expect(clippy::cast_sign_loss, reason = "先に 0〜255 に収める")]
 fn level(value: i32) -> u8 {
     value.clamp(0, 255) as u8

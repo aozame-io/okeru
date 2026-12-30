@@ -33,6 +33,7 @@ fn path() -> Option<String> {
     let path = said.split(MARK).nth(1)?.trim();
     path.contains('/').then(|| path.to_owned())
 }
+
 fn language() -> String {
     let own = sys_locale::get_locale().unwrap_or_default();
     let mut parts = own.split(['-', '_']);
@@ -49,6 +50,7 @@ fn language() -> String {
         "en_US.UTF-8".into()
     }
 }
+
 pub fn add(env: &mut Vec<(String, String)>) {
     static PATH: LazyLock<Option<String>> = LazyLock::new(path);
     if let Some(path) = &*PATH {

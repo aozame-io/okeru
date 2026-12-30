@@ -19,6 +19,7 @@ use crate::app::locked::locked;
 
 /// What a step came to: a number of bytes, or the number of an error.
 type Came = Result<u32, u32>;
+
 /// It is there until Windows has said that it does not use the request any more. Until then Windows may write into it.
 pub(super) struct Steps {
     pub(super) now: Mutex<(Option<Came>, Option<Waker>)>,
@@ -27,12 +28,14 @@ pub(super) struct Steps {
     /// What is sent. It stays as it is until the next piece.
     pub(super) from: Mutex<Vec<u8>>,
 }
+
 // SAFETY: `into` is only used in turns, as is said there.
 unsafe impl Sync for Steps {}
 impl Steps {
     fn now(&self) -> MutexGuard<'_, (Option<Came>, Option<Waker>)> {
         locked(&self.now)
     }
+
     fn came(&self, came: Came) {
         let mut now = self.now();
         now.0 = Some(came);
@@ -42,6 +45,7 @@ impl Steps {
             waker.wake();
         }
     }
+
     /// Waits for the step that has just begun.
     pub(super) async fn done(&self, began: core::Result<()>) -> Result<u32, String> {
         began.map_err(|error| reason(error.code().0.cast_unsigned() & 0xffff))?;
@@ -55,6 +59,7 @@ impl Steps {
         });
         came.await.map_err(reason)
     }
+
     /// Keeps the bytes where they are while Windows sends them.
     pub(super) fn keep(&self, bytes: Vec<u8>) -> (*const c_void, u32) {
         let mut from = locked(&self.from);
@@ -65,6 +70,7 @@ impl Steps {
         )
     }
 }
+
 /// Windows has texts for these only in a file of its own.
 pub(super) fn reason(number: u32) -> String {
     let why = match number {
@@ -138,11 +144,13 @@ impl Handle {
         }
         Ok(Self(handle))
     }
+
     pub(super) fn set(&self, option: u32, value: u32) -> core::Result<()> {
         // SAFETY: the handle is there, and each option that is set this way takes a number of 32 bits.
         unsafe { WinHttpSetOption(Some(self.0), option, Some(&value.to_ne_bytes())) }
     }
 }
+
 impl Drop for Handle {
     fn drop(&mut self) {
         // SAFETY: it was opened, and is closed only here.

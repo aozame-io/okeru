@@ -39,10 +39,12 @@ pub struct Name {
     pub of: WindowName,
     pub id: NoticeId,
 }
+
 impl Name {
     pub fn new(of: WindowName, id: NoticeId) -> Self {
         Self { of, id }
     }
+
     fn read(name: &str) -> Option<Self> {
         let (of, id) = name.split_once(' ')?;
         Some(Self::new(
@@ -50,6 +52,7 @@ impl Name {
             id.to_owned().try_into().ok()?,
         ))
     }
+
     fn written(&self) -> Retained<NSString> {
         NSString::from_str(&format!("{} {}", self.of, self.id.as_ref()))
     }
@@ -94,6 +97,7 @@ define_class!(
         }
     }
 );
+
 /// The center keeps no hold of whoever listens.
 struct Kept(Retained<Listener>);
 // SAFETY: all that it has is behind a lock, and nobody changes the object itself.
@@ -139,6 +143,7 @@ pub fn state(news: &EventLoopProxy<News>, then: RequestAsyncResponder) {
     });
     center.getNotificationSettingsWithCompletionHandler(&block);
 }
+
 /// The system asks the person, once.
 pub fn ask(news: &EventLoopProxy<News>, then: RequestAsyncResponder) {
     let Some(center) = center(news) else {
@@ -160,6 +165,7 @@ pub fn ask(news: &EventLoopProxy<News>, then: RequestAsyncResponder) {
         &block,
     );
 }
+
 /// `name`: also says which window it is of. One with the same id takes the place of the one before. The answer is whether it is shown.
 pub fn show(
     news: &EventLoopProxy<News>,
@@ -189,6 +195,7 @@ pub fn show(
     });
     center.addNotificationRequest_withCompletionHandler(&request, Some(&block));
 }
+
 pub fn take_back(news: &EventLoopProxy<News>, name: &Name) {
     if let Some(center) = center(news) {
         let ids = NSArray::from_retained_slice(&[name.written()]);

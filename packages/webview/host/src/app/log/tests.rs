@@ -11,6 +11,7 @@ fn folder(name: &str) -> PathBuf {
     fs::create_dir_all(&folder).unwrap();
     folder
 }
+
 fn log(folder: &Path) -> Log {
     let name = AppName::try_from("Memo".to_owned()).unwrap();
     let version = AppVersion::try_from("1.2.3".to_owned()).unwrap();
@@ -100,6 +101,7 @@ fn begin_after(folder: &Path) -> Running {
         thread::sleep(Duration::from_millis(20));
     }
 }
+
 #[test]
 fn the_next_start_knows_that_the_app_was_cut() {
     let folder = folder("running");

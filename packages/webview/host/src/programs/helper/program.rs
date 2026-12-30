@@ -20,6 +20,7 @@ pub enum Speaks {
     /// As the crate `okeru` has it (`link.rs`).
     Frames,
 }
+
 /// Where it lies.
 pub fn beside() -> io::Result<PathBuf> {
     // `helperOf` in `src/about.ts` gives it the same name
@@ -29,17 +30,20 @@ pub fn beside() -> io::Result<PathBuf> {
     name.push(EXE_SUFFIX);
     Ok(own.with_file_name(name))
 }
+
 /// It runs until its output ends.
 pub struct Program {
     child: Child,
     /// Where it panicked, when it is written down why it ends.
     errors: Option<JoinHandle<Option<String>>>,
 }
+
 impl Program {
     pub fn kill(&mut self) {
         // It may have ended already
         let _ = self.child.kill();
     }
+
     /// Once its output has ended.
     pub fn wait(mut self) {
         let status = self.child.wait();
@@ -55,6 +59,7 @@ impl Program {
         }
     }
 }
+
 pub fn begin(path: &Path, is_logged: bool) -> io::Result<(Program, ChildStdin, ChildStdout)> {
     let mut command = Command::new(path);
     // What it writes there is for whoever makes the app

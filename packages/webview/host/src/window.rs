@@ -21,6 +21,7 @@ mod news;
 mod open;
 pub mod recover;
 mod serve;
+
 use std::cell::OnceCell;
 use std::collections::HashMap;
 #[cfg(target_os = "macos")]
@@ -90,6 +91,7 @@ struct Shown {
     unseen: Option<title_bar::windows::Both>,
     health: Health,
 }
+
 pub struct App {
     name: AppName,
     icon: Option<Icon>,
@@ -195,6 +197,7 @@ impl App {
             about,
         })
     }
+
     pub fn is_done(&self) -> bool {
         #[cfg(target_os = "macos")]
         if !self.leaving.is_empty() {
@@ -202,6 +205,7 @@ impl App {
         }
         self.windows.is_empty()
     }
+
     /// The app ends now. No window is there any more, so nobody loses anything by a newer version.
     pub fn leave(&mut self) {
         // Nobody could open what `okeru-webview dev` showed
@@ -215,6 +219,7 @@ impl App {
             failed(&error);
         }
     }
+
     fn named(&self, name: &WindowName) -> Option<WindowId> {
         let mut all = self.windows.keys().copied();
         all.find(|id| WindowName::from(*id) == *name)

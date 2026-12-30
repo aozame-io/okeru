@@ -29,6 +29,7 @@ struct Site {
     host: String,
     title: String,
 }
+
 impl Site {
     fn show_title(&self) {
         let (host, title) = (&self.host, &self.title);
@@ -48,6 +49,7 @@ pub struct Sites {
     context: Option<WebContext>,
     open: HashMap<WindowId, Site>,
 }
+
 impl Sites {
     pub fn new(about: &Arc<About>, folder: &Path, news: &EventLoopProxy<News>) -> Self {
         Self {
@@ -58,12 +60,15 @@ impl Sites {
             open: HashMap::new(),
         }
     }
+
     pub fn has(&self, id: WindowId) -> bool {
         self.open.contains_key(&id)
     }
+
     pub fn all(&self) -> Vec<WindowId> {
         self.open.keys().copied().collect()
     }
+
     /// `from`: the window of the app whose page asked for it. A site can ask for another one, too.
     pub fn open(
         &mut self,
@@ -104,6 +109,7 @@ impl Sites {
         self.is_at(id, address);
         Ok(())
     }
+
     fn view(&mut self, window: &Window, address: &str) -> Result<WebView, Box<dyn Error>> {
         let id = window.id();
         let (about, news) = (Arc::clone(&self.about), self.news.clone());
@@ -177,16 +183,19 @@ impl Sites {
         refuse(&view);
         Ok(view)
     }
+
     /// Gives the web view that was in it.
     pub fn close(&mut self, id: WindowId) -> Option<WebView> {
         self.open.remove(&id).map(|site| site.view)
     }
+
     pub fn retitle(&mut self, id: WindowId, title: String) {
         if let Some(site) = self.open.get_mut(&id) {
             site.title = title;
             site.show_title();
         }
     }
+
     pub fn is_at(&mut self, id: WindowId, address: &str) {
         let Ok(address) = WebAddress::try_from(address.to_owned()) else {
             return;
@@ -199,18 +208,21 @@ impl Sites {
             site.show_title();
         }
     }
+
     /// The one that the person is in.
     #[cfg(target_os = "macos")]
     pub fn front(&self) -> Option<WindowId> {
         let mut all = self.open.iter();
         all.find_map(|(id, site)| site.window.is_focused().then_some(*id))
     }
+
     #[cfg(target_os = "macos")]
     pub fn minimize(&self, id: WindowId) {
         if let Some(site) = self.open.get(&id) {
             site.window.set_minimized(true);
         }
     }
+
     #[cfg(target_os = "macos")]
     pub fn fill_screen(&self, id: WindowId) {
         use tao::window::Fullscreen;

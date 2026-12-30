@@ -1,5 +1,6 @@
 //! A new window, with its web view.
 mod view;
+
 use std::env::consts;
 use std::error::Error;
 use std::sync::atomic::AtomicBool;
@@ -50,6 +51,7 @@ fn kind_of(address: &str) -> Kind {
             .unwrap_or_default(),
     )
 }
+
 /// Safari then has the page in its menu Develop. What would open it in the window itself is not public on a Mac.
 #[cfg(target_os = "macos")]
 fn inspectable(view: &WebView) {
@@ -63,6 +65,7 @@ fn inspectable(view: &WebView) {
         }
     }
 }
+
 /// To show the web view takes a while, in which the page can begin already.
 #[cfg(target_os = "linux")]
 pub(super) fn begin(view: &WebView, address: &str) -> wry::Result<()> {
@@ -70,11 +73,13 @@ pub(super) fn begin(view: &WebView, address: &str) -> wry::Result<()> {
     view.set_visible(true)?;
     view.focus()
 }
+
 /// The window shows the pages of the app, and nothing else.
 fn ways_of(host: &Arc<Host>) -> Ways {
     let host = Arc::clone(host);
     Ways::new(is_own, move |address, place| host.visit(address, place))
 }
+
 impl App {
     /// What runs in the page of a window before all else.
     pub(super) fn added_for(&self, host: &Host) -> serde_json::Result<String> {
@@ -92,6 +97,7 @@ impl App {
             self.added
         )))
     }
+
     /// Beside the last window of this kind, or where one was closed.
     pub(super) fn place_for(&self, kind: &Kind) -> Placed {
         let last_of = |is_it: &dyn Fn(&Shown) -> bool| {
@@ -105,10 +111,12 @@ impl App {
             .or_else(|| last_of(&|_| true).map(beside))
             .unwrap_or_default()
     }
+
     pub(super) fn place_of(&self, shown: &Shown) -> Placed {
         let before = Placed::read(&self.folder, &shown.kind).unwrap_or_default();
         Placed::of(&shown.window, &before)
     }
+
     /// The oldest window of each kind says where the next one opens. The others were only put beside it.
     pub(super) fn keep_place(&self, shown: &Shown) {
         let is_before = |other: &Shown| other.kind == shown.kind && other.number < shown.number;
@@ -116,12 +124,14 @@ impl App {
             self.place_of(shown).keep(&self.folder, &shown.kind);
         }
     }
+
     pub(super) fn policy(&self) -> Option<HeaderValue> {
         let policy = connect::policy(&self.about.connect, self.about.dev.is_some())?;
         // It is all letters that may stand there. If not, the page rather has too little
         let nothing = HeaderValue::from_static("default-src 'self'");
         Some(policy.parse().unwrap_or(nothing))
     }
+
     /// What answers to the page of a window.
     pub(super) fn host(&self, window: &Window, begin: Begin) -> Host {
         let host = Host {
@@ -155,6 +165,7 @@ impl App {
         host.launch(begin);
         host
     }
+
     /// The colour behind the page. It would lie before what is behind a window that is transparent.
     pub(super) fn painted(&self) -> Option<[u8; 3]> {
         let is_clear = self.allowed.has(allowed::What::Transparent);
@@ -162,6 +173,7 @@ impl App {
             .background(system::is_dark())
             .filter(|_| !is_clear)
     }
+
     /// Without a page.
     pub(super) fn frame(
         &self,
@@ -177,7 +189,8 @@ impl App {
             .with_transparent(self.allowed.has(allowed::What::Transparent))
             .with_visible(!is_hidden);
         if let Some(at) = placed.position(events.available_monitors()) {
-            // There it is the place of the page in the window. A Mac may put a window back to where it was at first, so that has to be right
+            // There it is the place of the page in the window. A Mac may put a window back to where it was at first, so that has to be
+            // right
             #[cfg(target_os = "macos")]
             let at = if self.about.overlay {
                 at
@@ -204,6 +217,7 @@ impl App {
         };
         window.build(events)
     }
+
     pub fn open(
         &mut self,
         events: &EventLoopWindowTarget<News>,

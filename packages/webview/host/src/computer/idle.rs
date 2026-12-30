@@ -54,6 +54,7 @@ pub fn seconds() -> Result<f64> {
     let nobody = || Error::new(ErrorKind::Unsupported, "nothing on this desktop says it");
     found.ok_or_else(nobody)
 }
+
 #[cfg(target_os = "linux")]
 fn in_gnome() -> Option<f64> {
     use gtk::gio::{BusType, Cancellable, DBusCallFlags, bus_get_sync};
@@ -72,6 +73,7 @@ fn in_gnome() -> Option<f64> {
     let (milliseconds,) = said.ok()?.get::<(u64,)>()?;
     Some(Duration::from_millis(milliseconds).as_secs_f64())
 }
+
 #[cfg(target_os = "linux")]
 fn on_x11() -> Option<f64> {
     use x11rb::connection::Connection as _;

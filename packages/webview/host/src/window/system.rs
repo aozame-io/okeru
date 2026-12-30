@@ -1,5 +1,6 @@
 //! What the system shows for a page: windows to choose a file and to ask, and the browser.
 mod say;
+
 use std::error::Error;
 use std::path::PathBuf;
 use std::pin::Pin;
@@ -68,6 +69,7 @@ fn title(choice: &Choice) -> String {
     let word = if choice.saves { "_Save" } else { "_Open" };
     without_key(&glib::dgettext(Some("gtk30"), word))
 }
+
 /// The label of a button without the letter that presses it: `_Save`, and `保存(_S)` where the letter is not in the word.
 #[cfg(target_os = "linux")]
 fn without_key(label: &str) -> String {
@@ -79,6 +81,7 @@ fn without_key(label: &str) -> String {
 pub fn wait<T: 'static>(later: Later<T>, then: impl FnOnce(T) + Send + 'static) {
     thread::spawn(move || then(pollster::block_on(later)));
 }
+
 pub fn language() -> String {
     sys_locale::get_locale().unwrap_or_default()
 }
@@ -100,6 +103,7 @@ pub fn is_dark() -> bool {
         |name| is_named_so(&name),
     )
 }
+
 #[cfg(target_os = "macos")]
 pub fn is_dark() -> bool {
     use objc2::rc::Retained;
@@ -113,6 +117,7 @@ pub fn is_dark() -> bool {
     };
     style.is_some_and(|style| style.to_string() == "Dark")
 }
+
 #[cfg(windows)]
 pub fn is_dark() -> bool {
     windows_registry::CURRENT_USER
@@ -146,11 +151,13 @@ fn is_for_browser(address: &str) -> bool {
         start.is_some_and(|start| start.eq_ignore_ascii_case(kind))
     })
 }
+
 pub fn visit(address: &str) {
     if is_for_browser(address) {
         open(address);
     }
 }
+
 /// Only for an address that is known to be harmless.
 pub fn open(address: &str) {
     let mut command = if cfg!(target_os = "macos") {

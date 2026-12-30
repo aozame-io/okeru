@@ -7,6 +7,7 @@ mod own;
 #[cfg(target_os = "macos")]
 #[path = "find/macos.rs"]
 mod own;
+
 #[cfg(unix)]
 pub use own::Finder;
 #[cfg(target_os = "linux")]
@@ -87,6 +88,7 @@ pub fn watch(view: &WebView) {
         HOOK.set((process, hook));
     }
 }
+
 #[cfg(windows)]
 unsafe extern "system" fn is_hidden(
     _: Win32::UI::Accessibility::HWINEVENTHOOK,

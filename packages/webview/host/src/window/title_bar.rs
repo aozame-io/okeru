@@ -6,6 +6,7 @@
 pub mod mac;
 #[cfg(windows)]
 pub mod windows;
+
 use serde::Deserialize;
 use tao::window::{ResizeDirection, Window, WindowBuilder};
 
@@ -13,15 +14,18 @@ use tao::window::{ResizeDirection, Window, WindowBuilder};
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq)]
 #[serde(from = "f64")]
 pub struct Height(f64);
+
 impl From<f64> for Height {
     fn from(height: f64) -> Self {
         Self(height.clamp(0.0, 400.0))
     }
 }
+
 /// Where the button to fill the screen is in the web view: the left, the top, the width and the height, in the dots of the screen.
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[cfg_attr(unix, expect(dead_code, reason = "only Windows has to know"))]
 pub struct Button(i32, i32, i32, i32);
+
 #[derive(Clone, Copy, Debug, Deserialize)]
 pub struct Bar {
     #[cfg_attr(
@@ -47,6 +51,7 @@ pub enum Hold {
     West,
     NorthWest,
 }
+
 impl Hold {
     /// The window goes with the mouse until the button is let go.
     pub fn drag(self, window: &Window) {

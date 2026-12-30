@@ -12,6 +12,7 @@ mod system;
 #[cfg(windows)]
 #[path = "notices/windows.rs"]
 mod system;
+
 use std::hash::{DefaultHasher, Hash as _, Hasher as _};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -39,11 +40,13 @@ pub struct Notice {
     /// In milliseconds since 1970. Left out, it is shown now.
     pub at: Option<u64>,
 }
+
 #[derive(Clone, Deserialize)]
 pub struct Button {
     pub title: NoticeText,
     pub open: Place,
 }
+
 impl Notice {
     /// How long it is until then, or nothing when it is time.
     pub fn waits(&self) -> Option<Duration> {
@@ -70,6 +73,7 @@ pub enum Shown {
 pub struct Picture(u32);
 /// As long as a notification may wait for its time or lie there unread, more or less.
 const KEPT: Duration = Duration::from_hours(24 * 60);
+
 impl Picture {
     /// `folder`: where the app stores things.
     pub fn keep(folder: &Path, bytes: &[u8]) -> io::Result<Self> {
@@ -90,9 +94,11 @@ impl Picture {
         fs::write(picture.within(&folder), bytes)?;
         Ok(picture)
     }
+
     fn within(self, folder: &Path) -> PathBuf {
         folder.join(format!("{}.png", self.0))
     }
+
     pub fn path(self, folder: &Path) -> PathBuf {
         self.within(&folder.join("notices"))
     }

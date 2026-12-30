@@ -17,9 +17,11 @@ fn place(name: &CommandName) -> io::Result<PathBuf> {
     let home = env::var_os("HOME").ok_or(ErrorKind::NotFound)?;
     Ok(Path::new(&home).join(".local/bin").join(name.as_ref()))
 }
+
 pub fn is_set(name: &CommandName, own: &Path) -> bool {
     place(name).is_ok_and(|place| place.read_link().is_ok_and(|to| to == own))
 }
+
 /// A Mac tells an app less than a terminal of where commands are.
 pub fn other(name: &CommandName, _: &Path) -> Option<PathBuf> {
     let usual = ["/usr/local/bin", "/opt/homebrew/bin", "/usr/bin", "/bin"];
@@ -31,6 +33,7 @@ pub fn other(name: &CommandName, _: &Path) -> Option<PathBuf> {
         .chain(usual.map(PathBuf::from));
     first(folders, &[name.as_ref().to_owned()])
 }
+
 pub fn add(name: &CommandName, own: &Path) -> io::Result<()> {
     if !own.is_file() {
         return Err(ErrorKind::NotFound.into());
@@ -60,6 +63,7 @@ pub fn add(name: &CommandName, own: &Path) -> io::Result<()> {
         own,
     )
 }
+
 pub fn remove(name: &CommandName, own: &Path) -> io::Result<()> {
     let place = place(name)?;
     let script = "[ \"$(readlink \"$1\")\" = \"$2\" ] && rm \"$1\"";
@@ -90,6 +94,7 @@ fn allowed(done: io::Result<()>, script: &str, place: &Path, own: &Path) -> io::
     };
     Err(io::Error::new(kind, why))
 }
+
 #[cfg(not(target_os = "macos"))]
 fn allowed(done: io::Result<()>, _: &str, _: &Path, _: &Path) -> io::Result<()> {
     done

@@ -4,6 +4,7 @@
 mod links;
 mod using;
 mod writing;
+
 use std::path::PathBuf;
 #[cfg(unix)]
 use std::process::Command;
@@ -23,6 +24,7 @@ struct Tried {
     watching: Watching,
     folder: PathBuf,
 }
+
 /// `app/` is the app, `kept/` what it stores, and it is said to `read/` and `write/`.
 fn tried(name: &str) -> Tried {
     let folder = env::temp_dir().join(format!("okeru-disk-{name}-{}", process::id()));
@@ -33,6 +35,7 @@ fn tried(name: &str) -> Tried {
     let folder = PathBuf::from(written(&folder.canonicalize().unwrap()));
     tried_in(folder, &["read"], &["write"])
 }
+
 fn tried_in(folder: PathBuf, read: &[&str], write: &[&str]) -> Tried {
     let all = |names: &[&str]| -> Vec<Said> {
         let said = names.iter().map(|name| {
@@ -57,14 +60,17 @@ fn tried_in(folder: PathBuf, read: &[&str], write: &[&str]) -> Tried {
         folder,
     }
 }
+
 impl Tried {
     fn end(self) {
         fs::remove_dir_all(&self.folder).unwrap();
     }
+
     fn at(&self, name: &str) -> String {
         // Windows has other lines between the names
         written(&self.folder.join(name).components().collect::<PathBuf>())
     }
+
     fn ask(&self, question: Value) -> (u16, Value) {
         let answer = self
             .disk
@@ -74,6 +80,7 @@ impl Tried {
             .unwrap_or_else(|_| String::from_utf8_lossy(body).into_owned().into());
         (answer.status().as_u16(), value)
     }
+
     /// With `path`, and whatever else it takes.
     fn status(&self, what: &str, path: &str) -> u16 {
         let path = self.at(path);
@@ -86,11 +93,13 @@ impl Tried {
         };
         self.ask(question).0
     }
+
     fn go(&self, what: &str, from: &str, to: &str) -> u16 {
         let (from, to) = (self.at(from), self.at(to));
         let question = json!({ "do": what, "from": from, "to": to, "replace": false });
         self.ask(question).0
     }
+
     fn write(&self, path: &str, since: Option<u64>) -> (u16, u64) {
         let how = json!({ "path": self.at(path), "append": false, "since": since });
         let how = serde_json::from_value(how).unwrap();
@@ -98,17 +107,20 @@ impl Tried {
         let at = serde_json::from_slice(answer.body()).unwrap_or_default();
         (answer.status().as_u16(), at)
     }
+
     fn number(&self, name: &str) -> FileNumber {
         let question = json!({ "do": "handle", "path": self.at(name), "isFolder": true });
         serde_json::from_value(self.ask(question).1["number"].clone()).unwrap()
     }
 }
+
 /// `do` is what the page asks, and the others are what it says of it.
 fn asked(mut question: Value) -> Question {
     let all = question.as_object_mut().unwrap();
     let what = all.remove("do").unwrap();
     serde_json::from_value(json!({ what.as_str().unwrap(): question })).unwrap()
 }
+
 fn inside(value: Value) -> Inside {
     serde_json::from_value(value).unwrap()
 }

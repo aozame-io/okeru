@@ -18,6 +18,7 @@ pub fn on_two_clicks() -> Option<String> {
     let chosen = defaults.stringForKey(ns_string!("AppleActionOnDoubleClick"));
     chosen.map(|chosen| chosen.to_string())
 }
+
 /// Where the inside of a window begins that has its corner at `at`: below the bar that the system paints.
 pub fn below(
     at: PhysicalPosition<i32>,
@@ -38,9 +39,11 @@ pub fn below(
     let down = LogicalPosition::new(0.0, bar).to_physical::<i32>(scale);
     PhysicalPosition::new(at.x, at.y + down.y)
 }
+
 fn native(window: &Window) -> *mut AnyObject {
     window.ns_window().cast()
 }
+
 /// The one to close, to minimize and to fill the screen.
 fn lights(window: &Window) -> Option<[Retained<AnyObject>; 3]> {
     let of = |which: usize| -> Option<Retained<AnyObject>> {
@@ -49,6 +52,7 @@ fn lights(window: &Window) -> Option<[Retained<AnyObject>; 3]> {
     };
     Some([of(0)?, of(1)?, of(2)?])
 }
+
 /// Puts the three buttons in the middle of the bar. Gives how far from the left they reach.
 pub fn place(window: &Window, view: &WebView, Height(height): Height) -> f64 {
     let Some(lights) = lights(window) else {
@@ -72,6 +76,7 @@ pub fn place(window: &Window, view: &WebView, Height(height): Height) -> f64 {
     let from_one_to_next = next.origin.x - close.origin.x;
     left + 2.0 * from_one_to_next + close.size.width + left
 }
+
 /// `tao` needs the event of the mouse for it, which is over by the time that the page has asked. So this makes another one.
 pub fn drag(window: &Window) {
     let window = native(window);

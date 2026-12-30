@@ -1,6 +1,7 @@
 //! What a page asks of its window (`src/page.ts`). There are only these few things, and only those of `disk.rs` take a path.
 mod parts;
 mod read;
+
 use parts::Sending;
 pub use parts::{
     Arrived, Choice, Given, Inside, Launched, Listed, Login, Opening, Range, Saying, Visit,
@@ -166,6 +167,7 @@ pub enum Asked {
     /// The app is to end, and to open again as that version.
     Update,
 }
+
 impl Asked {
     /// `name`: what comes after the place for questions in the address. What is wrong is for whoever wrote the page.
     pub fn read(name: &str, body: &[u8]) -> Result<Self, String> {
@@ -269,6 +271,7 @@ impl Asked {
         })
     }
 }
+
 impl Asked {}
 
 #[cfg(test)]

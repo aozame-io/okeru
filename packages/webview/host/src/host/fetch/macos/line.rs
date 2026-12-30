@@ -21,10 +21,12 @@ pub(super) struct Line {
     pub(super) session: Retained<NSURLSession>,
     pub(super) now: Now,
 }
+
 fn idle() -> MutexGuard<'static, VecDeque<Line>> {
     static LINES: Mutex<VecDeque<Line>> = Mutex::new(VecDeque::new());
     locked(&LINES)
 }
+
 impl Line {
     pub(super) fn to(origin: String) -> Self {
         let mut idle = idle();
@@ -44,6 +46,7 @@ impl Line {
             now,
         }
     }
+
     /// The next request may have it.
     pub(super) fn rest(self) {
         let mut idle = idle();

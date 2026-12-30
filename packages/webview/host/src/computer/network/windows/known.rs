@@ -13,6 +13,7 @@ pub(super) enum Record {
     Says(String, BTreeMap<String, String>),
     Lies(String, IpAddr),
 }
+
 /// What has been said so far. A name is the same in large and small letters.
 #[derive(Default)]
 pub(super) struct Known {
@@ -21,6 +22,7 @@ pub(super) struct Known {
     says: HashMap<String, BTreeMap<String, String>>,
     lies: HashMap<String, IpAddr>,
 }
+
 fn put<T>(all: &mut HashMap<String, T>, of: &str, what: T) {
     let of = of.to_lowercase();
     // Anybody can say as much as they like
@@ -28,6 +30,7 @@ fn put<T>(all: &mut HashMap<String, T>, of: &str, what: T) {
         all.insert(of, what);
     }
 }
+
 impl Known {
     pub(super) fn hear(&mut self, record: Record, service: &str) {
         match record {
@@ -51,6 +54,7 @@ impl Known {
             }
         }
     }
+
     pub(super) fn device(&self, name: &str, way: &str) -> Option<Device> {
         let way = way.to_lowercase();
         let (host, port) = self.at.get(&way)?;
@@ -63,6 +67,7 @@ impl Known {
             details: self.says.get(&way)?.clone(),
         })
     }
+
     pub(super) fn all(self) -> Vec<(String, Way)> {
         let ways = self.ways.iter().map(|(name, way)| {
             let known = self.device(name, way);
@@ -72,6 +77,7 @@ impl Known {
         ways.collect()
     }
 }
+
 /// `居間\.1._ipp._tcp.local` is called `居間.1`.
 pub(super) fn name_in(way: &str, service: &str) -> Option<String> {
     let end = way.len().checked_sub(service.len() + ".local".len() + 1)?;

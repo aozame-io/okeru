@@ -13,6 +13,7 @@ use crate::names::Color;
 pub(super) fn rect(x: f64, y: f64, width: f64, height: f64) -> NSRect {
     NSRect::new(NSPoint::new(x, y), NSSize::new(width, height))
 }
+
 /// From `#d92d20`, which has been looked at.
 pub(super) fn dots(color: &Color) -> (f64, f64, f64) {
     let one = |from: usize| {
@@ -21,11 +22,13 @@ pub(super) fn dots(color: &Color) -> (f64, f64, f64) {
     };
     (one(1), one(3), one(5))
 }
+
 /// Whether black is easier to read on it than white is.
 pub(super) fn is_light((red, green, blue): (f64, f64, f64)) -> bool {
     let bright = |part: f64| part.powf(2.2);
     0.2126 * bright(red) + 0.7152 * bright(green) + 0.0722 * bright(blue) > 0.18
 }
+
 pub(super) fn plain_box(thread: MainThreadMarker) -> Retained<NSBox> {
     let one = NSBox::new(thread);
     one.setBoxType(NSBoxType::Custom);
@@ -34,6 +37,7 @@ pub(super) fn plain_box(thread: MainThreadMarker) -> Retained<NSBox> {
     one.setFillColor(&NSColor::clearColor());
     one
 }
+
 /// The icon and the name of the app, so that nobody takes it for a part of the settings, and what it says. Gives how high it is.
 pub(super) fn fill(
     text: &NSBox,

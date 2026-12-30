@@ -19,14 +19,17 @@ pub struct Given {
     name: String,
     is_folder: bool,
 }
+
 impl Given {
     pub fn new(files: &Files, path: &Path) -> Self {
         Self::by_path(files, path, false)
     }
+
     /// What lies in a folder is given as the folder was.
     pub fn inside(files: &Files, folder: FileNumber, path: &Path) -> Self {
         Self::by_path(files, path, files.is_for_reading(folder))
     }
+
     pub fn by_path(files: &Files, path: &Path, is_for_reading: bool) -> Self {
         let number = if is_for_reading {
             files.give_for_reading(path)
@@ -35,6 +38,7 @@ impl Given {
         };
         Self::numbered(number, path)
     }
+
     fn numbered(number: FileNumber, path: &Path) -> Self {
         let name = path.file_name().unwrap_or_default();
         Self {
@@ -44,6 +48,7 @@ impl Given {
         }
     }
 }
+
 /// What the app was opened with, as the page knows it.
 #[derive(Clone, Serialize)]
 pub struct Launched {
@@ -51,6 +56,7 @@ pub struct Launched {
     pub target: String,
     pub files: Vec<Given>,
 }
+
 impl Launched {
     /// Lets the page touch the files.
     pub fn new(files: &Files, begin: Begin) -> Self {
@@ -61,6 +67,7 @@ impl Launched {
         }
     }
 }
+
 /// A window of the app, as a page has it.
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -78,6 +85,7 @@ pub struct Arrived {
     #[serde(skip)]
     text: String,
 }
+
 impl Arrived {
     /// Lets the page touch the files that came with it.
     pub fn new(files: &Files, handed: Handed) -> Self {
@@ -91,6 +99,7 @@ impl Arrived {
             text: handed.text,
         }
     }
+
     pub fn told(&self) -> Answer {
         match serde_json::to_vec(self) {
             Ok(mut body) => {
@@ -102,11 +111,13 @@ impl Arrived {
         }
     }
 }
+
 #[derive(Deserialize)]
 pub struct Kind {
     pub name: KindName,
     pub endings: Vec<Ending>,
 }
+
 #[derive(Deserialize)]
 pub struct Choice {
     pub saves: bool,
@@ -165,6 +176,7 @@ pub struct Opening {
     #[serde(default)]
     pub files: Vec<FileNumber>,
 }
+
 /// As the web view of Windows would say it of a link: a page of the app gets a window, and the browser opens all others.
 #[derive(Deserialize)]
 pub struct Visit {
@@ -172,6 +184,7 @@ pub struct Visit {
     #[serde(default)]
     pub place: Wanted,
 }
+
 #[derive(Deserialize)]
 pub struct Sending {
     pub to: WindowName,

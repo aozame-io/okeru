@@ -25,6 +25,7 @@ pub struct Item {
     /// Those of a menu in the menu.
     pub items: Option<Vec<Self>>,
 }
+
 impl Item {
     /// Also in the menus in it.
     #[cfg(target_os = "macos")]
@@ -32,6 +33,7 @@ impl Item {
         let inside = self.items.iter().flatten().any(|item| item.has(role));
         inside || self.role == Some(role)
     }
+
     #[cfg(target_os = "macos")]
     pub(super) fn has_key(&self, key: &Accelerator) -> bool {
         let inside = self.items.iter().flatten().any(|item| item.has_key(key));
@@ -59,6 +61,7 @@ pub enum Role {
     Separator,
     Undo,
 }
+
 impl Role {
     /// Those that a line is made for here, by the word in the id of that line, and how it is called unless the page has another word.
     pub(super) const OWN: [(Self, &str, &str); 11] = [
@@ -74,10 +77,12 @@ impl Role {
         (Self::SelectAll, "selectAll", "Select All"),
         (Self::Undo, "undo", "Undo"),
     ];
+
     pub(super) fn own(self) -> Option<(&'static str, &'static str)> {
         let own = Self::OWN.iter().find(|(role, ..)| *role == self);
         own.map(|(_, word, label)| (*word, *label))
     }
+
     /// Those that the system does. To close and to quit ask the page first, wherever they are.
     pub(super) fn of_system(self, label: &str) -> Option<PredefinedMenuItem> {
         let text = Some(label).filter(|label| !label.is_empty());
@@ -108,6 +113,7 @@ pub enum Chosen {
     Find(Find),
     Of(WindowName, What),
 }
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum What {
     /// A line of the page, or one of its keys.
@@ -117,6 +123,7 @@ pub enum What {
     /// The picture beside the clock was clicked itself.
     Tray,
 }
+
 /// The systems know a line only by a text, and tell of the menus of all windows in one place. The name of the window stands before the
 /// id that the page gave, and two of these before what is not of the page.
 pub(super) const BETWEEN: char = ' ';
@@ -136,12 +143,14 @@ pub(super) const FINDS: [(&str, &str, &str, Find); 3] = [
         Find::Previous,
     ),
 ];
+
 pub(super) fn id_of(of: &WindowName, item: &Item) -> String {
     match item.role.and_then(Role::own) {
         Some((word, _)) => format!("{of}{BETWEEN}{BETWEEN}{word}"),
         None => format!("{of}{BETWEEN}{}", item.id.as_ref()),
     }
 }
+
 impl Chosen {
     /// The id of a line, as the system gives it back.
     pub(super) fn read(id: &str) -> Option<Self> {

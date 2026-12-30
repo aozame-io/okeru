@@ -38,6 +38,7 @@ pub fn put(file: u32, bytes: Vec<u8>) {
         }
     });
 }
+
 /// 中身を忘れる
 #[wasm_bindgen]
 pub fn forget(file: u32) {
@@ -47,6 +48,7 @@ pub fn forget(file: u32) {
         }
     });
 }
+
 /// `most` か所まで探す。大文字と小文字は、英字だけ同じと見ることができる
 #[wasm_bindgen]
 #[must_use]
@@ -137,6 +139,7 @@ fn look(
         at = end;
     }
 }
+
 /// UTF-8 のバイトが、JavaScript では何文字か。4 バイトの文字（絵文字など）は 2 つに数える。
 fn units(text: &[u8]) -> usize {
     text.iter()

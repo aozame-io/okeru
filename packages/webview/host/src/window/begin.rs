@@ -67,6 +67,7 @@ impl App {
         }
         Ok(())
     }
+
     /// The person clicks on the app in the Dock.
     #[cfg(target_os = "macos")]
     pub fn reopen(&mut self, events: &EventLoopWindowTarget<News>) -> Result<(), Box<dyn Error>> {
@@ -77,6 +78,7 @@ impl App {
         self.show_all();
         Ok(())
     }
+
     /// The person pressed a notification of `notify()`. It stays in the window that shows the page already.
     pub fn pressed(
         &mut self,
@@ -105,6 +107,7 @@ impl App {
             self.open(events, begin, None, false).map(drop)
         }
     }
+
     /// On a Mac it may have been about to end.
     pub(super) fn is_back_again(&mut self) {
         if self.windows.is_empty() {
@@ -114,10 +117,12 @@ impl App {
         #[cfg(target_os = "macos")]
         come_forward();
     }
+
     pub(super) fn used_last(&self) -> Option<WindowId> {
         let front = self.front.filter(|id| self.windows.contains_key(id));
         front.or_else(|| self.windows.keys().next().copied())
     }
+
     /// The person finds these again beside the app, when it is one that opens files.
     pub(super) fn used(&self, paths: Vec<PathBuf>) {
         let there: Vec<_> = paths.into_iter().filter(|path| path.exists()).collect();
@@ -132,6 +137,7 @@ impl App {
             }
         }
     }
+
     /// Each file and each link on its own, unless one window is to have all. Nothing when it is only the app itself.
     pub(super) fn begins(&self, launch: Launch) -> Vec<Begin> {
         let Launch {
@@ -168,6 +174,7 @@ impl App {
         all.extend(pages.map(Begin::at));
         all
     }
+
     /// The window that was used last gets it, and comes to the front.
     pub(super) fn hand_in(&mut self, begin: Begin) -> Result<(), Box<dyn Error>> {
         let Some(id) = self.used_last() else {
@@ -181,12 +188,14 @@ impl App {
         }
         Ok(())
     }
+
     pub fn show_all(&mut self) {
         let all: Vec<_> = self.windows.keys().copied().collect();
         for id in all {
             self.show(id);
         }
     }
+
     pub(super) fn show(&mut self, id: WindowId) {
         if let Some(shown) = self.windows.get_mut(&id) {
             shown.is_away = false;

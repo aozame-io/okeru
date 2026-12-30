@@ -42,6 +42,7 @@ fn kind(path: &Path) -> &'static str {
         _ => "application/octet-stream",
     }
 }
+
 /// `%E3%81%82` is `あ`.
 pub fn plain(text: &str) -> Option<String> {
     let mut all = vec![];
@@ -68,6 +69,7 @@ pub struct Part {
     /// How long the whole file is.
     pub whole: u64,
 }
+
 /// `bytes=0-99`, `bytes=100-` or `bytes=-50`, as where it begins and how long it is. Nothing for what is to be answered with the
 /// whole file: several parts, or something else. A part beyond the end has no length.
 fn part_of(range: &str, whole: u64) -> Option<(u64, u64)> {
@@ -88,6 +90,7 @@ impl Page {
     pub fn new(folder: PathBuf) -> Self {
         Self { folder }
     }
+
     /// The file at that address, or a part of it. Nothing outside of the folder has one.
     pub fn read(&self, address: &str, range: Option<&str>) -> io::Result<Part> {
         let path = self.path(address)?;
@@ -117,6 +120,7 @@ impl Page {
             whole,
         })
     }
+
     fn path(&self, address: &str) -> io::Result<PathBuf> {
         let missing = || io::Error::from(io::ErrorKind::NotFound);
         let name = plain(address).ok_or_else(missing)?;

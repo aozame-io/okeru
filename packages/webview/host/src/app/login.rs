@@ -51,6 +51,7 @@ fn entry(id: &str, _: &str, program: &str, hidden: bool) -> String {
         safe(program)
     )
 }
+
 /// `TryExec`: nothing is said when the app is gone.
 #[cfg(target_os = "linux")]
 fn entry(_: &str, name: &str, program: &str, hidden: bool) -> String {
@@ -80,6 +81,7 @@ fn entry(_: &str, name: &str, program: &str, hidden: bool) -> String {
 pub fn is_set(id: &AppId) -> bool {
     place(id).is_ok_and(|place| place.exists())
 }
+
 #[cfg(unix)]
 pub fn set(id: &AppId, name: &AppName, wanted: bool, hidden: bool) -> Outcome<()> {
     let place = place(id)?;
@@ -100,6 +102,7 @@ pub fn set(id: &AppId, name: &AppName, wanted: bool, hidden: bool) -> Outcome<()
 
 #[cfg(windows)]
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+
 #[cfg(windows)]
 pub fn is_set(id: &AppId) -> bool {
     if store::is_from() {
@@ -108,6 +111,7 @@ pub fn is_set(id: &AppId) -> bool {
     let run = windows_registry::CURRENT_USER.open(RUN);
     run.is_ok_and(|run| run.get_string(id.as_str()).is_ok())
 }
+
 #[cfg(windows)]
 pub fn set(id: &AppId, _: &AppName, wanted: bool, hidden: bool) -> Outcome<()> {
     if store::is_from() {

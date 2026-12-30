@@ -138,6 +138,7 @@ impl App {
         recover::watch(&view, id, &self.news);
         Ok(view)
     }
+
     #[cfg(windows)]
     pub(in crate::window) fn unseen(
         &self,

@@ -17,6 +17,7 @@ pub fn throw_away(path: &Path) -> io::Result<()> {
     let file = File::for_path(path);
     file.trash(Cancellable::NONE).map_err(io::Error::other)
 }
+
 #[cfg(target_os = "macos")]
 pub fn throw_away(path: &Path) -> io::Result<()> {
     use objc2_foundation::{NSFileManager, NSString, NSURL};
@@ -27,6 +28,7 @@ pub fn throw_away(path: &Path) -> io::Result<()> {
         .trashItemAtURL_resultingItemURL_error(&address, None)
         .map_err(|error| io::Error::other(error.localizedDescription().to_string()))
 }
+
 /// Where there is no bin, or the file is too large for it, Windows asks the person whether it is to be gone for good.
 #[cfg(windows)]
 pub fn throw_away(path: &Path) -> io::Result<()> {
@@ -66,6 +68,7 @@ pub fn show(path: &Path) -> io::Result<()> {
     let mut command = Command::new("open");
     begin(command.arg("-R").arg(path))
 }
+
 #[cfg(windows)]
 pub fn show(path: &Path) -> io::Result<()> {
     use std::os::windows::process::CommandExt as _;
@@ -73,6 +76,7 @@ pub fn show(path: &Path) -> io::Result<()> {
     // It reads what it is told in its own way. No name can have a `"` in it
     begin(command.raw_arg(format!("/select,\"{}\"", super::reach::written(path))))
 }
+
 #[cfg(target_os = "linux")]
 pub fn show(path: &Path) -> io::Result<()> {
     use gtk::gio;
@@ -100,6 +104,7 @@ pub fn show(path: &Path) -> io::Result<()> {
         begin(command.arg(path.parent().unwrap_or(path)))
     })
 }
+
 pub(super) fn begin(command: &mut Command) -> io::Result<()> {
     use std::process::Stdio;
     let mut child = command.stdin(Stdio::null()).stdout(Stdio::null()).spawn()?;

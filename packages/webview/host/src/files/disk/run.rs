@@ -6,6 +6,7 @@ use crate::host::workers;
 
 /// More threads than these are not made, however much the page asks for at once.
 const THREADS: usize = 32;
+
 /// In a thread of its own: a large folder must not hold up what the page asks besides.
 pub fn run(task: impl FnOnce() + Send + 'static) {
     static RUNNING: AtomicUsize = AtomicUsize::new(0);

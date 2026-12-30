@@ -132,6 +132,7 @@ fn a_file_is_written_bit_by_bit() {
     }
     one.end();
 }
+
 /// The page can see the draft, and put something else in its place or in the place of its folder.
 #[cfg(unix)]
 #[test]

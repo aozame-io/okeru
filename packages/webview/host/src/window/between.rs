@@ -33,6 +33,7 @@ pub enum Between {
 
 /// When something that was sent is late, to which window, and its number there.
 pub type Late = (Instant, WindowId, u64);
+
 /// One thread for all that is sent: a page may send many a second, and all wait equally long. It ends with the app.
 fn wait_for_late(news: EventLoopProxy<News>) -> Sender<Late> {
     let (give, take) = channel::<Late>();
@@ -74,6 +75,7 @@ impl App {
             }
         }
     }
+
     /// The page asks for the list again.
     pub(super) fn tell_of_windows(&self) {
         let hears = |shown: &&Shown| shown.host.hears_windows.load(Ordering::Relaxed);
@@ -82,6 +84,7 @@ impl App {
             let _ = shown.view.evaluate_script("globalThis.okeruWindows?.()");
         }
     }
+
     fn open_from(
         &mut self,
         events: &EventLoopWindowTarget<News>,
@@ -118,6 +121,7 @@ impl App {
             }
         }
     }
+
     fn send(
         &self,
         to: WindowId,
@@ -133,6 +137,7 @@ impl App {
         let late = self.late.get_or_init(|| wait_for_late(self.news.clone()));
         let _ = late.send((Instant::now() + mail::WAITS, to, number));
     }
+
     fn list(&self, own: WindowId) -> Vec<Listed> {
         let all = self.windows.iter().map(|(id, shown)| Listed {
             id: (*id).into(),

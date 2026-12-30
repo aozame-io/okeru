@@ -14,9 +14,11 @@ unsafe extern "C" {
     ) -> i32;
     fn IOPMAssertionRelease(id: u32) -> i32;
 }
+
 const ON: u32 = 255;
 
 pub struct Held(u32);
+
 impl Held {
     pub fn new(what: Awake, app: &AppName) -> Result<Self> {
         let kind = CFString::from_str(match what {
@@ -35,6 +37,7 @@ impl Held {
         }
     }
 }
+
 impl Drop for Held {
     fn drop(&mut self) {
         // SAFETY: the number is of one that was not released before

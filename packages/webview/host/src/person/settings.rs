@@ -17,6 +17,7 @@ macro_rules! private {
         )
     };
 }
+
 #[cfg(target_os = "macos")]
 pub const PASTE: &str = private!("Accessibility");
 
@@ -30,6 +31,7 @@ unsafe extern "C" {
         size: usize,
     ) -> i32;
 }
+
 /// The version of what a Mac is built on, which counts as macOS does: 26.3 is that of macOS 27.3. An app may be told an older version of
 /// macOS itself, by how it was made.
 #[cfg(target_os = "macos")]
@@ -48,6 +50,7 @@ pub fn darwin() -> (u32, u32) {
     }
     version(&String::from_utf8_lossy(&text))
 }
+
 #[cfg(any(target_os = "macos", test))]
 fn version(text: &str) -> (u32, u32) {
     let mut parts = text
@@ -56,6 +59,7 @@ fn version(text: &str) -> (u32, u32) {
     let mut next = || parts.next().unwrap_or(0);
     (next(), next())
 }
+
 /// Whether keys for other apps have a place of their own in the settings, where the person has to add the app by hand.
 #[cfg(target_os = "macos")]
 pub fn is_split() -> bool {
@@ -105,6 +109,7 @@ fn address(what: What, id: &AppId) -> Option<String> {
     };
     Some(address.to_owned())
 }
+
 #[cfg(windows)]
 fn address(what: What, _: &AppId) -> Option<String> {
     let page = match what {
@@ -139,6 +144,7 @@ fn address(what: What, _: &AppId) -> Option<String> {
     };
     Some(format!("ms-settings:{page}"))
 }
+
 /// Each desktop has its own settings, and most ask nobody for any of this.
 #[cfg(target_os = "linux")]
 fn address(_: What, _: &AppId) -> Option<String> {
@@ -153,6 +159,7 @@ pub fn show(what: What, id: &AppId) -> bool {
     }
     address.is_some()
 }
+
 pub fn open(address: &str) {
     system::open(address);
 }

@@ -139,6 +139,7 @@ fn a_newer_version_that_waits_is_never_changed() {
     }
     one.end();
 }
+
 #[test]
 fn a_handle_may_do_what_its_path_may() {
     let one = tried("handle");
@@ -159,6 +160,7 @@ fn a_handle_may_do_what_its_path_may() {
     one.files.within(one.number("write"), &new).unwrap();
     one.end();
 }
+
 /// What the person gave is that file for as long as the app is open, in this window and in those that it is sent to.
 #[test]
 fn a_handle_is_the_same_in_another_window() {

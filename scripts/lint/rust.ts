@@ -157,6 +157,8 @@ export const LINTS = [
   'clippy::unused_trait_names',
   // `Arc` と `Rc` は `Arc::clone(&a)`。中身を写すのか、指すものを増やすのかが見て分かる
   'clippy::clone_on_ref_ptr',
+  // ファイルの頭は `mod`・`use` の順（順は clippy.toml）
+  'clippy::arbitrary_source_item_ordering',
   // clippy.toml の一覧にある関数を使わない（代わりに何を使うかも、そこに書く）
   'clippy::disallowed_methods',
   // トレイトの関数の引数は、元と同じ名前にする

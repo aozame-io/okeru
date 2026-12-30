@@ -41,6 +41,7 @@ pub struct Launch {
     /// The person has only logged in.
     pub is_hidden: bool,
 }
+
 impl Launch {
     /// `words`: what comes behind the name of the program.
     pub fn read(words: impl IntoIterator<Item = OsString>) -> Self {
@@ -75,6 +76,7 @@ impl Launch {
         }
         launch
     }
+
     pub fn of(paths: Vec<PathBuf>, links: Vec<String>) -> Self {
         Self {
             paths,
@@ -82,6 +84,7 @@ impl Launch {
             ..Self::default()
         }
     }
+
     pub fn is_plain(&self) -> bool {
         #[cfg(windows)]
         if self.notice.is_some() {
@@ -97,6 +100,7 @@ pub struct Kind {
     endings: Vec<Ending>,
     page: Option<Place>,
 }
+
 /// The first page, unless the app has another one for such files.
 pub fn page_for_file(kinds: &[Kind], path: &Path) -> String {
     let name = path.file_name().unwrap_or_default().to_string_lossy();
@@ -117,8 +121,10 @@ pub struct Links {
     /// With `%s` where the link goes.
     page: Place,
 }
+
 /// As long as Windows lets it be.
 const LONGEST: usize = 32_767;
+
 /// Nothing for a link that is not one of the app.
 pub fn page_for_link(all: &[Links], link: &str) -> Option<String> {
     if link.len() > LONGEST || link.contains(char::is_control) {
@@ -129,6 +135,7 @@ pub fn page_for_link(all: &[Links], link: &str) -> Option<String> {
     let links = all.iter().find(is_it)?;
     Some(links.page.as_ref().replacen("%s", &in_address(link), 1))
 }
+
 /// As `encodeURIComponent` does it, so that nothing in it can be read as a part of the address.
 fn in_address(text: &str) -> String {
     let mut all = String::new();
@@ -149,24 +156,29 @@ pub struct Begin {
     pub page: String,
     pub paths: Vec<PathBuf>,
 }
+
 impl Begin {
     pub fn at(page: String) -> Self {
         let paths = vec![];
         Self { page, paths }
     }
+
     pub fn address(&self) -> String {
         let way = self.page.strip_prefix('/');
         way.map_or_else(|| self.page.clone(), |way| format!("{ADDRESS}{way}"))
     }
 }
+
 /// What the window was opened with, first and later, until the page takes it.
 #[derive(Default)]
 pub struct Launches(Mutex<(Option<Launched>, Vec<Launched>)>);
+
 impl Launches {
     pub fn add(&self, launched: Launched) {
         let mut all = locked(&self.0);
         all.1.push(launched);
     }
+
     /// A page that was loaded again gets the last one again, as in a browser: it would have lost its files.
     pub fn take(&self, is_new: bool) -> Vec<Launched> {
         let mut all = locked(&self.0);

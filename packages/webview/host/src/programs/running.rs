@@ -19,11 +19,13 @@ type Input = Arc<Mutex<Option<Sender<Typed>>>>;
 pub(super) type Told = Box<dyn FnOnce(io::Result<()>) + Send>;
 /// What the page has written, and who wants to know when the program has it.
 type Typed = (Vec<u8>, Told);
+
 fn write_all(all: &Receiver<Typed>, mut into: Box<dyn Write + Send>) {
     for (bytes, then) in all {
         then(into.write_all(&bytes).and_then(|()| into.flush()));
     }
 }
+
 fn read_all(mut from: Box<dyn Read + Send>, said: &Said, is_terminal: bool) {
     let mut part = vec![0; 64 * 1024];
     loop {
@@ -52,6 +54,7 @@ pub enum Which {
     /// Its code, once.
     End,
 }
+
 #[derive(Clone)]
 pub(super) struct Program {
     output: Arc<Said>,
@@ -61,6 +64,7 @@ pub(super) struct Program {
     pub(super) input: Input,
     pub(super) running: Arc<system::Running>,
 }
+
 impl Program {
     pub(super) fn begin(ready: &Ready) -> io::Result<Self> {
         let is_terminal = ready.terminal.is_some();
@@ -123,6 +127,7 @@ impl Program {
         });
         Ok(all)
     }
+
     pub(super) fn said(&self, which: Which) -> Option<&Said> {
         match which {
             Which::Output => Some(&self.output),
@@ -130,6 +135,7 @@ impl Program {
             Which::End => Some(&self.end),
         }
     }
+
     /// The page is gone.
     pub(super) fn drop_all(&self) {
         self.running.stop();
@@ -140,6 +146,7 @@ impl Program {
             }
         }
     }
+
     pub(super) fn is_over(&self) -> bool {
         // The page asks for the code only once
         self.end.is_empty()
@@ -150,10 +157,12 @@ impl Program {
 
 /// How many run in all windows.
 static LIVING: (Mutex<usize>, Condvar) = (Mutex::new(0), Condvar::new());
+
 fn living(change: impl FnOnce(&mut usize)) {
     change(&mut locked(&LIVING.0));
     LIVING.1.notify_all();
 }
+
 /// The windows have closed, and their programs were told to end. The app waits for that, but not for ever.
 pub fn wait() {
     let longest = GRACE + Duration::from_secs(1);
