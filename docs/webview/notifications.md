@@ -55,7 +55,7 @@ await notify({ title: 'Take a break', tag: 'break', at });
 await closeNotice('break');
 ```
 
-`closeNotice()` also takes away one that is there already. In a browser, `notify()` with a time that is still to come shows nothing and says `'unsupported'`: no browser can do that.
+`closeNotice()` calls off the one with this `tag`, and also takes away one that is there already. In a browser, `notify()` with a time that is still to come shows nothing and says `'unsupported'`: no browser can do that.
 
 ## While the app is closed
 
