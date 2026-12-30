@@ -63,6 +63,8 @@ bunx @okeru/webview dist --id io.example.app --connect https://api.example.com
 ほかのサイトへのリンクは、ユーザーのブラウザで開きます。ヘルプやストアなどをアプリのウィンドウで開きたい場合は、そのサイトを `sites` に指定します。
 
 ```ts
+import { defineConfig } from '@okeru/webview/config';
+
 export default defineConfig({
   webview: {
     page: 'dist',

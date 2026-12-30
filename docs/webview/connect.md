@@ -63,6 +63,8 @@ Some sites do not let others show them in a frame. Open those in the browser, wi
 A link to another site opens the browser of the person. A site that you write into `sites` opens in a window of the app instead, such as your help pages or your shop:
 
 ```ts
+import { defineConfig } from '@okeru/webview/config';
+
 export default defineConfig({
   webview: {
     page: 'dist',
