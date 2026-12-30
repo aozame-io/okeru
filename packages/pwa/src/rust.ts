@@ -1,13 +1,10 @@
 /** Builds what whoever makes the app has written in Rust, with the `cargo` that is there. */
 import { spawn } from 'node:child_process';
-import { stat } from 'node:fs/promises';
-import { join } from 'node:path';
+import { realpath, stat } from 'node:fs/promises';
+import { dirname, join, sep } from 'node:path';
 
-import { array, literal, nullable, object, optional } from 'valibot';
-
-import { DiskPath } from './model/names';
 import { readJson } from './model/read';
-import { text } from './model/text';
+import { Made } from './model/rust';
 
 /** What the certificates are kept in on a server. Only the program that signs gets them. */
 const SECRET = /^OKERU_(?:APPLE|WINDOWS)_/iu;
@@ -15,22 +12,14 @@ const SECRET = /^OKERU_(?:APPLE|WINDOWS)_/iu;
 export const usualEnv = (): NodeJS.ProcessEnv =>
   Object.fromEntries(Object.entries(process.env).filter(([name]) => !SECRET.test(name)));
 
-/** What cargo says of each thing that it has made. */
-const Made = object({
-  reason: literal('compiler-artifact'),
-  manifest_path: DiskPath,
-  executable: optional(nullable(DiskPath)),
-  target: object({ kind: array(text('CrateKind', { min: 1, max: 100 })) }),
-});
-
 /** Whether the path is a folder with a crate in it. */
 export const isCrate = async (path: string): Promise<boolean> => {
   const found = await stat(join(path, 'Cargo.toml')).catch(() => undefined);
   return found?.isFile() === true;
 };
 
-/** Runs a tool of Rust. What it says of mistakes is shown at once, and is in the error, too. */
-async function tool(name: string, args: readonly string[], folder: string): Promise<string> {
+/** Runs a tool of Rust in a folder. What it says of mistakes is shown at once, and is in the error, too. */
+export async function tool(name: string, args: readonly string[], folder: string): Promise<string> {
   const child = spawn(name, args, {
     cwd: folder,
     // Whatever it builds may run code of its own
@@ -62,22 +51,47 @@ async function tool(name: string, args: readonly string[], folder: string): Prom
   return out.join('');
 }
 
-/** Builds the program of the crate in this folder, and gives where it lies. */
-export async function builtProgram(folder: string, isDev: boolean): Promise<string> {
-  const how = isDev ? [] : ['--release'];
+type Crates = {
+  /** All that it is made of. */
+  all: readonly Made[];
+  /** What came out of the crate itself. */
+  own: readonly Made[];
+  /** Where the crates are that whoever makes the app may write in: this one, and those it takes by a path. */
+  folders: readonly string[];
+};
+export async function cargo(folder: string, ...how: readonly string[]): Promise<Crates> {
   const out = await tool(
     'cargo',
     ['build', '--message-format=json-render-diagnostics', ...how],
     folder,
   );
-  const programs = out
-    .split('\n')
-    .flatMap((line) => readJson(Made, line) ?? [])
-    .flatMap(({ executable, target }) =>
-      typeof executable === 'string' && target.kind.some((kind) => kind === 'bin')
-        ? [executable]
-        : [],
-    );
+  const all = out.split('\n').flatMap((line) => readJson(Made, line) ?? []);
+  const manifest = await realpath(join(folder, 'Cargo.toml'));
+  const are = await Promise.all(
+    all.map(async ({ manifest_path: path }) => (await realpath(path)) === manifest),
+  );
+  const local = all
+    .filter(({ package_id: id }) => id.startsWith('path+'))
+    .map(({ manifest_path: path }) => dirname(path))
+    .filter((path) => !path.split(sep).includes('node_modules'));
+  return {
+    all,
+    own: all.filter((_, at) => are[at] === true),
+    folders: [...new Set([folder, ...local])],
+  };
+}
+
+/** Builds the program of the crate in this folder, and gives where it lies. */
+export async function builtProgram(
+  folder: string,
+  isDev: boolean,
+): Promise<{ program: string; folders: readonly string[] }> {
+  const { all, folders } = await cargo(folder, ...(isDev ? [] : ['--release']));
+  const programs = all.flatMap(({ executable, target }) =>
+    typeof executable === 'string' && target.kind.some((kind) => kind === 'bin')
+      ? [executable]
+      : [],
+  );
   const [program, ...more] = new Set(programs);
   if (program === undefined)
     throw new Error(
@@ -87,5 +101,5 @@ export async function builtProgram(folder: string, isDev: boolean): Promise<stri
     throw new Error(
       `the crate in ${folder} makes several programs, and an app has one helper: ${[program, ...more].join(', ')}`,
     );
-  return program;
+  return { program, folders };
 }

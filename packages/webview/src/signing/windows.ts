@@ -2,10 +2,10 @@
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { ran } from '../../../pwa/src/ran';
 import { FILE } from '../about';
 import { exists } from '../model/manifest';
 import type { SignSettings } from '../model/options';
-import { ran } from '../run';
 import { certificateFor, type Pkcs12 } from './secrets';
 
 /** Any will do. Without it, what was signed is worth nothing once the certificate has ended. */

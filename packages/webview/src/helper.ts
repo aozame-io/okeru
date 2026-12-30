@@ -49,7 +49,10 @@ export function speaks(program: Uint8Array): Helper['speaks'] {
 
 /** The path of a program, or a folder with a crate, which is built first. */
 export async function helperFor(path: string): Promise<Helper> {
-  if (await isCrate(path)) return helperFor(await builtProgram(path, false));
+  if (await isCrate(path)) {
+    const { program } = await builtProgram(path, false);
+    return helperFor(program);
+  }
   const named = isWindows && !/\.exe$/iu.test(path) ? `${path}.exe` : path;
   if (!(await exists(named))) throw new Error(`there is no helper ${named}. Build it first`);
   const program = await readFile(named);

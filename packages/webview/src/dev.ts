@@ -11,12 +11,14 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
+import type { Serving } from '../../pwa/src/again';
+import { isIn } from '../../pwa/src/isIn';
 import type { Manifest } from '../../pwa/src/manifest';
 import { manifestFrom } from '../../pwa/src/model/manifest';
 import { jsonIn, read } from '../../pwa/src/model/read';
+import { type Resolved, wasmPart } from '../../pwa/src/viteWasm';
 import { MARK } from './about';
 import { toldIn } from './configFile';
-import { isIn } from './folder';
 import { MODULE, prepared } from './helperTypes';
 import { helperIn, pack, programIn } from './index';
 import { aboutIn, aboutOf } from './model/about';
@@ -24,7 +26,7 @@ import { PagePath } from './model/names';
 import { tell } from './model/options';
 import type { PackOptions } from './options';
 import { letIn } from './policy';
-import { renewing, type Serving } from './renew';
+import { renewing } from './renew';
 import { notOpened, run } from './run';
 import { removed } from './test/copy';
 import { NAME } from './vite';
@@ -128,17 +130,22 @@ export async function develop(path: string, said: Partial<PackOptions> = {}): Pr
   const folder = await realpath(resolve(path)).catch(() => resolve(path));
   const { createServer: createVite } = await viteOf(folder);
   const port = await freePort();
-  let crate: string | undefined;
+  let target: string | undefined;
+  const wasm = wasmPart(`${NAME}:dev`, tell);
+  const { optimizeDeps, server: watching } = wasm.settings();
   const server = await createVite({
     root: folder,
-    optimizeDeps: { exclude: [MODULE] },
+    optimizeDeps: { exclude: [MODULE, ...optimizeDeps.exclude] },
     server: {
       host: '127.0.0.1',
       port,
       strictPort: true,
       open: false,
       watch: {
-        ignored: [(one: string) => crate !== undefined && isIn(one, join(crate, 'target'))],
+        ignored: [
+          (one: string) => target !== undefined && isIn(one, target),
+          ...watching.watch.ignored,
+        ],
       },
       // The page has another address, by which it would not find the server
       hmr: { protocol: 'ws', host: 'localhost', clientPort: port },
@@ -146,6 +153,12 @@ export async function develop(path: string, said: Partial<PackOptions> = {}): Pr
     plugins: [
       {
         name: `${NAME}:dev`,
+        // Only where neither okeru() nor webview() is in the settings of Vite
+        async configResolved(config: Resolved & { root: string; configFile?: string }) {
+          const { root, configFile } = config;
+          await wasm.prepare(configFile === undefined ? root : dirname(configFile), config);
+        },
+        configureServer: wasm.serve,
         transformIndexHtml: (page: string): string =>
           letIn(page, {
             'connect-src': `ws://localhost:${String(port)}`,
@@ -169,7 +182,7 @@ export async function develop(path: string, said: Partial<PackOptions> = {}): Pr
     const { update: _, ...told } = await toldIn(own, { ...given, ...said });
     const { helper } = told;
     const made = helper === undefined ? undefined : await prepared(helper, own, true);
-    if (made !== undefined) crate = helper;
+    if (made !== undefined) target = dirname(dirname(made.program));
     await server.listen();
     const page = join(temporary, 'page');
     await layAt(page, `http://127.0.0.1:${String(port)}/`);
@@ -182,7 +195,13 @@ export async function develop(path: string, said: Partial<PackOptions> = {}): Pr
       outdir: join(temporary, 'app'),
     });
     await pointTo(app, port);
-    if (crate !== undefined) renewing(server, { crate, folder: own, beside: helperIn(app) });
+    if (helper !== undefined && made !== undefined)
+      renewing(server, {
+        crate: helper,
+        folders: made.folders,
+        folder: own,
+        beside: helperIn(app),
+      });
     server.printUrls();
     tell('the page is in the window of the app. Close it to end');
     const child = spawn(programIn(app), { stdio: ['ignore', 'inherit', 'inherit'] });

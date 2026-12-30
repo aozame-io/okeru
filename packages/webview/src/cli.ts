@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util';
 import { passedOver, said } from '../../pwa/src/configFile';
 import { detect } from '../../pwa/src/detect';
 import { checked } from '../../pwa/src/model/read';
+import { wasmCommand } from '../../pwa/src/wasm';
 import { version as own } from '../package.json';
 import { versionIn, webviewConfigIn } from './configFile';
 import { develop } from './dev';
@@ -22,6 +23,7 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
   bunx @okeru/webview dev [folder] [--id <id>] [--allow <what>] [--fetch <address>]
                                [--service <type>]
   bunx @okeru/webview helper [folder]
+  bunx @okeru/webview wasm
   bunx @okeru/webview installer [app] [--out <folder>] [--maker <name>] [--sign]
   bunx @okeru/webview signing [file ...] [--github <owner/name>]
   bunx @okeru/webview update-key [--id <id>]
@@ -74,6 +76,9 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
   helper [folder]  builds the helper in Rust in that folder (\`helper\` in okeru.config.ts) and writes
                    its types, for an editor or a check of the types. The Vite plugin and \`dev\` do it
                    by themselves
+
+  wasm             builds the crates for the page (\`wasm\` in okeru.config.ts), and writes the modules
+                   that it imports. The Vite plugin and \`dev\` do it by themselves
 
   installer <app>  makes of the app in that folder (native) what others install it with: a .dmg on
                    macOS, a -setup.exe on Windows (NSIS has to be there) and a .deb on Linux.
@@ -183,6 +188,10 @@ async function run(): Promise<void> {
     if ((await prepared(resolve(path), resolve('.'), false)) === undefined)
       throw new Error(`there is no crate in ${path}: a Cargo.toml is missing`);
     console.log(`${MODULE} is ready to import`);
+    return;
+  }
+  if (positionals[0] === 'wasm' && positionals.length === 1) {
+    console.log(await wasmCommand(tell));
     return;
   }
   if (positionals[0] === 'signing') {

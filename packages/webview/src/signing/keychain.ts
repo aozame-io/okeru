@@ -4,7 +4,8 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { ran, run } from '../run';
+import { ran } from '../../../pwa/src/ran';
+import { run } from '../run';
 import type { Pkcs12 } from './secrets';
 
 export type Kind = 'Developer ID Application' | 'Developer ID Installer';

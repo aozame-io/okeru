@@ -1,6 +1,6 @@
 /** The folder that something is made in. */
 import { readdir, rm } from 'node:fs/promises';
-import { join, relative, resolve } from 'node:path';
+import { join } from 'node:path';
 
 import { MARK } from './about';
 import { exists } from './model/manifest';
@@ -13,8 +13,3 @@ export async function clear(folder: string, marked: string): Promise<void> {
     throw new Error(`${folder} has other things in it. Choose a new folder`);
   await rm(folder, { recursive: true });
 }
-
-export const isIn = (path: string, folder: string): boolean => {
-  const way = relative(resolve(folder), resolve(path));
-  return way === '' || !/^(?:\.\.(?:[/\\]|$)|[A-Za-z]:|[/\\])/u.test(way);
-};

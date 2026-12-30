@@ -2,17 +2,17 @@
  * The module `@okeru/helper`, by which the page calls the functions of a helper in Rust: the helper itself says which there are and what
  * they take (`rust/src/function.rs`). It lies in `node_modules` of the app, so nothing is written among what the maker has written.
  */
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { array, object, type InferOutput, tuple } from 'valibot';
 
 import { readJson } from '../../pwa/src/model/read';
 import { text } from '../../pwa/src/model/text';
+import { ran } from '../../pwa/src/ran';
 import { builtProgram, isCrate } from '../../pwa/src/rust';
+import { written } from '../../pwa/src/written';
 import { speaks } from './helper';
-import { ran } from './run';
-import { checkCalls } from './typeCheck';
 
 /** The name of a function or of what it takes, as the crate has made it out of the one in Rust. */
 const Name = text('ScriptName', { min: 1, max: 1000 });
@@ -120,20 +120,25 @@ export function moduleFrom(said: string): { js: string; dts: string } {
   return moduleOf(told);
 }
 
+type Prepared = {
+  program: string;
+  /** Where the crates are that it is made of. */
+  folders: readonly string[];
+  isKnown: boolean;
+  isChanged: boolean;
+};
 /** Builds the helper when it is a crate, and writes the module for the app in this folder. Gives the program that was built. */
 export async function prepared(
   path: string,
   folder: string,
   isDev: boolean,
-): Promise<{ program: string; isKnown: boolean; isChanged: boolean } | undefined> {
+): Promise<Prepared | undefined> {
   if (!(await isCrate(path))) return undefined;
-  const program = await builtProgram(path, isDev);
+  const { program, folders } = await builtProgram(path, isDev);
   // One without the crate `okeru` answers lines, and the page calls it by callHelper()
   const isKnown = speaks(await readFile(program)) === 'frames';
   const isChanged = isKnown && (await writeModule(program, folder));
-  // While it is being made, the editor shows them, and a page half written is still to be seen
-  if (isKnown && !isDev) await checkCalls(MODULE, folder);
-  return { program, isKnown, isChanged };
+  return { program, folders, isKnown, isChanged };
 }
 
 /** Writes the module for the app in this folder. Gives whether it has changed. */
@@ -154,16 +159,5 @@ async function writeModule(program: string, folder: string): Promise<boolean> {
     'index.js': js,
     'index.d.ts': dts,
   };
-  await mkdir(at, { recursive: true });
-  const changed = await Promise.all(
-    Object.entries(files).map(async ([name, wanted]) => {
-      const path = join(at, name);
-      if ((await readFile(path, 'utf8').catch(() => undefined)) === wanted) return false;
-      // Whoever reads it at this moment gets all of the one or all of the other
-      await writeFile(`${path}.new`, wanted);
-      await rename(`${path}.new`, path);
-      return true;
-    }),
-  );
-  return changed.includes(true);
+  return written(at, files);
 }

@@ -7,11 +7,12 @@ import { array, object, optional, picklist } from 'valibot';
 
 import { readJson } from '../../../pwa/src/model/read';
 import { text } from '../../../pwa/src/model/text';
+import { type Ran, ran } from '../../../pwa/src/ran';
 import { helperOf } from '../about';
 import { entitlementsFor } from '../macApp';
 import type { About } from '../model/about';
 import { type SignSettings, tell } from '../model/options';
-import { again, type Ran, ran, run } from '../run';
+import { again, run } from '../run';
 import { identities, type Identity, type Kind, withKeychain } from './keychain';
 import { certificateFor, notaryKey } from './secrets';
 

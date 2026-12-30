@@ -11,7 +11,7 @@ import { Config as Mobile } from '../mobile/src/model/options';
 import { Config as Webview } from '../webview/src/model/options';
 import { wordsOf } from './configWords';
 import { manifest } from './src/model/manifest';
-import { Settings } from './src/model/options';
+import { Settings, Wasm } from './src/model/options';
 import type { Part } from './src/model/parts';
 
 /** What these say cannot be put into a schema. It is said when the file is read. */
@@ -100,6 +100,7 @@ export async function configSchema(): Promise<JsonSchema> {
   // It is only there to say that it is gone
   const { mac: _mac, ...webview } = Webview.entries;
   const parts = {
+    wasm: told(Wasm),
     pwa: withManifest(told(object(entries))),
     webview: withManifest(told(object(webview))),
     mobile: told(Mobile),

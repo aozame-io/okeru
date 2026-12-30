@@ -8,9 +8,10 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { colourOf } from '../../pwa/src/icons';
+import { isIn } from '../../pwa/src/isIn';
 import { read } from '../../pwa/src/model/read';
 import { MARK } from '../../webview/src/about';
-import { clear, isIn } from '../../webview/src/folder';
+import { clear } from '../../webview/src/folder';
 import { manifestIn } from '../../webview/src/model/manifest';
 import { androidIdOf, codeOf, layAndroid } from './android';
 import type { App } from './app';

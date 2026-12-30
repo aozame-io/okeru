@@ -9,10 +9,11 @@ import { chmod, copyFile, cp, mkdir, readFile, writeFile } from 'node:fs/promise
 import { basename, dirname, join } from 'node:path';
 
 import { colourOf } from '../../pwa/src/icons';
+import { isIn } from '../../pwa/src/isIn';
 import { ENDING, ICON, MARK, helperOf } from './about';
 import { scriptsOf } from './command';
 import { dressed } from './exe';
-import { clear, isIn } from './folder';
+import { clear } from './folder';
 import { helperFor } from './helper';
 import { icnsOf, plistFor, typesOf } from './macApp';
 import { aboutOf } from './model/about';

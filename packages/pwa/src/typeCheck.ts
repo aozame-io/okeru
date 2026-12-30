@@ -1,13 +1,12 @@
 /**
  * Vite takes the types out without a look at them. So before the app is handed out, whatever checks types there is asked whether the page
- * still calls the helper with what it takes. Mistakes in files that have nothing to do with the helper are not for here.
+ * still calls what is written in Rust with what it takes. Mistakes in files that have nothing to do with it are not for here.
  */
 import { readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 
-import { exists } from './model/manifest';
-import { tell } from './model/options';
-import { ran, type Ran } from './run';
+import { exists } from './detect';
+import { ran, type Ran } from './ran';
 
 /** `src/app.ts(1,53): error TS2345: …`, and more about it in lines that begin with a space. */
 const MISTAKE = /^(\S.*?)\(\d+,\d+\): error TS\d+: .*(?:\n[ \t].*)*/gmu;
@@ -38,7 +37,11 @@ async function checked(folder: string, project: string): Promise<Ran | undefined
 }
 
 /** Throws when a file of the app that imports `module` does not fit to its types. */
-export async function checkCalls(module: string, folder: string): Promise<void> {
+export async function checkCalls(
+  module: string,
+  folder: string,
+  tell: (note: string) => void,
+): Promise<void> {
   const project = join(folder, 'tsconfig.json');
   if (!(await exists(project))) return;
   const said = await checked(folder, project);
@@ -55,5 +58,5 @@ export async function checkCalls(module: string, folder: string): Promise<void> 
   const own = new Set(files.filter((_, at) => texts[at]?.includes(module) === true));
   const wrong = mistakes.filter(([, file = '']) => own.has(file)).map(([line]) => line);
   if (wrong.length > 0)
-    throw new Error(`the page does not fit to the functions of the helper:\n${wrong.join('\n')}`);
+    throw new Error(`the page does not fit to the functions of ${module}:\n${wrong.join('\n')}`);
 }
