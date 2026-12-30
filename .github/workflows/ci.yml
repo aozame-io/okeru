@@ -187,6 +187,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq 'any(.jobs[]; .name == "自分の窓（@okeru/webview） / linux-x64 で動かす" and .conclusion == "success")')
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq '[.jobs[] | select(.conclusion == "success") | .name] | contains(["自分の窓（@okeru/webview） / linux-x64 で動かす（前半）"]) and contains(["自分の窓（@okeru/webview） / linux-x64 で動かす（後半）"])')
           echo "窓が動いた: $passed"
           [[ $passed == true ]]

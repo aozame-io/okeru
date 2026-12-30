@@ -42,6 +42,7 @@ mise run release:version -- patch         # 0.1.0-rc.1 → 0.1.0（正式版）
 枝の名前が `release/` で始まると、「公開する窓を先に試す」（`.github/workflows/release-window.yml`）が、PR のうちに窓を組み立て、全部の OS で動かす。main に入れたあとの Release は、窓に関わる所が PR の最後の commit と同じなら、そこで試した窓をそのまま出す（決めるのは `scripts/window.ts` の `prepared`）。0.1.0 のときは、マージから npm に出るまでの約 20 分のうち、約 16 分が窓の組み立てと試験だった。
 
 - 試す中身は Release と同じで、減らしていない。まだ終わっていなければ、Release が終わるのを待つ。落ちた・窓に関わる所が変わった・試した窓がもう消えた（14 日）・別の名前の枝だったときは、Release が組み立てて試す
+- 窓の試験は、Windows と Linux では 2 台に分けて同時に動かす（前半と後半）。Mac は機械が足りないので 1 台で全部動かす
 - **マージの前に、main の最新を取り込む。** 取り込んでいないと、main で CI がもう 1 回最初から回り、その分だけ遅れる。取り込むと正式版の承認はもう一度要るので、承認の前に済ませる
 
 - 出せる形は `x.y.z` と `x.y.z-alpha.N` / `-beta.N` / `-rc.N`（番号は 1 から）。数字が飛んだり戻ったりすると、`mise run check`・PR・Release で落ちる（決まりは `scripts/releaseVersion.ts`）
