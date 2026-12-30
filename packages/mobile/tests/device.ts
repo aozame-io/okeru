@@ -10,7 +10,7 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { isLargeSaved, mostMemory } from './large';
+import { isLargeGiven, isLargeSaved, mostMemory } from './large';
 import { heard, page, PORT, server } from './server';
 import { TEXTS } from './texts';
 
@@ -266,8 +266,9 @@ export default defineConfig({ mobile: { page: 'page', id: '${ID}', allow: { came
   } else {
     await Bun.$`xcrun simctl ui booted appearance dark`.quiet();
     await isDark();
-    page.next = 'save';
-    await Bun.sleep(10_000);
+    page.next = 'large';
+    await until('渡し終わった大きいファイル', () => isLargeGiven(ID));
+    await Bun.sleep(5000);
     await picture('save');
     await reopen();
     page.next = 'confirm';
