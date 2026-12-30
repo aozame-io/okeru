@@ -11,11 +11,11 @@ it, and the window itself is about 3 MB. You need no Rust, and a settings file o
 
 ```sh
 bun add -d @okeru/webview
-bunx @okeru/webview dist --id io.example.app
+bunx @okeru/webview --id io.example.app
 ```
 
-`dist` is the folder your build wrote, with `index.html` and `manifest.webmanifest` in it. The app comes into `native`,
-for the system you run this on. The name, the icon and the kinds of files it opens are taken from the manifest.
+The app of the folder your build wrote, such as `dist`, comes into `native`, for the system you run this on. Its name is the `<title>` of
+the page, and its icon is made of `public/icon.png`. A web app manifest can say more, such as the kinds of files it opens.
 
 For an installer (`.dmg`, `-setup.exe` or `.deb`, for the system you run this on):
 
