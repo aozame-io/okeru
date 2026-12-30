@@ -27,7 +27,7 @@ Options are the second thing you give: `okeru(node(), { visited: ['/articles/*']
 
 ## The icon and the manifest
 
-[Install](../install.md) the package. Put a square `icon.png` of 1024x1024 into `static`, and this into the head of `src/app.html`:
+[Install](../install.md) the package. Put a picture for the icon, `icon.svg` or a square `icon.png` of 1024x1024, into `static`, and this into the head of `src/app.html`:
 
 ```html
 <link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials" />

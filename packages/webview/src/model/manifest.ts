@@ -3,10 +3,12 @@ import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { said } from '../../../pwa/src/configFile';
+import type { Drawing } from '../../../pwa/src/drawing';
+import { ENDINGS } from '../../../pwa/src/drawing/kinds';
 import type { Manifest } from '../../../pwa/src/manifest';
 import { manifestFrom } from '../../../pwa/src/model/manifest';
 import { checked, type Checked, jsonIn, read } from '../../../pwa/src/model/read';
-import { iconFor, nameOf } from '../complete';
+import { iconFor, iconIfGood, nameOf, sourceOf } from '../complete';
 import type { Kind, Links, Shortcut } from './about';
 import { AppName, FileEnding, LinkScheme, MediaType, PagePath, Place, PageAddress } from './names';
 
@@ -34,10 +36,12 @@ type Said = {
   readonly shortcuts: readonly Shortcut[];
   /** Whether the page wants to paint the title bar itself. */
   readonly overlay: boolean;
-  /** The path of the largest PNG picture. */
+  /** The path of the picture, which is a PNG. */
   readonly icon: PagePath | undefined;
   /** Where no picture was in the page: the one that was made, which has to be put there. */
   readonly made: Uint8Array | undefined;
+  /** What that one was made of, for the other sizes. */
+  readonly drawing: Drawing | undefined;
   /** What was left out. */
   readonly notes: readonly string[];
 };
@@ -50,20 +54,38 @@ function jsonOf(text: string, name: string): unknown {
   }
 }
 
-type Picture = { readonly path: PagePath; readonly width: number };
-/** The PNG pictures of the app. One that the system cuts to a form has too much room around it. */
-async function iconOf(page: string, { icons = [] }: Manifest): Promise<PagePath | undefined> {
-  const whole = icons.filter(({ purpose = 'any' }) => purpose.split(' ').includes('any'));
-  const pictures = whole.flatMap(({ src, sizes = '' }): Picture[] => {
-    const path = read(PagePath, decodeURIComponent(src).replace(/^(?:\.?\/)+/u, ''));
-    const widths = sizes.split(' ').map((size) => Number.parseInt(size, 10) || 0);
-    return path?.endsWith('.png') === true ? [{ path, width: Math.max(...widths) }] : [];
-  });
-  const there = await Promise.all(pictures.map(({ path }) => exists(join(page, path))));
-  const [largest] = pictures
-    .filter((_, at) => there[at] === true)
-    .toSorted((one, other) => other.width - one.width);
-  return largest?.path;
+const PICTURE = new RegExp(`\\.(?:${ENDINGS.join('|')})$`, 'iu');
+/** The pictures that the icon can be made of, by their paths. One that the system cuts to a form has too much room around it. */
+export const picturesOf = ({ icons = [] }: Manifest): readonly PagePath[] =>
+  icons
+    .filter(({ purpose = 'any' }) => purpose.split(' ').includes('any'))
+    .flatMap(({ src, sizes = '' }) => {
+      const path = read(PagePath, decodeURIComponent(src).replace(/^(?:\.?\/)+/u, ''));
+      if (path === undefined || !PICTURE.test(path)) return [];
+      const widths = sizes.split(' ').map((size) => Number.parseInt(size, 10) || 0);
+      return [{ path, width: path.endsWith('.svg') ? Infinity : Math.max(...widths) }];
+    })
+    .toSorted((one, other) => (one.width === other.width ? 0 : other.width - one.width))
+    .map(({ path }) => path);
+
+type Icon = Awaited<ReturnType<typeof iconFor>> & { readonly path?: PagePath | undefined };
+/** The finest icon that the manifest names, or else the picture that `@okeru/pwa` would take. */
+async function iconIn(
+  page: string,
+  manifest: Manifest,
+  { icon, root }: Pick<Told, 'icon' | 'root'>,
+): Promise<Icon> {
+  const how = { root, ...said({ background: manifest.background_color }) };
+  if (icon !== undefined) return iconFor(page, { ...how, icon });
+  const all = picturesOf(manifest);
+  const found = await Promise.all(all.map((path) => exists(join(page, path))));
+  const [finest, ...others] = all.filter((_, at) => found[at] === true);
+  if (finest === undefined) return iconFor(page, how);
+  const png = [finest, ...others].find((path) => path.endsWith('.png'));
+  const source = finest === png ? await sourceOf(finest, page, root) : join(page, finest);
+  if (source === undefined) return { path: finest, notes: [] };
+  const made = await iconIfGood(source, how);
+  return made.made === undefined ? { ...made, path: png } : made;
 }
 
 /** What is right, in a list of its own. */
@@ -173,12 +195,8 @@ export async function manifestIn(
     notes.push(
       `the app is called "${name}". To change it, write another <title>, or \`name\` in the manifest`,
     );
-  const own = icon === undefined ? await iconOf(page, manifest) : undefined;
   const background = manifest.background_color;
-  const { made, notes: more } =
-    own === undefined
-      ? await iconFor(page, { ...said({ icon, background }), root })
-      : { notes: [] };
+  const { made, drawing, path, notes: more } = await iconIn(page, manifest, { icon, root });
   notes.push(...more);
   return {
     name,
@@ -193,8 +211,9 @@ export async function manifestIn(
     shortcuts: shortcutsOf(manifest, notes),
     overlay:
       manifest.display_override?.find((one) => one !== 'tabbed') === 'window-controls-overlay',
-    icon: own ?? made?.path,
+    icon: made?.path ?? path,
     made: made?.bytes,
+    drawing,
     notes,
   };
 }

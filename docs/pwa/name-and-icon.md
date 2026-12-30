@@ -24,10 +24,22 @@ With Vite, Nuxt and SvelteKit on a server, the options can say the same: `okeru(
 
 ## The icon
 
-From one square picture of 1024x1024, `icon.png` in `public` (`static` in SvelteKit), come the icons for Android and
+From one picture in `public` (`static` in SvelteKit) come the icons for Android and
 desktops, a maskable one with the drawing inside the part that is never cut away, `apple-touch-icon.png` and
 `favicon.ico`.
 
+Name the picture `icon`. These kinds work, with nothing else to install:
+
+| File                                                                                   | What it has to be                                       |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `icon.svg`                                                                             | of any size. One that is not square gets room around it |
+| `icon.png`, `icon.webp`, `icon.avif`, `icon.gif` or `icon.jpg` (`icon.jpeg` works too) | square, and 512x512 or more. 1024x1024 is best          |
+
+- Where there are several, the finest one is taken: the SVG, or else the largest picture. The build says which
+- Each icon is made straight from that picture, and an SVG is drawn anew in every size
+- An SVG with text in it (`<text>`) cannot be taken, since the text looks different on every computer. Turn the text into
+  paths in your drawing program
+- HEIC, TIFF and JPEG for print (CMYK) do not work. Save the picture as one of the kinds above
 - Name another picture with `okeru({ icon: 'art/logo.png' })` or `--icon art/logo.png`. The plugins count the
   path from the folder of the app, and the command from the folder you run it in
 - In a monorepo, it is the `public` of the app, such as `apps/web/public`, not one of the whole repository
@@ -35,7 +47,8 @@ desktops, a maskable one with the drawing inside the part that is never cut away
   itself uses it
 - Up to 0.1.0-alpha.9 its place was beside `package.json`. That still works, and the build tells you to move it
 - `background_color` is put behind a picture with clear parts, where a phone wants a full square
-- `icon.svg`, JPEG and WebP work where [sharp](https://sharp.pixelplumbing.com) is installed
+- Where [sharp](https://sharp.pixelplumbing.com) is installed, it reads what okeru cannot, such as an SVG with text, or
+  TIFF
 - Icons and files you made yourself stay as they are, and only what is missing is added
 - An icon gets a new name when the picture changes, which is what makes Chrome offer the new one to people
   who have installed the app
