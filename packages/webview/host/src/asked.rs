@@ -206,6 +206,8 @@ pub enum Asked {
     Launched(bool),
     /// Whether the page was loaded anew, as the one before crashed or hung.
     Reloaded,
+    /// The page wanted to connect to this one, and its policy has kept it from that.
+    Blocked(Said),
     Read(FileNumber, Range),
     /// Not when somebody else has changed it since the page last had it.
     Write(FileNumber),
@@ -247,6 +249,8 @@ pub enum Asked {
     Program(Box<programs::Question>),
     /// Something of the web, or a part of it.
     Fetch(crate::fetch::Asked),
+    /// To and from the helper (`link.rs`).
+    Link(crate::link::Asked),
     /// Into the app that was in front before: this, or what is in the clipboard already.
     Paste(Option<Pasted>),
     MayPaste,
@@ -355,6 +359,7 @@ impl Asked {
         Ok(match name {
             "launched" => Self::Launched(said(body)?),
             "reloaded" => Self::Reloaded,
+            "blocked" => Self::Blocked(said(body)?),
             "read" => Self::Read(number.parse()?, said(body)?),
             "write" => Self::Write(number.parse()?),
             "overwrite" => Self::Overwrite(number.parse()?),
@@ -435,6 +440,7 @@ impl Asked {
             "newer" => Self::Newer,
             "update" => Self::Update,
             "closing" => Self::Closing(said(body)?),
+            _ if name.starts_with("link") => Self::Link(crate::link::Asked::read(name, number)?),
             _ if name.starts_with("fetch") => {
                 Self::Fetch(crate::fetch::Asked::read(name, number, body)?)
             }
@@ -592,6 +598,8 @@ fn only_looks(name: &str) -> bool {
             | "system"
             | "device"
             | "apps"
+            // The page before is gone by then in any case
+            | "linkopen"
     )
 }
 

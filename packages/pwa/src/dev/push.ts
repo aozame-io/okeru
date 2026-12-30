@@ -11,6 +11,7 @@ import { exists } from '../detect';
 import { createPush, type PushDevice, type PushQueue, type WaitingNotice } from '../push';
 import { deviceIn } from '../push/device';
 import { KEY_NAME, makeKey } from '../push/key';
+import { usualEnv } from '../rust';
 import { isText, tableIn, tableOf } from '../shape';
 
 /** The part of a request of Node this uses. */
@@ -54,7 +55,7 @@ async function findKey(root: string): Promise<{ key: string; file: string } | un
 const git = (root: string, ...words: readonly string[]): Promise<boolean> =>
   new Promise((resolve) => {
     // A hook of git says which repository it is, whatever the folder
-    const env = { ...process.env, GIT_DIR: undefined, GIT_WORK_TREE: undefined };
+    const env = { ...usualEnv(), GIT_DIR: undefined, GIT_WORK_TREE: undefined };
     const child = spawn('git', words, { cwd: root, env, stdio: 'ignore' });
     child.once('error', () => {
       resolve(false);

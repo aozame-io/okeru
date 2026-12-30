@@ -13,11 +13,28 @@ Small apps, each with one use of okeru at its center. The words on their screens
 | [todo](todo)         | React         | the number of open tasks on the icon ([useTasks.ts](todo/src/useTasks.ts))                                                                                                                                                                                                                                                                |
 | [calendar](calendar) | Preact        | `shortcuts` on a long press of the icon ([App.tsx](calendar/src/App.tsx), [manifest](calendar/public/manifest.webmanifest))                                                                                                                                                                                                               |
 | [editor](editor)     | React, Rust   | a desktop app with `@okeru/webview`: a small code editor, with a search in WebAssembly ([search.ts](editor/src/search/search.ts)) files in a folder ([folder.ts](editor/src/folder.ts)), and what is not saved yet stays when it is closed ([kept.ts](editor/src/kept.ts)). It has a terminal too ([terminal.ts](editor/src/terminal.ts)) |
-| [photo](photo)       | Rust (Leptos) | a desktop app whose whole screen is made in Rust: the buttons, the picture and its colours ([main.rs](photo/ui/src/main.rs)). It calls `setMenu()` of okeru from Rust ([menu.rs](photo/ui/src/menu.rs)), and what you save in Rust is in the window in about two seconds ([rust.ts](photo/rust.ts))                                       |
+| [photo](photo)       | Rust (Leptos) | a desktop app whose whole screen is made in Rust: the buttons, the picture and its colours ([main.rs](photo/ui/src/main.rs)). It calls `setMenu()` of okeru from Rust ([menu.rs](photo/ui/src/menu.rs)), and what you save in Rust is in the window in about two seconds (`wasm` in [okeru.config.ts](photo/okeru.config.ts))             |
 
 The screens of check, album, budget, todo, calendar and editor are made of the components of
 [Najimu](https://github.com/aozame-io/najimu/tree/main/packages/ui). In budget, todo and calendar, `PwaNotices.tsx` shows what `startPwa()`
 says (an update, no network, how to install) with its `Notice`.
+
+## The catalog
+
+[catalog](catalog) shows the parts of these screens with [Soroe](https://github.com/aozame-io/soroe), one state at a
+time. It has one catalog for each of hono/jsx, React, Preact, Vue and Svelte, and the first one lists the others in its sidebar. In it,
+[a stand-in for `@okeru/pwa`](catalog/shared/pwa.ts) takes the place of the real one, so that a story can say
+`showPwa({ ready: true })`.
+
+| Command                  | What it does                                                               |
+| ------------------------ | -------------------------------------------------------------------------- |
+| `mise run catalog`       | opens the catalog of hono/jsx. For another one: `mise run catalog -- vue`  |
+| `mise run catalog:build` | builds all of them into `examples/.catalog`                                |
+| `mise run test:catalog`  | draws every story in Chrome, runs what it does, and looks at accessibility |
+
+A pull request that touches these apps gets a catalog of its own, beside the one from before the change.
+
+## Running them
 
 They are files only, without a server, so sending later (`resend`) and notifications are not in them.
 

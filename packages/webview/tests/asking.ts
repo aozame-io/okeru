@@ -25,8 +25,8 @@ const fetched = (name: string): Response => {
   if (name === 'fetch') return Response.json(3);
   return name.startsWith('fetchhead') ? Response.json(messages.fetchHead) : new Response('');
 };
-/** What the window says of a key. */
-export const has = { key: 'free' };
+/** What the window says of a key, and of a call of the helper. */
+export const has = { key: 'free', call: 200 };
 export const wanted = (...names: string[]): Asked[] =>
   messages.asked
     .filter(({ name }) => names.includes(name.replace(/\/.+$/u, '')))
@@ -45,6 +45,7 @@ export function beginAsking(): void {
     SYSTEM: 'linux',
     ALLOWED: ['awake', 'power', 'tray'],
     OVERLAY: false,
+    LINKED: true,
     ERRORS: false,
     document: {
       title: '',
@@ -67,6 +68,12 @@ export function beginAsking(): void {
       const [line, sent] = typeof body === 'string' && isSending ? body.split('\n') : [];
       if (sent === undefined) asked.push({ name, body: said(body) });
       else asked.push({ name, body: said(line), sent });
+      // The helper never has anything to say
+      if (name.startsWith('linkmore')) return Promise.withResolvers<Response>().promise;
+      if (/^link(?:call|send)/u.test(name))
+        return Promise.resolve(
+          new Response('', { status: name.startsWith('linkcall') ? has.call : 200 }),
+        );
       if (name.endsWith('/7')) return Promise.resolve(new Response(name === 'end/7' ? '0' : ''));
       if (name.startsWith('diskdraft/')) return Promise.resolve(Response.json(7));
       if (name.startsWith('fetch')) return Promise.resolve(fetched(name));
@@ -76,6 +83,7 @@ export function beginAsking(): void {
       const { apps, device, load, power, screens, system } = messages;
       const known: Record<string, unknown> = {
         choose: [messages.given],
+        linkopen: 7,
         identity: body === 'null' ? true : 'verified',
         shortcut: has.key,
         run: 7,

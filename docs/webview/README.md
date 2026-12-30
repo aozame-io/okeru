@@ -14,6 +14,7 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 - [What works in the window](./in-the-window.md)
 - [Open and save files](./files.md)
 - [Files and folders by path](./disk.md)
+- [Say where the app may connect to](./connect.md)
 - [Fetch from other servers](./fetch.md)
 - [Links that open the app](./links.md)
 - [Open it from a terminal](./command.md)
@@ -41,6 +42,7 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 - [Passwords and tokens](./secrets.md)
 - [The computer](./computer.md)
 - [Devices](./devices.md)
+- [Functions in Rust](./rust.md)
 - [Native code of your own](./helper.md)
 - [What does not work](./limits.md)
 

@@ -1,0 +1,3 @@
+# .vue のファイルは、このプラグインが読む
+[serve.static]
+plugins = ["@soroe/soroe/plugins/vue"]

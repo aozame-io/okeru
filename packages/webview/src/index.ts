@@ -9,10 +9,12 @@ import { chmod, copyFile, cp, mkdir, readFile, writeFile } from 'node:fs/promise
 import { basename, dirname, join } from 'node:path';
 
 import { colourOf } from '../../pwa/src/icons';
-import { ICON, MARK, helperOf } from './about';
+import { isIn } from '../../pwa/src/isIn';
+import { ENDING, ICON, MARK, helperOf } from './about';
 import { scriptsOf } from './command';
+import { notConnected } from './connect';
 import { dressed } from './exe';
-import { clear, isIn } from './folder';
+import { clear } from './folder';
 import { helperFor } from './helper';
 import { icnsOf, plistFor, typesOf } from './macApp';
 import { aboutOf } from './model/about';
@@ -29,7 +31,6 @@ export type { InstallerOptions, PackOptions, StoreOptions, UpdateSource } from '
 
 /** What this package has beside its code: `page.js`, `NOTICES.txt` and `bin/`. */
 const OWN = import.meta.dirname;
-const ENDING = process.platform === 'win32' ? '.exe' : '';
 
 /** The window for this computer. The one for a Mac is for Apple silicon, and a Windows on ARM runs the one for x64. */
 async function windowProgram(): Promise<string> {
@@ -63,7 +64,8 @@ export async function pack(options: PackOptions): Promise<string> {
     allow,
     mayRun,
     files,
-    fetch,
+    connect,
+    sites,
     command,
     services,
     fileMenu,
@@ -101,6 +103,8 @@ export async function pack(options: PackOptions): Promise<string> {
         'the page may run commands, and index.html has no Content-Security-Policy. With one, code that gets into the page does not run: https://aozame-io.github.io/okeru/webview/commands#safety',
       );
   }
+  const lost = await notConnected(page, connect);
+  if (lost !== undefined) tell(lost);
   const { name, short, icon, made, drawing, kinds, links, reuses, shortcuts } = said;
   const about = aboutOf({
     id,
@@ -122,11 +126,12 @@ export async function pack(options: PackOptions): Promise<string> {
     allow: Object.keys(allow),
     runs: mayRun,
     files,
-    fetch: fetch.length > 0 ? fetch : undefined,
+    connect: connect.length > 0 ? connect : undefined,
+    sites: sites.length > 0 ? sites : undefined,
     shortcuts,
     fileMenu,
     services,
-    helper: helper === undefined ? undefined : true,
+    helper: helper?.speaks,
     ...(update === undefined ? {} : { update: { ...update, file: updateFileFor() } }),
   });
   const { program } = about;
@@ -148,7 +153,7 @@ export async function pack(options: PackOptions): Promise<string> {
     await chmod(executable, 0o755);
     if (helper !== undefined) {
       const beside = join(dirname(executable), `${helperOf(program)}${ENDING}`);
-      await writeFile(beside, helper);
+      await writeFile(beside, helper.program);
       await chmod(beside, 0o755);
     }
     if (command === undefined) return;
@@ -208,6 +213,11 @@ export async function pack(options: PackOptions): Promise<string> {
   }
   await run('codesign', '--force', '--sign', '-', app);
   return app;
+}
+/** Where the helper lies in what `pack` made. */
+export function helperIn(packed: string): string {
+  const program = programIn(packed);
+  return join(dirname(program), `${helperOf(basename(program, ENDING))}${ENDING}`);
 }
 /** The program in what `pack` made. */
 export const programIn = (packed: string): string =>

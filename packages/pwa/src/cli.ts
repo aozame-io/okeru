@@ -14,6 +14,7 @@ import { finish } from './finish';
 import { How } from './model/options';
 import { read as readAs } from './model/read';
 import { report } from './report';
+import { wasmCommand } from './wasm';
 import { pushWorkerSource } from './workerSource';
 
 const HELP = `okeru ${version}: makes a built web app installable and usable offline
@@ -24,6 +25,8 @@ const HELP = `okeru ${version}: makes a built web app installable and usable off
   okeru doctor [folder or address]  looks for mistakes, and says what to do about them. Changes nothing. Left
                             out, it looks at the project here. With the address of a published app, such as
                             https://example.com, at what the host makes of it. Takes --also and --worker
+  okeru wasm                builds the crates in Rust for the page (\`wasm\` in okeru.config.ts), and writes the
+                            modules that it imports. For builds without Vite, whose plugin does it by itself
   okeru push-key            makes the key a server needs to send notifications, and writes it beside the app
   okeru push <title>        sends a notification to the browsers that asked for them in the development server
                             of Vite
@@ -186,6 +189,10 @@ async function run(): Promise<void> {
   }
   if (positionals[0] === 'doctor') {
     await doctor(positionals.slice(1), values);
+    return;
+  }
+  if (positionals[0] === 'wasm' && positionals.length === 1) {
+    console.log(await wasmCommand(console.warn));
     return;
   }
   if (positionals[0] === 'push' || positionals[0] === 'push-key') {

@@ -21,7 +21,7 @@ From the folder with the pages to the finished installer, after one line of a pa
 | Windows | 1.2 s            | 31 s  | 43 s     |
 | Linux   | 0.2 s            | 21 s  | 62 s     |
 
-okeru is fast here because it builds no Rust. The window is finished already, and your pages are put next to it. Tauri builds Rust for each app, and that is why it can take Rust code of your own into the app. okeru cannot. But you can put [a program of your own](helper.md) into the app, and the page calls it. In Tauri that is a sidecar. It can be written in Rust or in any other language.
+okeru is fast here because it builds no Rust. The window is finished already, and your pages are put next to it. Tauri builds Rust for each app, and that is why it can take Rust code of your own into the window. In okeru, code of your own is a program beside the window: [functions in Rust](rust.md), which the page calls with their types, or [a program in any other language](helper.md). In Tauri such a program is a sidecar. With Rust of your own, okeru has to build that as well, but still not the window.
 
 Electron builds no Rust either, but packs its browser into the installer every time.
 
@@ -57,5 +57,5 @@ The computers of this test have no graphics card, so the difference may be anoth
 - On 30 December 2026, in GitHub Actions: `macos-15` (Apple silicon), `windows-2025` and `ubuntu-24.04`
 - `@okeru/webview` 0.1.0, Tauri 2.13.1, and Electron 45.8.2 with electron-builder 26.18.0
 - Tauri has the settings that [its guide](https://v2.tauri.app/concept/size/) gives for a small app, and electron-builder its defaults
-- On macOS, the sizes and the times to build are those of apps for Apple silicon only. From the version after 0.1.0 on, okeru makes only such apps. Without further options, 0.1.0 makes one that also runs on Intel, with an installer of 1.8 MB
+- On macOS, the sizes and the times to build are those of apps for Apple silicon only. From 0.2.0 on, okeru makes only such apps. Without further options, 0.1.0 makes one that also runs on Intel, with an installer of 1.8 MB
 - Each number is the middle one of 5 builds, of 3 first builds, or of at least 15 starts

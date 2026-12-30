@@ -6,9 +6,11 @@ import { parseArgs } from 'node:util';
 import { passedOver, said } from '../../pwa/src/configFile';
 import { detect } from '../../pwa/src/detect';
 import { checked } from '../../pwa/src/model/read';
+import { wasmCommand } from '../../pwa/src/wasm';
 import { version as own } from '../package.json';
 import { versionIn, webviewConfigIn } from './configFile';
 import { develop } from './dev';
+import { helperCommand } from './helperTypes';
 import { makeInstaller, pack } from './index';
 import { tryInstaller } from './installer/index';
 import { AppId } from './model/names';
@@ -19,8 +21,10 @@ import { prepareKey } from './update/key';
 const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a window of its own
 
   bunx @okeru/webview [folder] [--id <id>] [options]
-  bunx @okeru/webview dev [folder] [--id <id>] [--allow <what>] [--fetch <address>]
+  bunx @okeru/webview dev [folder] [--id <id>] [--allow <what>] [--connect <address>] [--site <address>]
                                [--service <type>]
+  bunx @okeru/webview helper [folder]
+  bunx @okeru/webview wasm
   bunx @okeru/webview installer [app] [--out <folder>] [--maker <name>] [--sign]
   bunx @okeru/webview installer [app] --store [--try]
   bunx @okeru/webview signing [file ...] [--github <owner/name>]
@@ -48,10 +52,12 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
                    such as documents or documents/Notes, or all. It can be said again for more
   --write <folder>
                    the same, to read and to write
-  --fetch <address>
-                   where appFetch() of the page may fetch from, such as https://api.example.com,
-                   https://*.example.com, https://* for all of the web, or local for this computer
-                   and the network around it. It can be said again for more
+  --connect <address>
+                   where the page may connect to, with all that it loads: https://api.example.com,
+                   https://*.example.com, all, or local for this computer and the network around it.
+                   Without it, the page has only the files of the app. It can be said again for more
+  --site <address> a site of others that opens in a window of the app instead of in the browser, such as
+                   https://help.example.com. It gets nothing of the app. It can be said again for more
   --may-run <line> a command that the page may run, such as "ffprobe <file>", where any-command would
                    be too much. <file> stands for a file that the person has chosen, and * for one
                    argument that the page chooses. It can be said again
@@ -59,8 +65,9 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
                    for printers. It can be said again for more
   --command <name> what opens the app in a terminal, such as notes for: notes ./folder
                    The page puts it there with setCommand() when the person wants it
-  --helper <file>  a program of your own that comes with the app, already built. The page talks to it
-                   with callHelper(), and can run no other one
+  --helper <path>  a program of your own that comes with the app, and the only one that the page can
+                   run: the folder of a crate in Rust, which is built with the app, or a file that
+                   is built already, in any language
   --click-through  on macOS, a click into a window behind another one is for the page, too. Else it only
                    brings the window to the front
   --error-log      writes down on the computer of the person what goes wrong in the app, in a file that the
@@ -72,6 +79,12 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
 
   dev [folder]     while you make the app: runs the Vite of that folder (.) and shows its page in the
                    window of the app, where it changes as you write
+
+  helper [folder]  builds the helper in Rust in that folder (\`helper\` in okeru.config.ts) and writes
+                   its types, for an editor or a check of the types. Vite and \`dev\` do it, too
+
+  wasm             builds the crates for the page (\`wasm\` in okeru.config.ts), and writes the modules
+                   that it imports. The Vite plugin and \`dev\` do it by themselves
 
   installer <app>  makes of the app in that folder (native) what others install it with: a .dmg on
                    macOS, a -setup.exe on Windows (NSIS has to be there) and a .deb on Linux.
@@ -133,7 +146,8 @@ async function run(): Promise<void> {
       'may-run': { type: 'string', multiple: true },
       read: { type: 'string', multiple: true },
       write: { type: 'string', multiple: true },
-      fetch: { type: 'string', multiple: true },
+      connect: { type: 'string', multiple: true },
+      site: { type: 'string', multiple: true },
       // Until 0.1.0. pack() says what to do instead
       service: { type: 'string', multiple: true },
       command: { type: 'string' },
@@ -190,9 +204,17 @@ async function run(): Promise<void> {
     const { id } = values;
     const helper = values.helper === undefined ? undefined : resolve(values.helper);
     process.exitCode = await develop(positionals[1] ?? '.', {
-      ...said({ id, command: values.command, fetch: values.fetch, helper }),
+      ...said({ id, command: values.command, connect: values.connect, sites: values.site, helper }),
       ...uses,
     });
+    return;
+  }
+  if (positionals[0] === 'helper' && positionals.length <= 2) {
+    console.log(await helperCommand(positionals[1] ?? values.helper));
+    return;
+  }
+  if (positionals[0] === 'wasm' && positionals.length === 1) {
+    console.log(await wasmCommand(tell));
     return;
   }
   if (positionals[0] === 'signing') {
@@ -260,7 +282,7 @@ async function run(): Promise<void> {
     ...said({ command: values.command }),
     ...said({ icon: values.icon }),
     ...said({ helper: values.helper }),
-    ...said({ fetch: values.fetch }),
+    ...said({ connect: values.connect, sites: values.site }),
     ...(version === undefined ? {} : { version }),
     ...(from === undefined && publicKey === undefined
       ? {}

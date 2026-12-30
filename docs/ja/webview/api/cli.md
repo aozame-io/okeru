@@ -2,7 +2,9 @@
 
 ```text
 okeru-webview [folder] [--id <id>] [options]
-okeru-webview dev [folder] [--id <id>] [--allow <what>] [--fetch <address>] [--service <type>]
+okeru-webview dev [folder] [--id <id>] [--allow <what>] [--connect <address>] [--site <address>] [--service <type>]
+okeru-webview helper [folder]
+okeru-webview wasm
 okeru-webview installer [app] [options]
 okeru-webview signing [file ...] [options]
 okeru-webview update-key [--id <id>]
@@ -23,11 +25,12 @@ okeru-webview update-key [--id <id>]
 | `--out <folder>`                      | 出力先のフォルダー（`native`）。関係のないファイルがあるフォルダーを指定すると、何も変更せずにエラーになる                                                                                             |
 | `--app-version <version>`             | OS に表示されるバージョン（`package.json` のバージョン）                                                                                                                                               |
 | `--allow <what>`                      | アプリで使う機能の[権限](../permissions.md)。複数ある場合は繰り返し指定する                                                                                                                            |
-| `--fetch <address>`                   | [`appFetch()`](../fetch.md) の接続先。例: `https://api.example.com`。複数ある場合は繰り返し指定する                                                                                                    |
+| `--connect <address>`                 | [ページの接続先](../connect.md)。例: `https://api.example.com`。複数ある場合は繰り返し指定する                                                                                                         |
+| `--site <address>`                    | [アプリのウィンドウで開く](../connect.md#ほかのサイトをアプリのウィンドウで開く)ほかのサイト。例: `https://help.example.com`。複数ある場合は繰り返し指定する                                           |
 | `--read <folder>`、`--write <folder>` | `--allow files` のアプリで、[ユーザーが選択しなくても使えるフォルダー](../disk.md#アクセスできる範囲)。複数ある場合は繰り返し指定する。どちらかを指定すると、設定ファイルの `files` はすべて無視される |
 | `--service <type>`                    | `--allow network` と一緒に指定する、アプリで探す[機器](../devices.md)の種類。例: `_ipp._tcp`。複数ある場合は繰り返し指定する                                                                           |
 | `--command <name>`                    | [ターミナルからアプリを開く](../command.md)ためのコマンド名。例: `notes`                                                                                                                               |
-| `--helper <file>`                     | アプリに同梱する、ビルド済みの[独自のプログラム](../helper.md)                                                                                                                                         |
+| `--helper <path>`                     | [Rust で書いた関数](../rust.md)のフォルダー、またはビルド済みの[独自のプログラム](../helper.md)のパス                                                                                                  |
 | `--click-through`                     | macOS で、[後ろにあるウィンドウの最初のクリック](../tabs.md#macos-の後ろにあるウィンドウ)をページにも送る                                                                                              |
 | `--error-log`                         | アプリで起きたエラーやクラッシュを、ユーザーのパソコンの[ログ](../error-log.md)に記録する                                                                                                              |
 | `--update <address>`                  | [自動更新](../updates.md)のファイルを公開する場所の URL。`--public-key <key>` に、`update-key` で表示された公開鍵も指定する                                                                            |
@@ -35,7 +38,11 @@ okeru-webview update-key [--id <id>]
 
 ## 開発中のページを表示する
 
-`dev` は、`[folder]`（`.`）の Vite を起動し、そのページをアプリのウィンドウに表示します。`--id`、`--allow`、`--fetch`、`--service`、`--helper` は上の表と同じです。詳しくは[開発中にウィンドウで確認する](../developing.md)を参照してください。
+`dev` は、`[folder]`（`.`）の Vite を起動し、そのページをアプリのウィンドウに表示します。`--id`、`--allow`、`--connect`、`--site`、`--service`、`--helper` は上の表と同じです。詳しくは[開発中にウィンドウで確認する](../developing.md)を参照してください。
+
+`helper [folder]` は、`[folder]`（省略すると、okeru.config.ts の `helper` に指定したフォルダー）にある [Rust の関数](../rust.md)をビルドし、ページで使う `@okeru/helper` を出力します。
+
+`wasm` は、okeru.config.ts の `wasm` に指定したフォルダーにある[ページ用の Rust](../../pwa/rust.md) をビルドします。`dev` と Vite のプラグインは、どちらも自動で行います。
 
 ## インストーラーを作成する
 

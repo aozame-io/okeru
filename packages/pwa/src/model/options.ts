@@ -32,6 +32,9 @@ export type Entries = InferOutput<typeof Entries>;
 export const Seconds = amount('Seconds', { min: 0, max: 86_400, whole: false });
 export type Seconds = InferOutput<typeof Seconds>;
 
+/** The folders of the crates in Rust that are for the page. */
+export const Wasm = array(DiskPath);
+
 const Keep = object({
   how: How,
   days: optional(Days),

@@ -19,13 +19,13 @@ The build is made for a folder such as `/my-app/`. Build for `/` (`base: '/'` in
 
 ## My server refuses what the app asks
 
-The page comes from `app://localhost`, and on Windows from `http://app.localhost`. Your server has to allow both (CORS). Cookies of your server are those of another site to this page, so a token in a header is the safer way to sign in.
+Your server has to stand in [`connect`](connect.md). The page comes from `app://localhost`, and on Windows from `http://app.localhost`. Your server has to allow both (CORS). Cookies of your server are those of another site to this page, so a token in a header is the safer way to sign in.
 
 For a server that you cannot change, there is [`appFetch()`](fetch.md).
 
 ## Something works in the browser and not here
 
-It may be that the app has to [say that it uses it](permissions.md), or that it is one of the things that [do not work](limits.md).
+What comes from another site has to stand in [`connect`](connect.md): fonts, scripts, pictures and pages in an `<iframe>` as well. It may also be that the app has to [say that it uses it](permissions.md), or that it is one of the things that [do not work](limits.md).
 
 ## What people stored is gone
 
@@ -41,8 +41,8 @@ Commands: yes, when the app says so. It can [run commands and open a terminal](c
 
 ## Why no Electron or Tauri?
 
-`@okeru/webview` is for a web app that is finished already: one command, without a second project, and without a browser in the download. A task that the web cannot do can go into [a program of your own](helper.md), like a sidecar in Tauri. If your code has to reach into the window itself, or if most of the app is native, take one of these. Build times and sizes are in [Compared with Tauri and Electron](compare.md).
+`@okeru/webview` is for a web app that is finished already: one command, without a second project, and without a browser in the download. A task that the web cannot do can go into [functions in Rust](rust.md) or [a program of your own](helper.md), like a sidecar in Tauri. If your code has to reach into the window itself, or if most of the app is native, take one of these. Build times and sizes are in [Compared with Tauri and Electron](compare.md).
 
 ## Does it work on phones?
 
-No. It is for macOS, Windows and Linux. On phones, people install the app from the browser with [`@okeru/pwa`](../pwa/index.md).
+No. It is for macOS, Windows and Linux. On phones, people install the app from the browser with [`@okeru/pwa`](../pwa/index.md), and [`@okeru/mobile`](../mobile/index.md) makes apps for the stores.

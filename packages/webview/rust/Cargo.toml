@@ -1,0 +1,38 @@
+# Rust の関数を、アプリの画面から呼べるようにする。npm の @okeru/webview に入れて配る（crates.io には出さない）
+[package]
+name = "okeru"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Functions in Rust that the page of an okeru app calls, and the other way round"
+license = "MIT"
+publish = false
+
+[features]
+# 画面の Rust（okeru.config.ts の wasm に書いたクレート）で使うとき。ヘルパーの側の代わりに、画面の側（src/web.rs）になる
+page = [
+  "dep:js-sys",
+  "dep:serde-wasm-bindgen",
+  "dep:wasm-bindgen",
+  "dep:wasm-bindgen-futures",
+  "okeru-macros/page",
+]
+
+[dependencies]
+inventory = "0.3"
+js-sys = { version = "0.3", optional = true }
+okeru-macros = { path = "macros" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+serde-wasm-bindgen = { version = "0.6", optional = true }
+wasm-bindgen = { version = "0.2", optional = true }
+wasm-bindgen-futures = { version = "0.4", optional = true }
+
+# 1行に収まらない。インラインの表を改行で分けると、古い cargo が読めない
+[dependencies.ts-rs]
+version = "12"
+default-features = false
+features = ["no-serde-warnings", "serde-compat"]
+
+[workspace]
+members = ["macros"]

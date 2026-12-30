@@ -21,6 +21,8 @@ export default defineConfig({
 
 `pwa` には、[ビルドのオプション](options.md)を指定します。`webview` は [`@okeru/webview`](../../webview/api/config.md) の設定で、使わない場合は省略します。片方のパッケージしかインストールしていなくても、エディターの補完は `pwa` と `webview` の両方で効きます。
 
+このほかに `wasm` があり、[ページで使う Rust](../rust.md) のフォルダーを指定します。両方のパッケージで共通の設定です。例: `wasm: ['search']`
+
 ## 設定ファイルが読み込まれる場所
 
 | 使うもの                                     | 設定ファイルを探すフォルダー  |

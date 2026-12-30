@@ -41,10 +41,16 @@ export type PackOptions = {
    */
   files?: FileRules;
   /**
-   * Where `appFetch()` of the page may fetch from: `https://api.example.com`, `https://*.example.com`, or `https://*` for all of the web.
-   * What is on this computer and on the network at home is only there when its address is written, or `local` for all of it.
+   * Where the page may connect to, with all that it loads and sends: `https://api.example.com`, `https://*.example.com`, `https://*` for
+   * what the web has with `https`, or `all`. Without it, the page has only the files of the app. For `appFetch()`, what is on this computer
+   * and on the network at home is only there when its address is written, or `local` for all of it.
    */
-  fetch?: readonly string[];
+  connect?: readonly string[];
+  /**
+   * The sites of others that open in a window of the app instead of in the browser: `https://help.example.com` or
+   * `https://*.example.com`. They get nothing of the app. The page opens them as any other address, with a link or `window.open()`.
+   */
+  sites?: readonly string[];
   /**
    * What opens the app in a terminal, such as `notes` for `notes ./folder`. The page puts it there with `setCommand()` when the person
    * wants it. The file of the program is called the same.
@@ -55,8 +61,9 @@ export type PackOptions = {
   /** Entries of the app in the menu that Explorer and the Finder show for a file. They are there once the app is installed. */
   fileMenu?: readonly FileMenu[];
   /**
-   * The path of a program of your own, already built, that comes with the app. The page talks to it with `callHelper()`, and can run
-   * no other one. On Windows `.exe` can be left out.
+   * A program of your own that comes with the app, and the only one that the page can run. Either the folder of a crate in Rust, which is
+   * built with the app and whose functions the page imports from `@okeru/helper`, or the path of a program in any language that is built
+   * already, which the page talks to with `callHelper()`. On Windows `.exe` can be left out.
    */
   helper?: string;
   /**

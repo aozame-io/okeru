@@ -247,6 +247,12 @@ jobs:
       - name: CORS を許さないサーバーと話す
         if: ${{ !cancelled() && matrix.half != '後半' }}
         run: ${{ matrix.screen }} bun packages/webview/tests/fetch.ts
+      - name: 書いたサイトにだけつなぎ、iframe のサイトから守る
+        if: ${{ !cancelled() && matrix.half != '後半' }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/outside.ts
+      - name: 書いたサイトを、アプリの機能のない別の窓で開く
+        if: ${{ !cancelled() && matrix.half != '後半' }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/sites.ts
       - name: パスワードなどを OS の保管庫に入れて、取り出す
         if: ${{ !cancelled() && matrix.half != '後半' }}
         run: ${{ matrix.screen }} bun packages/webview/tests/secrets.ts
@@ -308,6 +314,18 @@ jobs:
       - name: アプリに同梱したプログラムを、画面から呼ぶ
         if: ${{ !cancelled() && matrix.half != '前半' }}
         run: ${{ matrix.screen }} bun packages/webview/tests/helper.ts
+      # Rust は、GitHub の機械に入っている物を使う
+      - name: Rust で書いた関数と、画面の関数が呼び合う
+        if: ${{ !cancelled() && matrix.half != '後半' }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/rust.ts
+      - name: 画面の Rust と、サイドカーの Rust が呼び合う
+        if: ${{ !cancelled() && matrix.half != '後半' }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/rustPage.ts
+      - name: Rust で書いた関数を、開発モードで入れ替え、アプリと一緒にビルドする
+        if: ${{ !cancelled() && matrix.half != '前半' }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/rustDev.ts
+        env:
+          PICTURES: ${{ runner.temp }}/pictures
       - name: エラーと異常終了をログに残す
         if: ${{ !cancelled() && matrix.half != '前半' }}
         run: ${{ matrix.screen }} bun packages/webview/tests/errorLog.ts

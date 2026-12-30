@@ -4,10 +4,11 @@
  *
  * The window puts the word that only this page knows before it, as `PASS` (`page/ask.ts`).
  */
-import { listenLast, openingElsewhere, showsElsewhere } from './page/another';
-import { ask, askAndWait, isAllowed, system } from './page/ask';
+import { listenForLeaving, openingElsewhere, showsElsewhere } from './page/another';
+import { ask, askAndWait, asOwn, isAllowed, system } from './page/ask';
 import { badge } from './page/badge';
-import { opening, sized } from './page/bounds';
+import { sized } from './page/bounds';
+import { tellOfPolicy } from './page/connect';
 import { disk, okeruDisk } from './page/disk';
 import { okeruDrag } from './page/drop';
 import { hearErrors } from './page/errors';
@@ -15,6 +16,7 @@ import { choose, type Choice, type GivenFile } from './page/files';
 import { showDirectoryPicker } from './page/folder';
 import { textIn } from './page/given';
 import { launchQueue, okeruLaunched } from './page/launch';
+import { helper } from './page/link';
 import { getUserMediaOfLinux } from './page/media';
 import { Notice, okeruNotified } from './page/notification';
 import { okeruSlept } from './page/power';
@@ -42,7 +44,7 @@ const { click } = HTMLAnchorElement.prototype;
 /** Also for a link that is on no page, which tells nobody that it was clicked. */
 HTMLAnchorElement.prototype.click = function onClick(this: HTMLAnchorElement): void {
   if (isDownload(this)) void download(this);
-  else if (system !== 'windows' || !showsElsewhere(this)) click.call(this);
+  else if (!showsElsewhere(this)) click.call(this);
 };
 addEventListener('click', (event) => {
   const link = event.target instanceof Element ? event.target.closest('a') : null;
@@ -50,10 +52,8 @@ addEventListener('click', (event) => {
   event.preventDefault();
   void download(link);
 });
-if (system === 'windows') {
-  // The second one is with the wheel
-  ['click', 'auxclick'].forEach((kind) => listenLast(kind));
-}
+listenForLeaving();
+tellOfPolicy();
 
 hearErrors();
 
@@ -80,7 +80,7 @@ function leave(): void {
 }
 
 const added = {
-  okeruWindow: { ...okeru, ...windows, ...(isAllowed('files') ? { disk } : {}) },
+  okeruWindow: { ...okeru, ...windows, ...(isAllowed('files') ? { disk } : {}), helper },
   okeruDisk,
   okeruSent,
   okeruWindows,
@@ -116,14 +116,26 @@ const addedOnMac = {
   print: (): void => void ask('print'),
   ...(isAllowed('notifications') ? { Notification: Notice, okeruNotified } : {}),
 };
+const dialogs = {
+  alert: alert.bind(globalThis),
+  confirm: confirm.bind(globalThis),
+  prompt: prompt.bind(globalThis),
+};
+/** The web view of Linux does not say whether it is a frame that asks. Without the word, the window shows none of them. */
+const addedOnLinux = {
+  alert: (text: unknown = ''): void => dialogs.alert(asOwn(String(text))),
+  confirm: (text: unknown = ''): boolean => dialogs.confirm(asOwn(String(text))),
+  prompt: (text: unknown = '', usual: unknown = ''): string | null =>
+    dialogs.prompt(asOwn(String(text)), String(usual)),
+};
 Object.entries({
   ...added,
   ...sized,
   // Edge has it, too. Its folders could not be given to anything else of the window, so all three systems have the same
   showDirectoryPicker,
   ...(system === 'macos' ? addedOnMac : {}),
-  ...(system === 'linux' ? { open: opening(open.bind(globalThis)) } : {}),
-  ...(system === 'windows' ? { open: openingElsewhere(open.bind(globalThis)) } : {}),
+  ...(system === 'linux' ? addedOnLinux : {}),
+  open: openingElsewhere(open.bind(globalThis)),
 }).forEach(([name, value]) => {
   Object.defineProperty(globalThis, name, { value, configurable: true });
 });

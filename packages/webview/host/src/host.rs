@@ -6,12 +6,14 @@ use crate::awake::Held;
 use crate::bluetooth;
 use crate::bounds::{Change, Wanted};
 use crate::command;
+use crate::connect::is_listed;
 use crate::disk::{self, Disk, Drafts, Watching};
 use crate::fetch::Fetches;
 use crate::files::{FileNumber, Files};
 use crate::helper::Helper;
 use crate::identity;
 use crate::launch::{Begin, Launches};
+use crate::link::{self, Linked, Links};
 use crate::log;
 use crate::login;
 use crate::mail::Mail;
@@ -32,6 +34,7 @@ use crate::update::Updates;
 use crate::usb;
 use crate::window::recover::Reloaded;
 use crate::window::{Between, News, WRITTEN, is_own};
+use crate::workers;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -68,10 +71,15 @@ pub struct Host {
     pub pass: Pass,
     pub once: Once,
     pub about: Arc<About>,
+    /// What keeps the page from connecting to others (`connect.rs`).
+    pub policy: Option<HeaderValue>,
     pub allowed: Arc<Allowed>,
     pub programs: Programs,
     /// Nothing where the app has none.
     pub helper: Option<Arc<Helper>>,
+    /// The same, for one that is written with the crate `okeru`.
+    pub links: Option<Arc<Links>>,
+    pub linked: Linked,
     pub updates: Option<Arc<Updates>>,
     pub news: EventLoopProxy<News>,
     /// The computer stays awake as long as this is there, and at most as long as the window.
@@ -93,6 +101,15 @@ impl Stands {
         self.0.load(Ordering::Relaxed) > 0
     }
 }
+/// Whoever may not ask. A frame can show this, too, and it would be a page of the app without the policy that all others have.
+fn refused(status: StatusCode) -> Answer {
+    let mut answer = empty(status);
+    answer.headers_mut().insert(
+        "content-security-policy",
+        HeaderValue::from_static("default-src 'none'; sandbox"),
+    );
+    answer
+}
 impl Host {
     fn answer(self: &Arc<Self>, request: Request<Vec<u8>>, responder: RequestAsyncResponder) {
         let host = self.clone();
@@ -111,6 +128,11 @@ impl Host {
             }
         });
     }
+    /// What the page before has left is not for this one.
+    pub fn page_begins(&self) {
+        self.reloaded.page_begins();
+        self.drafts.clear();
+    }
     /// Nothing when the first thread will answer.
     fn now(
         &self,
@@ -119,14 +141,10 @@ impl Host {
     ) -> Option<(Answer, RequestAsyncResponder)> {
         let path = request.uri().path();
         let Some(name) = path.strip_prefix(QUESTIONS) else {
-            let mut answer = self.file(path, request);
-            if self.allowed.has(What::Threads) {
-                crate::threads::mark(&mut answer);
-            }
-            return Some((answer, responder));
+            return Some((self.marked(self.file(path, request)), responder));
         };
         if !self.pass.is_with(request) || !is_of_page(request) {
-            return Some((empty(StatusCode::FORBIDDEN), responder));
+            return Some((refused(StatusCode::FORBIDDEN), responder));
         }
         if let Some(answer) = self.once.again(name, request) {
             return Some((answer, responder));
@@ -208,9 +226,57 @@ impl Host {
                         .answer(asked, request.body(), &self.about, reply);
                     return None;
                 }
+                Ok(Asked::Link(asked)) => return self.link(asked, request.body(), responder),
                 Ok(asked) => return self.of_the_window(asked, responder),
             };
         self.once.keep(request, &answer);
+        Some((answer, responder))
+    }
+    /// A file with what the browser has to know of it.
+    fn marked(&self, mut answer: Answer) -> Answer {
+        // Also with a file that is no page: a worker has the policy that it came with
+        if let Some(policy) = &self.policy {
+            answer
+                .headers_mut()
+                .append("content-security-policy", policy.clone());
+        }
+        if self.allowed.has(What::Threads) {
+            crate::threads::mark(&mut answer);
+        }
+        answer
+    }
+    fn link(
+        &self,
+        asked: link::Asked,
+        frame: &[u8],
+        responder: RequestAsyncResponder,
+    ) -> Option<(Answer, RequestAsyncResponder)> {
+        let Some(links) = &self.links else {
+            return Some((empty(StatusCode::FORBIDDEN), responder));
+        };
+        let answer = match asked {
+            link::Asked::Open => json(&self.linked.open(links)),
+            // Not that of another window
+            link::Asked::Send(number, _)
+            | link::Asked::Call(number, _)
+            | link::Asked::More(number)
+                if !self.linked.is(number) =>
+            {
+                link::closed()
+            }
+            link::Asked::Send(number, turn) | link::Asked::Call(number, turn) => {
+                let is_call = matches!(asked, link::Asked::Call(..));
+                let give = Box::new(move |answer| responder.respond(answer));
+                // Not while the helper begins, for that may take its time
+                let frame = self.with_turn(|| link::checked(number, frame, &self.files));
+                links.send(number, turn, frame, is_call, give);
+                return None;
+            }
+            link::Asked::More(number) => {
+                links.more(number, Box::new(move |answer| responder.respond(answer)));
+                return None;
+            }
+        };
         Some((answer, responder))
     }
     /// Whether the maker of the app has said all that this needs.
@@ -449,6 +515,13 @@ impl Host {
                 let held = wanted.map(|what| Held::new(what, name)).transpose();
                 done(held.map(|held| *awake = held))
             }
+            Asked::Blocked(address) => {
+                eprintln!(
+                    "okeru-webview: the page may not connect to {:?}. Add it to `connect` in okeru.config.ts",
+                    address.as_ref()
+                );
+                empty(StatusCode::OK)
+            }
             Asked::Reloaded => json(&self.reloaded.why()),
             Asked::Error(error) => {
                 log::note("An error in the page", error.as_ref());
@@ -531,10 +604,12 @@ impl Host {
     pub fn launch(&self, begin: Begin) {
         self.launches.add(Launched::new(&self.files, begin));
     }
-    /// A page of the app gets a window, and the browser opens all others.
+    /// A page of the app gets a window, and so does a site of `sites`. The browser opens all others.
     pub fn visit(&self, address: String, place: Wanted) {
         if is_own(&address) {
             self.tell(News::Open(self.id, address, place));
+        } else if is_listed(&self.about.sites, &address) {
+            self.tell(News::Site(self.id, address, place));
         } else {
             system::visit(&address);
         }
@@ -600,6 +675,12 @@ impl Hosts {
         if let Some(host) = host {
             host.programs.close();
             host.fetches.stop_all();
+            // This is the thread of all windows, and the helper may just begin
+            workers::run(move || {
+                if let Some(links) = &host.links {
+                    host.linked.close(links);
+                }
+            });
         }
     }
     pub fn answer(&self, name: &str, request: Request<Vec<u8>>, responder: RequestAsyncResponder) {
@@ -607,7 +688,7 @@ impl Hosts {
         match host {
             Some(host) => host.answer(request, responder),
             // The window has closed
-            None => responder.respond(answer(StatusCode::NOT_FOUND, "text/plain", vec![])),
+            None => responder.respond(refused(StatusCode::NOT_FOUND)),
         }
     }
 }

@@ -1,6 +1,6 @@
+import { ran } from '../../../pwa/src/ran';
 /** A command that signs one file, with `{file}` where it goes. */
 import { FILE } from '../about';
-import { ran } from '../run';
 
 export async function signWith(command: readonly string[], file: string): Promise<void> {
   // A dollar in the path is only a dollar

@@ -1,0 +1,8 @@
+{
+  "name": "okeru-e2e-rust",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "vite": "8.4.4"
+  }
+}

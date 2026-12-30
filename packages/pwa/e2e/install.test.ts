@@ -4,9 +4,11 @@ import { cp, mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 
+import { writeTypes as writeMobileTypes } from '../../mobile/types';
 import { writeTypes } from '../../webview/types';
 import { exports as entries, name as packageName, version } from '../package.json';
 import { codeIn } from './guide';
+import { GUIDE_TYPES } from './guideTypes';
 import { manifest, png } from './site';
 
 const PACKAGE = join(import.meta.dir, '..');
@@ -167,7 +169,7 @@ test('bunx で okeru として動く', async () => {
 test('ガイドと README に載せたコードが、固めた物の型に通る', async () => {
   // 訳のコードは原文と同じ（tests/guide.test.ts）なので、英語だけを見る
   const folders = await Promise.all(
-    ['pwa', 'webview'].map(async (guide) => {
+    ['pwa', 'webview', 'mobile'].map(async (guide) => {
       const names = await readdir(join(DOCS, guide), { recursive: true });
       return names.filter((name) => name.endsWith('.md')).map((name) => join(DOCS, guide, name));
     }),
@@ -175,6 +177,7 @@ test('ガイドと README に載せたコードが、固めた物の型に通る
   const pages = [
     join(PACKAGE, 'README.md'),
     join(PACKAGE, '../webview/README.md'),
+    join(PACKAGE, '../mobile/README.md'),
     ...folders.flat(),
   ];
   const written = await Promise.all(
@@ -192,71 +195,19 @@ test('ガイドと README に載せたコードが、固めた物の型に通る
     }),
   );
   const files = written.flat();
-  // 窓のページのコードには、窓の型も要る
+  // 窓とスマホのページのコードには、その型も要る
   const webview = join(PACKAGE, '../webview');
   const installed = join(app, 'node_modules/@okeru/webview');
+  const mobile = join(app, 'node_modules/@okeru/mobile');
   await Promise.all([
     writeTypes(join(installed, 'dist')),
     Bun.write(join(installed, 'package.json'), Bun.file(join(webview, 'package.json'))),
+    writeMobileTypes(join(mobile, 'dist')),
+    Bun.write(join(mobile, 'package.json'), Bun.file(join(PACKAGE, '../mobile/package.json'))),
   ]);
   expect(files.length).toBeGreaterThan(20);
-  // Nuxt が設定のファイルに用意する関数
-  await Bun.write(
-    join(app, 'guide-nuxt.d.ts'),
-    'declare const defineNuxtConfig: (config: { modules: string[] }) => object;',
-  );
-  // 使う人の所では @types/bun にある
-  await Bun.write(
-    join(app, 'guide-bun.d.ts'),
-    `declare module 'bun:test' {
-      export const test: (name: string, task: () => Promise<void>) => void;
-      export const expect: (value: unknown) => { toBe: (wanted: unknown) => void };
-    }
-    declare module 'bun:sqlite' {
-      export class Database {
-        constructor(file: string);
-        run(sql: string, values?: unknown[]): object;
-        query(sql: string): { all: (...values: unknown[]) => unknown[] };
-      }
-    }`,
-  );
-  // オフラインの試験の書き方のページ。@playwright/test を入れて確かめる代わりに、使う所だけを書く
-  await Bun.write(
-    join(app, 'guide-playwright.d.ts'),
-    `declare module '@playwright/test' {
-      type Page = {
-        goto: (url: string) => Promise<void>;
-        reload: () => Promise<void>;
-        evaluate: (task: () => Promise<void>) => Promise<void>;
-        locator: (selector: string) => object;
-      };
-      type Given = { page: Page; context: { setOffline: (is: boolean) => Promise<void> } };
-      export const defineConfig: (config: object) => object;
-      export const test: (name: string, task: (given: Given) => Promise<void>) => void;
-      export const expect: (value: object) => { toBeVisible: () => Promise<void> };
-    }`,
-  );
-  // ターミナルのページ。xterm.js も、使う所だけを書く
-  await Bun.write(
-    join(app, 'guide-xterm.d.ts'),
-    `declare module '@xterm/xterm' {
-      export class Terminal {
-        cols: number;
-        rows: number;
-        loadAddon(addon: object): void;
-        open(parent: HTMLElement): void;
-        focus(): void;
-        write(data: string | Uint8Array, done?: () => void): void;
-        onData(listener: (text: string) => void): object;
-        onResize(listener: (size: { cols: number; rows: number }) => void): object;
-      }
-    }
-    declare module '@xterm/addon-fit' {
-      export class FitAddon {
-        fit(): void;
-      }
-    }
-    declare module '@xterm/xterm/css/xterm.css';`,
+  await Promise.all(
+    Object.entries(GUIDE_TYPES).map(([name, types]) => Bun.write(join(app, name), types)),
   );
   const result = await run([
     BUN,
@@ -277,10 +228,7 @@ test('ガイドと README に載せたコードが、固めた物の型に通る
     'react-jsx',
     '--types',
     'node,react',
-    'guide-nuxt.d.ts',
-    'guide-bun.d.ts',
-    'guide-playwright.d.ts',
-    'guide-xterm.d.ts',
+    ...Object.keys(GUIDE_TYPES),
     ...files,
   ]);
   expect(result).toMatchObject({ code: 0, out: '' });
