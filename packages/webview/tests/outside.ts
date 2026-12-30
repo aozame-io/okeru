@@ -126,6 +126,13 @@ await Promise.all([
       const { windows, microphone, place, clipboard, ...rest } = got as Results;
       console.error(Bun.inspect({ microphone, place, clipboard }));
       same('they speak with one another', echo, 'milk');
+      // Elsewhere only a click may ask, or the system asks the person
+      if (process.platform === 'win32')
+        same(
+          'the page has what is allowed',
+          await page.evaluate(() => Notification.requestPermission()),
+          'granted',
+        );
       same('the page stays', still, `${ORIGIN}/`);
       same('a stranger gets nothing of the app', rest, {
         functions: [],
