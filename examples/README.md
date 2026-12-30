@@ -25,10 +25,18 @@ They are files only, without a server, so sending later (`resend`) and notificat
 folder after `mise run build`, and then `bun run dev` in the folder of the app. They take okeru from
 this repository (`file:../../packages/pwa`); in an app of your own, install `@okeru/pwa`.
 
-editor opens in a window of its own, and needs Rust for its search. After `mise run build:webview`, run `bun run app` in its folder, and open
-`native/editor`. `mise run test:editor` tries it in a real window.
+editor and photo open in a window of their own. One command at the top of this repository does all it takes, Rust included:
 
-photo opens in a window too, and needs Rust. After `mise run build:webview`, run `bun run dev` in its folder to work on it: save a file
-of `ui/src`, and the window shows it, or the mistake that Rust found. `bun run app` makes `native/photo`. The first time takes a few
-minutes, for the tool wasm-bindgen is built too. Its buttons have the styles of Najimu, without the components, which are JavaScript.
-`mise run test:photo` tries it in a real window.
+| Command                | What it does                                                                                                   |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `mise run editor`      | opens the editor. What you save in its folder is in the window at once                                         |
+| `mise run photo`       | opens photo, in the same way. Save a file of `ui/src`, and the window shows it, or the mistake that Rust found |
+| `mise run editor:app`  | makes the app in `editor/native`, and its installer in `editor/release`, for the system that this runs on      |
+| `mise run photo:app`   | the same for photo                                                                                             |
+| `mise run test:editor` | tries the editor in a real window                                                                              |
+| `mise run test:photo`  | tries photo in a real window                                                                                   |
+
+The first time takes a few minutes, for the window is built from Rust, and for photo the tool wasm-bindgen too. On Windows, the installer
+needs [NSIS](https://nsis.sourceforge.io): `winget install NSIS.NSIS`.
+
+The buttons of photo have the styles of Najimu, without the components, which are JavaScript.
