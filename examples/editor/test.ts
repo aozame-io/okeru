@@ -181,7 +181,7 @@ try {
   same('書きかけも移る', texts.length === 1 && texts[0]?.includes('はなれ\n'), true);
   // 未保存だと閉じる前に聞くので、画面が落ちたときと同じく、聞かずに読み直す
   await part.evaluate(() => {
-    addEventListener('beforeunload', (event) => event.stopImmediatePropagation(), true);
+    BeforeUnloadEvent.prototype.preventDefault = () => {};
     setTimeout(() => location.reload(), 50);
   });
   await Bun.sleep(1500);
