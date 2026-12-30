@@ -2,14 +2,18 @@
 
 What changed for `@okeru/pwa`, newest first. All packages get the same version at the same time. For the others, see what's new in [@okeru/webview](../webview/whats-new.md) and [@okeru/mobile](../mobile/whats-new.md). `bunx okeru --version` says which one you have.
 
-## 0.2.0-alpha.4
+## 0.2.0-alpha.5
 
-30 December 2026
+Not released yet.
 
 **Added:**
 
 - In a build that has MSW in it, what okeru's service worker does now works too: opening offline, updates and notifications ([Without your server, with MSW](testing.md#without-your-server-with-msw)). okeru and MSW share one service worker, and there is nothing to set. Mocked responses never stay in the caches of okeru
 - A build that has MSW in it now says so, and [okeru doctor](doctor.md) calls MSW in a published app a mistake
+
+## 0.2.0-alpha.4
+
+30 December 2026
 
 **Fixed:**
 
