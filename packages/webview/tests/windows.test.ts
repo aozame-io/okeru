@@ -33,6 +33,26 @@ test('the page asks for the size and the place of its window as it is written', 
   ).toEqual(wanted('state', 'open', 'resize', 'move').filter(({ body }) => !isSending(body)));
 });
 
+test('on Windows the page asks for what opens elsewhere, and leaves the rest to the web view', async () => {
+  const { openingElsewhere } = await import('../src/page/another');
+  const left: unknown[] = [];
+  const open = openingElsewhere((url) => {
+    left.push(url);
+    return null;
+  });
+  expect(
+    await asks(async () => {
+      open('notes.html', '', 'left=5,width=400');
+      open('https://example.com/', '_blank');
+      open('notes.html', '_self');
+      open('notes.html', 'inner');
+      open('mailto:a@example.com');
+      open('');
+    }),
+  ).toEqual(wanted('visit'));
+  expect(left).toEqual(['notes.html', 'notes.html', 'mailto:a@example.com', '']);
+});
+
 test('the page asks for other windows as it is written', async () => {
   const { GivenFile } = await import('../src/page/files');
   const { windows } = await import('../src/page/windows');
