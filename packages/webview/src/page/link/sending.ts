@@ -68,6 +68,9 @@ export class Sending {
       return { [MARK]: parts.length - 1 };
     };
     const replace = (_: string, one: unknown): unknown => {
+      // JSON would make nothing of it, which an `Option` takes without a word
+      if (typeof one === 'number' && !Number.isFinite(one))
+        throw new TypeError(`Rust gets only finite numbers, and not ${String(one)}`);
       if (typeof one !== 'object' || one === null) return one;
       if (isBytes(one)) {
         const bytes = viewOf(one);

@@ -7,6 +7,7 @@ import { make } from './made';
 import {
   answerLate,
   leaveBytes,
+  notFinite,
   twice,
   call,
   callOld,
@@ -96,7 +97,26 @@ await Bun.write(file, 'from the disk');
   same(
     'what does not fit is named',
     await page.evaluate(call, 'fail', 3),
-    'Error: `why` does not fit: invalid type: integer `3`, expected a string at line 1 column 1',
+    'Error: `why` does not fit: invalid type: integer `3`, expected a string',
+  );
+  same(
+    'a type of its own says which values it takes',
+    [
+      await page.evaluate(call, 'widths', 1, { width: 8192 }),
+      await page.evaluate(call, 'widths', 0, { width: 1 }),
+      await page.evaluate(call, 'widths', 1, { width: 9000 }),
+      await page.evaluate(call, 'widths', 1.5, { width: 1 }),
+      await page.evaluate(call, 'widths', '1', { width: 1 }),
+      await page.evaluate(notFinite),
+    ],
+    [
+      8193,
+      'Error: `one` does not fit: 0 is not from 1 to 8192',
+      'Error: `size` does not fit: 9000 is not from 1 to 8192',
+      'Error: `one` does not fit: invalid type: floating point `1.5`, expected u32',
+      'Error: `one` does not fit: invalid type: string "1", expected u32',
+      'TypeError: Rust gets only finite numbers, and not NaN',
+    ],
   );
   same(
     'one that panics does not end the others',

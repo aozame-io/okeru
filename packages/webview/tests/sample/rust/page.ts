@@ -15,6 +15,15 @@ export const call = async (name: string, ...values: unknown[]): Promise<unknown>
     return error instanceof Error ? `${error.name}: ${error.message}` : 'nothing';
   }
 };
+/** A test cannot hand it over as it is. */
+export const notFinite = async (): Promise<unknown> => {
+  const { helper } = globalThis as unknown as Own;
+  try {
+    return await helper['echo']?.({ text: '', longName: Number.NaN, picture: null });
+  } catch (error) {
+    return String(error);
+  }
+};
 export const callOld = async (): Promise<unknown> => {
   try {
     return await (globalThis as unknown as Own).okeruWindow.callHelper('sum');

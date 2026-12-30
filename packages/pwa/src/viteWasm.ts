@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { buildAgain, reasonOf, type Serving } from './again';
 import { wasmConfigIn } from './configFile';
 import { isIn } from './isIn';
-import { checkCalls } from './typeCheck';
+import { checkCalls, tellCalls } from './typeCheck';
 import { MODULES, prepareWasm, type Wasm } from './wasm';
 
 type Settings = {
@@ -33,7 +33,7 @@ export type WasmPart = {
 
 export function wasmPart(plugin: (typeof HAVE)[number], tell: (note: string) => void): WasmPart {
   let crates: readonly string[] = [];
-  let last: Wasm = { folders: [], targets: [], isChanged: false };
+  let last: Wasm = { folders: [], targets: [], isChanged: false, hasOtherTypes: false };
   let trouble: string | undefined;
   let own = '.';
   let isBuild = false;
@@ -87,6 +87,7 @@ export function wasmPart(plugin: (typeof HAVE)[number], tell: (note: string) => 
         folders: () => [...crates, ...last.folders],
         async build() {
           last = await prepareWasm(crates, own, true, tell);
+          if (last.hasOtherTypes) void tellCalls(MODULES, own, tell);
           return last.isChanged;
         },
       });

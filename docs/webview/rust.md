@@ -38,7 +38,7 @@ fn main() {
 }
 ```
 
-Name the folder in the settings:
+Name the folder in the settings. You do this once, and the folder may have any name:
 
 ```ts
 // okeru.config.ts
@@ -61,7 +61,9 @@ const [file] = await showOpenFilePicker();
 const lines = await countLines(file, false);
 ```
 
-`count_lines` is `countLines` here, with its types and its comment. You do not install `@okeru/helper`: okeru writes it into `node_modules` when it builds the helper, so there is no generated code among yours. Rust builds into `helper/target`: put `target` into `.gitignore`. Commit `Cargo.lock`, so that every computer builds with the same versions of the crates you use.
+`count_lines` is `countLines` here, with its types and its comment. From now on you write only the function in Rust and its call: the types, and what editors suggest, follow each time you save, while `bunx @okeru/webview dev` runs.
+
+You do not install `@okeru/helper`: okeru writes it into `node_modules` when it builds the helper, so there is no generated code among yours. Rust builds into `helper/target`: put `target` into `.gitignore`. Commit `Cargo.lock`, so that every computer builds with the same versions of the crates you use.
 
 ## Build and develop
 
@@ -73,14 +75,14 @@ const lines = await countLines(file, false);
 
 While you develop, the page is loaded again only when a function or a type has changed, or when a mistake is gone. What the helper has in its memory is gone each time.
 
-A build stops when the page no longer fits to the functions in Rust. For this, okeru runs `tsc` or `vue-tsc` where the app has it, and `bun check` otherwise. It looks only at the files that import `@okeru/helper`, and does nothing without a `tsconfig.json`. Svelte files are not looked at: run `svelte-check` for them.
+When the page does not fit to the functions in Rust, the editor shows it, and a build stops. When you change the types of a function while you develop, `okeru-webview dev` also says in the terminal what no longer fits. For this, okeru runs `tsc` or `vue-tsc` where the app has it, and `bun check` otherwise. It looks only at the files that import `@okeru/helper`, and does nothing without a `tsconfig.json`. Svelte files are not looked at: run `svelte-check` for them.
 
 ## What goes there and back
 
 | In Rust                              | In TypeScript                                                                               |
 | ------------------------------------ | ------------------------------------------------------------------------------------------- |
 | `String`, `bool`                     | `string`, `boolean`                                                                         |
-| integers up to 64 bits, `f32`, `f64` | `number`. Beyond 2<sup>53</sup> it is not exact                                             |
+| integers up to 64 bits, `f32`, `f64` | `number`. Beyond 2<sup>53</sup> it is not exact. `NaN` of Rust is `null`                    |
 | `Option<T>`                          | `T \| null`                                                                                 |
 | `Vec<T>`, `HashMap<String, T>`       | `Array<T>`, and an object                                                                   |
 | `okeru::Bytes`                       | `Uint8Array`. It goes as it is, not as text                                                 |
@@ -98,7 +100,38 @@ struct Picture {
 }
 ```
 
-In the page this is `{ fileName: string; data: Uint8Array }`. The types are looked at when the call arrives in Rust. A value that does not fit is an error that names it.
+In the page this is `{ fileName: string; data: Uint8Array }`.
+
+### Check the values
+
+The types are not only for the editor. Each value is looked at when it arrives in Rust, so what comes from the network, or from a file, cannot get in with another type. `1.5` or `-1` for a `u32`, text for a number, or a field that is missing: each is an error in the page that names the argument, and your function is not called. `NaN` and `Infinity` are an error before they are sent, whatever the type. What the page gives back to Rust is looked at in the same way.
+
+What only you know, such as the largest width, belongs into a type of its own. `try_from` is where it is checked:
+
+```rust
+/// From 1 to 8192 pixels.
+#[okeru::value]
+#[serde(try_from = "u32")]
+struct Width(u32);
+
+impl TryFrom<u32> for Width {
+    type Error = String;
+    fn try_from(width: u32) -> Result<Self, String> {
+        match width {
+            1..=8192 => Ok(Self(width)),
+            _ => Err(format!("{width} is not from 1 to 8192")),
+        }
+    }
+}
+
+#[okeru::function]
+fn resize(picture: Picture, width: Width) -> Picture {
+    // width.0 is from 1 to 8192
+    todo!()
+}
+```
+
+`resize(picture, 9000)` is now the error `` `width` does not fit: 9000 is not from 1 to 8192 ``. In TypeScript, a `Width` is a `number` with your comment. It works in the same way for text, and within other types.
 
 ## Bit by bit
 
@@ -257,7 +290,7 @@ pub async fn all_lines(files: Vec<File>) -> Result<usize> {
 
 - `#[okeru::helper]` is a function of the helper, with `;` instead of a body. The call is `async`, and gives a `Result`
 - `#[okeru::function]` is one of the page, which the helper has as `#[okeru::page]`. It may be `async`. Nothing has to say `onConfirm()`
-- `Bytes`, `File`, `Stream` and your own types with `#[okeru::value]` go both ways as they do in the helper. A `File` is made of a handle: `File::from(handle)`, with a `JsValue`
+- `Bytes`, `Stream` and your own types with `#[okeru::value]` go both ways. A `File` goes only from the page to the helper, and is made of a handle: `File::from(handle)`, with a `JsValue`
 - Read a `Stream` with `while let Some(piece) = stream.next().await`, and make one with `Stream::new(async move |into| { into.send(piece).await })`
 - When whoever waits for a call is dropped, the helper is told so, and its `is_stopped()` is true
 - The build stops when both sides have not written the same types, name or number of values. Types of your own that both need are best in a crate that both take by its path

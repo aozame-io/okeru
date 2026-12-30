@@ -19,7 +19,7 @@ const inRust = (...functions: string[]): string =>
   );
 const forPage = join(app, 'count/src/lib.rs');
 const inPage = (number: number): string =>
-  `#[wasm_bindgen::prelude::wasm_bindgen]\npub fn count() -> u32 { ${String(number)} }`;
+  `use wasm_bindgen::prelude::*;\n#[wasm_bindgen]\npub fn count() -> u32 { ${String(number)} }\n#[wasm_bindgen]\npub fn same(number: u32) -> u32 { number }`;
 const crate = await Bun.file(join(SAMPLE, 'rust/Cargo.toml')).text();
 await Bun.write(
   join(app, 'helper/Cargo.toml'),
@@ -41,12 +41,14 @@ await Promise.all([
   Bun.write(
     join(app, 'main.ts'),
     `import * as helper from '@okeru/helper';
-    import { count } from '@okeru/wasm/count';
+    import { count, same } from '@okeru/wasm/count';
+    const from: { outside: any } = { outside: 'three' };
     const load = crypto.randomUUID();
     const tell = async (): Promise<void> => {
       const said = await helper.say().catch(String);
+      const wrong = await Promise.try(() => same(from.outside)).catch(String);
       const isWrong = document.querySelector('vite-error-overlay') !== null;
-      const body = JSON.stringify({ load, said, isWrong, count: count(), names: Object.keys(helper) });
+      const body = JSON.stringify({ load, said, isWrong, wrong, count: count(), names: Object.keys(helper) });
       const answer = await fetch('/~said', { method: 'POST', body });
       if ((await answer.text()) === 'close') window.close();
       setTimeout(() => void tell(), 100);
@@ -86,8 +88,16 @@ const same = (what: string, is: unknown, wanted: unknown): void => {
   if (!isRight) problems.push({ what, is, wanted });
 };
 const cli = join(folder, 'node_modules/@okeru/webview/dist/cli.js');
-const child = made.openAt(process.execPath, cli, 'dev', app);
-type Told = { load: string; count: number; said: string; isWrong: boolean; names: string[] };
+const log = join(folder, 'log.txt');
+const child = made.openLogged(log, process.execPath, cli, 'dev', app);
+type Told = {
+  load: string;
+  wrong: string | number;
+  count: number;
+  said: string;
+  isWrong: boolean;
+  names: string[];
+};
 async function heard(isIt: (one: Told) => boolean, end = Date.now() + LONGEST): Promise<Told> {
   const text = await Bun.file(join(folder, 'told.txt')).text();
   // It may be half written
@@ -103,6 +113,11 @@ async function heard(isIt: (one: Told) => boolean, end = Date.now() + LONGEST): 
 
 const first = await heard(() => true);
 same('the page calls the helper, which was built with it', first.said, 'first');
+same(
+  'WebAssembly takes no text for a number while the app is made',
+  first.wrong,
+  'Error: expected a number argument, found string',
+);
 await Bun.write(rust, inRust('fn say() -> String { "second".into() }'));
 const second = await heard(({ said }) => said === 'second');
 same('the new one takes its place, and the page stays as it is', second.load, first.load);
@@ -120,6 +135,18 @@ same('what is written in Rust for the page is there, too', third.count, 1);
 await Bun.write(forPage, inPage(2));
 const fourth = await heard(({ count }) => count === 2);
 same('and is loaded again when it is new', fourth.load === third.load, false);
+// Nobody may have the file open where it is called
+const logged = async (text: string, end = Date.now() + LONGEST): Promise<boolean> => {
+  const all = await Bun.file(log).text();
+  if (all.includes(text)) return true;
+  if (Date.now() > end) return false;
+  await Bun.sleep(100);
+  return logged(text, end);
+};
+await Bun.write(rust, inRust('fn say(name: String) -> String { name }'));
+same('what does not fit any more is told at once', await logged('error TS2554'), true);
+await Bun.write(rust, inRust('fn say() -> String { "fourth".into() }'));
+await heard(({ said }) => said === 'fourth');
 await Bun.write(join(folder, 'close'), '');
 const timer = setTimeout(() => child.kill(), LONGEST);
 same('all ends with the window', await child.exited, 0);
@@ -148,6 +175,7 @@ same('and says where', /main\.ts\(\d+,\d+\): error TS2554/u.test(refused.text), 
 same('and nothing of others', refused.text.includes('other.ts'), false);
 
 if (problems.length > 0) {
+  console.error(await Bun.file(log).text());
   console.error(Bun.inspect({ problems, built, refused }, { depth: 9 }));
   process.exitCode = 1;
 }

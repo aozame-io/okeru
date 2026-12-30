@@ -33,7 +33,7 @@ pub fn count_lines(text: &str, word: &str) -> u32 {
 }
 ```
 
-Name the folder in the settings, above `pwa` and `webview`, for it is for both:
+Name the folder in the settings, above `pwa` and `webview`, for it is for both. You do this once, and the folder may have any name:
 
 ```ts
 // okeru.config.ts
@@ -52,9 +52,29 @@ import { countLines } from '@okeru/wasm/search';
 const count = countLines('one\ntwo\none more', 'one');
 ```
 
+From now on you write only the function in Rust and its call: the types, and what editors suggest, follow each time you save, while `bunx vite` runs.
+
 There is nothing to load or to start before: the `import` waits until the WebAssembly is ready. You do not install `@okeru/wasm`. okeru writes it into `node_modules` when it builds, with the types and your comments, so there is no generated code among yours. Rust builds into `search/target`: put `target` into `.gitignore`. Commit `Cargo.lock`, so that every computer builds with the same versions of the crates you use.
 
 What can go there and back is what [wasm-bindgen](https://wasm-bindgen.github.io/wasm-bindgen/reference/types.html) can: numbers, text, `&[u8]` and `Vec<u8>` for a `Uint8Array`, structs of your own as classes, and async functions.
+
+## Check the values
+
+When the page does not fit to the functions in Rust, the editor shows it, and a build stops. When you change the types of a function while you develop, the development server of Vite also says in the terminal what no longer fits.
+
+TypeScript cannot know what comes from the network or from a file. While you develop, text for a number is an error when the call is made. The app that you hand out does not look, and text becomes a number, too. Whether a number is in the range of its type is not looked at in either: for a `u32`, `-1` becomes 4294967295, and `'abc'` becomes 0. So take such a number as an `f64`, and look at it first:
+
+```rust
+#[wasm_bindgen]
+pub fn blur(radius: f64) -> Result<u32, JsError> {
+    if radius.fract() != 0.0 || !(1.0..=100.0).contains(&radius) {
+        return Err(JsError::new("the radius is a whole number from 1 to 100"));
+    }
+    Ok(radius as u32)
+}
+```
+
+An `Err` is thrown as an `Error` in the page. Functions of the [helper](../webview/rust.md#check-the-values) in `@okeru/webview` need no `f64` for this, for okeru looks at the type of all their values.
 
 ## Build and develop
 

@@ -16,6 +16,28 @@ enum Step {
     Read { so_far: u32 },
 }
 
+/// From 1 to 8192.
+#[okeru::value]
+#[serde(try_from = "u32")]
+struct Width(u32);
+impl TryFrom<u32> for Width {
+    type Error = String;
+    fn try_from(width: u32) -> Result<Self, String> {
+        match width {
+            1..=8192 => Ok(Self(width)),
+            _ => Err(format!("{width} is not from 1 to 8192")),
+        }
+    }
+}
+#[okeru::value]
+struct Size {
+    width: Width,
+}
+#[okeru::function]
+fn widths(one: Width, size: Size) -> u32 {
+    one.0 + size.width.0
+}
+
 /// Gives back what it was given.
 /// With */ in it.
 #[okeru::function]

@@ -5,6 +5,7 @@
 import { readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 
+import { reasonOf } from './again';
 import { exists } from './detect';
 import { ran, type Ran } from './ran';
 
@@ -34,6 +35,22 @@ async function checked(folder: string, project: string): Promise<Ran | undefined
   const isSeveral = /"references"\s*:/u.test(await readFile(project, 'utf8'));
   const how = isSeveral ? ['-b', '--noEmit'] : ['--noEmit'];
   return ran(process.execPath, [path, ...how, '--pretty', 'false'], { cwd: folder });
+}
+
+/**
+ * While the app is being made: a page half written is still to be seen, so what does not fit is only told. The one who has changed Rust may
+ * not have the file open where it is called.
+ */
+export async function tellCalls(
+  module: string,
+  folder: string,
+  tell: (note: string) => void,
+): Promise<void> {
+  try {
+    await checkCalls(module, folder, tell);
+  } catch (error) {
+    tell(reasonOf(error));
+  }
 }
 
 /** Throws when a file of the app that imports `module` does not fit to its types. */

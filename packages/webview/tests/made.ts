@@ -30,6 +30,8 @@ export type Made = {
   readonly open: (...files: string[]) => Bun.Subprocess;
   /** The same for a program that lies elsewhere. */
   readonly openAt: (program: string, ...files: string[]) => Bun.Subprocess;
+  /** What it says goes into the file `log`. */
+  readonly openLogged: (log: string, program: string, ...files: string[]) => Bun.Subprocess;
   readonly [Symbol.asyncDispose]: () => Promise<void>;
 };
 
@@ -102,11 +104,13 @@ export async function make(
       ? join(homedir(), 'Library/Application Support', ID)
       : join(data, ID);
   const opened: Bun.Subprocess[] = [];
-  const openAt = (where: string, ...files: string[]): Bun.Subprocess => {
-    const one = Bun.spawn([where, ...files], { stdio: ['ignore', 'inherit', 'inherit'], env: own });
+  const begin = (command: string[], says: 'inherit' | Bun.BunFile): Bun.Subprocess => {
+    const one = Bun.spawn(command, { stdio: ['ignore', 'inherit', says], env: own });
     opened.push(one);
     return one;
   };
+  const openAt = (where: string, ...files: string[]): Bun.Subprocess =>
+    begin([where, ...files], 'inherit');
   return {
     folder,
     app,
@@ -116,6 +120,7 @@ export async function make(
     run,
     cli,
     openAt,
+    openLogged: (log, where, ...files) => begin([where, ...files], Bun.file(log)),
     open: (...files) => openAt(program, ...files),
     async [Symbol.asyncDispose]() {
       opened.forEach((one) => one.kill());

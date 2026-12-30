@@ -67,7 +67,12 @@ impl<T: DeserializeOwned + TS + 'static> Argument for T {
         // What the page leaves out is `null`, which an `Option` can be
         let value = arguments.values.next();
         let value = value.as_deref().map_or("null", RawValue::get);
-        Ok(serde_json::from_str(value)?)
+        serde_json::from_str(value).map_err(|error| {
+            let text = error.to_string();
+            // Where it stands in what is sent says nothing to anybody
+            let place = format!(" at line {} column {}", error.line(), error.column());
+            text.strip_suffix(&place).unwrap_or(&text).into()
+        })
     }
     fn name(types: &mut Types) -> Option<String> {
         Some(types.name::<T>())

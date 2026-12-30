@@ -11,7 +11,7 @@ import { readJson } from '../../pwa/src/model/read';
 import { text } from '../../pwa/src/model/text';
 import { ran } from '../../pwa/src/ran';
 import { builtProgram, isCrate } from '../../pwa/src/rust';
-import { written } from '../../pwa/src/written';
+import { type Changed, written } from '../../pwa/src/written';
 import { Line } from './fits';
 import { speaks } from './helper';
 
@@ -127,10 +127,9 @@ type Prepared = {
   /** Where the crates are that it is made of. */
   folders: readonly string[];
   isKnown: boolean;
-  isChanged: boolean;
   /** How its functions are written, for the Rust of the page. */
   rust: readonly Line[];
-};
+} & Changed;
 /** Builds the helper when it is a crate, and writes the module for the app in this folder. Gives the program that was built. */
 export async function prepared(
   path: string,
@@ -141,15 +140,17 @@ export async function prepared(
   const { program, folders } = await builtProgram(path, isDev);
   // One without the crate `okeru` answers lines, and the page calls it by callHelper()
   const isKnown = speaks(await readFile(program)) === 'frames';
-  const module = isKnown ? await writeModule(program, folder) : { isChanged: false, rust: [] };
+  const module = isKnown
+    ? await writeModule(program, folder)
+    : { isChanged: false, hasOtherTypes: false, rust: [] };
   return { program, folders, isKnown, ...module };
 }
 
-/** Writes the module for the app in this folder. Gives whether it has changed. */
+/** Writes the module for the app in this folder. Gives what has changed. */
 async function writeModule(
   program: string,
   folder: string,
-): Promise<Pick<Prepared, 'isChanged' | 'rust'>> {
+): Promise<Pick<Prepared, keyof Changed | 'rust'>> {
   const { code, out, error } = await ran(program, [], { env: { OKERU_TELL_TYPES: '1' } });
   if (code !== 0) throw new Error(`the helper does not run (${String(code)}):\n${error}`);
   const { js, dts, rust } = moduleFrom(out);
@@ -166,5 +167,5 @@ async function writeModule(
     'index.js': js,
     'index.d.ts': dts,
   };
-  return { isChanged: await written(at, files), rust };
+  return { ...(await written(at, files)), rust };
 }

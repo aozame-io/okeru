@@ -3,8 +3,9 @@ import { copyFile, rename } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
 import { buildAgain, type Serving } from '../../pwa/src/again';
+import { tellCalls } from '../../pwa/src/typeCheck';
 import { ENDING } from './about';
-import { prepared } from './helperTypes';
+import { MODULE, prepared } from './helperTypes';
 import { tell } from './model/options';
 
 type Helper = {
@@ -46,6 +47,7 @@ export function renewing(server: Serving, { crate, folder, beside, ...first }: H
       tell(
         made.isKnown ? 'the helper is new' : 'the helper is built. Open the app again to use it',
       );
+      if (made.hasOtherTypes) void tellCalls(MODULE, folder, tell);
       // Its functions are others
       return made.isChanged;
     },

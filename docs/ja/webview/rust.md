@@ -38,7 +38,7 @@ fn main() {
 }
 ```
 
-設定ファイルに、フォルダーの名前を書きます。
+設定ファイルに、フォルダーの名前を書きます。この設定は最初の 1 回だけで、フォルダーの名前は自由に決められます。
 
 ```ts
 // okeru.config.ts
@@ -61,7 +61,9 @@ const [file] = await showOpenFilePicker();
 const lines = await countLines(file, false);
 ```
 
-Rust の `count_lines` は、ページでは `countLines` という名前になります。型とコメントも引き継がれます。`@okeru/helper` をインストールする必要はありません。okeru がヘルパーをビルドするときに `node_modules` の中へ出力するので、ソースコードのフォルダーに生成されたコードは入りません。Rust のビルドで `helper/target` ができるため、`.gitignore` に `target` を追加してください。`Cargo.lock` はコミットしておくと、どのパソコンでも同じバージョンの依存クレートでビルドできます。
+Rust の `count_lines` は、ページでは `countLines` という名前になります。型とコメントも引き継がれます。このあと書くのは、Rust の関数と、それを呼び出すコードだけです。`bunx @okeru/webview dev` を実行している間は、Rust のファイルを保存するたびに、ページ側の型とエディターの入力補完も更新されます。
+
+`@okeru/helper` をインストールする必要はありません。okeru がヘルパーをビルドするときに `node_modules` の中へ出力するので、ソースコードのフォルダーに生成されたコードは入りません。Rust のビルドで `helper/target` ができるため、`.gitignore` に `target` を追加してください。`Cargo.lock` はコミットしておくと、どのパソコンでも同じバージョンの依存クレートでビルドできます。
 
 ## ビルドと開発
 
@@ -73,14 +75,14 @@ Rust の `count_lines` は、ページでは `countLines` という名前にな�
 
 開発中にページが再読み込みされるのは、関数か型が変わったときと、ビルドエラーが直ったときだけです。ヘルパーがメモリーに持っていたデータは、入れ替わるたびに消えます。
 
-ページの呼び出し方が Rust の関数と合わなくなると、ビルドはエラーで止まります。型の検査には、アプリに `tsc` か `vue-tsc` があればそれを使い、なければ `bun check` を使います。対象は、`@okeru/helper` をインポートしているファイルだけです。`tsconfig.json` がない場合は検査しません。Svelte のファイルは対象外なので、`svelte-check` で検査してください。
+ページの呼び出し方が Rust の関数と合わないと、エディターにエラーが表示され、ビルドはエラーで止まります。開発中に Rust の関数の型を変えたときは、`okeru-webview dev` が、合わなくなった場所をターミナルにも表示します。型の検査には、アプリに `tsc` か `vue-tsc` があればそれを使い、なければ `bun check` を使います。対象は、`@okeru/helper` をインポートしているファイルだけです。`tsconfig.json` がない場合は検査しません。Svelte のファイルは対象外なので、`svelte-check` で検査してください。
 
 ## 受け渡しできる値
 
 | Rust                              | TypeScript                                                                                                    |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `String`、`bool`                  | `string`、`boolean`                                                                                           |
-| 64 ビットまでの整数、`f32`、`f64` | `number`。2<sup>53</sup> を超える整数は正確に表せない                                                         |
+| 64 ビットまでの整数、`f32`、`f64` | `number`。2<sup>53</sup> を超える整数は正確に表せない。Rust の `NaN` は `null` になる                         |
 | `Option<T>`                       | `T \| null`                                                                                                   |
 | `Vec<T>`、`HashMap<String, T>`    | `Array<T>`、オブジェクト                                                                                      |
 | `okeru::Bytes`                    | `Uint8Array`。文字列に変換せず、そのまま送る                                                                  |
@@ -98,7 +100,38 @@ struct Picture {
 }
 ```
 
-ページでの型は `{ fileName: string; data: Uint8Array }` です。型は、呼び出しが Rust に届いたときにも検査します。合わない値があると、その引数の名前を示すエラーになります。
+ページでの型は `{ fileName: string; data: Uint8Array }` です。
+
+### 値を検査する
+
+型は、エディターに表示されるだけではありません。値が Rust に届いたときにも、1 つずつ検査します。通信やファイルから受け取ったデータが、違う型のまま Rust の関数に渡ることはありません。たとえば、`u32` に対する `1.5` や `-1`、数値の代わりの文字列、足りない項目は、どれもページ側でエラーになります。エラーには引数の名前が入り、Rust の関数は呼び出されません。`NaN` と `Infinity` は、数値の型が何であっても、送る前にエラーになります。ページの関数が Rust に返す値も、同じように検査します。
+
+幅の上限のような、アプリ独自の条件は、専用の型を作って `try_from` で検査します。
+
+```rust
+/// From 1 to 8192 pixels.
+#[okeru::value]
+#[serde(try_from = "u32")]
+struct Width(u32);
+
+impl TryFrom<u32> for Width {
+    type Error = String;
+    fn try_from(width: u32) -> Result<Self, String> {
+        match width {
+            1..=8192 => Ok(Self(width)),
+            _ => Err(format!("{width} is not from 1 to 8192")),
+        }
+    }
+}
+
+#[okeru::function]
+fn resize(picture: Picture, width: Width) -> Picture {
+    // width.0 is from 1 to 8192
+    todo!()
+}
+```
+
+この例で `resize(picture, 9000)` を呼び出すと、エラーのメッセージは `` `width` does not fit: 9000 is not from 1 to 8192 `` になります。TypeScript での `Width` は、コメントが付いた `number` です。文字列の条件も、同じ方法で検査できます。`Width` のような型は、構造体の項目や `Vec` の要素にも使えます。
 
 ## 少しずつ受け渡す
 
@@ -218,7 +251,7 @@ const end = onConfirm((question) => window.confirm(question));
 - 呼び出しは、Rust を呼び出したウィンドウにだけ届きます。`Page` を保持しておけば、別のスレッドからでも、あとで同じウィンドウを呼び出せます
 - ページが処理を登録していない場合、処理が例外を投げた場合、ページがなくなった場合は、Rust 側でエラーになります。なくなったページを待ち続けることはありません
 - `onConfirm()` は、登録を解除する関数を返します。もう一度 `onConfirm()` を呼び出すと、前の登録と置き換わります
-- 再読み込みしたページは、別のページとして扱います。前の `Page` は、再読み込みのあとも使えません
+- 再読み込みしたページは、別のページとして扱います。再読み込み前の `Page` は、使えなくなったままです
 
 ## ページの Rust からヘルパーを呼び出す
 
@@ -257,7 +290,7 @@ pub async fn all_lines(files: Vec<File>) -> Result<usize> {
 
 - 呼び出したいヘルパーの関数を、`#[okeru::helper]` を付けて宣言します。本体の代わりに `;` を書きます。呼び出しは非同期で、結果は `Result` になります
 - ヘルパーから呼び出す関数には、`#[okeru::function]` を付けます。ヘルパー側では、同じ関数を `#[okeru::page]` を付けて宣言します。`async` も使えます。`onConfirm()` のような登録は要りません
-- `Bytes`、`File`、`Stream` と、`#[okeru::value]` を付けた型は、ヘルパーと同じように、どちらの方向にも渡せます。`File` は、ハンドルの `JsValue` から `File::from(handle)` で作ります
+- `Bytes`、`Stream` と、`#[okeru::value]` を付けた型は、どちらの方向にも渡せます。`File` は、ページからヘルパーにだけ渡せます。ハンドルの `JsValue` から `File::from(handle)` で作ります
 - `Stream` は `while let Some(piece) = stream.next().await` で読み取ります。作るときは `Stream::new(async move |into| { into.send(piece).await })` と書きます
 - 結果を待っている Future を破棄すると、呼び出しを中止したことがヘルパーに伝わり、`is_stopped()` が `true` になります
 - 関数の名前、引数の数、型がページ側とヘルパー側で一致しないと、ビルドはエラーで止まります。両方で使う独自の型は、共通のクレートにまとめ、それぞれの `Cargo.toml` からパスで参照することをおすすめします

@@ -33,7 +33,7 @@ pub fn count_lines(text: &str, word: &str) -> u32 {
 }
 ```
 
-設定ファイルにフォルダーを指定します。`pwa` と `webview` で共通の設定なので、どちらかの中ではなく、この 2 つと同じ階層に書きます。
+設定ファイルにフォルダーを指定します。`pwa` と `webview` で共通の設定なので、どちらかの中ではなく、この 2 つと同じ階層に書きます。この設定は最初の 1 回だけで、フォルダーの名前は自由に決められます。
 
 ```ts
 // okeru.config.ts
@@ -52,9 +52,29 @@ import { countLines } from '@okeru/wasm/search';
 const count = countLines('one\ntwo\none more', 'one');
 ```
 
-読み込みや初期化のコードは要りません。WebAssembly の準備ができるまで、`import` が待ちます。`@okeru/wasm` をインストールする必要もありません。okeru がビルド時に、Rust のコードに書いたコメントと型を付けて `node_modules` に出力するので、ソースコードのフォルダーに生成されたコードは入りません。Rust のビルド結果は `search/target` に入るので、`.gitignore` に `target` を追加してください。`Cargo.lock` はコミットしておくと、どのパソコンでも同じバージョンの依存クレートでビルドできます。
+このあと書くのは、Rust の関数と、それを呼び出すコードだけです。`bunx vite` を実行している間は、Rust のファイルを保存するたびに、ページ側の型とエディターの入力補完も更新されます。
+
+読み込みや初期化のコードは要りません。WebAssembly の準備ができるまで、`import` が待ちます。`@okeru/wasm` をインストールする必要もありません。okeru が Rust をビルドするときに、型と、Rust のコードに書いたコメントを付けて `node_modules` の中へ出力するので、ソースコードのフォルダーに生成されたコードは入りません。Rust のビルド結果は `search/target` に入るので、`.gitignore` に `target` を追加してください。`Cargo.lock` はコミットしておくと、どのパソコンでも同じバージョンの依存クレートでビルドできます。
 
 受け渡しできるのは、[wasm-bindgen が対応している型](https://wasm-bindgen.github.io/wasm-bindgen/reference/types.html)です。数値、文字列、`Uint8Array`（Rust では `&[u8]` と `Vec<u8>`）のほか、自分で定義した構造体をクラスとして渡したり、非同期関数を呼び出したりできます。
+
+## 値を検査する
+
+ページの呼び出し方が Rust の関数と合わないと、エディターにエラーが表示され、ビルドはエラーで止まります。開発中に Rust の関数の型を変えたときは、Vite の開発サーバーが、合わなくなった場所をターミナルにも表示します。
+
+ただし、通信やファイルから受け取ったデータの中身は、TypeScript では確かめられません。開発中は、数値の代わりに文字列が渡ると、実行時にエラーになります。しかし、公開用にビルドしたアプリにはこの検査がなく、文字列も数値に変換されます。範囲は、開発中も検査されません。`u32` の場合、`-1` は 4294967295 に、`'abc'` は 0 になります。このようなデータの数値は `f64` で受け取り、使う前に検査してください。
+
+```rust
+#[wasm_bindgen]
+pub fn blur(radius: f64) -> Result<u32, JsError> {
+    if radius.fract() != 0.0 || !(1.0..=100.0).contains(&radius) {
+        return Err(JsError::new("the radius is a whole number from 1 to 100"));
+    }
+    Ok(radius as u32)
+}
+```
+
+`Err` を返すと、ページでは `Error` が投げられます。なお、`@okeru/webview` の[ヘルパー](../webview/rust.md#値を検査する)の関数では、okeru がすべての値の型を検査するので、`f64` で受け取る必要はありません。
 
 ## ビルドと開発
 
@@ -107,4 +127,4 @@ WebAssembly の準備ができる前に送ったメッセージも、失われ�
 
 - ビルドした WebAssembly は、アプリのほかのファイルと同じように、オフラインでも使えます。ファイルが 5 MB を超える場合は、[`needs` に指定](big-files.md)してください
 - Content Security Policy を設定している場合は、`script-src 'self' 'wasm-unsafe-eval'` が必要です
-- ページの Rust でできるのは、ページでできることだけです。パソコンのファイルやプログラム、機器を扱うには、`@okeru/webview` の、ページの外で動く [Rust の関数](../webview/rust.md)を使います
+- ページの Rust でできるのは、ページでできることだけです。パソコンのファイルやプログラム、機器を扱うには、`@okeru/webview` の[ヘルパー](../webview/rust.md)を使います。ヘルパーは、ページの外で動くプログラムです

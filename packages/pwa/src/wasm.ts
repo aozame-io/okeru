@@ -11,7 +11,7 @@ import { read } from './model/read';
 import { CrateVersion, type Made } from './model/rust';
 import { ran } from './ran';
 import { cargo, isCrate, tool } from './rust';
-import { written } from './written';
+import { type Changed, written } from './written';
 
 export const MODULES = '@okeru/wasm';
 const TARGET = 'wasm32-unknown-unknown';
@@ -131,36 +131,36 @@ type Crate = {
   folders: readonly string[];
   /** Where cargo writes. */
   target: string;
-  isChanged: boolean;
-};
+} & Changed;
 async function made(crate: string, folder: string, isDev: boolean, tell: Tell): Promise<Crate> {
   if (!(await isCrate(crate)))
     throw new Error(`there is no crate in ${crate}: a Cargo.toml is missing`);
   await withTarget(crate);
-  const how = ['--target', TARGET, ...(isDev ? [] : ['--release'])];
-  const { all, own, folders } = await cargo(crate, ...how);
+  const kind = ['--target', TARGET, ...(isDev ? [] : ['--release'])];
+  const { all, own, folders } = await cargo(crate, ...kind);
   const file = builtFrom(own, crate);
   const program = await binder(versionOf(all, crate), tell);
   const out = await mkdtemp(join(tmpdir(), 'okeru-wasm-'));
   try {
-    const smaller = isDev ? [] : ['--remove-name-section', '--remove-producers-section'];
+    // While the app is being made, a value that the types do not allow is an error, and not some other number
+    const how = isDev ? ['--debug'] : ['--remove-name-section', '--remove-producers-section'];
     const into = ['--target', 'web', '--out-name', 'made', '--out-dir', out];
-    await tool(program, [file, ...into, ...smaller], crate);
+    await tool(program, [file, ...into, ...how], crate);
     const at = join(folder, 'node_modules', ...MODULES.split('/'));
-    const isChanged = await written(join(at, basename(crate)), {
+    const changed = await written(join(at, basename(crate)), {
       ...(await filesIn(out)),
       'index.js': START,
       'index.d.ts': TYPES,
     });
     await written(at, { 'package.json': PACKAGE });
     const [target = crate] = file.split(`${sep}${TARGET}${sep}`);
-    return { folders, target, isChanged };
+    return { folders, target, ...changed };
   } finally {
     await rm(out, { recursive: true, force: true });
   }
 }
 
-export type Wasm = { folders: readonly string[]; targets: readonly string[]; isChanged: boolean };
+export type Wasm = { folders: readonly string[]; targets: readonly string[] } & Changed;
 /** Builds the crates, and writes the modules for the app in this folder. */
 export async function prepareWasm(
   crates: readonly string[],
@@ -183,6 +183,7 @@ export async function prepareWasm(
     folders: all.flatMap(({ folders }) => folders),
     targets: all.map(({ target }) => target),
     isChanged: all.some(({ isChanged }) => isChanged),
+    hasOtherTypes: all.some(({ hasOtherTypes }) => hasOtherTypes),
   };
 }
 
