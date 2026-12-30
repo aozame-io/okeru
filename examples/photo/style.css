@@ -1,0 +1,121 @@
+@import "@najimu/theme/styles.css";
+@import "@najimu/ui/styles/button.css";
+
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+  font: var(--najimu-text-m) / 1.45 var(--najimu-font);
+  color: var(--najimu-text);
+  background: var(--najimu-bg);
+}
+main {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) 260px;
+  height: 100%;
+}
+header {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: var(--najimu-space-m);
+  align-items: center;
+  padding: var(--najimu-space-m) var(--najimu-space-l);
+  border-bottom: 1px solid var(--najimu-border);
+}
+.name {
+  flex: 1;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[aria-pressed="true"] {
+  color: var(--najimu-accent-text);
+  border-color: currentcolor;
+}
+figure {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: var(--najimu-space-2xl);
+  margin: 0;
+}
+canvas {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: var(--najimu-radius-s);
+}
+aside {
+  display: flex;
+  flex-direction: column;
+  grid-row: 2 / span 2;
+  grid-column: 2;
+  gap: var(--najimu-space-xl);
+  padding: var(--najimu-space-xl);
+  overflow: auto;
+  background: var(--najimu-surface);
+  border-left: 1px solid var(--najimu-border);
+}
+.ready {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--najimu-space-m);
+}
+label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+}
+label input {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin: var(--najimu-space-s) 0 0;
+  accent-color: var(--najimu-accent-mark);
+}
+output,
+footer {
+  font-variant-numeric: tabular-nums;
+  color: var(--najimu-text-muted);
+}
+footer {
+  display: flex;
+  gap: var(--najimu-space-xl);
+  align-items: center;
+  padding: var(--najimu-space-m) var(--najimu-space-l);
+  font-size: var(--najimu-text-s);
+  border-top: 1px solid var(--najimu-border);
+}
+footer svg {
+  flex: 1;
+  height: 24px;
+  fill: var(--najimu-text-muted);
+}
+[role="alert"] {
+  position: fixed;
+  inset: auto 0 var(--najimu-space-2xl);
+  width: fit-content;
+  padding: var(--najimu-space-m) var(--najimu-space-xl);
+  margin: 0 auto;
+  background: var(--najimu-bg);
+  border: 1px solid var(--najimu-border);
+  border-radius: var(--najimu-radius-s);
+}
+[role="alert"]:empty {
+  display: none;
+}
+@media (width < 640px) {
+  main {
+    grid-template: auto minmax(0, 1fr) auto auto / 1fr;
+  }
+  figure {
+    padding: var(--najimu-space-m);
+  }
+  aside {
+    grid-row: auto;
+    grid-column: 1;
+    border-top: 1px solid var(--najimu-border);
+    border-left: 0;
+  }
+}
