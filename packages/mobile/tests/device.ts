@@ -10,6 +10,7 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { isLargeSaved, mostMemory } from './large';
 import { heard, page, PORT, server } from './server';
 import { TEXTS } from './texts';
 
@@ -216,6 +217,14 @@ export default defineConfig({ mobile: { page: 'page', id: '${ID}', allow: { came
       return found.exitCode === 0 && found.stdout.length > 0 ? found.text() : undefined;
     });
     expect(note).toBe('saved by the page');
+
+    // 動画くらいの大きさでも、アプリが落ちず、中身がそろう
+    const begun = Date.now();
+    page.next = 'large';
+    await press(/^save$/iu);
+    await until('保存した大きいファイル', () => isLargeSaved(adb));
+    console.log(`大きいファイルの保存: ${String(Date.now() - begun)} ms`);
+    console.log(`アプリのメモリーの最大: ${await mostMemory(adb, ANDROID_ID)}`);
 
     // 別のサイトの枠が出すファイルは、人が触ったあとだけ、ブラウザーで開く
     await Bun.sleep(6000);
