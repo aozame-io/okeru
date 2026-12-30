@@ -22,6 +22,7 @@ import { tryPower } from './power';
 import { runPrograms } from './programs';
 import { recover } from './recover';
 import { trySecrets } from './secrets';
+import { fromStore } from './store';
 import { PRESSED, trySystem } from './system';
 import { TAB, takeTabs, withTabs } from './tabs';
 import { showsBar } from './titleBar';
@@ -266,6 +267,7 @@ else if (location.hash === PRESSED) {
           'secrets-again.txt': trySecrets,
           'no-secrets.txt': trySecrets,
           'tabs.txt': withTabs,
+          'store.txt': fromStore,
           'system.txt': trySystem,
           'programs.txt': runPrograms,
           'refused.txt': trySystem,
