@@ -5,7 +5,7 @@ import { basename, dirname, join } from 'node:path';
 
 import { readPng } from '../../../pwa/src/png';
 import type { Installer } from '../model/about';
-import { again, run } from '../run';
+import { again, ran, run } from '../run';
 
 /** A disk that is gone from the desktop may still be held for a while, and until then nothing can be made of its file. */
 async function letGo(device: string, draft: string): Promise<void> {
@@ -17,7 +17,10 @@ async function letGo(device: string, draft: string): Promise<void> {
   };
   await again(15, async () => {
     if (!(await isHeld())) return;
-    await run('hdiutil', 'detach', device);
+    const { code, error } = await ran('hdiutil', ['detach', device]);
+    // Finder was faster, and only the list still has it. Nothing is left to do, and `convert` waits for the list too
+    if (error.includes('No such file or directory')) return;
+    if (code !== 0) throw new Error(`hdiutil failed (${String(code)}):\n${error}`);
     if (await isHeld()) throw new Error(`macOS does not let go of ${draft}`);
   });
 }
