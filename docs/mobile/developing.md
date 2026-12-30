@@ -10,7 +10,7 @@ bunx @okeru/mobile dev android
 
 This runs the Vite of the folder, builds the app once, and opens it on what [`run`](api/index.md#run) would open it on. What you save is there at once, as in the browser, and the page keeps its state where Vite can do that. Press Ctrl+C to end.
 
-The id comes from [okeru.config.ts](api/index.md), or from `--id`. For your own Android phone, connect it by USB: it needs no network for this. On your own iPhone, `dev` does not work yet.
+The id comes from [okeru.config.ts](api/index.md), or from `--id`. For your own Android phone, connect it by USB: it needs no network for this. On your own iPhone or iPad, [say its name](#on-your-own-iphone-or-ipad).
 
 ## What is different from the finished app
 
@@ -51,14 +51,32 @@ Put the commands into `package.json`, with the id in [okeru.config.ts](api/index
 
 The app that `dev` or `run` opens lets you see its console, its network and its elements:
 
-- **iPhone and iPad** (iOS 16.4 or later): open Safari on the Mac, and choose the simulator under **Develop**. Safari shows that menu after you turn it on in its settings, under **Advanced**
+- **iPhone and iPad** (iOS 16.4 or later): open Safari on the Mac, and choose the simulator or your device under **Develop**. Safari shows that menu after you turn it on in its settings, under **Advanced**. On your own device, also turn on Web Inspector in the settings of Safari, under **Advanced**
 - **Android**: open `chrome://inspect` in Chrome on the computer, and choose **Inspect** below the app
 
 An app that is built for a store has none of this.
 
 ## On your own phone
 
-- **iPhone**: open `mobile/ios/App.xcodeproj` in Xcode, choose your team and your phone, and press Run. `run iphone` and `dev iphone` open only simulators
-- **Android**: turn on USB debugging on the phone, connect it, and use `run android` or `dev android`. With more than one phone, choose it with `--on`, by the name that `adb devices` shows
+### On your own iPhone or iPad
+
+Name it with `--on`, as it is called on the device under Settings > General > About. Without `--on`, a simulator opens:
+
+```sh
+bunx @okeru/mobile dev iphone --on "Dana's iPhone"
+```
+
+Before the first time:
+
+1. Sign in with your Apple Account in the settings of Xcode. A free one is enough to try your app. An app that a free account signed opens for 7 days, and then has to be put there again
+2. Say your team as [`team`](api/index.md). To find its ID, open `mobile/ios/App.xcodeproj` in Xcode and choose the team under **Signing & Capabilities**. Xcode then writes it into `App.xcodeproj/project.pbxproj` as `DEVELOPMENT_TEAM`
+3. Connect the device with a cable, unlock it and tap **Trust**. Then turn on Developer Mode there, in Settings > Privacy & Security
+4. Run the command. Xcode registers the app and the device with your team. If the app does not open, trust your team on the device, in Settings > General > VPN & Device Management, and run it again
+
+`dev` also needs both in the same Wi-Fi, because the app reaches Vite over the network, even with the cable. Allow the local network when the device asks, and incoming connections if the firewall of the Mac asks. Others in the network cannot open your page: only the app knows the address. It is not encrypted, though, so use a network that you trust.
+
+### On your own Android phone
+
+Turn on USB debugging on the phone, connect it, and use `run android` or `dev android`. With more than one phone, choose it with `--on`, by the name that `adb devices` shows.
 
 okeru itself has [not been tried on a real phone yet](introduction.md#what-has-been-tried).

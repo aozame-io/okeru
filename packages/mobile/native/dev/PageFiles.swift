@@ -15,6 +15,8 @@ final class PageFiles: NSObject, WKURLSchemeHandler {
     settings.httpMaximumConnectionsPerHost = 16
     // An answer that goes on, such as events of the server, may say nothing for long
     settings.timeoutIntervalForRequest = 3600
+    // A phone refuses the first at once, while it still asks the person about the local network
+    settings.waitsForConnectivity = Self.server.host != "127.0.0.1"
     session = URLSession(configuration: settings, delegate: self, delegateQueue: .main)
   }
 
@@ -25,6 +27,8 @@ final class PageFiles: NSObject, WKURLSchemeHandler {
     parts.scheme = Self.server.scheme
     parts.host = Self.server.host
     parts.port = Self.server.port
+    // From a phone, the way in is a secret
+    parts.percentEncodedPath = Self.server.path + parts.percentEncodedPath
     var request = task.request
     request.url = parts.url
     // The web view keeps nothing that could still be right
@@ -44,6 +48,13 @@ final class PageFiles: NSObject, WKURLSchemeHandler {
 }
 
 extension PageFiles: URLSessionDataDelegate {
+  /// Time to answer what the phone asks. Then the page says what is wrong, rather than nothing.
+  func urlSession(_ session: URLSession, taskIsWaitingForConnectivity task: URLSessionTask) {
+    DispatchQueue.main.asyncAfter(deadline: .now() + 30) {
+      if task.state == .running, task.countOfBytesSent == 0, task.response == nil { task.cancel() }
+    }
+  }
+
   func urlSession(
     _ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
     completionHandler: @escaping (URLSession.ResponseDisposition) -> Void
@@ -88,7 +99,11 @@ extension PageFiles: URLSessionDataDelegate {
         url: address, statusCode: 502, httpVersion: "HTTP/1.1",
         headerFields: ["Content-Type": "text/plain; charset=utf-8"])!)
     task.didReceive(
-      Data("Your computer does not answer. Run this again there: bunx @okeru/mobile dev iphone".utf8))
+      Data(
+        (Self.server.host == "127.0.0.1"
+          ? "Your computer does not answer. Run this again there: bunx @okeru/mobile dev iphone"
+          : "Your computer does not answer. It has to be in the same Wi-Fi, and this app has to be allowed in Settings > Privacy & Security > Local Network. Then run dev again there.")
+          .utf8))
     task.didFinish()
   }
 }

@@ -6,7 +6,8 @@
 
 **追加:**
 
-- `bunx @okeru/mobile dev iphone` で、[作成中のページをアプリに表示しながら](developing.md)開発できるようになりました。ファイルを保存すると、すぐに反映されます。シミュレーター、エミュレーター、Android の端末で使えます
+- `bunx @okeru/mobile dev iphone` で、[作成中のページをアプリに表示しながら](developing.md)開発できるようになりました。ファイルを保存すると、すぐに反映されます。シミュレーター、エミュレーター、Android の端末のほか、[自分の iPhone や iPad](developing.md#自分の-iphone-や-ipad-で開く) でも使えます
+- `run iphone --on` と `run ipad --on` に名前を指定すると、自分の端末でもアプリを開けるようになりました。実機ではまだ確認していません
 - [`signInAt()`](signing-in.md) で、Google などのサービスのログインページを端末のブラウザで開き、終わるとアプリに戻れるようになりました
 
 ## 0.2.0-alpha.6

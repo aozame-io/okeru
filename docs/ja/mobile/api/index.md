@@ -39,7 +39,7 @@ export default defineConfig({
 bunx @okeru/mobile run iphone --on "iPhone 17"
 ```
 
-出力済みのプロジェクトをビルドして、アプリを開きます。`iphone`、`ipad`、`android` のいずれかを指定します。`--on` には、シミュレーターの名前か、`adb devices` に表示される端末の名前を指定します。省略すると、使えるものの中から自動で選びます。
+出力済みのプロジェクトをビルドして、アプリを開きます。`iphone`、`ipad`、`android` のいずれかを指定します。`--on` には、シミュレーターの名前、[自分の iPhone や iPad](../developing.md#自分の-iphone-や-ipad-で開く) の設定に表示される名前、`adb devices` に表示される Android 端末の名前のいずれかを指定します。省略すると、使えるシミュレーターか Android 端末の中から自動で選びます。
 
 ## `dev`
 
@@ -47,7 +47,7 @@ bunx @okeru/mobile run iphone --on "iPhone 17"
 bunx @okeru/mobile dev android
 ```
 
-現在のフォルダーの Vite を起動し、そのページを、`run` と同じシミュレーターや端末のアプリに表示します。`--on` のほか、上の表の `--id`、`--allow`、`--icon`、`--app-version` も指定できます。詳しくは[開発とデバッグ](../developing.md)を参照してください。
+現在のフォルダーの Vite を起動し、そのページを、`run` と同じシミュレーターや端末のアプリに表示します。`--on` のほか、上の表の `--id`、`--allow`、`--icon`、`--team`、`--app-version` も指定できます。詳しくは[開発とデバッグ](../developing.md)を参照してください。
 
 ## コードから使う
 
