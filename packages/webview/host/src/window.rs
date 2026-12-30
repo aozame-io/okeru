@@ -329,6 +329,11 @@ fn answered(said: Result<(), String>) -> Answer {
     }
 }
 
+/// The window shows the pages of the app, and nothing else.
+fn ways_of(host: &Arc<Host>) -> Ways {
+    let host = host.clone();
+    Ways::new(is_own, move |address, place| host.visit(address, place))
+}
 impl App {
     pub fn new(
         beside: &Path,
@@ -582,14 +587,11 @@ impl App {
     ) -> Result<WebView, Box<dyn Error>> {
         #[cfg(not(target_os = "macos"))]
         let painted = self.painted();
-        let id = host.id;
-        let goes = host.clone();
-        let ways = Ways::new(is_own, move |address, place| goes.visit(address, place));
-        let opening = ways.clone();
+        let (id, name) = (host.id, WindowName::from(host.id));
+        let (ways, opening) = (ways_of(host), ways_of(host));
         let added = self.added_for(host)?;
         let (titled, loaded) = (host.clone(), host.clone());
         let allowed = self.allowed.clone();
-        let name = WindowName::from(id);
         // On Linux the first window takes the requests of all, for they share the context
         let is_taken = self.context.is_custom_protocol_registered("app");
         let mut builder =
