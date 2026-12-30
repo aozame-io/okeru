@@ -1,6 +1,40 @@
 # What's new
 
-What changed for `@okeru/pwa`, newest first. Both packages get the same version at the same time. For the window, see [What's new in @okeru/webview](../webview/whats-new.md). `bunx okeru --version` says which one you have.
+What changed for `@okeru/pwa`, newest first. All packages get the same version at the same time. For the others, see what's new in [@okeru/webview](../webview/whats-new.md) and [@okeru/mobile](../mobile/whats-new.md). `bunx okeru --version` says which one you have.
+
+## 0.2.0-alpha.1
+
+30 December 2026
+
+There is nothing you have to change, unless your app has both `icon.svg` and `icon.png` (see Changed). Most of this version is about [`@okeru/webview`](../webview/whats-new.md).
+
+**Added:**
+
+- The options can also be in [`okeru.config.toml`](api/config.md). With the place of the schema on its first line, the editor offers the options, explains them and marks mistakes while you write
+- [An install button](install-button.md) that works the same in every browser: show it while `canInstall` is true, and call `install()`. In Safari and in browsers inside other apps, `install()` now shows the steps. Before, it did nothing there. If you show steps of your own by `way`, nothing changes
+- [`within`](updates.md#set-a-limit) of `startPwa()`: an open page is reloaded into a new version at the latest so many minutes after it found it. `until` says when. Nothing changes without it
+- The guide shows how to [decide with code of your own](updates.md#decide-with-code-of-your-own) when a page updates, such as with an API of your server
+- [Notifications from your server](notifications.md) in a few lines: `createPush()` of `@okeru/pwa/push` keeps the devices and sends, and `okeru push-key` makes the key. In the page, `startPush()` signs a device up, `renewPush()` keeps it signed up and `stopPush()` takes it out. `startPush(key)` stays as it was. With the plugin of Vite, `okeru push "Hello"` sends one while you develop, without a server of your own
+- [`notify()`](notifications.md#from-the-page) shows a notification from the page, with a picture and buttons. `closeNotice(tag)` takes it back
+- `startPush()` and `renewPush()` take `headers`, for servers that know people by a token. `createPush()` takes a `queue`: the place where [notifications for windows](notifications.md#where-notifications-wait-for-a-window) of `@okeru/webview` wait, such as your database. Without it, that is the memory of the server
+- [The icon](name-and-icon.md#the-icon) can be made of an SVG, WebP, AVIF, JPEG or GIF too, not only of a PNG, with nothing more to install. Put it into `public` as `icon`, such as `public/icon.svg`. With more than one, the SVG is taken, or else the largest, and the build says which. The package is about 1.1 MB larger for it when installed. What browsers load is not
+
+**Changed:**
+
+- An app that has both `icon.svg` and `icon.png` now has its icon made of the SVG. To keep the PNG, name it in the option `icon`
+- `okeru clean` without a folder leaves its worker in place for whoever has allowed notifications, so that they can be tried while developing. With a folder, it is as before
+
+**Fixed:**
+
+- When answers of the same address come shortly after one another, `keep` keeps the newest. Before, an older one could take its place, and was then shown offline
+
+**Not tried yet:** notifications of the browser on a real iPhone, iPad, Mac or Android phone, and what happens when a person presses one. Sent through a real push service, they were seen in Chrome and Edge on Linux.
+
+## 0.1.1
+
+30 December 2026
+
+Nothing changed in `@okeru/pwa`. This version is about [`@okeru/webview`](../webview/whats-new.md#011).
 
 ## 0.1.0
 

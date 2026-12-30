@@ -158,7 +158,7 @@ export async function setShortcuts(
   return (await own()?.setShortcuts(shortcuts)) ?? Object.keys(shortcuts);
 }
 /**
- * `fetch()`, but the window speaks to the server and not the page, so CORS does not matter. Only for the addresses in `fetch` of
+ * `fetch()`, but the window speaks to the server and not the page, so CORS does not matter. Only for the addresses in `connect` of
  * okeru.config.ts. In a browser it is `fetch()` itself.
  */
 export const appFetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> =>
@@ -194,6 +194,13 @@ export async function setOpensAtLogin(
 export async function whyReloaded(): Promise<Reloaded | undefined> {
   const found = await own()?.whyReloaded();
   return found;
+}
+/**
+ * Shows the person the file with what went wrong in the app, in their file manager. They can look at it and send it to you. `false` when
+ * nothing went wrong yet, and in a browser. Needs `errorLog` in the options.
+ */
+export async function showErrorLog(): Promise<boolean> {
+  return (await own()?.showErrorLog()) ?? false;
 }
 /**
  * Whether `verifyPerson()` can ask: Touch ID or the password of the Mac, or Windows Hello. Not on Linux, and not in a browser. Needs

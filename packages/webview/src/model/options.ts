@@ -35,7 +35,8 @@ import {
   Command,
   CommandName,
   CommandPart,
-  FetchRules,
+  ConnectRules,
+  SiteRule,
   FileEnding,
   FolderName,
   Language,
@@ -99,7 +100,8 @@ const Pack = object({
   allow: optional(record(What, Reason), {}),
   mayRun: optional(array(Command)),
   files: optional(FileRules),
-  fetch: optional(FetchRules, []),
+  connect: optional(ConnectRules, []),
+  sites: optional(array(SiteRule), []),
   services: optional(array(ServiceType), []),
   command: optional(CommandName),
   mac: optional(Mac),
@@ -107,6 +109,7 @@ const Pack = object({
   fileMenu: optional(pipe(array(FileMenu), maxLength(16, 'there can be 16 entries at most')), []),
   helper: optional(DiskPath),
   clickThrough: optional(boolean(), false),
+  errorLog: optional(boolean(), false),
   update: optional(UpdateSettings),
 });
 /** Strict: whoever writes a password into it is to hear that this does nothing. */

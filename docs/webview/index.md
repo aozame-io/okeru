@@ -14,7 +14,7 @@ hero:
       link: /webview/first-app
 features:
   - title: Small
-    details: The window is 1 to 3 MB. The pages are shown by the web view that the system already has.
+    details: The window is about 3 MB. The pages are shown by the web view that the system already has.
     link: /webview/introduction
   - title: The names you know
     details: The page opens and saves files, and shows notifications, under the same names as in Chrome and Edge.

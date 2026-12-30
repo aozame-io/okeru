@@ -10,6 +10,7 @@
     "backgroundDark": [17, 17, 17],
     "overlay": true,
     "clickThrough": true,
+    "errorLog": true,
     "kinds": [
       { "type": "text/plain", "endings": ["txt", "tar.gz"], "page": "/open" },
       { "type": "text/markdown", "endings": ["md"] }
@@ -59,12 +60,15 @@
       "publicKey": "8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a8a",
       "file": "update-macos.json"
     },
-    "fetch": ["https://api.example.com", "https://*", "local"]
+    "connect": ["https://api.example.com", "https://*", "local"]
   },
   "asked": [
     { "name": "launched", "body": true },
     { "name": "launched", "body": false },
     { "name": "reloaded" },
+    { "name": "blocked", "body": "https://example.com" },
+    { "name": "error", "body": "Error: no" },
+    { "name": "showerrors" },
     { "name": "read/1", "body": { "from": 0, "length": 1048576 } },
     { "name": "write/1", "body": "any bytes" },
     { "name": "overwrite/1", "body": "any bytes" },
@@ -243,17 +247,18 @@
     { "name": "state", "body": "fullscreen" },
     { "name": "state", "body": "normal" },
     {
-      "name": "open",
+      "name": "visit",
+      "body": { "address": "app://localhost/notes.html", "place": { "left": 5, "width": 400 } }
+    },
+    {
+      "name": "visit",
       "body": {
         "address": "app://localhost/notes.html",
         "place": { "width": 400, "height": 300, "top": 20 }
       }
     },
-    {
-      "name": "visit",
-      "body": { "address": "app://localhost/notes.html", "place": { "left": 5, "width": 400 } }
-    },
     { "name": "visit", "body": { "address": "https://example.com/", "place": {} } },
+    { "name": "visit", "body": { "address": "mailto:a@example.com", "place": {} } },
     { "name": "resize", "body": [640, 480.5] },
     { "name": "move", "body": [-20, 40] },
     { "name": "top", "body": true },

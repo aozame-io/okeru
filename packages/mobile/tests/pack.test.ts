@@ -56,10 +56,11 @@ describe('pack', () => {
     await Bun.write(join(options.page, 'a.svg'), svg);
     await pack({ ...options, icon: join(options.page, 'a.svg') });
     await pack(options);
-    // ページの中にも、64 の icon.png がある
+    // The page has an icon.png of its own
     const names = await Array.fromAsync(
-      new Bun.Glob('ios/**/*.appiconset/icon.png').scan({ cwd: options.outdir }),
+      new Bun.Glob('ios/**/AppIcon.appiconset/icon.png').scan({ cwd: options.outdir }),
     );
+    expect(names).toHaveLength(1);
     const icon = readPng(await Bun.file(join(options.outdir, names[0] ?? '')).bytes());
     expect(icon.width).toBe(1024);
   });

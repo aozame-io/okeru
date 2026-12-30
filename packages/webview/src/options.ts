@@ -41,10 +41,16 @@ export type PackOptions = {
    */
   files?: FileRules;
   /**
-   * Where `appFetch()` of the page may fetch from: `https://api.example.com`, `https://*.example.com`, or `https://*` for all of the web.
-   * What is on this computer and on the network at home is only there when its address is written, or `local` for all of it.
+   * Where the page may connect to, with all that it loads and sends: `https://api.example.com`, `https://*.example.com`, `https://*` for
+   * what the web has with `https`, or `all`. Without it, the page has only the files of the app. For `appFetch()`, what is on this computer
+   * and on the network at home is only there when its address is written, or `local` for all of it.
    */
-  fetch?: readonly string[];
+  connect?: readonly string[];
+  /**
+   * The sites of others that open in a window of the app instead of in the browser: `https://help.example.com` or
+   * `https://*.example.com`. They get nothing of the app. The page opens them as any other address, with a link or `window.open()`.
+   */
+  sites?: readonly string[];
   /**
    * What opens the app in a terminal, such as `notes` for `notes ./folder`. The page puts it there with `setCommand()` when the person
    * wants it. The file of the program is called the same.
@@ -64,6 +70,11 @@ export type PackOptions = {
    * that a tab can be dragged out of it at once. A button there is pressed by it as well. The other systems always do so.
    */
   clickThrough?: boolean;
+  /**
+   * Writes down on the computer of the person what goes wrong: errors of the page that nobody has caught, and crashes. `showErrorLog()` of the
+   * page shows them the file, which they can send to you. It is sent nowhere by itself.
+   */
+  errorLog?: boolean;
   /** Where the app finds newer versions of itself, once its page calls `startPwa()`. Without it, it never looks for one. */
   update?: UpdateSource;
 };

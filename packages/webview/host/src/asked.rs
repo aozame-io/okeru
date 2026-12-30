@@ -12,8 +12,8 @@ use crate::launch::Begin;
 use crate::mail::Handed;
 use crate::menus::{Item, Popup, Shortcut, Tray, WhenClosed};
 use crate::names::{
-    Ending, EntryName, Failure, Keys, KindName, NoticeId, PageAddress, Pasted, Said, Sent,
-    Suggested, WindowName,
+    Ending, EntryName, Failure, Keys, KindName, NoticeId, PageAddress, PageError, Pasted, Said,
+    Sent, Suggested, WindowName,
 };
 use crate::network::Search;
 use crate::notices::Notice;
@@ -206,6 +206,8 @@ pub enum Asked {
     Launched(bool),
     /// Whether the page was loaded anew, as the one before crashed or hung.
     Reloaded,
+    /// The page wanted to connect to this one, and its policy has kept it from that.
+    Blocked(Said),
     Read(FileNumber, Range),
     /// Not when somebody else has changed it since the page last had it.
     Write(FileNumber),
@@ -283,6 +285,10 @@ pub enum Asked {
     Command(Option<bool>),
     /// Something that the helper of the app does.
     Help(Help),
+    /// For the file with what went wrong.
+    Error(PageError),
+    /// Shows the person where that file is.
+    ShowErrors,
     Show,
     Hide,
     /// How the window is, and how large.
@@ -341,6 +347,7 @@ impl Asked {
         Ok(match name {
             "launched" => Self::Launched(said(body)?),
             "reloaded" => Self::Reloaded,
+            "blocked" => Self::Blocked(said(body)?),
             "read" => Self::Read(number.parse()?, said(body)?),
             "write" => Self::Write(number.parse()?),
             "overwrite" => Self::Overwrite(number.parse()?),
@@ -394,6 +401,8 @@ impl Asked {
             "bluetooth" => Self::Bluetooth,
             "command" => Self::Command(said(body)?),
             "help" => Self::Help(said(body)?),
+            "error" => Self::Error(said(body)?),
+            "showerrors" => Self::ShowErrors,
             "show" => Self::Show,
             "hide" => Self::Hide,
             "state" => said::<Option<State>>(body)?
@@ -412,12 +421,7 @@ impl Asked {
             "hearwindows" => Self::HearWindows,
             "send" => Self::send(body)?,
             "take" => Self::Take,
-            "took" => Self::Took(
-                number
-                    .parse()
-                    .map_err(|_| "there is no number".to_owned())?,
-                said(body)?,
-            ),
+            "took" => Self::took(number, body)?,
             "dropped" => Self::Dropped,
             "print" => Self::Print,
             "close" => Self::Close,
@@ -442,6 +446,11 @@ impl Asked {
     fn send(body: &[u8]) -> Result<Self, String> {
         let (sending, data) = with_sent(body)?;
         Ok(Self::Send(sending, data.ok_or("nothing is sent")?))
+    }
+    fn took(number: &str, body: &[u8]) -> Result<Self, String> {
+        let number = number.parse();
+        let number = number.map_err(|_| "there is no number".to_owned())?;
+        Ok(Self::Took(number, said(body)?))
     }
 }
 pub fn said<T: DeserializeOwned>(body: &[u8]) -> Result<T, String> {

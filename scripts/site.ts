@@ -1,13 +1,19 @@
-/** ガイドのサイトを site/dist に書き出す。サンプルアプリのビルド（examples/.site）があれば demo/ に置く */
+/** ガイドのサイトを site/dist に書き出す。サンプルアプリ（examples/.site）とカタログ（examples/.catalog）のビルドがあれば、demo/ と catalog/ に置く */
 import { cp, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { buildSite } from '../site/build';
-import { DEMO_DIR } from '../site/meta';
+import { CATALOG_DIR, DEMO_DIR } from '../site/meta';
 
-const DEMOS = 'examples/.site';
+const EXTRAS = { [DEMO_DIR]: 'examples/.site', [CATALOG_DIR]: 'examples/.catalog' };
 
 const out = await buildSite();
-const demos = await readdir(DEMOS).catch(() => []);
-if (demos.length > 0) await cp(DEMOS, join(out, DEMO_DIR), { recursive: true });
-console.warn(`${out}: サンプルは ${demos.length === 0 ? '無し' : demos.join('、')}`);
+const placed = await Promise.all(
+  Object.entries(EXTRAS).map(async ([to, from]) => {
+    const found = await readdir(from).catch(() => []);
+    if (found.length === 0) return `${to} は無し`;
+    await cp(from, join(out, to), { recursive: true });
+    return `${to} あり`;
+  }),
+);
+console.warn(`${out}: ${placed.join('、')}`);
