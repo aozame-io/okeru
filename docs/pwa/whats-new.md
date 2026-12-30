@@ -2,6 +2,15 @@
 
 What changed for `@okeru/pwa`, newest first. All packages get the same version at the same time. For the others, see what's new in [@okeru/webview](../webview/whats-new.md) and [@okeru/mobile](../mobile/whats-new.md). `bunx okeru --version` says which one you have.
 
+## 0.2.0-alpha.6
+
+Not released yet
+
+**Added:**
+
+- What okeru says in the page can be [in your own words and in other languages](languages.md): the steps that `install()` shows, as `startPwa({ texts })`
+- The name of the app and its shortcuts can be in many languages, as `name_localized` in the manifest
+
 ## 0.2.0-alpha.5
 
 30 December 2026

@@ -2,6 +2,16 @@
 
 What changed for `@okeru/webview`, newest first. All packages get the same version at the same time. For the others, see what's new in [@okeru/pwa](../pwa/whats-new.md) and [@okeru/mobile](../mobile/whats-new.md). `bunx @okeru/webview --version` says which one you have.
 
+## 0.2.0-alpha.6
+
+Not released yet
+
+**Added:**
+
+- What people see outside of the page can be [in many languages](languages.md): the name of the app, why it wants the camera and others, the entries in the menu of a file, the terms, and what the installer for Windows says
+- The installer for Windows speaks traditional Chinese too
+- In `allow`, write `true` for what nobody is asked about: `notifications: true`. The empty text works as before. On a Mac, the build tells you where a reason is missing
+
 ## 0.2.0-alpha.5
 
 30 December 2026

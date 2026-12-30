@@ -3,7 +3,7 @@ import { isMoment } from '../../core/src/shape';
 import { ask } from './page/ask';
 import { besideManifest } from './page/beside';
 import { sendWhenBack } from './page/data';
-import { showGuide } from './page/guide';
+import { type PwaTexts, showGuide } from './page/guide';
 import { isMocked } from './page/mocks';
 import { openedAsApp } from './page/opened';
 import { relay } from './page/relay';
@@ -29,6 +29,7 @@ export {
   stopPush,
 } from './page/push';
 export { onReceived, type Received } from './page/receive';
+export type { PwaTexts } from './page/guide';
 export { askPersist, storageState, type StorageState } from './page/storage';
 export type { Pwa, PwaOptions, PwaState } from './page/state';
 export { createTask, type Task, type TaskState } from './page/task';
@@ -134,7 +135,7 @@ function create(options: PwaOptions): Pwa {
     },
     async install() {
       if (prompt === undefined) {
-        if (state.way !== undefined && state.way !== 'prompt') await showGuide(state.way);
+        if (state.way !== undefined && state.way !== 'prompt') await showGuide(state.way, texts);
         return false;
       }
       const asked = prompt;
@@ -240,6 +241,7 @@ async function watch(
   });
 }
 
+let texts: PwaTexts = {};
 let started: Pwa | undefined;
 
 /** What a page has while the server draws it. */
@@ -260,6 +262,8 @@ const onServer: Pwa = {
  */
 export function startPwa(options: PwaOptions = {}): Pwa {
   if (typeof document === 'undefined') return onServer;
+  // Also those of a later call, which would be lost without a word
+  texts = { ...texts, ...options.texts };
   started ??= create(options);
   return started;
 }

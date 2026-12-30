@@ -34,6 +34,7 @@ The contents of the guide to `@okeru/pwa`. It is also a site: <https://aozame-io
 
 - [An install button](./install-button.md)
 - [Name, colours and icon](./name-and-icon.md)
+- [In many languages](./languages.md)
 
 ## Features
 

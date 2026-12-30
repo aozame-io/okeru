@@ -2,6 +2,15 @@
 
 What changed for `@okeru/mobile`, newest first. All packages get the same version at the same time. For the others, see what's new in [@okeru/pwa](../pwa/whats-new.md) and [@okeru/webview](../webview/whats-new.md). `bunx @okeru/mobile --version` says which one you have.
 
+## 0.2.0-alpha.6
+
+Not released yet
+
+**Added:**
+
+- The name of the app, and why it wants the camera and others, can be [in many languages](stores.md#in-many-languages)
+- In `allow`, `true` is the same as an empty text. For iPhones, the build tells you where a reason is missing
+
 ## 0.2.0-alpha.4
 
 30 December 2026

@@ -34,6 +34,8 @@ bunx @okeru/webview installer native --maker "Example <hello@example.com>"
 | `--license <file>` | 使用許諾のテキストファイル。Windows と `.pkg` では、同意しないとインストールできない。`.dmg` と `.deb` では、同意は求めず、ファイルをアプリと一緒に入れる                                                                                                                                              |
 | `--picture <file>` | PNG 画像。Windows では画面の左側に表示する（164×314、またはその整数倍）。`.dmg` ではウィンドウの背景になり、ウィンドウも画像と同じサイズになる（640×400 など。アプリは左から 27%、「アプリケーション」フォルダーは左から 73%、どちらも上から 45% の位置に表示される）。`.pkg` では背景の左下に表示する |
 
+アプリ名、使用許諾、文章は[言語ごとに指定](languages.md)できます。
+
 macOS では、`.dmg` のアイコンの配置に Finder を使います。初回は、macOS が許可を求めるダイアログを表示します。
 
 Windows で `--choices` を付けて作成したインストーラーは、画面を表示しないサイレントインストールにも対応しています。`/S` に `/ALLUSERS` または `/CURRENTUSER` を加え、最後に `/D=C:\folder` を指定してください。

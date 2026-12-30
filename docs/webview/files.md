@@ -128,7 +128,7 @@ export default defineConfig({
 });
 ```
 
-The page at `url` gets the file through `launchQueue` or `onReceived()`, as above. Every file opens a window of its own.
+The `name` can be [in many languages](languages.md). The page at `url` gets the file through `launchQueue` or `onReceived()`, as above. Every file opens a window of its own.
 
 | System  | Where the entry is                                                                    |
 | ------- | ------------------------------------------------------------------------------------- |

@@ -107,7 +107,7 @@ async function madeForMac(made: Made): Promise<void> {
   const inside = join(made.folder, 'inside');
   await Bun.$`pkgutil --expand ${asks} ${inside}`.quiet();
   const texts = await Array.fromAsync(new Bun.Glob('**/*.{txt,png}').scan(inside));
-  check(`it has its texts and its picture: ${texts.join(' ')}`, texts.length === 3);
+  check(`it has its texts and its picture: ${texts.join(' ')}`, texts.length === 5);
   const places = [
     { target: 'CurrentUserHomeDirectory', by: [], app: join(homedir(), 'Applications/Sample.app') },
     { target: '/', by: ['sudo'], app: '/Applications/Sample.app' },

@@ -17,8 +17,8 @@ const APART = [
   /^docs\//u,
   /^[^/]+\.md$/u,
   // 設定の読み方など、packages/pwa が取り込む所だけは除く（足りなければ tests/touched.test.ts が落ちる）
-  /^packages\/webview\/(?!src\/(?:(?:about|options)\.ts$|model\/))/u,
-  /^packages\/mobile\/(?!src\/(?:(?:about|options)\.ts$|model\/))/u,
+  /^packages\/webview\/(?!src\/(?:(?:about|options|texts)\.ts$|model\/))/u,
+  /^packages\/mobile\/(?!src\/(?:(?:about|options|texts)\.ts$|model\/))/u,
   /^\.github\/workflows\/(?!ci\.yml$)/u,
   // デスクトップアプリだけのサンプル。ブラウザ用には作らない（scripts/examples.ts）
   /^examples\/(?:editor|photo)\//u,

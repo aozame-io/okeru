@@ -38,7 +38,7 @@ bunx @okeru/webview dist --id io.example.app --allow notifications --allow "came
 
 カメラ・マイク・画面の使い方は[録画と録音](recording.md)を参照してください。
 
-`=` のあとの文は、macOS がカメラ、マイク、ローカルネットワーク、Bluetooth、フォルダーへのアクセスの許可を求めるときに表示されます。ほかの機能には必要ありません。[okeru.config.ts](api/config.md) やコードで指定する場合は、`allow: { camera: '会議で顔を映すため', notifications: '' }` のように書きます。
+`=` のあとの文は、macOS がカメラ、マイク、ローカルネットワーク、Bluetooth、フォルダーへのアクセスの許可を求めるときに表示されます。[okeru.config.ts](api/config.md) やコードで指定する場合は、`allow: { camera: '会議で顔を映すため', notifications: true }` のように書きます。理由の要らない機能には `true` を指定します。カメラなど、macOS がユーザーに許可を求める機能には理由を書いてください。`true` にするとアプリ名と `camera` のような単語だけが表示されるため、Mac でのビルド時に警告します。理由は[言語ごとに指定](languages.md)できます。
 
 `--sign` を付けて[署名](signing.md)すると、カメラとマイクに必要な macOS のエンタイトルメントも追加されます。
 

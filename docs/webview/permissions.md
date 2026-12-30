@@ -39,7 +39,7 @@ bunx @okeru/webview dist --id io.example.app --allow notifications --allow "came
 How to record and save with them is in [Record pictures and sound](recording.md).
 
 The text after `=` is what macOS shows when it asks for the camera, the microphone, the local network, Bluetooth or a folder. In [okeru.config.ts](api/config.md) and from code, it is
-`allow: { camera: 'To show you to the others', notifications: '' }`.
+`allow: { camera: 'To show you to the others', notifications: true }`. Write `true` for what the person is not asked about. For the rest, say why: with `true`, macOS shows only the name of the app and a word such as `camera`, and the build on a Mac tells you so. The text can be [in many languages](languages.md).
 
 When you [sign the app](signing.md) with `--sign`, it gets the entitlements for the camera and the microphone that macOS wants besides.
 

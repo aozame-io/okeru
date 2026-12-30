@@ -129,7 +129,7 @@ try {
   await Bun.write(
     join(folder, 'okeru.config.ts'),
     `import { defineConfig } from '@okeru/mobile/config';
-export default defineConfig({ mobile: { page: 'page', id: '${ID}', allow: { camera: 'To try it' } } });
+export default defineConfig({ mobile: { page: 'page', id: '${ID}', allow: { camera: { en: 'To try it', ja: '試すため' } } } });
 `,
   );
   const file = join(folder, 'package.tgz');
