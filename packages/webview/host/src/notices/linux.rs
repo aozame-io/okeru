@@ -4,18 +4,20 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::Path;
 use std::time::Duration;
+use std::{io, mem};
 
 use gtk::gio::{
     BusType, Cancellable, DBusCallFlags, DBusConnection, DBusSignalFlags, bus_get_sync,
 };
-use gtk::glib::variant::ToVariant;
+use gtk::glib;
+use gtk::glib::variant::ToVariant as _;
 use gtk::glib::{ControlFlow, SourceId, Variant, timeout_add_local};
 use tao::event_loop::EventLoopProxy;
 use wry::RequestAsyncResponder;
 
 use super::{Notice, Shown};
 use crate::app::about::About;
-use crate::host::answer::json;
+use crate::host::answer::{failed, json};
 use crate::names::{AppName, NoticeId, Place};
 use crate::window::News;
 
@@ -26,6 +28,7 @@ const LOOKS: Duration = Duration::from_secs(30);
 
 /// Where a press on it goes: anywhere on it, and on each button.
 struct Way(Option<Place>, Vec<Place>);
+
 #[derive(Default)]
 struct All {
     bus: Option<DBusConnection>,
@@ -34,6 +37,7 @@ struct All {
     ways: HashMap<u32, Way>,
     waiting: HashMap<NoticeId, SourceId>,
 }
+
 thread_local! {
     static ALL: RefCell<All> = RefCell::default();
 }
@@ -79,7 +83,7 @@ fn bus(news: &EventLoopProxy<News>) -> Option<DBusConnection> {
         },
     );
     #[expect(clippy::mem_forget, reason = "for as long as the app runs")]
-    std::mem::forget(listens);
+    mem::forget(listens);
     ALL.with_borrow_mut(|all| all.bus = Some(bus.clone()));
     Some(bus)
 }
@@ -103,7 +107,7 @@ pub fn show(
     if notice.waits().is_none() {
         return show_now(notice.clone(), app, folder, news, |said| match said {
             Ok(()) => then.respond(json(&Shown::On)),
-            Err(why) => then.respond(crate::host::answer::failed(&std::io::Error::other(why))),
+            Err(why) => then.respond(failed(&io::Error::other(why))),
         });
     }
     let id = notice.id.clone();
@@ -127,6 +131,7 @@ pub fn show(
     ALL.with_borrow_mut(|all| all.waiting.insert(id, source));
     then.respond(json(&Shown::On));
 }
+
 fn show_now(
     notice: Notice,
     app: &AppName,
@@ -167,7 +172,7 @@ fn show_now(
         hints,
         -1_i32,
     );
-    let keep = move |answer: Result<Variant, gtk::glib::Error>| {
+    let keep = move |answer: Result<Variant, glib::Error>| {
         let answer = answer.map_err(|error| error.to_string());
         let shown = answer.map(|answer| answer.get::<(u32,)>());
         if let Ok(Some((shown,))) = shown {
@@ -192,11 +197,13 @@ fn show_now(
         keep,
     );
 }
+
 fn stop_waiting(id: &NoticeId) {
     if let Some(source) = ALL.with_borrow_mut(|all| all.waiting.remove(id)) {
         source.remove();
     }
 }
+
 /// It is not to be shown any more, whether it is there or waits for its time.
 pub fn take_back(id: &NoticeId, _: &About, _: &EventLoopProxy<News>) {
     stop_waiting(id);

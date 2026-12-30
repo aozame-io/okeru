@@ -1,11 +1,15 @@
 //! What the person is asked, in a window of the system.
 #[cfg(target_os = "linux")]
-use std::sync::Arc;
+use std::sync::{Arc, mpsc};
 
 use rfd::{AsyncMessageDialog, MessageButtons, MessageDialogResult};
 use tao::window::Window;
 
 use super::Later;
+#[cfg(target_os = "linux")]
+use crate::app::allowed::Allowed;
+#[cfg(target_os = "linux")]
+use crate::exchange::drag::tell;
 #[cfg(target_os = "linux")]
 use crate::host::Host;
 use crate::names::{AppName, Said};
@@ -31,12 +35,14 @@ pub fn may_leave(window: &Window, name: &AppName, language: &str) -> Later<bool>
         }
     })
 }
+
 /// Whether the web view does not begin because an app with the same folder has it open with other `ARGUMENTS` (`ERROR_INVALID_STATE`).
 #[cfg(windows)]
 pub fn has_older_open(error: &wry::Error) -> bool {
     use webview2_com::Error::WindowsError;
     matches!(error, wry::Error::WebView2Error(WindowsError(error)) if error.code().0.cast_unsigned() == 0x8007_139F)
 }
+
 /// The person would see nothing at all. Returns once they have read it.
 #[cfg(windows)]
 pub fn tell_of_older(window: &Window, name: &AppName, language: &str) {
@@ -53,6 +59,7 @@ pub fn tell_of_older(window: &Window, name: &AppName, language: &str) {
         .set_description(text)
         .show();
 }
+
 fn shown(
     window: &Window,
     name: &AppName,
@@ -66,6 +73,7 @@ fn shown(
         .set_buttons(buttons);
     Box::pin(dialog.show())
 }
+
 /// Whether the person has chosen the first of two buttons, which Enter presses. Nothing when it was neither, such as with Escape. On
 /// Windows they are always Yes and No.
 #[cfg(not(target_os = "linux"))]
@@ -90,6 +98,7 @@ pub fn ask(
         }
     })
 }
+
 /// The dialogs of `rfd` would not tell the second button from Escape here.
 #[cfg(target_os = "linux")]
 pub fn ask(
@@ -99,7 +108,7 @@ pub fn ask(
     [first, second]: [&'static str; 2],
 ) -> Later<Option<bool>> {
     use gtk::prelude::*;
-    use tao::platform::unix::WindowExtUnix;
+    use tao::platform::unix::WindowExtUnix as _;
     let dialog = gtk::MessageDialog::new(
         Some(window.gtk_window()),
         gtk::DialogFlags::MODAL | gtk::DialogFlags::DESTROY_WITH_PARENT,
@@ -112,7 +121,7 @@ pub fn ask(
     dialog.add_button(first, gtk::ResponseType::Yes);
     dialog.add_button(second, gtk::ResponseType::No);
     dialog.set_default_response(gtk::ResponseType::Yes);
-    let (give, take) = std::sync::mpsc::channel();
+    let (give, take) = mpsc::channel();
     dialog.connect_response(move |dialog, said| {
         let is_first = said == gtk::ResponseType::Yes;
         let is_one = is_first || said == gtk::ResponseType::No;
@@ -147,11 +156,11 @@ pub fn as_elsewhere(
     view: &wry::WebView,
     window: &Window,
     name: &AppName,
-    allowed: &crate::app::allowed::Allowed,
+    allowed: &Allowed,
     host: &Arc<Host>,
 ) {
-    use wry::WebViewExtUnix;
-    crate::exchange::drag::tell(view);
+    use wry::WebViewExtUnix as _;
+    tell(view);
     allowed.tell(view);
     say_as_app(&view.webview(), window, name, host);
 }
@@ -161,11 +170,11 @@ pub fn as_elsewhere(
 #[cfg(target_os = "linux")]
 fn say_as_app(view: &webkit2gtk::WebView, window: &Window, name: &AppName, host: &Arc<Host>) {
     use gtk::prelude::*;
-    use tao::platform::unix::WindowExtUnix;
-    use webkit2gtk::{ScriptDialogType, WebViewExt};
+    use tao::platform::unix::WindowExtUnix as _;
+    use webkit2gtk::{ScriptDialogType, WebViewExt as _};
     let above = window.gtk_window().downgrade();
     let name = name.clone();
-    let host = host.clone();
+    let host = Arc::clone(host);
     view.connect_script_dialog(move |_, dialog| {
         let kind = dialog.dialog_type();
         let buttons = match kind {
@@ -197,7 +206,7 @@ fn say_as_app(view: &webkit2gtk::WebView, window: &Window, name: &AppName, host:
             entry
         });
         host.stands.begin();
-        let host = host.clone();
+        let host = Arc::clone(&host);
         let dialog = dialog.clone();
         shown.connect_response(move |shown, said| {
             let agrees = said == gtk::ResponseType::Ok;

@@ -73,6 +73,7 @@ pub struct About {
     #[serde(default)]
     pub helper: Option<Speaks>,
 }
+
 #[derive(Clone, Deserialize)]
 pub struct Shortcut {
     #[cfg_attr(
@@ -83,11 +84,13 @@ pub struct Shortcut {
     /// It begins with a slash.
     pub url: PageAddress,
 }
+
 /// The rest of it is for the installer and for `Info.plist`.
 #[derive(Deserialize)]
 pub struct FileMenu {
     pub url: PageAddress,
 }
+
 impl About {
     /// Whether the app may be opened there. Any program can open the app with an address, and only these are made for that.
     pub fn has_page(&self, address: &str) -> bool {
@@ -95,6 +98,7 @@ impl About {
             .iter()
             .any(|shortcut| shortcut.url.as_ref() == address)
     }
+
     pub fn background(&self, is_dark: bool) -> Option<[u8; 3]> {
         self.background_dark.filter(|_| is_dark).or(self.background)
     }

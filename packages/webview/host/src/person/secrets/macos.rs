@@ -18,10 +18,12 @@ use super::{Error, Result};
 const EMPTY: &[u8] = &[0xff];
 
 type Entry<'a> = (&'a CFString, &'a CFType);
+
 fn table(entries: &[Entry<'_>]) -> CFRetained<CFDictionary<CFString, CFType>> {
     let (keys, values): (Vec<_>, Vec<_>) = entries.iter().copied().unzip();
     CFDictionary::from_slices(&keys, &values)
 }
+
 /// The entry of this app with this name, and what else is said of it.
 fn with<T>(id: &str, name: &str, more: &[Entry<'_>], run: impl FnOnce(&CFDictionary) -> T) -> T {
     let (id, name) = (CFString::from_str(id), CFString::from_str(name));
@@ -35,6 +37,7 @@ fn with<T>(id: &str, name: &str, more: &[Entry<'_>], run: impl FnOnce(&CFDiction
     };
     run(table(&[&own, more].concat()).as_opaque())
 }
+
 fn done(status: i32) -> Result<()> {
     let kind = match status {
         errSecSuccess => return Ok(()),
@@ -71,6 +74,7 @@ pub fn get(id: &str, name: &str) -> Result<Option<Vec<u8>>> {
     let data = data.to_vec();
     Ok(Some(if data == EMPTY { vec![] } else { data }))
 }
+
 pub fn set(id: &str, app: &str, name: &str, text: &[u8]) -> Result<()> {
     let text = CFData::from_bytes(if text.is_empty() { EMPTY } else { text });
     // What the person sees in the list of the keychain
@@ -89,6 +93,7 @@ pub fn set(id: &str, app: &str, name: &str, text: &[u8]) -> Result<()> {
         SecItemAdd(what, null_mut())
     }))
 }
+
 pub fn remove(id: &str, name: &str) -> Result<()> {
     // SAFETY: the table has what the keychain wants in it
     match with(id, name, &[], |what| unsafe { SecItemDelete(what) }) {

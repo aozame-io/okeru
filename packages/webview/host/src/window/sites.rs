@@ -13,9 +13,13 @@ use crate::app::about::About;
 use crate::app::allowed::Allowed;
 use crate::host::connect::{WebAddress, is_listed};
 use crate::window::bounds::Wanted;
-use crate::window::leaving::{self, Ways};
+use crate::window::leaving::Ways;
 use crate::window::placed::Placed;
-use crate::window::{News, system};
+#[cfg(not(target_os = "linux"))]
+use crate::window::screen::refuse;
+#[cfg(target_os = "macos")]
+use crate::window::title_bar::mac::below;
+use crate::window::{News, leaving, system};
 
 struct Site {
     // Before the window, which it lies in
@@ -25,6 +29,7 @@ struct Site {
     host: String,
     title: String,
 }
+
 impl Site {
     fn show_title(&self) {
         let (host, title) = (&self.host, &self.title);
@@ -44,22 +49,26 @@ pub struct Sites {
     context: Option<WebContext>,
     open: HashMap<WindowId, Site>,
 }
+
 impl Sites {
     pub fn new(about: &Arc<About>, folder: &Path, news: &EventLoopProxy<News>) -> Self {
         Self {
-            about: about.clone(),
+            about: Arc::clone(about),
             news: news.clone(),
             folder: folder.join("sites"),
             context: None,
             open: HashMap::new(),
         }
     }
+
     pub fn has(&self, id: WindowId) -> bool {
         self.open.contains_key(&id)
     }
+
     pub fn all(&self) -> Vec<WindowId> {
         self.open.keys().copied().collect()
     }
+
     /// `from`: the window of the app whose page asked for it. A site can ask for another one, too.
     pub fn open(
         &mut self,
@@ -79,12 +88,12 @@ impl Sites {
             .with_inner_size(placed.size());
         if let Some(at) = placed.position(events.available_monitors()) {
             #[cfg(target_os = "macos")]
-            let at = crate::window::title_bar::mac::below(at, events.available_monitors());
+            let at = below(at, events.available_monitors());
             window = window.with_position(at);
         }
         #[cfg(windows)]
         let window = {
-            use tao::platform::windows::WindowBuilderExtWindows;
+            use tao::platform::windows::WindowBuilderExtWindows as _;
             window.with_taskbar_icon(icon.cloned())
         };
         let window = window.build(events)?;
@@ -100,14 +109,15 @@ impl Sites {
         self.is_at(id, address);
         Ok(())
     }
+
     fn view(&mut self, window: &Window, address: &str) -> Result<WebView, Box<dyn Error>> {
         let id = window.id();
-        let (about, news) = (self.about.clone(), self.news.clone());
+        let (about, news) = (Arc::clone(&self.about), self.news.clone());
         let ways = Ways::new(
             move |address| is_listed(&about.sites, address),
             |address, _| system::visit(&address),
         );
-        let (about, opening) = (self.about.clone(), ways.clone());
+        let (about, opening) = (Arc::clone(&self.about), ways.clone());
         let (titled, moved, opened) = (news.clone(), news.clone(), news);
         #[cfg(windows)]
         let meant = leaving::Meant::default();
@@ -145,7 +155,7 @@ impl Sites {
         // What wry says when nobody says anything, but with SmartScreen: the page is of somebody else
         #[cfg(windows)]
         let builder = {
-            use wry::WebViewBuilderExtWindows;
+            use wry::WebViewBuilderExtWindows as _;
             builder.with_additional_browser_args(
                 "--disable-features=msWebOOUI,msPdfOOUI --autoplay-policy=no-user-gesture-required",
             )
@@ -157,8 +167,8 @@ impl Sites {
         };
         #[cfg(target_os = "linux")]
         let view = {
-            use tao::platform::unix::WindowExtUnix;
-            use wry::{WebViewBuilderExtUnix, WebViewExtUnix};
+            use tao::platform::unix::WindowExtUnix as _;
+            use wry::{WebViewBuilderExtUnix as _, WebViewExtUnix as _};
             let view = builder.build_gtk(window.default_vbox().ok_or("the window has no room")?)?;
             leaving::guard(&view.webview(), &ways);
             view
@@ -170,19 +180,22 @@ impl Sites {
         #[cfg(windows)]
         leaving::guard(&view, &guarded);
         #[cfg(not(target_os = "linux"))]
-        crate::window::screen::refuse(&view);
+        refuse(&view);
         Ok(view)
     }
+
     /// Gives the web view that was in it.
     pub fn close(&mut self, id: WindowId) -> Option<WebView> {
         self.open.remove(&id).map(|site| site.view)
     }
+
     pub fn retitle(&mut self, id: WindowId, title: String) {
         if let Some(site) = self.open.get_mut(&id) {
             site.title = title;
             site.show_title();
         }
     }
+
     pub fn is_at(&mut self, id: WindowId, address: &str) {
         let Ok(address) = WebAddress::try_from(address.to_owned()) else {
             return;
@@ -195,18 +208,21 @@ impl Sites {
             site.show_title();
         }
     }
+
     /// The one that the person is in.
     #[cfg(target_os = "macos")]
     pub fn front(&self) -> Option<WindowId> {
         let mut all = self.open.iter();
         all.find_map(|(id, site)| site.window.is_focused().then_some(*id))
     }
+
     #[cfg(target_os = "macos")]
     pub fn minimize(&self, id: WindowId) {
         if let Some(site) = self.open.get(&id) {
             site.window.set_minimized(true);
         }
     }
+
     #[cfg(target_os = "macos")]
     pub fn fill_screen(&self, id: WindowId) {
         use tao::window::Fullscreen;

@@ -5,9 +5,11 @@ use super::*;
 fn address(text: &str) -> WebAddress {
     WebAddress::try_from(text.to_owned()).unwrap()
 }
+
 fn nobody(name: &str) -> Vec<IpAddr> {
     panic!("nobody has to look up {name}")
 }
+
 fn some(name: &str) -> Vec<IpAddr> {
     match name {
         "router.example" | "router.a.example" => vec!["192.168.1.1".parse().unwrap()],
@@ -16,6 +18,7 @@ fn some(name: &str) -> Vec<IpAddr> {
         _ => vec!["8.8.8.8".parse().unwrap()],
     }
 }
+
 fn allows(rules: &[&str], text: &str, look: Look) -> bool {
     let rules = rules
         .iter()

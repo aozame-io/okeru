@@ -1,9 +1,9 @@
 //! What differs in an app that came from the Microsoft Store (`src/installer/store.ts`). Windows has installed it as a package: its folder
 //! has another name in each version, only Windows itself can begin what is in it, and what it writes into the registry nobody else sees. So
 //! what other apps write there is said in the package, and Windows is asked for the rest.
-use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::sync::LazyLock;
+use std::{env, fs, io, thread};
 
 use windows::ApplicationModel::Activation::ActivationKind;
 use windows::ApplicationModel::{AppInstance, StartupTask, StartupTaskState};
@@ -19,8 +19,7 @@ const HIDDEN: &str = "login-hidden";
 
 /// Such as `12345Example.Notes_8wekyb3d8bbwe`. Nothing for an app that is no package.
 fn family() -> Option<&'static str> {
-    static FAMILY: OnceLock<Option<String>> = OnceLock::new();
-    let family = FAMILY.get_or_init(|| {
+    static FAMILY: LazyLock<Option<String>> = LazyLock::new(|| {
         // The longest one has 64 letters
         let mut room = [0_u16; 128];
         let mut length = 128;
@@ -30,11 +29,13 @@ fn family() -> Option<&'static str> {
         let name = room.get(..end)?;
         (done == 0).then(|| String::from_utf16_lossy(name))
     });
-    family.as_deref()
+    FAMILY.as_deref()
 }
+
 pub fn is_from() -> bool {
     family().is_some()
 }
+
 /// Where the app stores things. Anywhere else in `AppData` Windows would give it a place that other programs do not find.
 pub fn folder(local: &Path) -> Option<PathBuf> {
     family().map(|family| local.join("Packages").join(family).join("LocalState"))
@@ -42,7 +43,7 @@ pub fn folder(local: &Path) -> Option<PathBuf> {
 
 /// On a thread of its own: that of the windows must not wait for Windows.
 fn apart<T: Send>(task: impl FnOnce() -> Result<T> + Send) -> io::Result<T> {
-    let done = std::thread::scope(|scope| scope.spawn(task).join());
+    let done = thread::scope(|scope| scope.spawn(task).join());
     let done = done.map_err(|_| io::Error::other("Windows gave no answer"))?;
     done.map_err(io::Error::other)
 }
@@ -51,23 +52,26 @@ fn apart<T: Send>(task: impl FnOnce() -> Result<T> + Send) -> io::Result<T> {
 fn login() -> Result<StartupTask> {
     StartupTask::GetAsync(h!("login"))?.join()
 }
+
 const fn is_on(state: StartupTaskState) -> bool {
     matches!(
         state,
         StartupTaskState::Enabled | StartupTaskState::EnabledByPolicy
     )
 }
+
 pub fn opens_at_login() -> bool {
     apart(|| login()?.State()).is_ok_and(is_on)
 }
+
 /// `kept`: where the app stores things.
 pub fn set_opens_at_login(wanted: bool, hidden: bool, kept: &Path) -> io::Result<()> {
     let mark = kept.join(HIDDEN);
     if wanted && hidden {
-        std::fs::create_dir_all(kept)?;
-        std::fs::write(mark, "")?;
+        fs::create_dir_all(kept)?;
+        fs::write(mark, "")?;
     } else if mark.exists() {
-        std::fs::remove_file(mark)?;
+        fs::remove_file(mark)?;
     }
     let state = apart(move || {
         let task = login()?;
@@ -85,6 +89,7 @@ pub fn set_opens_at_login(wanted: bool, hidden: bool, kept: &Path) -> io::Result
         "it was changed in the settings of Windows, and only the person can change it back there",
     ))
 }
+
 /// Whether Windows has opened the app at the login, and its window is not to be shown.
 pub fn is_hidden(kept: &Path) -> bool {
     is_from() && kept.join(HIDDEN).exists() && {
@@ -96,10 +101,11 @@ pub fn is_hidden(kept: &Path) -> bool {
 /// Where a terminal finds the command, for as long as the person leaves it on in the settings. It leads to the app in a way that only
 /// Windows can go, so it is not looked at any closer.
 pub fn has_command(name: &str) -> bool {
-    let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
+    let local = env::var_os("LOCALAPPDATA").map(PathBuf::from);
     let place = local.map(|local| local.join(format!(r"Microsoft\WindowsApps\{name}.exe")));
-    place.is_some_and(|place| std::fs::symlink_metadata(place).is_ok())
+    place.is_some_and(|place| fs::symlink_metadata(place).is_ok())
 }
+
 pub fn set_command() -> io::Error {
     io::Error::new(
         io::ErrorKind::PermissionDenied,

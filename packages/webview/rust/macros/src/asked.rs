@@ -1,6 +1,7 @@
 //! What one side asks of the other.
 use proc_macro2::TokenStream as Tokens;
 use quote::{format_ident, quote};
+use syn::parse::{Parse, ParseStream};
 use syn::{Attribute, Error, FnArg, Pat, Result, ReturnType, TraitItemFn};
 
 use super::{IS_PAGE, Shape, camel, docs, is_result, shape, told};
@@ -9,8 +10,9 @@ pub(super) struct TraitItemFnWithVisibility {
     visibility: syn::Visibility,
     function: TraitItemFn,
 }
-impl syn::parse::Parse for TraitItemFnWithVisibility {
-    fn parse(input: syn::parse::ParseStream<'_>) -> Result<Self> {
+
+impl Parse for TraitItemFnWithVisibility {
+    fn parse(input: ParseStream<'_>) -> Result<Self> {
         let attrs = input.call(Attribute::parse_outer)?;
         let visibility = input.parse()?;
         let mut function: TraitItemFn = input.parse()?;
@@ -28,6 +30,7 @@ pub(super) enum Whose {
     Page,
     Helper,
 }
+
 pub(super) fn asked(with: &TraitItemFnWithVisibility, whose: Whose) -> Result<Tokens> {
     let TraitItemFnWithVisibility {
         visibility,

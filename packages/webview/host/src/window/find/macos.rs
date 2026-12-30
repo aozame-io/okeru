@@ -3,12 +3,12 @@ use std::cell::{Cell, RefCell};
 
 use objc2::rc::Retained;
 use objc2::runtime::{NSObject, NSObjectProtocol, ProtocolObject, Sel};
-use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
+use objc2::{DefinedClass as _, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
 use objc2_app_kit::{
     NSAutoresizingMaskOptions, NSTextFinder, NSTextFinderAction, NSTextFinderBarContainer, NSView,
 };
 use objc2_foundation::{NSPoint, NSRect, NSSize};
-use wry::{WebView, WebViewExtMacOS};
+use wry::{WebView, WebViewExtMacOS as _};
 
 use super::Find;
 
@@ -19,6 +19,7 @@ struct Inside {
     /// Below the page, for above it the page paints the title bar.
     is_below: bool,
 }
+
 define_class!(
     // SAFETY: `NSObject` asks nothing of what is made of it, and there is no `Drop`.
     #[unsafe(super(NSObject))]
@@ -33,6 +34,7 @@ define_class!(
         fn bar(&self) -> Option<Retained<NSView>> {
             self.ivars().bar.borrow().clone()
         }
+
         #[unsafe(method(setFindBarView:))]
         fn set_bar(&self, bar: Option<&NSView>) {
             let before = self.ivars().bar.replace(bar.map(objc2::Message::retain));
@@ -41,10 +43,12 @@ define_class!(
             }
             self.lay();
         }
+
         #[unsafe(method(isFindBarVisible))]
         fn is_shown(&self) -> bool {
             self.ivars().is_shown.get()
         }
+
         #[unsafe(method(setFindBarVisible:))]
         fn show(&self, is_shown: bool) {
             let was_shown = self.ivars().is_shown.replace(is_shown);
@@ -57,18 +61,21 @@ define_class!(
                 window.makeFirstResponder(Some(web));
             }
         }
+
         #[unsafe(method(findBarViewDidChangeHeight))]
         fn has_other_height(&self) {
             self.lay();
         }
     }
 );
+
 impl Place {
     fn new(inside: Inside, first: MainThreadMarker) -> Retained<Self> {
         let place = Self::alloc(first).set_ivars(inside);
         // SAFETY: it is how every `NSObject` begins.
         unsafe { msg_send![super(place), init] }
     }
+
     /// The bar and the page share what there is. Both are as wide as the window, and the page gets what its height changes by.
     fn lay(&self) {
         let Inside {
@@ -152,6 +159,7 @@ pub struct Finder {
     _place: Retained<Place>,
     _page: Retained<Page>,
 }
+
 impl Finder {
     pub fn new(view: &WebView, is_below: bool, _: &str) -> Option<Self> {
         let first = MainThreadMarker::new()?;
@@ -184,6 +192,7 @@ impl Finder {
             _page: page,
         })
     }
+
     pub fn go(&self, _: &WebView, find: Find) {
         self.bar.performAction(match find {
             Find::Open => NSTextFinderAction::ShowFindInterface,
@@ -192,6 +201,7 @@ impl Finder {
         });
     }
 }
+
 impl Drop for Finder {
     fn drop(&mut self) {
         // SAFETY: nothing is a place and a client, too.

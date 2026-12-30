@@ -1,10 +1,10 @@
 //! What a page wants to begin, and whether it may.
 use std::collections::HashMap;
 use std::ffi::OsString;
-use std::io;
 use std::io::{Error, ErrorKind, Read, Write};
 use std::num::NonZeroU16;
 use std::path::{Path, PathBuf};
+use std::{env, io};
 
 use serde::Deserialize;
 
@@ -23,25 +23,30 @@ use crate::names::{Argument, PageWord, ShellText, ToRun, VariableName};
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
 #[serde(try_from = "NonZeroU16")]
 pub(super) struct Length(i16);
+
 impl TryFrom<NonZeroU16> for Length {
     type Error = String;
+
     fn try_from(length: NonZeroU16) -> Result<Self, String> {
         let length = i16::try_from(length.get()).map(Self);
         length.map_err(|_| "a terminal is not as large as that".into())
     }
 }
+
 #[cfg(unix)]
 impl From<Length> for u16 {
     fn from(length: Length) -> Self {
         length.0.cast_unsigned()
     }
 }
+
 #[cfg(windows)]
 impl From<Length> for i16 {
     fn from(length: Length) -> Self {
         length.0
     }
 }
+
 #[derive(Clone, Copy, Debug, Deserialize)]
 pub struct Size {
     pub(super) columns: Length,
@@ -55,6 +60,7 @@ enum Part {
     File { file: FileNumber },
     Text(Argument),
 }
+
 impl Part {
     fn text(&self, files: &Files) -> io::Result<String> {
         match self {
@@ -78,6 +84,7 @@ pub struct Start {
     /// Without it, it is no terminal.
     terminal: Option<Size>,
 }
+
 /// What will run. All has been looked at.
 pub(super) struct Ready {
     pub(super) program: OsString,
@@ -89,6 +96,7 @@ pub(super) struct Ready {
     pub(super) env: Vec<(String, String)>,
     pub(super) terminal: Option<Size>,
 }
+
 pub(super) struct Started {
     pub(super) input: Box<dyn Write + Send>,
     pub(super) output: Box<dyn Read + Send>,
@@ -101,10 +109,12 @@ pub(super) struct Started {
 const ANY: &str = "*";
 /// Stands for one file or folder that the person has chosen.
 const FILE: &str = "<file>";
+
 /// Programs of Windows have options such as `/s` too.
 fn is_option(arg: &str) -> bool {
     arg.starts_with('-') || (cfg!(windows) && arg.starts_with('/'))
 }
+
 /// Whether the maker of the app has written this command.
 fn is_written(commands: &[Vec<Argument>], program: &str, args: &[Part]) -> bool {
     commands.iter().any(|command| {
@@ -122,6 +132,7 @@ fn is_written(commands: &[Vec<Argument>], program: &str, args: &[Part]) -> bool 
             })
     })
 }
+
 fn refused(why: &str) -> Error {
     Error::new(ErrorKind::PermissionDenied, why)
 }
@@ -132,7 +143,7 @@ impl Start {
             allowed,
             commands,
             files,
-            disk: _,
+            ..
         } = may;
         if !allowed.has(What::AnyCommand) {
             let program = self.program.as_ref().map(AsRef::as_ref);
@@ -152,7 +163,7 @@ impl Start {
         let args = args.collect::<io::Result<Vec<_>>>()?;
         let folder = match &self.folder {
             Some(part) => PathBuf::from(part.text(files)?),
-            None => std::env::home_dir().unwrap_or_else(std::env::temp_dir),
+            None => env::home_dir().unwrap_or_else(env::temp_dir),
         };
         if !folder.is_dir() {
             let text = format!("there is no folder {}", folder.display());
@@ -199,6 +210,7 @@ impl Ready {
         self.program = "/bin/sh".into();
         self.args = vec!["-c".into(), line.into()];
     }
+
     /// That of the person.
     fn shell(&mut self) {
         let usual = if cfg!(target_os = "macos") {
@@ -206,7 +218,7 @@ impl Ready {
         } else {
             "/bin/sh"
         };
-        self.program = std::env::var_os("SHELL")
+        self.program = env::var_os("SHELL")
             .filter(|shell| !shell.is_empty())
             .unwrap_or_else(|| usual.into());
         // As the terminal of a Mac does. Its files say where the programs are, and nobody has read them for an app
@@ -215,18 +227,20 @@ impl Ready {
         }
     }
 }
+
 #[cfg(windows)]
 impl Ready {
-    /// 65001 is UTF-8, else it would write in the letters of an old Windows, such as `Shift_JIS`. A `cmd.exe` keeps those that it began with, so
-    /// that a second one reads the line. The first one does not look into it, for `!` is filled in only after that (`/v:on`).
+    /// 65001 is UTF-8, else it would write in the letters of an old Windows, such as `Shift_JIS`. A `cmd.exe` keeps those that it began
+    /// with, so that a second one reads the line. The first one does not look into it, for `!` is filled in only after that (`/v:on`).
     fn in_shell(&mut self, line: &str) {
         self.shell();
         self.env.push(("OKERU_LINE".into(), line.into()));
         let line = r#"/d /v:on /s /c "chcp 65001>nul&"%COMSPEC%" /d /v:off /s /c "!OKERU_LINE!"""#;
         self.as_it_is = Some(line.into());
     }
+
     fn shell(&mut self) {
-        self.program = std::env::var_os("COMSPEC").unwrap_or_else(|| "cmd.exe".into());
+        self.program = env::var_os("COMSPEC").unwrap_or_else(|| "cmd.exe".into());
     }
 }
 

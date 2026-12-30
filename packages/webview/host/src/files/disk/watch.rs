@@ -1,16 +1,17 @@
 //! Tells the page what changes in a folder and in all folders in it.
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use std::sync::mpsc::{Receiver, channel};
+use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
-use std::{fs, io};
+use std::{fs, io, thread};
 
 use notify::event::{EventKind, ModifyKind};
-use notify::{Config, Event, RecommendedWatcher, RecursiveMode, Watcher};
+use notify::{Config, Event, RecommendedWatcher, RecursiveMode, Watcher as _};
 use serde::Serialize;
 
 use super::reach::{Reach, is_still};
+use crate::app::locked::locked;
 use crate::files::BESIDE;
 use crate::names::EntryName;
 
@@ -21,13 +22,14 @@ const LATEST: Duration = Duration::from_millis(500);
 /// With more than this, the page is better off reading the folder again.
 const MOST: usize = 5000;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Change {
     Made,
     Changed,
     Gone,
 }
+
 #[derive(Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct News {
@@ -39,7 +41,17 @@ pub struct News {
 
 /// It ends when this is dropped.
 pub struct Watched {
-    _watcher: Arc<std::sync::Mutex<RecommendedWatcher>>,
+    _watcher: Arc<Mutex<RecommendedWatcher>>,
+}
+
+/// Of one window. It ends with it.
+#[derive(Default)]
+pub struct Watching(Mutex<HashMap<usize, Watched>>);
+
+impl Watching {
+    pub(super) fn all(&self) -> MutexGuard<'_, HashMap<usize, Watched>> {
+        locked(&self.0)
+    }
 }
 
 /// The way in the folder, unless it goes through what is to be skipped.
@@ -53,6 +65,7 @@ fn way<'a>(path: &'a Path, folder: &Path, skip: &[EntryName]) -> Option<&'a Path
     let is_own = name.ends_with(".part") && name.starts_with(BESIDE);
     (!is_skipped && !is_own).then_some(way)
 }
+
 /// All folders in it that are to be watched, for Linux watches only one at a time.
 fn folders(folder: &Path, skip: &[EntryName]) -> Vec<PathBuf> {
     let mut all = vec![folder.to_owned()];
@@ -69,6 +82,7 @@ fn folders(folder: &Path, skip: &[EntryName]) -> Vec<PathBuf> {
     }
     all
 }
+
 #[expect(
     clippy::wildcard_enum_match_arm,
     reason = "the others say themselves what is wrong"
@@ -96,7 +110,7 @@ pub fn watch(
     let (give, take) = channel();
     let config = Config::default().with_follow_symlinks(false);
     let watcher = RecommendedWatcher::new(give, config).map_err(wrong)?;
-    let watcher = Arc::new(std::sync::Mutex::new(watcher));
+    let watcher = Arc::new(Mutex::new(watcher));
     let add = {
         // Else they would hold each other, and it would never end
         let watcher = Arc::downgrade(&watcher);
@@ -108,9 +122,7 @@ pub fn watch(
             if !is_still(folder) {
                 return Ok(());
             }
-            let mut watcher = watcher
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let mut watcher = locked(&watcher);
             if !cfg!(target_os = "linux") {
                 return watcher.watch(folder, RecursiveMode::Recursive);
             }
@@ -125,7 +137,7 @@ pub fn watch(
     };
     add(folder, &skip).map_err(wrong)?;
     let folder = folder.to_owned();
-    std::thread::spawn(move || {
+    thread::spawn(move || {
         while let Some((touched, mut is_lost)) = gathered(&take, &folder, &skip) {
             // What it is now says more than how it came to be so, which each system tells in its own way
             let mut changes = vec![];
@@ -163,6 +175,7 @@ pub fn watch(
 }
 
 type Touched = BTreeMap<PathBuf, bool>;
+
 /// What has been touched until it is quiet again, and whether each may be new. Nothing once nobody watches any more.
 fn gathered(
     take: &Receiver<notify::Result<Event>>,

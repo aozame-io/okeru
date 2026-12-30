@@ -1,7 +1,9 @@
 //! The package for Debian, which only an administrator can put in.
-use std::io::Write;
+use std::fs;
+use std::io::Write as _;
 
 use super::{About, AppId, Command, Path, PathBuf, Stdio, io, is_open, other};
+use crate::names::EntryName;
 
 const PKEXEC: &str = "/usr/bin/pkexec";
 /// The package comes in from outside, so that nobody else can lay another one there. What it needs besides comes along.
@@ -15,6 +17,7 @@ apt-get -qq -o DPkg::Lock::Timeout=60 install -y --no-remove "$folder/update.deb
 fn home(id: &AppId) -> PathBuf {
     Path::new("/opt").join(id.as_ref().to_lowercase())
 }
+
 pub fn may(id: &AppId, beside: &Path) -> io::Result<()> {
     if beside != home(id) || !Path::new("/usr/bin/apt-get").exists() {
         return Err(other(
@@ -26,9 +29,11 @@ pub fn may(id: &AppId, beside: &Path) -> io::Result<()> {
     }
     Ok(())
 }
+
 pub fn is_quiet(beside: &Path) -> bool {
     is_open(beside)
 }
+
 pub fn put(package: &[u8], _: &About, beside: &Path) -> io::Result<()> {
     let mut command = if is_quiet(beside) {
         Command::new("/bin/sh")
@@ -45,13 +50,14 @@ pub fn put(package: &[u8], _: &About, beside: &Path) -> io::Result<()> {
     }
     given.unwrap_or(Ok(()))
 }
+
 /// The program may have another name now.
 pub fn open(beside: &Path) -> io::Result<()> {
     #[derive(serde::Deserialize)]
     struct Now {
-        program: crate::names::EntryName,
+        program: EntryName,
     }
-    let now: Now = serde_json::from_slice(&std::fs::read(beside.join("okeru.json"))?)?;
+    let now: Now = serde_json::from_slice(&fs::read(beside.join("okeru.json"))?)?;
     let program = beside.join(now.program.as_ref());
     Command::new(program).stdin(Stdio::null()).spawn().map(drop)
 }

@@ -11,7 +11,7 @@ use crate::names::EntryName;
 /// A list that is longer would only fill the memory: somebody has asked for the whole disk.
 const LONGEST: usize = 1_000_000;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
     File,
@@ -19,6 +19,7 @@ pub enum Kind {
     /// A device, or a link that leads to nothing or to where the page may not go.
     Other,
 }
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct About {
@@ -28,6 +29,7 @@ pub struct About {
     pub modified: u64,
     is_link: bool,
 }
+
 impl About {
     /// Of something that the page may read. A link has already been followed.
     pub fn of(about: &Metadata, is_link: bool) -> Self {
@@ -55,8 +57,8 @@ impl About {
 pub struct Row(String, Kind, u64, u64, bool, bool);
 
 /// What is in a folder, and when `deep` in all folders in it. What has a name in `skip` is left out, with all that is in it. `follow` gives
-/// what a link leads to, if the page may see that. A folder behind a link is not gone into: it might lead back. `open`: `fs::read_dir`, once
-/// it is sure that the folder is still the same.
+/// what a link leads to, if the page may see that. A folder behind a link is not gone into: it might lead back. `open`: `fs::read_dir`,
+/// once it is sure that the folder is still the same.
 pub fn list(
     folder: &Path,
     deep: bool,

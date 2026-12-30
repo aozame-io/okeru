@@ -1,11 +1,12 @@
 //! Whatever a program has begun ends with it.
+use std::process::Command;
 use std::thread;
 
 use super::*;
 
 fn runs(number: &str) -> bool {
     // One that has ended may stay in the list until its parent looks, and in a container nobody does
-    let said = std::process::Command::new("ps")
+    let said = Command::new("ps")
         .args(["-o", "stat=", "-p", number.trim()])
         .output()
         .unwrap();
@@ -51,6 +52,7 @@ fn nothing_hides_from_the_end() {
     let number = window.begin(json!({ "shell": line })).unwrap();
     ends_all(&window, number, 2);
 }
+
 fn ends_all(window: &Window, number: ProgramNumber, count: usize) {
     let mut said = String::new();
     let found = loop {

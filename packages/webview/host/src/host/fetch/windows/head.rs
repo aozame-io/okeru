@@ -1,5 +1,6 @@
 //! The first thing that a server answers.
 use std::ffi::c_void;
+use std::ptr;
 
 #[cfg_attr(
     not(test),
@@ -27,7 +28,7 @@ pub(super) fn head_of(request: &Handle) -> Result<Head, String> {
                 PCWSTR::null(),
                 into,
                 length,
-                std::ptr::null_mut(),
+                ptr::null_mut(),
             )
         }
     };

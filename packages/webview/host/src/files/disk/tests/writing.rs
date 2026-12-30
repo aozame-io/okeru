@@ -1,4 +1,5 @@
 //! Files that are written, whole or bit by bit.
+use std::thread;
 use std::time::Duration;
 
 use super::*;
@@ -8,7 +9,7 @@ fn many_who_write_one_file_do_not_mix_it() {
     let one = tried("many");
     let path = one.at("write/a.txt");
     let how = json!({ "path": path, "append": false, "since": null });
-    std::thread::scope(|threads| {
+    thread::scope(|threads| {
         for letter in b"abcd" {
             let (one, how) = (&one, how.clone());
             threads.spawn(move || {
@@ -55,7 +56,7 @@ fn a_file_that_another_app_has_written_stays() {
     let (_, at) = one.write("write/a.txt", None);
     let (status, at) = one.write("write/a.txt", Some(at));
     assert_eq!(status, 200);
-    std::thread::sleep(Duration::from_millis(30));
+    thread::sleep(Duration::from_millis(30));
     fs::write(one.at("write/a.txt"), "theirs").unwrap();
     assert_eq!(one.write("write/a.txt", Some(at)).0, 410);
     assert_eq!(fs::read(one.at("write/a.txt")).unwrap(), b"theirs");
@@ -131,11 +132,12 @@ fn a_file_is_written_bit_by_bit() {
     }
     one.end();
 }
+
 /// The page can see the draft, and put something else in its place or in the place of its folder.
 #[cfg(unix)]
 #[test]
 fn a_draft_leads_nowhere_else() {
-    use std::os::unix::fs::{PermissionsExt, symlink};
+    use std::os::unix::fs::{PermissionsExt as _, symlink};
     let one = tried("led");
     let drafts = Drafts::default();
     let step = |step: Value| {
@@ -182,12 +184,12 @@ fn a_draft_leads_nowhere_else() {
     // Nobody who has looked at a place is still about to use it
     let number = begin("write/a.txt");
     let turn = one.disk.together();
-    std::thread::scope(|scope| {
+    thread::scope(|scope| {
         let finished = scope.spawn(|| {
             let step = serde_json::from_value(json!({ "finish": { "number": number } })).unwrap();
             one.disk.draft(step, b"", &drafts).status().as_u16()
         });
-        std::thread::sleep(Duration::from_millis(200));
+        thread::sleep(Duration::from_millis(200));
         assert!(!finished.is_finished());
         drop(turn);
         assert_eq!(finished.join().unwrap(), 200);

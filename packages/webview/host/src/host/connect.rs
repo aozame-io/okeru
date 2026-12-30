@@ -2,17 +2,22 @@
 //! that comes with each of its files (`policy`). What it asks of the window (`src/page/fetch.ts`) is looked at here for each request, and
 //! again wherever an answer leads on to: nothing in the page can go around it.
 mod home;
+
 use home::{Leads, is_name_at_home, is_public, leads};
 pub use home::{Look, look_up};
 use serde::Deserialize;
 use url::{Host, Url};
 
+use crate::window::WRITTEN;
+
 /// An address on the web, as every part of this program and of the system is told it: nobody reads the text of the page again.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(try_from = "String")]
 pub struct WebAddress(Url);
+
 impl TryFrom<String> for WebAddress {
     type Error = String;
+
     fn try_from(text: String) -> Result<Self, String> {
         const MOST: usize = 1_000_000;
         if text.len() > MOST {
@@ -29,27 +34,33 @@ impl TryFrom<String> for WebAddress {
         Ok(Self(url))
     }
 }
+
 impl WebAddress {
     pub fn is_secure(&self) -> bool {
         self.0.scheme() == "https"
     }
+
     /// That of IPv6 stands in brackets.
     pub fn host(&self) -> &str {
         self.0.host_str().unwrap_or_default()
     }
+
     pub fn port(&self) -> u16 {
         self.0.port_or_known_default().unwrap_or_default()
     }
+
     /// What the server is asked for.
     #[cfg(windows)]
     pub fn path(&self) -> &str {
         &self.0[url::Position::BeforePath..url::Position::AfterQuery]
     }
+
     /// Without what is only for the page.
-    #[cfg(not(windows))]
+    #[cfg(unix)]
     pub fn whole(&self) -> &str {
         &self.0[..url::Position::AfterQuery]
     }
+
     /// Whether it is of this computer or of the network around it, as far as the address itself says.
     pub fn is_at_home(&self) -> bool {
         match self.0.host() {
@@ -59,6 +70,7 @@ impl WebAddress {
             None => true,
         }
     }
+
     /// For whoever makes the app. It has none of what may be secret in the rest.
     pub fn origin(&self) -> String {
         self.0.origin().ascii_serialization()
@@ -80,6 +92,7 @@ pub enum Rule {
         port: Option<u16>,
     },
 }
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Hosts {
     /// All that are not `Local`.
@@ -88,8 +101,10 @@ pub enum Hosts {
     Under(String),
     Named(String),
 }
+
 impl TryFrom<String> for Rule {
     type Error = String;
+
     fn try_from(text: String) -> Result<Self, String> {
         if text == "local" {
             return Ok(Self::Local);
@@ -136,6 +151,7 @@ impl TryFrom<String> for Rule {
         })
     }
 }
+
 /// Nothing where there is more than a host and a port.
 fn port_of(address: &str) -> Option<(Host<String>, u16)> {
     let url = Url::parse(address).ok()?;
@@ -146,6 +162,7 @@ fn port_of(address: &str) -> Option<(Host<String>, u16)> {
     let host = url.host()?.to_owned();
     is_only.then_some((host, url.port_or_known_default()?))
 }
+
 impl Rule {
     fn fits(&self, address: &WebAddress) -> bool {
         if *self == Self::All {
@@ -177,11 +194,11 @@ impl Rule {
 /// A policy knows only names. So `Local` is there what always leads home, and a `*` also stands for a name that leads there: a browser lets
 /// any page go so far, and keeps the answer from it.
 pub fn policy(rules: &[Rule], is_being_made: bool) -> Option<String> {
-    use std::fmt::Write;
+    use std::fmt::Write as _;
     if rules.contains(&Rule::All) {
         return None;
     }
-    let own = crate::window::WRITTEN.trim_end_matches('/');
+    let own = WRITTEN.trim_end_matches('/');
     let mut policy = format!("default-src 'self' {own} 'unsafe-inline' 'unsafe-eval' data: blob:");
     let home = is_being_made || rules.contains(&Rule::Local);
     for name in ["localhost", "127.0.0.1", "*.localhost", "*.local"] {

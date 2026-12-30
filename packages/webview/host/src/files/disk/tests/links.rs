@@ -1,5 +1,8 @@
 //! Links, which could lead to where nobody may go.
-use std::time::Duration;
+use std::os::unix::fs::symlink;
+use std::sync::atomic::AtomicBool;
+use std::thread;
+use std::time::{Duration, Instant};
 
 use super::*;
 
@@ -43,7 +46,7 @@ fn a_link_leads_nowhere_else() {
 #[test]
 fn a_link_in_the_place_of_a_folder_is_not_that_folder() {
     let one = tried("place");
-    std::os::unix::fs::symlink(one.at("other"), one.at("write/out")).unwrap();
+    symlink(one.at("other"), one.at("write/out")).unwrap();
     fs::create_dir(one.at("write/sub")).unwrap();
     fs::write(one.at("write/sub/a.txt"), "sub").unwrap();
     for root in ["write", "read"] {
@@ -77,7 +80,7 @@ fn a_link_in_the_place_of_a_folder_is_not_that_folder() {
 
     // The folder of the app is no link either
     fs::remove_dir(one.at("kept/files")).unwrap();
-    std::os::unix::fs::symlink(one.at("other"), one.at("kept/files")).unwrap();
+    symlink(one.at("other"), one.at("kept/files")).unwrap();
     let again = tried_in(one.folder.clone(), &[], &[]);
     assert_eq!(again.write("kept/files/a.txt", None).0, 403);
     assert_eq!(again.write("other/a.txt", None).0, 403);
@@ -89,11 +92,11 @@ fn a_link_in_the_place_of_a_folder_is_not_that_folder() {
 #[test]
 fn a_link_never_comes_between_the_look_and_the_use() {
     let one = tried("race");
-    std::os::unix::fs::symlink(one.at("other"), one.at("write/link")).unwrap();
+    symlink(one.at("other"), one.at("write/link")).unwrap();
     fs::create_dir(one.at("write/folder")).unwrap();
     fs::write(one.at("write/folder/a.txt"), "own").unwrap();
-    let is_over = std::sync::atomic::AtomicBool::new(false);
-    std::thread::scope(|threads| {
+    let is_over = AtomicBool::new(false);
+    thread::scope(|threads| {
         threads.spawn(|| {
             while !is_over.load(Ordering::Relaxed) {
                 one.go("move", "write/folder", "write/d");
@@ -112,7 +115,7 @@ fn a_link_never_comes_between_the_look_and_the_use() {
             }
         });
         let ask = json!({ "do": "readAll", "paths": [one.at("write/d/a.txt")] });
-        let begun = std::time::Instant::now();
+        let begun = Instant::now();
         while begun.elapsed() < Duration::from_secs(2) {
             let question = asked(ask.clone());
             let answer = one.disk.answer(question, &one.files, &one.watching, |_| {});
@@ -131,7 +134,7 @@ fn a_link_never_comes_between_the_look_and_the_use() {
 #[test]
 fn a_link_that_is_copied_stays_a_link() {
     let one = tried("relink");
-    std::os::unix::fs::symlink("a.txt", one.at("write/link")).unwrap();
+    symlink("a.txt", one.at("write/link")).unwrap();
     fs::create_dir(one.at("write/sub")).unwrap();
     fs::rename(one.at("write/link"), one.at("write/sub/link")).unwrap();
     assert_eq!(one.go("copy", "write/sub", "write/two"), 200);
@@ -172,7 +175,7 @@ fn a_link_in_the_place_of_what_was_sent_or_opened_leads_nowhere() {
     let one = tried("later");
     let secret = one.folder.join("kept/a.txt");
     let path = one.folder.join("other/a.txt");
-    let disk = || Some(one.disk.clone());
+    let disk = || Some(Arc::clone(&one.disk));
     let (here, there) = (Files::new(disk()), Files::new(disk()));
     let launches = Launches::default();
     let begin = Begin {
@@ -185,7 +188,7 @@ fn a_link_in_the_place_of_what_was_sent_or_opened_leads_nowhere() {
     mail.put("1".to_owned().try_into().unwrap(), handles, drop);
     // The page there has not asked for them yet
     fs::remove_file(&path).unwrap();
-    std::os::unix::fs::symlink(&secret, &path).unwrap();
+    symlink(&secret, &path).unwrap();
     let arrived = Arrived::new(&there, mail.hand().unwrap());
     let arrived = serde_json::to_value(arrived).unwrap();
     let opened = serde_json::to_value(launches.take(true)).unwrap();

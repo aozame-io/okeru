@@ -3,7 +3,7 @@ use std::ffi::{OsStr, c_void};
 use std::io;
 use std::io::{Error, pipe};
 use std::mem::zeroed;
-use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
+use std::os::windows::io::{AsRawHandle as _, FromRawHandle as _, OwnedHandle};
 use std::path::Path;
 use std::ptr::{null, null_mut};
 use std::sync::Mutex;
@@ -24,6 +24,7 @@ use crate::programs::start::{Ready, Started};
 
 /// A pseudo console, which closes only once.
 pub(super) struct Console(pub(super) HPCON);
+
 impl Drop for Console {
     fn drop(&mut self) {
         // SAFETY: it is open, as only this closes it. On an old Windows it waits until all was read, and somebody reads until the end.
@@ -39,6 +40,7 @@ pub(super) fn fine(answer: i32) -> io::Result<()> {
         Ok(())
     }
 }
+
 pub(super) fn shape(size: Size) -> COORD {
     COORD {
         X: size.columns.into(),
@@ -48,6 +50,7 @@ pub(super) fn shape(size: Size) -> COORD {
 
 /// Tells Windows in which console the program begins.
 struct Attributes(Vec<usize>);
+
 impl Attributes {
     fn of(console: &Console) -> io::Result<Self> {
         let mut size = 0;
@@ -74,6 +77,7 @@ impl Attributes {
         Ok(all)
     }
 }
+
 impl Drop for Attributes {
     fn drop(&mut self) {
         // SAFETY: it was made in `of`.

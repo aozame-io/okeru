@@ -1,5 +1,7 @@
 #[cfg(unix)]
 mod ending;
+
+use std::env;
 use std::sync::mpsc::channel;
 
 use serde_json::{Value, json};
@@ -17,6 +19,7 @@ fn start(mut what: Value) -> Start {
     }
     serde_json::from_value(what).unwrap()
 }
+
 fn commands() -> Vec<Vec<Argument>> {
     serde_json::from_value(json!([
         ["git", "log", "-n", "*"],
@@ -25,6 +28,7 @@ fn commands() -> Vec<Vec<Argument>> {
     ]))
     .unwrap()
 }
+
 fn anything<T>(task: impl FnOnce(&May<'_>) -> T) -> T {
     task(&May {
         allowed: &Allowed::new(vec![What::AnyCommand]),
@@ -33,9 +37,10 @@ fn anything<T>(task: impl FnOnce(&May<'_>) -> T) -> T {
         disk: None,
     })
 }
+
 fn is_refused(what: Value) -> bool {
     let files = Files::default();
-    files.give(&std::env::temp_dir());
+    files.give(&env::temp_dir());
     let may = May {
         allowed: &Allowed::new(vec![]),
         commands: &commands(),
@@ -99,11 +104,13 @@ fn a_program_is_a_name_or_a_whole_path() {
 }
 
 struct Window(Programs);
+
 impl Window {
     pub(super) fn begin(&self, what: Value) -> io::Result<ProgramNumber> {
         let number = anything(|may| self.0.begin(start(what), may))?;
         Ok(ProgramNumber(number))
     }
+
     /// Nothing where it says nothing for so long.
     fn part(&self, number: ProgramNumber, which: Which) -> Option<io::Result<Vec<u8>>> {
         let (give, take) = channel();
@@ -112,9 +119,11 @@ impl Window {
         });
         take.recv_timeout(Duration::from_secs(20)).ok()
     }
+
     fn next(&self, number: ProgramNumber, which: Which) -> io::Result<Vec<u8>> {
         self.part(number, which).expect("it says nothing")
     }
+
     fn all(&self, number: ProgramNumber, which: Which) -> String {
         let mut all = vec![];
         loop {
@@ -125,6 +134,7 @@ impl Window {
             all.extend(part);
         }
     }
+
     /// Until it has said this.
     fn hears(&self, number: ProgramNumber, wanted: &str) -> String {
         // A letter may come in two parts, so they are put together before they are read
@@ -142,6 +152,7 @@ impl Window {
             all.extend(part);
         }
     }
+
     fn types(&self, number: ProgramNumber, text: &str) {
         let (give, take) = channel();
         let told = Box::new(move |said| give.send(said).unwrap());
@@ -149,11 +160,13 @@ impl Window {
         take.recv().unwrap().unwrap();
     }
 }
+
 impl Drop for Window {
     fn drop(&mut self) {
         self.0.close();
     }
 }
+
 fn window() -> Window {
     Window(Programs::default())
 }

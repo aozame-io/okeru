@@ -7,10 +7,10 @@ use gtk::gdk::keys::{Key, constants as keys};
 use gtk::glib::Propagation;
 use gtk::prelude::*;
 use tao::event_loop::EventLoopProxy;
-use tao::platform::unix::WindowExtUnix;
+use tao::platform::unix::WindowExtUnix as _;
 use tao::window::Window;
-use webkit2gtk::{FindController, FindControllerExt, FindOptions, WebViewExt};
-use wry::{WebView, WebViewExtUnix};
+use webkit2gtk::{FindController, FindControllerExt as _, FindOptions, WebViewExt as _};
+use wry::{WebView, WebViewExtUnix as _};
 
 use super::Find;
 use crate::window::News;
@@ -32,6 +32,7 @@ pub fn listen(window: &Window, news: &EventLoopProxy<News>) {
         Propagation::Stop
     });
 }
+
 /// As in the browsers of Linux.
 fn wanted(key: Key, held: ModifierType) -> Option<Find> {
     // Num Lock and the like say nothing
@@ -69,6 +70,7 @@ pub struct Finder {
     entry: gtk::SearchEntry,
     seeks: Seeks,
 }
+
 /// Gives the web view what is written.
 #[derive(Clone)]
 struct Seeks {
@@ -77,6 +79,7 @@ struct Seeks {
     text: Rc<RefCell<String>>,
     count: gtk::Label,
 }
+
 impl Seeks {
     fn show(&self, entry: &gtk::SearchEntry, count: Option<u32>) {
         let said = match count {
@@ -92,6 +95,7 @@ impl Seeks {
             style.remove_class("error");
         }
     }
+
     fn seek(&self, entry: &gtk::SearchEntry, find: Find) {
         let text = entry.text();
         if text.is_empty() {
@@ -109,6 +113,7 @@ impl Seeks {
             self.controller.search_previous();
         }
     }
+
     /// What was found last stays selected.
     fn end(&self) {
         self.text.borrow_mut().clear();
@@ -224,6 +229,7 @@ impl Finder {
             .connect_failed_to_find_text(move |_| shows(0));
         Some(Self { bar, entry, seeks })
     }
+
     pub fn go(&self, _: &WebView, find: Find) {
         let is_open = self.bar.is_visible();
         if find == Find::Open || !is_open {
@@ -236,6 +242,7 @@ impl Finder {
         }
     }
 }
+
 /// Another web view may take the place of the one that was asked.
 impl Drop for Finder {
     fn drop(&mut self) {

@@ -1,11 +1,21 @@
-//! The apps that the person has open (`apps`): what they are called, and which one is in front. No titles of windows, for they have the names
-//! of files and people in them, and nothing that ends or changes another app.
+//! The apps that the person has open (`apps`): what they are called, and which one is in front. No titles of windows, for they have the
+//! names of files and people in them, and nothing that ends or changes another app.
 #[cfg(target_os = "linux")]
 #[path = "apps/linux.rs"]
 mod on_linux;
 #[cfg(windows)]
 #[path = "apps/windows.rs"]
 mod on_windows;
+
+#[cfg(target_os = "linux")]
+use std::env;
+use std::io;
+
+#[cfg(target_os = "macos")]
+use objc2::rc;
+/// Those that the taskbar shows.
+#[cfg(windows)]
+use on_windows::all;
 use serde::Serialize;
 
 /// One of `openApps()` of `src/inPage.ts`.
@@ -18,10 +28,12 @@ pub struct App {
     /// Nothing where the system does not tell.
     is_front: Option<bool>,
 }
+
 /// Each app once, however many windows it has.
-pub fn read() -> std::io::Result<Vec<App>> {
+pub fn read() -> io::Result<Vec<App>> {
     Ok(once(all()?))
 }
+
 fn once(all: Vec<App>) -> Vec<App> {
     let mut apps: Vec<App> = vec![];
     for app in all {
@@ -37,10 +49,10 @@ fn once(all: Vec<App>) -> Vec<App> {
 /// Those that the Dock shows.
 #[cfg(target_os = "macos")]
 #[expect(clippy::unnecessary_wraps, reason = "the other systems can fail")]
-fn all() -> std::io::Result<Vec<App>> {
+fn all() -> io::Result<Vec<App>> {
     use objc2_app_kit::{NSApplicationActivationPolicy, NSWorkspace};
     // This is no thread of the system, and what it hands out would stay
-    Ok(objc2::rc::autoreleasepool(|_| {
+    Ok(rc::autoreleasepool(|_| {
         let place = NSWorkspace::sharedWorkspace();
         let front = place.frontmostApplication();
         let front = front.map(|app| app.processIdentifier());
@@ -63,18 +75,14 @@ fn all() -> std::io::Result<Vec<App>> {
     }))
 }
 
-/// Those that the taskbar shows.
-#[cfg(windows)]
-use on_windows::all;
-
 #[cfg(target_os = "linux")]
-fn all() -> std::io::Result<Vec<App>> {
+fn all() -> io::Result<Vec<App>> {
     let known = on_linux::Known::read();
     // X11 is there on Wayland, too, and knows only the apps that are still made for it
-    if std::env::var_os("WAYLAND_DISPLAY").is_some() {
+    if env::var_os("WAYLAND_DISPLAY").is_some() {
         Ok(on_linux::started(&known))
     } else {
-        on_linux::shown(&known).map_err(std::io::Error::other)
+        on_linux::shown(&known).map_err(io::Error::other)
     }
 }
 

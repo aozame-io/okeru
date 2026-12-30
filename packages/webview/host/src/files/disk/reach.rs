@@ -3,10 +3,11 @@
 mod chosen;
 mod paths;
 mod said;
+
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};
-use std::{fs, io};
+use std::{env, fs, io};
 
 use chosen::REMEMBERED;
 pub use paths::{Id, is_still, leads_to_another_computer, settled, written};
@@ -43,6 +44,7 @@ fn app_with(beside: &Path) -> PathBuf {
     });
     app.unwrap_or(beside).to_owned()
 }
+
 fn as_it_is(path: PathBuf) -> PathBuf {
     settled(&path).unwrap_or(path)
 }
@@ -64,6 +66,7 @@ impl Reach {
             chosen: Mutex::new(remembered),
         }
     }
+
     pub fn place(&self, place: Place) -> Option<PathBuf> {
         match place {
             Place::Data => {
@@ -78,10 +81,11 @@ impl Reach {
             Place::Home => dirs::home_dir(),
             Place::Music => dirs::audio_dir(),
             Place::Pictures => dirs::picture_dir(),
-            Place::Temp => Some(std::env::temp_dir()),
+            Place::Temp => Some(env::temp_dir()),
             Place::Videos => dirs::video_dir(),
         }
     }
+
     fn folders<'a>(&'a self, said: &'a [Said]) -> impl Iterator<Item = PathBuf> + 'a {
         said.iter().filter_map(|one| match one {
             Said::All => None,
@@ -90,12 +94,14 @@ impl Reach {
             Said::At(path) => Some(path.clone()),
         })
     }
+
     fn scope(&self, said: &[Said]) -> Scope {
         Scope {
             is_all: said.contains(&Said::All),
             folders: self.folders(said).map(as_it_is).collect(),
         }
     }
+
     fn roots(&self) -> &[PathBuf] {
         self.roots.get_or_init(|| {
             let all = self.folders(&self.rules.read);
@@ -104,14 +110,17 @@ impl Reach {
             all.chain([own]).flat_map(|one| ways(&one)).collect()
         })
     }
+
     /// From the look at a path until it has been used.
     pub fn together(&self) -> RwLockReadGuard<'_, ()> {
         self.turn.read().unwrap_or_else(PoisonError::into_inner)
     }
+
     /// For what may put a link somewhere.
     pub fn alone(&self) -> RwLockWriteGuard<'_, ()> {
         self.turn.write().unwrap_or_else(PoisonError::into_inner)
     }
+
     /// To read, and to write.
     fn scopes(&self) -> &(Scope, Scope) {
         self.scopes.get_or_init(|| {
@@ -120,12 +129,15 @@ impl Reach {
             (self.scope(&self.rules.read), self.scope(&write))
         })
     }
+
     fn may_read(&self, path: &Path) -> bool {
         self.scopes().0.has(path) || self.has_to_write(path)
     }
+
     fn has_to_write(&self, path: &Path) -> bool {
         self.scopes().1.has(path) || self.chosen().iter().any(|one| path.starts_with(one))
     }
+
     fn is_open(&self, path: &Path) -> bool {
         let own = self.kept.join("files");
         if path.starts_with(&own) {
@@ -146,6 +158,7 @@ impl Reach {
         })
         .unwrap_or(true)
     }
+
     fn may_write(&self, path: &Path) -> bool {
         self.is_open(path) && self.has_to_write(path)
     }
@@ -167,6 +180,7 @@ impl Reach {
         }
         settled(path)
     }
+
     /// Whether it is on this computer, or on one that has something that the page may use.
     fn is_known(&self, path: &Path) -> bool {
         let Some(server) = server_of(path) else {
@@ -179,6 +193,7 @@ impl Reach {
             || read.folders.iter().chain(&write.folders).any(known)
             || self.chosen().iter().any(known)
     }
+
     pub fn to_read(&self, path: &DiskPath) -> io::Result<PathBuf> {
         let path = plain(path)?;
         match self.found(path) {
@@ -188,6 +203,7 @@ impl Reach {
             Err(error) => Err(self.told(path, error)),
         }
     }
+
     /// What went wrong, unless the page may not know what is there.
     fn told(&self, path: &Path, error: io::Error) -> io::Error {
         if server_of(path).is_some() {
@@ -205,6 +221,7 @@ impl Reach {
             _ => refused(path, "read"),
         }
     }
+
     /// To write what is there, or something new.
     pub fn to_write(&self, path: &DiskPath) -> io::Result<PathBuf> {
         let real = self.to_read(path)?;
@@ -214,6 +231,7 @@ impl Reach {
             Err(refused(Path::new(path.as_ref()), "write"))
         }
     }
+
     /// To take away or to put something new there. A link is meant itself, and not what it leads to.
     pub fn itself(&self, path: &DiskPath) -> io::Result<PathBuf> {
         let given = plain(path)?;
@@ -240,6 +258,7 @@ impl Reach {
             Err(no())
         }
     }
+
     /// Whether nothing goes with it that is to stay where it is, such as with the folder of the person.
     fn may_go(&self, path: &Path) -> bool {
         let id = Id::of(path);
@@ -251,6 +270,7 @@ impl Reach {
             && !stay.any(|one| one.ancestors().any(is_it))
             && !self.roots().iter().any(|one| one.ancestors().any(is_it))
     }
+
     /// For a file or a folder that the page has as a handle.
     pub fn may_change(&self, path: &Path, is_going: bool) -> bool {
         let path = as_it_is(path.to_owned());

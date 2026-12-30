@@ -1,6 +1,7 @@
 //! What a page asks of its window (`src/page.ts`). There are only these few things, and only those of `disk.rs` take a path.
 mod parts;
 mod read;
+
 use parts::Sending;
 pub use parts::{
     Arrived, Choice, Given, Inside, Launched, Listed, Login, Opening, Range, Saying, Visit,
@@ -17,6 +18,8 @@ use crate::menus::badge::Mark;
 use crate::menus::{Item, Popup, Shortcut, Tray, WhenClosed};
 use crate::names::{Failure, Keys, NoticeId, PageError, Pasted, Said, Sent};
 use crate::notices::Notice;
+#[cfg(target_os = "macos")]
+use crate::notices::notified;
 use crate::person::guide::Look;
 use crate::person::identity::Verify;
 use crate::person::secrets::{Named, Secret};
@@ -49,9 +52,9 @@ pub enum Asked {
     Disk(disk::Question),
     DiskWrite(disk::Writing),
     DiskDraft(disk::Step),
-    #[cfg(not(windows))]
+    #[cfg(unix)]
     Copied,
-    #[cfg(not(windows))]
+    #[cfg(unix)]
     Copy(String),
     /// The page was asked whether it may be closed. `true` when it would lose something.
     Closing(bool),
@@ -103,7 +106,7 @@ pub enum Asked {
     /// What this computer is called, and its addresses.
     Device,
     /// How much it has to do. `true` when only a window that is seen wants to know.
-    Load(#[cfg_attr(not(windows), expect(dead_code, reason = "the others tell their page"))] bool),
+    Load(#[cfg_attr(unix, expect(dead_code, reason = "the others tell their page"))] bool),
     /// The apps that are open.
     Apps,
     /// Devices on the network.
@@ -148,7 +151,7 @@ pub enum Asked {
     #[cfg(target_os = "macos")]
     AskToNotify,
     #[cfg(target_os = "macos")]
-    Notify(crate::notices::notified::Notice),
+    Notify(notified::Notice),
     /// The notification is not needed any more.
     #[cfg(target_os = "macos")]
     Unnotify(NoticeId),
@@ -164,6 +167,7 @@ pub enum Asked {
     /// The app is to end, and to open again as that version.
     Update,
 }
+
 impl Asked {
     /// `name`: what comes after the place for questions in the address. What is wrong is for whoever wrote the page.
     pub fn read(name: &str, body: &[u8]) -> Result<Self, String> {
@@ -187,9 +191,9 @@ impl Asked {
             "remove" => Self::Remove(number.parse()?, said(body)?),
             "way" => Self::Way(number.parse()?, said(body)?),
             "disk" => Self::Disk(said(body)?),
-            #[cfg(not(windows))]
+            #[cfg(unix)]
             "copied" => Self::Copied,
-            #[cfg(not(windows))]
+            #[cfg(unix)]
             "copy" => Self::Copy(text(body)?),
             "say" => Self::Say(said(body)?),
             #[cfg(target_os = "macos")]
@@ -267,6 +271,7 @@ impl Asked {
         })
     }
 }
+
 impl Asked {}
 
 #[cfg(test)]

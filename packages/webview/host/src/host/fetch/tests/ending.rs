@@ -120,7 +120,7 @@ fn what_is_stopped_halfway_is_not_taken_for_all() {
 fn a_piece_that_nobody_takes_is_answered() {
     let (address, _thread) = server(|mut stream| {
         heard(&mut stream, b"\r\n\r\n");
-        std::thread::sleep(Duration::from_secs(5));
+        thread::sleep(Duration::from_secs(5));
     });
     let fetches = Arc::<Fetches>::default();
     let number = number(&begin_with(
@@ -132,7 +132,7 @@ fn a_piece_that_nobody_takes_is_answered() {
     let waiting: Vec<_> = (0..8)
         .map(|_| asked(|reply| send(&fetches, number, &piece, reply)))
         .collect();
-    std::thread::sleep(Duration::from_millis(500));
+    thread::sleep(Duration::from_millis(500));
     fetches.stop(number);
     for one in waiting {
         one.recv_timeout(Duration::from_secs(5)).unwrap();
@@ -163,6 +163,7 @@ fn there_is_an_end_to_how_many_run_at_once() {
     all[0].1.stop();
     fetches.enter(&load).unwrap();
 }
+
 /// Windows would do so for a server at home, with the name and the password of the person.
 #[test]
 fn nobody_logs_in_by_itself() {
@@ -171,16 +172,16 @@ fn nobody_logs_in_by_itself() {
         let address = format!("http://{}/a", listener.local_addr().unwrap());
         let (tell, told) = channel();
         // A Mac asks once more, sometimes over another connection, and is told the same
-        std::thread::spawn(move || {
+        thread::spawn(move || {
             for stream in listener.incoming() {
                 let (mut stream, tell) = (stream.unwrap(), tell.clone());
-                std::thread::spawn(move || {
+                thread::spawn(move || {
                     let mut all = String::new();
                     let mut some = [0; 4096];
                     while let Ok(length @ 1..) = stream.read(&mut some) {
                         all += &letters(&some[..length]);
                         if all.ends_with("\r\n\r\n") {
-                            let _ = tell.send(std::mem::take(&mut all));
+                            let _ = tell.send(mem::take(&mut all));
                             let head = format!(
                                 "HTTP/1.1 401 No\r\nWWW-Authenticate: {way}\r\nContent-Length: 0\r\n\r\n"
                             );

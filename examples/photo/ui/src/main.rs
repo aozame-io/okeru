@@ -3,16 +3,17 @@ mod edit;
 mod files;
 mod menu;
 mod shown;
+
 use std::rc::Rc;
 
 use edit::{Look, apply, sample};
-use image::RgbaImage;
+use image::{RgbaImage, imageops};
 use leptos::ev::DragEvent;
 use leptos::html::Input;
 use leptos::prelude::*;
 use leptos::task::spawn_local;
 use shown::Shown;
-use wasm_bindgen::JsCast;
+use wasm_bindgen::JsCast as _;
 use wasm_bindgen::prelude::Closure;
 use web_sys::{File, MediaQueryListEvent};
 
@@ -26,6 +27,7 @@ struct Photo {
     whole: Rc<RgbaImage>,
     shown: Rc<RgbaImage>,
 }
+
 impl Photo {
     fn new(name: String, whole: RgbaImage) -> Self {
         let (width, height) = whole.dimensions();
@@ -38,8 +40,9 @@ impl Photo {
         };
         Self { name, whole, shown }
     }
+
     fn turned(&self) -> Self {
-        Self::new(self.name.clone(), image::imageops::rotate90(&*self.whole))
+        Self::new(self.name.clone(), imageops::rotate90(&*self.whole))
     }
 }
 
@@ -51,6 +54,7 @@ const PARTS: [Part; 4] = [
     ("鮮やかさ", |look| &mut look.colour),
     ("暖かさ", |look| &mut look.warmth),
 ];
+
 const fn look(light: f32, contrast: f32, colour: f32, warmth: f32) -> Look {
     Look {
         light,
@@ -59,6 +63,7 @@ const fn look(light: f32, contrast: f32, colour: f32, warmth: f32) -> Look {
         warmth,
     }
 }
+
 const READY: [(&str, Look); 4] = [
     ("くっきり", look(4.0, 28.0, 24.0, 0.0)),
     ("夕暮れ", look(-4.0, 10.0, 18.0, 46.0)),
@@ -90,6 +95,7 @@ fn follow_theme() {
     dark.set_onchange(Some(changed.into_js_value().unchecked_ref()));
 }
 
+#[expect(clippy::absolute_paths, reason = "`view!` が書くコードの分")]
 #[component]
 fn App() -> impl IntoView {
     let photo = RwSignal::new_local(Photo::new("見本.png".into(), sample(1500, 1000)));
@@ -213,6 +219,7 @@ fn App() -> impl IntoView {
     }
 }
 
+#[expect(clippy::absolute_paths, reason = "`view!` が書くコードの分")]
 #[component]
 fn Slider(part: Part, look: RwSignal<Look>) -> impl IntoView {
     let (name, of) = part;

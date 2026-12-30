@@ -14,7 +14,9 @@ mod system;
 #[cfg(windows)]
 #[path = "secrets/windows.rs"]
 mod system;
+
 use std::io::{Error, Result};
+use std::result;
 
 use serde::Deserialize;
 
@@ -25,13 +27,16 @@ use crate::person::sealed;
 const MOST: usize = 2560;
 /// What seals a secret, and what the person is asked, take some of that room.
 const MOST_SEALED: usize = 2048;
+
 /// Without `Debug`, so that nobody prints it.
 #[derive(Deserialize)]
 #[serde(try_from = "String")]
 pub struct SecretText(String);
+
 impl TryFrom<String> for SecretText {
     type Error = &'static str;
-    fn try_from(text: String) -> std::result::Result<Self, &'static str> {
+
+    fn try_from(text: String) -> result::Result<Self, &'static str> {
         // libsecret would keep only what is before it
         let fits = text.len() <= MOST && !text.contains('\0');
         fits.then_some(Self(text)).ok_or("it does not fit")
@@ -42,6 +47,7 @@ impl TryFrom<String> for SecretText {
 pub struct Named {
     pub name: SecretName,
 }
+
 #[derive(Deserialize)]
 pub struct Secret {
     pub name: SecretName,
@@ -51,9 +57,10 @@ pub struct Secret {
     #[serde(default)]
     pub verify: Option<Prompt>,
 }
+
 impl Secret {
     /// What serde says of a wrong one could have the secret in it.
-    pub fn read(body: &[u8]) -> std::result::Result<Self, String> {
+    pub fn read(body: &[u8]) -> result::Result<Self, String> {
         let secret: Option<Self> = serde_json::from_slice(body).ok();
         let fits = |secret: &Self| {
             let length = secret.text.as_ref().map_or(0, |text| text.0.len());
@@ -82,6 +89,7 @@ pub fn get(id: &AppId, name: &SecretName) -> Result<Option<String>> {
     text.map(Some)
         .map_err(|_| Error::other("the secret is not a text"))
 }
+
 pub fn set(id: &AppId, app: &AppName, secret: &Secret) -> Result<()> {
     let name = secret.name.as_ref();
     let Some(SecretText(text)) = &secret.text else {

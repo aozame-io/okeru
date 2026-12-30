@@ -1,7 +1,7 @@
 //! What a path is: where it leads, and whether it is the same one as another.
 use std::io::ErrorKind;
 use std::path::{Component, Path, PathBuf};
-use std::{fs, io};
+use std::{fs, io, iter};
 
 use crate::names::DiskPath;
 
@@ -14,6 +14,7 @@ pub(super) fn refused(path: &Path, what: &str) -> io::Error {
         ),
     )
 }
+
 /// A whole path, with nothing in it that has another meaning.
 pub(super) fn plain(path: &DiskPath) -> io::Result<&Path> {
     let path = Path::new(path.as_ref());
@@ -48,6 +49,7 @@ pub(super) fn plain(path: &DiskPath) -> io::Result<&Path> {
     }
     Ok(path)
 }
+
 /// The computer that a path of Windows is on, when it is another one.
 #[cfg(windows)]
 pub(super) fn server_of(path: &Path) -> Option<String> {
@@ -71,10 +73,12 @@ pub(super) fn server_of(path: &Path) -> Option<String> {
         | None => None,
     }
 }
-#[cfg(not(windows))]
+
+#[cfg(unix)]
 pub(super) fn server_of(_: &Path) -> Option<String> {
     None
 }
+
 /// Where it really is, without links. What is not there yet has the place that it would get.
 pub fn settled(path: &Path) -> io::Result<PathBuf> {
     match fs::canonicalize(path) {
@@ -96,8 +100,10 @@ pub fn settled(path: &Path) -> io::Result<PathBuf> {
 pub fn is_still(path: &Path) -> bool {
     settled(path).is_ok_and(|now| now == path)
 }
+
 /// More links than that lead round and round.
 pub(super) const MOST_LINKS: usize = 40;
+
 /// The same place, by where the first link on the way leads. Nothing behind the link is touched.
 pub(super) fn through(path: &Path) -> Option<PathBuf> {
     let mut at = PathBuf::new();
@@ -120,48 +126,56 @@ pub(super) fn through(path: &Path) -> Option<PathBuf> {
     }
     None
 }
+
 /// Whether a link on the way does, without going there.
 pub fn leads_to_another_computer(path: &Path) -> bool {
     let own = server_of(path);
     cfg!(windows)
-        && std::iter::successors(through(path), |one| {
+        && iter::successors(through(path), |one| {
             // No further, once it is there
             (server_of(one) == own).then(|| through(one)).flatten()
         })
         .take(MOST_LINKS)
         .any(|one| server_of(&one) != own)
 }
+
 /// The path, and all others that its links make of it.
 pub(super) fn ways(path: &Path) -> Vec<PathBuf> {
     let next = |path: &PathBuf| through(path);
-    let all = std::iter::successors(Some(path.to_owned()), next);
+    let all = iter::successors(Some(path.to_owned()), next);
     let mut all: Vec<_> = all.take(MOST_LINKS).collect();
     all.extend(settled(path));
     all
 }
+
 pub(super) fn lower(path: &Path) -> String {
     path.to_string_lossy().to_lowercase()
 }
+
 /// What tells a file or a folder from all others, whatever it is called.
 #[cfg(unix)]
-#[derive(PartialEq, Eq)]
+#[derive(Eq, PartialEq)]
 pub struct Id(u64, u64);
+
 #[cfg(unix)]
 impl Id {
     pub fn of(path: &Path) -> Option<Self> {
-        use std::os::unix::fs::MetadataExt;
+        use std::os::unix::fs::MetadataExt as _;
         let about = fs::symlink_metadata(path).ok()?;
         Some(Self(about.dev(), about.ino()))
     }
+
     pub fn of_file(file: &fs::File) -> Option<Self> {
-        use std::os::unix::fs::MetadataExt;
+        use std::os::unix::fs::MetadataExt as _;
         let about = file.metadata().ok()?;
         Some(Self(about.dev(), about.ino()))
     }
 }
+
 #[cfg(windows)]
-#[derive(PartialEq, Eq)]
+#[derive(Eq, PartialEq)]
 pub struct Id(same_file::Handle);
+
 #[cfg(windows)]
 impl Id {
     pub fn of(path: &Path) -> Option<Self> {
@@ -170,6 +184,7 @@ impl Id {
         let handle = || same_file::Handle::from_path(path).ok();
         (!about.is_symlink()).then(handle)?.map(Self)
     }
+
     pub fn of_file(file: &fs::File) -> Option<Self> {
         let file = file.try_clone().ok()?;
         same_file::Handle::from_file(file).ok().map(Self)

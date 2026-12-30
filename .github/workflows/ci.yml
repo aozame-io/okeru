@@ -130,11 +130,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: mise（bun だけ）
+      - name: mise（bun と ast-grep だけ）
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           version: 2026.12.13
-          install_args: bun
+          install_args: bun ast-grep
           cache: false
       - name: 窓が Linux で使う WebView
         run: bun scripts/apt.ts libwebkit2gtk-4.1-dev
@@ -142,6 +142,10 @@ jobs:
       - run: bunx --bun dev-tools rust lint
       - run: bun scripts/clippy.ts helper
       - run: bun scripts/clippy.ts others
+      - name: 書き方をそろえるカスタムルール
+        run: |
+          ast-grep test -c scripts/lint/rust/sgconfig.yml --skip-snapshot-tests
+          ast-grep scan -c scripts/lint/rust/sgconfig.yml --error
       - run: bunx --bun dev-tools rust test
 
   browsers:

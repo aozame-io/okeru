@@ -2,12 +2,13 @@
 use std::any::Any;
 use std::collections::{HashMap, VecDeque};
 use std::fs::File;
-use std::io::{self, BufReader};
+use std::io::BufReader;
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::sync::{Condvar, Mutex, MutexGuard, OnceLock, PoisonError};
-use std::{env, thread};
+use std::sync::{Condvar, Mutex, OnceLock, PoisonError};
+use std::{env, hint, io, thread};
 
 use crate::function::Everything;
+use crate::locked::locked;
 use crate::page::Link;
 use crate::{Result, standard, wire};
 
@@ -36,7 +37,7 @@ pub fn run() {
         println!("{}", told.expect("names and texts are always JSON"));
         return;
     }
-    std::hint::black_box(&SPEAKS);
+    hint::black_box(&SPEAKS);
     let (from, into) = standard::take().expect("only an app opens its helper");
     // Nobody else has called this, for a program has one input
     assert!(
@@ -48,9 +49,10 @@ pub fn run() {
     }
     let _busy = BUSY
         .1
-        .wait_while(lock(&BUSY.0), |count| *count > 0)
+        .wait_while(locked(&BUSY.0), |count| *count > 0)
         .unwrap_or_else(PoisonError::into_inner);
 }
+
 fn listen(from: File) -> io::Result<()> {
     let mut from = BufReader::with_capacity(64 * 1024, from);
     let mut pages = HashMap::new();
@@ -74,16 +76,20 @@ fn listen(from: File) -> io::Result<()> {
     }
     read
 }
+
 pub fn send(write: impl FnOnce(&mut File) -> io::Result<()>) -> io::Result<()> {
     let into = INTO.get().ok_or(io::ErrorKind::NotConnected)?;
-    write(&mut lock(into))
+    write(&mut locked(into))
 }
+
 type Task = Box<dyn FnOnce() + Send>;
+
 /// Threads that have nothing to do, and what they are to do next. To begin one takes longer than most calls.
 struct Rest {
     tasks: VecDeque<Task>,
     free: usize,
 }
+
 static REST: (Mutex<Rest>, Condvar) = (
     Mutex::new(Rest {
         tasks: VecDeque::new(),
@@ -96,8 +102,8 @@ const FREE: usize = 16;
 
 /// Begins at once, however many others there are: each may wait for something. The program does not end before this has.
 pub fn thread(task: impl FnOnce() + Send + 'static) {
-    *lock(&BUSY.0) += 1;
-    let mut rest = lock(&REST.0);
+    *locked(&BUSY.0) += 1;
+    let mut rest = locked(&REST.0);
     rest.tasks.push_back(Box::new(task));
     if rest.free >= rest.tasks.len() {
         REST.1.notify_one();
@@ -110,13 +116,14 @@ pub fn thread(task: impl FnOnce() + Send + 'static) {
                 task();
                 Ok(())
             });
-            *lock(&BUSY.0) -= 1;
+            *locked(&BUSY.0) -= 1;
             BUSY.1.notify_all();
         }
     });
 }
+
 pub(super) fn next() -> Option<Task> {
-    let mut rest = lock(&REST.0);
+    let mut rest = locked(&REST.0);
     if let Some(task) = rest.tasks.pop_front() {
         return Some(task);
     }
@@ -131,13 +138,12 @@ pub(super) fn next() -> Option<Task> {
     rest.free -= 1;
     rest.tasks.pop_front()
 }
-fn lock<T>(what: &Mutex<T>) -> MutexGuard<'_, T> {
-    what.lock().unwrap_or_else(PoisonError::into_inner)
-}
+
 /// One function that panics does not end the others, and the page hears of it.
 pub fn caught<T>(task: impl FnOnce() -> Result<T>) -> Result<T> {
     catch_unwind(AssertUnwindSafe(task)).unwrap_or_else(|why| Err(text(&*why).into()))
 }
+
 fn text(why: &(dyn Any + Send)) -> String {
     let text = why
         .downcast_ref::<&str>()

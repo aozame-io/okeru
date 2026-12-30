@@ -1,5 +1,6 @@
 //! The system keeps them, also those that wait for their time, while the app does not run. A press on one opens it.
 use std::cell::Cell;
+use std::io;
 use std::path::Path;
 use std::ptr::NonNull;
 
@@ -19,7 +20,7 @@ use wry::RequestAsyncResponder;
 
 use super::{Notice, Shown};
 use crate::app::about::About;
-use crate::host::answer::json;
+use crate::host::answer::{failed, json};
 use crate::names::{NoticeId, Place};
 use crate::notices::notified::center;
 use crate::window::News;
@@ -65,6 +66,7 @@ pub fn show(
         &block,
     );
 }
+
 fn show_allowed(center: &Retained<Center>, notice: &Notice, folder: &Path, then: Then) {
     let content = content_of(notice, folder);
     // The system wants more than nothing
@@ -101,6 +103,7 @@ fn show_allowed(center: &Retained<Center>, notice: &Notice, folder: &Path, then:
     });
     center.getNotificationCategoriesWithCompletionHandler(&block);
 }
+
 fn add(center: &Center, request: &UNNotificationRequest, then: Then) {
     let block = RcBlock::new(move |error: *mut NSError| {
         if let Some(then) = then.take() {
@@ -109,7 +112,7 @@ fn add(center: &Center, request: &UNNotificationRequest, then: Then) {
                 None => json(&Shown::On),
                 Some(error) => {
                     let why = error.localizedDescription().to_string();
-                    crate::host::answer::failed(&std::io::Error::other(why))
+                    failed(&io::Error::other(why))
                 }
             });
         }
@@ -142,6 +145,7 @@ fn content_of(notice: &Notice, folder: &Path) -> Retained<UNMutableNotificationC
     unsafe { content.setUserInfo(ways.cast_unchecked::<AnyObject, AnyObject>()) };
     content
 }
+
 /// The system takes the file for itself.
 fn attached(path: &Path) -> Option<Retained<UNNotificationAttachment>> {
     let path = NSString::from_str(path.to_str()?);
@@ -156,6 +160,7 @@ fn attached(path: &Path) -> Option<Retained<UNNotificationAttachment>> {
     }
     .ok()
 }
+
 /// The buttons. The same ones are of one category, so that there are not more and more of them.
 fn category_of(notice: &Notice) -> Option<Retained<UNNotificationCategory>> {
     if notice.buttons.is_empty() {
@@ -202,6 +207,7 @@ pub fn pressed(id: &str, response: &UNNotificationResponse) -> Option<News> {
         page.and_then(|page| Place::try_from(page.to_string()).ok()),
     ))
 }
+
 /// It is not to be shown any more, whether it is there or waits for its time.
 pub fn take_back(id: &NoticeId, _: &About, news: &EventLoopProxy<News>) {
     if let Some(center) = center(news) {

@@ -14,8 +14,10 @@ use crate::host::connect::{Rule, WebAddress};
 /// By which the page knows a request that has begun.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, Serialize)]
 pub struct FetchNumber(pub(super) u32);
+
 impl FromStr for FetchNumber {
     type Err = String;
+
     fn from_str(text: &str) -> Result<Self, String> {
         text.parse().map(Self).map_err(|_| "no number".into())
     }
@@ -34,6 +36,7 @@ pub enum Asked {
     Sent(FetchNumber),
     Stop(FetchNumber),
 }
+
 impl Asked {
     /// As `crate::host::asked::Asked::read`.
     pub fn read(name: &str, number: &str, body: &[u8]) -> Result<Self, String> {
@@ -59,22 +62,28 @@ pub struct Wanted {
     headers: Headers,
     body: Sends,
 }
+
 #[derive(Clone, Default, Deserialize, PartialEq)]
 #[serde(try_from = "String")]
 pub(super) struct Load(pub(super) String);
+
 impl TryFrom<String> for Load {
     type Error = &'static str;
+
     fn try_from(text: String) -> Result<Self, Self::Error> {
         (text.len() <= 100)
             .then_some(Self(text))
             .ok_or("it is too long")
     }
 }
+
 #[derive(Deserialize)]
 #[serde(try_from = "String")]
 struct Way(Method);
+
 impl TryFrom<String> for Way {
     type Error = String;
+
     fn try_from(text: String) -> Result<Self, String> {
         let method = Method::from_str(&text).map_err(|error| error.to_string())?;
         // As fetch() has it: they are for what stands in between
@@ -87,6 +96,7 @@ impl TryFrom<String> for Way {
         Ok(Self(method))
     }
 }
+
 #[derive(Deserialize)]
 #[serde(try_from = "Vec<(String, String)>")]
 struct Headers(HeaderMap);
@@ -105,8 +115,10 @@ const OWN: [&str; 12] = [
     "transfer-encoding",
     "upgrade",
 ];
+
 impl TryFrom<Vec<(String, String)>> for Headers {
     type Error = String;
+
     fn try_from(all: Vec<(String, String)>) -> Result<Self, String> {
         let mut headers = HeaderMap::new();
         for (name, value) in all {
@@ -124,6 +136,7 @@ impl TryFrom<Vec<(String, String)>> for Headers {
         Ok(Self(headers))
     }
 }
+
 #[derive(Clone, Copy, Deserialize)]
 #[serde(rename_all = "camelCase")]
 enum Sends {
@@ -133,11 +146,13 @@ enum Sends {
     /// It comes in pieces, and has as many bytes as this, if that is known.
     Pieces(Option<u64>),
 }
+
 /// The question of the page: what it wants in one line of JSON, and then what it sends.
 pub struct Begin {
     pub wanted: Wanted,
     pub(super) whole: Vec<u8>,
 }
+
 impl Begin {
     pub fn read(body: &[u8]) -> Result<Self, String> {
         let end = body.iter().position(|byte| *byte == b'\n');
@@ -146,14 +161,15 @@ impl Begin {
         let whole = rest.get(1..).unwrap_or_default().to_vec();
         Ok(Self { wanted, whole })
     }
+
     /// May take a while.
     pub(super) fn go(self, rules: &[Rule], exchange: Arc<Exchange>) -> Result<(), Answer> {
         let Wanted {
-            load: _,
             url,
             method,
             headers,
             body,
+            ..
         } = self.wanted;
         if !connect::may(rules, &url, connect::look_up) {
             let why = format!(
@@ -189,6 +205,7 @@ pub(super) struct Outgoing {
     pub(super) headers: HeaderMap,
     pub(super) body: Body,
 }
+
 pub(super) enum Body {
     Nothing,
     Whole(Vec<u8>),

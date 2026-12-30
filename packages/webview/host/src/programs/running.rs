@@ -1,9 +1,9 @@
 //! A program that runs: what goes in, what comes out, and how it ends.
 use std::io::{Error, ErrorKind, Read, Write};
 use std::sync::mpsc::{Receiver, Sender, channel};
-use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
-use std::{io, thread};
+use std::{array, io, thread};
 
 use super::GRACE;
 use super::output::Said;
@@ -12,17 +12,20 @@ use super::start::{Ready, Started};
 use super::unix as system;
 #[cfg(windows)]
 use super::windows as system;
+use crate::app::locked::locked;
 
 /// Nothing once there will be no more.
 type Input = Arc<Mutex<Option<Sender<Typed>>>>;
 pub(super) type Told = Box<dyn FnOnce(io::Result<()>) + Send>;
 /// What the page has written, and who wants to know when the program has it.
 type Typed = (Vec<u8>, Told);
+
 fn write_all(all: &Receiver<Typed>, mut into: Box<dyn Write + Send>) {
     for (bytes, then) in all {
         then(into.write_all(&bytes).and_then(|()| into.flush()));
     }
 }
+
 fn read_all(mut from: Box<dyn Read + Send>, said: &Said, is_terminal: bool) {
     let mut part = vec![0; 64 * 1024];
     loop {
@@ -51,6 +54,7 @@ pub enum Which {
     /// Its code, once.
     End,
 }
+
 #[derive(Clone)]
 pub(super) struct Program {
     output: Arc<Said>,
@@ -60,6 +64,7 @@ pub(super) struct Program {
     pub(super) input: Input,
     pub(super) running: Arc<system::Running>,
 }
+
 impl Program {
     pub(super) fn begin(ready: &Ready) -> io::Result<Self> {
         let is_terminal = ready.terminal.is_some();
@@ -78,15 +83,15 @@ impl Program {
             running,
         } = started;
         let (give, typed) = channel();
-        let [output, end] = std::array::from_fn(|_| Arc::new(Said::default()));
+        let [output, end] = array::from_fn(|_| Arc::new(Said::default()));
         let input_now: Input = Arc::new(Mutex::new(Some(give)));
         let running = Arc::new(running);
         thread::spawn(move || write_all(&typed, input));
-        let into = output.clone();
+        let into = Arc::clone(&output);
         thread::spawn(move || read_all(from, &into, is_terminal));
         let errors = errors_from.map(|from| {
             let errors = Arc::new(Said::default());
-            let into = errors.clone();
+            let into = Arc::clone(&errors);
             thread::spawn(move || read_all(from, &into, false));
             errors
         });
@@ -122,6 +127,7 @@ impl Program {
         });
         Ok(all)
     }
+
     pub(super) fn said(&self, which: Which) -> Option<&Said> {
         match which {
             Which::Output => Some(&self.output),
@@ -129,6 +135,7 @@ impl Program {
             Which::End => Some(&self.end),
         }
     }
+
     /// The page is gone.
     pub(super) fn drop_all(&self) {
         self.running.stop();
@@ -139,6 +146,7 @@ impl Program {
             }
         }
     }
+
     pub(super) fn is_over(&self) -> bool {
         // The page asks for the code only once
         self.end.is_empty()
@@ -149,10 +157,12 @@ impl Program {
 
 /// How many run in all windows.
 static LIVING: (Mutex<usize>, Condvar) = (Mutex::new(0), Condvar::new());
+
 fn living(change: impl FnOnce(&mut usize)) {
     change(&mut locked(&LIVING.0));
     LIVING.1.notify_all();
 }
+
 /// The windows have closed, and their programs were told to end. The app waits for that, but not for ever.
 pub fn wait() {
     let longest = GRACE + Duration::from_secs(1);
@@ -160,7 +170,4 @@ pub fn wait() {
     let _ = LIVING
         .1
         .wait_timeout_while(count, longest, |count| *count > 0);
-}
-pub(super) fn locked<T>(what: &Mutex<T>) -> MutexGuard<'_, T> {
-    what.lock().unwrap_or_else(PoisonError::into_inner)
 }

@@ -1,0 +1,37 @@
+id: cfg-windows
+valid:
+  - |
+    #[cfg(windows)]
+    fn a() {}
+  - |
+    #[cfg(unix)]
+    fn a() {}
+  - |
+    #[cfg(not(target_os = "linux"))]
+    fn a() {}
+  - |
+    #[cfg(not(any(unix, windows)))]
+    fn a() {}
+invalid:
+  - |
+    #[cfg(target_os = "windows")]
+    fn a() {}
+  - |
+    #[cfg(not(windows))]
+    fn a() {}
+  - |
+    #[cfg(not(unix))]
+    fn a() {}
+  - |
+    #[cfg(all(not(windows), test))]
+    fn a() {}
+  - |
+    fn a() -> bool { cfg!(not(windows)) }
+  - |
+    fn a() -> bool { cfg!(target_os = "windows") }
+  - |
+    #[cfg_attr(not(windows), expect(dead_code, reason = "a"))]
+    fn a() {}
+  - |
+    #[cfg(any(target_os = "windows", test))]
+    fn a() {}

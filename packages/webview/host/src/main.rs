@@ -7,8 +7,6 @@ mod exchange;
 mod files;
 mod host;
 mod menus;
-#[cfg(test)]
-mod messages;
 mod names;
 mod notices;
 mod person;
@@ -22,18 +20,23 @@ use std::process::ExitCode;
 use std::sync::Arc;
 #[cfg(not(target_os = "macos"))]
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::{env, fs, mem};
 
 use app::about::About;
 use app::launch::Launch;
 #[cfg(not(target_os = "macos"))]
-use app::single::{self, Begun};
-#[cfg(not(windows))]
+use app::single;
+#[cfg(not(target_os = "macos"))]
+use app::single::Begun;
+#[cfg(unix)]
 use app::update;
 #[cfg(target_os = "macos")]
 use app::{about, allowed, quit};
 #[cfg(windows)]
 use app::{command, store};
 use app::{log, threads};
+#[cfg(target_os = "linux")]
+use gtk::glib;
 use host::page::Page;
 #[cfg(windows)]
 use menus::jump_list;
@@ -42,8 +45,13 @@ use menus::{dock, services};
 #[cfg(target_os = "macos")]
 use notices::notified;
 use tao::event::{Event, WindowEvent};
+#[cfg(target_os = "macos")]
+use tao::event_loop::EventLoop;
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
 use window::{App, News, system};
+
+#[cfg(test)]
+mod messages;
 
 /// The one that removes the app says so (`src/installer/setup.ts`). It has to be the first word: a link could have others in it.
 #[cfg(windows)]
@@ -54,7 +62,7 @@ static IS_ENDING: AtomicBool = AtomicBool::new(false);
 
 /// Beside the program, or where an app of a Mac has what belongs to it.
 fn folder() -> Result<PathBuf, Box<dyn Error>> {
-    let own = std::env::current_exe()?.canonicalize()?;
+    let own = env::current_exe()?.canonicalize()?;
     let beside = own.parent().ok_or("the program lies nowhere")?;
     // Without `..`: what replaces the app looks for the app above it
     let inside = beside.with_file_name("Resources");
@@ -70,7 +78,7 @@ fn folder() -> Result<PathBuf, Box<dyn Error>> {
 /// What the program is begun for without a window: by the one that removes the app, or by the app that puts a newer version in.
 #[cfg(windows)]
 fn errand(about: &About, _: &Path) -> Option<Result<(), Box<dyn Error>>> {
-    let is_one = std::env::args_os().nth(1).is_some_and(|one| one == FORGET);
+    let is_one = env::args_os().nth(1).is_some_and(|one| one == FORGET);
     is_one.then(|| {
         command::forget(about.command.as_ref());
         notices::forget(&about.id);
@@ -78,7 +86,8 @@ fn errand(about: &About, _: &Path) -> Option<Result<(), Box<dyn Error>>> {
         Ok(())
     })
 }
-#[cfg(not(windows))]
+
+#[cfg(unix)]
 fn errand(about: &About, beside: &Path) -> Option<Result<(), Box<dyn Error>>> {
     update::Finishing::asked().map(|finishing| finishing.run(about, beside))
 }
@@ -91,7 +100,7 @@ fn tell(done: Result<(), Box<dyn Error>>) {
 }
 
 fn launched(about: &About) -> Launch {
-    let first = Launch::read(std::env::args_os().skip(1));
+    let first = Launch::read(env::args_os().skip(1));
     // An app from the Store gets no arguments at the login
     #[cfg(windows)]
     if first.is_plain() && system::kept_in(&about.id).is_ok_and(|kept| store::is_hidden(&kept)) {
@@ -100,7 +109,7 @@ fn launched(about: &About) -> Launch {
             ..first
         };
     }
-    #[cfg(not(windows))]
+    #[cfg(unix)]
     let _ = about;
     first
 }
@@ -112,6 +121,7 @@ struct Told {
     has_file_menu: bool,
     has_notices: bool,
 }
+
 #[cfg(target_os = "macos")]
 impl Told {
     fn of(about: &About) -> Self {
@@ -121,7 +131,8 @@ impl Told {
             has_notices: about.allow.contains(&allowed::What::Notifications),
         }
     }
-    fn listen(&self, events: &tao::event_loop::EventLoop<News>) -> Result<(), Box<dyn Error>> {
+
+    fn listen(&self, events: &EventLoop<News>) -> Result<(), Box<dyn Error>> {
         dock::set_menu(&self.entries)?;
         quit::ask_first(events.create_proxy())?;
         if self.has_notices {
@@ -137,13 +148,13 @@ impl Told {
 
 fn run() -> Result<(), Box<dyn Error>> {
     let beside = folder()?;
-    let about: About = serde_json::from_slice(&std::fs::read(beside.join("okeru.json"))?)?;
+    let about: About = serde_json::from_slice(&fs::read(beside.join("okeru.json"))?)?;
     if let Some(done) = errand(&about, &beside) {
         return done;
     }
     threads::allow(&about.allow);
     let page = Page::new(beside.join("page"));
-    let added = std::fs::read_to_string(beside.join("page.js"))?;
+    let added = fs::read_to_string(beside.join("page.js"))?;
     let mut first = launched(&about);
 
     #[cfg(not(target_os = "macos"))]
@@ -156,7 +167,7 @@ fn run() -> Result<(), Box<dyn Error>> {
     log::begin(&about, &system::kept_in(&about.id)?);
     // Such as in a notification. It would be the name of the file
     #[cfg(target_os = "linux")]
-    gtk::glib::set_application_name(about.name.as_ref());
+    glib::set_application_name(about.name.as_ref());
     let events = EventLoopBuilder::<News>::with_user_event().build();
     #[cfg(not(target_os = "macos"))]
     if let Some(door) = door {
@@ -182,7 +193,7 @@ fn run() -> Result<(), Box<dyn Error>> {
     }
     let has_begun = Cell::new(!first.is_plain());
     if has_begun.get() {
-        app.launch(&events, std::mem::take(&mut first))?;
+        app.launch(&events, mem::take(&mut first))?;
     }
     events.run(move |event, target, flow| {
         *flow = ControlFlow::Wait;
@@ -227,7 +238,7 @@ fn run() -> Result<(), Box<dyn Error>> {
             }
             // Only now is it known that a Mac opened the app without a file
             Event::MainEventsCleared if !has_begun.get() => {
-                launch(&mut app, std::mem::take(&mut first));
+                launch(&mut app, mem::take(&mut first));
             }
             // Also when Windows logs the person out
             Event::LoopDestroyed => {
@@ -248,10 +259,10 @@ fn run() -> Result<(), Box<dyn Error>> {
     })
 }
 
-/// Lets the program end without the ends of its libraries. A thread of `tao` (`linux/device.rs`) hears of each key that is pressed anywhere,
-/// and goes on until the very last. Once libX11 has thrown its locks away, the next key would crash the app, which is all but gone:
-/// it lies in the logs as a crash, and the end takes as long as the picture of its memory. `tao` has no way to do without that thread.
-/// Of what the app itself has to do, nothing is left by then.
+/// Lets the program end without the ends of its libraries. A thread of `tao` (`linux/device.rs`) hears of each key that is pressed
+/// anywhere, and goes on until the very last. Once libX11 has thrown its locks away, the next key would crash the app, which is all but
+/// gone: it lies in the logs as a crash, and the end takes as long as the picture of its memory. `tao` has no way to do without that
+/// thread. Of what the app itself has to do, nothing is left by then.
 #[cfg(target_os = "linux")]
 fn skip_what_ends_libraries() {
     extern "C" fn end() {

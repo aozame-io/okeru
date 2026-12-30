@@ -1,0 +1,9 @@
+id: assert-eq
+language: rust
+severity: error
+message: '`assert!(a == b)` でなく `assert_eq!(a, b)`'
+note: '落ちたとき、左右の値が出る。`!=` は `assert_ne!`'
+rule:
+  kind: macro_invocation
+  has: { field: macro, regex: ^(debug_)?assert$ }
+  regex: ^(debug_)?assert!\(\s*[^=!<>|&({"]*(\([^()]*\))?[^=!<>|&({"]*\s(==|!=)\s[^|&]*\)$

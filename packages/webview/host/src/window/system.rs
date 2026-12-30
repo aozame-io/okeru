@@ -1,10 +1,14 @@
 //! What the system shows for a page: windows to choose a file and to ask, and the browser.
 mod say;
+
 use std::error::Error;
 use std::path::PathBuf;
 use std::pin::Pin;
 use std::process::{Command, Stdio};
+use std::{env, future, thread};
 
+#[cfg(target_os = "linux")]
+use gtk::glib;
 use rfd::{AsyncFileDialog, FileHandle};
 #[cfg(target_os = "linux")]
 pub use say::as_elsewhere;
@@ -13,6 +17,8 @@ pub use say::{ask, may_leave, say};
 pub use say::{has_older_open, tell_of_older};
 use tao::window::Window;
 
+#[cfg(windows)]
+use crate::app::store;
 use crate::host::asked::Choice;
 use crate::names::{AppId, Ending};
 
@@ -22,7 +28,7 @@ pub type Later<T> = Pin<Box<dyn Future<Output = T> + Send>>;
 /// `is_test`: a test may have chosen already, and nobody is there to press a button.
 pub fn choose(window: &Window, choice: &Choice, is_test: bool) -> Later<Vec<PathBuf>> {
     if let Some(paths) = choice.chosen.as_ref().filter(|_| is_test) {
-        return Box::pin(std::future::ready(paths.clone()));
+        return Box::pin(future::ready(paths.clone()));
     }
     let mut dialog = AsyncFileDialog::new().set_parent(window);
     for kind in &choice.kinds {
@@ -40,7 +46,7 @@ pub fn choose(window: &Window, choice: &Choice, is_test: bool) -> Later<Vec<Path
     let paths = |files: Vec<FileHandle>| files.iter().map(|file| file.path().into()).collect();
     if choice.folder {
         // Linux would begin with the files that were last used, where no folder can be chosen
-        if let Some(home) = std::env::var_os("HOME").filter(|_| cfg!(target_os = "linux")) {
+        if let Some(home) = env::var_os("HOME").filter(|_| cfg!(target_os = "linux")) {
             dialog = dialog.set_directory(home);
         }
         let folder = dialog.pick_folder();
@@ -61,8 +67,9 @@ pub fn choose(window: &Window, choice: &Choice, is_test: bool) -> Later<Vec<Path
 #[cfg(target_os = "linux")]
 fn title(choice: &Choice) -> String {
     let word = if choice.saves { "_Save" } else { "_Open" };
-    without_key(&gtk::glib::dgettext(Some("gtk30"), word))
+    without_key(&glib::dgettext(Some("gtk30"), word))
 }
+
 /// The label of a button without the letter that presses it: `_Save`, and `保存(_S)` where the letter is not in the word.
 #[cfg(target_os = "linux")]
 fn without_key(label: &str) -> String {
@@ -72,8 +79,9 @@ fn without_key(label: &str) -> String {
 
 /// Waits on a thread of its own: the windows go on.
 pub fn wait<T: 'static>(later: Later<T>, then: impl FnOnce(T) + Send + 'static) {
-    std::thread::spawn(move || then(pollster::block_on(later)));
+    thread::spawn(move || then(pollster::block_on(later)));
 }
+
 pub fn language() -> String {
     sys_locale::get_locale().unwrap_or_default()
 }
@@ -81,9 +89,9 @@ pub fn language() -> String {
 /// Whether the page will see `prefers-color-scheme: dark`. It is asked before there is a window, so that none is shown in the wrong colour.
 #[cfg(target_os = "linux")]
 pub fn is_dark() -> bool {
-    use gtk::prelude::GtkSettingsExt;
+    use gtk::prelude::GtkSettingsExt as _;
     let is_named_so = |name: &str| name.to_lowercase().ends_with("dark");
-    std::env::var("GTK_THEME").map_or_else(
+    env::var("GTK_THEME").map_or_else(
         |_| {
             gtk::Settings::default().is_some_and(|settings| {
                 settings.is_gtk_application_prefer_dark_theme()
@@ -95,6 +103,7 @@ pub fn is_dark() -> bool {
         |name| is_named_so(&name),
     )
 }
+
 #[cfg(target_os = "macos")]
 pub fn is_dark() -> bool {
     use objc2::rc::Retained;
@@ -108,6 +117,7 @@ pub fn is_dark() -> bool {
     };
     style.is_some_and(|style| style.to_string() == "Dark")
 }
+
 #[cfg(windows)]
 pub fn is_dark() -> bool {
     windows_registry::CURRENT_USER
@@ -118,11 +128,11 @@ pub fn is_dark() -> bool {
 
 /// The folder for what the page stores, by the id of the app: two apps may have one name.
 pub fn kept_in(id: &AppId) -> Result<PathBuf, Box<dyn Error>> {
-    let from = |name: &str| std::env::var_os(name).map(PathBuf::from);
+    let from = |name: &str| env::var_os(name).map(PathBuf::from);
     let folder = if cfg!(windows) {
         let local = from("LOCALAPPDATA");
         #[cfg(windows)]
-        let local = local.map(|local| crate::app::store::folder(&local).unwrap_or(local));
+        let local = local.map(|local| store::folder(&local).unwrap_or(local));
         local
     } else if cfg!(target_os = "macos") {
         from("HOME").map(|home| home.join("Library/Application Support"))
@@ -141,11 +151,13 @@ fn is_for_browser(address: &str) -> bool {
         start.is_some_and(|start| start.eq_ignore_ascii_case(kind))
     })
 }
+
 pub fn visit(address: &str) {
     if is_for_browser(address) {
         open(address);
     }
 }
+
 /// Only for an address that is known to be harmless.
 pub fn open(address: &str) {
     let mut command = if cfg!(target_os = "macos") {
@@ -162,7 +174,7 @@ pub fn open(address: &str) {
         .stdin(Stdio::null())
         .stdout(Stdio::null());
     if let Ok(mut child) = command.spawn() {
-        std::thread::spawn(move || child.wait());
+        thread::spawn(move || child.wait());
     }
 }
 

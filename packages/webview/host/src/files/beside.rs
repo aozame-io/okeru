@@ -1,16 +1,18 @@
 //! To write a file so that there is always a whole one.
-use std::io::Write;
+use std::io::Write as _;
 use std::path::{Path, PathBuf};
-use std::{fs, io};
+use std::{fs, io, process};
 
 /// How what is only there for a moment begins.
 pub const BESIDE: &str = ".okeru-";
+
 /// A new name in the same folder. Nobody can know it before, and two that write the same file do not meet.
 pub fn beside(path: &Path) -> PathBuf {
-    use std::hash::{BuildHasher, RandomState};
-    let word = RandomState::new().hash_one(std::process::id());
+    use std::hash::{BuildHasher as _, RandomState};
+    let word = RandomState::new().hash_one(process::id());
     path.with_file_name(format!("{BESIDE}{word:016x}.part"))
 }
+
 /// Writes beside the file and takes its place, so that a half-written file is never left.
 pub fn write_beside(path: &Path, bytes: &[u8]) -> io::Result<()> {
     let beside = beside(path);

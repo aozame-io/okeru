@@ -1,14 +1,24 @@
 //! The menus of the windows and the picture beside the clock, and what the person chooses in them.
 use std::error::Error;
+use std::io;
 
+#[cfg(target_os = "linux")]
+use gtk::prelude::WidgetExt;
+#[cfg(unix)]
+use muda::dpi::LogicalPosition;
+#[cfg(windows)]
+use muda::dpi::PhysicalPosition;
 use tao::window::{Fullscreen, WindowId};
 
 #[cfg(windows)]
 use super::find;
-#[cfg(not(windows))]
+#[cfg(unix)]
 use super::find::{Find, Finder};
 use super::{App, Shown, icon};
-use crate::menus::{self, Chosen, Item, Popup, Role, Tray, What};
+#[cfg(target_os = "linux")]
+use crate::exchange::clipboard::edit;
+use crate::menus;
+use crate::menus::{Chosen, Item, Popup, Role, Tray, What};
 
 impl App {
     pub(super) fn set_menu(&mut self, id: WindowId, items: &[Item]) -> Result<(), Box<dyn Error>> {
@@ -19,7 +29,7 @@ impl App {
         let before = shown.menu.take();
         #[cfg(target_os = "linux")]
         {
-            use tao::platform::unix::WindowExtUnix;
+            use tao::platform::unix::WindowExtUnix as _;
             let window = shown.window.gtk_window();
             if let Some(before) = before {
                 before.remove_for_gtk_window(window)?;
@@ -37,7 +47,7 @@ impl App {
         }
         #[cfg(windows)]
         {
-            use tao::platform::windows::WindowExtWindows;
+            use tao::platform::windows::WindowExtWindows as _;
             let window = shown.window.hwnd();
             // SAFETY: it is the handle of a window that is there, as it is one of ours.
             unsafe {
@@ -63,9 +73,10 @@ impl App {
         shown.menu = Some(made);
         Ok(())
     }
+
     /// The systems come back from it only once it is closed.
     pub(super) fn show_popup(&mut self, id: WindowId, popup: &Popup) -> Result<(), Box<dyn Error>> {
-        use muda::ContextMenu;
+        use muda::ContextMenu as _;
         let menu = menus::plain(&popup.items, &id.into())?;
         let Some(shown) = self.windows.get_mut(&id) else {
             return Ok(());
@@ -73,12 +84,12 @@ impl App {
         let menu = &*shown.popup.insert(menu);
         #[cfg(target_os = "linux")]
         {
-            use tao::platform::unix::WindowExtUnix;
-            use wry::WebViewExtUnix;
+            use tao::platform::unix::WindowExtUnix as _;
+            use wry::WebViewExtUnix as _;
             // The place is one of the window, which has its own menus above the page
-            let page = gtk::prelude::WidgetExt::allocation(&shown.view.webview());
+            let page = WidgetExt::allocation(&shown.view.webview());
             let at = popup.at.map(|(x, y)| {
-                muda::dpi::LogicalPosition::new(x + f64::from(page.x()), y + f64::from(page.y()))
+                LogicalPosition::new(x + f64::from(page.x()), y + f64::from(page.y()))
             });
             menu.show_context_menu_for_gtk_window(
                 shown.window.gtk_window().as_ref(),
@@ -87,17 +98,15 @@ impl App {
         }
         #[cfg(windows)]
         {
-            use tao::platform::windows::WindowExtWindows;
-            let at = popup
-                .at
-                .map(|(x, y)| muda::dpi::PhysicalPosition::new(x, y));
+            use tao::platform::windows::WindowExtWindows as _;
+            let at = popup.at.map(|(x, y)| PhysicalPosition::new(x, y));
             // SAFETY: it is the handle of a window that is there, as it is one of ours.
             unsafe { menu.show_context_menu_for_hwnd(shown.window.hwnd(), at.map(Into::into)) };
         }
         #[cfg(target_os = "macos")]
         {
-            use tao::platform::macos::WindowExtMacOS;
-            let at = popup.at.map(|(x, y)| muda::dpi::LogicalPosition::new(x, y));
+            use tao::platform::macos::WindowExtMacOS as _;
+            let at = popup.at.map(|(x, y)| LogicalPosition::new(x, y));
             // SAFETY: it is the view of a window that is there, as it is one of ours.
             unsafe {
                 menu.show_context_menu_for_nsview(shown.window.ns_view(), at.map(Into::into))
@@ -105,6 +114,7 @@ impl App {
         }
         Ok(())
     }
+
     /// A Mac has the menus of the window in front.
     #[cfg(target_os = "macos")]
     pub fn show_menu(&self, id: Option<WindowId>) {
@@ -112,13 +122,15 @@ impl App {
         let own = shown.and_then(|shown| shown.menu.as_ref());
         own.unwrap_or(&self.menu).init_for_nsapp();
     }
+
     /// What the page would get there.
-    pub(super) fn file(&self, address: &str) -> std::io::Result<Vec<u8>> {
+    pub(super) fn file(&self, address: &str) -> io::Result<Vec<u8>> {
         if let Some(server) = self.about.dev {
             return server.file(address);
         }
         self.page.read(address, None).map(|part| part.bytes)
     }
+
     pub(super) fn set_tray(
         &mut self,
         id: WindowId,
@@ -138,7 +150,8 @@ impl App {
         let picture = file.and_then(|file| icon::dots(&file));
         self.shared.set_tray(&tray, &id.into(), picture, &self.news)
     }
-    #[cfg(not(windows))]
+
+    #[cfg(unix)]
     pub(super) fn find(&mut self, id: WindowId, find: Find) {
         if let Some(shown) = self.windows.get_mut(&id) {
             if shown.finder.is_none() {
@@ -149,6 +162,7 @@ impl App {
             }
         }
     }
+
     pub(super) fn choose(&mut self, chosen: Chosen) -> Result<(), Box<dyn Error>> {
         #[cfg(target_os = "macos")]
         if let Chosen::Find(find) = chosen {
@@ -183,7 +197,7 @@ impl App {
         match what {
             What::Does(Role::Quit) => self.quit(),
             What::Does(Role::Close) => self.ask_to_close(id),
-            #[cfg(not(windows))]
+            #[cfg(unix)]
             What::Does(Role::Find) => self.find(id, Find::Open),
             #[cfg(windows)]
             What::Does(Role::Find) => {
@@ -205,7 +219,7 @@ impl App {
             #[cfg(target_os = "linux")]
             What::Does(role) => {
                 if let Some(shown) = self.windows.get(&id) {
-                    crate::exchange::clipboard::edit(&shown.view, role);
+                    edit(&shown.view, role);
                 }
             }
             // The other systems do it themselves
@@ -219,6 +233,7 @@ impl App {
         }
         Ok(())
     }
+
     pub(super) fn tell_chosen(
         &self,
         id: WindowId,

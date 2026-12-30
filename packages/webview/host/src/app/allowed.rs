@@ -2,6 +2,9 @@
 use serde::{Deserialize, Serialize};
 use wry::{PermissionKind, PermissionResponse};
 
+#[cfg(windows)]
+use crate::window::is_own;
+
 /// The same words as `ALLOWABLE` in `src/about.ts`.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "kebab-case")]
@@ -41,22 +44,26 @@ pub enum What {
 }
 
 pub struct Allowed(Vec<What>);
+
 impl Allowed {
     pub fn new(what: Vec<What>) -> Self {
         Self(what)
     }
+
     pub fn has(&self, what: What) -> bool {
         self.0.contains(&what)
     }
+
     /// As a page can read it.
     pub fn names(&self) -> String {
         serde_json::to_string(&self.0).unwrap_or_else(|_| "[]".into())
     }
+
     /// The web view of Linux forgets each time what it was allowed, and an app would offer to turn its notifications on again.
     #[cfg(target_os = "linux")]
     pub fn tell(&self, view: &wry::WebView) {
-        use webkit2gtk::{SecurityOrigin, WebContextExt, WebViewExt};
-        use wry::WebViewExtUnix;
+        use webkit2gtk::{SecurityOrigin, WebContextExt as _, WebViewExt as _};
+        use wry::WebViewExtUnix as _;
         if self.has(What::Notifications)
             && let Some(context) = view.webview().context()
         {
@@ -66,6 +73,7 @@ impl Allowed {
             });
         }
     }
+
     /// The web view asks when a page wants to use one. The person is asked by a Mac itself, and can take it back in the settings of
     /// each system, as for any app.
     pub fn answer(&self, kind: PermissionKind) -> PermissionResponse {
@@ -93,8 +101,8 @@ impl Allowed {
     }
 }
 
-/// The system shows a notification as one of the app, so a page of somebody else in a frame may have none. wry does not say who asks. It has
-/// answered before, and this comes after it. For the camera and the like, the page itself has to let the frame have it.
+/// The system shows a notification as one of the app, so a page of somebody else in a frame may have none. wry does not say who asks. It
+/// has answered before, and this comes after it. For the camera and the like, the page itself has to let the frame have it.
 #[cfg(windows)]
 pub fn keep_notifications(view: &wry::WebView) {
     use webview2_com::Microsoft::Web::WebView2::Win32::{
@@ -102,7 +110,7 @@ pub fn keep_notifications(view: &wry::WebView) {
         COREWEBVIEW2_PERMISSION_STATE_DENY,
     };
     use webview2_com::{PermissionRequestedEventHandler, take_pwstr};
-    use wry::WebViewExtWindows;
+    use wry::WebViewExtWindows as _;
 
     let handler = PermissionRequestedEventHandler::create(Box::new(|_, asked| {
         let Some(asked) = asked else { return Ok(()) };
@@ -114,7 +122,7 @@ pub fn keep_notifications(view: &wry::WebView) {
             if kind == COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS {
                 asked.Uri(&raw mut from)?;
                 // Only the origin may be there, with nothing after it.
-                if !crate::window::is_own(&format!("{}/", take_pwstr(from))) {
+                if !is_own(&format!("{}/", take_pwstr(from))) {
                     asked.SetState(COREWEBVIEW2_PERMISSION_STATE_DENY)?;
                 }
             }
@@ -133,19 +141,4 @@ pub fn keep_notifications(view: &wry::WebView) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn only_what_was_said_is_allowed() {
-        let allowed = Allowed::new(vec![What::Camera]);
-        assert!(matches!(
-            allowed.answer(PermissionKind::Camera),
-            PermissionResponse::Allow
-        ));
-        assert!(matches!(
-            allowed.answer(PermissionKind::Microphone),
-            PermissionResponse::Deny
-        ));
-    }
-}
+mod tests;

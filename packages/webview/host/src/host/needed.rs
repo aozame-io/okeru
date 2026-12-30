@@ -33,7 +33,7 @@ pub(super) fn needed(asked: &Asked) -> Option<What> {
         Asked::MayNotify | Asked::AskToNotify | Asked::Notify(_) | Asked::Unnotify(_) => {
             return None;
         }
-        #[cfg(not(windows))]
+        #[cfg(unix)]
         Asked::Copied | Asked::Copy(_) => What::Clipboard,
         Asked::Launched(_)
         | Asked::Reloaded

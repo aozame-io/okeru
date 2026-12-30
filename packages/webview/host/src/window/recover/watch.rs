@@ -19,8 +19,8 @@ const BEAT: Duration = Duration::from_secs(10);
 /// The system says when the process of the page has ended or hangs.
 #[cfg(target_os = "linux")]
 pub fn watch(view: &WebView, id: WindowId, news: &EventLoopProxy<News>) {
-    use webkit2gtk::{WebProcessTerminationReason, WebViewExt};
-    use wry::WebViewExtUnix;
+    use webkit2gtk::{WebProcessTerminationReason, WebViewExt as _};
+    use wry::WebViewExtUnix as _;
     let view = view.webview();
     let tells = news.clone();
     view.connect_web_process_terminated(move |_, why| {
@@ -36,6 +36,7 @@ pub fn watch(view: &WebView, id: WindowId, news: &EventLoopProxy<News>) {
         }
     });
 }
+
 #[cfg(windows)]
 pub fn watch(view: &WebView, id: WindowId, news: &EventLoopProxy<News>) {
     use webview2_com::Microsoft::Web::WebView2::Win32::{
@@ -44,7 +45,7 @@ pub fn watch(view: &WebView, id: WindowId, news: &EventLoopProxy<News>) {
         COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_UNRESPONSIVE,
     };
     use webview2_com::ProcessFailedEventHandler;
-    use wry::WebViewExtWindows;
+    use wry::WebViewExtWindows as _;
     let news = news.clone();
     let handler = ProcessFailedEventHandler::create(Box::new(move |_, failed| {
         let Some(failed) = failed else {
@@ -69,6 +70,7 @@ pub fn watch(view: &WebView, id: WindowId, news: &EventLoopProxy<News>) {
         log::failed(&error);
     }
 }
+
 /// Only `App::beat` finds out that a page hangs. That it has ended is said to what makes the web view.
 #[cfg(target_os = "macos")]
 pub fn beat(news: EventLoopProxy<News>) {
@@ -86,6 +88,7 @@ pub(super) fn call(view: &WebView, id: WindowId, news: &EventLoopProxy<News>) {
         let _ = news.send_event(News::Alive(id));
     });
 }
+
 pub(super) fn look_later(id: WindowId, turn: u32, news: &EventLoopProxy<News>) {
     let news = news.clone();
     thread::spawn(move || {

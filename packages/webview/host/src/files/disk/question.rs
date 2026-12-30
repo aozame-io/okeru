@@ -84,6 +84,7 @@ pub enum Question {
         number: usize,
     },
 }
+
 /// What is to be written comes with it, as it is.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -100,12 +101,14 @@ pub(super) enum Turn<'a> {
     Alone(RwLockWriteGuard<'a, ()>),
     Together(RwLockReadGuard<'a, ()>),
 }
+
 /// What has become of a file that was to be written.
 pub(super) enum Changed {
     At(u64),
     /// Somebody else has written it since the page has read it.
     ByAnother,
 }
+
 impl Changed {
     pub(super) fn unless(
         path: &Path,
@@ -123,6 +126,7 @@ impl Changed {
         write()?;
         Ok(Self::At(modified(&fs::metadata(path)?)))
     }
+
     pub(super) fn told(self) -> Answer {
         match self {
             Self::At(at) => json(&at),

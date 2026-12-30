@@ -30,6 +30,7 @@ pub enum Part {
     /// Where a file is that the person has given to the page. Only the window writes this.
     File(String),
 }
+
 /// The body begins with JSON.
 #[derive(Debug, Deserialize, Serialize)]
 pub struct Packed {
@@ -39,6 +40,7 @@ pub struct Packed {
     #[serde(default)]
     pub parts: Vec<Part>,
 }
+
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum Head {
@@ -90,9 +92,11 @@ pub struct Frame {
     pub head: Head,
     pub body: Vec<u8>,
 }
+
 fn wrong(why: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, why)
 }
+
 /// Nothing at the end.
 pub fn read(from: &mut impl Read) -> io::Result<Option<Frame>> {
     let mut lengths = [[0; 4]; 3];
@@ -112,6 +116,7 @@ pub fn read(from: &mut impl Read) -> io::Result<Option<Frame>> {
         body: rest,
     }))
 }
+
 /// All pieces of the body, one after the other.
 pub fn write(
     into: &mut impl Write,

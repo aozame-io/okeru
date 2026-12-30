@@ -1,17 +1,20 @@
 //! Programs on macOS and Linux. Each has a session of its own, by which what it has begun itself is found when it is stopped.
 use std::fs::File;
-use std::io;
 use std::io::{Error, Read};
-use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
-use std::os::unix::process::CommandExt;
+use std::os::fd::{AsRawFd as _, FromRawFd as _, OwnedFd};
+use std::os::unix::process::CommandExt as _;
 use std::process::{Child, Command, Stdio};
 use std::ptr::null_mut;
-use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Condvar, Mutex};
+#[cfg(windows)]
+use std::sync::{MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
+use std::{io, mem, thread};
 
 use super::family::{Family, One};
 use super::start::{Ready, Started};
 use super::{GRACE, Size};
+use crate::app::locked::locked;
 
 /// `ioctl` takes it with more bits than a Mac writes it with.
 #[cfg(target_os = "macos")]
@@ -27,6 +30,7 @@ struct State {
     /// Nothing is left of what it has begun.
     is_clear: bool,
 }
+
 pub struct Running {
     /// It leads its session.
     own: One,
@@ -36,9 +40,6 @@ pub struct Running {
     terminal: Mutex<Option<File>>,
 }
 
-fn locked<T>(what: &Mutex<T>) -> MutexGuard<'_, T> {
-    what.lock().unwrap_or_else(PoisonError::into_inner)
-}
 fn done(answer: libc::c_int) -> io::Result<libc::c_int> {
     if answer < 0 {
         Err(Error::last_os_error())
@@ -46,6 +47,7 @@ fn done(answer: libc::c_int) -> io::Result<libc::c_int> {
         Ok(answer)
     }
 }
+
 fn shape(size: Size) -> libc::winsize {
     libc::winsize {
         ws_row: size.rows.into(),
@@ -79,7 +81,7 @@ fn terminal(size: Size) -> io::Result<(File, OwnedFd)> {
     // The backspace key then takes a whole letter from a line, and not only its last byte
     // SAFETY: it is open, and `tcgetattr` fills the settings before they are looked at.
     unsafe {
-        let mut settings: libc::termios = std::mem::zeroed();
+        let mut settings: libc::termios = mem::zeroed();
         done(libc::tcgetattr(its.as_raw_fd(), &raw mut settings))?;
         settings.c_iflag |= libc::IUTF8;
         done(libc::tcsetattr(
@@ -160,11 +162,12 @@ pub fn start(ready: &Ready) -> io::Result<Started> {
     })
 }
 
-/// A terminal. When the shell has ended, what it left behind may hold it open for ever, so from time to time this looks up (`TimedOut`), and
-/// whoever reads can see that nobody wants any more.
+/// A terminal. When the shell has ended, what it left behind may hold it open for ever, so from time to time this looks up (`TimedOut`),
+/// and whoever reads can see that nobody wants any more.
 struct Patient(File);
+
 impl Read for Patient {
-    fn read(&mut self, into: &mut [u8]) -> io::Result<usize> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
         const LONG: libc::c_int = 500;
         let mut one = libc::pollfd {
             fd: self.0.as_raw_fd(),
@@ -174,7 +177,7 @@ impl Read for Patient {
         // SAFETY: it is one, and it is open.
         match done(unsafe { libc::poll(&raw mut one, 1, LONG) })? {
             0 => Err(io::ErrorKind::TimedOut.into()),
-            _ => self.0.read(into),
+            _ => self.0.read(buf),
         }
     }
 }
@@ -189,8 +192,9 @@ impl Running {
             terminal: Mutex::new(terminal),
         }
     }
-    /// Asks it and all that it has begun to end, and makes them end when they do not. What passes over the first is ended too: whether that is
-    /// meant to stay (`nohup`) or a server that reads its settings again, nobody can tell.
+
+    /// Asks it and all that it has begun to end, and makes them end when they do not. What passes over the first is ended too: whether
+    /// that is meant to stay (`nohup`) or a server that reads its settings again, nobody can tell.
     pub fn stop(self: &Arc<Self>) {
         // A shell passes over SIGTERM. SIGHUP is what it gets when its window closes
         let first = if locked(&self.terminal).is_some() {
@@ -207,8 +211,8 @@ impl Running {
         let mut family = Family::of(self.own);
         family.signal(first);
         drop(state);
-        let own = self.clone();
-        std::thread::spawn(move || {
+        let own = Arc::clone(self);
+        thread::spawn(move || {
             const PAUSE: Duration = Duration::from_millis(30);
             /// For those that were begun in the very last moment. What not even this ends belongs to somebody else, such as with `sudo`.
             const LAST: Duration = Duration::from_millis(500);
@@ -222,18 +226,19 @@ impl Running {
                 if now > patience {
                     family.signal(libc::SIGKILL);
                 }
-                std::thread::sleep(PAUSE);
+                thread::sleep(PAUSE);
             }
             locked(&own.state).is_clear = true;
             own.changed.notify_all();
         });
     }
+
     /// Until it has ended. Gives its code, or nothing when it was stopped.
     pub fn wait(&self) -> Option<i64> {
         loop {
             // SAFETY: it fills what it is given. The program can still be sent signals after this, for it is not gone yet (`WNOWAIT`).
             let answer = unsafe {
-                let mut about: libc::siginfo_t = std::mem::zeroed();
+                let mut about: libc::siginfo_t = mem::zeroed();
                 libc::waitid(
                     libc::P_PID,
                     self.own.number.cast_unsigned(),
@@ -254,10 +259,12 @@ impl Running {
         }
         status.ok()?.code().map(Into::into)
     }
+
     /// The terminal closes, and what the shell has left in it is told so.
     pub fn let_go(&self) {
         locked(&self.terminal).take();
     }
+
     pub fn resize(&self, size: Size) -> io::Result<()> {
         let terminal = locked(&self.terminal);
         let Some(terminal) = &*terminal else {

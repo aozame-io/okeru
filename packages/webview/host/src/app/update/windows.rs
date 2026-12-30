@@ -9,6 +9,7 @@ pub fn may(_: &AppId, beside: &Path) -> io::Result<()> {
         )
     })
 }
+
 pub fn is_quiet(beside: &Path) -> bool {
     is_open(beside)
 }

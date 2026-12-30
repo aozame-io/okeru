@@ -18,6 +18,7 @@ pub(super) struct Running {
     /// The bytes of the frames that it has not read yet.
     pub(super) unread: Arc<AtomicUsize>,
 }
+
 /// Its input ends with this, and by that it knows that it is to end.
 fn write_all(
     frames: &Receiver<Vec<u8>>,
@@ -30,10 +31,12 @@ fn write_all(
         Ok(())
     })
 }
+
 impl Links {
     pub(super) fn written(&self) -> Option<SystemTime> {
         self.path.metadata().and_then(|about| about.modified()).ok()
     }
+
     pub(super) fn begin(self: &Arc<Self>) -> io::Result<Running> {
         let written = self.is_dev.then(|| self.written()).flatten();
         let (mut program, input, output) = helper::begin(&self.path, self.is_logged)?;
@@ -45,14 +48,14 @@ impl Links {
         let (frames, taken) = channel();
         // On a thread of its own: one that does not read must not hold up the pages
         let unread = Arc::new(AtomicUsize::default());
-        let own = self.clone();
-        let left = unread.clone();
+        let own = Arc::clone(self);
+        let left = Arc::clone(&unread);
         thread::spawn(move || {
             if write_all(&taken, input, &left).is_err() {
                 own.ended(number);
             }
         });
-        let own = self.clone();
+        let own = Arc::clone(self);
         thread::spawn(move || {
             if let Err(error) = own.read_all(number, BufReader::with_capacity(64 * 1024, output)) {
                 eprintln!("okeru-webview: what the helper says is not understood: {error}");
@@ -68,6 +71,7 @@ impl Links {
             unread,
         })
     }
+
     /// No answer of this one will come any more. The next frame of any page begins another.
     fn ended(&self, number: u64) {
         {
@@ -87,6 +91,7 @@ impl Links {
             }
         }
     }
+
     fn read_all(&self, number: u64, mut from: impl Read) -> io::Result<()> {
         loop {
             let mut frame = vec![0; FIRST];

@@ -2,6 +2,7 @@ use std::ffi::c_void;
 use std::io::Result;
 use std::path::Path;
 use std::ptr::null_mut;
+use std::slice;
 
 use windows_sys::Win32::Foundation::{CloseHandle, HWND, LPARAM};
 use windows_sys::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DwmGetWindowAttribute};
@@ -44,6 +45,7 @@ pub fn all() -> Result<Vec<App>> {
         })
         .collect())
 }
+
 /// # Safety `list` is a list of windows that nobody else uses now.
 unsafe extern "system" fn add(window: HWND, list: LPARAM) -> BOOL {
     let list = list as *mut Vec<HWND>;
@@ -51,6 +53,7 @@ unsafe extern "system" fn add(window: HWND, list: LPARAM) -> BOOL {
     unsafe { (*list).push(window) };
     1
 }
+
 /// As the taskbar chooses them.
 fn is_shown(window: HWND) -> bool {
     // An app of the store that sleeps has a window that is there and is not drawn
@@ -72,6 +75,7 @@ fn is_shown(window: HWND) -> bool {
             && (is_own || has(WS_EX_APPWINDOW))
     }
 }
+
 fn program(window: HWND) -> Option<String> {
     let path = program_of(process(window))?;
     if !path.ends_with(FRAME) {
@@ -83,12 +87,14 @@ fn program(window: HWND) -> Option<String> {
     let mut inside = inside.into_iter().map(process).filter_map(program_of);
     inside.find(|path| !path.ends_with(FRAME))
 }
+
 fn process(window: HWND) -> u32 {
     let mut process = 0;
     // SAFETY: there is room for the number, which stays 0 when the window is gone
     unsafe { GetWindowThreadProcessId(window, &raw mut process) };
     process
 }
+
 /// Nothing for what Windows does not let anyone look at.
 fn program_of(process: u32) -> Option<String> {
     let mut path = vec![0; 32_768];
@@ -130,17 +136,18 @@ fn described(path: &str) -> Option<String> {
     let languages = value(&about, r"\VarFileInfo\Translation")?;
     // SAFETY: `value` gives what lies in `about`, and how many bytes there are
     let languages =
-        unsafe { std::slice::from_raw_parts(languages.0.cast::<[u16; 2]>(), languages.1 / 4) };
+        unsafe { slice::from_raw_parts(languages.0.cast::<[u16; 2]>(), languages.1 / 4) };
     languages.iter().find_map(|[language, letters]| {
         let name = format!(r"\StringFileInfo\{language:04x}{letters:04x}\FileDescription");
         let (text, length) = value(&about, &name)?;
         // SAFETY: as above. For a text it says how many letters there are
-        let text = unsafe { std::slice::from_raw_parts(text.cast::<u16>(), length) };
+        let text = unsafe { slice::from_raw_parts(text.cast::<u16>(), length) };
         let text = String::from_utf16_lossy(text);
         let text = text.trim_end_matches('\0').trim();
         (!text.is_empty()).then(|| text.to_owned())
     })
 }
+
 fn value(about: &[u32], name: &str) -> Option<(*const c_void, usize)> {
     let name: Vec<u16> = name.encode_utf16().chain([0]).collect();
     let (mut at, mut length) = (null_mut(), 0);

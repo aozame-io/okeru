@@ -4,7 +4,7 @@ use std::io::{BufReader, Error};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::thread::JoinHandle;
-use std::{io, thread};
+use std::{env, io, thread};
 
 use serde::Deserialize;
 
@@ -20,26 +20,30 @@ pub enum Speaks {
     /// As the crate `okeru` has it (`link.rs`).
     Frames,
 }
+
 /// Where it lies.
 pub fn beside() -> io::Result<PathBuf> {
     // `helperOf` in `src/about.ts` gives it the same name
-    let own = std::env::current_exe()?.canonicalize()?;
+    let own = env::current_exe()?.canonicalize()?;
     let mut name = own.file_stem().unwrap_or_default().to_owned();
     name.push("-helper");
     name.push(EXE_SUFFIX);
     Ok(own.with_file_name(name))
 }
+
 /// It runs until its output ends.
 pub struct Program {
     child: Child,
     /// Where it panicked, when it is written down why it ends.
     errors: Option<JoinHandle<Option<String>>>,
 }
+
 impl Program {
     pub fn kill(&mut self) {
         // It may have ended already
         let _ = self.child.kill();
     }
+
     /// Once its output has ended.
     pub fn wait(mut self) {
         let status = self.child.wait();
@@ -55,6 +59,7 @@ impl Program {
         }
     }
 }
+
 pub fn begin(path: &Path, is_logged: bool) -> io::Result<(Program, ChildStdin, ChildStdout)> {
     let mut command = Command::new(path);
     // What it writes there is for whoever makes the app
@@ -64,7 +69,7 @@ pub fn begin(path: &Path, is_logged: bool) -> io::Result<(Program, ChildStdin, C
     }
     #[cfg(windows)]
     {
-        use std::os::windows::process::CommandExt;
+        use std::os::windows::process::CommandExt as _;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
         command.creation_flags(CREATE_NO_WINDOW);
     }

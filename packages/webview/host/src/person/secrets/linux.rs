@@ -3,8 +3,9 @@
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
 use std::io::ErrorKind;
 use std::ptr::{null, null_mut};
-use std::sync::OnceLock;
+use std::sync::LazyLock;
 
+use glib::ffi::GError;
 use gtk::glib;
 use gtk::glib::translate::from_glib_full;
 use libloading::{Library, Symbol};
@@ -16,6 +17,7 @@ struct Attribute {
     name: *const c_char,
     kind: c_int,
 }
+
 /// `SecretSchema` of `libsecret`. An attribute without a name is the end of them.
 #[repr(C)]
 struct Schema {
@@ -25,6 +27,7 @@ struct Schema {
     reserved: c_int,
     reserved_more: [*const c_void; 7],
 }
+
 // SAFETY: it points only to words of this program, and nobody writes to it
 unsafe impl Sync for Schema {}
 const APP: &CStr = c"app";
@@ -48,7 +51,7 @@ static SCHEMA: Schema = {
 };
 type Of = *const Schema;
 type Cancel = *mut c_void;
-type Failure = *mut *mut glib::ffi::GError;
+type Failure = *mut *mut GError;
 type Store = unsafe extern "C" fn(
     Of,
     *const c_char,
@@ -63,24 +66,29 @@ type Clear = unsafe extern "C" fn(Of, Cancel, Failure, ...) -> c_int;
 type Free = unsafe extern "C" fn(*mut c_char);
 
 fn library() -> Result<&'static Library> {
-    static LIBRARY: OnceLock<Option<Library>> = OnceLock::new();
-    // SAFETY: opening it does nothing more
-    let library = LIBRARY.get_or_init(|| unsafe { Library::new("libsecret-1.so.0") }.ok());
-    library.as_ref().ok_or_else(|| nowhere("no libsecret"))
+    static LIBRARY: LazyLock<Option<Library>> = LazyLock::new(|| {
+        // SAFETY: opening it does nothing more
+        unsafe { Library::new("libsecret-1.so.0") }.ok()
+    });
+    LIBRARY.as_ref().ok_or_else(|| nowhere("no libsecret"))
 }
+
 /// # Safety `T` has to be the form of the function.
 unsafe fn function<T>(name: &CStr) -> Result<Symbol<'static, T>> {
     // SAFETY: whoever calls this says so
     unsafe { library()?.get(name.to_bytes_with_nul()) }.map_err(Error::other)
 }
+
 fn nowhere(why: &str) -> Error {
     let text = format!("this computer has no place for secrets: {why}");
     Error::new(ErrorKind::Unsupported, text)
 }
+
 fn word(text: impl Into<Vec<u8>>) -> Result<CString> {
     CString::new(text).map_err(|_| ErrorKind::InvalidInput.into())
 }
-fn done(error: *mut glib::ffi::GError) -> Result<()> {
+
+fn done(error: *mut GError) -> Result<()> {
     if error.is_null() {
         return Ok(());
     }
@@ -120,6 +128,7 @@ pub fn get(id: &str, name: &str) -> Result<Option<Vec<u8>>> {
         Ok(Some(text))
     }
 }
+
 pub fn set(id: &str, app: &str, name: &str, text: &[u8]) -> Result<()> {
     // What the person sees in the list of what is kept
     let label = word(format!("{app}: {name}"))?;
@@ -143,6 +152,7 @@ pub fn set(id: &str, app: &str, name: &str, text: &[u8]) -> Result<()> {
     }
     done(error)
 }
+
 pub fn remove(id: &str, name: &str) -> Result<()> {
     let (id, name) = (word(id)?, word(name)?);
     let mut error = null_mut();

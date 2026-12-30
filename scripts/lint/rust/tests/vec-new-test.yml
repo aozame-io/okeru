@@ -1,0 +1,11 @@
+id: vec-new
+valid:
+  - |
+    let a: Vec<u8> = vec![];
+  - |
+    let a = Vec::with_capacity(4);
+invalid:
+  - |
+    let a: Vec<u8> = Vec::new();
+  - |
+    let a: Vec<u8> = Vec::default();

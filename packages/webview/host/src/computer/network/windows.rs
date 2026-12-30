@@ -1,13 +1,15 @@
 //! `windns.h` (Windows 10 and later). Windows itself listens, so that its firewall has nothing to ask the person.
 #[path = "windows/known.rs"]
 mod known;
+
 use std::collections::{BTreeMap, HashMap};
 use std::ffi::c_void;
 use std::io::{Error, Result};
-use std::net::{IpAddr, ToSocketAddrs};
+use std::net::{IpAddr, ToSocketAddrs as _};
+use std::ptr;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use known::{Known, Record};
@@ -22,6 +24,7 @@ use windows::Win32::NetworkManagement::Dns::{
 use windows::core::{HSTRING, PCWSTR, PWSTR};
 
 use super::{ANSWER, Device, details, without_dot};
+use crate::app::locked::locked;
 use crate::names::ServiceType;
 
 /// All of the name, with the service, as Windows wants it back, and where it is when the device said so along with it. Mostly it does
@@ -35,15 +38,19 @@ enum Said {
     Heard(Vec<Record>),
     Is(Option<Device>),
 }
+
 /// Who waits, by a number. Windows may still say something after it was told to stop, and then nobody has that number any more.
 static WAITING: Mutex<Option<HashMap<usize, Sender<Said>>>> = Mutex::new(None);
+
 fn waiting() -> MutexGuard<'static, Option<HashMap<usize, Sender<Said>>>> {
-    WAITING.lock().unwrap_or_else(PoisonError::into_inner)
+    locked(&WAITING)
 }
+
 struct Waiter {
     number: usize,
     said: Receiver<Said>,
 }
+
 impl Waiter {
     fn new() -> Self {
         static NEXT: AtomicUsize = AtomicUsize::new(1);
@@ -52,11 +59,13 @@ impl Waiter {
         waiting().get_or_insert_default().insert(number, give);
         Self { number, said }
     }
+
     /// Only a number, and no place in memory.
     fn context(&self) -> *mut c_void {
-        std::ptr::without_provenance_mut(self.number)
+        ptr::without_provenance_mut(self.number)
     }
 }
+
 impl Drop for Waiter {
     fn drop(&mut self) {
         if let Some(all) = waiting().as_mut() {
@@ -64,11 +73,13 @@ impl Drop for Waiter {
         }
     }
 }
+
 fn tell(context: *const c_void, said: Said) {
     if let Some(waiter) = waiting().as_ref().and_then(|all| all.get(&context.addr())) {
         let _ = waiter.send(said);
     }
 }
+
 /// # Safety `text` ends with a zero, or is null.
 unsafe fn text(text: PWSTR) -> String {
     if text.is_null() {
@@ -108,6 +119,7 @@ unsafe fn heard(record: &DNS_RECORDW) -> Option<Record> {
         }
     }
 }
+
 unsafe extern "system" fn on_browse(_: u32, context: *const c_void, records: *const DNS_RECORDW) {
     let mut all = vec![];
     let mut at = records;
@@ -126,6 +138,7 @@ unsafe extern "system" fn on_browse(_: u32, context: *const c_void, records: *co
     }
     tell(context, Said::Heard(all));
 }
+
 pub fn browse(service: &ServiceType, wait: Duration) -> Result<Vec<(String, Way)>> {
     let waiter = Waiter::new();
     let query = HSTRING::from(format!("{}.local", service.as_ref()));
@@ -174,6 +187,7 @@ unsafe extern "system" fn on_resolve(
     }
     tell(context, Said::Is(device));
 }
+
 /// # Safety it is one that Windows made.
 pub(super) unsafe fn read(one: &DNS_SERVICE_INSTANCE) -> Option<Device> {
     // SAFETY: as above. An address lies there as it is sent
@@ -213,6 +227,7 @@ pub(super) unsafe fn read(one: &DNS_SERVICE_INSTANCE) -> Option<Device> {
         details,
     })
 }
+
 pub fn resolve(_: &ServiceType, name: &str, way: Way) -> Option<Device> {
     if way.known.is_some() {
         return way.known;

@@ -32,6 +32,7 @@ const RUST = [
   /^(?:package\.json|bun\.lock|dev-tools\.config\.ts)$/u,
   /^\.github\/workflows\/ci\.yml$/u,
   /^scripts\/(?:touched|mise|apt|clippy|lint\/rust)\.ts$/u,
+  /^scripts\/lint\/rust\//u,
 ];
 
 /** 窓のタスク（packages/webview を作る・動かす）は、ブラウザの試験と関わらない */

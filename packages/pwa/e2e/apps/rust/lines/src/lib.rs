@@ -24,6 +24,7 @@ pub enum Side {
     /// The other one.
     Right,
 }
+
 /// Something of each kind that a number can become without a word.
 #[wasm_bindgen]
 #[derive(Debug)]
@@ -31,6 +32,7 @@ pub struct Sizes {
     /// A field that the page can change.
     pub count: u8,
 }
+
 #[wasm_bindgen]
 impl Sizes {
     /// `new Sizes(…)`.
@@ -40,6 +42,7 @@ impl Sizes {
         let _ = (side, large);
         Self { count }
     }
+
     /// All of them together.
     pub fn add(&mut self, part: f64, whole: Option<i16>, all: Vec<u32>, is_new: bool) -> f64 {
         let whole = f64::from(whole.unwrap_or_default());

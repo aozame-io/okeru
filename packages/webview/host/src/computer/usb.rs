@@ -1,10 +1,10 @@
 //! What is plugged into the computer. Each system has a list of it, and nothing is said to the devices themselves.
 use std::io::{Error, Result};
 
-use nusb::MaybeFuture;
+use nusb::MaybeFuture as _;
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[derive(Debug, Deserialize, Eq, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Device {
     /// Not every device says it. The number of each single one is left out: a page could know the person again by it.
@@ -13,6 +13,7 @@ pub struct Device {
     pub vendor_id: u16,
     pub product_id: u16,
 }
+
 /// What a hub says that it is. Others are plugged into it, and it does nothing of its own.
 const HUB: u8 = 9;
 /// `ENOENT`: Linux has no list at all.
@@ -21,6 +22,7 @@ const NO_SUCH_FILE: u32 = 2;
 fn plain(text: Option<&str>) -> String {
     text.unwrap_or_default().trim().to_owned()
 }
+
 pub fn list() -> Result<Vec<Device>> {
     let all = match nusb::list_devices().wait() {
         Ok(all) => all,

@@ -38,8 +38,8 @@ impl App {
         let (id, name) = (host.id, WindowName::from(host.id));
         let (ways, opening) = (ways_of(host), ways_of(host));
         let added = self.added_for(host)?;
-        let (titled, loaded) = (host.clone(), host.clone());
-        let allowed = self.allowed.clone();
+        let (titled, loaded) = (Arc::clone(host), Arc::clone(host));
+        let allowed = Arc::clone(&self.allowed);
         // On Linux the first window takes the requests of all, for they share the context
         let is_taken = self.context.is_custom_protocol_registered("app");
         let mut builder =
@@ -85,8 +85,8 @@ impl App {
             .with_navigation_handler(move |address| ways.goes(address));
         #[cfg(target_os = "macos")]
         let builder = {
-            use wry::WebViewBuilderExtDarwin;
-            let crashed = host.clone();
+            use wry::WebViewBuilderExtDarwin as _;
+            let crashed = Arc::clone(host);
             builder.with_on_web_content_process_terminate_handler(move || {
                 crashed.tell(News::Crashed(id, false));
             })
@@ -99,13 +99,13 @@ impl App {
         };
         #[cfg(windows)]
         let builder = {
-            use wry::WebViewBuilderExtWindows;
+            use wry::WebViewBuilderExtWindows as _;
             builder.with_additional_browser_args(ARGUMENTS)
         };
         #[cfg(target_os = "linux")]
         let view = {
-            use tao::platform::unix::WindowExtUnix;
-            use wry::{WebViewBuilderExtUnix, WebViewExtUnix};
+            use tao::platform::unix::WindowExtUnix as _;
+            use wry::{WebViewBuilderExtUnix as _, WebViewExtUnix as _};
             let room = window.default_vbox().ok_or("the window has no room")?;
             let view = builder.with_visible(false).build_gtk(room)?;
             system::as_elsewhere(&view, window, &self.name, &self.allowed, host);
@@ -138,6 +138,7 @@ impl App {
         recover::watch(&view, id, &self.news);
         Ok(view)
     }
+
     #[cfg(windows)]
     pub(in crate::window) fn unseen(
         &self,

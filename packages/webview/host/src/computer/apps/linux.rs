@@ -1,15 +1,18 @@
+use std::{error, fs};
+
 use gtk::gio::AppInfo;
 use gtk::gio::prelude::AppInfoExt;
-use x11rb::connection::Connection;
-use x11rb::protocol::xproto::{AtomEnum, ConnectionExt, Window};
+use x11rb::connection::Connection as _;
+use x11rb::protocol::xproto::{AtomEnum, ConnectionExt as _, Window};
 use x11rb::rust_connection::RustConnection;
 
 use super::App;
 
-type Failure = Box<dyn std::error::Error + Send + Sync>;
+type Failure = Box<dyn error::Error + Send + Sync>;
 
 /// The apps that are installed: id, program and name in the language of the person.
 pub struct Known(Vec<[String; 3]>);
+
 impl Known {
     pub fn read() -> Self {
         let shown = AppInfo::all().into_iter().filter(AppInfoExt::should_show);
@@ -26,6 +29,7 @@ impl Known {
                 .collect(),
         )
     }
+
     /// `called`: the id, its last part (`Nautilus` of `org.gnome.Nautilus`) or the name of the program.
     fn named(&self, called: &str) -> Option<(String, String)> {
         let is = |one: &str| one.eq_ignore_ascii_case(called);
@@ -71,15 +75,18 @@ pub fn shown(known: &Known) -> Result<Vec<App>, Failure> {
         })
         .collect())
 }
+
 fn atom(display: &RustConnection, name: &str) -> Result<u32, Failure> {
     Ok(display.intern_atom(false, name.as_bytes())?.reply()?.atom)
 }
+
 /// Nothing where the window does not say it.
 fn numbers(display: &RustConnection, window: Window, name: &str) -> Result<Vec<u32>, Failure> {
     let name = atom(display, name)?;
     let said = display.get_property(false, window, name, AtomEnum::ANY, 0, 10_000)?;
     Ok(said.reply()?.value32().into_iter().flatten().collect())
 }
+
 /// What the app calls its windows: two names that end with a 0, of which the second one is that of the app.
 fn class(display: &RustConnection, window: Window) -> Option<String> {
     let said = display.get_property(false, window, AtomEnum::WM_CLASS, AtomEnum::ANY, 0, 1000);
@@ -91,9 +98,9 @@ fn class(display: &RustConnection, window: Window) -> Option<String> {
 
 /// Wayland tells nobody of the windows of others. GNOME and KDE start each app in a unit of systemd that has its id.
 pub fn started(known: &Known) -> Vec<App> {
-    let all = std::fs::read_dir("/proc").into_iter().flatten().flatten();
+    let all = fs::read_dir("/proc").into_iter().flatten().flatten();
     let mut units: Vec<_> = all
-        .filter_map(|one| std::fs::read_to_string(one.path().join("cgroup")).ok())
+        .filter_map(|one| fs::read_to_string(one.path().join("cgroup")).ok())
         .filter_map(|text| Some(text.trim().rsplit_once('/')?.1.to_owned()))
         .collect();
     units.sort();
@@ -108,6 +115,7 @@ pub fn started(known: &Known) -> Vec<App> {
         })
         .collect()
 }
+
 /// `app-gnome-org.mozilla.firefox-1234.scope`, `app-org.kde.konsole@5f3a.service`. A `-` in the id is written `\x2d`.
 /// What begins at the login and has no window is `…@autostart.service`.
 pub fn id_in(unit: &str) -> Option<String> {

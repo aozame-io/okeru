@@ -4,16 +4,17 @@
 mod line;
 #[path = "macos/sending.rs"]
 mod sending;
+
 use std::ptr::null_mut;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::task::{Wake, Waker};
 
 use block2::DynBlock;
-use line::{Line, Now, locked};
+use line::{Line, Now};
 use objc2::rc::Retained;
-use objc2::runtime::{NSObject, NSObjectProtocol, ProtocolObject};
-use objc2::{AnyThread, DefinedClass, Message, define_class, msg_send};
+use objc2::runtime::{AnyObject, NSObject, NSObjectProtocol, ProtocolObject};
+use objc2::{AnyThread as _, DefinedClass as _, Message as _, define_class, msg_send};
 use objc2_foundation::{
     NSData, NSError, NSHTTPURLResponse, NSInputStream, NSMutableURLRequest, NSString, NSURL,
     NSURLAuthenticationChallenge, NSURLAuthenticationMethodServerTrust, NSURLCredential,
@@ -27,6 +28,7 @@ use sending::stream_from;
 use super::asked::{Body, Outgoing};
 use super::exchange::latin;
 use super::{Exchange, Head};
+use crate::app::locked::locked;
 
 /// So many threads may wait for pages that read slowly. The system has 64 for all of the window, and the others have to go on.
 const HELD: usize = 32;
@@ -74,6 +76,7 @@ define_class!(
         ) {
             follow.call((null_mut(),));
         }
+
         /// Whether to trust a server is for the Mac to say, and so is what a proxy wants. No server gets a password of the person.
         #[unsafe(method(URLSession:task:didReceiveChallenge:completionHandler:))]
         fn is_challenged(
@@ -94,6 +97,7 @@ define_class!(
             };
             answer.call((how, null_mut()));
         }
+
         /// What was sent in pieces is gone, and cannot be sent again.
         #[unsafe(method(URLSession:task:needNewBodyStream:))]
         fn wants_body_again(
@@ -104,6 +108,7 @@ define_class!(
         ) {
             answer.call((null_mut(),));
         }
+
         #[unsafe(method(URLSession:task:didCompleteWithError:))]
         fn has_ended(
             &self,
@@ -117,7 +122,7 @@ define_class!(
             Line {
                 origin: origin.clone(),
                 session: session.retain(),
-                now: now.clone(),
+                now: Arc::clone(now),
             }
             .rest();
             if let Some(exchange) = exchange {
@@ -145,6 +150,7 @@ define_class!(
             }
             go_on.call((NSURLSessionResponseDisposition::Allow,));
         }
+
         #[unsafe(method(URLSession:dataTask:didReceiveData:))]
         fn has(&self, _session: &NSURLSession, _task: &NSURLSessionDataTask, data: &NSData) {
             if let Some(exchange) = self.exchange() {
@@ -164,7 +170,7 @@ impl Delegate {
 fn head_of(response: &NSHTTPURLResponse) -> Head {
     let fields = response.allHeaderFields();
     let (names, values) = fields.to_vecs();
-    let text = |value: &objc2::runtime::AnyObject| {
+    let text = |value: &AnyObject| {
         let text = value.downcast_ref::<NSString>();
         text.map_or_else(String::new, |text| latin(&text.to_string()))
     };
@@ -206,10 +212,11 @@ struct Watch {
     task: Retained<NSURLSessionDataTask>,
     is_held: Mutex<bool>,
 }
+
 impl Wake for Watch {
     fn wake(self: Arc<Self>) {
         let mut is_held = locked(&self.is_held);
-        let (is_stopped, is_over, has_room) = self.exchange.watch(&Waker::from(self.clone()));
+        let (is_stopped, is_over, has_room) = self.exchange.watch(&Waker::from(Arc::clone(&self)));
         if is_stopped {
             self.task.cancel();
         } else if !is_over && *is_held == has_room {
@@ -232,7 +239,7 @@ pub fn begin(outgoing: Outgoing, exchange: Arc<Exchange>) {
             return exchange.end(Err(why));
         }
     };
-    *locked(&line.now) = Some(exchange.clone());
+    *locked(&line.now) = Some(Arc::clone(&exchange));
     task.resume();
     Arc::new(Watch {
         exchange,
@@ -282,7 +289,10 @@ fn task_of(
             if let Some(length) = length {
                 add("content-length", &length.to_string());
             }
-            request.setHTTPBodyStream(Some(&*stream_from(exchange.clone(), line.now.clone())?));
+            request.setHTTPBodyStream(Some(&*stream_from(
+                Arc::clone(exchange),
+                Arc::clone(&line.now),
+            )?));
         }
     }
     Ok(line.session.dataTaskWithRequest(&request))

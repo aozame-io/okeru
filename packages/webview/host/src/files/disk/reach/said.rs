@@ -20,16 +20,19 @@ pub enum Place {
     Temp,
     Videos,
 }
+
 /// `all`, `documents`, `documents/Notes` or the whole path of a folder.
-#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
 #[serde(try_from = "DiskPath")]
 pub enum Said {
     All,
     In(Place, PathBuf),
     At(PathBuf),
 }
+
 impl TryFrom<DiskPath> for Said {
     type Error = String;
+
     fn try_from(text: DiskPath) -> Result<Self, String> {
         let text = text.as_ref();
         if text == "all" {
@@ -48,6 +51,7 @@ impl TryFrom<DiskPath> for Said {
         }
     }
 }
+
 /// Nothing of it: only what the person chooses.
 #[derive(Clone, Debug, Default, Deserialize)]
 pub struct Rules {
@@ -63,6 +67,7 @@ pub(super) struct Scope {
     pub(super) is_all: bool,
     pub(super) folders: Vec<PathBuf>,
 }
+
 impl Scope {
     pub(super) fn has(&self, path: &Path) -> bool {
         self.is_all || self.folders.iter().any(|folder| path.starts_with(folder))

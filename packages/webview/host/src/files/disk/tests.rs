@@ -4,7 +4,11 @@
 mod links;
 mod using;
 mod writing;
+
 use std::path::PathBuf;
+#[cfg(unix)]
+use std::process::Command;
+use std::{env, process};
 
 use reach::Said;
 use serde_json::{Value, json};
@@ -12,6 +16,7 @@ use serde_json::{Value, json};
 use super::reach::Place;
 use super::*;
 use crate::files::FileNumber;
+use crate::host::asked::Inside;
 
 struct Tried {
     disk: Arc<Disk>,
@@ -19,9 +24,10 @@ struct Tried {
     watching: Watching,
     folder: PathBuf,
 }
+
 /// `app/` is the app, `kept/` what it stores, and it is said to `read/` and `write/`.
 fn tried(name: &str) -> Tried {
-    let folder = std::env::temp_dir().join(format!("okeru-disk-{name}-{}", std::process::id()));
+    let folder = env::temp_dir().join(format!("okeru-disk-{name}-{}", process::id()));
     for one in ["app", "kept", "read", "write", "other"] {
         fs::create_dir_all(folder.join(one)).unwrap();
         fs::write(folder.join(one).join("a.txt"), one).unwrap();
@@ -29,6 +35,7 @@ fn tried(name: &str) -> Tried {
     let folder = PathBuf::from(written(&folder.canonicalize().unwrap()));
     tried_in(folder, &["read"], &["write"])
 }
+
 fn tried_in(folder: PathBuf, read: &[&str], write: &[&str]) -> Tried {
     let all = |names: &[&str]| -> Vec<Said> {
         let said = names.iter().map(|name| {
@@ -47,20 +54,23 @@ fn tried_in(folder: PathBuf, read: &[&str], write: &[&str]) -> Tried {
     };
     let disk = Arc::new(Disk::new(rules, &folder.join("app"), &folder.join("kept")));
     Tried {
-        files: Files::new(Some(disk.clone())),
+        files: Files::new(Some(Arc::clone(&disk))),
         disk,
         watching: Watching::default(),
         folder,
     }
 }
+
 impl Tried {
     fn end(self) {
         fs::remove_dir_all(&self.folder).unwrap();
     }
+
     fn at(&self, name: &str) -> String {
         // Windows has other lines between the names
         written(&self.folder.join(name).components().collect::<PathBuf>())
     }
+
     fn ask(&self, question: Value) -> (u16, Value) {
         let answer = self
             .disk
@@ -70,6 +80,7 @@ impl Tried {
             .unwrap_or_else(|_| String::from_utf8_lossy(body).into_owned().into());
         (answer.status().as_u16(), value)
     }
+
     /// With `path`, and whatever else it takes.
     fn status(&self, what: &str, path: &str) -> u16 {
         let path = self.at(path);
@@ -82,11 +93,13 @@ impl Tried {
         };
         self.ask(question).0
     }
+
     fn go(&self, what: &str, from: &str, to: &str) -> u16 {
         let (from, to) = (self.at(from), self.at(to));
         let question = json!({ "do": what, "from": from, "to": to, "replace": false });
         self.ask(question).0
     }
+
     fn write(&self, path: &str, since: Option<u64>) -> (u16, u64) {
         let how = json!({ "path": self.at(path), "append": false, "since": since });
         let how = serde_json::from_value(how).unwrap();
@@ -94,18 +107,21 @@ impl Tried {
         let at = serde_json::from_slice(answer.body()).unwrap_or_default();
         (answer.status().as_u16(), at)
     }
+
     fn number(&self, name: &str) -> FileNumber {
         let question = json!({ "do": "handle", "path": self.at(name), "isFolder": true });
         serde_json::from_value(self.ask(question).1["number"].clone()).unwrap()
     }
 }
+
 /// `do` is what the page asks, and the others are what it says of it.
 fn asked(mut question: Value) -> Question {
     let all = question.as_object_mut().unwrap();
     let what = all.remove("do").unwrap();
     serde_json::from_value(json!({ what.as_str().unwrap(): question })).unwrap()
 }
-fn inside(value: Value) -> crate::host::asked::Inside {
+
+fn inside(value: Value) -> Inside {
     serde_json::from_value(value).unwrap()
 }
 
@@ -185,9 +201,7 @@ fn a_folder_that_was_said_can_be_made_through_a_handle() {
 #[test]
 fn a_pipe_is_no_file() {
     let one = tried("pipe");
-    let made = std::process::Command::new("mkfifo")
-        .arg(one.at("write/pipe"))
-        .status();
+    let made = Command::new("mkfifo").arg(one.at("write/pipe")).status();
     assert!(made.unwrap().success());
     let pipe = one.files.give(&one.folder.join("write/pipe"));
     one.files.read(pipe, Range::default()).unwrap_err();

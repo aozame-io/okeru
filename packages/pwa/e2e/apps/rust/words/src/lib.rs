@@ -14,6 +14,7 @@ impl Words {
     pub fn new(text: &str) -> Self {
         Self(text.split_whitespace().map(String::from).collect())
     }
+
     /// How many there are.
     #[must_use]
     pub fn say(&self) -> String {

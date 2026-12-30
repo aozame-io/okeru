@@ -1,9 +1,11 @@
 //! What comes in, piece by piece.
 use std::collections::VecDeque;
+use std::mem;
 use std::sync::{Arc, Condvar, Mutex, PoisonError};
 
 use crate::Result;
 use crate::bytes::Bytes;
+use crate::locked::locked;
 use crate::pack::Arrived;
 use crate::page::Link;
 use crate::wire::{Head, Id, ROOM};
@@ -13,41 +15,49 @@ pub(super) enum Chunk {
     Bytes(Vec<u8>),
     Value(Box<Arrived>, usize),
 }
+
 #[derive(Debug)]
 pub(super) enum End {
     Good,
     Bad(String),
 }
+
 #[derive(Debug, Default)]
 struct Queue {
     chunks: VecDeque<Chunk>,
     end: Option<End>,
 }
+
 /// What has come of a stream.
 #[derive(Debug, Default)]
 pub struct Arriving {
     queue: Mutex<Queue>,
     changed: Condvar,
 }
+
 impl Arriving {
     fn change(&self, change: impl FnOnce(&mut Queue)) {
-        let mut queue = self.queue.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut queue = locked(&self.queue);
         if queue.end.is_none() {
             change(&mut queue);
             self.changed.notify_all();
         }
     }
+
     pub fn bytes(&self, bytes: Vec<u8>) {
         self.change(|queue| queue.chunks.push_back(Chunk::Bytes(bytes)));
     }
+
     pub fn value(&self, value: Arrived, size: usize) {
         self.change(|queue| queue.chunks.push_back(Chunk::Value(Box::new(value), size)));
     }
+
     pub fn end(&self, error: Option<String>) {
         self.change(|queue| queue.end = Some(error.map_or(End::Good, End::Bad)));
     }
+
     pub(super) fn next(&self) -> Option<Result<Chunk>> {
-        let queue = self.queue.lock().unwrap_or_else(PoisonError::into_inner);
+        let queue = locked(&self.queue);
         let mut queue = self
             .changed
             .wait_while(queue, |queue| {
@@ -64,6 +74,7 @@ impl Arriving {
         }
     }
 }
+
 /// The end of a stream that is read here. When it goes, the page is told to send no more.
 #[derive(Debug)]
 pub struct Incoming {
@@ -73,6 +84,7 @@ pub struct Incoming {
     /// What the page has not been told of yet.
     pub taken: usize,
 }
+
 impl Incoming {
     pub(super) fn next(&mut self) -> Option<Result<Chunk>> {
         let next = self.arriving.next()?;
@@ -83,14 +95,16 @@ impl Incoming {
         }
         Some(next)
     }
+
     fn took(&mut self, bytes: usize) {
         self.taken += bytes;
         // Not for each bit
         if self.taken >= ROOM / 4 {
-            let (id, bytes) = (self.id, std::mem::take(&mut self.taken));
+            let (id, bytes) = (self.id, mem::take(&mut self.taken));
             let _ = self.link.send(&Head::Taken { id, bytes }, &[]);
         }
     }
+
     pub fn whole(mut self, size: usize) -> Result<Bytes> {
         let mut all = Vec::with_capacity(size.min(ROOM));
         while let Some(chunk) = self.next() {
@@ -106,6 +120,7 @@ impl Incoming {
         }
     }
 }
+
 impl Drop for Incoming {
     fn drop(&mut self) {
         if self.link.read(self.id) {

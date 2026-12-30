@@ -5,7 +5,7 @@ use std::error::Error;
 use muda::accelerator::Accelerator;
 use muda::{CheckMenuItem, IsMenuItem, Menu, MenuItem, Submenu};
 #[cfg(target_os = "macos")]
-use muda::{ContextMenu, PredefinedMenuItem};
+use muda::{ContextMenu as _, PredefinedMenuItem};
 
 #[cfg(target_os = "macos")]
 use super::item::{FINDS, QUIT};
@@ -64,6 +64,7 @@ pub fn plain(items: &[Item], of: &WindowName) -> Outcome<Menu> {
     }
     Ok(menu)
 }
+
 /// The menus of a window. A Mac has one place for them, and always the ones that every app has there.
 pub fn menu(items: &[Item], of: &WindowName) -> Outcome<Menu> {
     let menu = Menu::new();
@@ -104,6 +105,7 @@ pub fn menu(items: &[Item], of: &WindowName) -> Outcome<Menu> {
     }
     Ok(menu)
 }
+
 #[cfg(target_os = "macos")]
 fn own_of_mac() -> Outcome<Submenu> {
     // The one that the system has ends the app without asking the pages, and what is not saved would be lost
@@ -111,6 +113,7 @@ fn own_of_mac() -> Outcome<Submenu> {
     let hide = PredefinedMenuItem::hide(None);
     Ok(Submenu::with_items("App", true, &[&hide, &quit])?)
 }
+
 /// To look for words in the page: those for which the app has no line and no key itself.
 #[cfg(target_os = "macos")]
 fn finds_of_mac(items: &[Item]) -> Outcome<Vec<MenuItem>> {
@@ -126,6 +129,7 @@ fn finds_of_mac(items: &[Item]) -> Outcome<Vec<MenuItem>> {
     }
     Ok(finds)
 }
+
 /// Hides so many lines at the end of the last menu. Their keys go on.
 #[cfg(target_os = "macos")]
 fn hide_last(menu: &Menu, count: usize) {
@@ -145,6 +149,7 @@ fn hide_last(menu: &Menu, count: usize) {
         }
     }
 }
+
 #[cfg(target_os = "macos")]
 fn edit_of_mac() -> Outcome<Submenu> {
     let items = [

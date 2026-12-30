@@ -1,9 +1,15 @@
-//! Stands beside the settings of a Mac while the person is there to allow something: a frame around their window, and next to it what to do.
-//! It covers nothing of them, takes no clicks, and goes as soon as the person has allowed it. Where exactly the switch is, only an app that
-//! is allowed to read other apps could find out, which is what the person is only being asked for.
+//! Stands beside the settings of a Mac while the person is there to allow something: a frame around their window, and next to it what to
+//! do. It covers nothing of them, takes no clicks, and goes as soon as the person has allowed it. Where exactly the switch is, only an
+//! app that is allowed to read other apps could find out, which is what the person is only being asked for.
 //!
 //! The steps are those of the versions that are known. A newer one may have others, and then nothing is shown: wrong steps are worse.
+#[cfg(target_os = "macos")]
+#[path = "guide/macos.rs"]
+mod shown;
+
 use serde::Deserialize;
+#[cfg(target_os = "macos")]
+pub use shown::{Begun, Guide, later};
 
 use crate::names::{Color, GuideText};
 
@@ -60,9 +66,11 @@ struct Place {
     width: f64,
     height: f64,
 }
+
 /// Between the frame and the text.
 #[cfg(any(target_os = "macos", test))]
 const APART: f64 = 12.0;
+
 #[cfg(any(target_os = "macos", test))]
 impl Place {
     fn is_in(self, other: Self) -> bool {
@@ -71,6 +79,7 @@ impl Place {
             && self.x + self.width <= other.x + other.width
             && self.y + self.height <= other.y + other.height
     }
+
     /// Where something of this size stands beside it: at the right, at the left, under it or over it, wherever a screen has room.
     fn beside(self, (width, height): (f64, f64), screens: &[Self]) -> Option<Self> {
         let at = |x, y| Self {
@@ -90,57 +99,5 @@ impl Place {
     }
 }
 
-#[cfg(target_os = "macos")]
-pub use shown::{Begun, Guide, later};
-#[cfg(target_os = "macos")]
-#[path = "guide/macos.rs"]
-mod shown;
-
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_version_that_nobody_knows_has_no_steps() {
-        let of = |version| steps(version, "ja-JP", "メモ");
-        assert!(of((24, 6)).unwrap().contains("スイッチ"));
-        assert_eq!(of((26, 2)), of((24, 6)));
-        assert!(of((26, 3)).unwrap().contains("範囲"));
-        for unknown in [(0, 0), (21, 6), (26, 4), (27, 0)] {
-            assert_eq!(of(unknown), None);
-        }
-        assert!(steps((24, 0), "", "Memo").unwrap().contains("“Memo”"));
-    }
-
-    #[test]
-    fn the_text_is_never_over_the_settings() {
-        let screen = Place {
-            x: 0.0,
-            y: 0.0,
-            width: 1400.0,
-            height: 900.0,
-        };
-        let settings = |x, width, height| Place {
-            x,
-            y: 50.0,
-            width,
-            height,
-        };
-        let beside = |place: Place| place.beside((260.0, 200.0), &[screen]);
-        assert_eq!(beside(settings(300.0, 700.0, 600.0)).unwrap().x, 1012.0);
-        assert_eq!(beside(settings(600.0, 700.0, 600.0)).unwrap().x, 328.0);
-        assert_eq!(beside(settings(100.0, 1200.0, 600.0)).unwrap().y, 662.0);
-        assert_eq!(beside(settings(100.0, 1200.0, 800.0)), None);
-    }
-
-    #[test]
-    fn a_color_is_as_the_web_writes_it() {
-        let look = |color: &str| {
-            serde_json::from_value::<Look>(serde_json::json!({ "color": color })).is_ok()
-        };
-        assert!(look("#d92d20") && look("#ABCDEF"));
-        for wrong in ["", "red", "#fff", "d92d20#", "#12345g"] {
-            assert!(!look(wrong), "{wrong}");
-        }
-    }
-}
+mod tests;

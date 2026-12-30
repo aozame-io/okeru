@@ -11,12 +11,15 @@ fn hex(bytes: &[u8]) -> String {
     let two = |all: String, byte: &u8| format!("{all}{byte:02x}");
     bytes.iter().fold(String::new(), two)
 }
+
 fn pair(seed: u8) -> KeyPair {
     KeyPair::from_seed(Seed::new([seed; 32]))
 }
+
 fn signed(pair: &KeyPair, what: &[u8]) -> String {
     hex(pair.sk.sign(what, None).as_ref())
 }
+
 fn source() -> Source {
     serde_json::from_value(json!({
         "from": "https://example.com/latest",
@@ -25,6 +28,7 @@ fn source() -> Source {
     }))
     .unwrap()
 }
+
 fn told(by: &KeyPair, id: &str, target: &str) -> Vec<u8> {
     let signed_text = json!({
         "id": id, "for": target, "version": "1.2.4", "file": "a.deb", "size": 3,
@@ -36,6 +40,7 @@ fn told(by: &KeyPair, id: &str, target: &str) -> Vec<u8> {
         .to_string()
         .into_bytes()
 }
+
 fn why(text: &[u8]) -> String {
     let id = AppId::try_from("io.example.app".to_owned()).unwrap();
     let read = release_in(text, &source(), &id);
@@ -58,7 +63,7 @@ fn only_what_the_maker_signed_for_this_app_is_taken() {
 
 #[test]
 fn a_file_is_taken_only_as_it_was_signed() {
-    let path = std::env::temp_dir().join(format!("okeru-update-{}", std::process::id()));
+    let path = env::temp_dir().join(format!("okeru-update-{}", process::id()));
     let told: Told =
         serde_json::from_slice(&told(&pair(1), "io.example.app", "update-linux-x64.json")).unwrap();
     let release: Release = serde_json::from_str(&told.signed).unwrap();

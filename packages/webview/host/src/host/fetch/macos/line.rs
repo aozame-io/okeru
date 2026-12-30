@@ -1,20 +1,18 @@
 //! A session of the system for each server, kept for the next request.
 use std::collections::VecDeque;
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use objc2::rc::Retained;
 use objc2_foundation::NSURLSession;
 
 use super::{Told, session};
+use crate::app::locked::locked;
 use crate::host::fetch::Exchange;
 
 /// So many sessions that nobody uses are kept, with their connections, for the next request to the same server.
 const IDLE: usize = 16;
 /// Who wants to hear of what a session does now.
 pub(super) type Now = Arc<Mutex<Option<Arc<Exchange>>>>;
-pub(super) fn locked<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
-}
 
 /// A session for one request at a time.
 pub(super) struct Line {
@@ -23,10 +21,12 @@ pub(super) struct Line {
     pub(super) session: Retained<NSURLSession>,
     pub(super) now: Now,
 }
+
 fn idle() -> MutexGuard<'static, VecDeque<Line>> {
     static LINES: Mutex<VecDeque<Line>> = Mutex::new(VecDeque::new());
     locked(&LINES)
 }
+
 impl Line {
     pub(super) fn to(origin: String) -> Self {
         let mut idle = idle();
@@ -38,7 +38,7 @@ impl Line {
         let now = Now::default();
         let session = session(Told {
             origin: origin.clone(),
-            now: now.clone(),
+            now: Arc::clone(&now),
         });
         Self {
             origin,
@@ -46,6 +46,7 @@ impl Line {
             now,
         }
     }
+
     /// The next request may have it.
     pub(super) fn rest(self) {
         let mut idle = idle();

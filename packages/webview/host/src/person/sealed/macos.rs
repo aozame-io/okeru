@@ -22,10 +22,12 @@ use super::{Error, ErrorKind, Result, Whose, broken};
 use crate::person::identity;
 
 type Table = CFRetained<CFDictionary<CFString, CFType>>;
+
 fn table(entries: &[(&CFString, &CFType)]) -> Table {
     let (keys, values): (Vec<_>, Vec<_>) = entries.iter().copied().unzip();
     CFDictionary::from_slices(&keys, &values)
 }
+
 /// What a function of the system gave, or why it gave nothing.
 fn given<T>(run: impl FnOnce(*mut *mut CFError) -> Option<T>) -> Result<T> {
     let mut error = null_mut();
@@ -46,19 +48,23 @@ fn given<T>(run: impl FnOnce(*mut *mut CFError) -> Option<T>) -> Result<T> {
         None => broken(),
     })
 }
+
 fn is_refused(error: &CFError) -> bool {
     let of = error.domain().map(|domain| domain.to_string());
     of.is_some_and(|of| of == "com.apple.LocalAuthentication") && identity::is_refused(error.code())
 }
+
 /// Such as an old Mac with Intel.
 fn is_missing(error: &CFError) -> bool {
     let of = error.domain().map(|domain| domain.to_string());
     of.is_some_and(|of| of == "NSOSStatusErrorDomain")
         && error.code() == errSecUnimplemented as isize
 }
+
 fn token() -> CFRetained<CFString> {
     CFString::from_static_str("toid")
 }
+
 /// The key that the enclave gave out before. It asks with the words of `context` once it is used.
 fn key_from(kept: &[u8], context: &LAContext) -> Result<CFRetained<SecKey>> {
     let kept = CFData::from_bytes(kept);
@@ -79,6 +85,7 @@ fn key_from(kept: &[u8], context: &LAContext) -> Result<CFRetained<SecKey>> {
     // SAFETY: the table has what such a key wants
     given(|error| unsafe { SecKey::with_data(&none, what.as_opaque(), error) })
 }
+
 fn context() -> Retained<LAContext> {
     // SAFETY: `new` takes nothing. Another one each time: one that was verified would not ask again
     unsafe { LAContext::new() }
@@ -123,12 +130,14 @@ pub fn lock(_: &Whose<'_>, text: &[u8]) -> Result<(Vec<u8>, Vec<u8>)> {
     })?;
     Ok((kept, locked.to_vec()))
 }
+
 pub fn unlock(whose: &Whose<'_>, key: &[u8], locked: &[u8]) -> Result<Vec<u8>> {
     let context = context();
     // SAFETY: it is not empty (`Prompt`)
     unsafe { context.setLocalizedReason(&NSString::from_str(whose.prompt)) };
     open(&context, key, locked)
 }
+
 /// For a machine without anybody.
 #[cfg(test)]
 pub fn unlock_unasked(key: &[u8], locked: &[u8]) -> Result<Vec<u8>> {
@@ -137,6 +146,7 @@ pub fn unlock_unasked(key: &[u8], locked: &[u8]) -> Result<Vec<u8>> {
     unsafe { context.setInteractionNotAllowed(true) };
     open(&context, key, locked)
 }
+
 fn open(context: &LAContext, key: &[u8], locked: &[u8]) -> Result<Vec<u8>> {
     let key = key_from(key, context)?;
     let locked = CFData::from_bytes(locked);

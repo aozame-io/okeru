@@ -11,8 +11,10 @@ mod of_files;
 mod of_window;
 pub mod page;
 pub mod pass;
+mod stands;
 pub mod workers;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 
 use answer::{Answer, answer, empty, failed, json, refused};
@@ -24,6 +26,7 @@ use mail::Mail;
 use needed::needed;
 use page::Page;
 use pass::{Once, Pass};
+pub use stands::Stands;
 use tao::event_loop::EventLoopProxy;
 use tao::window::WindowId;
 use wry::RequestAsyncResponder;
@@ -89,23 +92,10 @@ pub struct Host {
     pub reloaded: Reloaded,
     pub stands: Stands,
 }
-/// How many questions to the person, such as `confirm`, the page waits for. It does nothing else in the meantime, and does not hang.
-#[derive(Default)]
-pub struct Stands(AtomicUsize);
-impl Stands {
-    pub fn begin(&self) {
-        self.0.fetch_add(1, Ordering::Relaxed);
-    }
-    pub fn end(&self) {
-        self.0.fetch_sub(1, Ordering::Relaxed);
-    }
-    pub fn is_there(&self) -> bool {
-        self.0.load(Ordering::Relaxed) > 0
-    }
-}
+
 impl Host {
     fn answer(self: &Arc<Self>, request: Request<Vec<u8>>, responder: RequestAsyncResponder) {
-        let host = self.clone();
+        let host = Arc::clone(self);
         if request.uri().path().starts_with("/~okeru/disk") {
             disk::run(move || {
                 if let Some((answer, responder)) = host.now(&request, responder) {
@@ -121,11 +111,13 @@ impl Host {
             }
         });
     }
+
     /// What the page before has left is not for this one.
     pub fn page_begins(&self) {
         self.reloaded.page_begins();
         self.drafts.clear();
     }
+
     /// Nothing when the first thread will answer.
     fn now(
         &self,
@@ -161,12 +153,12 @@ impl Host {
                 Ok(asked @ (Asked::Disk(_) | Asked::DiskWrite(_) | Asked::DiskDraft(_))) => {
                     self.of_the_disk(asked, request.body())
                 }
-                #[cfg(not(windows))]
+                #[cfg(unix)]
                 Ok(Asked::Copied) => {
                     self.tell(News::Copied(responder));
                     return None;
                 }
-                #[cfg(not(windows))]
+                #[cfg(unix)]
                 Ok(Asked::Copy(text)) => {
                     self.tell(News::Copy(text));
                     empty(StatusCode::OK)
@@ -221,6 +213,7 @@ impl Host {
         self.once.keep(request, &answer);
         Some((answer, responder))
     }
+
     fn link(
         &self,
         asked: link::Asked,
@@ -255,6 +248,7 @@ impl Host {
         };
         Some((answer, responder))
     }
+
     /// Whether the maker of the app has said all that this needs.
     fn may(&self, asked: &Asked) -> bool {
         let verifies = matches!(asked, Asked::SetSecret(secret) if secret.verify.is_some());
@@ -265,10 +259,12 @@ impl Host {
             && (self.about.error_log || !matches!(asked, Asked::Error(_) | Asked::ShowErrors))
             && (!runs || self.allowed.has(What::AnyCommand) || !self.about.runs.is_empty())
     }
+
     /// The page gets it once it asks. Its files have their numbers from now on: what comes to their places later is not them.
     pub fn launch(&self, begin: Begin) {
         self.launches.add(Launched::new(&self.files, begin));
     }
+
     /// A page of the app gets a window, and so does a site of `sites`. The browser opens all others.
     pub fn visit(&self, address: String, place: Wanted) {
         if is_own(&address) {
@@ -279,6 +275,7 @@ impl Host {
             system::visit(&address);
         }
     }
+
     pub fn tell(&self, news: News) {
         // An app that has ended has nothing more to do
         let _ = self.news.send_event(news);

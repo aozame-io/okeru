@@ -18,6 +18,7 @@ mod output;
 mod unix;
 #[cfg(windows)]
 mod windows;
+
 use std::collections::{HashMap, HashSet};
 use std::io;
 use std::io::{Error, ErrorKind};
@@ -25,14 +26,16 @@ use std::str::FromStr;
 use std::sync::Mutex;
 use std::time::Duration;
 
-use running::{Program, Told, locked};
+use running::{Program, Told};
 pub use running::{Which, wait};
 pub use start::{Size, Start};
 use wry::RequestAsyncResponder;
 use wry::http::StatusCode;
 
 use crate::app::allowed::Allowed;
+use crate::app::locked::locked;
 use crate::files::Files;
+use crate::files::disk::Shared;
 use crate::host::answer::{answer, failed, json};
 use crate::host::asked::said;
 use crate::names::{Argument, PageWord};
@@ -53,6 +56,7 @@ pub enum Question {
     Resize(ProgramNumber, Size),
     Stop(ProgramNumber),
 }
+
 impl Question {
     pub fn read(name: &str, number: &str, body: &[u8]) -> Result<Self, String> {
         Ok(match name {
@@ -69,25 +73,29 @@ impl Question {
         })
     }
 }
+
 /// What the page may do.
 pub struct May<'a> {
     pub allowed: &'a Allowed,
     pub commands: &'a [Vec<Argument>],
     pub files: &'a Files,
     /// For an app that uses files by where they are.
-    pub disk: Option<&'a crate::files::disk::Shared>,
+    pub disk: Option<&'a Shared>,
 }
 
 /// What the page knows a program by.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub struct ProgramNumber(u32);
+
 impl FromStr for ProgramNumber {
     type Err = String;
+
     fn from_str(text: &str) -> Result<Self, String> {
         let number = text.parse().map(Self);
         number.map_err(|_| "it has no number of a program".into())
     }
 }
+
 #[derive(Default)]
 struct Inside {
     all: HashMap<ProgramNumber, Program>,
@@ -98,6 +106,7 @@ struct Inside {
     before: HashSet<PageWord>,
     is_closed: bool,
 }
+
 impl Inside {
     /// Whether the page is still there.
     fn turn_to(&mut self, page: &PageWord) -> bool {
@@ -110,15 +119,18 @@ impl Inside {
         }
         true
     }
+
     fn stop_all(&mut self) {
         for (_, program) in self.all.drain() {
             program.drop_all();
         }
     }
 }
+
 /// Of one window.
 #[derive(Default)]
 pub struct Programs(Mutex<Inside>);
+
 impl Programs {
     pub fn answer(&self, question: Question, may: &May<'_>, responder: RequestAsyncResponder) {
         let respond = |said: io::Result<Vec<u8>>| match said {
@@ -153,10 +165,12 @@ impl Programs {
         };
         responder.respond(respond(done.map(|()| vec![])));
     }
+
     /// A page was loaded.
     fn turn_to(&self, page: &PageWord) {
         locked(&self.0).turn_to(page);
     }
+
     fn begin(&self, start: Start, may: &May<'_>) -> io::Result<u32> {
         let gone = || Error::other("the page has gone");
         let page = start.page.clone();
@@ -180,10 +194,12 @@ impl Programs {
         inside.all.insert(ProgramNumber(number), program);
         Ok(number)
     }
+
     fn get(&self, number: ProgramNumber) -> io::Result<Program> {
         let found = locked(&self.0).all.get(&number).cloned();
         found.ok_or_else(|| Error::new(ErrorKind::NotFound, "there is no such program"))
     }
+
     /// `then` gets the next part, or an empty one when there will be no more.
     fn take(
         &self,
@@ -199,6 +215,7 @@ impl Programs {
             },
         }
     }
+
     /// `then` comes to know when the program has it.
     fn write(&self, number: ProgramNumber, bytes: Vec<u8>, then: Told) {
         let ended = || Error::other("the program does not read any more");
@@ -217,18 +234,22 @@ impl Programs {
             }
         }
     }
+
     /// There will be no more input. What was written before still comes.
     fn finish(&self, number: ProgramNumber) -> io::Result<()> {
         locked(&self.get(number)?.input).take();
         Ok(())
     }
+
     fn resize(&self, number: ProgramNumber, size: Size) -> io::Result<()> {
         self.get(number)?.running.resize(size)
     }
+
     fn stop(&self, number: ProgramNumber) -> io::Result<()> {
         self.get(number)?.running.stop();
         Ok(())
     }
+
     /// The window has closed.
     pub fn close(&self) {
         let mut inside = locked(&self.0);

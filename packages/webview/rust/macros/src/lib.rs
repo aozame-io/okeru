@@ -3,6 +3,7 @@
 //! With the feature `page` they write what the Rust of the page has, and otherwise what the helper has.
 mod asked;
 mod told;
+
 use asked::{TraitItemFnWithVisibility, Whose, asked};
 use proc_macro::TokenStream;
 use proc_macro2::TokenStream as Tokens;
@@ -104,6 +105,7 @@ struct Shape {
     names: Vec<String>,
     types: Vec<Type>,
 }
+
 /// What both kinds of functions have to be like.
 fn shape(signature: &Signature) -> Result<Shape> {
     let refuse = |what: &dyn quote::ToTokens, why: &str| Err(Error::new_spanned(what, why));
@@ -240,7 +242,7 @@ fn known(item: &Item) -> Result<Tokens> {
         }
     });
     Ok(quote! {
-        #[derive(okeru::__::serde::Serialize, okeru::__::serde::Deserialize)]
+        #[derive(okeru::__::serde::Deserialize, okeru::__::serde::Serialize)]
         #types
         #[serde(crate = "okeru::__::serde")]
         #names

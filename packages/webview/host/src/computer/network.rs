@@ -1,13 +1,5 @@
 //! Devices on the same network that say of themselves that they are there (DNS-SD over mDNS, also called Bonjour), such as printers.
 //! Each system listens for them already, and is asked for what it has heard. Nothing here knocks at addresses to see who answers.
-use std::collections::BTreeMap;
-use std::io::Result;
-use std::net::IpAddr;
-use std::time::Duration;
-
-use serde::{Deserialize, Serialize};
-
-use crate::names::ServiceType;
 
 #[cfg(target_os = "linux")]
 #[path = "network/linux.rs"]
@@ -19,26 +11,39 @@ mod system;
 #[path = "network/windows.rs"]
 mod system;
 
+use std::collections::BTreeMap;
+use std::io::Result;
+use std::net::IpAddr;
+use std::time::Duration;
+use std::{result, thread};
+
+use serde::{Deserialize, Serialize};
+
+use crate::names::ServiceType;
+
 /// How long to listen, in milliseconds.
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(try_from = "u64")]
 pub struct Wait(Duration);
+
 impl TryFrom<u64> for Wait {
     type Error = &'static str;
-    fn try_from(wait: u64) -> std::result::Result<Self, Self::Error> {
+
+    fn try_from(wait: u64) -> result::Result<Self, Self::Error> {
         (100..=30_000)
             .contains(&wait)
             .then(|| Self(Duration::from_millis(wait)))
             .ok_or("it can wait from 100 to 30000 milliseconds")
     }
 }
+
 #[derive(Debug, Deserialize)]
 pub struct Search {
     pub service: ServiceType,
     pub wait: Wait,
 }
 
-#[derive(Debug, Deserialize, PartialEq, Eq, Serialize)]
+#[derive(Debug, Deserialize, Eq, PartialEq, Serialize)]
 pub struct Device {
     pub name: String,
     pub host: String,
@@ -46,12 +51,14 @@ pub struct Device {
     pub port: u16,
     pub details: BTreeMap<String, String>,
 }
+
 /// One that was heard of, by its name, and by which ways it can be asked where it is.
 #[derive(Debug, PartialEq)]
 struct Heard<Way> {
     name: String,
     ways: Vec<Way>,
 }
+
 /// Anybody on the network can say that they are there, and as often as they like.
 const MOST: usize = 200;
 /// How long one may take to say where it is.
@@ -77,7 +84,7 @@ fn gather<Way>(all: impl IntoIterator<Item = (String, Way)>) -> Vec<Heard<Way>> 
 pub fn find(search: &Search) -> Result<Vec<Device>> {
     let service = &search.service;
     let heard = gather(system::browse(service, search.wait.0)?);
-    let mut found: Vec<Device> = std::thread::scope(|scope| {
+    let mut found: Vec<Device> = thread::scope(|scope| {
         let asked: Vec<_> = heard
             .into_iter()
             .map(|one| {
@@ -110,37 +117,10 @@ fn details<'a>(parts: impl IntoIterator<Item = &'a [u8]>) -> BTreeMap<String, St
     }
     all
 }
+
 fn without_dot(host: &str) -> String {
     host.strip_suffix('.').unwrap_or(host).to_owned()
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn one_that_is_heard_twice_is_one() {
-        let heard = |name: &str, way| (name.to_owned(), way);
-        let found = gather([heard("a", 1), heard("b", 1), heard("a", 2)]);
-        assert_eq!(found.len(), 2);
-        assert_eq!(found[0].ways, [1, 2]);
-        let many = (0..1000).map(|number| (number.to_string(), 0));
-        assert_eq!(gather(many).len(), MOST);
-    }
-
-    #[test]
-    fn details_have_a_name_and_a_value() {
-        let parts: [&[u8]; 5] = [b"rp=ipp/print", b"a=1=2", b"Color", b"=x", b"a=3"];
-        let all = details(parts);
-        assert_eq!(all.len(), 3);
-        assert_eq!(all["rp"], "ipp/print");
-        assert_eq!(all["a"], "1=2");
-        assert_eq!(all["Color"], "");
-    }
-
-    #[test]
-    fn it_does_not_wait_for_ever() {
-        Wait::try_from(3000).unwrap();
-        assert!(Wait::try_from(0).is_err() && Wait::try_from(60_000).is_err());
-    }
-}
+mod tests;

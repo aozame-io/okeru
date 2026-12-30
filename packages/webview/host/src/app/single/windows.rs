@@ -1,10 +1,10 @@
 //! A named pipe. Only this person can write into it, which is what Windows does when nothing else is said.
 use std::fs::{File, OpenOptions};
-use std::hash::{DefaultHasher, Hash, Hasher};
-use std::io;
-use std::os::windows::fs::OpenOptionsExt;
-use std::os::windows::io::{AsRawHandle, FromRawHandle};
+use std::hash::{DefaultHasher, Hash as _, Hasher as _};
+use std::os::windows::fs::OpenOptionsExt as _;
+use std::os::windows::io::{AsRawHandle as _, FromRawHandle as _};
 use std::path::{Path, PathBuf};
+use std::{io, mem, process};
 
 use windows::Win32::Foundation::{ERROR_NO_DATA, ERROR_PIPE_CONNECTED, HANDLE, WIN32_ERROR};
 use windows::Win32::Storage::FileSystem::{
@@ -32,9 +32,10 @@ pub struct Door {
 fn session() -> u32 {
     let mut session = 0;
     // SAFETY: it writes one number into the place that it is given.
-    let _ = unsafe { ProcessIdToSessionId(std::process::id(), &raw mut session) };
+    let _ = unsafe { ProcessIdToSessionId(process::id(), &raw mut session) };
     session
 }
+
 /// All people of a computer share the names of pipes, so the folder of this person is in it.
 pub fn place(id: &AppId, folder: &Path) -> PathBuf {
     let mut hasher = DefaultHasher::new();
@@ -46,6 +47,7 @@ pub fn place(id: &AppId, folder: &Path) -> PathBuf {
 fn handle(pipe: &File) -> HANDLE {
     HANDLE(pipe.as_raw_handle())
 }
+
 pub fn knock(place: &Path) -> io::Result<File> {
     let mut options = OpenOptions::new();
     options.read(true).write(true);
@@ -67,6 +69,7 @@ pub fn knock(place: &Path) -> io::Result<File> {
     let _ = unsafe { AllowSetForegroundWindow(program) };
     Ok(pipe)
 }
+
 fn pipe(place: &Path, more: FILE_FLAGS_AND_ATTRIBUTES) -> io::Result<File> {
     // SAFETY: the name lives until the call is over, and nothing else is pointed to.
     let pipe = unsafe {
@@ -87,6 +90,7 @@ fn pipe(place: &Path, more: FILE_FLAGS_AND_ATTRIBUTES) -> io::Result<File> {
     // SAFETY: it was made just now, and nobody else has it.
     Ok(unsafe { File::from_raw_handle(pipe.0) })
 }
+
 impl Door {
     /// Nothing when somebody else has it.
     pub fn open(place: &Path) -> io::Result<Option<Self>> {
@@ -99,6 +103,7 @@ impl Door {
             Err(error) => Err(error),
         }
     }
+
     pub fn next(&mut self) -> io::Result<File> {
         // SAFETY: the pipe is open for as long as this runs.
         if let Err(error) = unsafe { ConnectNamedPipe(handle(&self.waiting), None) } {
@@ -112,6 +117,6 @@ impl Door {
             }
         }
         let next = pipe(&self.place, FILE_FLAGS_AND_ATTRIBUTES(0))?;
-        Ok(std::mem::replace(&mut self.waiting, next))
+        Ok(mem::replace(&mut self.waiting, next))
     }
 }

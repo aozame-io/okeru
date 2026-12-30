@@ -1,11 +1,17 @@
+#[cfg(not(target_os = "linux"))]
+use std::env;
+use std::time::Instant;
+use std::{process, thread};
+
 use super::*;
 
 fn folder(name: &str) -> PathBuf {
-    let folder = std::env::temp_dir().join(format!("okeru-log-{name}-{}", std::process::id()));
+    let folder = env::temp_dir().join(format!("okeru-log-{name}-{}", process::id()));
     let _ = fs::remove_dir_all(&folder);
     fs::create_dir_all(&folder).unwrap();
     folder
 }
+
 fn log(folder: &Path) -> Log {
     let name = AppName::try_from("Memo".to_owned()).unwrap();
     let version = AppVersion::try_from("1.2.3".to_owned()).unwrap();
@@ -51,7 +57,7 @@ fn it_has_the_app_and_the_system_and_not_the_person() {
     );
     #[cfg(unix)]
     {
-        use std::os::unix::fs::PermissionsExt;
+        use std::os::unix::fs::PermissionsExt as _;
         let about = fs::metadata(&log.path).unwrap();
         assert_eq!(about.permissions().mode() & 0o777, 0o600);
     }
@@ -86,15 +92,16 @@ fn what_is_old_or_too_much_goes() {
 
 /// A program that another test starts has the lock, too, until it is really that program. So the one before may be there for a moment.
 fn begin_after(folder: &Path) -> Running {
-    let until = std::time::Instant::now() + Duration::from_secs(20);
+    let until = Instant::now() + Duration::from_secs(20);
     loop {
         if let Some(running) = Running::begin(folder).unwrap() {
             return running;
         }
-        assert!(std::time::Instant::now() < until, "it is never let go");
-        std::thread::sleep(Duration::from_millis(20));
+        assert!(Instant::now() < until, "it is never let go");
+        thread::sleep(Duration::from_millis(20));
     }
 }
+
 #[test]
 fn the_next_start_knows_that_the_app_was_cut() {
     let folder = folder("running");

@@ -1,4 +1,7 @@
 //! The Rust of a page, which speaks with the Rust of the helper (`../rust`) without any TypeScript in between.
+use std::cell::RefCell;
+use std::future;
+
 use okeru::{Bytes, File, Result, Stream};
 use wasm_bindgen::prelude::*;
 
@@ -9,6 +12,7 @@ struct Note {
     long_name: Option<u64>,
     picture: Option<Bytes>,
 }
+
 #[okeru::value]
 #[derive(Debug, PartialEq)]
 enum Step {
@@ -23,32 +27,46 @@ struct Given {
 
 #[okeru::helper]
 fn echo(note: Note) -> Note;
+
 #[okeru::helper]
 fn say_nothing();
+
 #[okeru::helper]
 fn invert(data: Bytes) -> Bytes;
+
 #[okeru::helper]
 fn read(files: Vec<File>) -> Vec<String>;
+
 #[okeru::helper]
 fn fail(why: String) -> u32;
+
 #[okeru::helper]
 fn flip(data: Stream) -> Stream;
+
 #[okeru::helper]
 fn count_up(until: u64) -> Stream;
+
 #[okeru::helper]
 fn length(data: Stream) -> u64;
+
 #[okeru::helper]
 fn steps(count: u32, fails: bool) -> Stream<Step>;
+
 #[okeru::helper]
 fn wait(time: u64) -> bool;
+
 #[okeru::helper]
 fn how_many_stopped() -> u64;
+
 #[okeru::helper]
 fn shorten_twice(note: Note) -> Note;
+
 #[okeru::helper]
 fn tell_later();
+
 #[okeru::helper]
 fn load_from_page(name: String) -> u64;
+
 #[okeru::helper]
 fn end();
 
@@ -64,13 +82,16 @@ async fn shorten(mut note: Note, most: u32) -> Result<Note> {
     }
     Ok(note)
 }
+
 thread_local! {
-    static TOLD: std::cell::RefCell<Vec<String>> = const { std::cell::RefCell::new(vec![]) };
+    static TOLD: RefCell<Vec<String>> = const { RefCell::new(vec![]) };
 }
+
 #[okeru::function]
 fn tell(text: String) {
     TOLD.with_borrow_mut(|told| told.push(text));
 }
+
 #[okeru::function]
 fn load(name: String) -> Stream {
     Stream::new(async move |into| {
@@ -88,6 +109,7 @@ fn note(text: &str) -> Note {
         picture: Some(vec![1, 2].into()),
     }
 }
+
 async fn all_of(mut stream: Stream) -> Result<Vec<u8>> {
     let mut all = vec![];
     while let Some(piece) = stream.next().await {
@@ -95,11 +117,13 @@ async fn all_of(mut stream: Stream) -> Result<Vec<u8>> {
     }
     Ok(all)
 }
+
 /// What it says when it fails.
 fn why<T>(done: Result<T>) -> String {
     done.err()
         .map_or_else(|| "it did not fail".into(), |error| error.to_string())
 }
+
 async fn values(files: Vec<JsValue>) -> Result<String> {
     // Other data cannot name a value of this page
     let outside =
@@ -126,6 +150,7 @@ async fn values(files: Vec<JsValue>) -> Result<String> {
         .await?
         .join(","))
 }
+
 async fn streams() -> Result<String> {
     let bytes: Vec<u8> = vec![7; 300_000];
     let own = bytes.clone();
@@ -158,12 +183,13 @@ async fn streams() -> Result<String> {
     }
     Ok(said.join(" "))
 }
+
 async fn stopped() -> Result<String> {
     let before = how_many_stopped().await?;
     // The first one that is done lets the other one go
     let mut long = Box::pin(wait(20_000));
     let mut short = Box::pin(wait(50));
-    std::future::poll_fn(|context| {
+    future::poll_fn(|context| {
         let _ = long.as_mut().poll(context);
         short.as_mut().poll(context)
     })
@@ -172,6 +198,7 @@ async fn stopped() -> Result<String> {
     wait(200).await?;
     Ok((how_many_stopped().await? - before).to_string())
 }
+
 async fn asked() -> Result<String> {
     let short = shorten_twice(note("123456789")).await?;
     assert_eq!(short, note("123"));
@@ -184,6 +211,7 @@ async fn asked() -> Result<String> {
     }
     Ok(TOLD.take().join(","))
 }
+
 /// What `rustPage.ts` calls.
 #[wasm_bindgen]
 pub async fn try_it(what: String, files: Vec<JsValue>) -> String {
