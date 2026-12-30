@@ -10,6 +10,7 @@ import {
   windowId,
   type WindowBounds,
 } from '../../src/inPage';
+import { lostWhileOpening } from './another';
 import { write, type Handle } from './file';
 
 /** The address of the other windows. */
@@ -155,5 +156,6 @@ export async function withTabs(handle: Handle): Promise<void> {
   });
   done['inside'] = await drag('inside', [x + width - 60, y + height - 60], droppedAt);
   done['escape'] = await drag('escape', [700, 300], droppedAt);
+  done['lost'] = await lostWhileOpening(handle);
   await write(handle, JSON.stringify({ ...done, next: 'end' }));
 }

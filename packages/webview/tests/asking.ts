@@ -46,7 +46,12 @@ export function beginAsking(): void {
     ALLOWED: ['awake', 'power', 'tray'],
     OVERLAY: false,
     ERRORS: false,
-    document: { title: '', fullscreenElement: null, baseURI: 'app://localhost/index.html' },
+    document: {
+      title: '',
+      fullscreenElement: null,
+      baseURI: 'app://localhost/index.html',
+      querySelectorAll: () => [{ name: '' }, { name: 'inner' }],
+    },
     RUNS: true,
     location: new URL('app://localhost/deep/page'),
   });

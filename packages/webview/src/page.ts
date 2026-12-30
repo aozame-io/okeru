@@ -4,6 +4,7 @@
  *
  * The window puts the word that only this page knows before it, as `PASS` (`page/ask.ts`).
  */
+import { listenLast, openingElsewhere, showsElsewhere } from './page/another';
 import { ask, askAndWait, isAllowed, system } from './page/ask';
 import { badge } from './page/badge';
 import { opening, sized } from './page/bounds';
@@ -41,7 +42,7 @@ const { click } = HTMLAnchorElement.prototype;
 /** Also for a link that is on no page, which tells nobody that it was clicked. */
 HTMLAnchorElement.prototype.click = function onClick(this: HTMLAnchorElement): void {
   if (isDownload(this)) void download(this);
-  else click.call(this);
+  else if (system !== 'windows' || !showsElsewhere(this)) click.call(this);
 };
 addEventListener('click', (event) => {
   const link = event.target instanceof Element ? event.target.closest('a') : null;
@@ -49,6 +50,10 @@ addEventListener('click', (event) => {
   event.preventDefault();
   void download(link);
 });
+if (system === 'windows') {
+  // The second one is with the wheel
+  ['click', 'auxclick'].forEach((kind) => listenLast(kind));
+}
 
 hearErrors();
 
@@ -118,6 +123,7 @@ Object.entries({
   showDirectoryPicker,
   ...(system === 'macos' ? addedOnMac : {}),
   ...(system === 'linux' ? { open: opening(open.bind(globalThis)) } : {}),
+  ...(system === 'windows' ? { open: openingElsewhere(open.bind(globalThis)) } : {}),
 }).forEach(([name, value]) => {
   Object.defineProperty(globalThis, name, { value, configurable: true });
 });
