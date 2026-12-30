@@ -122,6 +122,8 @@ box.subscribe((waiting) => {
   behind it waits too**
 - Any other refusal (such as 422) is not tried again. It stays in the list with its status in `stopped`
 - After a week it stops, with `stopped: 'old'`
+- Browsers do not tell the service worker when a page gives up on a request (`AbortController` or
+  `AbortSignal.timeout()`); this was tried in Chromium, WebKit and Firefox. It may still be sent or stored, so use the same `Idempotency-Key` when you send it again
 
 > [!WARNING]
 > The request is stored with its headers. A token in `Authorization` may have run out by the time it is sent,

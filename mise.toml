@@ -393,6 +393,16 @@ run = [
   "bun --bun run --cwd examples/editor test",
 ]
 
+[tasks."test:editor:drag"]
+description = "サンプルのエディターのタブを、本物のマウスで別のウィンドウへ運ぶ（Linux では xdotool と openbox も要る。動いている間はマウスに触らない）"
+depends = ["build:webview"]
+tools = { rust = "{{vars.rust}}" }
+run = [
+  "bun install --cwd examples --frozen-lockfile",
+  "bun --bun run --cwd examples/editor app",
+  "bun --bun run --cwd examples/editor test:drag",
+]
+
 [tasks."test:photo"]
 description = "画面を全部 Rust で作ったサンプル（examples/photo）を作り、本物の窓で使う（画面と Rust が要る。初めは道具のビルドで数分かかる。CI では動かさない）"
 depends = ["build:webview"]
