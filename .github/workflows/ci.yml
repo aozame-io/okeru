@@ -98,9 +98,9 @@ jobs:
       - run: mise run test:apps
       - run: mise run test:examples
 
-  # 窓の Rust は window.yml が、どの OS でも見る
+  # 窓の Rust は window.yml が、本物の OS で見る。ふだんは Linux だけなので、Mac と Windows だけのコードは、ここで検査だけする
   rust:
-    name: サンプルの Rust
+    name: サンプルの Rust と、Mac・Windows 向けの窓の検査
     needs: seen
     if: ${{ !cancelled() && needs.seen.outputs.same != 'true' }}
     runs-on: ubuntu-24.04
@@ -116,6 +116,7 @@ jobs:
           install_args: bun
           cache: false
       - run: bun install --frozen-lockfile
+      - run: bun scripts/otherSystems.ts
       - run: rm -rf packages/webview/host
       - run: bunx --bun dev-tools rust lint
       - run: bunx --bun dev-tools rust test
