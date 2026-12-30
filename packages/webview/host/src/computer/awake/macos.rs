@@ -3,6 +3,7 @@ use std::io::{Error, Result};
 use objc2_core_foundation::CFString;
 
 use super::{AppName, Awake};
+use crate::app::texts::Texts;
 
 #[link(name = "IOKit", kind = "framework")]
 unsafe extern "C" {
@@ -20,7 +21,7 @@ const ON: u32 = 255;
 pub struct Held(u32);
 
 impl Held {
-    pub fn new(what: Awake, app: &AppName) -> Result<Self> {
+    pub fn new(what: Awake, app: &AppName, _: &Texts) -> Result<Self> {
         let kind = CFString::from_str(match what {
             Awake::System => "PreventUserIdleSystemSleep",
             Awake::Screen => "PreventUserIdleDisplaySleep",

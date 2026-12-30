@@ -41,6 +41,8 @@ pub(super) fn needed(asked: &Asked) -> Option<What> {
         | Asked::Read(..)
         | Asked::Write(_)
         | Asked::Overwrite(_)
+        | Asked::Changed(_)
+        | Asked::Language(_)
         | Asked::Choose(_)
         | Asked::List(_)
         | Asked::Within(..)

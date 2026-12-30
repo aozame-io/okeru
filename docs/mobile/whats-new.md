@@ -2,12 +2,17 @@
 
 What changed for `@okeru/mobile`, newest first. All packages get the same version at the same time. For the others, see what's new in [@okeru/pwa](../pwa/whats-new.md) and [@okeru/webview](../webview/whats-new.md). `bunx @okeru/mobile --version` says which one you have.
 
+## 0.2.0-alpha.8
+
+**Added:**
+
+- `dev` and `run` also open the app on [your own iPhone or iPad](developing.md#on-your-own-iphone-or-ipad), by its name: `bunx @okeru/mobile dev iphone --on "Dana's iPhone"`. This has not been tried on a real one yet
+
 ## 0.2.0-alpha.7
 
 **Added:**
 
-- `bunx @okeru/mobile dev iphone` shows your page [in the app while you write it](developing.md): what you save is there at once. It works on simulators, emulators, Android phones, and [your own iPhone or iPad](developing.md#on-your-own-iphone-or-ipad)
-- `run iphone --on` and `run ipad --on` also open the app on your own device, by its name. This has not been tried on a real one yet
+- `bunx @okeru/mobile dev iphone` shows your page [in the app while you write it](developing.md): what you save is there at once. It works on simulators, emulators and Android phones
 - [`signInAt()`](signing-in.md) signs the person in with Google and other services, in the browser of the device, and comes back into the app
 
 ## 0.2.0-alpha.6

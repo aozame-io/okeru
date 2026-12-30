@@ -49,6 +49,8 @@ export type App = {
   folder?: string;
   /** 配るときの場所（既定は /） */
   base?: string;
+  /** ファイルに無いアドレスで配るページ。1 ページのアプリで、公開先に設定するもの */
+  every?: string;
   /** 静的でないとき、サーバーを起こす命令。ポートは PORT で渡す */
   server?: readonly string[];
   /** ほかのアプリからの共有を受け取るもの */
@@ -149,7 +151,12 @@ async function freePort(): Promise<number> {
 /** ビルドしたアプリを配る。stop() のあとは、つながらない。`at` は、前のものと同じポートで配り直すとき */
 export async function start(app: App, cwd: string, at?: string): Promise<Running> {
   if (app.server === undefined) {
-    const site = await serve(join(cwd, app.folder ?? 'dist'), app.base);
+    const folder = join(cwd, app.folder ?? 'dist');
+    const site = await serve(folder, app.base);
+    if (app.every !== undefined) {
+      const page = await Bun.file(join(folder, app.every)).text();
+      site.server = (path) => (path.includes('.') ? undefined : page);
+    }
     return {
       url: new URL(app.base ?? '/', site.url).href,
       stop: () => {

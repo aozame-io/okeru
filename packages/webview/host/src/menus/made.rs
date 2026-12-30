@@ -10,25 +10,29 @@ use muda::{ContextMenu as _, PredefinedMenuItem};
 #[cfg(target_os = "macos")]
 use super::item::{FINDS, QUIT};
 use super::item::{Item, Role, id_of};
-use crate::names::WindowName;
+#[cfg(target_os = "macos")]
+use crate::app::texts::Text;
+use crate::app::texts::Texts;
+use crate::names::{AppName, WindowName};
 #[cfg(target_os = "macos")]
 use crate::window::find::Find;
 
 pub(super) type Outcome<T> = Result<T, Box<dyn Error>>;
 
 /// `of`: the name of the window.
-pub(super) fn made(item: &Item, of: &WindowName) -> Outcome<Box<dyn IsMenuItem>> {
+pub(super) fn made(item: &Item, of: &WindowName, texts: &Texts) -> Outcome<Box<dyn IsMenuItem>> {
     if let Some(items) = &item.items {
         let menu = Submenu::new(item.label.as_ref(), !item.disabled);
         for item in items {
-            menu.append(&*made(item, of)?)?;
+            menu.append(&*made(item, of, texts)?)?;
         }
         return Ok(Box::new(menu));
     }
-    if let Some(line) = item
-        .role
-        .and_then(|role| role.of_system(item.label.as_ref()))
-    {
+    let label = match item.role.and_then(Role::own) {
+        Some((_, text)) if item.label.as_ref().is_empty() => texts.say(text),
+        _ => item.label.as_ref().to_owned(),
+    };
+    if let Some(line) = item.role.and_then(|role| role.of_system(&label)) {
         return Ok(Box::new(line));
     }
     let id = id_of(of, item);
@@ -39,10 +43,6 @@ pub(super) fn made(item: &Item, of: &WindowName) -> Outcome<Box<dyn IsMenuItem>>
     let key = match key {
         None if item.role == Some(Role::Find) => Some(FINDS[0].2.parse()?),
         key => key,
-    };
-    let label = match item.role.and_then(Role::own) {
-        Some((_, label)) if item.label.as_ref().is_empty() => label,
-        _ => item.label.as_ref(),
     };
     Ok(match item.checked {
         Some(checked) => Box::new(CheckMenuItem::with_id(
@@ -57,37 +57,41 @@ pub(super) fn made(item: &Item, of: &WindowName) -> Outcome<Box<dyn IsMenuItem>>
 }
 
 /// A menu of its own, with nothing but these.
-pub fn plain(items: &[Item], of: &WindowName) -> Outcome<Menu> {
+pub fn plain(items: &[Item], of: &WindowName, texts: &Texts) -> Outcome<Menu> {
     let menu = Menu::new();
     for item in items {
-        menu.append(&*made(item, of)?)?;
+        menu.append(&*made(item, of, texts)?)?;
     }
     Ok(menu)
 }
 
 /// The menus of a window. A Mac has one place for them, and always the ones that every app has there.
-pub fn menu(items: &[Item], of: &WindowName) -> Outcome<Menu> {
+///
+/// `app`: what the app is called. Only a Mac has it in a menu.
+pub fn menu(items: &[Item], of: &WindowName, app: &AppName, texts: &Texts) -> Outcome<Menu> {
+    #[cfg(not(target_os = "macos"))]
+    let _ = app;
     let menu = Menu::new();
     #[cfg(target_os = "macos")]
-    menu.append(&own_of_mac()?)?;
+    menu.append(&own_of_mac(app, texts)?)?;
     for item in items {
-        menu.append(&*made(item, of)?)?;
+        menu.append(&*made(item, of, texts)?)?;
     }
     #[cfg(target_os = "macos")]
     {
-        let finds = finds_of_mac(items)?;
+        let finds = finds_of_mac(items, texts)?;
         let window = Submenu::with_items(
-            "Window",
+            texts.say(Text::Window),
             true,
             &[
-                &PredefinedMenuItem::minimize(None),
-                &PredefinedMenuItem::close_window(None),
+                &PredefinedMenuItem::minimize(Some(&texts.say(Text::Minimize))),
+                &PredefinedMenuItem::close_window(Some(&texts.say(Text::CloseWindow))),
             ],
         )?;
         // Without it there would be no keys for the clipboard
         let is_plain = !items.iter().any(|item| item.has(Role::Copy));
         let edit = if is_plain {
-            edit_of_mac()?
+            edit_of_mac(texts)?
         } else {
             window.clone()
         };
@@ -107,24 +111,29 @@ pub fn menu(items: &[Item], of: &WindowName) -> Outcome<Menu> {
 }
 
 #[cfg(target_os = "macos")]
-fn own_of_mac() -> Outcome<Submenu> {
+fn own_of_mac(app: &AppName, texts: &Texts) -> Outcome<Submenu> {
     // The one that the system has ends the app without asking the pages, and what is not saved would be lost
-    let quit = MenuItem::with_id(QUIT, "Quit", true, Some("CmdOrCtrl+Q".parse()?));
-    let hide = PredefinedMenuItem::hide(None);
+    let quit = MenuItem::with_id(
+        QUIT,
+        texts.say(Text::Quit),
+        true,
+        Some("CmdOrCtrl+Q".parse()?),
+    );
+    let hide = PredefinedMenuItem::hide(Some(&texts.say_of(Text::Hide, app)));
     Ok(Submenu::with_items("App", true, &[&hide, &quit])?)
 }
 
 /// To look for words in the page: those for which the app has no line and no key itself.
 #[cfg(target_os = "macos")]
-fn finds_of_mac(items: &[Item]) -> Outcome<Vec<MenuItem>> {
+fn finds_of_mac(items: &[Item], texts: &Texts) -> Outcome<Vec<MenuItem>> {
     let mut finds = vec![];
-    for (id, word, key, find) in FINDS {
+    for (id, text, key, find) in FINDS {
         let key: Accelerator = key.parse()?;
         let is_there = items
             .iter()
             .any(|item| item.has_key(&key) || (find == Find::Open && item.has(Role::Find)));
         if !is_there {
-            finds.push(MenuItem::with_id(id, word, true, Some(key)));
+            finds.push(MenuItem::with_id(id, texts.say(text), true, Some(key)));
         }
     }
     Ok(finds)
@@ -151,17 +160,18 @@ fn hide_last(menu: &Menu, count: usize) {
 }
 
 #[cfg(target_os = "macos")]
-fn edit_of_mac() -> Outcome<Submenu> {
+fn edit_of_mac(texts: &Texts) -> Outcome<Submenu> {
+    let say = |text| texts.say(text);
     let items = [
-        &PredefinedMenuItem::undo(None),
-        &PredefinedMenuItem::redo(None),
+        &PredefinedMenuItem::undo(Some(&say(Text::Undo))),
+        &PredefinedMenuItem::redo(Some(&say(Text::Redo))),
         &PredefinedMenuItem::separator(),
-        &PredefinedMenuItem::cut(None),
-        &PredefinedMenuItem::copy(None),
-        &PredefinedMenuItem::paste(None),
-        &PredefinedMenuItem::select_all(None),
+        &PredefinedMenuItem::cut(Some(&say(Text::Cut))),
+        &PredefinedMenuItem::copy(Some(&say(Text::Copy))),
+        &PredefinedMenuItem::paste(Some(&say(Text::Paste))),
+        &PredefinedMenuItem::select_all(Some(&say(Text::SelectAll))),
         &PredefinedMenuItem::separator(),
     ];
     let items = items.map(|item| item as &dyn IsMenuItem);
-    Ok(Submenu::with_items("Edit", true, &items)?)
+    Ok(Submenu::with_items(say(Text::Edit), true, &items)?)
 }

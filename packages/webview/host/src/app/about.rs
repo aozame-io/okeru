@@ -1,14 +1,24 @@
 //! `okeru.json`, which `src/index.ts` wrote from the manifest of the web app.
+use std::collections::BTreeMap;
+use std::error::Error;
+use std::path::Path;
+use std::{fs, mem};
+
 use serde::Deserialize;
 
 use crate::app::allowed::What;
+use crate::app::languages::best_of;
 use crate::app::launch::{Kind, Links};
+use crate::app::texts::{Given, Texts};
 use crate::app::update::Source;
 use crate::files::disk::Rules;
 use crate::host::connect::Rule;
 use crate::host::dev::DevServer;
-use crate::names::{AppId, AppName, AppVersion, Argument, CommandName, PageAddress, ServiceType};
+use crate::names::{
+    AppId, AppName, AppVersion, Argument, CommandName, Language, PageAddress, ServiceType,
+};
 use crate::programs::helper::Speaks;
+use crate::window::system;
 
 #[expect(
     clippy::struct_excessive_bools,
@@ -17,7 +27,17 @@ use crate::programs::helper::Speaks;
 #[derive(Deserialize)]
 pub struct About {
     pub id: AppId,
+    /// In the language of the system, once `speak` was called.
     pub name: AppName,
+    /// What it is called in other languages.
+    #[serde(default)]
+    names: Names,
+    /// The language that `name` and those of the shortcuts are in, if the manifest says one.
+    #[serde(default)]
+    lang: Language,
+    /// What the window says in other words, or in more languages.
+    #[serde(default)]
+    texts: Given,
     /// Shown until the page is there: red, green and blue.
     background: Option<[u8; 3]>,
     /// The page paints the title bar itself.
@@ -74,6 +94,8 @@ pub struct About {
     pub helper: Option<Speaks>,
 }
 
+type Names = BTreeMap<Language, AppName>;
+
 #[derive(Clone, Deserialize)]
 pub struct Shortcut {
     #[cfg_attr(
@@ -81,6 +103,12 @@ pub struct Shortcut {
         expect(dead_code, reason = "the menu there is in a file of the installer")
     )]
     pub name: AppName,
+    #[cfg_attr(
+        target_os = "linux",
+        expect(dead_code, reason = "the menu there is in a file of the installer")
+    )]
+    #[serde(default)]
+    names: Names,
     /// It begins with a slash.
     pub url: PageAddress,
 }
@@ -91,7 +119,39 @@ pub struct FileMenu {
     pub url: PageAddress,
 }
 
+/// What something is called in `language`. `lang`: that of `name`, which is also for whoever speaks none of them.
+fn called(name: &AppName, names: &Names, lang: &Language, language: &Language) -> AppName {
+    let own = [(lang.as_ref(), name)];
+    let others = names.iter().map(|(tag, name)| (tag.as_ref(), name));
+    let all: Vec<_> = own.into_iter().chain(others).collect();
+    best_of(&all, language.as_ref()).unwrap_or(name).clone()
+}
+
 impl About {
+    /// That of the app in this folder, as people who use this computer read it.
+    pub fn read(folder: &Path) -> Result<(Self, Texts), Box<dyn Error>> {
+        let mut about: Self = serde_json::from_slice(&fs::read(folder.join("okeru.json"))?)?;
+        let language = system::language();
+        about.speak(&language);
+        let texts = Texts::new(mem::take(&mut about.texts), language);
+        Ok((about, texts))
+    }
+
+    /// The app is called as people with this language call it.
+    fn speak(&mut self, language: &Language) {
+        self.name = called(&self.name, &self.names, &self.lang, language);
+    }
+
+    /// What the menu of its icon has, in this language.
+    #[cfg(not(target_os = "linux"))]
+    pub fn entries(&self, language: &Language) -> Vec<Shortcut> {
+        let entries = self.shortcuts.iter().map(|one| Shortcut {
+            name: called(&one.name, &one.names, &self.lang, language),
+            ..one.clone()
+        });
+        entries.collect()
+    }
+
     /// Whether the app may be opened there. Any program can open the app with an address, and only these are made for that.
     pub fn has_page(&self, address: &str) -> bool {
         self.shortcuts

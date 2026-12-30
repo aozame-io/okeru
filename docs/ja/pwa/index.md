@@ -27,7 +27,7 @@ features:
     details: ボタンを押すとインストールの確認を表示し、確認を出せないブラウザでは手順を案内します。アイコンは 1 枚の画像から生成します。
     link: /ja/pwa/install-button
   - title: フレームワークを選ばない
-    details: Vite（React、Preact、Vue、Svelte）、hono、Next.js、Astro、SvelteKit、Nuxt に対応。変更のたびに実際のアプリでテストしています。
+    details: Vite（React、Preact、Vue、Svelte）、React Router、TanStack、hono、Next.js、Astro、SvelteKit、Nuxt に対応。変更のたびに実際のアプリでテストしています。
     link: /ja/pwa/frameworks/
   - title: 必要な機能だけを追加
     details: オフライン中の送信、プッシュ通知、ほかのアプリからの共有。どれも数行のコードで、必要なアプリにだけ追加できます。

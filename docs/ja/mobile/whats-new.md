@@ -2,12 +2,17 @@
 
 `@okeru/mobile` の変更点を新しい順にまとめています。すべてのパッケージは、常に同じバージョン番号で同時にリリースします。ほかのパッケージについては、[@okeru/pwa の新着情報](../pwa/whats-new.md)と [@okeru/webview の新着情報](../webview/whats-new.md)を参照してください。インストールされているバージョンは `bunx @okeru/mobile --version` で確認できます。
 
+## 0.2.0-alpha.8
+
+**追加:**
+
+- `dev` と `run` で、[自分の iPhone や iPad](developing.md#自分の-iphone-や-ipad-で開く) でもアプリを開けるようになりました。`bunx @okeru/mobile dev iphone --on "Dana's iPhone"` のように、端末の名前を指定します。実機ではまだ確認していません
+
 ## 0.2.0-alpha.7
 
 **追加:**
 
-- `bunx @okeru/mobile dev iphone` で、[作成中のページをアプリに表示しながら](developing.md)開発できるようになりました。ファイルを保存すると、すぐに反映されます。シミュレーター、エミュレーター、Android の端末のほか、[自分の iPhone や iPad](developing.md#自分の-iphone-や-ipad-で開く) でも使えます
-- `run iphone --on` と `run ipad --on` に名前を指定すると、自分の端末でもアプリを開けるようになりました。実機ではまだ確認していません
+- `bunx @okeru/mobile dev iphone` で、[作成中のページをアプリに表示しながら](developing.md)開発できるようになりました。ファイルを保存すると、すぐに反映されます。シミュレーター、エミュレーター、Android の端末で使えます
 - [`signInAt()`](signing-in.md) で、Google などのサービスのログインページを端末のブラウザで開き、終わるとアプリに戻れるようになりました
 
 ## 0.2.0-alpha.6

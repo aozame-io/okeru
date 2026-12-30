@@ -21,8 +21,12 @@ use crate::menus;
 use crate::menus::{Chosen, Item, Popup, Role, Tray, What};
 
 impl App {
-    pub(super) fn set_menu(&mut self, id: WindowId, items: &[Item]) -> Result<(), Box<dyn Error>> {
-        let made = menus::menu(items, &id.into())?;
+    pub(super) fn set_menu(
+        &mut self,
+        id: WindowId,
+        items: Vec<Item>,
+    ) -> Result<(), Box<dyn Error>> {
+        let made = menus::menu(&items, &id.into(), &self.name, &self.texts)?;
         let Some(shown) = self.windows.get_mut(&id) else {
             return Ok(());
         };
@@ -71,13 +75,14 @@ impl App {
             drop(before);
         }
         shown.menu = Some(made);
+        shown.lines = items;
         Ok(())
     }
 
     /// The systems come back from it only once it is closed.
     pub(super) fn show_popup(&mut self, id: WindowId, popup: &Popup) -> Result<(), Box<dyn Error>> {
         use muda::ContextMenu as _;
-        let menu = menus::plain(&popup.items, &id.into())?;
+        let menu = menus::plain(&popup.items, &id.into(), &self.texts)?;
         let Some(shown) = self.windows.get_mut(&id) else {
             return Ok(());
         };
@@ -137,6 +142,7 @@ impl App {
         tray: Option<Tray>,
     ) -> Result<(), Box<dyn Error>> {
         let Some(tray) = tray else {
+            self.tray = None;
             self.shared.remove_tray();
             // There is no other way back to a window that is hidden
             #[cfg(target_os = "macos")]
@@ -148,14 +154,17 @@ impl App {
             None => icon::file_beside(&self.beside),
         };
         let picture = file.and_then(|file| icon::dots(&file));
-        self.shared.set_tray(&tray, &id.into(), picture, &self.news)
+        self.shared
+            .set_tray(&tray, &id.into(), picture, &self.texts, &self.news)?;
+        self.tray = Some((id, tray));
+        Ok(())
     }
 
     #[cfg(unix)]
     pub(super) fn find(&mut self, id: WindowId, find: Find) {
         if let Some(shown) = self.windows.get_mut(&id) {
             if shown.finder.is_none() {
-                shown.finder = Finder::new(&shown.view, self.about.overlay, &self.language);
+                shown.finder = Finder::new(&shown.view, self.about.overlay, &self.texts);
             }
             if let Some(finder) = &shown.finder {
                 finder.go(&shown.view, find);

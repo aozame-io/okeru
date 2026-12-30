@@ -1,15 +1,21 @@
 use super::*;
+use crate::app::texts::Given;
 
 #[test]
 fn a_version_that_nobody_knows_has_no_steps() {
-    let of = |version| steps(version, "ja-JP", "メモ");
+    let named = |version, name: &str, language: &str| {
+        let language = language.to_owned().try_into().unwrap();
+        let texts = Texts::new(Given::new(), language);
+        steps(version, &name.to_owned().try_into().unwrap(), &texts)
+    };
+    let of = |version| named(version, "メモ", "ja-JP");
     assert!(of((24, 6)).unwrap().contains("スイッチ"));
     assert_eq!(of((26, 2)), of((24, 6)));
     assert!(of((26, 3)).unwrap().contains("範囲"));
     for unknown in [(0, 0), (21, 6), (26, 4), (27, 0)] {
         assert_eq!(of(unknown), None);
     }
-    assert!(steps((24, 0), "", "Memo").unwrap().contains("“Memo”"));
+    assert!(named((24, 0), "Memo", "").unwrap().contains("“Memo”"));
 }
 
 #[test]

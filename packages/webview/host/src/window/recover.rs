@@ -11,7 +11,6 @@ use std::thread;
 use std::time::Duration;
 use std::time::Instant;
 
-use ask::questions;
 pub use health::{Health, Reloaded, Why};
 use health::{LOOKS_LATER, Look};
 use tao::window::WindowId;
@@ -23,6 +22,7 @@ use watch::{call, look_later};
 
 use super::{ADDRESS, App, Closing, News, Shown, is_own};
 use crate::app::log;
+use crate::app::texts::Text;
 #[cfg(windows)]
 use crate::window::find;
 use crate::window::system;
@@ -89,6 +89,7 @@ impl App {
             closing,
             is_away,
             menu,
+            lines,
             popup,
             #[cfg(windows)]
             unseen,
@@ -142,6 +143,7 @@ impl App {
             closing,
             is_away,
             menu,
+            lines,
             popup,
             #[cfg(windows)]
             unseen,
@@ -194,8 +196,9 @@ impl App {
             }
             Look::Ask => {
                 log::note("The page did not answer, and the person was asked", "");
-                let [text, wait, reload] = questions(&self.language).frozen;
-                let said = system::ask(&shown.window, &self.name, text, [wait, reload]);
+                let text = self.texts.say(Text::Frozen);
+                let buttons = [Text::Wait, Text::Reload].map(|text| self.texts.say(text));
+                let said = system::ask(&shown.window, &self.name, &text, buttons);
                 let news = self.news.clone();
                 system::wait(said, move |said| {
                     let _ = news.send_event(News::Unfreeze(id, said == Some(false)));

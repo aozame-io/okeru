@@ -204,7 +204,7 @@ impl App {
             return;
         };
         shown.closing = Closing::PersonIsAsked;
-        let leaves = system::may_leave(&shown.window, &self.name, &self.language);
+        let leaves = system::may_leave(&shown.window, &self.name, &self.texts);
         let news = self.news.clone();
         system::wait(leaves, move |leaves| {
             let _ = news.send_event(if leaves {

@@ -1,6 +1,6 @@
 # React
 
-Vite を使う React アプリ向けの説明です。Next.js については[専用のページ](nextjs.md)を参照してください。
+Vite を使う React アプリ向けの説明です。[React Router](react-router.md)、[TanStack Router と TanStack Start](tanstack.md)、[Next.js](nextjs.md) には専用のページがあります。
 
 ## セットアップ
 

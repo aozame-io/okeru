@@ -36,7 +36,7 @@ fn is_hex(text: &str) -> Result<(), &'static str> {
 macro_rules! named {
     ($($(#[$about:meta])* $name:ident: $least:literal..=$most:literal, $fits:expr;)*) => {$(
         $(#[$about])*
-        #[derive(Clone, Debug, Default, Deserialize, Eq, Hash, PartialEq)]
+        #[derive(Clone, Debug, Default, Deserialize, Eq, Hash, Ord, PartialEq, PartialOrd)]
         #[serde(try_from = "String")]
         pub struct $name(String);
         impl TryFrom<String> for $name {
@@ -65,6 +65,10 @@ named! {
     };
     /// What people call it.
     AppName: 1..=1000, |_| Ok(());
+    /// Such as `ja` or `zh-Hant`, as the system, the page or the manifest says it. Empty where nobody has said one.
+    Language: 0..=100, |_| Ok(());
+    /// What the window says in the words of whoever makes the app.
+    Phrase: 1..=2000, |_| Ok(());
     /// Something right in a folder, and never a way out of it.
     EntryName: 0..=1000, |name| {
         let mut parts = Path::new(name).components();

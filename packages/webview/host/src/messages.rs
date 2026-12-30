@@ -29,6 +29,8 @@ fn the_window_understands_all_that_the_page_asks() {
         let is_text = name.contains("write/")
             || name.starts_with("fetchsend")
             || name == "copy"
+            || name == "changed"
+            || name == "language"
             || name.starts_with("type")
             || name == "noticepicture"
             || name.starts_with("unnoti");

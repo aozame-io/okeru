@@ -2,6 +2,7 @@
 pub mod about;
 pub mod allowed;
 pub mod command;
+pub mod languages;
 pub mod launch;
 pub mod locked;
 pub mod log;
@@ -12,5 +13,6 @@ pub mod quit;
 pub mod single;
 #[cfg(windows)]
 pub mod store;
+pub mod texts;
 pub mod threads;
 pub mod update;

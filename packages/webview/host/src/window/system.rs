@@ -1,4 +1,8 @@
 //! What the system shows for a page: windows to choose a file and to ask, and the browser.
+#[cfg(target_os = "macos")]
+mod alert;
+#[cfg(windows)]
+mod dialog;
 mod say;
 
 use std::error::Error;
@@ -7,20 +11,26 @@ use std::pin::Pin;
 use std::process::{Command, Stdio};
 use std::{env, future, thread};
 
+#[cfg(target_os = "macos")]
+pub use alert::ask;
+#[cfg(windows)]
+pub use dialog::ask;
 #[cfg(target_os = "linux")]
 use gtk::glib;
 use rfd::{AsyncFileDialog, FileHandle};
 #[cfg(target_os = "linux")]
 pub use say::as_elsewhere;
-pub use say::{ask, may_leave, say};
+#[cfg(target_os = "linux")]
+pub use say::ask;
 #[cfg(windows)]
 pub use say::{has_older_open, tell_of_older};
+pub use say::{may_leave, say};
 use tao::window::Window;
 
 #[cfg(windows)]
 use crate::app::store;
 use crate::host::asked::Choice;
-use crate::names::{AppId, Ending};
+use crate::names::{AppId, Ending, Language};
 
 pub type Later<T> = Pin<Box<dyn Future<Output = T> + Send>>;
 
@@ -82,8 +92,9 @@ pub fn wait<T: 'static>(later: Later<T>, then: impl FnOnce(T) + Send + 'static) 
     thread::spawn(move || then(pollster::block_on(later)));
 }
 
-pub fn language() -> String {
-    sys_locale::get_locale().unwrap_or_default()
+pub fn language() -> Language {
+    let language = sys_locale::get_locale().unwrap_or_default();
+    language.try_into().unwrap_or_default()
 }
 
 /// Whether the page will see `prefers-color-scheme: dark`. It is asked before there is a window, so that none is shown in the wrong colour.
