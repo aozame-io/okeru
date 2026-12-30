@@ -21,6 +21,26 @@ The id comes from [okeru.config.ts](api/config.md), from `webview()` in `vite.co
 
 The finished app has none of this.
 
+## Another server for the app
+
+On your website, `/api/items` is enough. In the finished app, the address of the server has to stand before it. Put it into a file that Vite reads only for the app:
+
+```sh
+# .env.app
+VITE_API=https://api.example.com
+```
+
+```ts
+// src/api.ts
+/// <reference types="vite/client" />
+
+const server: string = import.meta.env['VITE_API'] ?? '';
+
+export const api = (path: string, init?: RequestInit) => fetch(`${server}${path}`, init);
+```
+
+Build the app with `vite build --mode app`, and write the server into [`connect`](connect.md). With `dev` and on the website, the variable is empty, and `server.proxy` answers as before.
+
 ## What is different from the finished app
 
 - It is an app of its own: its id ends in `.dev`. What it stores is apart from the finished app, and both can be open at once

@@ -16,6 +16,8 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 - [Files and folders by path](./disk.md)
 - [Allowed connections](./connect.md)
 - [Fetch from other servers](./fetch.md)
+- [Signing in](./signing-in.md)
+- [What the app stores](./storage.md)
 - [Links that open the app](./links.md)
 - [Open it from a terminal](./command.md)
 - [Permissions](./permissions.md)
@@ -67,6 +69,7 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 
 ## More
 
+- [Move from Electron or Tauri](./moving.md)
 - [Compared with Tauri and Electron](./compare.md)
 - [FAQ](./faq.md)
 - [What's new](./whats-new.md)
