@@ -55,7 +55,7 @@ jobs:
 
   check:
     name: 検査と試験
-    needs: seen
+    needs: [seen, changes]
     if: ${{ !cancelled() && needs.seen.outputs.same != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -76,13 +76,16 @@ jobs:
       - run: mise run check
       - run: mise run site:build
       - run: mise run test:install
-      - run: mise run test:e2e:install
-      - run: mise run test:e2e
+      # 上は、どの変更でも動かす。ブラウザの試験は、関わる所が変わったときだけ
+      - if: needs.changes.outputs.web == 'true'
+        run: mise run test:e2e:install
+      - if: needs.changes.outputs.web == 'true'
+        run: mise run test:e2e
 
   apps:
     name: 本物のアプリ（Vite・hono・Next.js・Astro・SvelteKit・Nuxt）
-    needs: seen
-    if: ${{ !cancelled() && needs.seen.outputs.same != 'true' }}
+    needs: [seen, changes]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.web == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -100,17 +103,19 @@ jobs:
       # 見本は、機械に入っている Chrome で描く
       - run: mise run test:catalog
 
-  # 窓の Rust は window.yml が、どの OS でも見る
+  # サンプルと、窓の Linux の分。ほかの OS の分は、npm に出す前に window.yml が見る
   rust:
-    name: サンプルの Rust
-    needs: seen
-    if: ${{ !cancelled() && needs.seen.outputs.same != 'true' }}
+    name: Rust の検査
+    needs: [seen, changes]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.rust == 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: 窓が Linux で使う WebView
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev
       - name: mise（bun だけ）
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
@@ -118,14 +123,13 @@ jobs:
           install_args: bun
           cache: false
       - run: bun install --frozen-lockfile
-      - run: rm -rf packages/webview/host
       - run: bunx --bun dev-tools rust lint
       - run: bunx --bun dev-tools rust test
 
   browsers:
     name: ${{ matrix.browser }}
-    needs: seen
-    if: ${{ !cancelled() && needs.seen.outputs.same != 'true' }}
+    needs: [seen, changes]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.web == 'true' }}
     runs-on: ubuntu-24.04
     # ふだんは 3 分ほど。Ubuntu のパッケージのダウンロードが遅い日は、10 分では試験が始まる前に止まった
     timeout-minutes: 25
@@ -150,9 +154,10 @@ jobs:
         env:
           BROWSER: ${{ matrix.browser }}
 
-  # 前に公開した版と、窓に関わる所が同じなら、窓は動かさない。違うのが窓の画面側だけなら、公開した窓を使って、組み立てを省く
+  # PR では、変えた所に関わる試験だけを動かす（決めるのは scripts/touched.ts と scripts/window.ts）。main への push では全部。
+  # 窓は、前に公開した版か、取り込む先の main と、関わる所が同じなら動かさない。違うのが窓の画面側だけなら、公開した窓を使って、組み立てを省く
   changes:
-    name: 窓に関わる変更か
+    name: 何に関わる変更か
     needs: seen
     if: ${{ !cancelled() && needs.seen.outputs.same != 'true' }}
     runs-on: ubuntu-24.04
@@ -160,6 +165,8 @@ jobs:
     outputs:
       base: ${{ steps.window.outputs.base }}
       tested: ${{ steps.window.outputs.tested }}
+      web: ${{ steps.touched.outputs.web }}
+      rust: ${{ steps.touched.outputs.rust }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -174,8 +181,18 @@ jobs:
           version: 2026.12.13
           install_args: bun
           cache: false
+      # PR で試すのは、main に取り込んだ形（GitHub が作る commit）。その 1 つ目の親が、取り込む先の main
+      - id: onto
+        if: github.event_name == 'pull_request'
+        run: echo "commit=$(git rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
+      - id: touched
+        run: bun scripts/touched.ts "$ONTO"
+        env:
+          ONTO: ${{ steps.onto.outputs.commit }}
       - id: window
-        run: bun scripts/window.ts compare
+        run: bun scripts/window.ts compare "$ONTO"
+        env:
+          ONTO: ${{ steps.onto.outputs.commit }}
 
   window:
     name: 自分の窓（@okeru/webview）
@@ -203,7 +220,9 @@ jobs:
       # 窓だけは、この下で見る（関わらない変更では飛ばすので、結果の言葉だけでは分からない）
       - if: >-
           needs.seen.outputs.same != 'true'
-          && (needs.check.result != 'success' || needs.apps.result != 'success' || needs.rust.result != 'success' || needs.browsers.result != 'success' || needs.changes.result != 'success')
+          && (needs.changes.result != 'success' || needs.check.result != 'success'
+            || (needs.changes.outputs.web != 'false' && (needs.apps.result != 'success' || needs.browsers.result != 'success'))
+            || (needs.changes.outputs.rust != 'false' && needs.rust.result != 'success'))
         run: exit 1
       # 呼んだ先でジョブが 1 つも動かなくても（機械の空きが無いなど）、上の結果には出てこないことがある
       # 前に公開した版で試したのと同じだと分かっているとき（tested）だけ、動かなくてよい
