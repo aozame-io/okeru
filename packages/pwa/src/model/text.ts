@@ -7,6 +7,7 @@ import {
   check,
   maxLength,
   maxValue,
+  metadata,
   minLength,
   minValue,
   number,
@@ -29,5 +30,7 @@ export const amount = <const Name extends string>(
     minValue(min),
     maxValue(max),
     check((value) => !whole || Number.isInteger(value), 'it has to be a whole number'),
+    // No check can be read, and the editor is told of this one
+    metadata({ whole }),
     brand(name),
   );

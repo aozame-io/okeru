@@ -12,7 +12,7 @@
 bunx @okeru/webview update-key --id io.example.app
 ```
 
-`okeru.config.ts` に書く内容が表示されます。`from` には、ファイルを公開する場所の URL を指定します。
+`okeru.config.ts` または `okeru.config.toml` に書く内容が表示されます。`from` には、ファイルを公開する場所の URL を指定します。
 
 ```ts
 // okeru.config.ts

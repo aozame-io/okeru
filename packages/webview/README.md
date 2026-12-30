@@ -23,7 +23,7 @@ For an installer (`.dmg`, `-setup.exe` or `.deb`, for the system you run this on
 bunx @okeru/webview installer native
 ```
 
-The options can be in [`okeru.config.ts`](https://aozame-io.github.io/okeru/webview/api/config) instead. With Vite, a plugin makes the app at
+The options can be in [`okeru.config.ts`](https://aozame-io.github.io/okeru/webview/api/config) or `okeru.config.toml` instead. With Vite, a plugin makes the app at
 the end of the build:
 
 ```ts
