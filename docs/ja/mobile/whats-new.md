@@ -2,9 +2,15 @@
 
 `@okeru/mobile` の変更点を新しい順にまとめています。すべてのパッケージは、常に同じバージョン番号で同時にリリースします。ほかのパッケージについては、[@okeru/pwa の新着情報](../pwa/whats-new.md)と [@okeru/webview の新着情報](../webview/whats-new.md)を参照してください。インストールされているバージョンは `bunx @okeru/mobile --version` で確認できます。
 
+## 0.2.0-alpha.7
+
+**追加:**
+
+- `bunx @okeru/mobile dev iphone` で、[作成中のページをアプリに表示しながら](developing.md)開発できるようになりました。ファイルを保存すると、すぐに反映されます。シミュレーター、エミュレーター、Android の端末で使えます
+
 ## 0.2.0-alpha.6
 
-2026 年 12 月 30 日
+2026 年 12 月 31 日
 
 **追加:**
 

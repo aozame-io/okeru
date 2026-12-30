@@ -27,6 +27,8 @@ bunx @okeru/mobile run android
 `iphone` and `ipad` open a simulator, and need a Mac with Xcode. `android` needs Android Studio on any computer, and an emulator
 that is running or a phone that is connected.
 
+While you write the page, `bunx @okeru/mobile dev iphone` shows it in the app, and what you save is there at once (with Vite).
+
 All of it can be in `okeru.config.ts`, and then `bunx @okeru/mobile` needs nothing more:
 
 ```ts

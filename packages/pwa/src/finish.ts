@@ -252,9 +252,10 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
         await write(join(folder, path), bytes);
       }
     }
-    const big = bytes.length > BIG;
     const later =
-      (big || spare.has(path)) && !path.endsWith('.html') && !needs.some(({ fits }) => fits(path));
+      (bytes.length > BIG || spare.has(path)) &&
+      !path.endsWith('.html') &&
+      !needs.some(({ fits }) => fits(path));
     if (later && !spare.has(path)) {
       warnings.push(
         `${path} is ${(bytes.length / MEGABYTE).toFixed(1)} MB. It is not brought to everyone, and is there without a network only once it was used. If the app does not work without it, add it to \`needs\`: '/*${extname(path)}'`,
@@ -268,7 +269,6 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
       path: addressOf(path),
       hash,
       ...(asked === undefined ? {} : { asked }),
-      ...(big ? { big } : {}),
       ...(later ? { later } : {}),
     });
   }

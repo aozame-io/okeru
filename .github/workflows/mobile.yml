@@ -50,6 +50,10 @@ jobs:
         env:
           DEVICE: ${{ matrix.device }}
           PICTURES: ${{ runner.temp }}/pictures
+      - run: bun packages/mobile/tests/dev.ts "$DEVICE"
+        if: ${{ !cancelled() }}
+        env:
+          DEVICE: ${{ matrix.device }}
       - name: 画面の写し
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -97,6 +101,8 @@ jobs:
       - run: bun packages/mobile/tests/device.ts android
         env:
           PICTURES: ${{ runner.temp }}/pictures
+      - run: bun packages/mobile/tests/dev.ts android
+        if: ${{ !cancelled() }}
       - name: 落ちたときの記録
         if: failure()
         run: |

@@ -340,6 +340,11 @@ description = "固めた @okeru/mobile で小さなアプリを作って開く�
 depends = ["build:mobile"]
 run = "bun packages/mobile/tests/device.ts"
 
+[tasks."test:mobile:dev"]
+description = "固めた @okeru/mobile の dev で、Vite の画面をアプリに出す。`-- iphone` などは test:mobile と同じ"
+depends = ["build:mobile"]
+run = "bun packages/mobile/tests/dev.ts"
+
 [tasks."site:dev"]
 description = "ガイドのサイト（site/。docs/pwa・docs/webview と docs/ja）を開く"
 depends = ["setup"]
