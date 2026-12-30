@@ -1,6 +1,23 @@
 /** Writes the files of a module that is made while the app is built. Whoever reads one meanwhile gets all of the old or all of the new. */
 import { appendFile, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { setTimeout } from 'node:timers/promises';
+
+/** How long another program may have the file open. The page reads it, and a scanner for viruses looks at what is new. */
+const LONGEST = 5000;
+const HELD = new Set(['EPERM', 'EACCES', 'EBUSY']);
+
+/** Windows does not replace a file that somebody has open just then. */
+async function replaced(from: string, to: string, end = Date.now() + LONGEST): Promise<void> {
+  try {
+    await rename(from, to);
+  } catch (error) {
+    const code = error instanceof Error && 'code' in error ? String(error.code) : '';
+    if (process.platform !== 'win32' || !HELD.has(code) || Date.now() > end) throw error;
+    await setTimeout(20);
+    await replaced(from, to, end);
+  }
+}
 
 const HELD = new Set(['EPERM', 'EACCES', 'EBUSY']);
 const OLD = '.old';
