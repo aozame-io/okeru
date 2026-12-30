@@ -7,6 +7,7 @@ import { mkdtemp } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve as absolute } from 'node:path';
 
+import { usualEnv } from '../../pwa/src/rust';
 import { notOpened } from './run';
 import { copyOf, isMac, removed, whole } from './test/copy';
 import { Link } from './test/link';
@@ -77,7 +78,7 @@ export async function open({ app, files = [], env = {}, timeout = 30_000 }: Opti
     const child = spawn(copy.program, paths, {
       stdio: ['ignore', 'inherit', 'inherit'],
       env: {
-        ...process.env,
+        ...usualEnv(),
         XDG_DATA_HOME: join(folder, 'data'),
         XDG_CONFIG_HOME: join(folder, 'config'),
         LOCALAPPDATA: join(folder, 'data'),
