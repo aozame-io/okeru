@@ -188,7 +188,7 @@ try {
   await part.text('.cm-content', 'はなれ');
   same(
     '切り離したウィンドウも、読み直すと戻る',
-    (await part.text('[role=tab]')).trim(),
+    (await part.text('[role=tab]')).replaceAll(/\s+/gu, ' ').trim(),
     'README.md 未保存',
   );
   await part.answer(true);
