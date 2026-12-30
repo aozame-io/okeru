@@ -7,6 +7,7 @@ import { momentIn, reloadBy, reloadWhen } from './page/reload';
 import { tellUsed } from './page/used';
 import { tellPages } from './page/visited';
 import { byHand } from './page/way';
+import { appWindow } from './page/window';
 import { isMoment } from './shape';
 
 export { type AwakeOptions, type AwakeState, keepAwake } from './page/awake';
@@ -38,6 +39,8 @@ export type PwaState = {
   installed: boolean;
   /** Whether a newer build is here. The page stays as it is until update() or a reload. */
   ready: boolean;
+  /** Which one that is, such as `1.3.0`. Only a window of `@okeru/webview` knows it. */
+  version: string | undefined;
   /** When the page is reloaded into the newer build at the latest, if `within` was given and one is here. */
   until: Date | undefined;
   online: boolean;
@@ -49,7 +52,7 @@ export type Pwa = {
   get: () => PwaState;
   /** Calls the listener now and on every change (the contract of a Svelte store). Returns the way to stop. */
   subscribe: (listener: (state: PwaState) => void) => () => void;
-  /** Reloads the page into the newest build. */
+  /** Reloads the page into the newest build. In a window of `@okeru/webview` the app opens again as the newer version. */
   update: () => void;
   /** Asks the person to install the app. Only does something when `way` is 'prompt'. */
   install: () => Promise<boolean>;
@@ -88,6 +91,7 @@ const SERVER_STATE: PwaState = {
   way: undefined,
   installed: false,
   ready: false,
+  version: undefined,
   until: undefined,
   online: true,
   copied: undefined,
@@ -109,6 +113,7 @@ function create(options: PwaOptions): Pwa {
     way: inWindow ? undefined : byHand(),
     installed: inWindow,
     ready: false,
+    version: undefined,
     until: undefined,
     online: navigator.onLine,
     copied: undefined,
@@ -139,6 +144,9 @@ function create(options: PwaOptions): Pwa {
     stay();
   });
 
+  const updates = appWindow()?.startUpdates?.(options);
+  updates?.subscribe(set);
+
   if ('serviceWorker' in navigator) {
     void watch(options, () => {
       // A page that stays open sees many builds come. It asks once, and the first one sets the limit
@@ -165,7 +173,8 @@ function create(options: PwaOptions): Pwa {
       };
     },
     update() {
-      location.reload();
+      if (updates === undefined) location.reload();
+      else updates.update();
     },
     async install() {
       if (prompt === undefined) return false;
@@ -281,7 +290,10 @@ const onServer: Pwa = {
   forget: () => Promise.resolve(),
 };
 
-/** Starts the app's service worker. Call it once, early; every call returns the same thing. */
+/**
+ * Starts the app's service worker, and in a window of `@okeru/webview` its updates. Call it once, early; every call returns the same
+ * thing.
+ */
 export function startPwa(options: PwaOptions = {}): Pwa {
   if (typeof document === 'undefined') return onServer;
   started ??= create(options);

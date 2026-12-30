@@ -74,16 +74,16 @@ const readFile = async (
 };
 
 export const disk = {
-  async chooseFolder(options: Pick<Choice, 'remember'> = {}): Promise<string | null> {
+  async chooseFolder(options: Pick<Choice, 'remember'> = {}): Promise<string | undefined> {
     const [path] = await pathsFrom(options, true);
-    return path ?? null;
+    return path;
   },
   chooseFiles: (options: Choice = {}): Promise<string[]> => pathsFrom(options, false),
   remembered: async (): Promise<string[]> => textsIn(await put('remembered')),
   async forget(path: string): Promise<void> {
     await put('forget', { path });
   },
-  async placeOf(name: Place): Promise<string | null> {
+  async placeOf(name: Place): Promise<string | undefined> {
     return placeIn(await put('place', { name }));
   },
   async listFolder(path: string, { deep = false, skip = [] }: ListOptions = {}): Promise<Entry[]> {
@@ -93,12 +93,12 @@ export const disk = {
       return isUnread === true ? Object.assign(entry, { isUnread }) : entry;
     });
   },
-  async infoOf(path: string): Promise<Entry | null> {
+  async infoOf(path: string): Promise<Entry | undefined> {
     try {
       const about = await aboutIn(await put('about', { path }));
       return { path, name: nameOf(path), ...about };
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'NotFoundError') return null;
+      if (error instanceof DOMException && error.name === 'NotFoundError') return undefined;
       throw error;
     }
   },
@@ -106,7 +106,7 @@ export const disk = {
   async readText(path: string): Promise<string> {
     return new TextDecoder().decode(await readFile(path));
   },
-  readFiles: async (paths: readonly string[]): Promise<(Uint8Array<ArrayBuffer> | null)[]> =>
+  readFiles: async (paths: readonly string[]): Promise<(Uint8Array<ArrayBuffer> | undefined)[]> =>
     piecesIn(await put('readAll', { paths })),
   streamFile(path: string): ReadableStream<Uint8Array<ArrayBuffer>> {
     let from = 0;
@@ -178,9 +178,9 @@ export const disk = {
     asFile(new GivenFile(await givenIn(await put('handle', { path, isFolder: false })))),
   openFolder: async (path: string): Promise<FileSystemDirectoryHandle> =>
     asFolder(new GivenFolder(await givenIn(await put('handle', { path, isFolder: true })))),
-  async pathOf(handle: FileSystemHandle, { remember = false } = {}): Promise<string | null> {
+  async pathOf(handle: FileSystemHandle, { remember = false } = {}): Promise<string | undefined> {
     const given: unknown = handle;
-    if (!(given instanceof GivenFile || given instanceof GivenFolder)) return null;
+    if (!(given instanceof GivenFile || given instanceof GivenFolder)) return undefined;
     return pathIn(await put('path', { number: given.number, remember }));
   },
 };

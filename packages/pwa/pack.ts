@@ -2,7 +2,8 @@
 import { rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-import { valibotNotice, writePublishedTypes } from './publishedTypes';
+import { writeConfigSchema } from './configSchema';
+import { bundledNotices, writePublishedTypes } from './publishedTypes';
 
 async function bundle(config: Bun.BuildConfig): Promise<Bun.BuildArtifact[]> {
   const built = await Bun.build(config);
@@ -51,7 +52,8 @@ await bundle({
   splitting: true,
   outdir: 'dist',
 });
-await Bun.write('dist/THIRD_PARTY_NOTICES.md', await valibotNotice('@okeru/pwa'));
+await Bun.write('dist/THIRD_PARTY_NOTICES.md', await bundledNotices('@okeru/pwa'));
+await writeConfigSchema('dist');
 const { cleanupSource } = await import('./src/cleanup');
 await Bun.write('dist/cleanup-sw.js', cleanupSource);
 // With the settings for what is published, which know nothing of Bun, so that a Bun.* in src is an error

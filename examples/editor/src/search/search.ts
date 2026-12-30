@@ -47,7 +47,7 @@ export class Search {
       const all = await folder.read(some);
       all.forEach((bytes, at) => {
         // 読めないファイルは、検索に出ないだけ
-        if (bytes === null || bytes.length > LARGEST) this.forget(some[at]!);
+        if (bytes === undefined || bytes.length > LARGEST) this.forget(some[at]!);
         else this.put(some[at]!, bytes);
       });
       count += some.length;

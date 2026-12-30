@@ -9,11 +9,13 @@ that name after you published: people who have been there keep the old one.
 
 | Of `startPwa()`       | What it is                                                                         |
 | --------------------- | ---------------------------------------------------------------------------------- |
-| `get()`               | `{ way, installed, ready, until, online, copied }`                                 |
+| `get()`               | `{ way, installed, ready, version, until, online, copied }`                        |
 | `subscribe(listener)` | calls the listener now and on every change, and returns the way to stop            |
 | `install()`           | asks the person to [install](../install-button.md) the app. Gives whether they did |
 | `update()`            | reloads into the [new version](../updates.md)                                      |
 | `forget()`            | removes what is kept [about a person](../signing-in.md)                            |
+
+`version` is the number of the new version. Only [an app with a window of its own](../../webview/updates.md) knows it: in a browser it is `undefined`.
 
 `online` is what the browser says in `navigator.onLine`, which can be `true` without a working network.
 

@@ -42,7 +42,7 @@ okeru push <title> [--open <page>]
 
 `--offline`、`--pages`、`--ignore`、`--needs`、`--also`、`--visited`、`--visited-signed-in`、`--keep`、`--resend` は、複数回指定できます。`okeru doctor` に指定できるのは `--also` と `--worker` だけです。
 
-毎回同じオプションを指定する場合は、[okeru.config.ts](config.md) にも書けます。両方に指定したオプションは、コマンドラインの値が使われます。
+毎回同じオプションを指定する場合は、[okeru.config.ts か okeru.config.toml](config.md) にも書けます。両方に指定したオプションは、コマンドラインの値が使われます。
 
 `*` を含む値は引用符で囲んでください。囲まないと、シェルがファイル名に展開します。
 

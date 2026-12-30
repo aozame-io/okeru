@@ -23,7 +23,7 @@ For an installer (`.dmg`, `-setup.exe` or `.deb`, for the system you run this on
 bunx @okeru/webview installer native
 ```
 
-The options can be in [`okeru.config.ts`](https://aozame-io.github.io/okeru/webview/api/config) instead. With Vite, a plugin makes the app at
+The options can be in [`okeru.config.ts`](https://aozame-io.github.io/okeru/webview/api/config) or `okeru.config.toml` instead. With Vite, a plugin makes the app at
 the end of the build:
 
 ```ts
@@ -47,7 +47,7 @@ await makeInstaller({ app, outdir: 'release' });
 - **Sign it.** macOS and Windows warn about, or refuse, an app that was downloaded and is not signed. With a certificate of yours,
   `bunx @okeru/webview installer --sign` does it, and has Apple notarize it. `bunx @okeru/webview signing` helps you to get ready
 - **Keep `NOTICES.txt`** with the app. It has the licenses of what the window is made of
-- **Let it update itself**, if you like: [`update` and `startUpdates()`](https://aozame-io.github.io/okeru/webview/updates) get new
+- **Let it update itself**, if you like: [`update` and `startPwa()`](https://aozame-io.github.io/okeru/webview/updates) get new
   versions that you signed, and put them in
 
 The [guide](https://aozame-io.github.io/okeru/webview/) has what a page can do in the window, what it cannot, and what each system needs.

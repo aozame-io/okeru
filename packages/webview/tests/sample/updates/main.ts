@@ -1,5 +1,5 @@
 /** An app that says to the test (../../update.ts) which version it is and what it knows of newer ones, and does what the test wants. */
-import { startUpdates } from '../../../src/inPage';
+import { startPwa } from '../../../src/inPage';
 
 /** Written into the app when it is built. */
 declare const SERVER: string;
@@ -11,7 +11,7 @@ addEventListener('pagehide', () => {
   const [, times = '0'] = localStorage.getItem(LEFT)?.split(' ') ?? [];
   localStorage.setItem(LEFT, `${VERSION} ${String(Number(times) + 1)}`);
 });
-const updates = startUpdates({ every: 0, ...(VERSION === '1.0.0' ? {} : { within: 1 }) });
+const updates = startPwa({ every: 0, ...(VERSION === '1.0.0' ? {} : { within: 1 }) });
 const warned: string[] = [];
 const { warn } = console;
 console.warn = (...what: unknown[]) => {
