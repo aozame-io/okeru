@@ -52,7 +52,7 @@ const device = await appear({
 const said = await saidBy(
   'devices.txt',
   ['network=To try it', 'usb'],
-  ['--service', '_okeru-test._tcp'],
+  ['--service', '_okeru-test._tcp', '--connect', 'local'],
 );
 expect(said, {
   device: {

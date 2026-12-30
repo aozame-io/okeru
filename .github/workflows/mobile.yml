@@ -92,6 +92,8 @@ jobs:
         run: |
           nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >"$RUNNER_TEMP/emulator.log" 2>&1 &
           timeout 300 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell "until getprop sys.boot_completed | grep -q 1; do sleep 1; done"
+          # 起動したばかりは重く、「System UI が応答しない」の画面が、試験で押したい物を隠すことがある
+          "$ANDROID_HOME/platform-tools/adb" shell settings put global hide_error_dialogs 1
       - run: bun packages/mobile/tests/device.ts android
         env:
           PICTURES: ${{ runner.temp }}/pictures

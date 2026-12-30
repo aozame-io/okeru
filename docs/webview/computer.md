@@ -49,7 +49,7 @@ console.log(device?.addresses); // ['192.168.1.5', '2001:db8::5']
 
 ### The address that others see
 
-On the internet, the computer mostly has another address: that of the router. Only a server out there can tell it, so ask one of your own with `fetch`. With [Hono](https://hono.dev) on Bun (`bun add hono @hono/bun`), it is:
+On the internet, the computer mostly has another address: that of the router. Only a server out there can tell it, so ask one of your own with `fetch`, and write its address into [`connect`](connect.md). With [Hono](https://hono.dev) on Bun (`bun add hono @hono/bun`), it is:
 
 ```ts
 import { getConnInfo } from '@hono/bun';

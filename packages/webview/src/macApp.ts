@@ -51,10 +51,12 @@ const REASONS = {
 const isWideOf = (rule: string): boolean => rule.startsWith('http://*.');
 /**
  * A Mac lets an app speak to no server that is not encrypted, unless this says so. It has no way to say `local`, or an address of
- * numbers on older ones, so all is let in then, and the window itself looks at each address (`host/src/fetch/addresses.rs`).
+ * numbers on older ones, so all is let in then, and the window itself looks at each address (`host/src/connect.rs`).
  */
 function transportFor(rules: readonly string[], findsDevices: boolean): Value | undefined {
-  const plain = rules.filter((rule) => rule === 'local' || rule.startsWith('http://'));
+  const plain = rules.filter(
+    (rule) => rule === 'local' || rule === 'all' || rule.startsWith('http://'),
+  );
   // Without it a Mac lets the page speak to no device whose answers are not encrypted, and few devices can do that
   const near: Record<string, Value> = findsDevices ? { NSAllowsLocalNetworking: true } : {};
   if (plain.length === 0) return findsDevices ? near : undefined;
@@ -71,7 +73,7 @@ function transportFor(rules: readonly string[], findsDevices: boolean): Value | 
       },
     ];
   });
-  // `local`, `http://*` and numbers
+  // `local`, `all`, `http://*` and numbers
   if (!domains.every(([host]) => /[^\d.]/u.test(host) && !/[*[]/u.test(host)))
     return { NSAllowsArbitraryLoads: true };
   return { ...near, NSExceptionDomains: Object.fromEntries(domains) };
@@ -131,7 +133,17 @@ export function plistFor(
     types?: ReadonlyMap<string, string>;
   },
 ): string {
-  const { id, name, version, program, kinds: opened, links, services, fetch = [] } = about;
+  const {
+    id,
+    name,
+    version,
+    program,
+    kinds: opened,
+    links,
+    services,
+    connect = [],
+    sites = [],
+  } = about;
   const kinds = opened.map(({ type, endings }) => ({
     CFBundleTypeName: type,
     CFBundleTypeExtensions: endings,
@@ -148,7 +160,7 @@ export function plistFor(
         keys.map((key) => [key, reason === '' ? `${name}: ${what}` : reason] as const),
       ),
   );
-  const transport = transportFor(fetch, services.length > 0);
+  const transport = transportFor([...connect, ...sites], services.length > 0);
   const info: Value = {
     CFBundleName: short,
     CFBundleDisplayName: name,

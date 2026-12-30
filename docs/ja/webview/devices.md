@@ -71,7 +71,7 @@ export default defineConfig({
 
 ### 見つけた機器との通信
 
-ページの `fetch()` や `WebSocket` で通信できるのは、機器がほかのサイトからのアクセスを許可している場合だけです。`fetch()` では、機器のレスポンスに `Access-Control-Allow-Origin` ヘッダーが必要です。市販の機器の多くはこのヘッダーを返さないため、ページから直接は通信できません。
+機器と通信するには、[`--connect local`](connect.md) を指定します。[`appFetch()`](fetch.md) では、見つかったすべての機器と通信できます。ページの `fetch()` で通信できるのは、ホスト名が `.local` で終わる機器のうち、ほかのサイトからのアクセスを許可しているものだけです。許可していることは、機器のレスポンスの `Access-Control-Allow-Origin` ヘッダーで示されます。市販の機器の多くはこのヘッダーを返さないため、`appFetch()` を使ってください。
 
 ## USB の機器
 

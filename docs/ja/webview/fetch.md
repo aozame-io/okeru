@@ -13,47 +13,21 @@ const answer = await appFetch('https://api.example.com/items', {
 const items: unknown = await answer.json();
 ```
 
-引数は `fetch()` と同じで、`Response` を返します。ブラウザでは、通常の `fetch()` として動作します。自分のサーバーとだけ通信する場合は、[サーバー側で CORS を許可](faq.md#サーバーがアプリからのリクエストを拒否します)し、`fetch()` を使ってください。その場合、次の設定は不要です。
+引数は `fetch()` と同じで、`Response` を返します。ブラウザでは、通常の `fetch()` として動作します。自分のサーバーとだけ通信する場合は、[サーバー側で CORS を許可](faq.md#サーバーがアプリからのリクエストを拒否します)し、`fetch()` を使ってください。
 
 ## 接続先を指定する
 
-通信できるのは、アプリの作成時に指定した接続先だけです。
-
-```ts
-// okeru.config.ts
-import { defineConfig } from '@okeru/webview/config';
-
-export default defineConfig({
-  webview: {
-    page: 'dist',
-    id: 'io.example.app',
-    fetch: ['https://api.example.com', 'https://*.example.org'],
-  },
-});
-```
-
-コマンドラインでも指定できます。複数ある場合は、`--fetch` を繰り返します。
+ページのほかの通信と同じように、[`connect`](connect.md) に指定した接続先とだけ通信できます。
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --fetch https://api.example.com
+bunx @okeru/webview dist --id io.example.app --connect https://api.example.com
 ```
 
-| 指定する値                     | 通信できる相手                                                                                                                                    |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `https://api.example.com`      | このサーバーの標準のポート                                                                                                                        |
-| `https://api.example.com:8443` | このサーバーの指定したポート。`:*` と書くと、すべてのポート                                                                                       |
-| `https://*.example.com`        | `example.com` のすべてのサブドメイン。`example.com` 自体は含まない                                                                                |
-| `https://*`                    | インターネット上のすべてのサーバーの標準のポート                                                                                                  |
-| `http://localhost:11434`       | 同じパソコンで動いているプログラム（ローカルの言語モデルなど）                                                                                    |
-| `local`                        | 同じパソコンと、同じネットワークにある機器。すべてのポートと、`http`、`https` の両方                                                              |
-| `http://*`                     | インターネット上のすべてのサーバーの標準のポート。`http` だけで、`https` は含まない。ローカルの機器につながる場合があるため、`local` の指定も必要 |
-
-- パスは指定できません。サーバーのすべてのパスが対象になります
-- `*` を使った指定では、同じパソコンや、家庭や社内のネットワークにある機器とは通信できません。`localhost` や `192.168.1.1` のほか、プライベート IP アドレスに解決されるホスト名も対象です。通信するには、そのホスト名や IP アドレスを `*` なしで指定するか、`local` を追加してください
+- [同じパソコンや、同じネットワークにある機器](connect.md#appfetch-での違い)と通信するには、`all` や `*` ではなく、その接続先か `local` を指定する必要があります
 - リダイレクト先も、指定した接続先に含まれている必要があります
 - 指定していない接続先との通信は `NotAllowedError` で失敗し、エラーメッセージに接続先が表示されます
 
-接続先は、必要なものだけに絞ってください。アプリのページに悪意のあるコードが入り込んだ場合、そのコードも `appFetch()` を使えます。Content Security Policy では防げません。`https://*` を指定していると、ページが読み取れる情報を任意のサーバーに送信されるおそれがあります。`local` を指定していると、ルーターなど、パスワードなしで使える機器も操作されるおそれがあります。
+接続先は、必要なものだけに絞ってください。アプリのページに悪意のあるコードが入り込んだ場合、そのコードも `appFetch()` を使えます。`local` を指定していると、ルーターなど、パスワードなしで使える機器も操作されるおそれがあります。
 
 ## レスポンスを受信しながら読み取る
 
@@ -136,4 +110,4 @@ export async function upload(file: File, show: (part: number) => void, signal: A
 
 ## WebSocket
 
-WebSocket は CORS の対象ではないため、`appFetch()` のような仕組みがなくても、ページの `new WebSocket()` でほかのサーバーに接続できます。サーバーには `Origin: app://localhost`（Windows では `http://app.localhost`）が送信されます。サーバーがこのオリジンを拒否する場合や、独自のヘッダーが必要な場合は、自分のサーバーで中継してください。
+WebSocket は CORS の対象ではないため、`appFetch()` のような仕組みがなくても、ページの `new WebSocket()` で、[`connect`](connect.md) に指定したサーバーに接続できます。サーバーには `Origin: app://localhost`（Windows では `http://app.localhost`）が送信されます。サーバーがこのオリジンを拒否する場合や、独自のヘッダーが必要な場合は、自分のサーバーで中継してください。
