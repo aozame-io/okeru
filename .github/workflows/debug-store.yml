@@ -1,0 +1,30 @@
+name: debug-store
+on:
+  push:
+    branches: [debug/store]
+concurrency:
+  group: debug-store
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+jobs:
+  store:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.13
+          install_args: bun
+          cache: false
+      - run: bun install --frozen-lockfile
+      - run: bun packages/webview/host.ts
+      - run: bun packages/webview/pack.ts
+      - run: bun packages/webview/tests/storeOnly.ts
+      - if: failure()
+        run: Get-AppxLog | Select-Object -First 40 | Format-List
+        shell: powershell
