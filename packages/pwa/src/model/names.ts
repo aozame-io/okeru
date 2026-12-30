@@ -13,8 +13,8 @@ export type DiskPath = InferOutput<typeof DiskPath>;
 /** A file, as it is called in the folder of the app: `a b/index.html`. */
 export const FilePath = pipe(
   text('FilePath', PATH),
-  check(
-    (path) => !path.startsWith('/'),
+  regex(
+    /^(?:[^/]|$)/u,
     ({ input }) => `it starts with /. Name the file from the folder on: ${input.slice(1)}`,
   ),
 );
@@ -66,12 +66,12 @@ export const baseOf = (base: string): Base => parse(GivenBase, base);
 /** Addresses that are not files, in which `*` stands for anything: in the folder of the app (`/api/*`), or whole ones. */
 export const Pattern = pipe(
   text('Pattern', { min: 1, max: 8192 }),
-  check(
-    (path) => !/[?#]/u.test(path),
+  regex(
+    /^[^?#]*$/u,
     ({ input }) => `${input} has a ? or #, but only the address before it is compared`,
   ),
-  check(
-    (path) => /^(?:https?:\/\/[^/]+)?\//u.test(path),
+  regex(
+    /^(?:https?:\/\/[^/]+)?\//u,
     ({ input }) =>
       `${input} has to start with /, which is the folder of the app, or be a whole address, such as https://images.example.com/*`,
   ),
@@ -81,10 +81,7 @@ export type Pattern = InferOutput<typeof Pattern>;
 /** Only those in the folder of the app. */
 export const OwnPattern = pipe(
   Pattern,
-  check(
-    (path) => path.startsWith('/'),
-    ({ input }) => `${input} has to start with /, which is the folder of the app`,
-  ),
+  regex(/^\//u, ({ input }) => `${input} has to start with /, which is the folder of the app`),
 );
 export type OwnPattern = InferOutput<typeof OwnPattern>;
 

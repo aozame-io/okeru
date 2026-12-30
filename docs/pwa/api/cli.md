@@ -36,7 +36,7 @@ Run it as `bunx okeru` (`npx okeru` with npm), or by its name in the scripts of 
 
 `--offline`, `--pages`, `--ignore`, `--needs`, `--also`, `--visited`, `--visited-signed-in`, `--keep` and `--resend` can be given more than once. `okeru doctor` takes only `--also` and `--worker`.
 
-Options that every build needs can be in [okeru.config.ts](config.md) instead. What is said here goes before it.
+Options that every build needs can be in [okeru.config.ts or okeru.config.toml](config.md) instead. What is said here goes before it.
 
 Put quotes around what has a `*` in it, or the shell replaces it with names of files.
 

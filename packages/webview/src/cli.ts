@@ -25,8 +25,8 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
   bunx @okeru/webview signing [file ...] [--github <owner/name>]
   bunx @okeru/webview update-key [--id <id>]
 
-  All of it can be in okeru.config.ts instead, in the folder this runs in. What is said here goes
-  before it. https://aozame-io.github.io/okeru/webview/api/config
+  All of it can be in okeru.config.ts or okeru.config.toml instead, in the folder this runs in.
+  What is said here goes before it. https://aozame-io.github.io/okeru/webview/api/config
 
   <folder>         the built web app, with index.html and manifest.webmanifest in it
   --id <id>        what the app is called among all apps, such as io.example.app. Keep it the same:
@@ -100,7 +100,7 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
 The app is for the system that this runs on: macOS (Apple silicon), Windows or Linux.`;
 
 const NO_ID =
-  '--id is missing, and there is no `id` in okeru.config.ts: what the app is called among all apps, such as io.example.app';
+  '--id is missing, and there is no `id` in okeru.config.ts or okeru.config.toml: what the app is called among all apps, such as io.example.app';
 
 async function run(): Promise<void> {
   const { values, positionals } = parseArgs({
@@ -215,7 +215,7 @@ async function run(): Promise<void> {
   const page = folder ?? file.page;
   if (page === undefined || more.length > 0)
     throw new Error(
-      'name one folder: bunx @okeru/webview dist --id io.example.app. Or say it as `page` in okeru.config.ts',
+      'name one folder: bunx @okeru/webview dist --id io.example.app. Or say it as `page` in okeru.config.ts or okeru.config.toml',
     );
   const other = folder === undefined ? undefined : await passedOver(folder);
   if (other !== undefined) tell(other);
