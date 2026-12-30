@@ -18,6 +18,7 @@ import {
   strictObject,
   transform,
   union,
+  unknown,
 } from 'valibot';
 
 import { DiskPath } from '../../../pwa/src/model/names';
@@ -84,6 +85,10 @@ const FileMenu = strictObject({
 const Pack = object({
   page: DiskPath,
   outdir: DiskPath,
+  // What is in it is looked at in manifest.ts, where a wrong part stops nothing
+  manifest: optional(record(text('Key', { min: 0, max: 1000 }), unknown())),
+  icon: optional(DiskPath),
+  root: optional(DiskPath),
   id: AppId,
   version: optional(Version, '0.0.0'),
   allow: optional(record(What, Reason), {}),

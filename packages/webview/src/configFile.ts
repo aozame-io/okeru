@@ -20,6 +20,8 @@ export async function webviewConfigIn(folder: string): Promise<WebviewConfig> {
     ...placed('page', app.page),
     ...placed('outdir', app.outdir),
     ...placed('helper', app.helper),
+    ...placed('icon', app.icon),
+    ...placed('root', app.root),
     ...(installer === undefined
       ? {}
       : {
@@ -51,10 +53,11 @@ export async function toldIn(
     ...said(given),
     ...(helper === undefined ? {} : { helper: resolve(folder, helper) }),
   };
+  const root = resolve(folder, rest.root ?? '.');
   if (id === undefined)
     throw new Error(
       '`id` is missing: what the app is called among all apps, such as io.example.app. Say it in okeru.config.ts',
     );
   const version = rest.version ?? (await versionIn(folder));
-  return { ...rest, id, ...(version === undefined ? {} : { version }) };
+  return { ...rest, root, id, ...(version === undefined ? {} : { version }) };
 }

@@ -1,9 +1,23 @@
 /** What is said to `pack` and to `makeInstaller`, for whoever writes it. It is checked in `model/options.ts`. */
+import type { Manifest } from '../../pwa/src/manifest';
 import type { Allow } from './about';
 
 export type PackOptions = {
-  /** The folder with the built web app: `index.html` and `manifest.webmanifest` (or `manifest.json`) lie in it. */
+  /** The folder with the built web app: `index.html` lies in it, and `manifest.webmanifest` (or `manifest.json`), if there is one. */
   page: string;
+  /**
+   * The web app manifest. Left out, the one in the folder is used. Without one, the name is the title of index.html or the name in
+   * package.json.
+   */
+  manifest?: Manifest;
+  /**
+   * The picture that the icon is made of: a square PNG of 512x512 or more, or another kind where sharp is installed. Left out, it is the
+   * one in the manifest, or else `icon.png` or `icon.svg` in the folder of files that are served as they are (public, or static in
+   * SvelteKit). The path is counted from `root`.
+   */
+  icon?: string;
+  /** The folder of the app, where its package.json is. In a monorepo, not that of the whole repository. */
+  root?: string;
   /** Written anew each time. A folder with other things in it is left alone, and is an error. */
   outdir: string;
   /** What the app is called among all apps, such as `io.example.app`. Keep it: what the app stores is found by it. */
