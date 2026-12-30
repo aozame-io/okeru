@@ -10,7 +10,7 @@ use crate::window::placed::Placed;
 use crate::window::system;
 use std::collections::HashMap;
 use std::error::Error;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tao::event_loop::{EventLoopProxy, EventLoopWindowTarget};
 use tao::window::{Icon, Window, WindowBuilder, WindowId};
@@ -38,8 +38,9 @@ impl Site {
 pub struct Sites {
     about: Arc<About>,
     news: EventLoopProxy<News>,
-    /// Not that of the app: in there, the files of the app have an address.
-    context: WebContext,
+    folder: PathBuf,
+    /// Not that of the app: in there, the files of the app have an address. Made with the first site: on Linux, each one starts a process.
+    context: Option<WebContext>,
     open: HashMap<WindowId, Site>,
 }
 impl Sites {
@@ -47,7 +48,8 @@ impl Sites {
         Self {
             about: about.clone(),
             news: news.clone(),
-            context: WebContext::new(Some(folder.join("sites"))),
+            folder: folder.join("sites"),
+            context: None,
             open: HashMap::new(),
         }
     }
@@ -111,7 +113,10 @@ impl Sites {
         #[cfg(windows)]
         let guarded = meant.clone();
         let nothing = Allowed::new(vec![]);
-        let builder = WebViewBuilder::new_with_web_context(&mut self.context)
+        let context = self
+            .context
+            .get_or_insert_with(|| WebContext::new(Some(self.folder.clone())));
+        let builder = WebViewBuilder::new_with_web_context(context)
             .with_clipboard(false)
             .with_permission_handler(move |kind| nothing.answer(kind))
             .with_devtools(cfg!(debug_assertions) || self.about.dev.is_some())
