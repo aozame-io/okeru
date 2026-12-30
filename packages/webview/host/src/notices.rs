@@ -1,5 +1,8 @@
 //! `notify()` of the page: a notification with a picture and buttons, now or at a time. A press on it opens a page of the app. The
 //! `Notification` of the web is another matter (`notified.rs`).
+#[cfg(target_os = "macos")]
+pub mod notified;
+
 use crate::names::{NoticeId, NoticeText, Place};
 use serde::{Deserialize, Serialize};
 use std::hash::{DefaultHasher, Hash, Hasher};

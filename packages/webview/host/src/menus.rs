@@ -1,8 +1,22 @@
 //! The menus of a window, the picture beside the clock and the keys that work everywhere, as the page asks for them.
+pub mod badge;
 #[cfg(target_os = "macos")]
-use crate::find::Find;
+pub mod dock;
+#[cfg(windows)]
+pub mod jump_list;
+#[cfg(not(windows))]
+pub mod recent;
+#[cfg(target_os = "macos")]
+pub mod services;
+#[cfg(target_os = "macos")]
+pub mod symbolic;
+#[cfg(target_os = "linux")]
+pub mod tray;
+
 use crate::names::{ItemId, Keys, Label, PageAddress, WindowName};
 use crate::window::News;
+#[cfg(target_os = "macos")]
+use crate::window::find::Find;
 use global_hotkey::hotkey::HotKey;
 use global_hotkey::{GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
 #[cfg(target_os = "macos")]
@@ -459,7 +473,7 @@ impl Shared {
     #[cfg(target_os = "linux")]
     fn look_later(&self, news: &EventLoopProxy<News>) {
         let (which, news) = (self.trays, news.clone());
-        gtk::glib::timeout_add_local_once(crate::tray::SETTLED, move || {
+        gtk::glib::timeout_add_local_once(tray::SETTLED, move || {
             let _ = news.send_event(News::LookAtTray(which));
         });
     }
@@ -469,9 +483,9 @@ impl Shared {
         if which != self.trays {
             return;
         }
-        let is_lost = self.tray.as_ref().is_some_and(crate::tray::is_lost);
+        let is_lost = self.tray.as_ref().is_some_and(tray::is_lost);
         let made = self.made.take();
-        let Some(mut made) = made.filter(|made| is_lost && made.tries < crate::tray::TRIES) else {
+        let Some(mut made) = made.filter(|made| is_lost && made.tries < tray::TRIES) else {
             return;
         };
         made.tries += 1;
@@ -547,7 +561,7 @@ impl Shared {
     /// `when_closed`, as far as the person has a way back: without a picture beside the clock the app stays in the Dock.
     pub fn when_closed(&self) -> WhenClosed {
         #[cfg(target_os = "linux")]
-        let is_seen = self.tray.is_some() && crate::tray::has_watcher();
+        let is_seen = self.tray.is_some() && tray::has_watcher();
         #[cfg(not(target_os = "linux"))]
         let is_seen = self.tray.is_some();
         match self.when_closed {
@@ -573,7 +587,7 @@ impl Shared {
             return KeyState::Unusable;
         };
         #[cfg(target_os = "macos")]
-        if crate::symbolic::has(&key) {
+        if symbolic::has(&key) {
             return KeyState::Taken;
         }
         // The system is not asked for these: to give one back would take it from the window that has it

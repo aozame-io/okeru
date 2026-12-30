@@ -1,4 +1,4 @@
-/** What an app has written into its file with errors (`host/src/log.rs`). */
+/** What an app has written into its file with errors (`host/src/app/log.rs`). */
 import { join } from 'node:path';
 
 export type Noted = { title: string; text: string };
