@@ -54,7 +54,10 @@
   },
   "files": [
     "dist",
-    "rust"
+    "rust/Cargo.toml",
+    "rust/macros/Cargo.toml",
+    "rust/macros/src",
+    "rust/src"
   ],
   "engines": {
     "node": ">=22.12"
