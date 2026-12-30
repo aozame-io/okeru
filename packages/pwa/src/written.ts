@@ -1,5 +1,5 @@
 /** Writes the files of a module that is made while the app is built. Whoever reads one meanwhile gets all of the old or all of the new. */
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { setTimeout } from 'node:timers/promises';
 
@@ -14,6 +14,7 @@ async function replaced(from: string, to: string, end = Date.now() + LONGEST): P
   } catch (error) {
     const code = error instanceof Error && 'code' in error ? String(error.code) : '';
     if (process.platform !== 'win32' || !HELD.has(code) || Date.now() > end) throw error;
+    await appendFile(process.env['HELD'] ?? 'held.txt', `held ${code} ${to}\n`);
     await setTimeout(20);
     await replaced(from, to, end);
   }

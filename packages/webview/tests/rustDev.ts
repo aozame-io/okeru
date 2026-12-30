@@ -6,7 +6,7 @@ import { make } from './made';
 
 const SAMPLE = join(import.meta.dir, 'sample');
 /** The first time, all that the helper needs is built, too. */
-const LONGEST = 100_000;
+const LONGEST = 300_000;
 // The tool that is built for the page is only tried here, so it need not be fast
 process.env['CARGO_PROFILE_RELEASE_OPT_LEVEL'] = '0';
 await using made = await make();

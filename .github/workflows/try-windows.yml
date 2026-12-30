@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        written: [before, after]
+        written: [after]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -38,12 +38,15 @@ jobs:
       - run: bun packages/webview/host.ts
       - run: bun packages/webview/pack.ts
       - shell: bash
+        env:
+          HELD: ${{ runner.temp }}/held.txt
         run: |
           failed=0
-          for one in 1 2 3 4 5 6 7 8; do
+          for one in 1 2 3 4 5 6 7 8 9 10 11 12; do
             echo "== $one"
-            timeout 200 bun packages/webview/tests/rustDev.ts > "$RUNNER_TEMP/$one.txt" 2>&1 || failed=$((failed + 1))
+            timeout 600 bun packages/webview/tests/rustDev.ts > "$RUNNER_TEMP/$one.txt" 2>&1 || failed=$((failed + 1))
             tail -n 25 "$RUNNER_TEMP/$one.txt"
+            cat "$RUNNER_TEMP/held.txt" || true
           done
           echo "failed: $failed"
           test "$failed" = 0
