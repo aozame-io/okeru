@@ -5,6 +5,7 @@ import { buildAgain, reasonOf, type Serving } from './again';
 import { wasmConfigIn } from './configFile';
 import { isIn } from './isIn';
 import { checkCalls, tellCalls } from './typeCheck';
+import { uncached, type Answering } from './uncached';
 import { MODULES, prepareWasm, type Wasm } from './wasm';
 
 type Settings = {
@@ -28,7 +29,7 @@ export type WasmPart = {
   prepare: (folder: string, config: Resolved) => Promise<void>;
   /** For a build, once all that the page may import is there. */
   check: () => Promise<void>;
-  serve: (server: Serving) => void;
+  serve: (server: Answering & Serving) => void;
 };
 
 export function wasmPart(plugin: (typeof HAVE)[number], tell: (note: string) => void): WasmPart {
@@ -80,6 +81,7 @@ export function wasmPart(plugin: (typeof HAVE)[number], tell: (note: string) => 
       if (isBuild && crates.length > 0) await checkCalls(MODULES, own, tell);
     },
     serve(server) {
+      uncached(server);
       if (crates.length === 0) return;
       buildAgain(server, {
         plugin,

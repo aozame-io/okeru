@@ -4,6 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import type { Serving } from '../../pwa/src/again';
 import { isIn } from '../../pwa/src/isIn';
 import { checkCalls } from '../../pwa/src/typeCheck';
+import type { Answering } from '../../pwa/src/uncached';
 import { type Resolved, wasmPart, type WasmPart } from '../../pwa/src/viteWasm';
 import { toldIn, webviewConfigIn } from './configFile';
 import { checkRust, type Line } from './fits';
@@ -30,7 +31,7 @@ export type VitePlugin = {
     },
   ) => Promise<void>;
   buildStart: () => Promise<void>;
-  configureServer: (server: Serving) => void;
+  configureServer: (server: Answering & Serving) => void;
   closeBundle: { order: 'post'; sequential: true; handler: (error?: Error) => Promise<void> };
 };
 

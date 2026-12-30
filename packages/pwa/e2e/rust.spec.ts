@@ -96,11 +96,17 @@ export default { plugins: [okeru()], server: { host: '127.0.0.1', port: Number(p
   const first = await readFile(source, 'utf8');
   const title = page.locator('h1');
   const wrong = page.locator('vite-error-overlay .message-body');
+  const kept = new Set<string | undefined>();
+  page.on('response', (response) => {
+    if (response.url().includes('/@okeru/wasm/')) kept.add(response.headers()['cache-control']);
+  });
   try {
     await page.goto(url);
     await expect(title).toHaveText('2 words, 2 lines');
     await writeFile(source, first.replace('{} words', '{} good words'));
     await expect(title).toHaveText('2 good words, 2 lines');
+    // Vite は node_modules の中を「変わらない」と言うので、そのままだと読み直しても前の物が出る
+    expect([...kept]).toEqual(['no-cache']);
     await writeFile(source, first.replace('self.0.len()', 'self.1'));
     await expect(wrong).toContainText('no field `1` on type');
     // 後から開いた画面にも出る
