@@ -10,12 +10,12 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { heard, page, PORT, server } from './server';
 import { TEXTS } from './texts';
 
 /* oxlint-disable no-console -- 端末の試験の経過を、記録に残す */
 const ID = 'io.example.okeru-sample';
 const ANDROID_ID = 'io.example.okeru_sample';
-const PORT = 4815;
 const PACKAGE = join(import.meta.dir, '..');
 const SAMPLE = join(import.meta.dir, 'sample');
 const BUN = process.execPath;
@@ -32,24 +32,6 @@ const adb = join(
 const folder = await mkdtemp(join(tmpdir(), 'okeru-mobile-'));
 const pictures = process.env['PICTURES'] ?? join(folder, 'pictures');
 await mkdir(pictures, { recursive: true });
-
-// 画面から届いたもの。まだ聞いていない答えも、届いた順にためる
-const heard = new Map<string, string[]>();
-let next = '';
-const server = Bun.serve({
-  port: PORT,
-  async fetch(request) {
-    const name = new URL(request.url).pathname.slice(1);
-    const headers = { 'access-control-allow-origin': '*' };
-    if (name === 'next') {
-      const what = next;
-      next = '';
-      return new Response(what, { headers });
-    }
-    heard.set(name, [...(heard.get(name) ?? []), await request.text()]);
-    return new Response('', { headers });
-  },
-});
 
 async function until<Value>(
   what: string,
@@ -87,7 +69,7 @@ const said = (name: string, seconds?: number): Promise<string> =>
 /** 端末を暗い色にしたことが、画面に届くまで聞く。遅い機械では、数秒かかる */
 const isDark = (): Promise<true> =>
   until('暗い色', async () => {
-    next = 'dark';
+    page.next = 'dark';
     return (await said('dark')) === 'true' ? true : undefined;
   });
 
@@ -131,7 +113,7 @@ async function change(path: string, from: string, to: string): Promise<void> {
 }
 
 try {
-  const page = join(folder, 'page');
+  const web = join(folder, 'page');
   const main = await Bun.build({ entrypoints: [join(SAMPLE, 'main.ts')], target: 'browser' });
   const [code] = main.outputs;
   if (code === undefined) throw new Error('サンプルが組み立てられない');
@@ -141,7 +123,7 @@ try {
     '_app/main.js': await code.text(),
     ...TEXTS,
   };
-  await Promise.all(Object.entries(files).map(([name, text]) => Bun.write(join(page, name), text)));
+  await Promise.all(Object.entries(files).map(([name, text]) => Bun.write(join(web, name), text)));
   await Bun.write(join(folder, 'package.json'), '{ "private": true, "version": "1.2.3" }');
   await Bun.write(
     join(folder, 'okeru.config.ts'),
@@ -218,13 +200,13 @@ export default defineConfig({ mobile: { page: 'page', id: '${ID}', allow: { came
   expect(JSON.parse(await reopen())).toMatchObject({ times: '2' });
 
   if (isAndroid) {
-    next = 'confirm';
+    page.next = 'confirm';
     await Bun.sleep(1500);
     await picture('confirm');
     await press(/^OK$/iu);
     expect(await said('answered')).toBe('true');
 
-    next = 'save';
+    page.next = 'save';
     await Bun.sleep(3000);
     await picture('save');
     await press(/^save$/iu);
@@ -235,14 +217,24 @@ export default defineConfig({ mobile: { page: 'page', id: '${ID}', allow: { came
     });
     expect(note).toBe('saved by the page');
 
+    // 別のサイトの枠が出すファイルは、人が触ったあとだけ、ブラウザーで開く
+    await Bun.sleep(6000);
+    page.next = 'file';
+    await Bun.sleep(4000);
+    expect(await outside()).toBeUndefined();
+    await press(/^address: /u);
+    page.next = 'file';
+    await until('ファイルを開くブラウザー', outside);
+    await reopen();
+
     // 人が押さずに移ったページは、Chrome と同じく、戻るときに飛ばされる
     await press(/^To the other page$/u);
     await said('results');
-    next = 'here';
+    page.next = 'here';
     expect(await said('here')).toBe('/about');
     await Bun.$`${adb} shell input keyevent BACK`;
     await Bun.sleep(1500);
-    next = 'here';
+    page.next = 'here';
     expect(await said('here')).toBe('/');
     // 最初のページで戻ると、アプリの外へ出る
     await Bun.$`${adb} shell input keyevent BACK`;
@@ -252,7 +244,7 @@ export default defineConfig({ mobile: { page: 'page', id: '${ID}', allow: { came
     await Bun.$`${adb} shell cmd uimode night yes`.quiet();
     await isDark();
 
-    next = 'leave';
+    page.next = 'leave';
     await until('ブラウザー', outside);
     await picture('browser');
 
@@ -265,15 +257,15 @@ export default defineConfig({ mobile: { page: 'page', id: '${ID}', allow: { came
   } else {
     await Bun.$`xcrun simctl ui booted appearance dark`.quiet();
     await isDark();
-    next = 'save';
+    page.next = 'save';
     await Bun.sleep(10_000);
     await picture('save');
     await reopen();
-    next = 'confirm';
+    page.next = 'confirm';
     await Bun.sleep(2000);
     await picture('confirm');
     await reopen();
-    next = 'leave';
+    page.next = 'leave';
     await Bun.sleep(15_000);
     await picture('browser');
 
