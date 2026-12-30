@@ -2,8 +2,8 @@
 import { copyFile, rename } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
-import { buildAgain, type Serving } from '../../pwa/src/again';
-import { tellCalls } from '../../pwa/src/typeCheck';
+import { buildAgain, type Serving } from '../../core/src/rust/again';
+import { tellCalls } from '../../core/src/rust/typeCheck';
 import { ENDING } from './about';
 import { MODULE, prepared } from './helperTypes';
 import { tell } from './model/options';

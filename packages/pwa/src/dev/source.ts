@@ -1,7 +1,7 @@
 /** The worker of a development server, as it is served. */
 import { join } from 'node:path';
 
-import { exists } from '../detect';
+import { exists } from '../../../core/src/folder';
 import { MOCKED, MOCKS_FILE } from '../mocks';
 import { pushWorkerSource } from '../workerSource';
 

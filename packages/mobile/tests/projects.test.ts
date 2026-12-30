@@ -3,15 +3,15 @@ import { describe, expect, test } from 'bun:test';
 
 import { parse } from 'valibot';
 
-import { readPng, writePng } from '../../pwa/src/png';
-import { Reason } from '../../webview/src/model/names';
+import { Reason } from '../../core/src/model/app';
+import { readPng, writePng } from '../../core/src/picture/png';
+import { square } from '../../core/tests/square';
 import { androidIdOf, codeOf, manifestOf, written } from '../src/android';
 import { withScript } from '../src/files';
 import { androidIcon, appleIcon, isLight, pictureOf } from '../src/icon';
 import { infoOf } from '../src/ios';
 import { AppId, StoreVersion } from '../src/model/names';
 import { projectOf } from '../src/xcode';
-import { square } from './square';
 
 const appId = (text: string): AppId => parse(AppId, text);
 const versionOf = (text: string): StoreVersion => parse(StoreVersion, text);

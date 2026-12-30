@@ -7,12 +7,12 @@ import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { text as bodyOf } from 'node:stream/consumers';
 
-import { exists } from '../detect';
+import { exists } from '../../../core/src/folder';
+import { usualEnv } from '../../../core/src/rust/cargo';
+import { isText, tableIn, tableOf } from '../../../core/src/shape';
 import { createPush, type PushDevice, type PushQueue, type WaitingNotice } from '../push';
 import { deviceIn } from '../push/device';
 import { KEY_NAME, makeKey } from '../push/key';
-import { usualEnv } from '../rust';
-import { isText, tableIn, tableOf } from '../shape';
 
 /** The part of a request of Node this uses. */
 export type DevRequest = {

@@ -1,5 +1,5 @@
+import type { BuildId, FileAddress, Pattern } from '../../core/src/model/names';
 import type { BuildFile } from './model/buildFile';
-import type { BuildId, FileAddress, Pattern } from './model/names';
 import type { Days, Entries, How, Seconds } from './model/options';
 import type { Fields } from './received';
 

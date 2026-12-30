@@ -1,5 +1,5 @@
 /** `App.xcodeproj`, which says what the app is built of, and how. */
-import type { Value } from '../../webview/src/macApp';
+import type { Value } from '../../core/src/plist';
 import type { App } from './app';
 
 /** Xcode finds the parts of a project by such names. Any will do, as long as each is another one. */

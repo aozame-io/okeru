@@ -2,6 +2,7 @@
  * `@okeru/pwa/push`: sends notifications from a server. Runs on everything that has fetch() and Web Crypto, such as Bun, Node,
  * Deno and Cloudflare Workers, so it reads no files and uses nothing of one of them.
  */
+import { tableIn } from '../../core/src/shape';
 import { encode, fromText } from './push/bytes';
 import { deviceIn, endpointIn, type PushDevice } from './push/device';
 import { encrypt, MOST } from './push/encrypt';
@@ -15,7 +16,6 @@ import {
   queueInMemory,
   written as waiting,
 } from './push/queue';
-import { tableIn } from './shape';
 
 export type { PushDevice } from './push/device';
 export type { PushQueue, WaitingNotice } from './push/queue';

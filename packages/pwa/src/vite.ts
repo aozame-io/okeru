@@ -1,17 +1,18 @@
 /** The Vite plugin. It only calls finish() when the build is done, and clears old workers while developing. */
 import { dirname, extname, join, resolve } from 'node:path';
 
-import type { Serving } from './again';
+import { withTags } from '../../core/src/app/head';
+import { said } from '../../core/src/configFile';
+import { baseOf, filePath, INDEX, ROOT } from '../../core/src/model/names';
+import type { Serving } from '../../core/src/rust/again';
+import { type Resolved, wasmPart, type WasmPart } from '../../core/src/rust/viteWasm';
 import { makeApp, TYPES, type App } from './app';
-import { pwaConfigIn, said } from './configFile';
+import { pwaConfigIn } from './configFile';
 import { answerDev, type DevRequest } from './dev/push';
 import { devWorker } from './dev/source';
 import { finish, type FinishOptions } from './finish';
-import { withTags } from './head';
-import { baseOf, filePath, INDEX, ROOT } from './model/names';
 import { settingsOf, workerOf } from './model/options';
 import { report } from './report';
-import { type Resolved, wasmPart, type WasmPart } from './viteWasm';
 
 /** The part of Vite's plugin this uses, written here so that Vite is not a dependency. */
 export type VitePlugin = {

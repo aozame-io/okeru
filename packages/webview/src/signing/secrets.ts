@@ -1,8 +1,8 @@
 /** What is secret comes from the environment, and from nowhere else. It is never in a message. */
 import { type InferOutput, pipe, regex, transform } from 'valibot';
 
-import { read } from '../../../pwa/src/model/read';
-import { text } from '../../../pwa/src/model/text';
+import { read } from '../../../core/src/model/read';
+import { text } from '../../../core/src/model/text';
 
 /** One line, since it is given on to programs that read lines. */
 export const Password = pipe(

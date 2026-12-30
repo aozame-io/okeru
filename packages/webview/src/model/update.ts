@@ -1,9 +1,10 @@
 /** What an app says of its newer versions, and what is told of the newest one. The window reads both (`host/src/update.rs`). */
 import { type InferOutput, object, pipe, regex, strictObject, transform } from 'valibot';
 
-import { checked } from '../../../pwa/src/model/read';
-import { amount, text } from '../../../pwa/src/model/text';
-import { AppId, Version } from './names';
+import { AppId } from '../../../core/src/model/app';
+import { checked } from '../../../core/src/model/read';
+import { amount, text } from '../../../core/src/model/text';
+import { Version } from './names';
 
 /** The public half of a key of Ed25519. */
 export const PublicKey = pipe(

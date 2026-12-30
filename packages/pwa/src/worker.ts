@@ -4,7 +4,7 @@
  * A page keeps the files of the build it was opened with, also after a newer build has arrived, so that a part of it
  * that is loaded late is still there. Reloading the page brings the newest build.
  */
-import { type ClientId, isText, isTexts, tableOf } from './shape';
+import { type ClientId, isText, isTexts, tableOf } from '../../core/src/shape';
 import {
   anywhere,
   fill,

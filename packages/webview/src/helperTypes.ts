@@ -7,11 +7,11 @@ import { join, resolve } from 'node:path';
 
 import { array, object, type InferOutput, tuple } from 'valibot';
 
-import { readJson } from '../../pwa/src/model/read';
-import { text } from '../../pwa/src/model/text';
-import { ran } from '../../pwa/src/ran';
-import { builtProgram, isCrate } from '../../pwa/src/rust';
-import { type Changed, written } from '../../pwa/src/written';
+import { readJson } from '../../core/src/model/read';
+import { text } from '../../core/src/model/text';
+import { ran } from '../../core/src/ran';
+import { builtProgram, isCrate } from '../../core/src/rust/cargo';
+import { type Changed, written } from '../../core/src/rust/written';
 import { webviewConfigIn } from './configFile';
 import { Line } from './fits';
 import { speaks } from './helper';

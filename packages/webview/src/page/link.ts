@@ -5,7 +5,7 @@
  *
  * Each frame goes with a question of its own, several at once. What comes the other way is asked for again and again.
  */
-import { jsonIn } from '../../../pwa/src/shape';
+import { jsonIn } from '../../../core/src/shape';
 import { ask } from './ask';
 import { type Bytes, errorOf, framed, framesIn, type Head } from './link/frames';
 import { cancelAll, letGo, Receiving, stopsOf } from './link/receiving';

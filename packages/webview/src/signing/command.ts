@@ -1,5 +1,5 @@
-import { ran } from '../../../pwa/src/ran';
 /** A command that signs one file, with `{file}` where it goes. */
+import { ran } from '../../../core/src/ran';
 import { FILE } from '../about';
 
 export async function signWith(command: readonly string[], file: string): Promise<void> {

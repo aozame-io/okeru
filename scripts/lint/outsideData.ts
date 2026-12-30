@@ -2,8 +2,8 @@
  * okeru だけの lint の決まり（.oxlintrc.json の `jsPlugins`）。外から来たデータを、必ず確かめてから使わせる。
  * 考え方と書き方は docs/DATA.md。soroe の scripts/lint/outsideData.ts と同じ決まり。
  *
- * - `outside-data/read-with-model`: `JSON.parse`・`.json()` を直に呼ばない。`src/model/read.ts` の関数を使う
- * - `outside-data/named-values`: Valibot の `string`・`number` を直に使わない。`src/model/text.ts` の `text`・`amount` で、
+ * - `outside-data/read-with-model`: `JSON.parse`・`.json()` を直に呼ばない。`packages/core/src/model/read.ts` の関数を使う
+ * - `outside-data/named-values`: Valibot の `string`・`number` を直に使わない。`packages/core/src/model/text.ts` の `text`・`amount` で、
  *   ブランドと最小・最大を付ける
  */
 type Node = {
@@ -39,7 +39,7 @@ const readWithModel: Rule = {
         context.report({
           node,
           message:
-            '外から来たデータは、確かめてから使う。`src/model/read.ts` の readJson・read を使う（docs/DATA.md）',
+            '外から来たデータは、確かめてから使う。`packages/core/src/model/read.ts` の readJson・read を使う（docs/DATA.md）',
         });
     },
   }),
@@ -55,7 +55,7 @@ const namedValues: Rule = {
           context.report({
             node: specifier,
             message:
-              '文字列と数には、ブランドと最小・最大を付ける。`src/model/text.ts` の text・amount を使う。決まった値なら literal か picklist（docs/DATA.md）',
+              '文字列と数には、ブランドと最小・最大を付ける。`packages/core/src/model/text.ts` の text・amount を使う。決まった値なら literal か picklist（docs/DATA.md）',
           });
         });
     },

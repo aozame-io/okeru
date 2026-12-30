@@ -2,9 +2,9 @@
  * `startPush()` of `@okeru/pwa` in a window. No push service reaches one, so it asks the server (`../../../pwa/src/push/queue.ts`) for as
  * long as the app runs. What comes meanwhile waits there.
  */
+import { isText, jsonIn, tableIn, tableOf } from '../../../core/src/shape';
 import type { PushServer, PushState } from '../../../pwa/src/page/push';
 import type { NoticeMessage } from '../../../pwa/src/push/message';
-import { isText, jsonIn, tableIn, tableOf } from '../../../pwa/src/shape';
 import { isAllowed, system } from './ask';
 import { appFetch } from './fetch';
 import { notify } from './notice';

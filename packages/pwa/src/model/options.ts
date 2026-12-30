@@ -13,11 +13,18 @@ import {
   unknown,
 } from 'valibot';
 
+import { either } from '../../../core/src/model/either';
+import {
+  DiskPath,
+  FilePath,
+  GivenBase,
+  OwnPattern,
+  Pattern,
+  WORKER,
+} from '../../../core/src/model/names';
+import { checked, type Checked, read } from '../../../core/src/model/read';
+import { amount, text } from '../../../core/src/model/text';
 import type { FinishOptions } from '../options';
-import { either } from './either';
-import { DiskPath, FilePath, GivenBase, OwnPattern, Pattern, WORKER } from './names';
-import { checked, type Checked, read } from './read';
-import { amount, text } from './text';
 
 export const How = picklist(['network-first', 'cache-first', 'stale-while-revalidate']);
 export type How = InferOutput<typeof How>;
@@ -31,9 +38,6 @@ export type Entries = InferOutput<typeof Entries>;
 /** How long a slow network is waited for. */
 export const Seconds = amount('Seconds', { min: 0, max: 86_400, whole: false });
 export type Seconds = InferOutput<typeof Seconds>;
-
-/** The folders of the crates in Rust that are for the page. */
-export const Wasm = array(DiskPath);
 
 const Keep = object({
   how: How,
@@ -54,7 +58,7 @@ const Needed = pipe(
 export type Needed = InferOutput<typeof Needed>;
 
 export const Settings = object({
-  // What is in it is looked at in ../manifest.ts, where a wrong part stops nothing
+  // What is in it is looked at in packages/core/src/model/manifest.ts, where a wrong part stops nothing
   manifest: optional(record(text('Key', { min: 0, max: 1000 }), unknown())),
   icon: optional(DiskPath),
   splash: optional(

@@ -7,7 +7,7 @@ import { mkdtemp } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join, resolve as absolute } from 'node:path';
 
-import { usualEnv } from '../../pwa/src/rust';
+import { usualEnv } from '../../core/src/rust/cargo';
 import { notOpened } from './run';
 import { copyOf, isMac, removed, whole } from './test/copy';
 import { Link } from './test/link';

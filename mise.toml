@@ -48,7 +48,16 @@ outputs = ["node_modules/.bin/knip"]
 description = "npm に出す形（JS と型の宣言）を packages/pwa/dist に書き出す。サービスワーカーを src/workerSource.ts に埋めるのもここ"
 depends = ["setup"]
 run = "bun packages/pwa/pack.ts"
-sources = ["packages/pwa/src/**/*.ts", "packages/pwa/*.{ts,json}", "bun.lock"]
+sources = [
+  "packages/{core,pwa}/src/**/*.ts",
+  "packages/core/build/*",
+  "packages/config/{,src/}*.ts",
+  "packages/pwa/*.{ts,json}",
+  # 設定の型とモデル
+  "packages/{webview,mobile}/src/{about,options}.ts",
+  "packages/{webview,mobile}/src/model/*.ts",
+  "bun.lock",
+]
 outputs = ["packages/pwa/dist/finish.js", "packages/pwa/src/workerSource.ts"]
 
 [tasks.fmt]
@@ -129,7 +138,7 @@ run = "bun check --no-script -p ."
 [tasks.test]
 description = "bun test（ビルド後の仕上げと、manifest の検査）"
 depends = ["build"]
-run = "bun test tests packages/pwa/tests packages/webview/tests packages/mobile/tests"
+run = "bun test tests packages/core/tests packages/config/tests packages/pwa/tests packages/webview/tests packages/mobile/tests"
 
 [tasks."test:e2e"]
 description = "Chromium で、オフライン・更新・片づけを動かす"

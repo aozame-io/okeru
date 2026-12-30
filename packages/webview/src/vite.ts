@@ -1,11 +1,11 @@
 /** The Vite plugin. It only calls pack() when the build is done. */
 import { dirname, join, resolve } from 'node:path';
 
-import type { Serving } from '../../pwa/src/again';
-import { isIn } from '../../pwa/src/isIn';
-import { checkCalls } from '../../pwa/src/typeCheck';
-import type { Answering } from '../../pwa/src/uncached';
-import { type Resolved, wasmPart, type WasmPart } from '../../pwa/src/viteWasm';
+import { isIn } from '../../core/src/isIn';
+import type { Serving } from '../../core/src/rust/again';
+import { checkCalls } from '../../core/src/rust/typeCheck';
+import type { Answering } from '../../core/src/rust/uncached';
+import { type Resolved, wasmPart, type WasmPart } from '../../core/src/rust/viteWasm';
 import { toldIn, webviewConfigIn } from './configFile';
 import { checkRust, type Line } from './fits';
 import { MODULE, prepared } from './helperTypes';

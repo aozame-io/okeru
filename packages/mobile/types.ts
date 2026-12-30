@@ -1,7 +1,7 @@
 /** 型の宣言 */
 import { join } from 'node:path';
 
-import { writePublishedTypes } from '../pwa/publishedTypes';
+import { writePublishedTypes } from '../core/build/publishedTypes';
 
 const NAMES = ['index', 'inPage', 'config'];
 

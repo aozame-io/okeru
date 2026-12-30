@@ -4,7 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { writeIco } from '../../pwa/src/png';
+import { writeIco } from '../../core/src/picture/png';
 import { debVersion, makeDeb } from '../src/installer/deb';
 import { makeInstaller } from '../src/installer/index';
 import { distributionFor } from '../src/installer/pkg';

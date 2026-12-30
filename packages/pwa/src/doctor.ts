@@ -1,8 +1,9 @@
 /** `okeru doctor`: looks for mistakes that a build cannot see, and says what to do about them. Changes nothing. */
 import { isAbsolute, join } from 'node:path';
 
+import { foundIn, onlyOne, type Found } from '../../core/src/app/detect';
+import { exists } from '../../core/src/folder';
 import { pwaConfigIn } from './configFile';
-import { exists, foundIn, onlyOne, type Found } from './detect';
 import { type Finding, mistake, warning } from './doctor/finding';
 import { checkFolder, notWired } from './doctor/folder';
 import { checkProject, inGit, projectIn } from './doctor/project';

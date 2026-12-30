@@ -4,7 +4,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { ran } from '../../../pwa/src/ran';
+import { ran } from '../../../core/src/ran';
 import { run } from '../run';
 import type { Pkcs12 } from './secrets';
 

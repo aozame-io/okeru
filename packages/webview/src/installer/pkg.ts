@@ -3,7 +3,7 @@ import { copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
-import { escaped } from '../macApp';
+import { escaped } from '../../../core/src/plist';
 import type { Installer } from '../model/about';
 import { run } from '../run';
 
