@@ -95,7 +95,11 @@ export async function prepareKey(id: AppId): Promise<string> {
   publicKey: '${publicPartOf(key)}',
 }
 
-Write this into \`webview\` of okeru.config.ts. The secret key is ${process.env[KEY] === undefined ? `in ${place}` : `the one of ${KEY}`}.
+Write this into \`webview\` of okeru.config.ts. In okeru.config.toml it is, under [webview]:
+
+update = { from = 'https://…', publicKey = '${publicPartOf(key)}' }
+
+The secret key is ${process.env[KEY] === undefined ? `in ${place}` : `the one of ${KEY}`}.
 Keep a copy of it in a safe place, and give it to nobody. Without it, the apps that people have
 can never be updated again. For a CI, put what is in the file into the secret ${KEY}.`;
 }
