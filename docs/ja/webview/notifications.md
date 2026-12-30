@@ -92,10 +92,10 @@ await stopPush();
 bunx @okeru/webview dist --id io.example.app --allow notifications --fetch https://app.example.com
 ```
 
-- **ウィンドウには、プッシュサービスからの通知は届きません。** macOS の WebView が [Web Push に対応していない](https://developer.apple.com/forums/thread/760767)ためです。代わりに、アプリが動作している間、アプリからサーバーに問い合わせ続けます。アプリが終了している間は届かず、その間に送信した通知は、次にアプリを開いたときに表示されます。それでは遅い場合は、[トレイで動作を続ける](closing.md)か、[ログイン時に起動する](login.md)ように設定してください
-- 届くのを待っている通知は、サーバーのメモリーに保存されます。サーバーが頻繁に再起動する場合や、Cloudflare Workers や Vercel のように複数のプロセスで動く場合は、[データベースに保存](../pwa/notifications.md#ウィンドウ宛ての通知の保存先)してください
-- `headers` はすべてのリクエストに付きます。Cookie は送信されないため、サーバーがユーザーを確認するために使います。保存はされないので、`renewPush()` にも毎回渡してください
-- `open` には、アプリの中のページのパスを指定します。画像はサーバーから取得します
+- **どの OS でも、ウィンドウにはプッシュサービスからの通知は届きません。** ウィンドウではサービスワーカーが動作せず、macOS の WebView は [Web Push にも対応していない](https://developer.apple.com/forums/thread/760767)ためです。代わりに、アプリが動作している間、アプリからサーバーに問い合わせ続けます。アプリが終了している間は届かず、その間に送信した通知は、次にアプリを開いたときに表示されます。それでは遅い場合は、[トレイで動作を続ける](closing.md)か、[ログイン時に起動する](login.md)ように設定してください
+- ウィンドウがまだ受け取っていない通知は、サーバーのメモリーに保存されます。サーバーが頻繁に再起動する場合や、Cloudflare Workers や Vercel のように複数のプロセスで動く場合は、[データベースに保存](../pwa/notifications.md#ウィンドウ宛ての通知の保存先)してください
+- `headers` はすべてのリクエストに付きます。Cookie は送信されないため、サーバーでのユーザーの確認には、この `headers` を使ってください。`headers` は保存されないので、`renewPush()` にも毎回渡してください
+- `open` には、アプリの中のページのパスを指定します。通知の画像は、アプリがサーバーから取得します
 - `@okeru/pwa/vite` のプラグイン `okeru()` を使っていれば、[`okeru-webview dev`](developing.md) で開いたウィンドウでは、サーバーを用意せずに `startPush()` を試せます。送信には `bunx okeru push "Hello"` を使います
 
 ## Web 標準の `Notification`
