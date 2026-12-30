@@ -58,7 +58,7 @@ export default defineConfig({
 | `id`      | what `--id` says                | what the app is called among all apps. It can never be changed once the app is in a store          |
 | `devices` | all of them                     | `['iphone', 'ipad', 'android']`                                                                    |
 | `allow`   | `{}`                            | `camera`, `location` and `microphone`, with the text that iPhones show. The page gets nothing else |
-| `icon`    | the largest one in the manifest | the path of a square PNG of 1024x1024, which the App Store wants                                   |
+| `icon`    | the largest one in the manifest | the path of an SVG, or of a square picture of 1024x1024, which the App Store wants                 |
 | `version` | the version in `package.json`   | the version that people see                                                                        |
 | `build`   | made of the version             | a number that has to go up with each upload to a store                                             |
 | `team`    | choose it in Xcode              | your team at Apple, such as `A1B2C3D4E5`                                                           |

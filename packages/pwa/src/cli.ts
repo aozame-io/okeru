@@ -42,8 +42,8 @@ const HELP = `okeru ${version}: makes a built web app installable and usable off
   --ignore <address>        what the service worker leaves alone, such as '/api/*'. Can be given more than once
   --needs <files>           files the app does not work without, such as '/*.wasm'. They are kept from the
                             first visit on, also those of more than 5 MB. Can be given more than once
-  --icon <picture>          the square picture every icon is made of (public/icon.png, or
-                            static/icon.png)
+  --icon <picture>          the picture every icon is made of: an SVG, or a square one of 512x512 or
+                            more (public/icon.svg, icon.png and so on, or the same in static)
   --splash                  makes the screens iPhones and iPads show while the app opens
   --base <address>          the address the folder is served at (/)
   --worker <file>           the name of the service worker in the folder (sw.js)

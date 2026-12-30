@@ -4,6 +4,7 @@ import type { Brand } from 'valibot';
 import type { NotifyOptions } from '../../../pwa/src/page/notify';
 import { jsonIn } from '../../../pwa/src/shape';
 import { ask } from './ask';
+import { appFetch } from './fetch';
 import { wrong } from './given';
 
 /** As wide as Windows shows it at most, in the dots of a screen that has two for one. */
@@ -26,11 +27,27 @@ async function noticeStateIn(answer: Response): Promise<NoticeState> {
   return state;
 }
 /** The systems read it from a file, and not all of them know the kinds of pictures that the web has. */
+async function lentBy(address: string): Promise<string | undefined> {
+  try {
+    const answer = await appFetch(address);
+    return answer.ok ? URL.createObjectURL(await answer.blob()) : undefined;
+  } catch {
+    // The app has not named this one, and it may let the page in all the same
+    return undefined;
+  }
+}
 async function pictureAt(address: string): Promise<PictureNumber> {
+  const { origin, href } = new URL(address, location.href);
   const image = new Image();
   image.crossOrigin = 'anonymous';
-  image.src = address;
-  await image.decode();
+  // Of the server of the app, which need not let the page in
+  const lent = origin === location.origin ? undefined : await lentBy(href);
+  image.src = lent ?? href;
+  try {
+    await image.decode();
+  } finally {
+    if (lent !== undefined) URL.revokeObjectURL(lent);
+  }
   const { naturalWidth, naturalHeight } = image;
   const scale = Math.min(1, WIDEST / naturalWidth);
   const canvas = document.createElement('canvas');

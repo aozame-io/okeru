@@ -8,6 +8,7 @@ import { isFine } from '../notices';
 import type { pack as Pack, PackOptions } from '../src/index';
 import { plistFor } from '../src/macApp';
 import { aboutOf } from '../src/model/about';
+import { packIn } from './onlyPack';
 
 const isMac = process.platform === 'darwin';
 const id = 'io.example.app';
@@ -28,20 +29,7 @@ async function app(name: string, manifest: object): Promise<PackOptions> {
 
 beforeAll(async () => {
   folder = await mkdtemp(join(tmpdir(), 'okeru-pack-'));
-  const own = join(folder, 'package');
-  await Bun.build({
-    entrypoints: [join(import.meta.dir, '../src/index.ts')],
-    target: 'node',
-    outdir: own,
-  });
-  const ending = process.platform === 'win32' ? '.exe' : '';
-  const names = ['darwin', 'win32-x64', `${process.platform}-${process.arch}`];
-  await Promise.all([
-    ...names.map((name) => Bun.write(join(own, 'bin', name, `okeru-webview${ending}`), 'window')),
-    Bun.write(join(own, 'page.js'), 'added'),
-    Bun.write(join(own, 'NOTICES.txt'), 'notices'),
-  ]);
-  ({ pack } = (await import(join(own, 'index.js'))) as { pack: typeof Pack });
+  pack = await packIn(join(folder, 'package'));
 });
 afterAll(async () => {
   await rm(folder, { recursive: true, force: true });

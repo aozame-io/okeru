@@ -1,13 +1,10 @@
 /** Makes every icon an installed app needs out of one picture. */
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
-import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 
+import { type Drawing, drawingOf, unfit } from './drawing';
 import type { Manifest } from './manifest';
 import { type FilePath, filePath } from './model/names';
-import { isPng, readPng, writeIco, writePng, type Picture } from './png';
+import { writeIco, writePng, type Picture } from './png';
 
 type Icon = NonNullable<Manifest['icons']>[number];
 
@@ -19,56 +16,7 @@ const DRAWING = 1;
 /** The names icons are written under, so that those of the build before are found again. */
 export const MADE = /^icon-(?:maskable-)?\d+\.[\da-f]{8}\.png$/u;
 
-/** Shrinks to `size` by `size`: a new dot is the mean of the part it covers, where clear dots count for less. */
-export function shrink(picture: Picture, size: number): Picture {
-  const across = narrow(picture.dots, picture.width, picture.height, size);
-  return { width: size, height: size, dots: solid(narrow(across, picture.height, size, size)) };
-}
-
 /* oxlint-disable no-restricted-syntax -- every dot of a picture passes through these, often millions, and a call for each is slow */
-/** Shrinks the lines from `width` to `size` and turns the picture on its side, so that twice does both directions. */
-function narrow(
-  dots: Uint8Array | Float32Array,
-  width: number,
-  height: number,
-  size: number,
-): Float32Array {
-  const first = dots instanceof Uint8Array;
-  const out = new Float32Array(size * height * 4);
-  const step = width / size;
-  for (let x = 0; x < size; x += 1) {
-    const from = x * step;
-    const to = from + step;
-    for (let at = Math.floor(from); at < Math.min(width, Math.ceil(to)); at += 1) {
-      const part = (Math.min(at + 1, to) - Math.max(at, from)) / step;
-      for (let y = 0; y < height; y += 1) {
-        const source = (y * width + at) * 4;
-        const target = (x * height + y) * 4;
-        const alpha = dots[source + 3] ?? 0;
-        const weight = first ? (part * alpha) / 255 : part;
-        for (let c = 0; c < 3; c += 1) {
-          out[target + c] = (out[target + c] ?? 0) + (dots[source + c] ?? 0) * weight;
-        }
-        out[target + 3] = (out[target + 3] ?? 0) + alpha * part;
-      }
-    }
-  }
-  return out;
-}
-
-function solid(dots: Float32Array): Uint8Array {
-  const out = new Uint8Array(dots.length);
-  for (let at = 0; at < dots.length; at += 4) {
-    const alpha = dots[at + 3] ?? 0;
-    out[at + 3] = Math.round(alpha);
-    if (out[at + 3] === 0) continue;
-    for (let c = 0; c < 3; c += 1) {
-      out[at + c] = Math.min(255, Math.round(((dots[at + c] ?? 0) * 255) / alpha));
-    }
-  }
-  return out;
-}
-
 /** How far the drawing reaches from the middle, where 1 is the edge: to its corners, and to its sides. */
 export function reach({ width, dots }: Picture): { round: number; square: number; clear: boolean } {
   const middle = width / 2;
@@ -130,57 +78,6 @@ export function colourOf(text: string | undefined): number[] | undefined {
     : [0, 2, 4].map((at) => Number.parseInt(all.slice(at, at + 2), 16));
 }
 
-type Sharp = (source: Uint8Array) => {
-  autoOrient: () => ReturnType<Sharp>;
-  resize: (width: number, height: number, options: object) => ReturnType<Sharp>;
-  png: () => { toBuffer: () => Promise<Uint8Array> };
-};
-
-/** Other kinds of pictures are drawn by sharp, where the app has it. Next.js and Astro bring it along. */
-async function drawn(source: Uint8Array, path: string, root: string): Promise<Uint8Array> {
-  let sharp: Sharp;
-  try {
-    const at = createRequire(join(root, 'package.json')).resolve('sharp');
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the part of sharp this uses, so that it is not a dependency
-    ({ default: sharp } = (await import(pathToFileURL(at).href)) as { default: Sharp });
-  } catch {
-    throw new Error(
-      `okeru: the icons cannot be made of ${path}, which is not a PNG. Save it as a square PNG of 1024x1024, or install sharp, which reads it`,
-    );
-  }
-  const picture = sharp(source).autoOrient();
-  // A drawing has no size of its own
-  const sized = path.endsWith('.svg')
-    ? picture.resize(1024, 1024, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
-    : picture;
-  return sized.png().toBuffer();
-}
-
-async function read(path: string, root: string): Promise<{ source: Uint8Array } & Source> {
-  let source: Uint8Array;
-  try {
-    source = await readFile(path);
-  } catch (error) {
-    throw new Error(`okeru: the picture for the icons, ${path}, cannot be read`, { cause: error });
-  }
-  const png = isPng(source) ? source : await drawn(source, path, root);
-  let picture: Source;
-  try {
-    picture = readPng(png);
-  } catch (error) {
-    const why = error instanceof Error ? error.message : String(error);
-    throw new Error(`okeru: the icons cannot be made of ${path}: ${why}`, { cause: error });
-  }
-  const { width, height } = picture;
-  if (width !== height || width < 512) {
-    throw new Error(
-      `okeru: the icons cannot be made of ${path}, which is ${String(width)}x${String(height)}. It has to be square, and 512x512 or more`,
-    );
-  }
-  return { source, ...picture };
-}
-type Source = ReturnType<typeof readPng>;
-
 /** The screens of iPhones and iPads: width and height in dots, and dots to a point. */
 const SCREENS: readonly (readonly [number, number, number])[] = [
   [750, 1334, 2],
@@ -214,21 +111,33 @@ export type Icons = {
   files: Map<FilePath, () => Uint8Array>;
   /** The screens iOS shows while the app opens, and when it picks each. */
   screens: { path: FilePath; media: string }[];
+  drawing: Drawing;
 };
+
+/** A new picture gives new names. They come from what goes in, since the same dots are compressed differently by another version of Node. */
+const nameOf = (name: string, how: string, source: Uint8Array): FilePath => {
+  const id = createHash('sha256')
+    .update(`${String(DRAWING)} ${name} ${how} `)
+    .update(source)
+    .digest('hex')
+    .slice(0, 8);
+  return filePath(`${name}.${id}.png`);
+};
+/** Whether an icon with this name was made of what is in this file. */
+export const isMadeOf = (name: string, source: Uint8Array): boolean =>
+  [192, 512].some((size) => name === String(nameOf(`icon-${String(size)}`, '', source)));
 
 export async function makeIcons(
   path: string,
   { root, background, splash }: { root: string; background?: string; splash?: { dark?: string } },
 ): Promise<Icons> {
-  const { source, ...picture } = await read(path, root);
-  const { round, square, clear } = reach(picture);
-  // Every screen has the picture in one of two sizes, and shrinking it takes longer than the rest of a screen
-  const sizes = new Map<number, Picture>();
-  const small = (size: number): Picture => {
-    const made = sizes.get(size) ?? shrink(picture, size);
-    sizes.set(size, made);
-    return made;
-  };
+  const drawing = await drawingOf(path, root);
+  const wrong = unfit(drawing);
+  if (wrong !== undefined) {
+    throw new Error(`okeru: the icons cannot be made of ${path}, which ${wrong}`);
+  }
+  const { source, whole, colours, at: small } = drawing;
+  const { round, square, clear } = reach(whole);
   if (round === 0) throw new Error(`okeru: the picture for the icons, ${path}, is empty`);
 
   const behind = colourOf(background);
@@ -238,17 +147,11 @@ export async function makeIcons(
   const kept = clear ? Math.min(1, 0.8 / round) : 0.8;
   // iOS cuts only the corners, and shows clear parts black
   const touch = clear ? Math.min(1, 0.8 / square) : 1;
-  const save = (made: Picture): Uint8Array => writePng(made, picture.colours);
+  const save = (made: Picture): Uint8Array => writePng(made, colours);
   const files: Icons['files'] = new Map();
   const icons: Icon[] = [];
   const add = (name: string, size: number, how: string, draw: () => Picture): Icon => {
-    // Made from what goes in, since the same dots are compressed differently by another version of Node
-    const id = createHash('sha256')
-      .update(`${String(DRAWING)} ${name} ${how} `)
-      .update(source)
-      .digest('hex')
-      .slice(0, 8);
-    const src = filePath(`${name}.${id}.png`);
+    const src = nameOf(name, how, source);
     files.set(src, () => save(draw()));
     return { src, sizes: `${String(size)}x${String(size)}`, type: 'image/png' };
   };
@@ -269,7 +172,7 @@ export async function makeIcons(
     const looks = [
       {
         name: '',
-        colour: behind ?? (clear ? white : [...picture.dots.subarray(0, 3)]),
+        colour: behind ?? (clear ? white : [...whole.dots.subarray(0, 3)]),
         media: dark === undefined ? '' : ' and (prefers-color-scheme: light)',
       },
       ...(dark === undefined
@@ -292,5 +195,5 @@ export async function makeIcons(
       });
     });
   }
-  return { icons, files, screens };
+  return { icons, files, screens, drawing };
 }

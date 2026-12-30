@@ -4,7 +4,7 @@ hono は、ブラウザ（`hono/jsx/dom`）とサーバーのどちらでもレ�
 
 ## ブラウザでレンダリングする場合
 
-`public` に 1024x1024 の正方形の `icon.png` を置き、ビルドのあとに `okeru` を実行します。次の例では Bun でビルドしています。
+`public` に アイコンの画像（`icon.svg`、または 1024x1024 の `icon.png`）を置き、ビルドのあとに `okeru` を実行します。次の例では Bun でビルドしています。
 
 ```json
 { "scripts": { "build": "bun build index.html --outdir dist --minify && okeru" } }

@@ -18,7 +18,7 @@ It has the windows for all systems in it, about 8 MB together. Your app gets onl
 Without a manifest, or for what it does not say, the same is taken as in [`@okeru/pwa`](../pwa/index.md):
 
 - **The name** is the `<title>` of `index.html`, or else the name in `package.json`
-- **The icon** is made of `icon.png` in `public` (`static` in SvelteKit), a square PNG of 512x512 or more. Another place can be said as [`icon`](api/config.md)
+- **The icon** is made of `icon.svg`, `icon.png` or another picture in `public` (`static` in SvelteKit). The kinds, and which one is taken, are [those of `@okeru/pwa`](../pwa/name-and-icon.md#the-icon). Another place can be said as [`icon`](api/config.md)
 
 An icon in the manifest has to be a PNG.
 
