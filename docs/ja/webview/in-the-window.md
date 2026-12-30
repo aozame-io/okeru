@@ -40,6 +40,8 @@
 - `<iframe>` に表示したアプリ内のページには対応していません。ウィンドウに直接表示したページで再生してください
 - WebM は、どの Linux でも再生できます。必要なプラグインが WebKitGTK と一緒にインストールされるためです。H.264 の MP4 には別のパッケージが必要です。Ubuntu と Debian では `gstreamer1.0-libav` です
 
+macOS にも違いが 1 つあります。アプリに含まれる動画を `<canvas>` に描画すると、その内容は読み取れなくなり、`getImageData()` が `SecurityError` になります。
+
 ## ページの中を検索する
 
 macOS では Command + F、Windows と Linux では Ctrl + F を押すと、ブラウザと同じようにページの中の文字を検索できます。コードを書く必要はありません。検索バーは、macOS と Linux ではページの外側に、Windows ではページの右上に重ねて表示されます。

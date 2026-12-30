@@ -42,6 +42,8 @@ Write `<video src="/film.webm">`, `<source>` or `new Audio('/click.wav')` as in 
 - A page of the app in an `<iframe>` does not have this. Play the file in the page of the window
 - WebM plays on every Linux, as WebKitGTK comes with what it needs. An MP4 with H.264 needs another package, `gstreamer1.0-libav` on Ubuntu and Debian
 
+On macOS there is one difference, too: a video of the app can be drawn into a `<canvas>`, but the canvas cannot be read after that, and `getImageData()` throws a `SecurityError`.
+
 ## Find in the page
 
 Command+F on macOS, and Ctrl+F on Windows and Linux, look for words in the page, as in a browser. There is nothing to write for it. The bar
