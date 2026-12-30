@@ -103,6 +103,8 @@ test('startPwa() の texts で、手順の文と言語を足せる。書かな�
       void pwa.install();
     }, language);
   try {
+    // 出る前に押した Esc は、だれにも届かない
+    await expect(page.getByRole('dialog')).toBeVisible();
     await page.keyboard.press('Escape');
     await answer;
     // 画面を作ったあとに渡しても効く
