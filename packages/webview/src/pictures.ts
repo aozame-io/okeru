@@ -1,6 +1,7 @@
 /** The icons that each system wants, all made of the largest one that the app has. */
-import { shrink } from '../../pwa/src/icons';
+import type { Drawing } from '../../pwa/src/drawing';
 import { readPng, writePng } from '../../pwa/src/png';
+import { shrink } from '../../pwa/src/shrink';
 
 /** PNG pictures by their width. Only smaller ones are made: a picture that was made larger looks bad. */
 export function smallerOnes(
@@ -21,3 +22,12 @@ export function smallerOnes(
     ]),
   );
 }
+
+/** The same of a picture of any kind, each drawn from the picture itself. */
+export const drawnAt = (
+  { at, sharpTo, colours }: Drawing,
+  sizes: readonly number[],
+): ReadonlyMap<number, Uint8Array> =>
+  new Map(
+    sizes.filter((size) => size <= sharpTo).map((size) => [size, writePng(at(size), colours)]),
+  );

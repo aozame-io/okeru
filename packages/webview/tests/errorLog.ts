@@ -2,6 +2,7 @@
  * An app goes wrong in its real window, and what is written down is looked at: `mise run test:errors`. What the page, a frame of another site
  * or the helper could say of the person must not be in it.
  */
+import { mkdir } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
@@ -142,6 +143,10 @@ same('one that was closed was not cut', await cuts(), 1);
     open: typeof Open;
   };
   const data = join(folder, 'other');
+  // A Mac takes no other folder: there it is the one that the apps before had
+  await Bun.$`rm -rf ${kept}`.quiet();
+  const itsKept = process.platform === 'darwin' ? kept : data;
+  await mkdir(itsKept, { recursive: true });
   await using opened = await open({
     app: without,
     env: { XDG_DATA_HOME: data, LOCALAPPDATA: data },
@@ -158,7 +163,7 @@ same('one that was closed was not cut', await cuts(), 1);
     }
   });
   same('an app that does not want it has none', said, 'NotAllowedError');
-  const files = await Array.fromAsync(new Bun.Glob('**/{errors.log,running}').scan(data));
+  const files = await Array.fromAsync(new Bun.Glob('**/{errors.log,running}').scan(itsKept));
   same('and no file', files, []);
 }
 await Bun.$`rm -rf ${kept}`.quiet();
