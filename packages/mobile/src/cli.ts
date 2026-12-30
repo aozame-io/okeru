@@ -31,7 +31,7 @@ const HELP = `okeru-mobile ${own}: makes a built web app an app for iPhone, iPad
   --allow <what>   what the app uses; the page gets nothing else. One of camera, location and
                    microphone, and it can be said again for more. iPhones ask with your words:
                    --allow "camera=To show you to the others"
-  --icon <file>    a square PNG of 1024x1024 (the largest icon of the manifest)
+  --icon <file>    an SVG, or a square picture of 1024x1024 (the largest icon of the manifest)
   --team <id>      the team at Apple that signs the app, such as A1B2C3D4E5
   --help, --version
 

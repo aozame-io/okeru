@@ -19,7 +19,7 @@ export type PackOptions = {
   devices?: readonly Device[];
   /** What the app uses, such as `{ camera: 'To show you to the others' }`: `camera`, `location` and `microphone`. iPhones show the text. */
   allow?: Allow;
-  /** The path of a square PNG of 1024x1024 for the icon. Left out, the largest icon of the manifest. */
+  /** The path of an SVG, or of a square picture of 1024x1024, for the icon. Left out, the largest icon of the manifest. */
   icon?: string;
   /** The team at Apple that signs the app, such as `A1B2C3D4E5`. Left out, choose it in Xcode, each time anew. */
   team?: string;

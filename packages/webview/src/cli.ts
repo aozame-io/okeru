@@ -33,7 +33,8 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
                    Vite and others writes, such as dist
   --id <id>        what the app is called among all apps, such as io.example.app. Keep it the same:
                    what the app stores is found by it
-  --icon <file>    a square PNG of 512x512 or more (the icon in the manifest, or else public/icon.png)
+  --icon <file>    an SVG, or a square picture of 512x512 or more (the icon in the manifest, or else
+                   public/icon.svg, icon.png and so on)
   --out <folder>   where the app is written (native)
   --app-version <version>
                    such as 1.2.3 (the version in package.json)

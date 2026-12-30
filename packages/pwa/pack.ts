@@ -3,6 +3,7 @@ import { rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 import { writeConfigSchema } from './configSchema';
+import { pictureDecoders } from './pictureDecoders';
 import { bundledNotices, writePublishedTypes } from './publishedTypes';
 
 async function bundle(config: Bun.BuildConfig): Promise<Bun.BuildArtifact[]> {
@@ -50,6 +51,7 @@ await bundle({
   ),
   target: 'node',
   splitting: true,
+  plugins: [pictureDecoders],
   outdir: 'dist',
 });
 await Bun.write('dist/THIRD_PARTY_NOTICES.md', await bundledNotices('@okeru/pwa'));

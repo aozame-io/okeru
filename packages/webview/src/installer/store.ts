@@ -8,8 +8,8 @@ import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-import { shrink } from '../../../pwa/src/icons';
 import { readPng, writePng, type Picture } from '../../../pwa/src/png';
+import { shrink } from '../../../pwa/src/shrink';
 import { ICON, MARK, helperOf } from '../about';
 import { clear } from '../folder';
 import { escaped } from '../macApp';

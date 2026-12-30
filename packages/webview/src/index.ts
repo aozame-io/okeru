@@ -20,7 +20,7 @@ import { exists, manifestIn } from './model/manifest';
 import { packSettings, tell } from './model/options';
 import { orderedOf, updateFileFor } from './model/update';
 import type { PackOptions } from './options';
-import { smallerOnes } from './pictures';
+import { drawnAt, smallerOnes } from './pictures';
 import { hasPolicy } from './policy';
 import { run } from './run';
 
@@ -100,7 +100,7 @@ export async function pack(options: PackOptions): Promise<string> {
         'the page may run commands, and index.html has no Content-Security-Policy. With one, code that gets into the page does not run: https://aozame-io.github.io/okeru/webview/commands#safety',
       );
   }
-  const { name, short, icon, made, kinds, links, reuses, shortcuts } = said;
+  const { name, short, icon, made, drawing, kinds, links, reuses, shortcuts } = said;
   const about = aboutOf({
     id,
     name,
@@ -128,8 +128,10 @@ export async function pack(options: PackOptions): Promise<string> {
     ...(update === undefined ? {} : { update: { ...update, file: updateFileFor() } }),
   });
   const { program } = about;
-  const iconsOf = async (sizes: readonly number[]): Promise<ReadonlyMap<number, Uint8Array>> =>
-    icon === undefined ? new Map() : smallerOnes(made ?? (await readFile(join(page, icon))), sizes);
+  const iconsOf = async (sizes: readonly number[]): Promise<ReadonlyMap<number, Uint8Array>> => {
+    if (drawing !== undefined) return drawnAt(drawing, sizes);
+    return icon === undefined ? new Map() : smallerOnes(await readFile(join(page, icon)), sizes);
+  };
 
   const lay = async (inside: string, executable: string): Promise<void> => {
     await Promise.all([inside, dirname(executable)].map((one) => mkdir(one, { recursive: true })));

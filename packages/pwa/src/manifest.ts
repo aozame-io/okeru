@@ -169,7 +169,7 @@ export async function checkManifest(
   if (!has(192, 'any')) {
     errors.push(
       (manifest.icons ?? []).length === 0
-        ? 'there are no icons. Put a square PNG of 1024x1024 named icon.png into public (static in SvelteKit), or name it as `icon`'
+        ? 'there are no icons. Put icon.svg, or a square icon.png of 1024x1024, into public (static in SvelteKit), or name it as `icon`'
         : `there is no square icon of 192x192 or more. ${how}`,
     );
   }
