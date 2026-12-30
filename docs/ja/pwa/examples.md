@@ -15,4 +15,6 @@ okeru の機能を 1 つずつ取り上げた、小さなアプリです。
 | [予定表](https://aozame-io.github.io/okeru/demo/calendar/)    | アイコンの長押しで表示されるショートカット（Najimu を使用） | [Preact](https://github.com/aozame-io/okeru/tree/main/examples/calendar) |
 | [実機チェック](https://aozame-io.github.io/okeru/demo/check/) | 手元の端末で動く機能の確認                                  | [hono/jsx](https://github.com/aozame-io/okeru/tree/main/examples/check)  |
 
+[カタログ](https://aozame-io.github.io/okeru/catalog/)では、これらのアプリの部品を 1 つずつ確認できます。新しいバージョンがあるとき、オフラインのとき、iPhone や LINE の中で開いたときなど、手元では再現しにくい状態も表示できます。
+
 どれも静的ファイルだけのアプリで、サーバーは使っていません。そのため、[オフライン中の送信](sending.md)と[通知](notifications.md)は含まれていません。
