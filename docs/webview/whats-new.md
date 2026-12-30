@@ -2,6 +2,14 @@
 
 What changed for `@okeru/webview`, newest first. All packages get the same version at the same time. For the others, see what's new in [@okeru/pwa](../pwa/whats-new.md) and [@okeru/mobile](../mobile/whats-new.md). `bunx @okeru/webview --version` says which one you have.
 
+## 0.2.0-alpha.5
+
+Not released yet
+
+**Fixed:**
+
+- On Linux, a video or a sound of the app did not play when its file stood in `src`, in `<source>` or in `new Audio()`. Now it [plays as on macOS and Windows](in-the-window.md#videos-and-sounds-on-linux)
+
 ## 0.2.0-alpha.4
 
 30 December 2026
