@@ -1,5 +1,5 @@
 # 自分の窓（packages/webview）を組み立て、1 つのパッケージにして、本物の窓で動かす。
-# ふだんの CI は Linux（x64）だけ。全部の OS で試すのは、npm に出す前の Release だけ（every: true）。alpha では Mac を除く。
+# ふだんの CI は Linux（x64）だけ。全部の OS で試すのは、npm に出す前だけ（every: true。release-window.yml か release.yml）。alpha では Mac を除く。
 # 手で全部の OS を試すのは window-every.yml。
 name: 窓
 
@@ -56,7 +56,8 @@ jobs:
         with:
           name: window-before
           path: packages/webview/bin/
-          retention-days: 1
+          # 版を上げる PR で作った物は、マージされるまで置いておく（release-window.yml）
+          retention-days: 14
           if-no-files-found: error
 
   build:
@@ -92,7 +93,8 @@ jobs:
         with:
           name: window-${{ matrix.window }}
           path: packages/webview/bin/
-          retention-days: 1
+          # 版を上げる PR で作った物は、マージされるまで置いておく（release-window.yml）
+          retention-days: 14
           if-no-files-found: error
 
   build-others:
@@ -368,7 +370,7 @@ jobs:
           - { window: darwin, os: macos-15, screen: '' }
     steps: *try
 
-  # release.yml は、このジョブが通ったかを API に聞く（名前を変えたら、release.yml も変える）。
+  # release.yml と scripts/window.ts は、このジョブが通ったかを API に聞く（名前を変えたら、両方も変える）。
   # Mac が 1 回でも空かないと、全部通っても、呼んだ側の needs には結果も outputs も届かない（2026-12-27）
   passed:
     name: 試す OS の全部で動いた

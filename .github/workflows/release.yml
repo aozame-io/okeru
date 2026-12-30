@@ -35,12 +35,15 @@ jobs:
       contents: read
       # その commit で CI が通ったかを見る
       actions: read
+      # この commit になった PR を調べる
+      pull-requests: read
     outputs:
       publish: ${{ steps.plan.outputs.publish }}
       url: ${{ steps.plan.outputs.url }}
       tag: ${{ steps.plan.outputs.tag }}
       base: ${{ steps.window.outputs.base }}
       tested: ${{ steps.window.outputs.tested }}
+      prepared: ${{ steps.prepared.outputs.prepared }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -82,18 +85,25 @@ jobs:
             fi
             sleep 20
           done
+      - name: 版を上げた PR で、同じ窓を先に試してあるか（試している途中なら待つ）
+        id: prepared
+        if: steps.plan.outputs.publish == 'true'
+        run: bun scripts/window.ts prepared
+        env:
+          GH_TOKEN: ${{ github.token }}
       - id: window
         run: bun scripts/window.ts compare
 
   window:
     name: 自分の窓（@okeru/webview）
     needs: version
-    if: needs.version.outputs.publish == 'true' || github.event_name == 'workflow_dispatch'
+    # PR で先に試してあれば（prepared）、その窓を出すので、ここでは作らない
+    if: needs.version.outputs.prepared == '' && (needs.version.outputs.publish == 'true' || github.event_name == 'workflow_dispatch')
     permissions:
       contents: read
     uses: $/.github/workflows/window.yml
     with:
-      # CI は Linux しか見ていないので、全部の OS で試すのはここだけ。false にしない
+      # CI は Linux しか見ていない。全部の OS で試すのは、ここと release-window.yml だけ。false にしない
       every: true
       # alpha だけは、Mac で動かさない。機械の空きを長く待つため（あおきさんの決定、2026-12-29）。版が分からなければ試す
       mac: ${{ needs.version.outputs.tag != 'alpha' }}
@@ -106,7 +116,7 @@ jobs:
     needs: [version, window]
     # Mac の機械が空かずに試し直すと、全部通っても window の結果は success にならず、outputs も届かないので、API に聞く
     if: >-
-      always() && needs.version.result == 'success'
+      always() && needs.version.result == 'success' && needs.version.outputs.prepared == ''
       && (needs.version.outputs.publish == 'true' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -125,7 +135,8 @@ jobs:
     needs: [version, windows]
     # 手で起動し直したときは、公開済みでも走らせる（dist-tag を寄せるところだけ落ちたとき）
     if: >-
-      !cancelled() && needs.version.result == 'success' && needs.windows.result == 'success'
+      !cancelled() && needs.version.result == 'success'
+      && (needs.windows.result == 'success' || needs.version.outputs.prepared != '')
       && (needs.version.outputs.publish == 'true' || github.event_name == 'workflow_dispatch')
     # npm の Trusted Publishing は GitHub ホストのランナーだけが対象
     runs-on: ubuntu-24.04
@@ -137,6 +148,8 @@ jobs:
       url: ${{ needs.version.outputs.url }}
     permissions:
       contents: read
+      # PR で先に試した窓を、その実行から取ってくる
+      actions: read
       # npm の Trusted Publishing と provenance（来歴の証明）の署名に使う OIDC トークン
       id-token: write
     env:
@@ -156,11 +169,21 @@ jobs:
           # 公開するジョブではキャッシュを読まない（ほかのジョブが書いたキャッシュを信じない）
           cache: false
       - name: 上で組み立てて動かした、3 つの OS の窓
+        if: needs.version.outputs.prepared == ''
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: window-*
           path: packages/webview/bin/
           merge-multiple: true
+      - name: PR で組み立てて動かした、3 つの OS の窓
+        if: needs.version.outputs.prepared != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: window-*
+          path: packages/webview/bin/
+          merge-multiple: true
+          run-id: ${{ needs.version.outputs.prepared }}
+          github-token: ${{ github.token }}
       - run: bun packages/webview/pack.ts --all
       - name: npm に公開
         run: |
