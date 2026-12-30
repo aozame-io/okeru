@@ -15,8 +15,7 @@ use crate::host::{Host, Hosts, Stands};
 use crate::icon;
 use crate::identity::{self, Verify};
 use crate::launch::{self, Begin, Launch, Launches};
-#[cfg(not(target_os = "linux"))]
-use crate::leaving;
+use crate::leaving::{self, Ways};
 use crate::menus::{self, Chosen, Item, Popup, Role, Shared, Shortcut, Tray, What, WhenClosed};
 use crate::names::{AppName, Keys, Pasted, WindowName};
 use crate::page::Page;
@@ -26,6 +25,7 @@ use crate::programs::Programs;
 #[cfg(not(windows))]
 use crate::recent;
 use crate::screens;
+use crate::sites::Sites;
 use crate::system;
 use crate::title_bar::{self, Bar, Hold};
 use crate::update::Updates;
@@ -82,6 +82,10 @@ pub enum News {
     Copy(String),
     /// The page of this window opens another one for a page of the app.
     Open(WindowId, String, Wanted),
+    /// The same for a site of `sites`.
+    Site(WindowId, String, Wanted),
+    /// Where the window of such a site is by now.
+    SiteAt(WindowId, String),
     /// The app was opened again, or on a Mac chosen in the menu of a file.
     Launch(Launch),
     /// From the menu or the Dock of a Mac.
@@ -204,6 +208,7 @@ pub struct App {
     language: String,
     hosts: Hosts,
     windows: HashMap<WindowId, Shown>,
+    sites: Sites,
     /// The one that the person used last.
     front: Option<WindowId>,
     count: u64,
@@ -321,6 +326,7 @@ impl App {
         let about = Arc::new(about);
         #[cfg(target_os = "macos")]
         recover::beat(news.clone());
+        let sites = Sites::new(&about, &folder, &news);
         Ok(Self {
             updates: Updates::new(&about, beside, &folder).map(Arc::new),
             is_updating: false,
@@ -341,6 +347,7 @@ impl App {
             news,
             hosts: Hosts::default(),
             windows: HashMap::new(),
+            sites,
             front: None,
             count: 0,
             is_leaving: false,
@@ -559,8 +566,11 @@ impl App {
         #[cfg(not(target_os = "macos"))]
         let painted = self.painted();
         let id = host.id;
+        let goes = host.clone();
+        let ways = Ways::new(is_own, move |address, place| goes.visit(address, place));
+        let opening = ways.clone();
         let added = self.added_for(host)?;
-        let (titled, opening, loaded) = (host.clone(), host.clone(), host.clone());
+        let (titled, loaded) = (host.clone(), host.clone());
         let allowed = self.allowed.clone();
         let name = WindowName::from(id);
         // On Linux the first window takes the requests of all, for they share the context
@@ -604,7 +614,10 @@ impl App {
             .with_transparent(self.allowed.has(allowed::What::Transparent))
             .with_url(address);
         #[cfg(not(target_os = "linux"))]
-        let builder = builder.with_navigation_handler(|address| leaving::shows(&address));
+        let builder = {
+            let ways = ways.clone();
+            builder.with_navigation_handler(move |address| ways.goes(address))
+        };
         #[cfg(target_os = "macos")]
         let builder = {
             use wry::WebViewBuilderExtDarwin;
@@ -627,9 +640,10 @@ impl App {
         #[cfg(target_os = "linux")]
         let view = {
             use tao::platform::unix::WindowExtUnix;
-            use wry::WebViewBuilderExtUnix;
+            use wry::{WebViewBuilderExtUnix, WebViewExtUnix};
             let view = builder.build_gtk(window.default_vbox().ok_or("the window has no room")?)?;
             system::as_elsewhere(&view, window, &self.name, &self.allowed, host);
+            leaving::guard(&view.webview(), &ways);
             view
         };
         #[cfg(not(target_os = "linux"))]
@@ -758,6 +772,9 @@ impl App {
     }
     /// The person closes this window. That also has to work when the page hangs, so it is closed when the page is still silent.
     pub fn close_by_hand(&mut self, id: WindowId) {
+        if self.close_site(id) {
+            return;
+        }
         if self.windows.len() == 1 && self.put_away(id) {
             return;
         }
@@ -789,6 +806,9 @@ impl App {
     }
     /// The person is in this window again.
     pub fn is_back(&mut self, id: WindowId) {
+        if self.sites.has(id) {
+            return;
+        }
         self.front = Some(id);
         #[cfg(target_os = "macos")]
         self.show_menu(Some(id));
@@ -1033,6 +1053,18 @@ impl App {
         let Some(id) = self.named(&name) else {
             return Ok(());
         };
+        // A Mac has one menu for all windows
+        #[cfg(target_os = "macos")]
+        if let What::Does(role @ (Role::Close | Role::Minimize | Role::Fullscreen)) = &what
+            && let Some(site) = self.sites.front()
+        {
+            match role {
+                Role::Close => drop(self.close_site(site)),
+                Role::Minimize => self.sites.minimize(site),
+                _ => self.sites.fill_screen(site),
+            }
+            return Ok(());
+        }
         match what {
             What::Does(Role::Quit) => self.quit(),
             What::Does(Role::Close) => self.ask_to_close(id),
@@ -1129,6 +1161,21 @@ impl App {
             #[cfg(target_os = "macos")]
             self.linger(&shown.view);
         }
+        // They are there for the page
+        if self.windows.is_empty() {
+            for id in self.sites.all() {
+                self.close_site(id);
+            }
+        }
+    }
+    /// Whether it was one.
+    fn close_site(&mut self, id: WindowId) -> bool {
+        let gone = self.sites.close(id);
+        #[cfg(target_os = "macos")]
+        if let Some(view) = &gone {
+            self.linger(view);
+        }
+        gone.is_some()
     }
     /// What the app has kept for a window that is gone.
     fn forget(&mut self, id: WindowId, host: &Host) {
@@ -1229,7 +1276,10 @@ impl App {
             });
         }
     }
-    fn retitle(&self, id: WindowId, title: &str) {
+    fn retitle(&mut self, id: WindowId, title: &str) {
+        if self.sites.has(id) {
+            return self.sites.retitle(id, title.to_owned());
+        }
         if let Some(shown) = self.windows.get(&id) {
             let own = self.name.as_ref();
             shown
@@ -1249,6 +1299,12 @@ impl App {
                 let scale = from.map_or(1.0, |shown| shown.window.scale_factor());
                 self.open(events, Begin::at(address), Some((wanted, scale)), false)?;
             }
+            News::Site(from, address, wanted) => {
+                let beside = self.windows.get(&from).map(|shown| &shown.window);
+                self.sites
+                    .open(events, self.icon.as_ref(), beside, &address, wanted)?;
+            }
+            News::SiteAt(id, address) => self.sites.is_at(id, &address),
             News::Launch(launch) => self.launch(events, launch)?,
             #[cfg(target_os = "macos")]
             News::Quit => self.quit(),

@@ -6,6 +6,7 @@ use crate::awake::Held;
 use crate::bluetooth;
 use crate::bounds::{Change, Wanted};
 use crate::command;
+use crate::connect::is_listed;
 use crate::disk::{self, Disk, Watching};
 use crate::fetch::Fetches;
 use crate::files::{FileNumber, Files};
@@ -505,10 +506,12 @@ impl Host {
     pub fn launch(&self, begin: Begin) {
         self.launches.add(Launched::new(&self.files, begin));
     }
-    /// A page of the app gets a window, and the browser opens all others.
+    /// A page of the app gets a window, and so does a site of `sites`. The browser opens all others.
     pub fn visit(&self, address: String, place: Wanted) {
         if is_own(&address) {
             self.tell(News::Open(self.id, address, place));
+        } else if is_listed(&self.about.sites, &address) {
+            self.tell(News::Site(self.id, address, place));
         } else {
             system::visit(&address);
         }

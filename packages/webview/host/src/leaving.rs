@@ -1,13 +1,46 @@
 //! What leads out of the page: to the browser, or to another window. The page itself asks for that (`src/page/another.ts`), and the window
 //! does it. What only the web view tells may come from a frame with a page of somebody else. That counts when the person has clicked, as
 //! in a browser.
-use crate::system;
+use crate::bounds::Wanted;
+use std::rc::Rc;
 #[cfg(not(target_os = "linux"))]
 use wry::WebView;
 
-/// Whether the web view shows it: only pages of the app, and what a page writes into a frame by itself.
-fn stays(address: &str) -> bool {
-    crate::window::is_own(address) || address == "about:blank" || address == "about:srcdoc"
+/// What one web view shows, and what becomes of all else.
+#[derive(Clone)]
+pub struct Ways {
+    shows: Rc<dyn Fn(&str) -> bool>,
+    visit: Rc<dyn Fn(String, Wanted)>,
+}
+impl Ways {
+    pub fn new(
+        shows: impl Fn(&str) -> bool + 'static,
+        visit: impl Fn(String, Wanted) + 'static,
+    ) -> Self {
+        Self {
+            shows: Rc::new(shows),
+            visit: Rc::new(visit),
+        }
+    }
+    /// Also what a page writes into a frame by itself.
+    fn stays(&self, address: &str) -> bool {
+        is_written(address) || (self.shows)(address)
+    }
+    pub fn visit(&self, address: String, place: Wanted) {
+        (self.visit)(address, place);
+    }
+    /// Whether the web view goes there. What it does not show goes elsewhere.
+    #[cfg(not(target_os = "linux"))]
+    pub fn goes(&self, address: String) -> bool {
+        let stays = self.stays(&address);
+        if !stays {
+            self.visit(address, Wanted::default());
+        }
+        stays
+    }
+}
+fn is_written(address: &str) -> bool {
+    address == "about:blank" || address == "about:srcdoc"
 }
 /// What may be in a frame besides, as in any browser. Such a page has nothing of the app. The web view of Windows does not ask for a frame.
 #[cfg(not(windows))]
@@ -16,20 +49,11 @@ fn is_for_frame(address: &str) -> bool {
         .iter()
         .any(|kind| address.starts_with(kind))
 }
-/// Whether the web view shows it. The browser gets what it does not.
-#[cfg(not(target_os = "linux"))]
-pub fn shows(address: &str) -> bool {
-    let stays = stays(address);
-    if !stays {
-        system::visit(address);
-    }
-    stays
-}
 
 /// Before it asks for an address, the web view does not say whether it is the page that goes there or a frame in it, but it does once the
 /// answer comes. Until then the page of the app stays as it is. It tells of itself, where it has `navigation`, and so does not get that far.
 #[cfg(target_os = "linux")]
-pub fn guard(view: &webkit2gtk::WebView) {
+pub fn guard(view: &webkit2gtk::WebView, ways: &Ways) {
     use gtk::glib::object::Cast;
     use webkit2gtk::{
         NavigationPolicyDecision, NavigationPolicyDecisionExt, PolicyDecisionExt,
@@ -46,6 +70,8 @@ pub fn guard(view: &webkit2gtk::WebView) {
         )
     };
     let tells = version >= TELLS;
+    let on_error = ways.clone();
+    let ways = ways.clone();
     view.connect_decide_policy(move |_, decision, kind| match kind {
         PolicyDecisionType::NavigationAction => {
             let asked = decision.downcast_ref::<NavigationPolicyDecision>();
@@ -55,12 +81,12 @@ pub fn guard(view: &webkit2gtk::WebView) {
             };
             let address = action.request().and_then(|request| request.uri());
             let address = address.unwrap_or_default();
-            if stays(&address) || is_for_frame(&address) {
+            if ways.stays(&address) || is_for_frame(&address) {
                 decision.use_();
             } else {
                 decision.ignore();
                 if action.is_user_gesture() || !tells {
-                    system::visit(&address);
+                    ways.visit(address.into(), Wanted::default());
                 }
             }
             true
@@ -71,24 +97,24 @@ pub fn guard(view: &webkit2gtk::WebView) {
             };
             let address = answer.request().and_then(|request| request.uri());
             let address = address.unwrap_or_default();
-            if !answer.is_main_frame_main_resource() || stays(&address) {
+            if !answer.is_main_frame_main_resource() || ways.stays(&address) {
                 return false;
             }
             // A frame can lead the page away only when the person has clicked
             decision.ignore();
-            system::visit(&address);
+            ways.visit(address.into(), Wanted::default());
             true
         }
         _ => false,
     });
     // It would show in place of the app that nobody has answered
-    view.connect_load_failed(|_, _, address, error| {
-        if stays(address) {
+    view.connect_load_failed(move |_, _, address, error| {
+        if on_error.stays(address) {
             return false;
         }
         // The window has not kept it back itself, which comes here as well
         if !error.matches(PolicyError::FrameLoadInterruptedByPolicyChange) {
-            system::visit(address);
+            on_error.visit(address.to_owned(), Wanted::default());
         }
         true
     });
@@ -158,7 +184,7 @@ pub fn guard(view: &WebView) {
         then: &DynBlock<dyn Fn(isize)>,
     ) {
         let address = address_of(action).unwrap_or_default();
-        if is_for_a_frame(action) && !stays(&address) {
+        if is_for_a_frame(action) && !is_written(&address) && !crate::window::is_own(&address) {
             if is_for_frame(&address) {
                 return then.call((ALLOW,));
             }

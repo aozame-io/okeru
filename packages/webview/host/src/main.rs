@@ -62,6 +62,7 @@ mod services;
 mod settings;
 #[cfg(not(target_os = "macos"))]
 mod single;
+mod sites;
 #[cfg(target_os = "macos")]
 mod symbolic;
 mod system;

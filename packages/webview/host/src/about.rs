@@ -38,6 +38,9 @@ pub struct About {
     /// Where the page may connect to, by itself or by way of the window.
     #[serde(default)]
     pub connect: Vec<Rule>,
+    /// The sites that open in a window of their own, and not in the browser (`sites.rs`).
+    #[serde(default)]
+    pub sites: Vec<Rule>,
     /// What opens the app in a terminal, once the person wants it.
     pub command: Option<CommandName>,
     pub kinds: Vec<Kind>,

@@ -281,7 +281,6 @@ pub fn as_elsewhere(
     use wry::WebViewExtUnix;
     crate::drag::tell(view);
     allowed.tell(view);
-    crate::leaving::guard(&view.webview());
     say_as_app(&view.webview(), window, name, host);
 }
 

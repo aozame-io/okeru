@@ -28,6 +28,7 @@ Bun と Node のどちらでも実行できます。作成されるのは、実�
 | `version`      | `0.0.0`    | OS に表示されるバージョン。`package.json` から自動で読み取るのは、コマンドラインと Vite のプラグインの場合だけ                      |
 | `allow`        | `{}`       | [権限の指定](../permissions.md)。値の文字列は、macOS がカメラやマイクの許可を求めるときに表示される                                 |
 | `connect`      | `[]`       | [ページの接続先](../connect.md)。例: `https://api.example.com`                                                                      |
+| `sites`        | `[]`       | [アプリのウィンドウで開く](../connect.md#ほかのサイトをアプリのウィンドウで開く)ほかのサイト。例: `https://help.example.com`        |
 | `files`        |            | `allow` に `files` を指定したアプリで、[ユーザーが選択しなくても使えるフォルダー](../disk.md#アクセスできる範囲)。`{ read, write }` |
 | `fileMenu`     | `[]`       | [ファイルの右クリックメニュー](../files.md#ファイルの右クリックメニュー)の項目。`name`、`url`、`files` を書く                       |
 | `services`     | `[]`       | アプリで探す、[ネットワークの機器](../devices.md)の種類。`allow` の `network` も必要                                                |

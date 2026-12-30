@@ -133,7 +133,17 @@ export function plistFor(
     types?: ReadonlyMap<string, string>;
   },
 ): string {
-  const { id, name, version, program, kinds: opened, links, services, connect = [] } = about;
+  const {
+    id,
+    name,
+    version,
+    program,
+    kinds: opened,
+    links,
+    services,
+    connect = [],
+    sites = [],
+  } = about;
   const kinds = opened.map(({ type, endings }) => ({
     CFBundleTypeName: type,
     CFBundleTypeExtensions: endings,
@@ -150,7 +160,7 @@ export function plistFor(
         keys.map((key) => [key, reason === '' ? `${name}: ${what}` : reason] as const),
       ),
   );
-  const transport = transportFor(connect, services.length > 0);
+  const transport = transportFor([...connect, ...sites], services.length > 0);
   const info: Value = {
     CFBundleName: short,
     CFBundleDisplayName: name,

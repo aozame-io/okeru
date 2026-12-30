@@ -56,7 +56,30 @@ A site that you have written down can be shown in an `<iframe>`, as in a browser
 - What it loads by itself is up to that site, and not to `connect`
 - `alert()`, `confirm()` and `prompt()` of another site are not shown, for they would look like those of your app
 
-Some sites do not let others show them in a frame. Open those in the browser, with a link.
+Some sites do not let others show them in a frame. Open those in the browser, with a link, or in a window of the app:
+
+## Other sites in a window of the app
+
+A link to another site opens the browser of the person. A site that you write into `sites` opens in a window of the app instead, such as your help pages or your shop:
+
+```ts
+export default defineConfig({
+  webview: {
+    page: 'dist',
+    id: 'io.example.app',
+    sites: ['https://help.example.com'],
+  },
+});
+```
+
+Or `--site https://help.example.com`. Addresses are written as above, without `local` and `all`. A link, `window.open()` and `location.href` open it, and your own page stays where it is.
+
+- The site gets nothing of okeru, no file of the app, and none of the camera, the microphone, the place and the clipboard, whatever your app may use
+- It cannot reach your page, nor your page the site. Its cookies and what else it keeps lie in a place of their own
+- The title of the window begins with the name of the server, so that people see whose page it is
+- What leads from there to a site that is not in the list opens the browser. For a login by way of another site, write that one down as well
+- These windows close together with the last window of the app
+- The page itself may still not load anything from there. That is what `connect` is for
 
 ## When something does not come
 
@@ -64,7 +87,7 @@ The app was made with a note such as `the page loads from https://fonts.example.
 
 ## What this does not hold back
 
-- A link to another site, `window.open()` and `location.href` open the browser of the person, with whatever stands in the address
+- A link to another site, `window.open()` and `location.href` open the browser of the person, or a window for a site in `sites`, with whatever stands in the address
 - [Commands](commands.md) and your own [helper](helper.md) connect to where they want. okeru cannot hold back other programs
 - [Updates](updates.md) come from the address in `update`, which does not have to stand in `connect`
 - WebRTC (`RTCPeerConnection`) speaks to other computers without asking for an address, so it is only there with `all`

@@ -151,6 +151,17 @@ const inLetters = (rule: string): string =>
     /(?<=\/\/(?:\*\.)?)[^:*]*[^\s!-~][^:*]*/u,
     (host) => new URL(`http://${host}`).hostname,
   );
+/** A site that opens in a window of the app. */
+export const SiteRule = pipe(
+  text('WrittenSite', { min: 1, max: 1000 }),
+  check(
+    (rule) => isWebRule(rule),
+    ({ input }) =>
+      `it is ${input}. Write an address without a path, such as https://help.example.com or https://*.example.com`,
+  ),
+  transform((rule) => inLetters(rule)),
+  text('SiteRule', { min: 1, max: 1000 }),
+);
 /** Where the page may connect to, by itself or by way of the window. `host/src/connect.rs` has the same rule. */
 export const ConnectRule = pipe(
   text('WrittenRule', { min: 1, max: 1000 }),

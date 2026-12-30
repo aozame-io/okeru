@@ -14,6 +14,7 @@ import {
   Command,
   CommandName,
   ConnectRule,
+  SiteRule,
   FileEnding,
   FolderName,
   LinkScheme,
@@ -72,6 +73,8 @@ const About = object({
   files: optional(object({ read: array(FolderName), write: array(FolderName) })),
   /** Where the page may connect to. Without it, it stays with the files of the app. */
   connect: optional(array(ConnectRule)),
+  /** Which sites open in a window of the app. */
+  sites: optional(array(SiteRule)),
   /** What the menu of its icon has. */
   shortcuts: optional(array(Shortcut), []),
   /** What the app has in the menu of a file. */

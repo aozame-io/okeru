@@ -214,6 +214,12 @@ pub fn policy(rules: &[Rule], is_being_made: bool) -> Option<String> {
     Some(policy)
 }
 
+/// Whether it is a site that the maker of the app has written down.
+pub fn is_listed(rules: &[Rule], address: &str) -> bool {
+    WebAddress::try_from(address.to_owned())
+        .is_ok_and(|address| rules.iter().any(|rule| rule.fits(&address)))
+}
+
 /// Asks the system where a name leads to, which may take some seconds.
 pub type Look = fn(&str) -> Vec<IpAddr>;
 pub fn look_up(name: &str) -> Vec<IpAddr> {

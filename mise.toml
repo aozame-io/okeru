@@ -243,6 +243,11 @@ description = "本物の窓のページが、書いたサイトにだけつな�
 depends = ["build:webview"]
 run = "bun packages/webview/tests/outside.ts"
 
+[tasks."test:sites"]
+description = "設定に書いたほかのサイトが、アプリの機能のない別の窓で開くか。画面が要る"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/sites.ts"
+
 [tasks."test:secrets"]
 description = "本物の窓で、パスワードなどを OS の保管庫（キーチェーン・資格情報・キーリング）に入れて、開き直して取り出す（Linux では dbus-daemon と gnome-keyring も要る）"
 depends = ["build:webview"]

@@ -1,12 +1,12 @@
 /**
  * What a page may load from other sites (`connect`), and what those get of the app, in a real window: `mise run test:outside`.
  */
-import { chmod, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { open as Open } from '../src/test';
 import type { Page } from '../src/test/page';
-import { type Made, make } from './made';
+import { browser } from './browser';
+import { make } from './made';
 import { loadAll, meet, type Own, type Results, useOwn } from './outsideTasks';
 import { ORIGIN, site } from './stranger';
 
@@ -17,25 +17,6 @@ const same = (what: string, is: unknown, wanted: unknown): void => {
   console.error(`okeru-webview: ${isRight ? 'yes' : 'NO'}: ${what}`);
   if (!isRight) problems.push({ what, is, wanted });
 };
-
-/** What stands in for the browser writes down where it was sent. */
-async function browser({
-  folder,
-}: Made): Promise<{ PATH?: string; visited: () => Promise<string[]> }> {
-  if (!isLinux) return { visited: () => Promise.resolve([]) };
-  const [bin, file] = [join(folder, 'bin'), join(folder, 'visited')];
-  await mkdir(bin);
-  await Bun.write(join(bin, 'xdg-open'), `#!/bin/sh\necho "$1" >> '${file}'\n`);
-  await chmod(join(bin, 'xdg-open'), 0o755);
-  await Bun.write(file, '');
-  return {
-    PATH: `${bin}:${process.env['PATH'] ?? ''}`,
-    async visited() {
-      const text = await Bun.file(file).text();
-      return text.split('\n').filter((line) => line !== '');
-    },
-  };
-}
 
 const ALL = [
   'background',

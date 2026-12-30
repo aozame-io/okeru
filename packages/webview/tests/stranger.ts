@@ -44,16 +44,28 @@ addEventListener('message', async ({ data }) => {
 parent.postMessage({ ready: true }, '*');
 </script>`;
 
-export function site(): { address: string; asked: string[]; [Symbol.dispose]: () => void } {
+type Site = {
+  address: string;
+  asked: string[];
+  /** What its page has sent home. */
+  told: Promise<unknown>;
+  [Symbol.dispose]: () => void;
+};
+/** `page`: what it shows at `/alone`. */
+export function site(page = ''): Site {
   const asked: string[] = [];
+  const { promise: told, resolve } = Promise.withResolvers<unknown>();
   const server = Bun.serve({
     port: 0,
     hostname: '127.0.0.1',
-    fetch(request, own) {
+    async fetch(request, own) {
       const { pathname } = new URL(request.url);
       asked.push(pathname.slice(1));
       if (own.upgrade(request)) return undefined;
       const headers = { 'access-control-allow-origin': '*' };
+      if (pathname === '/told') resolve(await request.json());
+      if (pathname === '/alone')
+        return new Response(page, { headers: { ...headers, 'content-type': 'text/html' } });
       if (pathname === '/frame')
         return new Response(stranger(`http://127.0.0.1:${String(own.port)}`), {
           headers: { ...headers, 'content-type': 'text/html' },
@@ -73,6 +85,7 @@ export function site(): { address: string; asked: string[]; [Symbol.dispose]: ()
   return {
     address: `http://127.0.0.1:${String(server.port)}`,
     asked,
+    told,
     [Symbol.dispose]: () => void server.stop(true),
   };
 }
