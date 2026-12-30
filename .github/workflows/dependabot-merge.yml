@@ -1,0 +1,45 @@
+# Dependabot の PR のうち、いちばん左の数字が変わらない npm の更新（.github/dependabot.yml の auto と auto-security）に、
+# GitHub の自動マージを付ける。マージされるのは、main のルールの必須チェックが全部通ってから。落ちたら、PR が開いたまま残る。
+#
+# リポジトリの Settings → General → Allow auto-merge がオンのときだけ働く。
+# GITHUB_TOKEN で付けた自動マージでは、main への push のワークフロー（CI・Pages・Release）は動かない。同じ中身は PR で試してあり、
+# サイトは毎朝の Pages で新しくなる。
+name: Dependabot merge
+
+on:
+  pull_request:
+    types: [opened, reopened]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  auto:
+    name: 小さい更新を自動でマージする
+    # 枝の名前は Dependabot が付ける。定期の更新は <グループの名前>-<16 進の印>、脆弱性の直しをまとめた PR は、
+    # グループの名前に関わらず group-security-bun-<16 進の印>（dependabot-core の DependencyGroupStrategy）
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.base.ref == 'main'
+      && startsWith(github.event.pull_request.head.ref, 'dependabot/bun/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      # 自動マージを付ける
+      contents: write
+      pull-requests: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD: ${{ github.event.pull_request.head.ref }}
+          URL: ${{ github.event.pull_request.html_url }}
+        run: |
+          if [[ $HEAD =~ ^dependabot/bun/(examples/)?(auto|group-security-bun)-[0-9a-f]{10}$ ]]; then
+            gh pr merge --auto --merge "$URL"
+          else
+            echo "自動ではマージしない: $HEAD" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
