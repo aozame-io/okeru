@@ -244,7 +244,7 @@ export const pushOf = ({ OKERU_PUSH_KEY, DB }: Env) =>
 
 ## @okeru/webview のウィンドウで使う
 
-ウィンドウの中では、Web Push は使えません。サービスワーカーが動作せず、macOS の WebView も [Web Push に対応していない](https://developer.apple.com/forums/thread/760767)ためです。`renewPush()` は `'unsupported'` を返します。代わりに、[ウィンドウを閉じてもトレイで動作を続ける](../webview/closing.md)ようにして、アプリからサーバーに接続し、`Notification` で通知を表示してください。アプリの作成時に [`--allow notifications` と `--allow tray`](../webview/permissions.md) の指定が必要です。アプリが終了している間は、通知は届きません。
+`notify()` は、ウィンドウの中でも使えます。画像やボタンのほか、[日時も指定](../webview/notifications.md#日時を指定する)できます。Web Push は使えず、`startPush()` と `renewPush()` は `'unsupported'` を返します。サーバーから通知する方法は、[デスクトップアプリの通知](../webview/notifications.md#サーバーから通知する)を参照してください。
 
 ## iPhone
 

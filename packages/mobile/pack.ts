@@ -3,6 +3,7 @@ import { cp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { writeConfigSchema } from '../pwa/configSchema';
+import { pictureDecoders } from '../pwa/pictureDecoders';
 import { bundledNotices } from '../pwa/publishedTypes';
 import { writeTypes } from './types';
 
@@ -19,6 +20,7 @@ await bundle({
   entrypoints: ['index', 'cli', 'config'].map((name) => join(OWN, `src/${name}.ts`)),
   target: 'node',
   splitting: true,
+  plugins: [pictureDecoders],
   outdir: DIST,
 });
 await bundle({

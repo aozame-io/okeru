@@ -11,7 +11,7 @@ If your app is fine in a browser, you do not need this: [`@okeru/pwa`](../pwa/in
 
 - Bun, or Node 22.12 or later
 - A build that writes a folder with `index.html` and `manifest.webmanifest`, made to be served at `/` (`base: '/'` in Vite)
-- A square PNG for the icon, in the manifest or in the [settings](api/index.md). The App Store wants 1024x1024
+- A picture for the icon, in the manifest or in the [settings](api/index.md): an SVG, or a square picture of 1024x1024, which the App Store wants
 - For iPhone and iPad, a Mac with [Xcode](https://developer.apple.com/xcode/)
 - For Android, [Android Studio](https://developer.android.com/studio) on any computer
 

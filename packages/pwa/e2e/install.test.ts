@@ -110,6 +110,23 @@ test('CLI がフォルダを仕上げ、使い方と間違いを短く言う', a
   expect(typo.error).not.toContain('    at ');
 }, 60_000);
 
+test('PNG でない絵からも、ほかに何も入れずにアイコンを作る', async () => {
+  const pictures = join(PACKAGE, 'tests/pictures');
+  const dist = await builtFolder();
+  await rm(join(dist, 'manifest.webmanifest'));
+  await Bun.write(
+    join(app, 'art.svg'),
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path d="M1 1h7v7H1z"/></svg>',
+  );
+  const all = ['art.svg', ...['half.webp', 'half.avif'].map((name) => join(pictures, name))];
+  await all.reduce(async (before, icon) => {
+    await before;
+    expect(await run([BUN, CLI, 'dist', '--icon', icon])).toMatchObject({ code: 0 });
+    const names = await readdir(dist);
+    expect(names.filter((name) => /^icon-512\.\w+\.png$/u.test(name))).toHaveLength(1);
+  }, Promise.resolve());
+}, 60_000);
+
 test('bunx で okeru として動く', async () => {
   expect(await run([BUN, '--bun', 'x', '--no-install', 'okeru', '--version'])).toMatchObject({
     code: 0,

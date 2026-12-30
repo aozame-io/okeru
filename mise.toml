@@ -225,7 +225,7 @@ depends = ["build:webview"]
 run = "bun packages/webview/tests/upload.ts"
 
 [tasks."test:system"]
-description = "本物の窓で、フォルダー・クリップボード・通知・カメラ・場所を使う。使うと言っていないアプリでは断られるか（Linux では dbus-daemon も要る）"
+description = "本物の窓で、フォルダー・クリップボード・通知・カメラ・場所を使う。使うと言っていないアプリでは断られるか（Linux では dbus-daemon と openbox も要る）"
 depends = ["build:webview"]
 run = "bun packages/webview/tests/system.ts"
 

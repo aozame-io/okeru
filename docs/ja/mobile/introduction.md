@@ -11,7 +11,7 @@
 
 - Bun、または Node 22.12 以降
 - `index.html` と `manifest.webmanifest` のあるフォルダーを出力し、`/` での配信を前提としたビルド（Vite では `base: '/'`）
-- アイコンにする正方形の PNG。マニフェストか[設定](api/index.md)で指定します。App Store で公開するには 1024x1024 が必要です
+- アイコンの画像。SVG か、1024x1024 の正方形の画像を、マニフェストか[設定](api/index.md)で指定します。このサイズは App Store で必要になります
 - iPhone と iPad のアプリを作る場合は、[Xcode](https://developer.apple.com/xcode/) の入った Mac
 - Android のアプリを作る場合は、[Android Studio](https://developer.android.com/studio)。パソコンの OS は問いません
 

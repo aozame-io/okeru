@@ -25,7 +25,7 @@ export default defineConfig({
 | `id`       | `--id`          |                                  | ほかのアプリと重複しない ID。ストアに公開したあとは変更できない。Android では `-` を `_` に置き換える                                                  |
 | `devices`  | `--for`         | すべて                           | `['iphone', 'ipad', 'android']`                                                                                                                        |
 | `allow`    | `--allow`       | `{}`                             | `camera`、`location`、`microphone` と、iPhone で表示する説明文。指定していない機能は使えない。コマンドラインでは `--allow "camera=…"` のように指定する |
-| `icon`     | `--icon`        | マニフェストの最も大きいアイコン | 1024x1024 の正方形の PNG のパス。このサイズは App Store で必要になる                                                                                   |
+| `icon`     | `--icon`        | マニフェストの最も大きいアイコン | SVG か、1024x1024 の正方形の画像のパス。このサイズは App Store で必要になる                                                                            |
 | `version`  | `--app-version` | `package.json` のバージョン      | ユーザーに表示するバージョン                                                                                                                           |
 | `build`    | `--build`       | バージョンから作成               | ストアにアップロードするたびに大きくするビルド番号。`1.2.3` なら 1002003                                                                               |
 | `team`     | `--team`        | Xcode で選択                     | Apple のチーム ID。`A1B2C3D4E5` など                                                                                                                   |
