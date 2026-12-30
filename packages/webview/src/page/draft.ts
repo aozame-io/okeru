@@ -1,4 +1,4 @@
-/** A file that is written bit by bit: the pieces go beside it, and take its place in the end (`host/src/disk/drafts.rs`). */
+/** A file that is written bit by bit: the pieces go beside it, and take its place in the end (`host/src/files/disk/drafts.rs`). */
 import type { Data } from '../filesTypes';
 import { ask } from './ask';
 import { wholeNumberIn } from './givenDisk';

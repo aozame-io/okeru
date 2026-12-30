@@ -52,7 +52,7 @@ okeru が外から受け取るデータは、入ってくる所で確かめ、**
 | `okeru.json`                                          | 止めて、アプリを作り直してもらう。別の版が書いたものかもしれない                                                                                         | `packages/webview/src/model/about.ts`                            |
 | 署名の秘密（`OKERU_APPLE_…`・`OKERU_WINDOWS_…`）      | 止めて、どの環境変数がいけないかだけを言う。中身は言わない。空は無いのと同じ（GitHub は、無い Secrets を空で渡す）                                       | `packages/webview/src/signing/secrets.ts`                        |
 | 更新の鍵（`OKERU_UPDATE_KEY` か `~/.okeru/<id>.pem`） | 止めて、どこの鍵がいけないかだけを言う。中身は言わない。アプリの公開鍵と合わなければ、署名しない                                                         | `packages/webview/src/update/key.ts`                             |
-| 更新の知らせとファイル（サーバーから）                | アプリの鍵で署名されていなければ捨てる。別のアプリ・別の OS・今の版以下・大きさの違うものも捨てる。ダウンロードしたあとと、入れ替える直前の 2 回確かめる | `packages/webview/host/src/update.rs`                            |
+| 更新の知らせとファイル（サーバーから）                | アプリの鍵で署名されていなければ捨てる。別のアプリ・別の OS・今の版以下・大きさの違うものも捨てる。ダウンロードしたあとと、入れ替える直前の 2 回確かめる | `packages/webview/host/src/app/update.rs`                        |
 | ワーカーが前に保存したもの                            | 無かったことにして動き続ける。送り待ちは、読めないものだけを飛ばす                                                                                       | `packages/pwa/src/worker/`、`packages/pwa/src/shared/waiting.ts` |
 | サーバーからのプッシュ                                | 題名か開く先がいけなければ、コンソールに書いて、通知にしない（Safari も出さない）。ボタンは、いけないものだけを外す                                      | `packages/pwa/src/worker/push.ts`                                |
 | `@okeru/pwa/push` に画面が送るもの                    | 400 を返し、`save` を呼ばない。宛先は、知っているプッシュサービスの https だけ（中のネットワークへ送らせないため）。送る前にも、もう一度確かめる         | `packages/pwa/src/push/device.ts`                                |

@@ -1,6 +1,7 @@
 # CLAUDE.md
 
 - 作業はすべて `mise run <タスク>`（一覧は `mise tasks`）。クローン直後は `mise install`。コミットの前に `mise run check`、サービスワーカーか画面側を変えたら `mise run test:e2e` と `mise run test:apps` も通す。git フックを飛ばさない。
+- `packages/webview/host/src` は、まとまりごとにフォルダに分ける。`app`（アプリの起動・終了・更新・ログ）、`window`（ウィンドウ）、`host`（画面の質問に答える所と通信）、`files`、`menus`、`notices`、`programs`（コマンドとヘルパー）、`computer`（パソコンの情報）、`person`（本人確認・保管庫・許可）、`exchange`（ほかのアプリとの受け渡し）。`src` の直下に新しいファイルを足さない。ウィンドウに頼むこと（`News`）は `window/news.rs` に足し、`window/hear.rs` から、その仕事をするファイル（`open.rs`・`close.rs`・`menu.rs`・`serve.rs` など）を呼ぶ。
 - `packages/webview/host` の、Mac と Windows だけの Rust は、`mise run lint:rust:others` がどの OS の上でも検査する（CI も見る。リンクの失敗と動きの違いは見つからない）。
 - スクリプトはシェルではなく Bun の TypeScript で書く（例外は `.claude/hooks/session-start.sh`）。
 - lint・整形・型などの決まりは `@aozame/dev-tools`（aozame-io のリポジトリで共通）。このリポジトリだけのことは、それを読む `.oxlintrc.json` や `oxfmt.config.ts` に書く。

@@ -1,8 +1,8 @@
 //! The desktop shows them (<https://specifications.freedesktop.org/notification-spec/latest/>). It shows one picture, and none at a later
 //! time, so the app waits itself.
 use super::{Notice, Shown};
-use crate::about::About;
-use crate::asked::json;
+use crate::app::about::About;
+use crate::host::answer::json;
 use crate::names::{AppName, NoticeId, Place};
 use crate::window::News;
 use gtk::gio::{
@@ -101,7 +101,7 @@ pub fn show(
     if notice.waits().is_none() {
         return show_now(notice.clone(), app, folder, news, |said| match said {
             Ok(()) => then.respond(json(&Shown::On)),
-            Err(why) => then.respond(crate::asked::failed(&std::io::Error::other(why))),
+            Err(why) => then.respond(crate::host::answer::failed(&std::io::Error::other(why))),
         });
     }
     let id = notice.id.clone();

@@ -1,5 +1,5 @@
 /**
- * The scripts that open the app from a terminal (`host/src/command.rs`). They give the terminal back at once, as the app has a window of
+ * The scripts that open the app from a terminal (`host/src/app/command.rs`). They give the terminal back at once, as the app has a window of
  * its own, and take the app from where they lie themselves.
  */
 import type { CommandName } from './model/names';

@@ -1,9 +1,9 @@
 //! The system keeps them, also those that wait for their time, while the app does not run. A press on one opens it.
 use super::{Notice, Shown};
-use crate::about::About;
-use crate::asked::json;
+use crate::app::about::About;
+use crate::host::answer::json;
 use crate::names::{NoticeId, Place};
-use crate::notified::center;
+use crate::notices::notified::center;
 use crate::window::News;
 use block2::RcBlock;
 use objc2::rc::Retained;
@@ -107,7 +107,7 @@ fn add(center: &Center, request: &UNNotificationRequest, then: Then) {
                 None => json(&Shown::On),
                 Some(error) => {
                     let why = error.localizedDescription().to_string();
-                    crate::asked::failed(&std::io::Error::other(why))
+                    crate::host::answer::failed(&std::io::Error::other(why))
                 }
             });
         }

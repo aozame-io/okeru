@@ -1,7 +1,7 @@
 /**
  * Another window for a page of the app, or the browser for one of the web. The page asks its window for these itself, for the window
  * knows then that it was the page: what the web view tells may come from a frame in it, and counts only when the person has clicked
- * (`host/src/leaving.rs`). Besides, the web view of Windows does not pass on what else the page asks for while it tells the window.
+ * (`host/src/window/leaving.rs`). Besides, the web view of Windows does not pass on what else the page asks for while it tells the window.
  */
 import { ask, system } from './ask';
 import { placeIn } from './bounds';

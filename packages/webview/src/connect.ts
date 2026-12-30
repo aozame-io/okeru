@@ -2,7 +2,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-/** Whether the window lets it through. `host/src/connect.rs` has the same rule. */
+/** Whether the window lets it through. `host/src/host/connect.rs` has the same rule. */
 export function mayConnect(rules: readonly string[], address: string): boolean {
   const { protocol, hostname, port, host } = new URL(address);
   return rules.some((rule) => {

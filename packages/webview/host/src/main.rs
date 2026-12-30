@@ -1,91 +1,38 @@
 //! A window for a web app that is already built. Beside this program lie `page/`, with the app, `page.js`, with what is
 //! added to it (`src/page.ts`), and `okeru.json`. `<this> [file…]` (`launch.rs`) opens the app, with each file in a window of its own.
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
-mod about;
-mod allowed;
-mod apps;
-mod asked;
-mod awake;
-mod badge;
-mod bluetooth;
-mod bounds;
-mod clipboard;
-mod command;
-mod connect;
-mod dev;
-mod device;
-mod disk;
-#[cfg(target_os = "macos")]
-mod dock;
-#[cfg(target_os = "linux")]
-mod drag;
-mod dropped;
-mod fetch;
+mod app;
+mod computer;
+mod exchange;
 mod files;
-mod find;
-mod guide;
-mod helper;
 mod host;
-mod icon;
-mod identity;
-mod idle;
-#[cfg(windows)]
-mod jump_list;
-mod launch;
-mod leaving;
-mod link;
-mod load;
-mod log;
-mod login;
-mod mail;
 mod menus;
 #[cfg(test)]
 mod messages;
 mod names;
-mod network;
 mod notices;
-#[cfg(target_os = "macos")]
-mod notified;
-mod os;
-mod page;
-mod paste;
-mod placed;
-mod power;
+mod person;
 mod programs;
-#[cfg(target_os = "macos")]
-mod quit;
-#[cfg(not(windows))]
-mod recent;
-#[cfg(not(target_os = "linux"))]
-mod screen;
-mod screens;
-mod sealed;
-mod secrets;
-#[cfg(target_os = "macos")]
-mod services;
-mod settings;
-#[cfg(not(target_os = "macos"))]
-mod single;
-mod sites;
-#[cfg(windows)]
-mod store;
-#[cfg(target_os = "macos")]
-mod symbolic;
-mod system;
-mod threads;
-mod title_bar;
-#[cfg(target_os = "linux")]
-mod tray;
-mod update;
-mod usb;
 mod window;
-mod workers;
 
-use about::About;
-use launch::Launch;
-use page::Page;
+use app::about::About;
+use app::launch::Launch;
 #[cfg(not(target_os = "macos"))]
-use single::Begun;
+use app::single::{self, Begun};
+#[cfg(not(windows))]
+use app::update;
+#[cfg(target_os = "macos")]
+use app::{about, allowed, quit};
+#[cfg(windows)]
+use app::{command, store};
+use app::{log, threads};
+use host::page::Page;
+#[cfg(windows)]
+use menus::jump_list;
+#[cfg(target_os = "macos")]
+use menus::{dock, services};
+#[cfg(target_os = "macos")]
+use notices::notified;
 use std::cell::Cell;
 use std::error::Error;
 use std::path::{Path, PathBuf};
@@ -95,7 +42,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
-use window::{App, News};
+use window::{App, News, system};
 
 /// The one that removes the app says so (`src/installer/setup.ts`). It has to be the first word: a link could have others in it.
 #[cfg(windows)]

@@ -36,7 +36,7 @@ const REASONS = {
 const isWideOf = (rule: string): boolean => rule.startsWith('http://*.');
 /**
  * A Mac lets an app speak to no server that is not encrypted, unless this says so. It has no way to say `local`, or an address of
- * numbers on older ones, so all is let in then, and the window itself looks at each address (`host/src/connect.rs`).
+ * numbers on older ones, so all is let in then, and the window itself looks at each address (`host/src/host/connect.rs`).
  */
 function transportFor(rules: readonly string[], findsDevices: boolean): Value | undefined {
   const plain = rules.filter(
@@ -75,7 +75,7 @@ export async function typesOf(endings: readonly string[]): Promise<ReadonlyMap<s
   const names = said.trim().split('\n');
   return new Map(all.map((ending, at) => [ending, names[at] ?? '']));
 }
-/** The entries in the menu of a file (`host/src/services.rs`), and the kinds of files that no Mac knows. */
+/** The entries in the menu of a file (`host/src/menus/services.rs`), and the kinds of files that no Mac knows. */
 function servicesOf(
   { id, fileMenu }: About,
   types: ReadonlyMap<string, string>,

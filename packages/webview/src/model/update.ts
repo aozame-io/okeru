@@ -1,4 +1,4 @@
-/** What an app says of its newer versions, and what is told of the newest one. The window reads both (`host/src/update.rs`). */
+/** What an app says of its newer versions, and what is told of the newest one. The window reads both (`host/src/app/update.rs`). */
 import { type InferOutput, object, pipe, regex, strictObject, transform } from 'valibot';
 
 import { AppId } from '../../../core/src/model/app';
