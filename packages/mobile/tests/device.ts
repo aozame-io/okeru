@@ -11,7 +11,8 @@ import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { isLargeGiven, isLargeSaved, mostMemory } from './large';
-import { heard, page, PORT, server } from './server';
+import { heard, page, server } from './server';
+import { prepare, trySignIn } from './signIn';
 import { TEXTS } from './texts';
 
 /* oxlint-disable no-console -- 端末の試験の経過を、記録に残す */
@@ -113,6 +114,15 @@ async function change(path: string, from: string, to: string): Promise<void> {
   await Bun.write(file, text.replace(from, to));
 }
 
+const hands = {
+  adb,
+  isAndroid,
+  change,
+  said,
+  picture,
+  leaves: () => until('ログインの画面', outside),
+};
+
 try {
   const web = join(folder, 'page');
   const main = await Bun.build({ entrypoints: [join(SAMPLE, 'main.ts')], target: 'browser' });
@@ -137,21 +147,7 @@ export default defineConfig({ mobile: { page: 'page', id: '${ID}', allow: { came
   await Bun.$`${BUN} add ${file}`.cwd(folder).quiet();
   const cli = join(folder, 'node_modules/@okeru/mobile/dist/cli.js');
   await Bun.$`${BUN} ${cli}`.cwd(folder);
-  // アプリは、暗号の無い http へは行けない。試験のサーバーとだけ話せるようにする
-  if (isAndroid) {
-    await change(
-      'android/app/src/main/AndroidManifest.xml',
-      '<application',
-      '<application android:usesCleartextTraffic="true"',
-    );
-    await Bun.$`${adb} reverse tcp:${PORT} tcp:${PORT}`.quiet();
-  } else {
-    await change(
-      'ios/App/Info.plist',
-      '<plist version="1.0"><dict>',
-      '<plist version="1.0"><dict><key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>',
-    );
-  }
+  await prepare(hands);
 
   const started = Date.now();
   await Bun.$`${BUN} ${cli} run ${device}`.cwd(folder);
@@ -199,6 +195,8 @@ export default defineConfig({ mobile: { page: 'page', id: '${ID}', allow: { came
     return said('results');
   };
   expect(JSON.parse(await reopen())).toMatchObject({ times: '2' });
+
+  await trySignIn(hands);
 
   if (isAndroid) {
     page.next = 'confirm';

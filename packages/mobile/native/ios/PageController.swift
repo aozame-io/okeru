@@ -1,3 +1,4 @@
+import AuthenticationServices
 import UIKit
 import WebKit
 
@@ -16,6 +17,7 @@ final class PageController: UIViewController {
   /// Lies over the web view until the page is drawn, since that one is white until then.
   private let cover = UIView()
   private var saving: Saving?
+  private var signing: ASWebAuthenticationSession?
 
   override func loadView() {
     let configuration = WKWebViewConfiguration()
@@ -199,9 +201,38 @@ extension PageController: WKScriptMessageHandlerWithReply {
       let name = said["file"] as? String
     {
       save(part(number), name, replyHandler)
+    } else if said["name"] as? String == "signIn", let text = said["address"] as? String,
+      let address = URL(string: text), ["http", "https"].contains(address.scheme),
+      let scheme = said["scheme"] as? String, signing == nil
+    {
+      signIn(address, scheme, replyHandler)
     } else {
       replyHandler(nil, "the app does not know this")
     }
+  }
+
+  /// Shows the page of a service over the app, with what the person is signed in to in Safari.
+  private func signIn(
+    _ address: URL, _ scheme: String, _ replyHandler: @escaping (Any?, String?) -> Void
+  ) {
+    var isAnswered = false
+    let answer: (URL?, Error?) -> Void = { [weak self] link, error in
+      guard !isAnswered else { return }
+      isAnswered = true
+      self?.signing = nil
+      let isClosed = (error as? ASWebAuthenticationSessionError)?.code == .canceledLogin
+      if let error, !isClosed {
+        replyHandler(nil, error.localizedDescription)
+      } else {
+        replyHandler(link?.absoluteString ?? false, nil)
+      }
+    }
+    let session = ASWebAuthenticationSession(
+      url: address, callbackURLScheme: scheme, completionHandler: answer)
+    session.presentationContextProvider = self
+    session.prefersEphemeralWebBrowserSession = false
+    signing = session
+    if !session.start() { answer(nil, URLError(.cannotLoadFromNetwork)) }
   }
 
   /// Where a file waits until the page has given all of it. The system empties this folder itself.
@@ -245,6 +276,12 @@ extension PageController: WKScriptMessageHandlerWithReply {
     // The picker does not hold it
     self.saving = saving
     show(picker)
+  }
+}
+
+extension PageController: ASWebAuthenticationPresentationContextProviding {
+  func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+    view.window ?? ASPresentationAnchor()
   }
 }
 

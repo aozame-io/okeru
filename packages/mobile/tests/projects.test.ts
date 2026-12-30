@@ -36,12 +36,15 @@ describe('what the projects say', () => {
   });
 
   test('only what is allowed is asked for', () => {
-    const bare = manifestOf({ allow: {}, orientation: undefined });
+    const bare = manifestOf({ id: appId('io.example.My-app'), allow: {}, orientation: undefined });
+    // Browsers write the start of a link in small letters
+    expect(bare).toContain('android:scheme="io.example.my-app"');
     expect(bare.match(/uses-permission[^>]*/gu)).toEqual([
       'uses-permission android:name="android.permission.INTERNET" /',
     ]);
     expect(bare).not.toContain('screenOrientation');
     const more = manifestOf({
+      id: appId('io.example.app'),
       allow: { camera: parse(Reason, '') },
       orientation: 'portrait-primary',
     });
