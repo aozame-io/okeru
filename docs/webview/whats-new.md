@@ -38,6 +38,7 @@ What an app such as an editor needs: files by path, tabs that become windows, a 
 - [`notify()`](notifications.md), as in a browser: a notification with a picture and buttons, also at a time that you say (`at`). A press opens a page of the app, and `closeNotice(tag)` takes one back
 - [Notifications from your server](notifications.md#from-a-server) reach a window too, with `startPush({ server, headers })`, `renewPush({ headers })` and `stopPush()`. It is the same server as for browsers. The app asks it while it runs, and what was sent while it was closed is shown when it opens
 - [After a crash or a hang](recovery.md), the window brings the page back. `whyReloaded()` says what happened. There is nothing to turn on
+- [A log of errors](error-log.md): with `errorLog`, errors and crashes of the app stay in a file on the computer of the person, and `showErrorLog()` opens the folder with it. okeru sends it nowhere
 
 **Added, windows and menus:**
 
