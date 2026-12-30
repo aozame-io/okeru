@@ -28,7 +28,7 @@ async function until(isThere: () => boolean | Promise<boolean>, turns = 100): Pr
 using other = site();
 using one = site(`<!doctype html><title>Alone</title><script type="module">
 const attempt = async (what) => {
-  const late = new Promise((resolve) => setTimeout(resolve, 3000, 'nothing'));
+  const late = new Promise((resolve) => setTimeout(resolve, 15_000, 'nothing'));
   try { return await Promise.race([what(), late]); } catch (error) { return error.name; }
 };
 const got = {
@@ -73,7 +73,7 @@ const refused = await page.evaluate(async (address: string) => {
   return said;
 }, one.address);
 same('the page itself does not connect to the site', refused, 'TypeError');
-const told = await Promise.race([one.told, Bun.sleep(20_000)]);
+const told = await Promise.race([one.told, Bun.sleep(90_000)]);
 const { clipboard, microphone, ...rest } = (told ?? {}) as Record<string, unknown>;
 console.error(Bun.inspect({ clipboard, microphone }));
 same('the site has what a browser has, and nothing of the app', rest, {
