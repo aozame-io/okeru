@@ -14,6 +14,7 @@ import { pathToFileURL } from 'node:url';
 import type { Manifest } from '../../pwa/src/manifest';
 import { manifestFrom } from '../../pwa/src/model/manifest';
 import { jsonIn, read } from '../../pwa/src/model/read';
+import { usualEnv } from '../../pwa/src/rust';
 import { MARK } from './about';
 import { toldIn } from './configFile';
 import { isIn } from './folder';
@@ -185,7 +186,10 @@ export async function develop(path: string, said: Partial<PackOptions> = {}): Pr
     if (crate !== undefined) renewing(server, { crate, folder: own, beside: helperIn(app) });
     server.printUrls();
     tell('the page is in the window of the app. Close it to end');
-    const child = spawn(programIn(app), { stdio: ['ignore', 'inherit', 'inherit'] });
+    const child = spawn(programIn(app), {
+      env: usualEnv(),
+      stdio: ['ignore', 'inherit', 'inherit'],
+    });
     const { promise, resolve: ended, reject } = Promise.withResolvers<number>();
     child
       .once('error', (error) => {

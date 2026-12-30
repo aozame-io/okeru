@@ -11,8 +11,8 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::io::{self, BufReader, Error, Read, Write};
 use std::path::PathBuf;
-use std::process::ChildStdin;
 use std::str::FromStr;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
@@ -71,7 +71,7 @@ const MOST: usize = 4 * 1024 * 1024;
 const WAITING: usize = 32;
 
 /// How many bytes may wait here for one page, or because of it. One that hears nothing any more would fill the memory of all windows.
-const MOST_HELD: usize = 512 * 1024 * 1024;
+const MOST_HELD: usize = if cfg!(test) { 1 } else { 512 } * 1024 * 1024;
 
 type Id = u32;
 #[derive(Deserialize, Serialize)]
@@ -315,6 +315,8 @@ struct Running {
     /// When its program was written, while the app is being made.
     written: Option<SystemTime>,
     frames: Sender<Vec<u8>>,
+    /// The bytes of the frames that it has not read yet.
+    unread: Arc<AtomicUsize>,
 }
 #[derive(Default)]
 struct All {
@@ -373,6 +375,7 @@ impl Links {
             && let Ok(frame) = framed(number, &Gone {}, &[])
         {
             // When it has ended, it needs no word of this
+            running.unread.fetch_add(frame.len(), Ordering::Relaxed);
             let _ = running.frames.send(frame);
         }
     }
@@ -403,6 +406,11 @@ impl Links {
             Err(error) => (None, Some(error)),
         };
         let mut link = locked(&link);
+        if self.is_full() {
+            drop(link);
+            self.close(number);
+            return give(closed());
+        }
         if link.is_closed || turn < link.next || link.early.contains_key(&turn) {
             return give(closed());
         }
@@ -460,8 +468,15 @@ impl Links {
         }
         link.told = Some((one.number, turn));
         // When nobody takes it any more, `ended` tells the page
+        one.unread.fetch_add(frame.len(), Ordering::Relaxed);
         let _ = one.frames.send(frame);
         Ok(())
+    }
+    /// It has not read for so long that no page may give it more.
+    fn is_full(&self) -> bool {
+        locked(&self.running)
+            .as_ref()
+            .is_some_and(|one| one.unread.load(Ordering::Relaxed) > MOST_HELD)
     }
     fn written(&self) -> Option<SystemTime> {
         self.path.metadata().and_then(|about| about.modified()).ok()
@@ -476,9 +491,11 @@ impl Links {
         };
         let (frames, taken) = channel();
         // On a thread of its own: one that does not read must not hold up the pages
+        let unread = Arc::new(AtomicUsize::default());
         let own = self.clone();
+        let left = unread.clone();
         thread::spawn(move || {
-            if write_all(&taken, input).is_err() {
+            if write_all(&taken, input, &left).is_err() {
                 own.ended(number);
             }
         });
@@ -495,6 +512,7 @@ impl Links {
             number,
             written,
             frames,
+            unread,
         })
     }
     /// No answer of this one will come any more. The next frame of any page begins another.
@@ -553,8 +571,16 @@ impl Links {
     }
 }
 /// Its input ends with this, and by that it knows that it is to end.
-fn write_all(frames: &Receiver<Vec<u8>>, mut into: ChildStdin) -> io::Result<()> {
-    frames.iter().try_for_each(|frame| into.write_all(&frame))
+fn write_all(
+    frames: &Receiver<Vec<u8>>,
+    mut into: impl Write,
+    unread: &AtomicUsize,
+) -> io::Result<()> {
+    frames.iter().try_for_each(|frame| {
+        into.write_all(&frame)?;
+        unread.fetch_sub(frame.len(), Ordering::Relaxed);
+        Ok(())
+    })
 }
 /// For a window: the page that it shows now.
 #[derive(Default)]
@@ -578,3 +604,6 @@ impl Linked {
         *locked(&self.0) == Some(number)
     }
 }
+
+#[cfg(all(test, unix))]
+mod tests;
