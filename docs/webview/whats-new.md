@@ -18,7 +18,7 @@ Not released yet
 
 ## 0.2.0-alpha.6
 
-30 December 2026
+31 December 2026
 
 **You may have to change:**
 
@@ -35,6 +35,10 @@ Not released yet
 - When the app lacks something in [`allow`](permissions.md), the `NotAllowedError` names what to add
 - A command, an option or a value that is written wrong is answered with the nearest right one, such as `Did you mean --allow?`
 - TypeScript knows `showOpenFilePicker()`, `showSaveFilePicker()`, `showDirectoryPicker()` and `launchQueue` once the page [imports from `@okeru/webview/page`](files.md)
+
+**Fixed:**
+
+- On Linux, a video or a sound of the app did not always play while the computer was busy
 
 ## 0.2.0-alpha.5
 

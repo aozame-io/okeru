@@ -1,6 +1,6 @@
 {
   "name": "@okeru/pwa",
-  "version": "0.2.0-alpha.5",
+  "version": "0.2.0-alpha.6",
   "description": "Makes a web app installable and usable offline, whatever it is built with. No dependencies.",
   "keywords": [
     "pwa",

@@ -2,24 +2,9 @@
 
 すべて `@okeru/pwa` から import します。サーバーでのレンダリング中は何もしません。
 
-`startPwa({ every, within, reload, worker, texts })` は、サービスワーカーを起動します。何度呼び出しても同じオブジェクトを返し、オプションは最初の呼び出しのものだけが使われます。`every` と `within` の単位は分です。`reload` も含め、詳しくは[更新](../updates.md)を参照してください。`texts` では、okeru が表示する文章を変更できます（[多言語対応](../languages.md#インストール手順)）。`texts` だけは、2 回目以降の呼び出しで渡したものも追加されます。ビルドのオプション `worker` でファイル名を変更した場合は、`startPwa({ worker: '/worker.js' })` のように、ここでもその URL を指定します。公開したあとでファイル名を変更しないでください。以前アクセスしたユーザーの端末には、古いファイル名のサービスワーカーが残り続けます。
-
-| 戻り値のメソッド      | 説明                                                                                       |
-| --------------------- | ------------------------------------------------------------------------------------------ |
-| `get()`               | 現在の状態 `{ canInstall, way, installed, ready, version, until, online, copied }` を返す  |
-| `subscribe(listener)` | 呼び出した時点と、状態が変わるたびにリスナーを呼び出す。購読を解除する関数を返す           |
-| `install()`           | [インストール](../install-button.md)の確認か手順を表示し、インストールされたかどうかを返す |
-| `update()`            | ページを再読み込みして[新しいバージョン](../updates.md)に切り替える                        |
-| `forget()`            | [ユーザーの個人データ](../signing-in.md)のキャッシュを削除する                             |
-
-`canInstall`、`way`、`installed` については[インストールボタン](../install-button.md)、`ready` と `until` については[更新](../updates.md)、`copied` については[サーバーがレンダリングするページ](../server-pages.md)を参照してください。
-
-`version` は、新しいバージョンの番号です。取得できるのは[専用のウィンドウで動くアプリ](../../webview/updates.md)だけで、ブラウザでは `undefined` になります。
-
-`online` は、ブラウザの `navigator.onLine` の値です。実際には通信できない状態でも `true` になることがあります。
-
 | 関数                                                      | 説明                                                                                                                                                                                                   |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [`startPwa(options)`](#startpwa)                          | サービスワーカーを起動する。[インストール](../install-button.md)や[更新](../updates.md)ができるかどうかがわかる。`get`、`subscribe`、`install`、`update`、`forget` がある                              |
 | [`outbox()`](#outbox)                                     | [送信待ちのデータ](../sending.md#送信待ちのデータを表示する)を扱う。`get`、`subscribe`、`read`、`send`、`drop` がある                                                                                  |
 | [`onChanged(listener)`](#onchanged)                       | キャッシュしたレスポンスの[内容が変わった](../api-answers.md)ときに通知する                                                                                                                            |
 | [`onReceived(listener)`](#onreceived)                     | [ほかのアプリから共有されたデータ](../sharing.md)や、アプリで開いたファイルを受け取る                                                                                                                  |
@@ -38,6 +23,115 @@
 | [`askPersist()`](#askpersist)                             | ストレージのデータを自動で削除しないよう、ブラウザに要求する                                                                                                                                           |
 
 それぞれの型、省略時の値、使用例は、このあとの各項目にあります。
+
+## 起動
+
+### `startPwa()`
+
+```typescript
+function startPwa(options?: PwaOptions): Pwa;
+
+type PwaOptions = {
+  worker?: string;
+  every?: number;
+  reload?: () => boolean | Promise<boolean>;
+  within?: number;
+  texts?: PwaTexts;
+};
+
+type PwaTexts = {
+  addToHomeScreen?: Localized;
+  addToHomeScreenSteps?: Localized;
+  addToDock?: Localized;
+  addToDockSteps?: Localized;
+  openInBrowser?: Localized;
+  openInBrowserSteps?: Localized;
+  close?: Localized;
+};
+
+type Localized = string | Readonly<Record<string, string>>;
+
+type Pwa = {
+  get: () => PwaState;
+  subscribe: (listener: (state: PwaState) => void) => () => void;
+  update: () => void;
+  install: () => Promise<boolean>;
+  forget: () => Promise<void>;
+};
+
+type PwaState = {
+  canInstall: boolean;
+  way: 'prompt' | 'ios' | 'mac' | 'browser' | undefined;
+  installed: boolean;
+  ready: boolean;
+  version: string | undefined;
+  until: Date | undefined;
+  online: boolean;
+  copied: Date | undefined;
+};
+```
+
+サービスワーカーを起動します。[`@okeru/webview` のウィンドウ](../../webview/updates.md)では、アプリの自動更新を始めます。ページの最初に 1 回呼び出してください。何度呼び出しても同じオブジェクトを返し、オプションは最初の呼び出しのものだけが使われます。2 回目以降に別のオプションを渡すと、コンソールに警告が出ます。`texts` だけは、あとから渡したものも追加されます。
+
+| `options` の項目 | 説明                                                                                                                                                                                      | 省略時                                              |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `every`          | ページを開いている間に、[新しいバージョンを確認する](../updates.md#更新を確認するタイミング)間隔（分）。`0` にすると、ページを開いたときと、ページに戻ったときだけ確認する                | `60`                                                |
+| `within`         | 新しいバージョンを見つけてから、[自動で再読み込みする](../updates.md#更新の期限を設定する)までの時間（分）。最短は `1`                                                                    | 期限なし                                            |
+| `reload`         | 新しいバージョンが届いたあと、5 秒ごとに呼び出される関数。`true` を返すと[ページを再読み込みし](../updates.md#操作する人がいない画面)、保存していない入力内容は失われる。Promise も返せる | `within` の期限がなければ、自動では再読み込みしない |
+| `worker`         | サービスワーカーの URL。ビルドのオプション `worker` でファイル名を変更した場合に、`/worker.js` のように指定する                                                                           | manifest と同じ場所の `sw.js`                       |
+| `texts`          | [`install()` が表示する文章](../languages.md#インストール手順)。それぞれ、全言語共通の文字列か、言語ごとの文章を指定する（`Localized`）                                                   | 日本語か英語の文章                                  |
+
+> [!WARNING]
+> 公開したあとで、サービスワーカーのファイル名を変更しないでください。以前アクセスしたユーザーの端末には、古いファイル名のサービスワーカーが残り続けます。
+
+| `texts` の項目                            | 表示される場所                                  |
+| ----------------------------------------- | ----------------------------------------------- |
+| `addToHomeScreen`、`addToHomeScreenSteps` | iPhone と iPad                                  |
+| `addToDock`、`addToDockSteps`             | Mac の Safari                                   |
+| `openInBrowser`、`openInBrowserSteps`     | LINE など、インストールできないアプリ内ブラウザ |
+| `close`                                   | 手順の下のボタン                                |
+
+サービスワーカーを起動できなくても、`startPwa()` はエラーを投げません。コンソールに警告を出し、アプリは通信が必要な普通のページとして動き続けます。
+
+戻り値のオブジェクトには、次のメソッドがあります。
+
+| 戻り値のメソッド      | 説明                                                                                                                                                                             |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get()`               | 現在の状態を返す                                                                                                                                                                 |
+| `subscribe(listener)` | 呼び出した時点と、状態が変わるたびにリスナーを呼び出す。購読を解除する関数を返す                                                                                                 |
+| `install()`           | [インストール](../install-button.md)の確認か手順を表示する。ユーザーが確認に同意すると `true` を返す。手順を表示した場合は、常に `false` を返す                                  |
+| `update()`            | ページを再読み込みして[新しいバージョン](../updates.md)に切り替える。`@okeru/webview` のウィンドウでは、新しいバージョンのアプリを開き直す。新しいバージョンがなければ何もしない |
+| `forget()`            | [ユーザーの個人データ](../signing-in.md)のキャッシュと、送信待ちのデータを削除する。ログアウトのときに呼び出す                                                                   |
+
+`install()` は、ボタンが押されたときに呼び出してください。[ブラウザの確認](https://developer.mozilla.org/en-US/docs/Web/API/BeforeInstallPromptEvent/prompt)は、ユーザーが操作したときにしか表示できません。
+
+状態には、次の項目があります。
+
+| 状態の項目   | 説明                                                                                                                                                                      |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `canInstall` | [インストールボタン](../install-button.md)を表示するかどうか                                                                                                              |
+| `way`        | インストールの方法。`'prompt'`（ブラウザが確認する）、`'ios'`、`'mac'`、`'browser'`（先に普通のブラウザで開く必要がある）のいずれか。インストールできなければ `undefined` |
+| `installed`  | アプリが専用のウィンドウで動いているか、たった今インストールされたかどうか                                                                                                |
+| `ready`      | [新しいバージョン](../updates.md)が届いているかどうか                                                                                                                     |
+| `version`    | 新しいバージョンの番号。取得できるのは[専用のウィンドウで動くアプリ](../../webview/updates.md)だけで、ブラウザでは `undefined` になる                                     |
+| `until`      | 自動で再読み込みする予定時刻。`within` を指定し、新しいバージョンが届いている場合だけ入る                                                                                 |
+| `online`     | ブラウザの `navigator.onLine` の値。実際には通信できない状態でも `true` になることがある                                                                                  |
+| `copied`     | [以前アクセスしたときのコピー](../server-pages.md)を表示している場合に、そのページが作られた日時。それ以外は `undefined`                                                  |
+
+```ts
+import { startPwa } from '@okeru/pwa';
+
+const pwa = startPwa({ every: 30 });
+const install = document.querySelector<HTMLButtonElement>('#install')!;
+const update = document.querySelector<HTMLButtonElement>('#update')!;
+
+pwa.subscribe(({ canInstall, ready }) => {
+  install.hidden = !canInstall;
+  update.hidden = !ready;
+});
+install.addEventListener('click', () => pwa.install());
+update.addEventListener('click', () => pwa.update());
+```
 
 ## 通知
 

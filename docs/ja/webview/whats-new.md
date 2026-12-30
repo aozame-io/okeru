@@ -18,7 +18,7 @@
 
 ## 0.2.0-alpha.6
 
-2026 年 12 月 30 日
+2026 年 12 月 31 日
 
 **対応が必要な場合がある変更:**
 
@@ -35,6 +35,10 @@
 - [`allow`](permissions.md) に指定していない機能を使うと、追加する権限の名前が `NotAllowedError` のメッセージに表示されます
 - コマンド、オプション、値を書き間違えると、`Did you mean --allow?` のように近い名前を表示します
 - `showOpenFilePicker()`、`showSaveFilePicker()`、`showDirectoryPicker()`、`launchQueue` の型を追加しました。ページで [`@okeru/webview/page` から import する](files.md)と使えます
+
+**修正:**
+
+- Linux で、パソコンの負荷が高いときに、アプリに含まれる動画と音声の再生が失敗することがある問題を修正しました
 
 ## 0.2.0-alpha.5
 

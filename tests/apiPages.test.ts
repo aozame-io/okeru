@@ -10,8 +10,7 @@ const ofPwa = Object.keys(await import('../packages/pwa/src/page'));
 const ofWebview = Object.keys(await import('../packages/webview/src/inPage'));
 /** 説明を書く関数。webview の入口は pwa の関数も公開しているが、説明は pwa のページにある */
 const FUNCTIONS: Record<(typeof API)[number]['entry'], string[]> = {
-  // startPwa() は、ページの最初で説明している
-  'packages/pwa/src/page.ts': ofPwa.filter((name) => name !== 'startPwa'),
+  'packages/pwa/src/page.ts': ofPwa,
   'packages/webview/src/inPage.ts': ofWebview.filter((name) => !ofPwa.includes(name)),
 };
 const plain = (code: string): string => code.replaceAll(/[\s;,|]/gu, '');

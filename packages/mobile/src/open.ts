@@ -108,6 +108,9 @@ async function openOnApple(
   return simulator.name;
 }
 
+/** What it was opened on, and what is to be done once it needs the computer no more. */
+type Opened = { name: string; end: () => Promise<void> };
+
 /** The first that is there. */
 async function firstOf(paths: readonly (string | undefined)[]): Promise<string | undefined> {
   const real = paths.flatMap((path) => (path === undefined || path === '' ? [] : [path]));
@@ -151,7 +154,8 @@ async function openOnAndroid(
   folder: string,
   id: string,
   name: string | undefined,
-): Promise<string> {
+  port: number | undefined,
+): Promise<Opened> {
   const isWindows = process.platform === 'win32';
   const home = await androidHome();
   const adb = join(home, 'platform-tools', isWindows ? 'adb.exe' : 'adb');
@@ -170,9 +174,18 @@ async function openOnAndroid(
   });
   const app = join(folder, 'app/build/outputs/apk/debug/app-debug.apk');
   await run([adb, '-s', phone, 'install', '-r', app]);
+  const place = `tcp:${String(port)}`;
+  if (port !== undefined) await run([adb, '-s', phone, 'reverse', place, place]);
   const start = `${id}/io.okeru.app.MainActivity`;
   await run([adb, '-s', phone, 'shell', 'am', 'start', '-S', '-W', '-n', start]);
-  return phone;
+  return {
+    name: phone,
+    end: async () => {
+      // The phone may be gone by then, and this with it
+      if (port !== undefined)
+        await run([adb, '-s', phone, 'reverse', '--remove', place]).catch(() => '');
+    },
+  };
 }
 
 export type OpenOptions = {
@@ -183,14 +196,21 @@ export type OpenOptions = {
   on?: string;
 };
 
-/** Gives the name of what it was opened on. */
-export async function open({ app, device, on }: OpenOptions): Promise<string> {
+/** `port`: one of this computer, which the app then reaches as its own. A simulator does so anyway. */
+export async function openWith({ app, device, on }: OpenOptions, port?: number): Promise<Opened> {
   const { id, devices } = await madeIn(app);
   if (!devices.includes(device))
     throw new Error(
       `the app in ${app} was not made for ${device}, but for ${devices.join(' and ')}`,
     );
-  return device === 'android'
-    ? openOnAndroid(resolve(app, 'android'), androidIdOf(id), on)
-    : openOnApple(resolve(app, 'ios'), id, device, on);
+  if (device === 'android')
+    return openOnAndroid(resolve(app, 'android'), androidIdOf(id), on, port);
+  const name = await openOnApple(resolve(app, 'ios'), id, device, on);
+  return { name, end: () => Promise.resolve() };
+}
+
+/** Gives the name of what it was opened on. */
+export async function open(options: OpenOptions): Promise<string> {
+  const { name } = await openWith(options);
+  return name;
 }
