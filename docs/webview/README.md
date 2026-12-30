@@ -33,6 +33,7 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 - [A title bar of your own](./title-bar.md)
 - [Open at login](./login.md)
 - [After a crash or a hang](./recovery.md)
+- [Error log](./error-log.md)
 - [Ask who it is](./verify.md)
 - [Keep the computer awake](./awake.md)
 - [Battery, sleep and being away](./power.md)

@@ -16,5 +16,8 @@ and open it again in airplane mode. Each is installed as an app of its own.
 | [calendar](https://aozame-io.github.io/okeru/demo/calendar/) | shortcuts on a long press of the icon, with Najimu    | [Preact](https://github.com/aozame-io/okeru/tree/main/examples/calendar) |
 | [check](https://aozame-io.github.io/okeru/demo/check/)       | goes through what works on the device in your hand    | [hono/jsx](https://github.com/aozame-io/okeru/tree/main/examples/check)  |
 
+The [catalog](https://aozame-io.github.io/okeru/catalog/) shows the parts of these apps one by one, in states that are
+hard to get to by hand: a new version is here, there is no network, or the page was opened on an iPhone or inside LINE.
+
 They are files only, without a server, so [sending later](sending.md) and [notifications](notifications.md)
 are not in them.

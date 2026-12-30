@@ -5,7 +5,7 @@ import pwa from '../packages/pwa/package.json';
 import webview from '../packages/webview/package.json';
 import { drawPackageHome } from './home';
 import { ENGLISH, JAPANESE, NAMES, type Guide } from './locales';
-import { DEMO_DIR, FONT_CSS, REPO, REPORT_DIR, SITE } from './meta';
+import { CATALOG_DIR, DEMO_DIR, FONT_CSS, PREVIEWS_DIR, REPO, REPORT_DIR, SITE } from './meta';
 import { drawSettingsFilm } from './settingsFilm';
 
 const VERSIONS: Record<Guide, string> = { pwa: pwa.version, webview: webview.version };
@@ -37,7 +37,7 @@ export default defineDocs({
   footer: { en: ENGLISH.footer, ja: JAPANESE.footer },
   // docs/ の直下にあるのは、入口（index.md）のほかは、開発する人のためのもの
   exclude: ['BRAND.md', 'DATA.md', 'RELEASE.md', 'features.md'],
-  folders: [DEMO_DIR, REPORT_DIR],
+  folders: [DEMO_DIR, CATALOG_DIR, PREVIEWS_DIR, REPORT_DIR],
   icon: './docs/images/icon.svg',
   logo: './docs/images/icon.svg',
   // SNS やチャットにリンクを貼ったときの絵
