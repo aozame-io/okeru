@@ -43,7 +43,7 @@ features:
 bun add -d @okeru/pwa
 ```
 
-Put a square `icon.png` of 1024x1024 into `public`, and add the plugin:
+Put a picture for the icon, `icon.svg` or a square `icon.png` of 1024x1024, into `public`, and add the plugin:
 
 ```ts
 // vite.config.ts

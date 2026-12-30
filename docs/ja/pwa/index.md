@@ -43,7 +43,7 @@ features:
 bun add -d @okeru/pwa
 ```
 
-`public` に 1024x1024 の正方形の `icon.png` を置き、プラグインを追加します。
+`public` に アイコンの画像（`icon.svg`、または 1024x1024 の `icon.png`）を置き、プラグインを追加します。
 
 ```ts
 // vite.config.ts
