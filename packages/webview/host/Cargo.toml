@@ -51,8 +51,10 @@ features = ["CFArray", "CFData", "CFDictionary", "CFError", "CFNumber", "CFStrin
 version = "0.3"
 default-features = false
 features = [
+  "NSAlert",
   "NSApplication",
   "NSBox",
+  "NSButton",
   "NSColor",
   "NSControl",
   "NSFont",
@@ -67,6 +69,7 @@ features = [
   "NSView",
   "NSWindow",
   "NSWorkspace",
+  "block2",
   "libc",
   "objc2-core-foundation",
   "std",

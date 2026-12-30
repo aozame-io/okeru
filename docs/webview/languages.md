@@ -90,7 +90,7 @@ A plain string is for everyone, in every language. What you leave out stays as o
 | `quit`, `undo`, `redo`, `cut`, `copy`, `paste`, `selectAll`, `find`, `minimize`, `fullscreen` | `Quit`, `Undo` and so on                                                                                          | [Menus](menus.md), for a `role` without a `label`                                         |
 | `edit`, `window`, `hide`, `closeWindow`, `findNext`, `findPrevious`                           | `Edit`, `Window`, `Hide {app}` and so on                                                                          | The menu of a Mac. `findNext` and `findPrevious` also on Linux                            |
 
-`{file}` and `{app}` become the name of the file and of the app. The buttons of `alert()` and `confirm()` come from the system.
+`{file}` and `{app}` become the name of the file and of the app. The buttons of `alert()` and `confirm()` come from the system. Only on a Mac, `cancel` is on that of `confirm()` too.
 
 ### When people choose the language in the app
 

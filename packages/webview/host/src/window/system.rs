@@ -1,4 +1,6 @@
 //! What the system shows for a page: windows to choose a file and to ask, and the browser.
+#[cfg(target_os = "macos")]
+mod alert;
 #[cfg(windows)]
 mod dialog;
 mod say;
@@ -9,6 +11,8 @@ use std::pin::Pin;
 use std::process::{Command, Stdio};
 use std::{env, future, thread};
 
+#[cfg(target_os = "macos")]
+pub use alert::ask;
 #[cfg(windows)]
 pub use dialog::ask;
 #[cfg(target_os = "linux")]
@@ -16,7 +20,7 @@ use gtk::glib;
 use rfd::{AsyncFileDialog, FileHandle};
 #[cfg(target_os = "linux")]
 pub use say::as_elsewhere;
-#[cfg(unix)]
+#[cfg(target_os = "linux")]
 pub use say::ask;
 #[cfg(windows)]
 pub use say::{has_older_open, tell_of_older};

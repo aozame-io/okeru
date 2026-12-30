@@ -6,6 +6,8 @@ use rfd::{AsyncMessageDialog, MessageButtons, MessageDialogResult};
 use tao::window::Window;
 
 use super::Later;
+#[cfg(target_os = "macos")]
+use super::alert::ask_or_cancel;
 #[cfg(windows)]
 use super::ask;
 #[cfg(target_os = "linux")]
@@ -20,7 +22,11 @@ use crate::names::{AppName, Said};
 /// Asks before what is not saved is lost.
 pub fn may_leave(window: &Window, name: &AppName, texts: &Texts) -> Later<bool> {
     let buttons = [Text::Close, Text::Cancel].map(|text| texts.say(text));
-    let said = ask(window, name, &texts.say(Text::Unsaved), buttons);
+    let text = texts.say(Text::Unsaved);
+    #[cfg(target_os = "macos")]
+    let said = ask_or_cancel(window, name, &text, buttons);
+    #[cfg(not(target_os = "macos"))]
+    let said = ask(window, name, &text, buttons);
     Box::pin(async move { said.await == Some(true) })
 }
 
@@ -39,31 +45,6 @@ pub fn tell_of_older(window: &Window, name: &AppName, texts: &Texts) {
         .set_title(name.as_ref())
         .set_description(texts.say(Text::AlreadyOpen))
         .show();
-}
-
-/// Whether the person has chosen the first of two buttons, which Enter presses. Nothing when it was neither, such as with Escape.
-#[cfg(target_os = "macos")]
-pub fn ask(
-    window: &Window,
-    name: &AppName,
-    text: &str,
-    [first, second]: [String; 2],
-) -> Later<Option<bool>> {
-    let dialog = AsyncMessageDialog::new()
-        .set_parent(window)
-        .set_title(name.as_ref())
-        .set_description(text)
-        .set_buttons(MessageButtons::OkCancelCustom(first.clone(), second));
-    let said = dialog.show();
-    Box::pin(async move {
-        match said.await {
-            MessageDialogResult::Custom(said) => Some(said == first),
-            MessageDialogResult::Yes
-            | MessageDialogResult::No
-            | MessageDialogResult::Cancel
-            | MessageDialogResult::Ok => None,
-        }
-    })
 }
 
 /// The dialogs of `rfd` would not tell the second button from Escape here.
@@ -102,7 +83,16 @@ pub fn ask(
 }
 
 /// `alert`, or `confirm` when it `asks`. The answer is whether the person agreed.
-pub fn say(window: &Window, name: &AppName, text: &Said, asks: bool) -> Later<bool> {
+pub fn say(window: &Window, name: &AppName, text: &Said, asks: bool, texts: &Texts) -> Later<bool> {
+    // `rfd` has only English words there
+    #[cfg(target_os = "macos")]
+    if asks {
+        let buttons = ["OK".to_owned(), texts.say(Text::Cancel)];
+        let said = ask_or_cancel(window, name, text.as_ref(), buttons);
+        return Box::pin(async move { said.await == Some(true) });
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _: &Texts = texts;
     let buttons = if asks {
         MessageButtons::OkCancel
     } else {

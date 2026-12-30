@@ -153,7 +153,13 @@ impl App {
 
     pub(super) fn say(&self, id: WindowId, saying: &Saying, responder: RequestAsyncResponder) {
         if let Some(shown) = self.windows.get(&id) {
-            let said = system::say(&shown.window, &self.name, &saying.text, saying.asks);
+            let said = system::say(
+                &shown.window,
+                &self.name,
+                &saying.text,
+                saying.asks,
+                &self.texts,
+            );
             let host = Arc::clone(&shown.host);
             host.stands.begin();
             system::wait(said, move |agreed| {

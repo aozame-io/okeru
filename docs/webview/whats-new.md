@@ -16,6 +16,11 @@ Not released yet
 
 - On Windows, the buttons of the questions of the window say what they do, such as `Wait` and `Reload`, and not `Yes` and `No`
 
+**Fixed:**
+
+- On a Mac, the button of `confirm()` that cancels is in the language of the person, and no longer always `Cancel`
+- On a Mac, Escape leaves the window open in every language when the window asks before it closes
+
 ## 0.2.0-alpha.6
 
 31 December 2026

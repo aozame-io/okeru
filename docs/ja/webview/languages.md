@@ -90,7 +90,7 @@ export default defineConfig({
 | `quit`、`undo`、`redo`、`cut`、`copy`、`paste`、`selectAll`、`find`、`minimize`、`fullscreen` | `終了`、`元に戻す` など                                                                                      | [メニュー](menus.md)で、`role` だけを指定して `label` を省略した項目                                    |
 | `edit`、`window`、`hide`、`closeWindow`、`findNext`、`findPrevious`                           | `編集`、`ウィンドウ`、`{app}を非表示` など                                                                   | macOS のメニュー。`findNext` と `findPrevious` は Linux でも使う                                        |
 
-`{file}` はファイル名に、`{app}` はアプリ名に置き換わります。`alert()` と `confirm()` のボタンには、OS の文章が使われます。
+`{file}` はファイル名に、`{app}` はアプリ名に置き換わります。`alert()` と `confirm()` のボタンには、OS の文章が使われます。macOS の `confirm()` だけは、キャンセルのボタンに `cancel` を使います。
 
 ### アプリの中で言語を切り替える
 
