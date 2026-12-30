@@ -1,7 +1,7 @@
 /** One file of a build, as finish() writes it into the service worker, and as the doctor reads it out of one. */
 import { array, type InferOutput, literal, object, optional } from 'valibot';
 
-import { FileAddress, FileHash } from '../../../core/src/model/names';
+import { FileAddress, FileHash } from '../../../../core/src/model/names';
 
 const BuildFile = object({
   path: FileAddress,

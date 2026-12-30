@@ -1,13 +1,13 @@
 /** `okeru doctor`: looks for mistakes that a build cannot see, and says what to do about them. Changes nothing. */
 import { isAbsolute, join } from 'node:path';
 
-import { foundIn, onlyOne, type Found } from '../../core/src/app/detect';
-import { exists } from '../../core/src/folder';
-import { pwaConfigIn } from './configFile';
-import { type Finding, mistake, warning } from './doctor/finding';
-import { checkFolder, notWired } from './doctor/folder';
-import { checkProject, inGit, projectIn } from './doctor/project';
-import { checkSite } from './doctor/site';
+import { foundIn, onlyOne, type Found } from '../../../core/src/app/detect';
+import { exists } from '../../../core/src/folder';
+import { pwaConfigIn } from '../build/configFile';
+import { type Finding, mistake, warning } from './finding';
+import { checkFolder, notWired } from './folder';
+import { checkProject, inGit, projectIn } from './project';
+import { checkSite } from './site';
 
 export type Diagnosis = { looked: string; findings: Finding[]; next?: string };
 

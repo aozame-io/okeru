@@ -4,7 +4,7 @@
  * A page keeps the files of the build it was opened with, also after a newer build has arrived, so that a part of it
  * that is loaded late is still there. Reloading the page brings the newest build.
  */
-import { type ClientId, isText, isTexts, tableOf } from '../../core/src/shape';
+import { type ClientId, isText, isTexts, tableOf } from '../../../core/src/shape';
 import {
   anywhere,
   fill,
@@ -17,8 +17,8 @@ import {
   SERVER,
   tidy,
   wholeNames,
-} from './worker/builds';
-import { forget, stillKeeping } from './worker/data';
+} from './builds';
+import { forget, stillKeeping } from './data';
 import {
   answerKept,
   answerSent,
@@ -32,11 +32,11 @@ import {
   pageAt,
   seen,
   tidyData,
-} from './worker/more';
-import { part } from './worker/part';
-import { pressed, pushed } from './worker/push';
-import { dropWaiting, sendWaiting, synced } from './worker/resend';
-import { absolute, own, plain, scope, spelled, worker, type Asked } from './worker/shared';
+} from './more';
+import { part } from './part';
+import { pressed, pushed } from './push';
+import { dropWaiting, sendWaiting, synced } from './resend';
+import { absolute, own, plain, scope, spelled, worker, type Asked } from './shared';
 
 const listed = new Map(own.files.map(({ path, hash }) => [absolute(path), hash]));
 const pages = new Map(

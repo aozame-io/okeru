@@ -2,13 +2,13 @@
 import { readdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
-import { addressFrom, type Tag } from '../../core/src/app/head';
-import type { Manifest } from '../../core/src/app/manifest';
-import { parsed, nameFor, pictureIn, picturesIn, textOf } from '../../core/src/app/project';
-import { manifestFrom } from '../../core/src/model/manifest';
-import { type Base, type FilePath, filePath } from '../../core/src/model/names';
-import { FAVICON, MADE, makeIcons, TOUCH_ICON } from '../../core/src/picture/icons';
-import { isOurs } from '../../core/src/picture/png';
+import { addressFrom, type Tag } from '../../../core/src/app/head';
+import type { Manifest } from '../../../core/src/app/manifest';
+import { parsed, nameFor, pictureIn, picturesIn, textOf } from '../../../core/src/app/project';
+import { manifestFrom } from '../../../core/src/model/manifest';
+import { type Base, type FilePath, filePath } from '../../../core/src/model/names';
+import { FAVICON, MADE, makeIcons, TOUCH_ICON } from '../../../core/src/picture/icons';
+import { isOurs } from '../../../core/src/picture/png';
 import type { Settings } from './model/options';
 
 export type App = {

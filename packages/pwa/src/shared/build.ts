@@ -1,6 +1,6 @@
-import type { BuildId, FileAddress, Pattern } from '../../core/src/model/names';
-import type { BuildFile } from './model/buildFile';
-import type { Days, Entries, How, Seconds } from './model/options';
+import type { BuildId, FileAddress, Pattern } from '../../../core/src/model/names';
+import type { BuildFile } from '../build/model/buildFile';
+import type { Days, Entries, How, Seconds } from '../build/model/options';
 import type { Fields } from './received';
 
 /** Which answers are kept that are not files of the build, and how they are used. */

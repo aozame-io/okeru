@@ -38,7 +38,9 @@ const APART = ['README.md', 'package.json', 'tests/*.test.ts'].map(
 
 /** ビルドが書き出す（git に無い）ファイルは、元のファイルを見る。ここを動かすジョブは、依存を入れず、ビルドもしない */
 const WRITTEN: Partial<Record<string, string[]>> = {
-  './workerSource': ['./worker', './worker/less', './dev/worker'],
+  'packages/pwa/src/build/workerSource': ['worker', 'less', 'dev'].map((name) =>
+    resolve(`packages/pwa/src/worker/${name}`),
+  ),
 };
 
 /** packages/webview は、npm に出すときに packages/core や packages/pwa の一部を取り込む。そのファイルを import から探す */
@@ -55,7 +57,7 @@ async function outside(files: string[], seen = new Set<string>()): Promise<strin
       const imports = reader.scanImports(text.replace(/^#!.*/u, ''));
       const own = imports
         .filter(({ path }) => path.startsWith('.'))
-        .flatMap(({ path }) => WRITTEN[path] ?? [path]);
+        .flatMap(({ path }) => WRITTEN[relative('.', resolve(dirname(file), path))] ?? [path]);
       return Promise.all(own.map((path) => Bun.resolve(path, resolve(dirname(file)))));
     }),
   );

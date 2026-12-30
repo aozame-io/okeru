@@ -1,5 +1,5 @@
 /** Keeps what a page sends without a network. resend.ts sends it later. */
-import { WAITING } from '../waiting';
+import { WAITING } from '../shared/waiting';
 import { matcher, stillKeeping } from './data';
 import { changed, put, sendWaiting, TAG } from './resend';
 import { type Asked, own, worker } from './shared';

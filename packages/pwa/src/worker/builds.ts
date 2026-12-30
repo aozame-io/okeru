@@ -10,7 +10,7 @@ import {
   now,
   tableOf,
 } from '../../../core/src/shape';
-import type { Build } from '../build';
+import type { Build } from '../shared/build';
 import { fromServer, isOf, UNSURE, type Whole } from './server';
 import { absolute, BUILDS, own, PINS, spelled, unredirected, wait, worker } from './shared';
 

@@ -4,8 +4,8 @@ import {
   type FileAddress,
   type FilePath,
   type OwnPattern,
-} from '../../core/src/model/names';
-import type { Build, PageRule } from './build';
+} from '../../../core/src/model/names';
+import type { Build, PageRule } from '../shared/build';
 import type { Settings } from './model/options';
 
 type Rules = Pick<Build, 'offlineAt' | 'pages' | 'ignore'>;
