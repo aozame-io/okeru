@@ -17,8 +17,6 @@ const same = (what: string, is: unknown, wanted: unknown): void => {
   if (!isRight) problems.push(`${what}: ${JSON.stringify(is)} ≠ ${JSON.stringify(wanted)}`);
 };
 
-/** Linux の outerHeight には、openbox の描くタイトルバーが入らない */
-const TITLE = platform === 'linux' ? 20 : 0;
 type Point = readonly [number, number];
 const HANDS = join(import.meta.dir, '../../packages/webview/tests/drag');
 async function drag([x, y]: Point, [toX, toY]: Point): Promise<void> {
@@ -51,23 +49,25 @@ try {
   type Page = typeof page;
   const tabsOf = (at: Page): Promise<string[]> =>
     at.evaluate(() => [...document.querySelectorAll('[role=tab]')].map((one) => one.textContent));
-  /** 画面の上での、その要素の真ん中 */
-  const middle = async (at: Page, selector: string, index = 0): Promise<Point> => {
-    const said = await at.evaluate(
-      (what: string, which: number) => {
+  /** 画面の上での、その要素の真ん中。Mac の outerWidth は 0 なので、ウィンドウの場所は okeru に聞く */
+  const middle = (at: Page, selector: string, index = 0): Promise<Point> =>
+    at.evaluate(
+      async (what: string, which: number) => {
+        type Bounds = Record<'x' | 'y' | 'width' | 'height', number>;
+        const { okeruWindow } = globalThis as unknown as {
+          okeruWindow: { getWindowBounds: () => Promise<Bounds> };
+        };
+        const { x, y, width, height } = await okeruWindow.getWindowBounds();
+        const edge = (width - innerWidth) / 2;
         const box = document.querySelectorAll(what)[which]!.getBoundingClientRect();
-        const edge = (outerWidth - innerWidth) / 2;
-        const top = screenY + outerHeight - edge - innerHeight;
-        const place = [screenX + edge + box.x + box.width / 2, top + box.y + box.height / 2];
-        return { place, all: [screenX, screenY, outerWidth, outerHeight, innerWidth, innerHeight] };
+        return [
+          x + edge + box.x + box.width / 2,
+          y + height - edge - innerHeight + box.y + box.height / 2,
+        ] as const;
       },
       selector,
       index,
     );
-    console.warn(selector, index, said);
-    const [x = 0, y = 0] = said.place;
-    return [x, y + TITLE];
-  };
   const place = (at: Page, box: readonly number[]): Promise<void> =>
     at.evaluate(
       (x: number, y: number, width: number, height: number) => {
@@ -109,8 +109,6 @@ try {
   await part.text('.cm-content', '書きかけ');
   same('外で放すと、新しいウィンドウになる', await tabsOf(part), [`${name} 未保存`]);
   same('元のウィンドウからは消える', (await tabsOf(page)).length, 2);
-  const at = await part.evaluate(() => [screenX, screenY]);
-  console.warn('新しいウィンドウの位置', at);
   await place(part, [600, 40, 400, 360]);
   await Bun.sleep(1000);
 
