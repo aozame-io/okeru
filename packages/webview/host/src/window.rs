@@ -422,7 +422,9 @@ impl App {
     }
     fn policy(&self) -> Option<HeaderValue> {
         let policy = connect::policy(&self.about.connect, self.about.dev.is_some())?;
-        policy.parse().ok()
+        // It is all letters that may stand there. If not, the page rather has too little
+        let nothing = HeaderValue::from_static("default-src 'self'");
+        Some(policy.parse().unwrap_or(nothing))
     }
     /// What answers to the page of a window.
     fn host(&self, window: &Window, begin: Begin) -> Host {

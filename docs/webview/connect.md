@@ -42,7 +42,7 @@ It counts for all that a page loads and sends: `fetch()`, `WebSocket`, scripts, 
 
 `appFetch()` is not held back by CORS, so it is more careful with this computer and the network around it:
 
-- All that `all` or a `*` stands for stops at the door of the home or the company. `localhost`, `192.168.1.1` and names that lead there are refused, unless they are written down or `local` is
+- All that `all` or a `*` stands for stops at the door of the home or the company. `localhost`, `192.168.1.1` and names that lead there are refused, unless they are written down or `local` is. `fetch()` in the page is not held back in this way
 - `all` is for `https` only. For a server without encryption, write down its address, too
 - With `local`, it reaches every device on the network. The page itself then reaches only `localhost`, `127.0.0.1` and names that end in `.local`. For a device that has only a number, use `appFetch()`, or write down the number
 
