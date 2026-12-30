@@ -346,6 +346,13 @@ fn answered(said: Result<(), String>) -> Answer {
     }
 }
 
+/// To show the web view takes a while, in which the page can begin already.
+#[cfg(target_os = "linux")]
+fn begin(view: &WebView, address: &str) -> wry::Result<()> {
+    view.load_url(address)?;
+    view.set_visible(true)?;
+    view.focus()
+}
 /// The window shows the pages of the app, and nothing else.
 fn ways_of(host: &Arc<Host>) -> Ways {
     let host = host.clone();
@@ -698,15 +705,12 @@ impl App {
         let view = {
             use tao::platform::unix::WindowExtUnix;
             use wry::{WebViewBuilderExtUnix, WebViewExtUnix};
-            // To show it takes a while, in which the first page can begin already
-            let builder = builder.with_visible(false);
-            let view = builder.build_gtk(window.default_vbox().ok_or("the window has no room")?)?;
+            let room = window.default_vbox().ok_or("the window has no room")?;
+            let view = builder.with_visible(false).build_gtk(room)?;
             system::as_elsewhere(&view, window, &self.name, &self.allowed, host);
             leaving::guard(&view.webview(), &ways);
             // Only now: with the first page begins the process that asks what is allowed (`Allowed::tell`), and it asks once
-            view.load_url(address)?;
-            view.set_visible(true)?;
-            view.focus()?;
+            begin(&view, address)?;
             view
         };
         #[cfg(target_os = "macos")]
