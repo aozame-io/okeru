@@ -54,7 +54,7 @@ bunx @okeru/webview dist --id io.example.app --connect https://api.example.com
 - ほかのサイトとは `postMessage()` でやり取りできます。受け取った内容を使う前に、`event.origin` で送信元を確認してください
 - カメラ、マイク、位置情報を使わせるには、[`--allow`](permissions.md) と `<iframe allow="camera">` のような属性の両方が必要です
 - 表示したサイトが自分で行う通信は、そのサイトに任されます。`connect` の対象にはなりません
-- ほかのサイトの `alert()`、`confirm()`、`prompt()` は表示されません。アプリ自身のダイアログと見分けがつかないためです
+- ほかのサイトの `alert()`、`confirm()`、`prompt()` は、macOS と Linux では表示されません。アプリ自身のダイアログと見分けがつかないためです。Windows では、サイト名を付けて表示されます
 
 `<iframe>` への表示を禁止しているサイトもあります。その場合は、リンクを使ってブラウザで開くか、次の方法でアプリのウィンドウに開いてください。
 

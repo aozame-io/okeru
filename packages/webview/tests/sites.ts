@@ -8,7 +8,7 @@ import type { open as Open } from '../src/test';
 import { browser } from './browser';
 import { make } from './made';
 import type { Own } from './outsideTasks';
-import { ORIGIN, site } from './stranger';
+import { functions, ORIGIN, site } from './stranger';
 
 const isLinux = process.platform === 'linux';
 const problems: unknown[] = [];
@@ -32,7 +32,7 @@ const attempt = async (what) => {
   try { return await Promise.race([what(), late]); } catch (error) { return error.name; }
 };
 const got = {
-  functions: Object.keys(window).filter((name) => /okeru|launchQueue/i.test(name)),
+  functions: ${functions},
   opener: window.opener,
   file: await attempt(async () => (await fetch('${ORIGIN}/letters.txt')).text()),
   window: await attempt(async () => (await fetch('${ORIGIN}/~okeru/system', { method: 'POST', body: '' })).status),

@@ -1,6 +1,9 @@
 /** Another site, for `outside.ts`: what it serves, and a page that tries what it should not have. */
 export const ORIGIN = process.platform === 'win32' ? 'http://app.localhost' : 'app://localhost';
 
+/** What a page has of the app, by its names. The web view of Windows has `launchQueue` of its own. */
+export const functions = `Object.keys(window).filter((name) => /okeru${process.platform === 'win32' ? '' : '|launchQueue'}/i.test(name))`;
+
 /** The page of the other site. It tries all that it should not have, and says what it got. */
 const stranger = (own: string): string => `<!doctype html><title>Stranger</title>
 <div id="edit" contenteditable>x</div><script>
@@ -14,7 +17,7 @@ const attempt = async (name, what) => {
 };
 addEventListener('message', async ({ data }) => {
   if (data !== 'begin') return parent.postMessage({ echo: data }, '*');
-  await attempt('functions', () => Object.keys(window).filter((name) => /okeru|launchQueue/i.test(name)));
+  await attempt('functions', () => ${functions});
   await attempt('document', () => parent.document.title);
   await attempt('script', () => typeof parent.okeruWindow);
   await attempt('file', async () => (await fetch('${ORIGIN}/letters.txt')).text());
@@ -36,7 +39,7 @@ addEventListener('message', async ({ data }) => {
     navigator.geolocation.getCurrentPosition(() => resolve('given'), () => resolve('refused'));
   }));
   await attempt('notices', async () => (typeof Notification === 'undefined' ? 'denied' : (await Notification.requestPermission()) === 'granted'));
-  await attempt('dialog', () => confirm('Is this the app?'));
+  ${process.platform === 'win32' ? '' : "await attempt('dialog', () => confirm('Is this the app?'));"}
   await attempt('windows', () => [1, 2, 3].map((number) => open('${own}/pop' + number) === null));
   await attempt('own window', () => open('${ORIGIN}/other.html') === null);
   await attempt('away', () => { top.location = '${own}/taken'; });
