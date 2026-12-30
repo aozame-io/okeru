@@ -41,7 +41,7 @@ import { closeNotice, notify } from './notice';
 import { powerNow, watchPower, watchSleep } from './power';
 import { openTerminal, runCommand, runInShell, startCommand } from './programs';
 import { renewPush, startPush, stopPush } from './push';
-import { setTitleBarHeight } from './titleBar';
+import { overlay, setTitleBarHeight } from './titleBar';
 import { startUpdates } from './updates';
 
 /** How a window fills the screen. */
@@ -266,8 +266,9 @@ export const okeru = {
   },
 };
 
-// The web view of Windows has the keys, and the menu does not come to know of them
-if (system === 'windows')
+// The web view of Windows has the keys, and the menu does not come to know of them. On Linux a menu that the title bar of the page
+// takes the place of has none
+if (system === 'windows' || (system === 'linux' && overlay !== undefined))
   addEventListener('keydown', (event: KeyboardEvent) => {
     const line = [...wanted.menu.values()].find(
       ({ key, disabled }) => key !== undefined && disabled !== true && isPressed(key, event),

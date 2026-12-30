@@ -32,3 +32,30 @@ Files that are chosen with `<input type="file">` or dropped on the window (`drop
 - A dropped file can only be read. To write into the same file, let the person choose it with `showOpenFilePicker()`
 
 A page can only touch the files that the person chose or opened the app with. It never learns where they are. Only an app made with [`files`](disk.md) gets their paths, and the folders that you name.
+
+## Find in the page
+
+Command+F on macOS, and Ctrl+F on Windows and Linux, look for words in the page, as in a browser. There is nothing to write for it. The bar
+stands beside the page on macOS and Linux, and over its upper right corner on Windows.
+
+| Key                                                                 | What it does           |
+| ------------------------------------------------------------------- | ---------------------- |
+| Enter, or Command+G on macOS, and Ctrl+G or F3 on Windows and Linux | goes to the next one   |
+| the same with Shift                                                 | goes to the one before |
+| Esc                                                                 | closes the bar         |
+
+An app that has a search of its own takes the key as in a browser. After `preventDefault()` in `keydown`, no bar opens:
+
+```ts
+addEventListener('keydown', (event) => {
+  const isFind = event.key === 'f' && (event.metaKey || event.ctrlKey);
+  if (!isFind) return;
+  event.preventDefault();
+  document.querySelector<HTMLInputElement>('#search')?.focus();
+});
+```
+
+- Editors that open their own search with this key, such as CodeMirror, need nothing more
+- An entry of [the menu](menus.md) with `key: 'CmdOrCtrl+F'` is chosen instead
+- An entry with `role: 'find'` opens the bar from the menu
+- It finds what the page has drawn. In a long list that draws only the rows you see, the other rows are not found

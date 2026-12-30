@@ -768,10 +768,13 @@ fn a_file_is_written_bit_by_bit() {
     assert_eq!(begin("write/none/a.txt").0, 404);
     fs::create_dir(one.at("write/sub")).unwrap();
     assert_eq!(begin("write/sub").0, one.write("write/sub", None).0);
-    // The folder is another one in the end
-    let (_, number) = begin("write/sub/a.txt");
-    fs::rename(one.at("write/sub"), one.at("write/moved")).unwrap();
-    assert_ne!(finish(&number, None).0, 200);
+    // The folder is another one in the end. Windows moves none that has an open file in it, as the draft is
+    #[cfg(unix)]
+    {
+        let (_, number) = begin("write/sub/a.txt");
+        fs::rename(one.at("write/sub"), one.at("write/moved")).unwrap();
+        assert_ne!(finish(&number, None).0, 200);
+    }
     one.end();
 }
 /// The page can see the draft, and put something else in its place or in the place of its folder.

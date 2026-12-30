@@ -10,6 +10,7 @@ import { findDevices } from './devices';
  */
 import { tryDisk, tryRemembered } from './disk';
 import { write, type Handle, pause, until } from './file';
+import { searches } from './find';
 import { BEHIND, lies, showsGlass } from './glass';
 import { guided } from './guide';
 import { afterReload, came, type Launch, showLink, withLaunches, withLink } from './launch';
@@ -243,6 +244,8 @@ else if (location.hash === PRESSED) {
           'badge.txt': showsBadge,
           'command.txt': withCommand,
           'bar.txt': showsBar,
+          'find.txt': searches,
+          'find-below.txt': searches,
           'glass.txt': showsGlass,
           'keys.txt': withKeys,
           'media.txt': tryMedia,

@@ -63,6 +63,7 @@ features = [
   "NSRunningApplication",
   "NSScreen",
   "NSTextField",
+  "NSTextFinder",
   "NSView",
   "NSWindow",
   "NSWorkspace",
