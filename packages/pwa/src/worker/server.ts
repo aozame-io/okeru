@@ -37,7 +37,10 @@ async function isWrong(
   return same.includes(true);
 }
 
-/** The page has often just loaded a big file itself, and then the browser still has it. This never asks the network. */
+/**
+ * The page has just loaded most of its files itself, and then the browser still has them. This never asks the network,
+ * and the hash says whether it is a file of the build before.
+ */
 async function fromBrowser(path: string, hash: string): Promise<Response | undefined> {
   try {
     const answer = await fetch(
@@ -55,8 +58,8 @@ export async function fromServer(
   last: boolean,
   before: readonly Whole[] = [],
 ): Promise<Response> {
-  const { path, hash, big, asked = [] } = file;
-  const found = big === true ? await fromBrowser(path, hash) : undefined;
+  const { path, hash, asked = [] } = file;
+  const found = await fromBrowser(path, hash);
   if (found !== undefined) return found;
   const tried: string[] = [];
   // oxlint-disable-next-line no-restricted-syntax -- asks under one name after another, and stops at the first that has the file
