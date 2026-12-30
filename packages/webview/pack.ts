@@ -38,9 +38,12 @@ await bundle({
   outdir: DIST,
 });
 await bundle({
-  entrypoints: [join(OWN, 'src/page.ts'), join(OWN, 'src/inPage.ts'), join(OWN, 'src/files.ts')],
+  entrypoints: ['page', 'inPage', 'files', 'inPage/helper'].map((name) =>
+    join(OWN, `src/${name}.ts`),
+  ),
   target: 'browser',
   minify: { whitespace: true, syntax: true },
+  naming: '[name].[ext]',
   outdir: DIST,
 });
 // 試験のときだけ、アプリの写しに足す（src/test.ts）

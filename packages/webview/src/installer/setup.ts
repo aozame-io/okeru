@@ -51,7 +51,7 @@ export function scriptFor(options: Script): string {
   const scripts = about.command === undefined ? [] : Object.keys(scriptsOf(about.command, 'win32'));
   const pictures = about.icon === undefined ? [] : [ICON];
   const helper = `${helperOf(program)}.exe`;
-  const helpers = about.helper === true ? [helper] : [];
+  const helpers = about.helper === undefined ? [] : [helper];
   const files = [`${program}.exe`, 'page.js', 'NOTICES.txt', 'okeru.json', ...pictures, ...helpers];
   const endings = [...new Set(kinds.flatMap((kind) => kind.endings))];
   const openWith = (ending: string): string =>

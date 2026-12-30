@@ -1,7 +1,8 @@
 /** The Vite plugin. It only calls pack() when the build is done. */
 import { dirname, join, resolve } from 'node:path';
 
-import { toldIn } from './configFile';
+import { toldIn, webviewConfigIn } from './configFile';
+import { MODULE, prepared } from './helperTypes';
 import { pack } from './index';
 import { tell } from './model/options';
 import type { PackOptions } from './options';
@@ -12,6 +13,10 @@ export type VitePlugin = {
   enforce: 'post';
   /** What it was given, for `okeru-webview dev`. */
   api: Partial<PackOptions>;
+  config: () => {
+    optimizeDeps: { exclude: string[] };
+    server: { watch: { ignored: ((path: string) => boolean)[] } };
+  };
   configResolved: (config: {
     root: string;
     base: string;
@@ -20,7 +25,7 @@ export type VitePlugin = {
     plugins: readonly { name: string }[];
     /** Where vite.config.ts is, when there is one. */
     configFile?: string | undefined;
-  }) => void;
+  }) => Promise<void>;
   closeBundle: { order: 'post'; sequential: true; handler: () => Promise<void> };
 };
 
@@ -31,11 +36,23 @@ export function webview(given: Partial<PackOptions> = {}): VitePlugin {
   let folder = '.';
   let built = '';
   let isApp = false;
+  let crate: string | undefined;
   return {
     name: NAME,
     enforce: 'post',
     api: given,
-    configResolved({
+    config: () => ({
+      // It changes with the helper, and Vite would keep the one of before
+      optimizeDeps: { exclude: [MODULE] },
+      server: {
+        watch: {
+          ignored: [
+            (path) => crate !== undefined && resolve(path).startsWith(join(crate, 'target')),
+          ],
+        },
+      },
+    }),
+    async configResolved({
       root,
       base,
       command,
@@ -46,8 +63,14 @@ export function webview(given: Partial<PackOptions> = {}): VitePlugin {
       // Vite closes the bundle of the development server too
       const isServer = Boolean(build.ssr);
       isApp = command === 'build' && !isServer;
-      if (command !== 'build') return;
       folder = dirname(configFile);
+      const { helper } = { ...(await webviewConfigIn(folder)), ...given };
+      if (helper !== undefined) {
+        const path = resolve(folder, helper);
+        const isBuild = command === 'build';
+        if ((await prepared(path, folder, !isBuild)) !== undefined) crate = path;
+      }
+      if (command !== 'build') return;
       built = resolve(root, build.outDir);
       if (!['/', './', ''].includes(base)) {
         throw new Error(

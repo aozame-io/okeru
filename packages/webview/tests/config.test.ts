@@ -170,7 +170,7 @@ const config = (
 test.skipIf(isMac)('Vite makes the app of what it built', async () => {
   const root = await app('vite', { webview: { id: 'io.example.file', allow: { tray: '' } } });
   const plugin = webview({ id: 'io.example.told' });
-  plugin.configResolved(config(root));
+  await plugin.configResolved(config(root));
   await plugin.closeBundle.handler();
   expect(await about(root, 'native')).toMatchObject({
     id: 'io.example.told',
@@ -182,20 +182,20 @@ test.skipIf(isMac)('Vite makes the app of what it built', async () => {
 test('the server of Vite makes no app', async () => {
   const root = await app('served', { webview: { id: 'io.example.app' } });
   const plugin = webview();
-  plugin.configResolved({ ...config(root), command: 'serve', base: '/app/' });
+  await plugin.configResolved({ ...config(root), command: 'serve', base: '/app/' });
   await plugin.closeBundle.handler();
   expect(await Bun.file(join(root, 'native/okeru.json')).exists()).toBe(false);
 });
 
 test('Vite is told what cannot work', async () => {
   const root = await app('refused');
-  expect(() => {
-    webview().configResolved({ ...config(root), base: '/app/' });
-  }).toThrow('`base` is /app/');
-  expect(() => {
-    webview().configResolved(config(root, ['okeru-webview', 'okeru']));
-  }).toThrow('after okeru()');
+  await expect(webview().configResolved({ ...config(root), base: '/app/' })).rejects.toThrow(
+    '`base` is /app/',
+  );
+  await expect(webview().configResolved(config(root, ['okeru-webview', 'okeru']))).rejects.toThrow(
+    'after okeru()',
+  );
   const plugin = webview();
-  plugin.configResolved(config(root));
+  await plugin.configResolved(config(root));
   await expect(plugin.closeBundle.handler()).rejects.toThrow('okeru-webview: `id` is missing');
 });

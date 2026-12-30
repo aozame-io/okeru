@@ -12,6 +12,7 @@ use crate::files::{FileNumber, Files};
 use crate::helper::Helper;
 use crate::identity;
 use crate::launch::{Begin, Launches};
+use crate::link::{self, Linked, Links};
 use crate::login;
 use crate::mail::Mail;
 use crate::menus::WhenClosed;
@@ -65,6 +66,9 @@ pub struct Host {
     pub programs: Programs,
     /// Nothing where the app has none.
     pub helper: Option<Arc<Helper>>,
+    /// The same, for one that is written with the crate `okeru`.
+    pub links: Option<Arc<Links>>,
+    pub linked: Linked,
     pub updates: Option<Arc<Updates>>,
     pub news: EventLoopProxy<News>,
     /// The computer stays awake as long as this is there, and at most as long as the window.
@@ -197,8 +201,41 @@ impl Host {
                         .answer(asked, request.body(), &self.about, reply);
                     return None;
                 }
+                Ok(Asked::Link(asked)) => return self.link(asked, request.body(), responder),
                 Ok(asked) => return self.of_the_window(asked, responder),
             };
+        Some((answer, responder))
+    }
+    fn link(
+        &self,
+        asked: link::Asked,
+        frame: &[u8],
+        responder: RequestAsyncResponder,
+    ) -> Option<(Answer, RequestAsyncResponder)> {
+        let Some(links) = &self.links else {
+            return Some((empty(StatusCode::FORBIDDEN), responder));
+        };
+        let answer = match asked {
+            link::Asked::Open => json(&self.linked.open(links)),
+            // Not that of another window
+            link::Asked::Send(number, _)
+            | link::Asked::Call(number, _)
+            | link::Asked::More(number)
+                if !self.linked.is(number) =>
+            {
+                link::closed()
+            }
+            link::Asked::Send(number, turn) | link::Asked::Call(number, turn) => {
+                let is_call = matches!(asked, link::Asked::Call(..));
+                let give = Box::new(move |answer| responder.respond(answer));
+                self.with_turn(|| links.send(number, turn, frame, &self.files, is_call, give));
+                return None;
+            }
+            link::Asked::More(number) => {
+                links.more(number, Box::new(move |answer| responder.respond(answer)));
+                return None;
+            }
+        };
         Some((answer, responder))
     }
     /// Whether the maker of the app has said all that this needs.
@@ -540,6 +577,9 @@ impl Hosts {
         if let Some(host) = host {
             host.programs.close();
             host.fetches.stop_all();
+            if let Some(links) = &host.links {
+                host.linked.close(links);
+            }
         }
     }
     pub fn answer(&self, name: &str, request: Request<Vec<u8>>, responder: RequestAsyncResponder) {

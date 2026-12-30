@@ -37,6 +37,19 @@ test('the page asks for files and folders as it is written', async () => {
   ).toEqual(wanted('within', 'remove', 'way', 'list'));
 });
 
+test('the page speaks with the helper as it is written', async () => {
+  const { helper } = await import('../src/page/link');
+  const sent = await asks(async () => {
+    const control = new AbortController();
+    const asking = helper?.call('wait', [1], { signal: control.signal });
+    control.abort(new Error('enough'));
+    await expect(asking).rejects.toThrow('enough');
+  });
+  const names = sent.map(({ name }) => name).filter((name) => name !== 'linkopen');
+  const known = wanted('linkcall', 'linksend', 'linkmore').map(({ name }) => name);
+  expect(names.toSorted()).toEqual(known.toSorted());
+});
+
 test('the page is given what the app was opened with', async () => {
   const { launchedIn } = await import('../src/page/given');
   const launched: unknown = await launchedIn(Response.json(messages.launched));

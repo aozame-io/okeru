@@ -8,6 +8,7 @@ import { checked } from '../../pwa/src/model/read';
 import { version as own } from '../package.json';
 import { versionIn, webviewConfigIn } from './configFile';
 import { develop } from './dev';
+import { MODULE, prepared } from './helperTypes';
 import { makeInstaller, pack } from './index';
 import { AppId } from './model/names';
 import { tell } from './model/options';
@@ -19,6 +20,7 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
   bunx @okeru/webview [folder] [--id <id>] [options]
   bunx @okeru/webview dev [folder] [--id <id>] [--allow <what>] [--fetch <address>]
                                [--service <type>]
+  bunx @okeru/webview helper [folder]
   bunx @okeru/webview installer [app] [--out <folder>] [--maker <name>] [--sign]
   bunx @okeru/webview signing [file ...] [--github <owner/name>]
   bunx @okeru/webview update-key [--id <id>]
@@ -53,8 +55,9 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
                    for printers. It can be said again for more
   --command <name> what opens the app in a terminal, such as notes for: notes ./folder
                    The page puts it there with setCommand() when the person wants it
-  --helper <file>  a program of your own that comes with the app, already built. The page talks to it
-                   with callHelper(), and can run no other one
+  --helper <path>  a program of your own that comes with the app, and the only one that the page can
+                   run: the folder of a crate in Rust, which is built with the app, or a file that
+                   is built already, in any language
   --click-through  on macOS, a click into a window behind another one is for the page, too. Else it only
                    brings the window to the front
   --update <url>   the folder on a server where the app finds newer versions of itself, with https
@@ -64,6 +67,10 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
 
   dev [folder]     while you make the app: runs the Vite of that folder (.) and shows its page in the
                    window of the app, where it changes as you write
+
+  helper [folder]  builds the helper in Rust in that folder (\`helper\` in okeru.config.ts) and writes
+                   its types, for an editor or a check of the types. The Vite plugin and \`dev\` do it
+                   by themselves
 
   installer <app>  makes of the app in that folder (native) what others install it with: a .dmg on
                    macOS, a -setup.exe on Windows (NSIS has to be there) and a .deb on Linux.
@@ -162,6 +169,16 @@ async function run(): Promise<void> {
       ...said({ id, command: values.command, fetch: values.fetch, helper }),
       ...uses,
     });
+    return;
+  }
+  if (positionals[0] === 'helper' && positionals.length <= 2) {
+    const { helper } = await webviewConfigIn('.');
+    const path = positionals[1] ?? values.helper ?? helper;
+    if (path === undefined)
+      throw new Error('say which folder the helper is in, or as `helper` in okeru.config.ts');
+    if ((await prepared(resolve(path), resolve('.'), false)) === undefined)
+      throw new Error(`there is no crate in ${path}: a Cargo.toml is missing`);
+    console.log(`${MODULE} is ready to import`);
     return;
   }
   if (positionals[0] === 'signing') {

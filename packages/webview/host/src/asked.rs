@@ -222,6 +222,8 @@ pub enum Asked {
     Program(Box<programs::Question>),
     /// Something of the web, or a part of it.
     Fetch(crate::fetch::Asked),
+    /// To and from the helper (`link.rs`).
+    Link(crate::link::Asked),
     /// Into the app that was in front before: this, or what is in the clipboard already.
     Paste(Option<Pasted>),
     MayPaste,
@@ -386,6 +388,7 @@ impl Asked {
             "newer" => Self::Newer,
             "update" => Self::Update,
             "closing" => Self::Closing(said(body)?),
+            _ if name.starts_with("link") => Self::Link(crate::link::Asked::read(name, number)?),
             _ if name.starts_with("fetch") => {
                 Self::Fetch(crate::fetch::Asked::read(name, number, body)?)
             }

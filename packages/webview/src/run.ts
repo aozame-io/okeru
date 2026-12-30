@@ -7,6 +7,7 @@ type Given = {
   /** Written to the program. What is secret goes here or into `env`: everyone on the computer can see the arguments. */
   input?: string;
   env?: Readonly<Record<string, string>>;
+  cwd?: string;
 };
 
 /** What the certificates are kept in on a server. Only the program that needs one gets it, by `env`. */
@@ -24,12 +25,13 @@ function read(stream: NodeJS.ReadableStream): string[] {
 export async function ran(
   program: string,
   args: readonly string[],
-  { input = '', env = {} }: Given = {},
+  { input = '', env = {}, cwd }: Given = {},
 ): Promise<Ran> {
   const usual = Object.entries(process.env).filter(([name]) => !SECRET.test(name));
   const child = spawn(program, args, {
     stdio: ['pipe', 'pipe', 'pipe'],
     env: { ...Object.fromEntries(usual), ...env },
+    cwd,
   });
   const [out, error] = [read(child.stdout), read(child.stderr)];
   // One that ends without reading is no mistake

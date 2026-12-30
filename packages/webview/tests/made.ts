@@ -23,6 +23,9 @@ export type Made = {
   readonly kept: string;
   /** What the app is opened with. Another program that opens it has to have the same. */
   readonly env: Readonly<Record<string, string | undefined>>;
+  /** What the command said. */
+  readonly run: (...args: string[]) => Promise<string>;
+  /** Where the command says that the app is. */
   readonly cli: (...args: string[]) => Promise<string>;
   readonly open: (...files: string[]) => Bun.Subprocess;
   /** The same for a program that lies elsewhere. */
@@ -64,8 +67,10 @@ export async function make(
   await Bun.$`${BUN} pm pack --cwd ${PACKAGE} --filename ${file} --quiet`.quiet();
   await Bun.$`${BUN} add ${file}`.cwd(folder).quiet();
   const path = join(folder, 'node_modules/@okeru/webview/dist/cli.js');
+  const run = (...args: string[]): Promise<string> =>
+    Bun.$`${BUN} ${path} ${args}`.cwd(folder).text();
   const cli = async (...args: string[]): Promise<string> => {
-    const said = await Bun.$`${BUN} ${path} ${args}`.cwd(folder).text();
+    const said = await run(...args);
     return join(folder, said.replace(/ is ready to .*\s*$/u, ''));
   };
   const app = await cli(
@@ -108,6 +113,7 @@ export async function make(
     program,
     kept,
     env: own,
+    run,
     cli,
     openAt,
     open: (...files) => openAt(program, ...files),

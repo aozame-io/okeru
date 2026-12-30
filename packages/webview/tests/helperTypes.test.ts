@@ -1,0 +1,47 @@
+/** The module that is made of what a helper says of itself. In a real window it is tried by rust.ts. */
+import { expect, test } from 'bun:test';
+
+import { moduleFrom } from '../src/helperTypes';
+
+const NOTHING = { functions: [], asked: [], types: [], wrong: [] };
+const one = (name: string): object => ({ name, docs: '', takes: [], gives: 'null' });
+const made = (told: object): { js: string; dts: string } =>
+  moduleFrom(JSON.stringify({ ...NOTHING, ...told }));
+
+test('each function has its types, and what is written of it', () => {
+  const { js, dts } = made({
+    functions: [
+      {
+        name: 'resize',
+        docs: 'Smaller. */',
+        takes: [
+          ['image', 'Uint8Array'],
+          ['in', 'number'],
+        ],
+        gives: 'Size',
+      },
+    ],
+    asked: [{ name: 'confirm', docs: '', takes: [['text', 'string']], gives: 'null' }],
+    types: ['export type Size = number;'],
+  });
+  expect(js).toContain(
+    "export const resize = (v0, v1, options) => call('resize', [v0, v1], options);",
+  );
+  expect(js).toContain("export const onConfirm = (handler) => on('confirm', handler);");
+  expect(dts).toContain(' * Smaller. *\\/\n */\n');
+  // `in` is a word of TypeScript
+  expect(dts).toContain(
+    'function resize(image: Uint8Array, in_: number, options?: CallOptions): Promise<Size>;',
+  );
+  expect(dts).toContain(
+    'function onConfirm(handler: (text: string) => void | Promise<void>): () => void;',
+  );
+  expect(dts).toContain('export type Size = number;');
+});
+
+test('what the page cannot call is told of', () => {
+  expect(() => moduleFrom('hello')).toThrow('calls only `okeru::run()`');
+  expect(() => made({ functions: [one('delete')] })).toThrow('that is called delete');
+  expect(() => made({ functions: [one('onA')], asked: [one('a')] })).toThrow('two functions onA');
+  expect(() => made({ wrong: ['no such type'] })).toThrow('no such type');
+});

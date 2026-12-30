@@ -2,7 +2,16 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { array, boolean, type InferOutput, literal, object, optional, parse, tuple } from 'valibot';
+import {
+  array,
+  boolean,
+  type InferOutput,
+  object,
+  optional,
+  parse,
+  picklist,
+  tuple,
+} from 'valibot';
 
 import { DiskPath } from '../../../pwa/src/model/names';
 import { checked, jsonIn } from '../../../pwa/src/model/read';
@@ -84,8 +93,8 @@ const About = object({
   dev: optional(Port),
   /** A test chooses the files in place of a person. Only the copy of an app that `open()` makes for itself (`test/copy.ts`) has it. */
   test: optional(boolean()),
-  /** Whether a program of whoever makes the app lies beside the window (`helperOf`). */
-  helper: optional(literal(true)),
+  /** How the program of whoever makes the app speaks, which lies beside the window (`helperOf`). `frames`: as the crate `okeru` does. */
+  helper: optional(picklist(['lines', 'frames'])),
 });
 export type About = InferOutput<typeof About>;
 

@@ -278,16 +278,16 @@ test.skipIf(isMac)('a helper lies beside the window, and is said to be there', a
   expect(await beside.text()).toBe('helper');
   const { mode } = await beside.stat();
   if (process.platform !== 'win32') expect(mode % 0o1000).toBe(0o755);
-  expect(await Bun.file(join(options.outdir, 'okeru.json')).json()).toMatchObject({ helper: true });
+  const about = Bun.file(join(options.outdir, 'okeru.json'));
+  expect(await about.json()).toMatchObject({ helper: 'lines' });
   // It would be gone before it is looked at
   const inside = pack({ ...options, helper: join(options.outdir, 'works') });
   await expect(inside).rejects.toThrow('written anew');
   await pack(options);
   expect(await beside.exists()).toBe(false);
-  expect(await Bun.file(join(options.outdir, 'okeru.json')).json()).not.toHaveProperty('helper');
-  expect(await Bun.file(join(options.outdir, 'okeru.json')).json()).not.toHaveProperty(
-    'clickThrough',
-  );
+  const after: unknown = await about.json();
+  expect(after).not.toHaveProperty('helper');
+  expect(after).not.toHaveProperty('clickThrough');
 });
 
 test('only licenses that are known to be fine are let in', () => {

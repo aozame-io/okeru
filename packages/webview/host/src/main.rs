@@ -30,6 +30,7 @@ mod idle;
 #[cfg(windows)]
 mod jump_list;
 mod launch;
+mod link;
 mod load;
 mod login;
 mod mail;

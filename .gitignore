@@ -1,6 +1,7 @@
 node_modules
 dist
 coverage
+target
 *.log
 .DS_Store
 packages/pwa/e2e/.out

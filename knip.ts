@@ -23,6 +23,8 @@ export default {
       entry: [
         // page.ts と driver.ts は pack.ts がそれだけの JavaScript にする
         'src/{index,inPage,cli,config,vite,page,test}.ts',
+        // 画面が使う `@okeru/helper` が読む
+        'src/inPage/helper.ts',
         'src/test/driver.ts',
         '{host,pack}.ts',
         'tests/sample/{,makers/,dev/,updates/}main.ts',

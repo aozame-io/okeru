@@ -16,18 +16,21 @@ import { manifestFrom } from '../../pwa/src/model/manifest';
 import { jsonIn, read } from '../../pwa/src/model/read';
 import { MARK } from './about';
 import { toldIn } from './configFile';
-import { pack, programIn } from './index';
+import { isIn } from './folder';
+import { MODULE, prepared } from './helperTypes';
+import { helperIn, pack, programIn } from './index';
 import { aboutIn, aboutOf } from './model/about';
 import { PagePath } from './model/names';
 import { tell } from './model/options';
 import type { PackOptions } from './options';
 import { letIn } from './policy';
+import { renewing, type Serving } from './renew';
 import { notOpened, run } from './run';
 import { removed } from './test/copy';
 import { NAME } from './vite';
 
 /** The part of Vite this uses, written here so that Vite is not a dependency. */
-type Server = {
+type Server = Serving & {
   config: {
     root: string;
     base: string;
@@ -125,13 +128,18 @@ export async function develop(path: string, said: Partial<PackOptions> = {}): Pr
   const folder = await realpath(resolve(path)).catch(() => resolve(path));
   const { createServer: createVite } = await viteOf(folder);
   const port = await freePort();
+  let crate: string | undefined;
   const server = await createVite({
     root: folder,
+    optimizeDeps: { exclude: [MODULE] },
     server: {
       host: '127.0.0.1',
       port,
       strictPort: true,
       open: false,
+      watch: {
+        ignored: [(one: string) => crate !== undefined && isIn(one, join(crate, 'target'))],
+      },
       // The page has another address, by which it would not find the server
       hmr: { protocol: 'ws', host: 'localhost', clientPort: port },
     },
@@ -155,21 +163,26 @@ export async function develop(path: string, said: Partial<PackOptions> = {}): Pr
         '`dev` needs a server without `server.https`. The page counts as secure without it',
       );
     if (base !== '/') throw new Error(`\`base\` is ${base}, but in the window the app is at /`);
-    const own = plugins.find(({ name }) => name === NAME)?.api ?? {};
+    const given = plugins.find(({ name }) => name === NAME)?.api ?? {};
     // What is being made has no newer version
-    const { update: _, ...told } = await toldIn(
-      configFile === undefined ? root : dirname(configFile),
-      {
-        ...own,
-        ...said,
-      },
-    );
+    const own = configFile === undefined ? root : dirname(configFile);
+    const { update: _, ...told } = await toldIn(own, { ...given, ...said });
+    const { helper } = told;
+    const made = helper === undefined ? undefined : await prepared(helper, own, true);
+    if (made !== undefined) crate = helper;
     await server.listen();
     const page = join(temporary, 'page');
     await layAt(page, `http://127.0.0.1:${String(port)}/`);
     // What it stores while it is being made is not that of the real app, and both can be open at once
-    const app = await pack({ ...told, id: `${told.id}.dev`, page, outdir: join(temporary, 'app') });
+    const app = await pack({
+      ...told,
+      ...(made === undefined ? {} : { helper: made.program }),
+      id: `${told.id}.dev`,
+      page,
+      outdir: join(temporary, 'app'),
+    });
     await pointTo(app, port);
+    if (crate !== undefined) renewing(server, { crate, folder: own, beside: helperIn(app) });
     server.printUrls();
     tell('the page is in the window of the app. Close it to end');
     const child = spawn(programIn(app), { stdio: ['ignore', 'inherit', 'inherit'] });

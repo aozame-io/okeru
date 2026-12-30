@@ -35,3 +35,8 @@ export function tableIn(text: string | null | undefined): Table {
 }
 /** What is in an answer that okeru has kept as JSON. */
 export const jsonIn = (answer: Response): Promise<unknown> => answer.json();
+/** Whatever a text of JSON has in it. It throws when it has none. */
+export const valueIn = (
+  text: string,
+  each?: (this: unknown, key: string, value: unknown) => unknown,
+): unknown => JSON.parse(text, each);

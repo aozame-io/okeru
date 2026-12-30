@@ -75,7 +75,7 @@ function forWindows(installer: Installer, how: How): Promise<string> {
   return withWindowsSigner(how.windows, async (command) => {
     const { home, about } = installer;
     await signWith(command, join(home, `${about.program}.exe`));
-    if (about.helper === true)
+    if (about.helper !== undefined)
       await signWith(command, join(home, `${helperOf(about.program)}.exe`));
     const path = await makeSetup(installer, command);
     await signWith(command, path);

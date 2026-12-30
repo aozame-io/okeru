@@ -30,6 +30,10 @@
       "types": "./dist/inPage.d.ts",
       "default": "./dist/inPage.js"
     },
+    "./helper": {
+      "types": "./dist/inPage/helper.d.ts",
+      "default": "./dist/helper.js"
+    },
     "./files": {
       "types": "./dist/files.d.ts",
       "default": "./dist/files.js"
@@ -49,7 +53,8 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "dist"
+    "dist",
+    "rust"
   ],
   "engines": {
     "node": ">=22.12"

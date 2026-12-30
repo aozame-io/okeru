@@ -41,8 +41,9 @@ export type PackOptions = {
   /** Entries of the app in the menu that Explorer and the Finder show for a file. They are there once the app is installed. */
   fileMenu?: readonly FileMenu[];
   /**
-   * The path of a program of your own, already built, that comes with the app. The page talks to it with `callHelper()`, and can run
-   * no other one. On Windows `.exe` can be left out.
+   * A program of your own that comes with the app, and the only one that the page can run. Either the folder of a crate in Rust, which is
+   * built with the app and whose functions the page imports from `@okeru/helper`, or the path of a program in any language that is built
+   * already, which the page talks to with `callHelper()`. On Windows `.exe` can be left out.
    */
   helper?: string;
   /**

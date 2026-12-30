@@ -322,6 +322,11 @@ description = "アプリに同梱したプログラムを、本物の窓の画�
 depends = ["build:webview"]
 run = "bun packages/webview/tests/helper.ts"
 
+[tasks."test:rust:helper"]
+description = "Rust で書いたサイドカーと画面が呼び合うのと、開発モードで入れ替わるのを、本物の窓で試す"
+depends = ["build:webview"]
+run = ["bun packages/webview/tests/rust.ts", "bun packages/webview/tests/rustDev.ts"]
+
 [tasks."test:installer"]
 description = "インストーラーを作り、このパソコンに入れ、使って、消す（管理者の権限を使うことがあるので、ふだんは CI だけで）"
 depends = ["build:webview"]

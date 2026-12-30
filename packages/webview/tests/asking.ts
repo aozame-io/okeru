@@ -44,6 +44,7 @@ export function beginAsking(): void {
     SYSTEM: 'linux',
     ALLOWED: ['power', 'tray'],
     OVERLAY: false,
+    LINKED: true,
     document: { title: '', fullscreenElement: null, baseURI: 'app://localhost/index.html' },
     RUNS: true,
     location: new URL('app://localhost/deep/page'),
@@ -57,6 +58,9 @@ export function beginAsking(): void {
     (path: string, { body }: { body: BodyInit }) => {
       const name = path.replace('app://localhost/~okeru/', '');
       asked.push({ name, body: said(body) });
+      // The helper never has anything to say
+      if (name.startsWith('linkmore')) return Promise.withResolvers<Response>().promise;
+      if (/^link(?:call|send)/u.test(name)) return Promise.resolve(new Response(''));
       if (name.endsWith('/7')) return Promise.resolve(new Response(name === 'end/7' ? '0' : ''));
       if (name.startsWith('fetch')) return Promise.resolve(fetched(name));
       const answer = ['bluetooth', 'find', 'list/2', 'shortcuts', 'usb', 'way/2'].includes(name)
@@ -65,6 +69,7 @@ export function beginAsking(): void {
       const { apps, device, load, power, screens, system } = messages;
       const known: Record<string, unknown> = {
         choose: [messages.given],
+        linkopen: 7,
         identity: body === 'null' ? true : 'verified',
         shortcut: has.key,
         run: 7,

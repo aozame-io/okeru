@@ -1,0 +1,24 @@
+# Rust の関数を、アプリの画面から呼べるようにする。npm の @okeru/webview に入れて配る（crates.io には出さない）
+[package]
+name = "okeru"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Functions in Rust that the page of an okeru app calls, and the other way round"
+license = "MIT"
+publish = false
+
+[dependencies]
+inventory = "0.3"
+okeru-macros = { path = "macros" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+
+# 1行に収まらない。インラインの表を改行で分けると、古い cargo が読めない
+[dependencies.ts-rs]
+version = "12"
+default-features = false
+features = ["no-serde-warnings", "serde-compat"]
+
+[workspace]
+members = ["macros"]
