@@ -176,6 +176,34 @@ async function rounds(kind: string, times: number, weighs: boolean): Promise<Rec
 }
 const start = await rounds('start', TIMES, false);
 const memory = await rounds('memory', 10, true);
+/** そのプロセスが今までに使った CPU の時間（ミリ秒） */
+const usedCpu = async (id: number): Promise<number> => {
+  const text = await Bun.file(`/proc/${String(id)}/stat`).text();
+  const parts = text.slice(text.lastIndexOf(')') + 2).split(' ');
+  return (Number(parts[11]) + Number(parts[12])) * 10;
+};
+/**
+ * 開いて 5 秒たってから 30 秒、何もしていないアプリが使った CPU の時間（ミリ秒）。Linux だけ。
+ * ウィンドウのプログラムだけの分と、WebView も合わせた分
+ */
+async function idle(name: Name): Promise<{ own: number; all: number }> {
+  const path = join(OUT, 'said', `idle-${name}.json`);
+  await Bun.write(path, 'x');
+  const app = Bun.spawn([built[name], path], { stdio: ['ignore', 'ignore', 'ignore'] });
+  await Bun.sleep(5000);
+  const ids = familyOf(app.pid, await processes(), new Set());
+  const read = (): Promise<number[]> => Promise.all(ids.map(usedCpu));
+  const first = await read();
+  await Bun.sleep(30_000);
+  const took = (await read()).map((one, at) => one - (first[at] ?? 0));
+  app.kill();
+  await app.exited;
+  return { own: took[ids.indexOf(app.pid)] ?? Number.NaN, all: took.reduce((x, y) => x + y, 0) };
+}
+if (process.platform === 'linux')
+  // oxlint-disable-next-line no-restricted-syntax -- 1 つずつ順に測る
+  for (const name of [...names, ...names, ...names])
+    console.warn(`idle ${name}`, JSON.stringify(await idle(name)));
 const middle = (list: number[]): string => {
   const sorted = list.toSorted((one, other) => one - other);
   const pick = (part: number): string =>
