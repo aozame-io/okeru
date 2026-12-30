@@ -40,4 +40,6 @@ Windows で `--choices` を付けて作成したインストーラーは、画�
 
 `--sign` を付けると、アプリとインストーラーに[署名](signing.md)します。新しいバージョンは、以前のバージョンに上書きインストールされます。[自動更新](updates.md)にも対応しています。アプリをアンインストールしても、アプリが保存したデータは残ります。
 
+`--store` を付けると、代わりに [Microsoft Store](store.md) 用のパッケージを作成します。署名は Store が行います。
+
 コードから作成する場合は、`makeInstaller({ app: 'native', outdir: 'release', choices: true })` のように書きます。

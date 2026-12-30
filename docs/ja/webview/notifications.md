@@ -68,7 +68,35 @@ Linux で予約した通知を表示するには、指定した日時までア�
 
 ## サーバーから通知する
 
-ウィンドウの中では、Web Push は使えません。サービスワーカーが動作せず、macOS の WebView も [Web Push に対応していない](https://developer.apple.com/forums/thread/760767)ためです。`startPush()` は `'unsupported'` を返します。代わりに、アプリがトレイで動作を続けるようにして、`EventSource` などでサーバーからのメッセージを受け取り、`notify()` を呼び出してください。アプリが終了している間は、サーバーからのメッセージを受け取れないため、この方法では通知できません。
+ブラウザとウィンドウには、同じサーバーから送信できます。サーバーは [`createPush()`](../pwa/notifications.md#3-サーバーを用意する) で作り、ページではそのサーバーの URL を指定します。
+
+```ts
+import { renewPush, startPush, stopPush } from '@okeru/webview/page';
+
+const headers = { authorization: 'Bearer …' };
+const server = 'https://app.example.com/okeru-push';
+
+// A press on a button
+await startPush({ server, headers });
+
+// Whenever the app opens: it goes on listening, if notifications are on
+await renewPush({ headers });
+
+// Before the person signs out
+await stopPush();
+```
+
+ウィンドウは [`appFetch()`](fetch.md) と同じ方法でサーバーと通信します。そのため、アプリの作成時に接続先も指定します。
+
+```sh
+bunx @okeru/webview dist --id io.example.app --allow notifications --connect https://app.example.com
+```
+
+- **どの OS でも、ウィンドウにはプッシュサービスからの通知は届きません。** ウィンドウではサービスワーカーが動作せず、macOS の WebView は [Web Push にも対応していない](https://developer.apple.com/forums/thread/760767)ためです。代わりに、アプリが動作している間、アプリからサーバーに問い合わせ続けます。アプリが終了している間は届かず、その間に送信した通知は、次にアプリを開いたときに表示されます。それでは遅い場合は、[トレイで動作を続ける](closing.md)か、[ログイン時に起動する](login.md)ように設定してください
+- ウィンドウがまだ受け取っていない通知は、サーバーのメモリーに保存されます。サーバーが頻繁に再起動する場合や、Cloudflare Workers や Vercel のように複数のプロセスで動く場合は、[データベースに保存](../pwa/notifications.md#ウィンドウ宛ての通知の保存先)してください
+- `headers` はすべてのリクエストに付きます。Cookie は送信されないため、サーバーでのユーザーの確認には、この `headers` を使ってください。`headers` は保存されないので、`renewPush()` にも毎回渡してください
+- `open` には、アプリの中のページのパスを指定します。通知の画像は、アプリがサーバーから取得します
+- `@okeru/pwa/vite` のプラグイン `okeru()` を使っていれば、[`okeru-webview dev`](developing.md) で開いたウィンドウでは、サーバーを用意せずに `startPush()` を試せます。送信には `bunx okeru push "Hello"` を使います
 
 ## Web 標準の `Notification`
 

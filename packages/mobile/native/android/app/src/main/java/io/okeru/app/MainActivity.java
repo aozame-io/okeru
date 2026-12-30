@@ -220,7 +220,18 @@ public final class MainActivity extends Activity {
 
     // What page.js asks for
 
-    /** Only the page itself is given the port, and no page of another site that is shown inside it. */
+    /**
+     * Anything in the page can ask for this address, also a page of another site that is shown inside. So the page itself is asked whether
+     * it waits (page.ts): one that has its port keeps it.
+     */
+    private void hello() {
+        String waits = "(() => { const waits = globalThis.okeruWaits === true; delete globalThis.okeruWaits; return waits; })()";
+        web.evaluateJavascript(waits, answer -> {
+            if ("true".equals(answer)) connect();
+        });
+    }
+
+    /** Only the page itself is given the port, and no page that is shown inside it. */
     private void connect() {
         if (port != null) port.close();
         WebMessagePort[] ports = web.createWebMessageChannel();
@@ -293,7 +304,7 @@ public final class MainActivity extends Activity {
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
             if (!isOwn(request.getUrl())) return null;
-            if ("/~okeru/hello".equals(request.getUrl().getPath())) runOnUiThread(MainActivity.this::connect);
+            if ("/~okeru/hello".equals(request.getUrl().getPath())) runOnUiThread(MainActivity.this::hello);
             return files.answer(request);
         }
 

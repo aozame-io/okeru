@@ -124,3 +124,21 @@ test('ページが宛先を渡すと覚えて、okeru push がそこへ送る。
     http.close();
   }
 });
+
+test('デスクトップアプリのウィンドウには、次に聞かれたときに渡す', async () => {
+  const endpoint = `okeru-window:${'a'.repeat(43)}`;
+  const ask = (said: object): Promise<Response | undefined> =>
+    answerDev(root, {
+      url: '/okeru-push',
+      method: 'POST',
+      headers: { host: 'localhost:5173', 'content-type': 'application/json' },
+      async *[Symbol.asyncIterator]() {
+        yield await Promise.resolve(Buffer.from(JSON.stringify(said)));
+      },
+    });
+  const signedUp = await ask({ endpoint });
+  expect(signedUp?.status).toBe(204);
+  expect(await sendDev(root, 'Hello')).toContain('sent to 1 of 1');
+  const answer = await ask({ endpoint, got: [] });
+  expect(await answer?.json()).toMatchObject([{ notice: { title: 'Hello' } }]);
+});

@@ -68,7 +68,35 @@ On Linux the app has to run until then. It can [go on in the tray](closing.md) a
 
 ## From a server
 
-Web Push does not reach a window: there is no service worker, and Apple [leaves it out of web views](https://developer.apple.com/forums/thread/760767). `startPush()` says `'unsupported'`. Let the app go on in the tray, listen to your server, for example with an `EventSource`, and call `notify()`. It gets nothing while it is not running.
+The same server sends to browsers and to windows. Make it with [`createPush()`](../pwa/notifications.md#3-the-server), and say in the page where it is:
+
+```ts
+import { renewPush, startPush, stopPush } from '@okeru/webview/page';
+
+const headers = { authorization: 'Bearer …' };
+const server = 'https://app.example.com/okeru-push';
+
+// A press on a button
+await startPush({ server, headers });
+
+// Whenever the app opens: it goes on listening, if notifications are on
+await renewPush({ headers });
+
+// Before the person signs out
+await stopPush();
+```
+
+The window speaks to the server by way of [`appFetch()`](fetch.md), so the app has to name it, too:
+
+```sh
+bunx @okeru/webview dist --id io.example.app --allow notifications --connect https://app.example.com
+```
+
+- **No push service reaches a window.** Apple [leaves that out of web views](https://developer.apple.com/forums/thread/760767). The app asks the server itself instead, for as long as it runs. While it is closed nothing comes, and what was sent meanwhile comes when it is opened again. Let it [go on in the tray](closing.md) or [open at login](login.md), if that is too late
+- What waits is in the memory of the server. When yours starts anew often, or is more than one process, as on Cloudflare Workers and Vercel, [give it a place in your database](../pwa/notifications.md#where-notifications-wait-for-a-window)
+- `headers` go with every request, for the server to know who it is: cookies are not sent. They are not kept, so hand them to `renewPush()` again
+- `open` is the page of the app with this path. A picture is fetched from the server
+- In [`okeru-webview dev`](developing.md) with the plugin `okeru()` of `@okeru/pwa/vite`, `startPush()` needs no server, and `bunx okeru push "Hello"` sends one
 
 ## `Notification` of the web
 

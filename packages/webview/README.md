@@ -15,7 +15,7 @@ bunx @okeru/webview --id io.example.app
 ```
 
 The app of the folder your build wrote, such as `dist`, comes into `native`, for the system you run this on. Its name is the `<title>` of
-the page, and its icon is made of `public/icon.png`. A web app manifest can say more, such as the kinds of files it opens.
+the page, and its icon is made of `public/icon.svg`, `icon.png` or another picture. A web app manifest can say more, such as the kinds of files it opens.
 
 For an installer (`.dmg`, `-setup.exe` or `.deb`, for the system you run this on):
 
