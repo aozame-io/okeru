@@ -282,7 +282,11 @@ fn run() -> Result<(), Box<dyn Error>> {
                 launch(&mut app, std::mem::take(&mut first));
             }
             // Also when Windows logs the person out
-            Event::LoopDestroyed => log::end(),
+            Event::LoopDestroyed => {
+                log::end();
+                #[cfg(target_os = "linux")]
+                skip_what_ends_libraries();
+            }
             _ => {}
         }
         if has_begun.get() && app.is_done() {
@@ -294,6 +298,21 @@ fn run() -> Result<(), Box<dyn Error>> {
             *flow = ControlFlow::Exit;
         }
     })
+}
+
+/// Lets the program end without the ends of its libraries. A thread of `tao` (`linux/device.rs`) hears of each key that is pressed anywhere,
+/// and goes on until the very last. Once libX11 has thrown its locks away, the next key would crash the app, which is all but gone:
+/// it lies in the logs as a crash, and the end takes as long as the picture of its memory. `tao` has no way to do without that thread.
+/// Of what the app itself has to do, nothing is left by then.
+#[cfg(target_os = "linux")]
+fn skip_what_ends_libraries() {
+    extern "C" fn end() {
+        // SAFETY: it only ends the process
+        unsafe { libc::_exit(0) }
+    }
+    // What is asked for last is done first. If it cannot be had, the program ends as any other.
+    // SAFETY: `end` stays, and does not unwind
+    unsafe { libc::atexit(end) };
 }
 
 fn main() -> ExitCode {

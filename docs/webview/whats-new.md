@@ -2,6 +2,14 @@
 
 What changed for `@okeru/webview`, newest first. All packages get the same version at the same time. For the others, see what's new in [@okeru/pwa](../pwa/whats-new.md) and [@okeru/mobile](../mobile/whats-new.md). `bunx @okeru/webview --version` says which one you have.
 
+## 0.2.0-alpha.5
+
+Not released yet
+
+**Fixed:**
+
+- On Linux, an app no longer crashes now and then at the very end, when a key is pressed just as it quits
+
 ## 0.2.0-alpha.4
 
 30 December 2026
