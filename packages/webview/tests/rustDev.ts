@@ -47,8 +47,10 @@ await Promise.all([
     const tell = async (): Promise<void> => {
       const said = await helper.say().catch(String);
       const wrong = await Promise.try(() => same(from.outside)).catch(String);
-      const isWrong = document.querySelector('vite-error-overlay') !== null;
-      const body = JSON.stringify({ load, said, isWrong, wrong, count: count(), names: Object.keys(helper) });
+      const shown = document.querySelector('vite-error-overlay');
+      const isWrong = shown !== null;
+      const why = shown?.shadowRoot?.querySelector('.message')?.textContent;
+      const body = JSON.stringify({ load, said, isWrong, why, wrong, count: count(), names: Object.keys(helper) });
       const answer = await fetch('/~said', { method: 'POST', body });
       if ((await answer.text()) === 'close') window.close();
       setTimeout(() => void tell(), 100);
