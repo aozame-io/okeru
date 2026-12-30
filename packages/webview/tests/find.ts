@@ -4,11 +4,6 @@ import { join } from 'node:path';
 import { goThrough, hands, picture, type Step } from './hands';
 import { ends, make } from './made';
 
-await using made = await make();
-const said = join(made.folder, 'find.txt');
-await Bun.write(said, 'first');
-const app = made.open(said);
-
 /** `name`: of the picture that is taken while the words are found. */
 const looksFor = async (name: string): Promise<void> => {
   await hands.press('Control+f');
@@ -27,25 +22,46 @@ const asks = async (): Promise<void> => {
   await Bun.sleep(1500);
   await hands.press('a');
 };
-const steps: readonly Step[] = [
-  ['find', () => looksFor('found')],
-  ['own', asks],
-  ['menus', () => looksFor('found-with-menus')],
-  ['line', asks],
-];
-await goThrough(said, steps);
-const hasEnded = await ends(app);
-const last = (await Bun.file(said).json()) as Record<string, object>;
-console.error(last);
-const found = { keys: 'a', selected: 'needle' };
+const found = { keys: 'a', selected: 'needle', at: 'second' };
 const none = { keys: 'a', selected: '', at: '' };
-const isRight =
-  Bun.deepEquals({ ...last['find'], ...found }, last['find']) &&
-  Bun.deepEquals({ ...last['menus'], ...found }, last['menus']) &&
-  Bun.deepEquals({ ...last, asked: true, own: none, chosen: true, line: none }, last);
-if (hasEnded && isRight) console.error('okeru-webview: words in the page are found');
-else {
+
+/** `expected`: what the page (sample/find.ts) says in the end. */
+async function uses(
+  name: string,
+  steps: readonly Step[],
+  expected: Readonly<Record<string, unknown>>,
+  manifest: Readonly<Record<string, unknown>> = {},
+): Promise<void> {
+  await using made = await make([], {}, manifest);
+  const said = join(made.folder, name);
+  await Bun.write(said, 'first');
+  const app = made.open(said);
+  await goThrough(said, steps);
+  const hasEnded = await ends(app);
+  const last: unknown = await Bun.file(said).json();
+  if (hasEnded && Bun.deepEquals(last, { ...expected, next: 'end' })) return;
   await picture('end');
-  console.error({ hasEnded, isRight });
-  process.exitCode = 1;
+  throw new Error(Bun.inspect({ name, hasEnded, last, expected }, { depth: 9 }));
 }
+
+await uses(
+  'find.txt',
+  [
+    ['find', () => looksFor('found')],
+    ['own', asks],
+    ['menus', () => looksFor('found-with-menus')],
+    ['line', asks],
+  ],
+  { find: found, asked: true, own: none, menus: found, chosen: true, line: none },
+);
+// With a title bar that the page paints, the bar is below the page, and on Linux the page looks for the keys of the menu
+await uses(
+  'find-below.txt',
+  [
+    ['find', () => looksFor('found-below')],
+    ['line', asks],
+  ],
+  { find: found, chosen: true, line: none },
+  { display_override: ['window-controls-overlay'] },
+);
+console.error('okeru-webview: words in the page are found');

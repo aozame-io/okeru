@@ -34,6 +34,7 @@ export async function searches(handle: Handle): Promise<void> {
   };
 
   await step('find');
+  const isWhole = handle.name === 'find.txt';
   // An app that looks for something itself
   const own = (event: KeyboardEvent): void => {
     if (event.key !== 'f') return;
@@ -41,10 +42,10 @@ export async function searches(handle: Handle): Promise<void> {
     done['asked'] = true;
   };
   document.addEventListener('keydown', own);
-  await step('own');
+  if (isWhole) await step('own');
   document.removeEventListener('keydown', own);
   await setMenu([{ label: 'Things', items: [{ role: 'copy' }] }]);
-  await step('menus');
+  if (isWhole) await step('menus');
   const onClick = (): void => {
     done['chosen'] = true;
   };

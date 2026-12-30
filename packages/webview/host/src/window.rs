@@ -855,7 +855,7 @@ impl App {
                 if let Some(bar) = made.clone().gtk_menubar_for_gtk_window(window) {
                     menus::color(&bar);
                 }
-                // Its place is that of the title bar, which the page paints. The keys go on
+                // Its place is that of the title bar, which the page paints. The page then looks for the keys (`src/page/system.ts`)
                 if self.about.overlay {
                     made.hide_for_gtk_window(window)?;
                 }

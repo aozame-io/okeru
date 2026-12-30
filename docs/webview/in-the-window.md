@@ -56,4 +56,4 @@ addEventListener('keydown', (event) => {
 - Editors that open their own search with this key, such as CodeMirror, need nothing more
 - An entry of [the menu](menus.md) with `key: 'CmdOrCtrl+F'` is chosen instead
 - An entry with `role: 'find'` opens the bar from the menu
-- It finds what is in the page. A long list that only draws the rows you see has nothing to find in the others
+- It finds what the page has drawn. In a long list that draws only the rows you see, the other rows are not found

@@ -241,6 +241,7 @@ else
           'command.txt': withCommand,
           'bar.txt': showsBar,
           'find.txt': searches,
+          'find-below.txt': searches,
           'glass.txt': showsGlass,
           'keys.txt': withKeys,
           'media.txt': tryMedia,
