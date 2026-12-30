@@ -27,12 +27,12 @@ const pwa = startPwa();
 const first = pwa.get();
 
 export function PwaNotice() {
-  const { online, ready, way } = useSyncExternalStore(pwa.subscribe, pwa.get, () => first);
+  const { online, ready, canInstall } = useSyncExternalStore(pwa.subscribe, pwa.get, () => first);
   return (
     <aside>
       {!online && <p>You are offline. You can go on.</p>}
       {ready && <button onClick={() => pwa.update()}>Show the new version</button>}
-      {way === 'prompt' && <button onClick={() => pwa.install()}>Install</button>}
+      {canInstall && <button onClick={() => pwa.install()}>Install</button>}
     </aside>
   );
 }

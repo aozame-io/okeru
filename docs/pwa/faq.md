@@ -14,7 +14,7 @@ No. The version is made from the content of the files. If a build has the same f
 
 ## Does it work on an iPhone?
 
-The service worker is tried on every change in WebKit, the engine of Safari, but no real iPhone has been tried. People add the app from the share menu, as Safari has no button for it: [An install button](install-button.md).
+The service worker is tried on every change in WebKit, the engine of Safari, but no real iPhone has been tried. People add the app from the share menu, and `install()` shows them how: [An install button](install-button.md).
 
 ## Why do people see the old version once after I publish?
 
