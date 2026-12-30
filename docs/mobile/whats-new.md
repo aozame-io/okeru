@@ -2,6 +2,15 @@
 
 What changed for `@okeru/mobile`, newest first. All packages get the same version at the same time. For the others, see what's new in [@okeru/pwa](../pwa/whats-new.md) and [@okeru/webview](../webview/whats-new.md). `bunx @okeru/mobile --version` says which one you have.
 
+## 0.2.0-alpha.6
+
+30 December 2026
+
+**Changed:**
+
+- The [folder of your build](introduction.md#make-the-projects) is found by itself, as in the other packages
+- A command, an option or a value that is written wrong is answered with the nearest right one, such as `Did you mean --allow?`
+
 ## 0.2.0-alpha.4
 
 30 December 2026

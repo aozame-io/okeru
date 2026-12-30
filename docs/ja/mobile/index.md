@@ -31,7 +31,7 @@ Xcode の入った Mac で実行します。
 ```sh
 bun add -d @okeru/mobile@alpha
 bun run build
-bunx @okeru/mobile dist --id io.example.app
+bunx @okeru/mobile --id io.example.app
 bunx @okeru/mobile run iphone
 ```
 

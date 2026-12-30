@@ -1,6 +1,8 @@
 /** What is wrong with a value, in words for the person who wrote it. */
 import type { BaseIssue } from 'valibot';
 
+import { didYouMean } from '../near';
+
 /** `keep['/api/*'].days`, `needs[0]` */
 export const placeOf = (keys: readonly unknown[]): string =>
   keys.reduce<string>((before, key) => {
@@ -36,8 +38,10 @@ function wrongIn({ type, expected, received, input, message }: BaseIssue<unknown
   if (type === 'max_value') return `it is ${received}, and may be ${limit(expected)} at most`;
   if (type === 'min_value') return `it is ${received}, and has to be ${limit(expected)} or more`;
   if (type === 'strict_object' && expected === 'never') return 'there is no such option';
-  if (type === 'picklist' && typeof input === 'string')
-    return `it is '${input}', which is none of ${(expected ?? '').replaceAll(/[()"]/gu, '').replaceAll(' | ', ', ')}`;
+  if (type === 'picklist' && typeof input === 'string') {
+    const all = (expected ?? '').replaceAll(/[()"]/gu, '').split(' | ');
+    return `it is '${input}', which is none of ${all.join(', ')}${didYouMean(input, all)}`;
+  }
   const wanted = KINDS[type] ?? 'an object';
   return `it has to be ${wanted === '' ? 'text' : wanted}, and is ${kindOf(input)}`;
 }

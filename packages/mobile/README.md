@@ -12,10 +12,10 @@ write no Swift and no Java.
 
 ```sh
 bun add -d @okeru/mobile@alpha
-bunx @okeru/mobile dist --id io.example.app
+bunx @okeru/mobile --id io.example.app
 ```
 
-`dist` is the folder your build wrote, with an `index.html` in it. The name is the `<title>` of the page, and the icon is
+The app of the folder your build wrote, such as `dist`, is taken. The name is the `<title>` of the page, and the icon is
 made of `public/icon.svg` or `icon.png`. A web app manifest can say more. The projects come into `mobile`. Build and open the app:
 
 ```sh

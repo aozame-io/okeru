@@ -25,14 +25,14 @@ export async function powerInfo(): Promise<PowerInfo | undefined> {
   return found;
 }
 /**
- * Tells it at once and then when it has changed, for which it looks `every` so many milliseconds (10000, and never less than 1000). Gives a
+ * Tells it at once and then when it has changed, for which it looks every `everyMs` milliseconds (10000, and never less than 1000). Gives a
  * function that ends it. In a browser it tells nothing. Needs `--allow power`.
  */
 export function onPowerChanged(
   listener: (power: PowerInfo) => void,
-  { every }: { every?: number } = {},
+  { everyMs }: { everyMs?: number } = {},
 ): () => void {
-  return own()?.watchPower(listener, every) ?? (() => undefined);
+  return own()?.watchPower(listener, everyMs) ?? (() => undefined);
 }
 /**
  * Tells `sleep` before the computer goes to sleep, and `wake` afterwards. The computer does not wait for the page. Gives a function that
@@ -93,14 +93,14 @@ export async function systemLoad(): Promise<SystemLoad | undefined> {
   return found;
 }
 /**
- * Tells it again and again, `every` so many milliseconds (2000, and never less than 1000). It rests while the window is hidden. Gives a
+ * Tells it again and again, every `everyMs` milliseconds (2000, and never less than 1000). It rests while the window is hidden. Gives a
  * function that ends it. In a browser it tells nothing. Needs `--allow load`.
  */
 export function onSystemLoad(
   listener: (load: SystemLoad) => void,
-  { every }: { every?: number } = {},
+  { everyMs }: { everyMs?: number } = {},
 ): () => void {
-  return own()?.watchSystemLoad(listener, every) ?? (() => undefined);
+  return own()?.watchSystemLoad(listener, everyMs) ?? (() => undefined);
 }
 /** The apps that the person has open, by their names. None in a browser. Needs `--allow apps`. */
 export async function openApps(): Promise<OpenApp[]> {

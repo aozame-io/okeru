@@ -2,12 +2,13 @@
 /** The command line: `<command>` after the build finishes what it wrote. */
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { parseArgs } from 'node:util';
 
 import { detect, type Found } from '../../core/src/app/detect';
+import { argumentsIn, lookFor } from '../../core/src/commandLine';
 import { passedOver, said } from '../../core/src/configFile';
 import { exists } from '../../core/src/folder';
 import { read as readAs } from '../../core/src/model/read';
+import { didYouMean } from '../../core/src/near';
 import { wasmCommand } from '../../core/src/rust/wasm';
 import { version } from '../package.json';
 import { cleanupSource } from './build/cleanup';
@@ -63,7 +64,7 @@ const HELP = `okeru ${version}: makes a built web app installable and usable off
 
 /** Throws for an option it does not know. */
 const read = () =>
-  parseArgs({
+  argumentsIn({
     allowPositionals: true,
     options: {
       base: { type: 'string' },
@@ -96,7 +97,7 @@ const keepOf = (text: string): [string, How] => {
   const how = readAs(How, word);
   if (how === undefined) {
     throw new Error(
-      `okeru: ${address} is kept '${word}', which is none of ${How.options.join(', ')}`,
+      `okeru: ${address} is kept '${word}', which is none of ${How.options.join(', ')}${didYouMean(word, How.options)}`,
     );
   }
   return [address, how];
@@ -213,6 +214,7 @@ async function run(): Promise<void> {
     return;
   }
   const { folder: built, ...found }: Found = folder === undefined ? await detect() : { folder };
+  if (folder !== undefined) await lookFor(folder, ['clean', 'doctor', 'wasm', 'push-key', 'push']);
   await refuseBuiltServer(built);
   if (folder === undefined) console.warn(`okeru: finishing ${built}`);
   const other = folder === undefined ? undefined : await passedOver(folder);
@@ -245,6 +247,7 @@ async function run(): Promise<void> {
 try {
   await run();
 } catch (error) {
-  console.error(error instanceof Error ? error.message : error);
+  const why = error instanceof Error ? error.message : String(error);
+  console.error(why.startsWith('okeru: ') ? why : `okeru: ${why}`);
   process.exitCode = 1;
 }

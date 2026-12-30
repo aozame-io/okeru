@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /** The command line: `okeru-mobile <folder> --id io.example.app`, or only `okeru-mobile` where okeru.config.ts says the rest. */
-import { parseArgs } from 'node:util';
-
+import { detect } from '../../core/src/app/detect';
 import { versionIn } from '../../core/src/app/project';
+import { argumentsIn, lookFor } from '../../core/src/commandLine';
 import { passedOver, said } from '../../core/src/configFile';
 import { read } from '../../core/src/model/read';
 import { version as own } from '../package.json';
@@ -14,13 +14,14 @@ import { tell } from './model/options';
 
 const HELP = `okeru-mobile ${own}: makes a built web app an app for iPhone, iPad and Android
 
-  npx @okeru/mobile [folder] [--id <id>] [options]
-  npx @okeru/mobile run <iphone|ipad|android> [--on <name>]
+  bunx @okeru/mobile [folder] [--id <id>] [options]
+  bunx @okeru/mobile run <iphone|ipad|android> [--on <name>]
 
   All of it can be in \`mobile\` of okeru.config.ts or okeru.config.toml instead, in the folder
   this runs in. What is said here goes before it.
 
-  <folder>         the built web app, with index.html and manifest.webmanifest in it
+  <folder>         the built web app, with index.html in it. Left out, it is the one that the build of
+                   Vite and others writes, such as dist
   --id <id>        what the app is called among all apps, such as io.example.app. It can never be
                    changed once the app is in a store
   --for <device>   iphone, ipad or android. It can be said again for more (all of them)
@@ -31,7 +32,8 @@ const HELP = `okeru-mobile ${own}: makes a built web app an app for iPhone, iPad
   --allow <what>   what the app uses; the page gets nothing else. One of camera, location and
                    microphone, and it can be said again for more. iPhones ask with your words:
                    --allow "camera=To show you to the others"
-  --icon <file>    an SVG, or a square picture of 1024x1024 (the largest icon of the manifest)
+  --icon <file>    an SVG, or a square picture of 1024x1024 (the icon in the
+                   manifest, or else public/icon.svg, icon.png and so on)
   --team <id>      the team at Apple that signs the app, such as A1B2C3D4E5
   --help, --version
 
@@ -49,7 +51,7 @@ const deviceOf = (name: string | undefined): Device => {
 };
 
 async function run(): Promise<void> {
-  const { values, positionals } = parseArgs({
+  const { values, positionals } = argumentsIn({
     allowPositionals: true,
     options: {
       id: { type: 'string' },
@@ -77,17 +79,19 @@ async function run(): Promise<void> {
   const outdir = values.out ?? file.outdir ?? 'mobile';
   const [folder, ...more] = positionals;
   if (folder === 'run') {
-    if (more.length > 1) throw new Error('name one device: npx @okeru/mobile run iphone');
+    if (more.length > 1) throw new Error('name one device: bunx @okeru/mobile run iphone');
     const device = deviceOf(more[0]);
     const on = await open({ app: outdir, device, ...said({ on: values.on }) });
     console.log(`the app is open on ${on}`);
     return;
   }
-  const page = folder ?? file.page;
-  if (page === undefined || more.length > 0)
+  if (folder !== undefined) await lookFor(folder, ['run']);
+  if (more.length > 0)
     throw new Error(
-      'name one folder: npx @okeru/mobile dist --id io.example.app. Or say it as `page` in okeru.config.ts or okeru.config.toml',
+      'name one folder: bunx @okeru/mobile dist --id io.example.app. Or say it as `page` in okeru.config.ts or okeru.config.toml',
     );
+  const built = folder ?? file.page;
+  const { folder: page } = built === undefined ? await detect() : { folder: built };
   const other = folder === undefined ? undefined : await passedOver(folder);
   if (other !== undefined) tell(other);
   const id = values.id ?? file.id;
@@ -123,6 +127,7 @@ async function run(): Promise<void> {
 try {
   await run();
 } catch (error) {
-  console.error(`okeru-mobile: ${error instanceof Error ? error.message : String(error)}`);
+  const why = error instanceof Error ? error.message : String(error);
+  console.error(`okeru-mobile: ${why.replace(/^okeru: /u, '')}`);
   process.exitCode = 1;
 }

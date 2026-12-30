@@ -7,6 +7,7 @@
 | `--id is missing`                     | give the app a name of its own, such as `--id io.example.app`                                     |
 | `the id is to be like io.example.app` | use letters, digits and `-`, with at least one dot                                                |
 | `… has no index.html`                 | build first, and name the folder of the build                                                     |
+| `there is no folder …`                | the folder or the command is written wrong, or the app is not built yet                           |
 | `there is no built app here`          | build first. If the folder has another name than `dist`, `build` or `out`, write it before `--id` |
 | `the app has no name`                 | write a `<title>` into `index.html` ([Install](install.md#what-the-build-has-to-have))            |
 | `… has other things in it`            | `--out` names a folder that okeru did not make. Choose a new one                                  |

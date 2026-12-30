@@ -22,10 +22,10 @@
 ```sh
 bun add -d @okeru/mobile@alpha
 bun run build
-bunx @okeru/mobile dist --id io.example.app
+bunx @okeru/mobile --id io.example.app
 ```
 
-`dist` は、ビルドの出力先のフォルダーです。アプリの名前には、ページの `<title>` を使います。フォルダーに `manifest.webmanifest` があれば、名前、色、アイコンをそこから読み取ります。`--id` には、ほかのアプリと重複しない ID を指定します。ストアに公開したあとは変更できません。
+ビルドの出力フォルダー（`dist`、`build`、`out` など）は自動で検出します。別のフォルダーを使う場合は、`bunx @okeru/mobile www --id io.example.app` のように先頭に書きます。アプリの名前には、ページの `<title>` を使います。フォルダーに `manifest.webmanifest` があれば、名前、色、アイコンをそこから読み取ります。`--id` には、ほかのアプリと重複しない ID を指定します。ストアに公開したあとは変更できません。
 
 プロジェクトは `mobile` に出力されます。
 

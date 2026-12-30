@@ -25,7 +25,7 @@ const stop = onPowerChanged(({ battery, isPluggedIn }) => {
 | `isCharging`  | 充電中かどうか。満充電のときは `false`                                                                   |
 | `isPluggedIn` | 電源に接続されているかどうか。バッテリーがなければ `true`                                                |
 
-状態は 10 秒ごとに確認します。`onPowerChanged(listener, { every: 60_000 })` のように指定すると、1 分ごとになります。
+状態は 10 秒ごとに確認します。`onPowerChanged(listener, { everyMs: 60_000 })` のように指定すると、1 分ごとになります。
 
 ## スリープ
 

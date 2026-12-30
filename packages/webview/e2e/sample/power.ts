@@ -48,7 +48,7 @@ export async function tryPower(handle: Handle): Promise<void> {
     found.power = await powerInfo();
   });
   await maybe(async () => {
-    const stop = onPowerChanged((power) => void found.told.push(power), { every: 1000 });
+    const stop = onPowerChanged((power) => void found.told.push(power), { everyMs: 1000 });
     await pause(2500);
     stop();
   });

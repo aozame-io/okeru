@@ -15,9 +15,6 @@ Web とウィンドウの機能だけでは足りない場合は、自分で作�
 ```ts
 import { callHelper } from '@okeru/webview/page';
 
-// TypeScript does not know this function yet
-declare function showOpenFilePicker(): Promise<FileSystemFileHandle[]>;
-
 const [file] = await showOpenFilePicker();
 const lines = await callHelper('count', { empty: false }, [file]);
 ```

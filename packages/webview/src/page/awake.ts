@@ -1,6 +1,6 @@
 /** Keeps the computer awake for as long as somebody in the page wants it. */
 import type { AwakeOptions } from '../../../pwa/src/page/awake';
-import { ask, isAllowed } from './ask';
+import { ask, isAllowed, notAllowed } from './ask';
 
 export type SleepOptions = AwakeOptions & {
   /** Keeps the screen on, too. */
@@ -26,8 +26,7 @@ async function tellAwake(): Promise<void> {
 if (isAllowed('awake')) void tellAwake();
 
 export function preventSleep({ screen = false, onChange }: SleepOptions = {}): () => void {
-  if (!isAllowed('awake'))
-    throw new DOMException('the app does not keep the computer awake', 'NotAllowedError');
+  if (!isAllowed('awake')) throw notAllowed('awake');
   const reason = { screen };
   reasons.add(reason);
   const begin = async (): Promise<void> => {

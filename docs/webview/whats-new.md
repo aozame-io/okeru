@@ -2,6 +2,20 @@
 
 What changed for `@okeru/webview`, newest first. All packages get the same version at the same time. For the others, see what's new in [@okeru/pwa](../pwa/whats-new.md) and [@okeru/mobile](../mobile/whats-new.md). `bunx @okeru/webview --version` says which one you have.
 
+## 0.2.0-alpha.6
+
+30 December 2026
+
+**You may have to change:**
+
+- `every` of [`onSystemLoad()`](computer.md#how-busy-it-is) and [`onPowerChanged()`](power.md) is called `everyMs` now. It is in milliseconds, while `every` of `startPwa()` is in minutes. The old name does nothing
+
+**Changed:**
+
+- When the app lacks something in [`allow`](permissions.md), the `NotAllowedError` names what to add
+- A command, an option or a value that is written wrong is answered with the nearest right one, such as `Did you mean --allow?`
+- TypeScript knows `showOpenFilePicker()`, `showSaveFilePicker()`, `showDirectoryPicker()` and `launchQueue` once the page [imports from `@okeru/webview/page`](files.md)
+
 ## 0.2.0-alpha.5
 
 30 December 2026

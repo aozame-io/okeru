@@ -5,7 +5,7 @@
 import { isText, jsonIn, tableIn, tableOf } from '../../../core/src/shape';
 import type { PushServer, PushState } from '../../../pwa/src/page/push';
 import type { NoticeMessage } from '../../../pwa/src/push/message';
-import { isAllowed, system } from './ask';
+import { isAllowed, notAllowed, system } from './ask';
 import { appFetch } from './fetch';
 import { notify } from './notice';
 import { Notice } from './notification';
@@ -119,12 +119,7 @@ async function begin(at: Kept): Promise<void> {
 const MAY = isAllowed('notifications');
 /** Only a Mac asks the person. `Notification` of the other web views wants a press for that. */
 async function permitted(): Promise<PushState> {
-  if (!MAY) {
-    throw new DOMException(
-      'the app does not say that it uses notifications: `--allow notifications`',
-      'NotAllowedError',
-    );
-  }
+  if (!MAY) throw notAllowed('notifications');
   if (system !== 'macos') return 'on';
   const permission = await Notice.requestPermission();
   if (permission === 'granted') return 'on';

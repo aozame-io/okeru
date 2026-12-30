@@ -84,14 +84,14 @@ const stop = onSystemLoad(
     console.log(`Memory: ${memory.used} / ${memory.total}`);
     console.log(`Free on the disk: ${disk.total - disk.used}`);
   },
-  { every: 5000 },
+  { everyMs: 5000 },
 );
 
 stop();
 ```
 
 - `systemLoad()` tells it once. It takes half a second, for `cpu` is what the processors did in that time
-- `onSystemLoad()` tells it again and again, every 2 seconds, or `every` so many milliseconds. Less than 1000 is taken as 1000. While the window is hidden or minimized it measures nothing, so your app does not become a load itself
+- `onSystemLoad()` tells it again and again, every 2 seconds, or every `everyMs` milliseconds. Less than 1000 is taken as 1000. While the window is hidden or minimized it measures nothing, so your app does not become a load itself
 - `cpu` goes from 0 to 1, for all processors together
 - `memory` and `disk` are in bytes. `memory.used` leaves out what the system can take back at any time. On a Mac that is how the Activity Monitor counts it
 - `disk` is the one with the home folder of the person. The Finder may show more free space, for it adds what macOS could delete

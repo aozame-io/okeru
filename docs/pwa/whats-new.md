@@ -2,6 +2,15 @@
 
 What changed for `@okeru/pwa`, newest first. All packages get the same version at the same time. For the others, see what's new in [@okeru/webview](../webview/whats-new.md) and [@okeru/mobile](../mobile/whats-new.md). `bunx okeru --version` says which one you have.
 
+## 0.2.0-alpha.6
+
+30 December 2026
+
+**Changed:**
+
+- A command, an option or a value that is written wrong is answered with the nearest right one, such as `Did you mean --keep?`
+- When `startPwa()` is called again with other options, the console says that they are not used. Only those of the first call count, as before
+
 ## 0.2.0-alpha.5
 
 30 December 2026
