@@ -24,9 +24,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # 4e02a65 = PR 186 まで（録画・録音の PR 173 を含む）。前と後だけ
-          - { os: windows-2025, way: v0.1.0 4e02a65, ends: true }
-          - { os: macos-15, way: v0.1.0 4e02a65, ends: true }
+          # 前と後だけ
+          - { os: windows-2025, way: v0.1.0 v0.2.0-alpha.2, ends: true }
+          - { os: macos-15, way: v0.1.0 v0.2.0-alpha.2, ends: true }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -51,4 +51,4 @@ jobs:
         env:
           ENDS: ${{ matrix.ends }}
       # 機能を何も使わないアプリの、開くまでの時間とメモリー
-      - run: bun bench/size/open.ts v0.1.0 4e02a65 20
+      - run: bun bench/size/open.ts v0.1.0 v0.2.0-alpha.2 20
