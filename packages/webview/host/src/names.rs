@@ -137,6 +137,8 @@ named! {
     Sent: 1..=100_000_000, |_| Ok(());
     /// Why a page could not take it.
     Failure: 0..=10_000, |_| Ok(());
+    /// What the page says of an error that nobody has caught.
+    PageError: 1..=20_000, |_| Ok(());
     /// What the page wants of the helper.
     HelpName: 1..=1000, |_| Ok(());
     /// Of a file in the page.

@@ -12,6 +12,7 @@ use crate::files::{FileNumber, Files};
 use crate::helper::Helper;
 use crate::identity;
 use crate::launch::{Begin, Launches};
+use crate::log;
 use crate::login;
 use crate::mail::Mail;
 use crate::menus::WhenClosed;
@@ -210,6 +211,7 @@ impl Host {
         let runs = matches!(asked, Asked::Program(_));
         needed(asked).is_none_or(|what| self.allowed.has(what))
             && (!verifies || self.allowed.has(What::Identity))
+            && (self.about.error_log || !matches!(asked, Asked::Error(_) | Asked::ShowErrors))
             && (!runs || self.allowed.has(What::AnyCommand) || !self.about.runs.is_empty())
     }
     /// With what the page has as a handle, while nobody puts something else in its place.
@@ -423,6 +425,11 @@ impl Host {
                 done(held.map(|held| *awake = held))
             }
             Asked::Reloaded => json(&self.reloaded.why()),
+            Asked::Error(error) => {
+                log::note("An error in the page", error.as_ref());
+                empty(StatusCode::OK)
+            }
+            Asked::ShowErrors => said(log::show()),
             Asked::Idle => said(crate::idle::seconds()),
             Asked::Power => json(&crate::power::read()),
             Asked::Settings(what) => json(&settings::show(what, id)),

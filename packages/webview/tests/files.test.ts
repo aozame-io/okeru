@@ -15,6 +15,7 @@ beforeAll(async () => {
     SYSTEM: 'linux',
     ALLOWED: [],
     OVERLAY: false,
+    ERRORS: false,
     location: { href: 'app://localhost/' },
   });
   globalThis.fetch = Object.assign(

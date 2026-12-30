@@ -11,6 +11,12 @@ const works: Record<string, (question: Question) => unknown> = {
     await Bun.sleep(Number(value));
     return value;
   },
+  /** As one in Rust that panics. */
+  panic() {
+    console.error("thread 'main' (7) panicked at src/main.rs:4:9:\nhelper words");
+    // oxlint-disable-next-line unicorn/no-process-exit -- 落ちたときを試す
+    process.exit(101);
+  },
   // oxlint-disable-next-line unicorn/no-process-exit -- 途中で終わったときを試す
   end: () => process.exit(3),
 };

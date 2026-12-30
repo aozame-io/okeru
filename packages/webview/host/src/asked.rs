@@ -14,8 +14,8 @@ use crate::menus::{Item, Popup, Shortcut, Tray, WhenClosed};
 #[cfg(target_os = "macos")]
 use crate::names::NoticeId;
 use crate::names::{
-    Ending, EntryName, Failure, Keys, KindName, PageAddress, Pasted, Said, Sent, Suggested,
-    WindowName,
+    Ending, EntryName, Failure, Keys, KindName, PageAddress, PageError, Pasted, Said, Sent,
+    Suggested, WindowName,
 };
 use crate::network::Search;
 use crate::page::plain;
@@ -275,6 +275,10 @@ pub enum Asked {
     Command(Option<bool>),
     /// Something that the helper of the app does.
     Help(Help),
+    /// For the file with what went wrong.
+    Error(PageError),
+    /// Shows the person where that file is.
+    ShowErrors,
     Show,
     Hide,
     /// How the window is, and how large.
@@ -376,6 +380,8 @@ impl Asked {
             "bluetooth" => Self::Bluetooth,
             "command" => Self::Command(said(body)?),
             "help" => Self::Help(said(body)?),
+            "error" => Self::Error(said(body)?),
+            "showerrors" => Self::ShowErrors,
             "show" => Self::Show,
             "hide" => Self::Hide,
             "state" => said::<Option<State>>(body)?

@@ -149,6 +149,9 @@ export const okeru = {
   async whyReloaded(): Promise<Reloaded | undefined> {
     return reasonIn(await ask('reloaded'));
   },
+  async showErrorLog(): Promise<boolean> {
+    return isYes(await ask('showerrors'));
+  },
   async canVerifyPerson(): Promise<boolean> {
     return isYes(await ask('identity', 'null'));
   },

@@ -9,6 +9,7 @@ import { badge } from './page/badge';
 import { opening, sized } from './page/bounds';
 import { disk, okeruDisk } from './page/disk';
 import { okeruDrag } from './page/drop';
+import { hearErrors } from './page/errors';
 import { choose, type Choice, type GivenFile } from './page/files';
 import { showDirectoryPicker } from './page/folder';
 import { textIn } from './page/given';
@@ -48,6 +49,8 @@ addEventListener('click', (event) => {
   event.preventDefault();
   void download(link);
 });
+
+hearErrors();
 
 let isLeft = false;
 // Nobody is to hear of it twice, should the web view still tell of it by itself. These stand before all that the app adds

@@ -31,6 +31,7 @@ mod idle;
 mod jump_list;
 mod launch;
 mod load;
+mod log;
 mod login;
 mod mail;
 mod menus;
@@ -128,7 +129,7 @@ fn errand(about: &About, beside: &Path) -> Option<Result<(), Box<dyn Error>>> {
 /// The app goes on after it.
 fn tell(done: Result<(), Box<dyn Error>>) {
     if let Err(error) = done {
-        eprintln!("okeru-webview: {error}");
+        log::failed(&*error);
     }
 }
 
@@ -150,6 +151,7 @@ fn run() -> Result<(), Box<dyn Error>> {
         Begun::HandedOver => return Ok(()),
     };
 
+    log::begin(&about, &system::kept_in(&about.id)?);
     // Such as in a notification. It would be the name of the file
     #[cfg(target_os = "linux")]
     gtk::glib::set_application_name(about.name.as_ref());
@@ -229,6 +231,8 @@ fn run() -> Result<(), Box<dyn Error>> {
             Event::MainEventsCleared if !has_begun.get() => {
                 launch(&mut app, std::mem::take(&mut first));
             }
+            // Also when Windows logs the person out
+            Event::LoopDestroyed => log::end(),
             _ => {}
         }
         if has_begun.get() && app.is_done() {
@@ -246,7 +250,8 @@ fn main() -> ExitCode {
     match run() {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("okeru-webview: {error}");
+            log::failed(&*error);
+            log::end();
             ExitCode::FAILURE
         }
     }

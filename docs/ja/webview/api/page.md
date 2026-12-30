@@ -45,6 +45,7 @@
 | `showWindow()`                         |                        | ウィンドウを最前面に表示する                                                                                                                                 |
 | `hideWindow()`                         | `tray`                 | ウィンドウを隠す。アプリは動作を続ける                                                                                                                       |
 | `whyReloaded()`                        |                        | [クラッシュやフリーズ](../recovery.md)のあとに再読み込みされた理由（`'crashed'`、`'frozen'`）を返す。それ以外は `undefined`                                  |
+| `showErrorLog()`                       |                        | [エラーのログ](../error-log.md)のファイルを Finder やエクスプローラーなどで表示する。まだなければ `false` を返す。`errorLog` の指定が必要                    |
 | `callHelper(name, value, files)`       |                        | `--helper` でアプリに同梱した[独自のプログラム](../helper.md)を呼び出し、その結果を返す                                                                      |
 | `getWindowBounds()`                    |                        | ウィンドウの[状態、位置、大きさ](../window-and-icon.md#大きさと位置)を返す                                                                                   |
 | `setWindowState(state)`                |                        | ウィンドウを `maximized`、`minimized`、`fullscreen`、`normal` のいずれかにする                                                                               |

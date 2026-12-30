@@ -10,6 +10,7 @@
     "backgroundDark": [17, 17, 17],
     "overlay": true,
     "clickThrough": true,
+    "errorLog": true,
     "kinds": [
       { "type": "text/plain", "endings": ["txt", "tar.gz"], "page": "/open" },
       { "type": "text/markdown", "endings": ["md"] }
@@ -65,6 +66,8 @@
     { "name": "launched", "body": true },
     { "name": "launched", "body": false },
     { "name": "reloaded" },
+    { "name": "error", "body": "Error: no" },
+    { "name": "showerrors" },
     { "name": "read/1", "body": { "from": 0, "length": 1048576 } },
     { "name": "write/1", "body": "any bytes" },
     { "name": "overwrite/1", "body": "any bytes" },
