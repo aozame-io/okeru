@@ -36,9 +36,9 @@ jobs:
           pattern: window-*
           path: packages/webview/bin/
           merge-multiple: true
-          run-id: 52659580394
+          run-id: 52665034966
           github-token: ${{ github.token }}
-      - run: bun packages/webview/pack.ts --all
+      - run: bun packages/webview/pack.ts
       - name: 書いたサイトを、アプリの機能のない別の窓で開く
         timeout-minutes: 2
         run: bun packages/webview/tests/sites.ts
