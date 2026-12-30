@@ -1,7 +1,7 @@
 //! The windows of the app, each with a web view that fills it.
 use crate::about::About;
 use crate::allowed::Allowed;
-use crate::asked::{Answer, Choice, Given, Pass, Saying, failed, json};
+use crate::asked::{Answer, Choice, Given, Once, Pass, Saying, failed, json};
 use crate::files::Files;
 use crate::host::{Host, Hosts};
 use crate::icon;
@@ -144,13 +144,19 @@ pub const WRITTEN: &str = if cfg!(windows) {
     ADDRESS
 };
 
+/// The address is no server. A page that asks for something of it gets it from the window, or not at all. The rest is what wry says when
+/// nobody says anything.
+#[cfg(windows)]
+const ARGUMENTS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required --host-resolver-rules=\"MAP app.localhost ^NOTFOUND\"";
+
 /// Windows runs what is added in every frame of the page, also in those of other sites. They must not come to know the word in it.
 fn of_page_itself(script: &str) -> String {
     format!(
         "if (window === window.top && location.href.startsWith('{WRITTEN}')) {{ (() => {{ {script}\n}})(); }}"
     )
 }
-fn is_own(address: &str) -> bool {
+/// Whether it is a page of the app.
+pub fn is_own(address: &str) -> bool {
     address.starts_with(WRITTEN) || address.starts_with(ADDRESS)
 }
 
@@ -245,6 +251,7 @@ impl App {
             files: files.clone(),
             launched: file,
             pass: Pass::new(),
+            once: Once::default(),
             about: self.about.clone(),
             allowed: self.allowed.clone(),
             news: self.news.clone(),
@@ -280,11 +287,7 @@ impl App {
             .with_document_title_changed_handler(move |title| titled.tell(News::Title(id, title)))
             .with_navigation_handler(|address| stays(&address))
             .with_new_window_req_handler(move |address, _| {
-                if is_own(&address) {
-                    opening.tell(News::Open(address));
-                } else {
-                    system::visit(&address);
-                }
+                opening.visit(address);
                 NewWindowResponse::Deny
             })
             .with_hotkeys_zoom(true)
@@ -295,6 +298,9 @@ impl App {
             Some([red, green, blue]) => builder.with_background_color((red, green, blue, 255)),
             None => builder,
         };
+        #[cfg(windows)]
+        let builder =
+            wry::WebViewBuilderExtWindows::with_additional_browser_args(builder, ARGUMENTS);
         #[cfg(target_os = "linux")]
         let view = {
             use tao::platform::unix::WindowExtUnix;

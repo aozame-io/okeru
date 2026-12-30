@@ -90,6 +90,8 @@
     { "name": "login", "body": { "wanted": true, "hidden": false } },
     { "name": "show" },
     { "name": "hide" },
+    { "name": "visit", "body": { "address": "app://localhost/notes.html" } },
+    { "name": "visit", "body": { "address": "https://example.com/" } },
     { "name": "close" },
     { "name": "closing", "body": true },
     { "name": "say", "body": { "text": "Really?", "asks": true } },
