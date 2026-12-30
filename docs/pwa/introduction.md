@@ -19,7 +19,7 @@ An open page is never reloaded behind the back of someone who is typing. It keep
 | [Move from another library](moving.md)      | come from vite-plugin-pwa or next-pwa                                |
 | [When it does not work](troubleshooting.md) | find the reason                                                      |
 
-To hand out your app as a file with a window of its own, see [@okeru/webview](../webview/index.md).
+To hand out your app as a file with a window of its own, see [@okeru/webview](../webview/index.md). For an app in the App Store or on Google Play, see [@okeru/mobile](../mobile/index.md).
 
 > [!CAUTION]
 > Three mistakes harm the people who use your app, and give no error. Read about them before you publish:

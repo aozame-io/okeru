@@ -14,7 +14,7 @@ hero:
       link: /ja/webview/first-app
 features:
   - title: サイズが小さい
-    details: ウィンドウを表示するプログラムは 1〜3 MB です。ページの表示には、OS に搭載されている WebView を使います。
+    details: ウィンドウを表示するプログラムは約 3 MB です。ページの表示には、OS に搭載されている WebView を使います。
     link: /ja/webview/introduction
   - title: Web 標準の API で書ける
     details: ファイルの読み書きや通知を、Chrome や Edge と同じ API で使えます。

@@ -71,7 +71,7 @@ It looks for 3 seconds, and then gives all that it has found. `networkDevices('_
 
 ### Speaking to a device
 
-`fetch()` and `WebSocket` in the page reach a device only when it lets other sites in. For `fetch()`, its answers need the header `Access-Control-Allow-Origin`. Many devices that you can buy do not send it, and then the page cannot speak to them itself.
+Write [`--connect local`](connect.md), or the app reaches no device. [`appFetch()`](fetch.md) then speaks to all of them. `fetch()` in the page speaks only to those whose name ends in `.local`, and only when they let other sites in. They do that with the header `Access-Control-Allow-Origin`, which many devices that you can buy do not send.
 
 ## Devices on USB
 

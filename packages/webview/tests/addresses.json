@@ -14,7 +14,8 @@
     "http://localhost:*",
     "http://192.168.1.20",
     "http://[::1]:8080",
-    "https://xn--r8jz45g.jp"
+    "https://xn--r8jz45g.jp",
+    "all"
   ],
   "wrong": [
     "",

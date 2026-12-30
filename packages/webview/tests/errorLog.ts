@@ -2,7 +2,7 @@
  * An app goes wrong in its real window, and what is written down is looked at: `mise run test:errors`. What the page, a frame of another site
  * or the helper could say of the person must not be in it.
  */
-import { mkdir } from 'node:fs/promises';
+import { mkdir, rm } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
@@ -126,6 +126,17 @@ same(
   [],
 );
 
+/** On Windows, the web view holds its files for a moment after the app is gone. */
+async function clear(path: string, tries = 40): Promise<void> {
+  try {
+    await rm(path, { recursive: true, force: true });
+  } catch (error) {
+    if (tries === 1) throw error;
+    await Bun.sleep(500);
+    await clear(path, tries - 1);
+  }
+}
+
 app.kill('SIGKILL');
 await app.exited;
 const CUT = 'Before this start, the app ended without being closed';
@@ -143,8 +154,8 @@ same('one that was closed was not cut', await cuts(), 1);
     open: typeof Open;
   };
   const data = join(folder, 'other');
-  // A Mac takes no other folder: there it is the one that the apps before had
-  await Bun.$`rm -rf ${kept}`.quiet();
+  // A Mac takes no other folder: there it is the one that the apps before had.
+  await clear(kept);
   const itsKept = process.platform === 'darwin' ? kept : data;
   await mkdir(itsKept, { recursive: true });
   await using opened = await open({
@@ -166,7 +177,7 @@ same('one that was closed was not cut', await cuts(), 1);
   const files = await Array.fromAsync(new Bun.Glob('**/{errors.log,running}').scan(itsKept));
   same('and no file', files, []);
 }
-await Bun.$`rm -rf ${kept}`.quiet();
+await clear(kept);
 if (problems.length > 0) {
   console.error(Bun.inspect(problems, { depth: 9 }));
   process.exitCode = 1;

@@ -12,8 +12,9 @@ import {
   AppId,
   AppName,
   Command,
-  FetchRule,
   CommandName,
+  ConnectRule,
+  SiteRule,
   FileEnding,
   FolderName,
   LinkScheme,
@@ -72,8 +73,10 @@ const About = object({
   runs: optional(array(Command)),
   /** What it may use of the disk besides what the person chooses. */
   files: optional(object({ read: array(FolderName), write: array(FolderName) })),
-  /** Where the page may fetch from by way of the window. */
-  fetch: optional(array(FetchRule)),
+  /** Where the page may connect to. Without it, it stays with the files of the app. */
+  connect: optional(array(ConnectRule)),
+  /** Which sites open in a window of the app. */
+  sites: optional(array(SiteRule)),
   /** What the menu of its icon has. */
   shortcuts: optional(array(Shortcut), []),
   /** What the app has in the menu of a file. */

@@ -19,6 +19,23 @@ The screens of check, album, budget, todo, calendar and editor are made of the c
 [Najimu](https://github.com/aozame-io/najimu/tree/main/packages/ui). In budget, todo and calendar, `PwaNotices.tsx` shows what `startPwa()`
 says (an update, no network, how to install) with its `Notice`.
 
+## The catalog
+
+[catalog](catalog) shows the parts of these screens with [Soroe](https://github.com/aozame-io/soroe), one state at a
+time. It has one catalog for each of hono/jsx, React, Preact, Vue and Svelte, and the first one lists the others in its sidebar. In it,
+[a stand-in for `@okeru/pwa`](catalog/shared/pwa.ts) takes the place of the real one, so that a story can say
+`showPwa({ ready: true })`.
+
+| Command                  | What it does                                                               |
+| ------------------------ | -------------------------------------------------------------------------- |
+| `mise run catalog`       | opens the catalog of hono/jsx. For another one: `mise run catalog -- vue`  |
+| `mise run catalog:build` | builds all of them into `examples/.catalog`                                |
+| `mise run test:catalog`  | draws every story in Chrome, runs what it does, and looks at accessibility |
+
+A pull request that touches these apps gets a catalog of its own, beside the one from before the change.
+
+## Running them
+
 They are files only, without a server, so sending later (`resend`) and notifications are not in them.
 
 `mise run examples` builds all of them but editor and photo into `examples/.site`. To work on one, run `bun install` in this
