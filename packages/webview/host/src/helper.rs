@@ -5,6 +5,7 @@
 //! standard output, in any order. When the app ends, its input does too.
 use crate::about::About;
 use crate::files::{FileNumber, Files};
+use crate::log;
 use crate::names::HelpName;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -98,6 +99,8 @@ struct Running {
 pub struct Helper {
     path: PathBuf,
     running: Mutex<Option<Running>>,
+    /// Whether it is written down why it ends.
+    is_logged: bool,
 }
 impl Helper {
     pub fn of(about: &About) -> io::Result<Option<Self>> {
@@ -109,12 +112,16 @@ impl Helper {
         let mut name = own.file_stem().unwrap_or_default().to_owned();
         name.push("-helper");
         name.push(EXE_SUFFIX);
-        Ok(Some(Self::at(own.with_file_name(name))))
+        Ok(Some(Self {
+            is_logged: about.error_log,
+            ..Self::at(own.with_file_name(name))
+        }))
     }
     fn at(path: PathBuf) -> Self {
         Self {
             path,
             running: Mutex::new(None),
+            is_logged: false,
         }
     }
     /// `then` gets the answer, on another thread. One that has ended begins again.
@@ -129,9 +136,10 @@ impl Helper {
             .as_ref()
             .is_none_or(|one| locked(&one.waiting).is_none())
         {
-            *running = match Running::begin(&self.path) {
+            *running = match Running::begin(&self.path, self.is_logged) {
                 Ok(one) => Some(one),
                 Err(error) => {
+                    log::note("The helper did not open", &error.to_string());
                     let text = format!("the helper of the app does not open: {error}");
                     return Err((Error::other(text), then));
                 }
@@ -167,10 +175,13 @@ fn end(waiting: &Waiting) {
 }
 
 impl Running {
-    fn begin(path: &PathBuf) -> io::Result<Self> {
+    fn begin(path: &PathBuf, is_logged: bool) -> io::Result<Self> {
         let mut command = Command::new(path);
         // What it writes there is for whoever makes the app
         command.stdin(Stdio::piped()).stdout(Stdio::piped());
+        if is_logged {
+            command.stderr(Stdio::piped());
+        }
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
@@ -181,6 +192,8 @@ impl Running {
         let (Some(input), Some(output)) = (child.stdin.take(), child.stdout.take()) else {
             return Err(ended());
         };
+        let errors = child.stderr.take();
+        let errors = errors.map(|errors| thread::spawn(|| pass_on(BufReader::new(errors))));
         let waiting: Waiting = Arc::new(Mutex::new(Some(HashMap::new())));
         let (lines, taken) = channel();
         // On a thread of its own: one that does not read must not hold up those who ask
@@ -194,7 +207,17 @@ impl Running {
         thread::spawn(move || {
             read_all(BufReader::new(output), &told);
             end(&told);
-            let _ = child.wait();
+            let status = child.wait();
+            let Some((status, errors)) = status.ok().zip(errors) else {
+                return;
+            };
+            let place = errors.join().ok().flatten().unwrap_or_default();
+            if !status.success() {
+                log::note(
+                    "The helper crashed or failed",
+                    &format!("{status}\n{place}"),
+                );
+            }
         });
         Ok(Self {
             last: 0,
@@ -202,6 +225,27 @@ impl Running {
             waiting,
         })
     }
+}
+/// Whoever makes the app still sees all of it. Gives where a helper in Rust panicked, and not why: that could have anything in it.
+fn pass_on(from: impl BufRead) -> Option<String> {
+    let mut place = None;
+    for line in from.split(b'\n').map_while(Result::ok) {
+        let line = String::from_utf8_lossy(&line);
+        eprintln!("{line}");
+        place = panicked_at(&line).or(place);
+    }
+    place
+}
+/// `thread 'main' panicked at src/main.rs:4:9:`
+fn panicked_at(line: &str) -> Option<String> {
+    let (before, place) = line
+        .trim_end()
+        .strip_suffix(':')?
+        .split_once(" panicked at ")?;
+    let mut parts = place.rsplitn(3, ':');
+    let mut is_number = || parts.next().is_some_and(|part| part.parse::<u32>().is_ok());
+    let is_place = before.starts_with("thread '") && is_number() && is_number();
+    is_place.then(|| format!("panicked at {place}"))
 }
 /// Its input ends with this, and by that it knows that it is to end.
 fn write_all(lines: &Receiver<String>, mut into: ChildStdin) -> io::Result<()> {
@@ -293,6 +337,20 @@ mod tests {
             (1, Some(said(Value::Null, Some("no"))))
         );
         assert_eq!(take.recv().unwrap(), (3, None));
+    }
+
+    #[test]
+    fn only_the_place_of_a_panic_is_kept() {
+        let said = "I read secret.txt\nthread 'main' (71) panicked at src/main.rs:4:9:\nno \"secret\"\nnote: run with\n";
+        let place = pass_on(said.as_bytes());
+        assert_eq!(place.as_deref(), Some("panicked at src/main.rs:4:9"));
+        for other in [
+            "he panicked at 1:2:",
+            "thread 'a' panicked at the sight:",
+            "",
+        ] {
+            assert_eq!(panicked_at(other), None, "{other}");
+        }
     }
 
     #[test]
