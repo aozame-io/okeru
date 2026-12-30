@@ -114,9 +114,9 @@ async function heard(isIt: (one: Told) => boolean, end = Date.now() + LONGEST): 
 const first = await heard(() => true);
 same('the page calls the helper, which was built with it', first.said, 'first');
 same(
-  'WebAssembly takes no text for a number while the app is made',
+  'WebAssembly takes no text for a number',
   first.wrong,
-  'Error: expected a number argument, found string',
+  'Error: `number` does not fit: invalid type: string "three", expected u32',
 );
 await Bun.write(rust, inRust('fn say() -> String { "second".into() }'));
 const second = await heard(({ said }) => said === 'second');

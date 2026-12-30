@@ -62,19 +62,22 @@ What can go there and back is what [wasm-bindgen](https://wasm-bindgen.github.io
 
 When the page does not fit to the functions in Rust, the editor shows it, and a build stops. When you change the types of a function while you develop, the development server of Vite also says in the terminal what no longer fits.
 
-TypeScript cannot know what comes from the network or from a file. While you develop, text for a number is an error when the call is made. The app that you hand out does not look, and text becomes a number, too. Whether a number is in the range of its type is not looked at in either: for a `u32`, `-1` becomes 4294967295, and `'abc'` becomes 0. So take such a number as an `f64`, and look at it first:
+TypeScript cannot know what comes from the network or from a file. So okeru looks at each value before Rust gets it, also in the app that you hand out. `-1`, `1.5`, `NaN` or text for a `u32`, or `256` for a `u8`: each is an error that names the argument, such as `` `radius` does not fit: invalid value: integer `-1`, expected u32 ``. A `JsValue` is anything, and is not looked at.
+
+This takes a few billionths of a second for a number, and about 5 ms for an `Array` with a million of them. For a list such as `Vec<u32>`, a `Uint32Array` is faster.
+
+What only you know, such as the largest radius, you check by yourself. An `Err` is thrown as an `Error` in the page:
 
 ```rust
+/// Makes a picture softer.
 #[wasm_bindgen]
-pub fn blur(radius: f64) -> Result<u32, JsError> {
-    if radius.fract() != 0.0 || !(1.0..=100.0).contains(&radius) {
-        return Err(JsError::new("the radius is a whole number from 1 to 100"));
+pub fn blur(radius: u32) -> Result<u32, JsError> {
+    if !(1..=100).contains(&radius) {
+        return Err(JsError::new("the radius is from 1 to 100"));
     }
-    Ok(radius as u32)
+    Ok(radius)
 }
 ```
-
-An `Err` is thrown as an `Error` in the page. Functions of the [helper](../webview/rust.md#check-the-values) in `@okeru/webview` need no `f64` for this, for okeru looks at the type of all their values.
 
 ## Build and develop
 

@@ -90,14 +90,39 @@ fn quietly(promise: Promise) {
         let _ = JsFuture::from(promise).await;
     });
 }
+thread_local! {
+    static IS_HERE: Cell<bool> = const { Cell::new(false) };
+}
+/// While a value goes to the helper or comes from it. A `File` and a `Stream` are the number of a value of JavaScript then, and any
+/// other format could name the number of one that is not its own.
+struct Here(bool);
+impl Here {
+    fn begin() -> Self {
+        Self(IS_HERE.replace(true))
+    }
+    fn look<E>(error: fn(&'static str) -> E) -> Result<(), E> {
+        if IS_HERE.get() {
+            Ok(())
+        } else {
+            Err(error("only the helper gives and takes a file or a stream"))
+        }
+    }
+}
+impl Drop for Here {
+    fn drop(&mut self) {
+        IS_HERE.set(self.0);
+    }
+}
 /// Written as the page writes them: `null` for nothing, objects, and numbers.
 fn given(value: &impl Serialize) -> Result<JsValue> {
     let writer = serde_wasm_bindgen::Serializer::new()
         .serialize_missing_as_null(true)
         .serialize_maps_as_objects(true);
+    let _here = Here::begin();
     value.serialize(&writer).map_err(|why| error(&why.into()))
 }
 fn read<T: DeserializeOwned>(value: JsValue) -> Result<T> {
+    let _here = Here::begin();
     serde_wasm_bindgen::from_value(value).map_err(|why| error(&why.into()))
 }
 /// What the window has put into the page.
@@ -266,11 +291,13 @@ impl AsRef<JsValue> for File {
 }
 impl Serialize for File {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        Here::look(serde::ser::Error::custom)?;
         preserve::serialize(&self.0, serializer)
     }
 }
 impl<'de> Deserialize<'de> for File {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Here::look(serde::de::Error::custom)?;
         preserve::deserialize(deserializer).map(Self)
     }
 }
@@ -381,6 +408,7 @@ impl<T> fmt::Debug for Stream<T> {
 }
 impl<T> Serialize for Stream<T> {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        Here::look(serde::ser::Error::custom)?;
         if self.reader.is_some() || self.is_given.replace(true) {
             return Err(serde::ser::Error::custom("a stream can be given once"));
         }
@@ -389,6 +417,7 @@ impl<T> Serialize for Stream<T> {
 }
 impl<'de, T> Deserialize<'de> for Stream<T> {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Here::look(serde::de::Error::custom)?;
         preserve::deserialize(deserializer).map(Self::of)
     }
 }

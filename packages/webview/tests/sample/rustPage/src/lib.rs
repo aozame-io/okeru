@@ -16,6 +16,11 @@ enum Step {
     Read { so_far: u32 },
 }
 
+#[okeru::value]
+struct Given {
+    file: File,
+}
+
 #[okeru::helper]
 fn echo(note: Note) -> Note;
 #[okeru::helper]
@@ -90,6 +95,14 @@ async fn all_of(mut stream: Stream) -> Result<Vec<u8>> {
     Ok(all)
 }
 async fn values(files: Vec<JsValue>) -> Result<String> {
+    // Other data cannot name a value of this page
+    let outside =
+        serde_json::from_str::<Given>(r#"{"file":["1fc430ca-5b7f-4295-92de-33cf2b145d38",1024]}"#);
+    assert!(outside.is_err_and(|error| error.to_string().contains("only the helper")));
+    let own = Given {
+        file: File::from(JsValue::TRUE),
+    };
+    assert!(serde_json::to_string(&own).is_err());
     assert_eq!(
         echo(note("牛乳 \"\u{2028}")).await?,
         note("牛乳 \"\u{2028}")

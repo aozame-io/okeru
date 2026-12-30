@@ -62,19 +62,22 @@ const count = countLines('one\ntwo\none more', 'one');
 
 ページの呼び出し方が Rust の関数と合わないと、エディターにエラーが表示され、ビルドはエラーで止まります。開発中に Rust の関数の型を変えたときは、Vite の開発サーバーが、合わなくなった場所をターミナルにも表示します。
 
-ただし、通信やファイルから受け取ったデータの中身は、TypeScript では確かめられません。開発中は、数値の代わりに文字列が渡ると、実行時にエラーになります。しかし、公開用にビルドしたアプリにはこの検査がなく、文字列も数値に変換されます。範囲は、開発中も検査されません。`u32` の場合、`-1` は 4294967295 に、`'abc'` は 0 になります。このようなデータの数値は `f64` で受け取り、使う前に検査してください。
+通信やファイルから受け取ったデータの中身は、TypeScript では確かめられません。そこで okeru が、Rust に渡す前にすべての引数を検査します。この検査は、公開用にビルドしたアプリでも動きます。たとえば、`u32` に対する `-1`、`1.5`、`NaN`、文字列や、`u8` に対する `256` は、どれもエラーになります。エラーのメッセージは `` `radius` does not fit: invalid value: integer `-1`, expected u32 `` のように、引数の名前を示します。`JsValue` は何でも受け取る型なので、検査しません。
+
+検査にかかる時間は、数値 1 つなら数ナノ秒、100 万個の数値が入った `Array` で約 5 ミリ秒です。`Vec<u32>` のようなリストには、`Uint32Array` を渡すほうが速くなります。
+
+半径の上限のような、アプリ独自の条件は、関数の中で検査します。`Err` を返すと、ページでは `Error` が投げられます。
 
 ```rust
+/// Makes a picture softer.
 #[wasm_bindgen]
-pub fn blur(radius: f64) -> Result<u32, JsError> {
-    if radius.fract() != 0.0 || !(1.0..=100.0).contains(&radius) {
-        return Err(JsError::new("the radius is a whole number from 1 to 100"));
+pub fn blur(radius: u32) -> Result<u32, JsError> {
+    if !(1..=100).contains(&radius) {
+        return Err(JsError::new("the radius is from 1 to 100"));
     }
-    Ok(radius as u32)
+    Ok(radius)
 }
 ```
-
-`Err` を返すと、ページでは `Error` が投げられます。なお、`@okeru/webview` の[ヘルパー](../webview/rust.md#値を検査する)の関数では、okeru がすべての値の型を検査するので、`f64` で受け取る必要はありません。
 
 ## ビルドと開発
 

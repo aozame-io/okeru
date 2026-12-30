@@ -43,6 +43,7 @@ name = "inside"
 version = "0.0.0"
 dependencies = [
  "okeru",
+ "serde_json",
  "wasm-bindgen",
  "wasm-bindgen-futures",
 ]

@@ -11,6 +11,7 @@ import { read } from './model/read';
 import { CrateVersion, type Made } from './model/rust';
 import { ran } from './ran';
 import { cargo, isCrate, tool } from './rust';
+import { withChecks } from './wasmValues';
 import { type Changed, written } from './written';
 
 export const MODULES = '@okeru/wasm';
@@ -142,13 +143,19 @@ async function made(crate: string, folder: string, isDev: boolean, tell: Tell): 
   const program = await binder(versionOf(all, crate), tell);
   const out = await mkdtemp(join(tmpdir(), 'okeru-wasm-'));
   try {
-    // While the app is being made, a value that the types do not allow is an error, and not some other number
-    const how = isDev ? ['--debug'] : ['--remove-name-section', '--remove-producers-section'];
+    const how = isDev ? [] : ['--remove-name-section', '--remove-producers-section'];
     const into = ['--target', 'web', '--out-name', 'made', '--out-dir', out];
     await tool(program, [file, ...into, ...how], crate);
+    const plain = await readFile(join(out, 'made.js'), 'utf8');
+    const { js, without } = await withChecks(plain, file, all);
+    if (without.length > 0)
+      tell(
+        `the values that the page gives to ${without.join(', ')} are not looked at, for this version of wasm-bindgen is not known`,
+      );
     const at = join(folder, 'node_modules', ...MODULES.split('/'));
     const changed = await written(join(at, basename(crate)), {
       ...(await filesIn(out)),
+      'made.js': js,
       'index.js': START,
       'index.d.ts': TYPES,
     });
