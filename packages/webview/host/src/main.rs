@@ -38,6 +38,7 @@ mod menus;
 mod messages;
 mod names;
 mod network;
+mod notices;
 #[cfg(target_os = "macos")]
 mod notified;
 mod os;
@@ -116,6 +117,7 @@ fn errand(about: &About, _: &Path) -> Option<Result<(), Box<dyn Error>>> {
     let is_one = std::env::args_os().nth(1).is_some_and(|one| one == FORGET);
     is_one.then(|| {
         command::forget(about.command.as_ref());
+        notices::forget(&about.id);
         jump_list::forget(system::kept_in(&about.id).ok());
         Ok(())
     })
@@ -129,6 +131,36 @@ fn errand(about: &About, beside: &Path) -> Option<Result<(), Box<dyn Error>>> {
 fn tell(done: Result<(), Box<dyn Error>>) {
     if let Err(error) = done {
         eprintln!("okeru-webview: {error}");
+    }
+}
+
+/// What a Mac tells the app of, other than by its events.
+#[cfg(target_os = "macos")]
+struct Told {
+    entries: Vec<about::Shortcut>,
+    has_file_menu: bool,
+    has_notices: bool,
+}
+#[cfg(target_os = "macos")]
+impl Told {
+    fn of(about: &About) -> Self {
+        Self {
+            entries: about.shortcuts.clone(),
+            has_file_menu: !about.file_menu.is_empty(),
+            has_notices: about.allow.contains(&allowed::What::Notifications),
+        }
+    }
+    fn listen(&self, events: &tao::event_loop::EventLoop<News>) -> Result<(), Box<dyn Error>> {
+        dock::set_menu(&self.entries)?;
+        quit::ask_first(events.create_proxy())?;
+        if self.has_notices {
+            // The Mac may have opened the app for a press on one, and tells whoever listens by the time it has begun
+            notified::center(&events.create_proxy());
+        }
+        if self.has_file_menu || self.has_notices {
+            services::listen(events.create_proxy())?;
+        }
+        Ok(())
     }
 }
 
@@ -168,17 +200,13 @@ fn run() -> Result<(), Box<dyn Error>> {
         jump_list::set(about.shortcuts.clone(), system::kept_in(&about.id)?, vec![]);
     }
     #[cfg(target_os = "macos")]
-    let (entries, has_file_menu) = (about.shortcuts.clone(), !about.file_menu.is_empty());
+    let told = Told::of(&about);
     let mut app = App::new(&beside, about, Arc::new(page), added, events.create_proxy())?;
     menus::listen(events.create_proxy());
     #[cfg(target_os = "macos")]
     {
         app.show_menu(None);
-        dock::set_menu(&entries)?;
-        quit::ask_first(events.create_proxy())?;
-        if has_file_menu {
-            services::listen(events.create_proxy())?;
-        }
+        told.listen(&events)?;
     }
     let has_begun = Cell::new(!first.is_plain());
     if has_begun.get() {

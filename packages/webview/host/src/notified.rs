@@ -77,9 +77,11 @@ define_class!(
             then: &DynBlock<dyn Fn()>,
         ) {
             let id = response.notification().request().identifier().to_string();
-            if let Some(name) = Name::read(&id) {
+            let pressed = crate::notices::pressed(&id, response);
+            let told = pressed.or_else(|| Name::read(&id).map(News::Notified));
+            if let Some(told) = told {
                 let news = self.ivars().lock().unwrap_or_else(PoisonError::into_inner);
-                let _ = news.send_event(News::Notified(name));
+                let _ = news.send_event(told);
             }
             then.call(());
         }
@@ -94,7 +96,7 @@ unsafe impl Sync for Kept {}
 static LISTENER: OnceLock<Kept> = OnceLock::new();
 
 /// Nothing for a program that is no app: the system would end it.
-fn center(news: &EventLoopProxy<News>) -> Option<Retained<Center>> {
+pub fn center(news: &EventLoopProxy<News>) -> Option<Retained<Center>> {
     NSBundle::mainBundle().bundleIdentifier()?;
     let center = Center::currentNotificationCenter();
     let listener = LISTENER.get_or_init(|| {
