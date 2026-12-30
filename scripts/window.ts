@@ -161,7 +161,7 @@ async function prepared(): Promise<string> {
   const [tried, merged, ...same] = await Promise.all([
     manifestAt(head, 'package.json'),
     manifestAt('HEAD', 'package.json'),
-    isSame(head, [...BUILD, `.github/workflows/${TRIED}`]),
+    isSame(head, [...BUILD, `.github/workflows/${TRIED}`, 'bun.lock', 'bunfig.toml', 'mise.toml']),
     isSameTried(head),
   ]);
   // 版が違うと、Mac で試すかどうかも違うことがある
@@ -196,8 +196,13 @@ async function take(tag = ''): Promise<void> {
     Bun.write(tarball, file),
     Bun.write(bundle, provenance.map((one) => `${JSON.stringify(one.bundle)}\n`).join('')),
   ]);
-  // main の release.yml が、このタグの commit から作った物でなければ、ここで落ちる
-  await Bun.$`gh attestation verify ${tarball} --bundle ${bundle} --digest-alg sha512 --repo ${REPO} --signer-workflow ${`${REPO}/.github/workflows/release.yml`} --source-ref refs/heads/main --source-digest ${commit.trim()}`;
+  // 前の版の直しだけを出す枝（0.1.x など）から出した版もある
+  const onMain = await Bun.$`git merge-base --is-ancestor ${commit.trim()} origin/main`
+    .quiet()
+    .nothrow();
+  const branch = onMain.exitCode === 0 ? 'main' : `${version.split('.').slice(0, 2).join('.')}.x`;
+  // その枝の release.yml が、このタグの commit から作った物でなければ、ここで落ちる
+  await Bun.$`gh attestation verify ${tarball} --bundle ${bundle} --digest-alg sha512 --repo ${REPO} --signer-workflow ${`${REPO}/.github/workflows/release.yml`} --source-ref ${`refs/heads/${branch}`} --source-digest ${commit.trim()}`;
   await Bun.$`tar -xzf ${tarball} -C ${PACKAGE} --strip-components=2 package/dist/bin`;
   await rm(folder, { recursive: true });
 }
