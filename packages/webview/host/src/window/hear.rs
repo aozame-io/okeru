@@ -66,7 +66,7 @@ impl App {
             #[cfg(target_os = "macos")]
             News::LetGo => drop(self.leaving.pop_front()),
             News::SetMenu(id, items, responder) => {
-                let said = self.set_menu(id, &items).map_err(|error| error.to_string());
+                let said = self.set_menu(id, items).map_err(|error| error.to_string());
                 responder.respond(answered(said));
             }
             News::ShowPopup(id, popup, responder) => {
@@ -80,7 +80,7 @@ impl App {
                 responder.respond(answered(said));
             }
             #[cfg(target_os = "linux")]
-            News::LookAtTray(which) => self.shared.look_at_tray(which, &self.news),
+            News::LookAtTray(which) => self.shared.look_at_tray(which, &self.texts, &self.news),
             News::SetShortcuts(id, shortcuts, responder) => {
                 let refused = self.shared.set_keys(&shortcuts, &id.into(), &self.news);
                 let refused: Vec<&str> = refused.iter().map(AsRef::as_ref).collect();
@@ -96,6 +96,7 @@ impl App {
             News::LookAtKey(id, key, responder) => {
                 responder.respond(json(&self.shared.look_at_key(&key, &id.into())));
             }
+            News::Language(language) => self.go_on_in(language)?,
             News::WhenClosed(what) => self.shared.when_closed = what,
             #[cfg(target_os = "macos")]
             News::Chosen(Chosen::Page(open)) => {

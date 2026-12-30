@@ -16,7 +16,7 @@ use crate::files::{FileNumber, disk};
 use crate::host::fetch;
 use crate::menus::badge::Mark;
 use crate::menus::{Item, Popup, Shortcut, Tray, WhenClosed};
-use crate::names::{Failure, Keys, NoticeId, PageError, Pasted, Said, Sent};
+use crate::names::{Failure, Keys, Language, NoticeId, PageError, Pasted, Said, Sent};
 use crate::notices::Notice;
 #[cfg(target_os = "macos")]
 use crate::notices::notified;
@@ -74,6 +74,10 @@ pub enum Asked {
     WhenClosed(WhenClosed),
     /// Whether the app opens when the person logs in, or that it is to.
     Login(Option<Login>),
+    /// What the person is asked before a file of this name is written over.
+    Changed(Said),
+    /// The one that the page goes on in. Empty: that of the system.
+    Language(Language),
     /// About programs of the computer.
     Program(Box<programs::Question>),
     /// Something of the web, or a part of it.
@@ -185,6 +189,8 @@ impl Asked {
             "read" => Self::Read(number.parse()?, said(body)?),
             "write" => Self::Write(number.parse()?),
             "overwrite" => Self::Overwrite(number.parse()?),
+            "changed" => Self::Changed(text(body)?.try_into()?),
+            "language" => Self::Language(text(body)?.try_into()?),
             "choose" => Self::Choose(said(body)?),
             "list" => Self::List(number.parse()?),
             "within" => Self::Within(number.parse()?, said(body)?),

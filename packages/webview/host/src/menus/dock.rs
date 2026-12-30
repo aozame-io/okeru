@@ -1,5 +1,5 @@
 //! The picture of the app in the Dock of a Mac: whether it is there, and its menu.
-use std::cell::OnceCell;
+use std::cell::RefCell;
 use std::error::Error;
 use std::mem;
 use std::ptr::{from_ref, null_mut};
@@ -40,13 +40,28 @@ pub fn come_forward() {
 
 thread_local! {
     /// On the first thread, where the Mac asks for it. It is there for as long as the app runs.
-    static MENU: OnceCell<Menu> = const { OnceCell::new() };
+    static MENU: RefCell<Option<Menu>> = const { RefCell::new(None) };
 }
 
 type Answer = extern "C-unwind" fn(&AnyObject, Sel, *mut AnyObject) -> *mut AnyObject;
 
 extern "C-unwind" fn menu(_: &AnyObject, _: Sel, _: *mut AnyObject) -> *mut AnyObject {
-    MENU.with(|menu| menu.get().map_or(null_mut(), |menu| menu.ns_menu().cast()))
+    MENU.with(|menu| {
+        let menu = menu.borrow();
+        menu.as_ref()
+            .map_or(null_mut(), |menu| menu.ns_menu().cast())
+    })
+}
+
+/// The same entries in another language: the Mac asks for the menu each time.
+pub fn change(shortcuts: &[Shortcut]) -> Result<(), Box<dyn Error>> {
+    let all = Menu::new();
+    for Shortcut { name, url, .. } in shortcuts {
+        let id = format!("{PAGE}{}", url.as_ref());
+        all.append(&MenuItem::with_id(id, name.as_ref(), true, None))?;
+    }
+    MENU.with(|menu| menu.replace(Some(all)));
+    Ok(())
 }
 
 /// The entries above those that the Mac has there itself. It shows them only while the app runs.
@@ -54,12 +69,7 @@ pub fn set_menu(shortcuts: &[Shortcut]) -> Result<(), Box<dyn Error>> {
     if shortcuts.is_empty() {
         return Ok(());
     }
-    let all = Menu::new();
-    for Shortcut { name, url } in shortcuts {
-        let id = format!("{PAGE}{}", url.as_ref());
-        all.append(&MenuItem::with_id(id, name.as_ref(), true, None))?;
-    }
-    let _ = MENU.with(|menu| menu.set(all));
+    change(shortcuts)?;
     // SAFETY: both give an object or nothing, and take nothing. This is the first thread, as the event loop was made on it.
     let delegate: Option<&AnyObject> = unsafe {
         let app: *mut AnyObject = msg_send![class!(NSApplication), sharedApplication];

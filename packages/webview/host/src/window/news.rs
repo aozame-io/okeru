@@ -14,7 +14,7 @@ use crate::app::launch::Launch;
 use crate::host::asked::{Choice, Saying};
 use crate::menus::badge::Mark;
 use crate::menus::{Chosen, Item, Popup, Shortcut, Tray, WhenClosed};
-use crate::names::{Keys, NoticeId, Pasted, Place};
+use crate::names::{Keys, Language, NoticeId, Pasted, Place};
 use crate::notices::Notice;
 #[cfg(target_os = "macos")]
 use crate::notices::notified::Name;
@@ -24,6 +24,8 @@ use crate::person::identity::Verify;
 /// What has to be done on the first thread, where the windows are.
 pub enum News {
     Title(WindowId, String),
+    /// The page goes on in another language, or without one.
+    Language(Language),
     Choose(WindowId, Choice, RequestAsyncResponder),
     /// The person has chosen these, and they are there.
     Used(Vec<PathBuf>),

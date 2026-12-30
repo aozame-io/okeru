@@ -11,6 +11,7 @@ use super::answer::{Answer, done, empty, failed, json, said};
 use super::asked::{Arrived, Asked};
 use crate::app::about::About;
 use crate::app::locked::locked;
+use crate::app::texts::Text;
 use crate::app::{command, log, login};
 use crate::computer::awake::Held;
 use crate::computer::idle::seconds;
@@ -150,6 +151,8 @@ impl Host {
                 self.hears_windows.store(true, Ordering::Relaxed);
                 empty(StatusCode::OK)
             }
+            Asked::Changed(file) => json(&self.texts.say_of_file(Text::Changed, file.as_ref())),
+            Asked::Language(language) => told(News::Language(language)),
             Asked::WhenClosed(what) => told(News::WhenClosed(what)),
             Asked::Show => told(News::Show(self.id)),
             Asked::Hide => told(News::Hide(self.id)),
@@ -187,7 +190,9 @@ impl Host {
             Asked::Awake(wanted) => {
                 let mut awake = locked(&self.awake);
                 // The new one is there before the old one goes
-                let held = wanted.map(|what| Held::new(what, name)).transpose();
+                let held = wanted
+                    .map(|what| Held::new(what, name, &self.texts))
+                    .transpose();
                 done(held.map(|held| *awake = held))
             }
             Asked::Blocked(address) => {

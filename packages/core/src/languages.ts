@@ -1,6 +1,6 @@
 /**
  * Which text goes to whom. It runs while the app is built and in the page. The window chooses in the same way
- * (`packages/webview/host/src/languages.rs`), and `packages/webview/tests/languages.json` has what both have to say.
+ * (`packages/webview/host/src/app/languages.rs`), and `packages/webview/tests/languages.json` has what both have to say.
  */
 
 /** A text, or one for each language, such as `{ en: 'Notes', ja: 'メモ' }`. */
