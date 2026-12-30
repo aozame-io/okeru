@@ -116,7 +116,7 @@ test.skipIf(isMac)('it takes the place of what it made, and of nothing else', as
 });
 
 test('what cannot be right is said', async () => {
-  const options = await app('wrong', { short_name: 'no name' });
+  const options = { ...(await app('wrong', {})), root: join(folder, 'wrong') };
   await mkdir(join(folder, 'empty'));
   await expect(pack(options)).rejects.toThrow('has no name');
   await expect(pack({ ...options, id: '../app' })).rejects.toThrow('io.example.app');

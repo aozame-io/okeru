@@ -39,7 +39,7 @@ onUnmounted(() => stop?.());
   <aside>
     <p v-if="!state.online">You are offline. You can go on.</p>
     <button v-if="state.ready" @click="pwa.update()">Show the new version</button>
-    <button v-if="state.way === 'prompt'" @click="pwa.install()">Install</button>
+    <button v-if="state.canInstall" @click="pwa.install()">Install</button>
   </aside>
 </template>
 ```

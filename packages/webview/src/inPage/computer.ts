@@ -1,4 +1,6 @@
 /** What a page can know of the computer, and what it can have from it. */
+import { keepAwake } from '../../../pwa/src/page/awake';
+import type { SleepOptions } from '../page/awake';
 import type { BluetoothDevice, NetworkDevice, UsbDevice } from '../page/devices';
 import type { PowerInfo, ScreenInfo, DeviceInfo, OpenApp, SystemInfo } from '../page/given';
 import type { SystemLoad } from '../page/load';
@@ -7,51 +9,57 @@ import { own } from './own';
 
 /**
  * The computer does not go to sleep by itself until the function that this gives is called, or the window is closed. The screen may go off,
- * unless `screen` is true. Fails with a `NotSupportedError` on a Linux that has nothing for it. Needs `--allow awake`.
+ * unless `screen` is true. A browser can only keep the screen on, as `keepAwake()` does, and a Linux may have nothing for it: `onChange`
+ * says so. Needs `--allow awake`.
  */
-export async function preventSleep(
-  options: { screen?: boolean } = {},
-): Promise<() => Promise<void>> {
-  return (await own()?.preventSleep(options)) ?? (() => Promise.resolve());
+export function preventSleep(options: SleepOptions = {}): () => void {
+  const window = own();
+  if (window !== undefined) return window.preventSleep(options);
+  if (options.screen === true) return keepAwake(options);
+  options.onChange?.('unsupported');
+  return () => undefined;
 }
-/** The battery and whether the computer is plugged in. `null` in a browser. Needs `--allow power`. */
-export async function powerInfo(): Promise<PowerInfo | null> {
-  return (await own()?.powerInfo()) ?? null;
+/** The battery and whether the computer is plugged in. `undefined` in a browser. Needs `--allow power`. */
+export async function powerInfo(): Promise<PowerInfo | undefined> {
+  const found = await own()?.powerInfo();
+  return found;
 }
 /**
  * Tells it at once and then when it has changed, for which it looks `every` so many milliseconds (10000, and never less than 1000). Gives a
  * function that ends it. In a browser it tells nothing. Needs `--allow power`.
  */
-export function watchPower(
-  tell: (power: PowerInfo) => void,
+export function onPowerChanged(
+  listener: (power: PowerInfo) => void,
   { every }: { every?: number } = {},
 ): () => void {
-  return own()?.watchPower(tell, every) ?? (() => undefined);
+  return own()?.watchPower(listener, every) ?? (() => undefined);
 }
 /**
  * Tells `sleep` before the computer goes to sleep, and `wake` afterwards. The computer does not wait for the page. Gives a function that
  * ends it. In a browser it tells nothing. Needs `--allow power`.
  */
-export function watchSleep(tell: (state: SleepState) => void): () => void {
-  return own()?.watchSleep(tell) ?? (() => undefined);
+export function onSleepChanged(listener: (state: SleepState) => void): () => void {
+  return own()?.watchSleep(listener) ?? (() => undefined);
 }
 /**
- * For how many seconds nobody has touched the keys or the mouse, over all apps. `null` in a browser. Fails with a `NotSupportedError` on a
+ * For how many seconds nobody has touched the keys or the mouse, over all apps. `undefined` in a browser. Fails with a `NotSupportedError` on a
  * Linux that does not say it. Needs `--allow idle`.
  */
-export async function idleTime(): Promise<number | null> {
-  return (await own()?.idleTime()) ?? null;
+export async function idleTime(): Promise<number | undefined> {
+  const found = await own()?.idleTime();
+  return found;
 }
 /** All screens of the computer. None in a browser, which has `screen` for the one that it is on. */
 export async function screens(): Promise<ScreenInfo[]> {
   return (await own()?.screens()) ?? [];
 }
 /**
- * What the app has put away with `setSecret` under this name, or null. The system may ask the person to unlock the place where it is.
+ * What the app has put away with `setSecret` under this name, or `undefined`. The system may ask the person to unlock the place where it is.
  * Needs `--allow secrets`.
  */
-export async function getSecret(name: string): Promise<string | null> {
-  return (await own()?.getSecret(name)) ?? null;
+export async function getSecret(name: string): Promise<string | undefined> {
+  const found = await own()?.getSecret(name);
+  return found;
 }
 /**
  * Puts a password or a token of at most 2560 bytes into the place that the system has for it: the keychain of a Mac, the credentials of
@@ -69,27 +77,30 @@ export async function setSecret(
 ): Promise<void> {
   await own()?.setSecret(name, text, options);
 }
-/** Which system the app runs on, and its version. `null` in a browser, which does not say it truly. */
-export async function systemInfo(): Promise<SystemInfo | null> {
-  return (await own()?.systemInfo()) ?? null;
+/** Which system the app runs on, and its version. `undefined` in a browser, which does not say it truly. */
+export async function systemInfo(): Promise<SystemInfo | undefined> {
+  const found = await own()?.systemInfo();
+  return found;
 }
-/** What this computer is called, and its addresses in the network. `null` in a browser. Needs `--allow device`. */
-export async function deviceInfo(): Promise<DeviceInfo | null> {
-  return (await own()?.deviceInfo()) ?? null;
+/** What this computer is called, and its addresses in the network. `undefined` in a browser. Needs `--allow device`. */
+export async function deviceInfo(): Promise<DeviceInfo | undefined> {
+  const found = await own()?.deviceInfo();
+  return found;
 }
-/** How busy the computer is now. It takes half a second to see. `null` in a browser. Needs `--allow load`. */
-export async function systemLoad(): Promise<SystemLoad | null> {
-  return (await own()?.systemLoad()) ?? null;
+/** How busy the computer is now. It takes half a second to see. `undefined` in a browser. Needs `--allow load`. */
+export async function systemLoad(): Promise<SystemLoad | undefined> {
+  const found = await own()?.systemLoad();
+  return found;
 }
 /**
  * Tells it again and again, `every` so many milliseconds (2000, and never less than 1000). It rests while the window is hidden. Gives a
  * function that ends it. In a browser it tells nothing. Needs `--allow load`.
  */
-export function watchSystemLoad(
-  tell: (load: SystemLoad) => void,
+export function onSystemLoad(
+  listener: (load: SystemLoad) => void,
   { every }: { every?: number } = {},
 ): () => void {
-  return own()?.watchSystemLoad(tell, every) ?? (() => undefined);
+  return own()?.watchSystemLoad(listener, every) ?? (() => undefined);
 }
 /** The apps that the person has open, by their names. None in a browser. Needs `--allow apps`. */
 export async function openApps(): Promise<OpenApp[]> {

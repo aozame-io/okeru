@@ -194,6 +194,13 @@ test('ガイドと README に載せたコードが、固めた物の型に通る
     `declare module 'bun:test' {
       export const test: (name: string, task: () => Promise<void>) => void;
       export const expect: (value: unknown) => { toBe: (wanted: unknown) => void };
+    }
+    declare module 'bun:sqlite' {
+      export class Database {
+        constructor(file: string);
+        run(sql: string, values?: unknown[]): object;
+        query(sql: string): { all: (...values: unknown[]) => unknown[] };
+      }
     }`,
   );
   // オフラインの試験の書き方のページ。@playwright/test を入れて確かめる代わりに、使う所だけを書く

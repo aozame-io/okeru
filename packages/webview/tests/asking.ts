@@ -42,7 +42,7 @@ export function beginAsking(): void {
     PASS: 'word',
     WINDOW: 'WindowId(1)',
     SYSTEM: 'linux',
-    ALLOWED: ['power', 'tray'],
+    ALLOWED: ['awake', 'power', 'tray'],
     OVERLAY: false,
     LINKED: true,
     document: { title: '', fullscreenElement: null, baseURI: 'app://localhost/index.html' },

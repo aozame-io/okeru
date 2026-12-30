@@ -25,12 +25,12 @@ import { useSyncExternalStore } from 'react';
 const pwa = startPwa();
 
 export function PwaNotice() {
-  const { online, ready, way } = useSyncExternalStore(pwa.subscribe, pwa.get);
+  const { online, ready, canInstall } = useSyncExternalStore(pwa.subscribe, pwa.get);
   return (
     <aside>
       {!online && <p>You are offline. You can go on.</p>}
       {ready && <button onClick={() => pwa.update()}>Show the new version</button>}
-      {way === 'prompt' && <button onClick={() => void pwa.install()}>Install</button>}
+      {canInstall && <button onClick={() => void pwa.install()}>Install</button>}
     </aside>
   );
 }
@@ -38,7 +38,7 @@ export function PwaNotice() {
 
 `startPwa()` は複数のファイルから呼び出せます。起動するのは一度だけで、何度呼び出しても同じオブジェクトを返します。
 
-- Safari やアプリ内ブラウザでは `way` の値が変わるため、ボタンは表示されません。代わりに手順を表示してください（[インストールボタン](../install-button.md)）
+- Safari やアプリ内ブラウザでは、`install()` がインストールの手順を表示します（[インストールボタン](../install-button.md)）
 - `update()` はページを再読み込みします。ボタンが押されたときだけ呼び出してください（[更新](../updates.md)）
 
 ## 動作を確認する

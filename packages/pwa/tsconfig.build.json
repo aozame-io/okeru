@@ -17,6 +17,7 @@
     "src/config.ts",
     "src/vite.ts",
     "src/nuxt.ts",
-    "src/sveltekit.ts"
+    "src/sveltekit.ts",
+    "src/push.ts"
   ]
 }

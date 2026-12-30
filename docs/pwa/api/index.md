@@ -4,7 +4,7 @@
 | ---------------------------------- | ---------------------------------------------------------------- |
 | [Options of the build](options.md) | everything you can say to the plugin, the module and the command |
 | [okeru.config.ts](config.md)       | the options in a file of their own                               |
-| [Command line](cli.md)             | `okeru`, `okeru clean` and `okeru doctor`                        |
+| [Command line](cli.md)             | `okeru`, `okeru clean`, `okeru doctor` and `okeru push`          |
 | [In the page](page.md)             | `startPwa()` and the other functions for the browser             |
 
 ## Entry points of the package
@@ -14,6 +14,7 @@
 | `@okeru/pwa`               | what runs [in the page](page.md)                                                                         |
 | `@okeru/pwa/vite`          | `okeru()`, the plugin of Vite                                                                            |
 | `@okeru/pwa/hono`          | `okeru()`, the middleware for a server ([hono](../frameworks/hono.md#on-a-server))                       |
+| `@okeru/pwa/push`          | `createPush()`, which sends [notifications](../notifications.md#3-the-server) from a server              |
 | `@okeru/pwa/sveltekit`     | `okeru()`, which goes around an adapter ([SvelteKit](../frameworks/sveltekit.md))                        |
 | `@okeru/pwa/nuxt`          | the module of [Nuxt](../frameworks/nuxt.md)                                                              |
 | `@okeru/pwa/config`        | `defineConfig()`, for [okeru.config.ts](config.md)                                                       |

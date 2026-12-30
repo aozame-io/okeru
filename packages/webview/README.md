@@ -11,11 +11,11 @@ it, and the window itself is 1 to 3 MB. You need no Rust, and a settings file on
 
 ```sh
 bun add -d @okeru/webview
-bunx @okeru/webview dist --id io.example.app
+bunx @okeru/webview --id io.example.app
 ```
 
-`dist` is the folder your build wrote, with `index.html` and `manifest.webmanifest` in it. The app comes into `native`,
-for the system you run this on. The name, the icon and the kinds of files it opens are taken from the manifest.
+The app of the folder your build wrote, such as `dist`, comes into `native`, for the system you run this on. Its name is the `<title>` of
+the page, and its icon is made of `public/icon.png`. A web app manifest can say more, such as the kinds of files it opens.
 
 For an installer (`.dmg`, `-setup.exe` or `.deb`, for the system you run this on):
 
@@ -47,7 +47,7 @@ await makeInstaller({ app, outdir: 'release' });
 - **Sign it.** macOS and Windows warn about, or refuse, an app that was downloaded and is not signed. With a certificate of yours,
   `bunx @okeru/webview installer --sign` does it, and has Apple notarize it. `bunx @okeru/webview signing` helps you to get ready
 - **Keep `NOTICES.txt`** with the app. It has the licenses of what the window is made of
-- **Let it update itself**, if you like: [`update` and `startUpdates()`](https://aozame-io.github.io/okeru/webview/updates) get new
+- **Let it update itself**, if you like: [`update` and `startPwa()`](https://aozame-io.github.io/okeru/webview/updates) get new
   versions that you signed, and put them in
 
 The [guide](https://aozame-io.github.io/okeru/webview/) has what a page can do in the window, what it cannot, and what each system needs.

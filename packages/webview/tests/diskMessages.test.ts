@@ -58,7 +58,7 @@ test('what the window tells of a folder is read', async () => {
   const pieces = await piecesIn(new Response('[2,null,0,3]\nab\ncd'.replace('ab\n', 'ab')));
   expect(pieces.map((piece) => piece && new TextDecoder().decode(piece))).toEqual([
     'ab',
-    null,
+    undefined,
     '',
     'cd',
   ]);

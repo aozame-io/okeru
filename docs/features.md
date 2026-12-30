@@ -46,20 +46,20 @@ Compared in December 2026 with vite-plugin-pwa 2.0.0, Workbox 7.4.1, Serwist 9.6
 | `workbox-streams`, `workbox-recipes`           | for writing a worker by hand, which `addToWorker` still allows                                                              |
 | Hooks for each framework                       | `subscribe` and `get` fit them without one                                                                                  |
 | Badges on the icon                             | one line of the browser: `navigator.setAppBadge(3)`. A push can set it too                                                  |
-| Sending pushes from the server                 | `web-push` and others do that, and it is no part of a page                                                                  |
 
 ## Not in the others
 
-| Here                             | Why                                                                                         |
-| -------------------------------- | ------------------------------------------------------------------------------------------- |
-| `onReceived()`                   | taking a share needs a service worker, a place to keep it, and a page that asks for it      |
-| `keepAwake()`                    | the browser drops the lock whenever the page is hidden, which is easily missed              |
-| `every()`                        | a timer stands still while the device sleeps, so the page shows what is old once it wakes   |
-| `openedAsApp()`                  | an app whose window fills the screen looks like a tab, and an iPhone says it in its own way |
-| `toggleFullscreen()`             | Safari before 16.4 has other names, and does not say how it went                            |
-| `storageState()`, `askPersist()` | what the browser lacks or refuses is `undefined`, and not an error                          |
-| `okeru doctor`                   | finds what a build cannot see, such as a file the host does not serve                       |
-| `way: 'browser'` of `startPwa()` | inside LINE or Instagram the app cannot be installed, and the steps for Safari do not work  |
+| Here                             | Why                                                                                                                             |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `onReceived()`                   | taking a share needs a service worker, a place to keep it, and a page that asks for it                                          |
+| `keepAwake()`                    | the browser drops the lock whenever the page is hidden, which is easily missed                                                  |
+| `every()`                        | a timer stands still while the device sleeps, so the page shows what is old once it wakes                                       |
+| `openedAsApp()`                  | an app whose window fills the screen looks like a tab, and an iPhone says it in its own way                                     |
+| `toggleFullscreen()`             | Safari before 16.4 has other names, and does not say how it went                                                                |
+| `storageState()`, `askPersist()` | what the browser lacks or refuses is `undefined`, and not an error                                                              |
+| `createPush()`                   | sends notifications from any server, and forgets the devices that are gone. The others leave it to `web-push`, which needs Node |
+| `okeru doctor`                   | finds what a build cannot see, such as a file the host does not serve                                                           |
+| `way: 'browser'` of `startPwa()` | inside LINE or Instagram the app cannot be installed, and the steps for Safari do not work                                      |
 
 Thought of and left out, because okeru would add nothing to the browser:
 

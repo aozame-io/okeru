@@ -59,11 +59,12 @@ export async function wayIn(answer: Response): Promise<string[] | null> {
   return way;
 }
 export const isYes = async (answer: Response): Promise<boolean> => (await jsonIn(answer)) === true;
-/** Null where there is none. */
-export async function secretIn(answer: Response): Promise<string | null> {
+/** Nothing where there is none. */
+export async function secretIn(answer: Response): Promise<string | undefined> {
   const text = await jsonIn(answer);
   // What it is goes into no error
-  if (text !== null && !isText(text)) throw wrong();
+  if (text === null) return undefined;
+  if (!isText(text)) throw wrong();
   return text;
 }
 export async function textIn(answer: Response): Promise<string> {
@@ -74,9 +75,9 @@ export async function textIn(answer: Response): Promise<string> {
 const REASONS = ['crashed', 'frozen'] as const;
 /** Why the page was loaded anew. */
 export type Reloaded = (typeof REASONS)[number];
-export async function reasonIn(answer: Response): Promise<Reloaded | null> {
+export async function reasonIn(answer: Response): Promise<Reloaded | undefined> {
   const why = await jsonIn(answer);
-  return REASONS.find((reason) => reason === why) ?? null;
+  return REASONS.find((reason) => reason === why);
 }
 export async function fetchNumberIn(answer: Response): Promise<FetchNumber> {
   const number = await jsonIn(answer);
@@ -103,7 +104,6 @@ export async function headIn(
 }
 export type Arrived = { number: number; data: string; files: Given[] };
 export type DroppedAt = { left?: number; top?: number };
-export type Newer = { readonly version: string; readonly tried: boolean };
 /** The same words as `Verdict` in `host/src/identity.rs`. */
 const VERDICTS = ['verified', 'refused', 'unavailable'] as const;
 export type Verdict = (typeof VERDICTS)[number];
@@ -124,8 +124,8 @@ export async function boundsIn(answer: Response): Promise<WindowBounds> {
 }
 /** How the computer gets its power. */
 export type PowerInfo = {
-  /** From 0 to 1. `null` when there is no battery. */
-  battery: number | null;
+  /** From 0 to 1. `undefined` when there is no battery. */
+  battery: number | undefined;
   isCharging: boolean;
   isPluggedIn: boolean;
 };
@@ -133,7 +133,11 @@ const isAmount = (value: unknown): value is number => Number.isFinite(value);
 export async function powerIn(answer: Response): Promise<PowerInfo> {
   const { battery, isCharging, isPluggedIn } = tableOf(await jsonIn(answer));
   if (battery !== null && !isAmount(battery)) throw wrong();
-  return { battery, isCharging: isCharging === true, isPluggedIn: isPluggedIn === true };
+  return {
+    battery: battery ?? undefined,
+    isCharging: isCharging === true,
+    isPluggedIn: isPluggedIn === true,
+  };
 }
 export async function amountIn(answer: Response): Promise<number> {
   const amount = await jsonIn(answer);
@@ -211,8 +215,8 @@ export type OpenApp = {
   id: string;
   /** For people. It may be in their language. */
   name: string;
-  /** Whether the person is using it now. `null` where the system does not tell: on Linux with Wayland. */
-  isFront: boolean | null;
+  /** Whether the person is using it now. `undefined` where the system does not tell: on Linux with Wayland. */
+  isFront: boolean | undefined;
 };
 export async function appsIn(answer: Response): Promise<OpenApp[]> {
   const all = await jsonIn(answer);
@@ -220,7 +224,7 @@ export async function appsIn(answer: Response): Promise<OpenApp[]> {
   return all.map((one) => {
     const { id, name, isFront } = tableOf(one);
     if (!isText(id) || !isText(name)) throw wrong();
-    return { id, name, isFront: typeof isFront === 'boolean' ? isFront : null };
+    return { id, name, isFront: typeof isFront === 'boolean' ? isFront : undefined };
   });
 }
 
@@ -256,20 +260,13 @@ export async function arrivedIn(answer: Response): Promise<Arrived | null> {
   if (!Number.isSafeInteger(number) || !isText(data) || !Array.isArray(files)) throw wrong();
   return { number: Number(number), data, files: files.map(givenOf) };
 }
-/** Where it was let go. Nothing in it where the system does not say, and null when it is not to become a window. */
-export async function dropIn(answer: Response): Promise<DroppedAt | null> {
+/** Where it was let go. Nothing in it where the system does not say, and nothing at all when it is not to become a window. */
+export async function dropIn(answer: Response): Promise<DroppedAt | undefined> {
   const at = await jsonIn(answer);
-  if (at === null) return null;
+  if (at === null) return undefined;
   if (!Array.isArray(at)) throw wrong();
   const { 0: left, 1: top } = tableOf(at);
   return isLength(left) && isLength(top) ? { left, top } : {};
-}
-export async function newerIn(answer: Response): Promise<Newer | undefined> {
-  const newer = await jsonIn(answer);
-  if (newer === null) return undefined;
-  const { version, tried } = tableOf(newer);
-  if (!isText(version)) throw wrong();
-  return { version, tried: tried === true };
 }
 const PERMISSIONS = ['denied', 'granted'] as const;
 const KEY_STATES = ['free', 'taken', 'unknown', 'unusable'] as const;

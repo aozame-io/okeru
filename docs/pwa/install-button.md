@@ -1,30 +1,15 @@
 # An install button
 
-Browsers differ, and `way` says what is possible here:
-
-| `way`       | What to show                                                                                |
-| ----------- | ------------------------------------------------------------------------------------------- |
-| `'prompt'`  | a button that calls `install()`                                                             |
-| `'ios'`     | how to add it to the home screen from the share menu                                        |
-| `'mac'`     | how to add it to the Dock from the File menu                                                |
-| `'browser'` | to open the page in the real browser: it is inside another app, such as LINE, or a web view |
-| `undefined` | nothing. It is installed already, or this browser cannot                                    |
+Show the button while `canInstall` is `true`, and call `install()` when it is pressed. That is all, in every browser:
 
 ```ts
 import { startPwa } from '@okeru/pwa';
 
 const pwa = startPwa();
 const button = document.querySelector<HTMLButtonElement>('#install')!;
-const hint = document.querySelector<HTMLElement>('#install-hint')!;
-const hints = {
-  ios: 'Open the share menu and choose “Add to Home Screen”.',
-  mac: 'Choose “Add to Dock” in the File menu.',
-  browser: 'Open this page in Safari or Chrome to install it.',
-};
 
-pwa.subscribe(({ way }) => {
-  button.hidden = way !== 'prompt';
-  hint.textContent = way === undefined || way === 'prompt' ? '' : hints[way];
+pwa.subscribe(({ canInstall }) => {
+  button.hidden = !canInstall;
 });
 button.addEventListener('click', () => {
   void pwa.install();
@@ -40,20 +25,63 @@ import { useSyncExternalStore } from 'react';
 const pwa = startPwa();
 
 export function InstallButton() {
-  const way = useSyncExternalStore(
+  const canInstall = useSyncExternalStore(
     pwa.subscribe,
-    () => pwa.get().way,
-    () => undefined,
+    () => pwa.get().canInstall,
+    () => false,
   );
-  if (way === 'ios') return <p>Open the share menu and choose “Add to Home Screen”.</p>;
-  return way === 'prompt' ? <button onClick={() => void pwa.install()}>Install</button> : null;
+  return canInstall && <button onClick={() => void pwa.install()}>Install</button>;
 }
 ```
 
-A person can be asked once for each press. After a “no”, `way` is `undefined` until the browser offers it
-again, so keep the button out of the way and not in front of everything.
+What happens then depends on the browser. You do not have to tell them apart:
 
-LINE, Instagram and the like are told apart by the name they give themselves. This has not been tried in
-the real apps.
+| Where the page is open                                | What `install()` does                                                            |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Chrome, Edge and others made of Chromium              | the browser asks the person                                                      |
+| Safari and others on an iPhone or iPad                | shows how to add the app to the home screen, for a page cannot do that by itself |
+| Safari on a Mac                                       | shows how to add it to the Dock                                                  |
+| inside another app, such as LINE, or a web view       | shows how to open the page in the real browser                                   |
+| installed already, or a browser that installs nothing | nothing. `canInstall` is `false`                                                 |
 
-The sample app [timer](https://github.com/aozame-io/okeru/blob/main/examples/timer/src/App.vue) does this in Vue.
+The steps are in Japanese when the `lang` of `<html>` is `ja`, and in English for every other language. Without a `lang`, the language of the browser decides.
+
+`install()` gives `true` when the app was installed. After the steps it gives `false`, for Safari does not say whether the person did it.
+
+## Steps of your own
+
+To show the steps in your own design or language, look at `way` and leave `install()` for `'prompt'`:
+
+```ts
+import { startPwa } from '@okeru/pwa';
+
+const pwa = startPwa();
+const hint = document.querySelector<HTMLElement>('#install-hint')!;
+const hints = {
+  ios: 'Open the share menu and choose “Add to Home Screen”.',
+  mac: 'Choose “Add to Dock” in the File menu.',
+  browser: 'Open this page in Safari or Chrome to install it.',
+};
+
+pwa.subscribe(({ way }) => {
+  hint.textContent = way === undefined || way === 'prompt' ? '' : hints[way];
+});
+```
+
+| `way`       | Where the page is open                                |
+| ----------- | ----------------------------------------------------- |
+| `'prompt'`  | the browser can ask. Call `install()`                 |
+| `'ios'`     | an iPhone or iPad                                     |
+| `'mac'`     | Safari on a Mac                                       |
+| `'browser'` | inside another app, or a web view                     |
+| `undefined` | installed already, or a browser that installs nothing |
+
+## Good to know
+
+A person can be asked once for each press. After a “no”, `canInstall` is `false` until the browser offers it
+again. Keep the button out of the way and not in front of everything.
+
+LINE, Instagram and the like are told apart by the name they give themselves. Neither this nor the steps have been tried in
+the real apps, or on a real iPhone.
+
+The sample app [timer](https://github.com/aozame-io/okeru/blob/main/examples/timer/src/App.vue) has steps of its own, in Vue.

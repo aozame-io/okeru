@@ -32,7 +32,7 @@ editor.addEventListener('input', () => {
 });
 
 // <p id="reloaded" hidden>
-notice.hidden = (await whyReloaded()) === null;
+notice.hidden = (await whyReloaded()) === undefined;
 ```
 
 - Remove the draft with `localStorage.removeItem('draft')` once it is saved to a file
@@ -48,9 +48,9 @@ notice.hidden = (await whyReloaded()) === null;
 | ----------- | -------------------------------------------------------------------- |
 | `'crashed'` | the page crashed                                                     |
 | `'frozen'`  | the page did not respond, and the person chose to reload it          |
-| `null`      | anything else, such as a normal start or a reload by the page itself |
+| `undefined` | anything else, such as a normal start or a reload by the page itself |
 
-In a browser it is always `null`. okeru sends no reports of crashes anywhere. If you want to keep a record, use this value to write
+In a browser it is always `undefined`. okeru sends no reports of crashes anywhere. If you want to keep a record, use this value to write
 one yourself.
 
 ## Limits
