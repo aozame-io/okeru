@@ -6,6 +6,7 @@ import { said } from '../configFile';
 import { exists } from '../folder';
 import {
   type Kind,
+  type Names,
   type Links,
   type Shortcut,
   AppName,
@@ -28,6 +29,9 @@ type Said = {
   readonly name: AppName;
   /** Where there is little room. */
   readonly short: AppName;
+  /** Both in other languages. */
+  readonly names: Names;
+  readonly shorts: Names;
   readonly background: string | undefined;
   /** Where the system is dark. */
   readonly backgroundDark: string | undefined;
@@ -155,11 +159,24 @@ export function pageOf(url: string): string {
   const full = URL.parse(url, ROOT);
   return full?.href.startsWith(ROOT) === true ? full.href.slice(ROOT.length - 1) : url;
 }
+/** An empty one is as good as none. */
+const namesIn = (all: Manifest['name_localized'] = {}): Names =>
+  Object.fromEntries(
+    Object.entries(all).flatMap(([written, one]) => {
+      const language = read(Language, written);
+      const name = read(AppName, typeof one === 'string' ? one : one.value);
+      return language === undefined || name === undefined || name.trim() === ''
+        ? []
+        : [[language, name] as const];
+    }),
+  );
 function shortcutsOf({ shortcuts = [] }: Manifest, notes: string[]): Shortcut[] {
-  return shortcuts.flatMap(({ name: called, url }) => {
+  return shortcuts.flatMap(({ name: called, name_localized: localized, url }) => {
     const name = read(AppName, called);
     const found = checked(PageAddress, pageOf(url));
-    if (name !== undefined && 'value' in found) return [{ name, url: found.value }];
+    const names = namesIn(localized);
+    const other = Object.keys(names).length === 0 ? {} : { names };
+    if (name !== undefined && 'value' in found) return [{ name, ...other, url: found.value }];
     notes.push(
       `a part of \`shortcuts\` in the manifest is left out: ${'wrong' in found ? found.wrong : 'it has no name'}`,
     );
@@ -205,11 +222,22 @@ export async function manifestIn(
       `the app is called "${name}". To change it, write another <title>, or \`name\` in the manifest`,
     );
   const background = manifest.background_color;
+  const [names, shorts] = [
+    namesIn(manifest.name_localized),
+    namesIn(manifest.short_name_localized),
+  ];
+  if (manifest.lang === undefined && Object.keys({ ...names, ...shorts }).length > 0)
+    notes.push(
+      'the manifest has names in many languages and does not say which one `name` is in. Write it as `lang`, such as "en"',
+    );
   const { made, drawing, path, notes: more } = await iconIn(page, manifest, { icon, root });
   notes.push(...more);
   return {
     name,
     short: short ?? name,
+    // A whole name in the right language says more than a short one in another
+    names: { ...shorts, ...names },
+    shorts: { ...names, ...shorts },
     background,
     backgroundDark: manifest.color_scheme_dark?.background_color,
     lang: manifest.lang,

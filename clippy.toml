@@ -1,0 +1,57 @@
+# clippy の決まりのうち、オンとオフでないもの。どの決まりを見るかは scripts/lint/rust.ts に書く。
+# 試験は、落ちて知らせるのが仕事なので、落ちる書き方を許す
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true
+allow-print-in-tests = true
+allow-dbg-in-tests = true
+# 2 行以上のブロックは、最後の `;` を中に置いてよい
+semicolon-outside-block-ignore-multiline = true
+# `{name}` と `{}` を混ぜない。変数だけのものは、いつも中に書く
+allow-mixed-uninlined-format-args = false
+# `match` で外して早く抜ける所は、どの型でも `let … else`
+matches-for-let-else = "AllTypes"
+# トレイトの関数の引数は、元と同じ名前にする。syn の `VisitMut` は全部 `i` で読みにくいので、名前を付けてよい
+allow-renamed-params-for = ["..", "syn::visit_mut::VisitMut"]
+# ファイルの頭は `mod`・`use` の順。その下は、読む順（使う関数の近く）に置く
+source-item-ordering = ["module"]
+module-item-order-groupings = [
+  [
+    "mod",
+    [
+      "extern_crate",
+      "mod",
+      "foreign_mod",
+    ],
+  ],
+  [
+    "use",
+    [
+      "use",
+    ],
+  ],
+  [
+    "rest",
+    [
+      "macro",
+      "global_asm",
+      "static",
+      "const",
+      "ty_alias",
+      "enum",
+      "struct",
+      "union",
+      "trait",
+      "trait_alias",
+      "impl",
+      "fn",
+      "test_binder_constraints",
+    ],
+  ],
+]
+module-items-ordered-within-groupings = "none"
+# 同じことをする書き方が 2 つあるものを、片方にそろえる
+disallowed-methods = [
+  { path = "std::sync::Mutex::lock", reason = "`locked(&…)` で取る。別のスレッドが落ちたあとも続けられるように、決まりを 1 か所に置いた" },
+]

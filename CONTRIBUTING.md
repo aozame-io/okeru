@@ -48,6 +48,7 @@ mise run check
 - No Node and no `typescript` among the dependencies. Bun checks the types and runs the tests
 - `@okeru/pwa` has no dependencies at run time, and stays that way
 - A page of the guide changes in both languages, with the same code. Do not worry if you know only one of them: say so, and we write the other
+- A function that the page can call is described in `docs/*/api`. When its types change, run `mise run docs:api`, and write what is new in both languages. A test tells you what is missing
 - Versions and publishing are up to the maintainers
 
 [CLAUDE.md](CLAUDE.md) has all rules in detail, in Japanese.

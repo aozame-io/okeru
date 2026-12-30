@@ -1,8 +1,9 @@
 //! What the helper and the window say to each other, and by way of the window the page (`src/page/link.ts`, `host/src/programs/link.rs`).
 //!
 //! Each frame is three numbers of 32 bits, the smallest byte first: which page, and how long the head and the body are. The head is JSON.
-use serde::{Deserialize, Serialize};
 use std::io::{self, Read, Write};
+
+use serde::{Deserialize, Serialize};
 
 /// Of a page that is open. When it is loaded again, it is another one.
 pub type PageNumber = u32;
@@ -29,6 +30,7 @@ pub enum Part {
     /// Where a file is that the person has given to the page. Only the window writes this.
     File(String),
 }
+
 /// The body begins with JSON.
 #[derive(Debug, Deserialize, Serialize)]
 pub struct Packed {
@@ -38,6 +40,7 @@ pub struct Packed {
     #[serde(default)]
     pub parts: Vec<Part>,
 }
+
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum Head {
@@ -83,26 +86,25 @@ pub enum Head {
     Gone,
 }
 
+#[derive(Debug)]
 pub struct Frame {
     pub page: PageNumber,
     pub head: Head,
     pub body: Vec<u8>,
 }
+
 fn wrong(why: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, why)
 }
+
 /// Nothing at the end.
 pub fn read(from: &mut impl Read) -> io::Result<Option<Frame>> {
-    let mut lengths = [0; 12];
-    match from.read_exact(&mut lengths) {
+    let mut lengths = [[0; 4]; 3];
+    match from.read_exact(lengths.as_flattened_mut()) {
         Err(error) if error.kind() == io::ErrorKind::UnexpectedEof => return Ok(None),
         read => read?,
     }
-    let [page, head, body] = [0, 4, 8].map(|at| {
-        let mut number = [0; 4];
-        number.copy_from_slice(&lengths[at..at + 4]);
-        u32::from_le_bytes(number)
-    });
+    let [page, head, body] = lengths.map(u32::from_le_bytes);
     let mut all = vec![0; head as usize];
     from.read_exact(&mut all)?;
     let head = serde_json::from_slice(&all)?;
@@ -114,6 +116,7 @@ pub fn read(from: &mut impl Read) -> io::Result<Option<Frame>> {
         body: rest,
     }))
 }
+
 /// All pieces of the body, one after the other.
 pub fn write(
     into: &mut impl Write,

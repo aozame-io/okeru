@@ -1,15 +1,23 @@
 //! What the system itself does with files: the bin, and the window that shows a folder.
-use std::io;
+#[cfg(windows)]
+use std::fs;
 use std::path::Path;
+use std::process::Command;
+use std::{io, thread};
+
+#[cfg(target_os = "linux")]
+use gtk::gio::{Cancellable, File};
+#[cfg(target_os = "linux")]
+use gtk::glib;
 
 /// Into the bin of the person, from where it can be taken back.
 #[cfg(target_os = "linux")]
 pub fn throw_away(path: &Path) -> io::Result<()> {
-    use gtk::gio::prelude::FileExt;
-    let file = gtk::gio::File::for_path(path);
-    file.trash(gtk::gio::Cancellable::NONE)
-        .map_err(io::Error::other)
+    use gtk::gio::prelude::FileExt as _;
+    let file = File::for_path(path);
+    file.trash(Cancellable::NONE).map_err(io::Error::other)
 }
+
 #[cfg(target_os = "macos")]
 pub fn throw_away(path: &Path) -> io::Result<()> {
     use objc2_foundation::{NSFileManager, NSString, NSURL};
@@ -20,6 +28,7 @@ pub fn throw_away(path: &Path) -> io::Result<()> {
         .trashItemAtURL_resultingItemURL_error(&address, None)
         .map_err(|error| io::Error::other(error.localizedDescription().to_string()))
 }
+
 /// Where there is no bin, or the file is too large for it, Windows asks the person whether it is to be gone for good.
 #[cfg(windows)]
 pub fn throw_away(path: &Path) -> io::Result<()> {
@@ -28,7 +37,7 @@ pub fn throw_away(path: &Path) -> io::Result<()> {
         FOF_WANTNUKEWARNING, SHFILEOPSTRUCTW, SHFileOperationW,
     };
     // It would take a name that is not there for a pattern
-    std::fs::symlink_metadata(path)?;
+    fs::symlink_metadata(path)?;
     // It takes several, and ends with one that is empty
     let from: Vec<u16> = super::reach::written(path)
         .encode_utf16()
@@ -56,24 +65,26 @@ pub fn throw_away(path: &Path) -> io::Result<()> {
 /// Opens the folder that it is in, with it marked.
 #[cfg(target_os = "macos")]
 pub fn show(path: &Path) -> io::Result<()> {
-    let mut command = std::process::Command::new("open");
+    let mut command = Command::new("open");
     begin(command.arg("-R").arg(path))
 }
+
 #[cfg(windows)]
 pub fn show(path: &Path) -> io::Result<()> {
-    use std::os::windows::process::CommandExt;
-    let mut command = std::process::Command::new("explorer");
+    use std::os::windows::process::CommandExt as _;
+    let mut command = Command::new("explorer");
     // It reads what it is told in its own way. No name can have a `"` in it
     begin(command.raw_arg(format!("/select,\"{}\"", super::reach::written(path))))
 }
+
 #[cfg(target_os = "linux")]
 pub fn show(path: &Path) -> io::Result<()> {
     use gtk::gio;
-    use gtk::gio::prelude::FileExt;
-    use gtk::glib::prelude::ToVariant;
-    let address = gio::File::for_path(path).uri().to_string();
-    let ask = || -> Result<(), gtk::glib::Error> {
-        let desktop = gio::bus_get_sync(gio::BusType::Session, gio::Cancellable::NONE)?;
+    use gtk::gio::prelude::FileExt as _;
+    use gtk::glib::prelude::ToVariant as _;
+    let address = File::for_path(path).uri().to_string();
+    let ask = || -> Result<(), glib::Error> {
+        let desktop = gio::bus_get_sync(gio::BusType::Session, Cancellable::NONE)?;
         desktop.call_sync(
             Some("org.freedesktop.FileManager1"),
             "/org/freedesktop/FileManager1",
@@ -83,19 +94,20 @@ pub fn show(path: &Path) -> io::Result<()> {
             None,
             gio::DBusCallFlags::NONE,
             10_000,
-            gio::Cancellable::NONE,
+            Cancellable::NONE,
         )?;
         Ok(())
     };
     // Without such a file manager, the folder alone
     ask().or_else(|_| {
-        let mut command = std::process::Command::new("xdg-open");
+        let mut command = Command::new("xdg-open");
         begin(command.arg(path.parent().unwrap_or(path)))
     })
 }
-fn begin(command: &mut std::process::Command) -> io::Result<()> {
+
+pub(super) fn begin(command: &mut Command) -> io::Result<()> {
     use std::process::Stdio;
     let mut child = command.stdin(Stdio::null()).stdout(Stdio::null()).spawn()?;
-    std::thread::spawn(move || child.wait());
+    thread::spawn(move || child.wait());
     Ok(())
 }

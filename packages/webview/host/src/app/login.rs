@@ -1,22 +1,30 @@
 //! Opens the app when the person logs in: an entry in the place that each system has for it. It is of this person only.
+use std::env;
+use std::error::Error;
+#[cfg(unix)]
+use std::fs;
+#[cfg(unix)]
+use std::io::ErrorKind;
+use std::path::PathBuf;
+
 use crate::app::launch::HIDDEN;
 #[cfg(windows)]
 use crate::app::store;
 use crate::names::{AppId, AppName};
-use std::error::Error;
-use std::path::PathBuf;
+#[cfg(windows)]
+use crate::window::system::kept_in;
 
 type Outcome<T> = Result<T, Box<dyn Error>>;
 
-#[cfg(not(windows))]
+#[cfg(unix)]
 fn place(id: &AppId) -> Outcome<PathBuf> {
-    let home = std::env::var_os("HOME")
+    let home = env::var_os("HOME")
         .map(PathBuf::from)
         .ok_or("there is no home")?;
     if cfg!(target_os = "macos") {
         return Ok(home.join(format!("Library/LaunchAgents/{}.plist", id.as_str())));
     }
-    let settings = std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from);
+    let settings = env::var_os("XDG_CONFIG_HOME").map(PathBuf::from);
     let settings = settings.unwrap_or_else(|| home.join(".config"));
     Ok(settings.join(format!("autostart/{}.desktop", id.as_str())))
 }
@@ -43,6 +51,7 @@ fn entry(id: &str, _: &str, program: &str, hidden: bool) -> String {
         safe(program)
     )
 }
+
 /// `TryExec`: nothing is said when the app is gone.
 #[cfg(target_os = "linux")]
 fn entry(_: &str, name: &str, program: &str, hidden: bool) -> String {
@@ -68,30 +77,32 @@ fn entry(_: &str, name: &str, program: &str, hidden: bool) -> String {
     )
 }
 
-#[cfg(not(windows))]
+#[cfg(unix)]
 pub fn is_set(id: &AppId) -> bool {
     place(id).is_ok_and(|place| place.exists())
 }
-#[cfg(not(windows))]
+
+#[cfg(unix)]
 pub fn set(id: &AppId, name: &AppName, wanted: bool, hidden: bool) -> Outcome<()> {
     let place = place(id)?;
     if !wanted {
-        return match std::fs::remove_file(place) {
-            Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error.into()),
+        return match fs::remove_file(place) {
+            Err(error) if error.kind() != ErrorKind::NotFound => Err(error.into()),
             _ => Ok(()),
         };
     }
     if let Some(folder) = place.parent() {
-        std::fs::create_dir_all(folder)?;
+        fs::create_dir_all(folder)?;
     }
-    let program = std::env::current_exe()?;
+    let program = env::current_exe()?;
     let program = program.to_str().ok_or("the program has no name in text")?;
-    std::fs::write(place, entry(id.as_str(), name.as_ref(), program, hidden))?;
+    fs::write(place, entry(id.as_str(), name.as_ref(), program, hidden))?;
     Ok(())
 }
 
 #[cfg(windows)]
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+
 #[cfg(windows)]
 pub fn is_set(id: &AppId) -> bool {
     if store::is_from() {
@@ -100,15 +111,16 @@ pub fn is_set(id: &AppId) -> bool {
     let run = windows_registry::CURRENT_USER.open(RUN);
     run.is_ok_and(|run| run.get_string(id.as_str()).is_ok())
 }
+
 #[cfg(windows)]
 pub fn set(id: &AppId, _: &AppName, wanted: bool, hidden: bool) -> Outcome<()> {
     if store::is_from() {
-        let kept = crate::window::system::kept_in(id)?;
+        let kept = kept_in(id)?;
         return Ok(store::set_opens_at_login(wanted, hidden, &kept)?);
     }
     let run = windows_registry::CURRENT_USER.create(RUN)?;
     if wanted {
-        let program: PathBuf = std::env::current_exe()?;
+        let program: PathBuf = env::current_exe()?;
         let hidden = if hidden { HIDDEN } else { "" };
         let command = format!("\"{}\" {hidden}", program.display());
         run.set_string(id.as_str(), command.trim_end())?;
@@ -118,15 +130,6 @@ pub fn set(id: &AppId, _: &AppName, wanted: bool, hidden: bool) -> Outcome<()> {
     Ok(())
 }
 
-#[cfg(all(test, target_os = "linux"))]
-mod tests {
-    use super::entry;
-
-    #[test]
-    fn nothing_in_a_path_is_read_as_something_else() {
-        let entry = entry("a.b", "A\nExec=bad", "/a b/$c/100%", true);
-        assert!(entry.contains("Name=A Exec=bad\n"));
-        assert!(entry.contains("Exec=\"/a b/\\\\$c/100%%\" --hidden\n"));
-        assert_eq!(entry.lines().count(), 5);
-    }
-}
+#[cfg(test)]
+#[cfg(target_os = "linux")]
+mod tests;

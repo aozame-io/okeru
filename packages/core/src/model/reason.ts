@@ -28,6 +28,8 @@ const KINDS: Readonly<Record<string, string>> = {
   picklist: '',
 };
 
+/** The texts of `@okeru/pwa`, which are not in the settings (`packages/pwa/src/page/guide.ts`). */
+const OF_PAGE = /^"(?:addTo(?:HomeScreen|Dock)|openInBrowser)/u;
 const limit = (expected: string | null): string => (expected ?? '').replace(/^[<>]=/u, '');
 
 function wrongIn({ type, expected, received, input, message }: BaseIssue<unknown>): string {
@@ -37,7 +39,10 @@ function wrongIn({ type, expected, received, input, message }: BaseIssue<unknown
   if (type === 'min_length') return 'it is empty';
   if (type === 'max_value') return `it is ${received}, and may be ${limit(expected)} at most`;
   if (type === 'min_value') return `it is ${received}, and has to be ${limit(expected)} or more`;
-  if (type === 'strict_object' && expected === 'never') return 'there is no such option';
+  if (type === 'strict_object' && expected === 'never')
+    return OF_PAGE.test(received)
+      ? 'the page says this, so write it into startPwa({ texts })'
+      : 'there is no such option';
   if (type === 'picklist' && typeof input === 'string') {
     const all = (expected ?? '').replaceAll(/[()"]/gu, '').split(' | ');
     return `it is '${input}', which is none of ${all.join(', ')}${didYouMean(input, all)}`;

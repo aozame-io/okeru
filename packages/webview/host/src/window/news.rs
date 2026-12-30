@@ -1,7 +1,12 @@
 //! What has to be done on the first thread, where the windows are. Whoever is on another thread sends it.
+use std::path::PathBuf;
+
+use tao::window::WindowId;
+use wry::RequestAsyncResponder;
+
 use super::Between;
 use super::bounds::{Change, Wanted};
-#[cfg(not(windows))]
+#[cfg(unix)]
 #[cfg(target_os = "linux")]
 use super::find::Find;
 use super::title_bar::{Bar, Hold};
@@ -11,11 +16,10 @@ use crate::menus::badge::Mark;
 use crate::menus::{Chosen, Item, Popup, Shortcut, Tray, WhenClosed};
 use crate::names::{Keys, NoticeId, Pasted, Place};
 use crate::notices::Notice;
+#[cfg(target_os = "macos")]
+use crate::notices::notified::Name;
 use crate::person::guide::Look;
 use crate::person::identity::Verify;
-use std::path::PathBuf;
-use tao::window::WindowId;
-use wry::RequestAsyncResponder;
 
 /// What has to be done on the first thread, where the windows are.
 pub enum News {
@@ -39,7 +43,7 @@ pub enum News {
     Find(WindowId, Find),
     /// The person clicked on this notification.
     #[cfg(target_os = "macos")]
-    Notified(crate::notices::notified::Name),
+    Notified(Name),
     /// `notify()` of the page.
     Notice(Box<Notice>, RequestAsyncResponder),
     Unnotice(NoticeId),
@@ -47,9 +51,9 @@ pub enum News {
     #[cfg_attr(windows, expect(dead_code, reason = "the program is opened once more"))]
     Pressed(Option<Place>),
     /// What is in the clipboard.
-    #[cfg(not(windows))]
+    #[cfg(unix)]
     Copied(RequestAsyncResponder),
-    #[cfg(not(windows))]
+    #[cfg(unix)]
     Copy(String),
     /// The page of this window opens another one for a page of the app.
     Open(WindowId, String, Wanted),

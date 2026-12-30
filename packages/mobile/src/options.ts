@@ -17,7 +17,7 @@ export type PackOptions = {
   build?: number;
   /** `iphone`, `ipad` and `android`. Left out, all of them. */
   devices?: readonly Device[];
-  /** What the app uses, such as `{ camera: 'To show you to the others' }`: `camera`, `location` and `microphone`. iPhones show the text. */
+  /** What the app uses, such as `{ camera: 'To show you to the others' }`: `camera`, `location` and `microphone`. iPhones show the text. It can be in many languages: `{ camera: { en: 'To take photos', ja: '写真を撮るため' } }`, where English is for all others. For Android alone, `true` is enough. */
   allow?: Allow;
   /** The path of an SVG, or of a square picture of 1024x1024, for the icon. Left out, the largest icon of the manifest. */
   icon?: string;

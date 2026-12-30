@@ -1,33 +1,42 @@
 //! Does what the first thread is told.
+use std::error::Error;
+#[cfg(windows)]
+use std::ffi;
+use std::io;
+
+use tao::event_loop::EventLoopWindowTarget;
+use tao::window::Window;
+
 use super::{App, News, bounds, title_bar};
 use crate::app::launch::Begin;
 #[cfg(target_os = "macos")]
 use crate::app::launch::Launch;
+use crate::exchange::clipboard;
 use crate::host::answer::{Answer, failed, json};
 #[cfg(target_os = "macos")]
 use crate::menus::Chosen;
 use crate::notices;
 use crate::person::identity;
-use std::error::Error;
-use tao::event_loop::EventLoopWindowTarget;
-use tao::window::Window;
 
 /// Whether the text is in the clipboard now.
 #[cfg(windows)]
 pub(super) fn copy(window: &Window, text: &str) -> bool {
-    use tao::platform::windows::WindowExtWindows;
-    crate::exchange::clipboard::write(text, window.hwnd() as _)
+    use tao::platform::windows::WindowExtWindows as _;
+    clipboard::write(text, window.hwnd() as *mut ffi::c_void)
 }
-#[cfg(not(windows))]
+
+#[cfg(unix)]
 pub(super) fn copy(_: &Window, text: &str) -> bool {
-    crate::exchange::clipboard::write(text)
+    clipboard::write(text)
 }
+
 pub(super) fn answered(said: Result<(), String>) -> Answer {
     match said {
         Ok(()) => json(&()),
-        Err(error) => failed(&std::io::Error::other(error)),
+        Err(error) => failed(&io::Error::other(error)),
     }
 }
+
 impl App {
     pub fn hear(
         &mut self,
@@ -117,6 +126,7 @@ impl App {
         }
         Ok(())
     }
+
     /// What only the window itself is to do, or what the person is asked in it.
     pub(super) fn hear_of_one(&mut self, news: News) -> Result<(), Box<dyn Error>> {
         match news {
@@ -186,13 +196,13 @@ impl App {
                     shown.view.print()?;
                 }
             }
-            #[cfg(not(windows))]
+            #[cfg(unix)]
             News::Copied(responder) => {
-                crate::exchange::clipboard::read(move |text| responder.respond(json(&text)));
+                clipboard::read(move |text| responder.respond(json(&text)));
             }
-            #[cfg(not(windows))]
+            #[cfg(unix)]
             News::Copy(text) => {
-                crate::exchange::clipboard::write(&text);
+                clipboard::write(&text);
             }
             News::Say(id, saying, responder) => self.say(id, &saying, responder),
             News::Title(id, title) => self.retitle(id, &title),

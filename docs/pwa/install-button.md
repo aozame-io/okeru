@@ -44,7 +44,7 @@ What happens then depends on the browser. You do not have to tell them apart:
 | inside another app, such as LINE, or a web view       | shows how to open the page in the real browser                                   |
 | installed already, or a browser that installs nothing | nothing. `canInstall` is `false`                                                 |
 
-The steps are in Japanese when the `lang` of `<html>` is `ja`, and in English for every other language. Without a `lang`, the language of the browser decides.
+The steps are in Japanese when the `lang` of `<html>` is `ja`, and in English for every other language. Without a `lang`, the language of the browser decides. You can [add other languages and write them in your own words](languages.md#the-steps-to-install-it).
 
 `install()` gives `true` when the app was installed. After the steps it gives `false`, for Safari does not say whether the person did it.
 
@@ -64,7 +64,7 @@ export async function install(): Promise<'installed' | 'refused' | 'steps'> {
 
 ## Steps of your own
 
-To show the steps in your own design or language, look at `way` and leave `install()` for `'prompt'`:
+To show the steps in your own design, look at `way` and leave `install()` for `'prompt'`:
 
 ```ts
 import { startPwa } from '@okeru/pwa';

@@ -8,7 +8,7 @@ const app = await pack({
   outdir: 'native',
   id: 'io.example.app',
   version: '1.2.3',
-  allow: { notifications: '', camera: 'To show you to the others' },
+  allow: { notifications: true, camera: 'To show you to the others' },
 });
 const installer = await makeInstaller({ app, outdir: 'release', choices: true });
 console.log(installer);
@@ -39,6 +39,7 @@ Bun と Node のどちらでも実行できます。作成されるのは、実�
 | `helper`       |                                                              | [Rust で書いた関数](../rust.md)のフォルダー、またはビルド済みの[独自のプログラム](../helper.md)のパス                               |
 | `clickThrough` | `false`                                                      | macOS で、[後ろにあるウィンドウの最初のクリック](../tabs.md#macos-の後ろにあるウィンドウ)をページにも送る                           |
 | `errorLog`     | `false`                                                      | アプリで起きたエラーやクラッシュを、ユーザーのパソコンの[ログ](../error-log.md)に記録する                                           |
+| `texts`        |                                                              | [Windows のインストーラーの文章](../languages.md#インストーラーの文章)を変える、またはほかの言語を追加する。`{ installer: { … } }`  |
 | `update`       |                                                              | `{ from, publicKey }`。[自動更新](../updates.md)のファイルを公開する場所の URL と、公開鍵                                           |
 | `mayRun`       | なし                                                         | `any-command` を指定せずに、ページから[実行できるコマンド](../commands.md#実行できるコマンドの限定)。例: `[['ffprobe', '<file>']]`  |
 
@@ -56,8 +57,8 @@ Bun と Node のどちらでも実行できます。作成されるのは、実�
 | `outdir`   |            | 出力先のフォルダー                                                                                                                        |
 | `maker`    | アプリ名   | アプリの作成者                                                                                                                            |
 | `choices`  | `false`    | [インストール方法をユーザーが選べる](../installer.md#インストール方法をユーザーが選べるようにする)ようにする                              |
-| `license`  |            | 使用許諾のテキストファイルのパス                                                                                                          |
-| `welcome`  |            | 最初に表示する文章のテキストファイルのパス                                                                                                |
+| `license`  |            | 使用許諾のテキストファイルのパス。[言語ごとに指定](../languages.md)できる                                                                 |
+| `welcome`  |            | 最初に表示する文章のテキストファイルのパス。言語ごとに指定できる                                                                          |
 | `picture`  |            | PNG 画像のパス（[サイズ](../installer.md#表示をカスタマイズする)）                                                                        |
 | `sign`     | `false`    | アプリとインストーラーに署名する。`true` または[証明書の指定](../signing.md#証明書が複数ある場合)。`app` のアプリも署名済みのものに変わる |
 | `store`    |            | `{ name, publisher, publisherName, languages }`。代わりに [Microsoft Store](../store.md) 用のパッケージを作成する。Windows だけ           |

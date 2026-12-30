@@ -10,6 +10,28 @@
 
 [Web サイトをアプリで包んだだけのもの](https://developer.apple.com/app-store/review/guidelines/#minimum-functionality)は、Apple の審査を通りません。オフラインでも役に立ち、アプリらしく使えるものにしてください。
 
+## 多言語対応
+
+アプリ名はマニフェストに、カメラなどを使う理由は設定ファイルに、言語ごとに指定します。
+
+```json
+{ "lang": "en", "name": "Notes", "name_localized": { "ja": "メモ" } }
+```
+
+```ts
+// okeru.config.ts
+import { defineConfig } from '@okeru/mobile/config';
+
+export default defineConfig({
+  mobile: {
+    id: 'io.example.app',
+    allow: { camera: { en: 'To take photos for your notes', ja: 'メモに付ける写真を撮るため' } },
+  },
+});
+```
+
+端末の言語に合わせて表示され、当てはまる言語がなければ英語になります。英語を指定していないアプリ名は、マニフェストの `name` になります。アイコンの下の短い名前は、`short_name_localized` で指定できます。説明文など、ストアに表示する内容は、各ストアの管理画面で入力します。
+
 ## App Store
 
 1. [設定](api/index.md)の `team` に自分のチームを指定します。Xcode で毎回選ぶ必要がなくなります

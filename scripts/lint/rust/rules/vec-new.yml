@@ -1,0 +1,9 @@
+id: vec-new
+language: rust
+severity: error
+message: '空の `Vec` は `Vec::new()` でなく `vec![]`'
+note: 'const の中では使えないので、そこだけは外してよい'
+rule:
+  any:
+    - pattern: Vec::new()
+    - pattern: Vec::default()

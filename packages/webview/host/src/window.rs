@@ -11,11 +11,51 @@ pub mod sites;
 pub mod system;
 pub mod title_bar;
 
+mod address;
+mod begin;
+mod between;
+mod close;
+mod hear;
+mod menu;
+mod news;
+mod open;
+pub mod recover;
+mod serve;
+
+use std::cell::OnceCell;
+use std::collections::HashMap;
+#[cfg(target_os = "macos")]
+use std::collections::VecDeque;
+use std::error::Error;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::mpsc::Sender;
+
+pub use address::{ADDRESS, WRITTEN, is_own};
+pub use between::Between;
+use close::Closing;
+#[cfg(unix)]
+use find::Finder;
+pub use news::News;
+#[cfg(target_os = "macos")]
+use objc2::rc::Retained;
+#[cfg(target_os = "macos")]
+use objc2::runtime::AnyObject;
+use placed::Kind;
+use recover::Health;
+use sites::Sites;
+use tao::event_loop::EventLoopProxy;
+use tao::window::{Icon, Window, WindowId};
+use wry::{WebContext, WebView};
+
 use crate::app::about::About;
-use crate::app::allowed::{self, Allowed};
+use crate::app::allowed;
+use crate::app::allowed::Allowed;
+use crate::app::log::failed;
 use crate::app::update::Updates;
 use crate::exchange::paste::Paster;
-use crate::files::disk::{self, Disk};
+use crate::files::disk;
+use crate::files::disk::Disk;
 use crate::host::page::Page;
 use crate::host::{Host, Hosts};
 #[cfg(target_os = "macos")]
@@ -27,42 +67,9 @@ use crate::names::{AppName, WindowName};
 use crate::notices;
 #[cfg(target_os = "macos")]
 use crate::person::guide::Guide;
-use crate::programs::helper::{self, Helper, Speaks};
+use crate::programs::helper;
+use crate::programs::helper::{Helper, Speaks};
 use crate::programs::link::Links;
-use close::Closing;
-#[cfg(not(windows))]
-use find::Finder;
-#[cfg(target_os = "macos")]
-use objc2::rc::Retained;
-#[cfg(target_os = "macos")]
-use objc2::runtime::AnyObject;
-use placed::Kind;
-use recover::Health;
-use sites::Sites;
-use std::cell::OnceCell;
-use std::collections::HashMap;
-#[cfg(target_os = "macos")]
-use std::collections::VecDeque;
-use std::error::Error;
-use std::path::{Path, PathBuf};
-use std::sync::Arc;
-use std::sync::mpsc::Sender;
-use tao::event_loop::EventLoopProxy;
-use tao::window::{Icon, Window, WindowId};
-use wry::{WebContext, WebView};
-mod address;
-mod begin;
-mod between;
-mod close;
-mod hear;
-mod menu;
-mod news;
-mod open;
-pub mod recover;
-mod serve;
-pub use address::{ADDRESS, WRITTEN, is_own};
-pub use between::Between;
-pub use news::News;
 
 struct Shown {
     kind: Kind,
@@ -70,7 +77,7 @@ struct Shown {
     number: u64,
     window: Window,
     /// Once the person has looked for something. It goes before the web view that it asks.
-    #[cfg(not(windows))]
+    #[cfg(unix)]
     finder: Option<Finder>,
     view: WebView,
     host: Arc<Host>,
@@ -84,6 +91,7 @@ struct Shown {
     unseen: Option<title_bar::windows::Both>,
     health: Health,
 }
+
 pub struct App {
     name: AppName,
     icon: Option<Icon>,
@@ -145,21 +153,16 @@ impl App {
         recover::beat(news.clone());
         let sites = Sites::new(&about, &folder, &news);
         Ok(Self {
-            updates: Updates::new(&about, beside, &folder).map(Arc::new),
-            is_updating: false,
-            context: WebContext::new(Some(folder.clone())),
-            language: system::language(),
+            name: about.name.clone(),
             icon: icon::beside(beside),
             beside: beside.to_owned(),
-            name: about.name.clone(),
-            paster: Paster::new(about.allow.contains(&allowed::What::Paste)),
             page,
             added,
+            allowed: Arc::new(Allowed::new(about.allow.clone())),
             disk: about
                 .allow
                 .contains(&allowed::What::Files)
                 .then(|| Arc::new(Disk::new(about.files.clone(), beside, &folder))),
-            allowed: Arc::new(Allowed::new(about.allow.clone())),
             helper: Helper::of(&about)?.map(Arc::new),
             links: (about.helper == Some(Speaks::Frames))
                 .then(|| {
@@ -169,6 +172,8 @@ impl App {
                 })
                 .transpose()?,
             news,
+            context: WebContext::new(Some(folder.clone())),
+            language: system::language(),
             hosts: Hosts::default(),
             windows: HashMap::new(),
             sites,
@@ -178,17 +183,21 @@ impl App {
             is_leaving: false,
             #[cfg(target_os = "macos")]
             leaving: VecDeque::new(),
-            folder,
-            about,
+            updates: Updates::new(&about, beside, &folder).map(Arc::new),
+            is_updating: false,
             hears_sleep: false,
             shared: Shared::default(),
+            paster: Paster::new(about.allow.contains(&allowed::What::Paste)),
             marks: Marks::default(),
             #[cfg(target_os = "macos")]
             guide: None,
             #[cfg(target_os = "macos")]
             menu: menus::menu(&[], &WindowName::given(""))?,
+            folder,
+            about,
         })
     }
+
     pub fn is_done(&self) -> bool {
         #[cfg(target_os = "macos")]
         if !self.leaving.is_empty() {
@@ -196,6 +205,7 @@ impl App {
         }
         self.windows.is_empty()
     }
+
     /// The app ends now. No window is there any more, so nobody loses anything by a newer version.
     pub fn leave(&mut self) {
         // Nobody could open what `okeru-webview dev` showed
@@ -206,9 +216,10 @@ impl App {
         if let Some(updates) = self.updates.take()
             && let Err(error) = updates.install(self.is_updating)
         {
-            crate::app::log::failed(&error);
+            failed(&error);
         }
     }
+
     fn named(&self, name: &WindowName) -> Option<WindowId> {
         let mut all = self.windows.keys().copied();
         all.find(|id| WindowName::from(*id) == *name)

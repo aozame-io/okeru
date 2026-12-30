@@ -17,7 +17,7 @@ If the page lets people take pictures with `<input type="file">`, say `camera` i
 
 ## Where the page comes from
 
-The page comes from `app://localhost` on iPhone and iPad, and from `https://app.localhost` on Android. If it speaks to your server, the server has to allow both origins (CORS).
+The page comes from `app://localhost` on iPhone and iPad, and from `https://app.localhost` on Android. If it speaks to your server, the server has to allow both origins (CORS): [Connect to your server](server.md).
 
 All of the web app is in the app, so there is no service worker, and none is needed. A new version reaches people through the store.
 

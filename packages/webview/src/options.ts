@@ -1,6 +1,8 @@
 /** What is said to `pack` and to `makeInstaller`, for whoever writes it. It is checked in `model/options.ts`. */
 import type { Manifest } from '../../core/src/app/manifest';
+import type { Localized } from '../../core/src/languages';
 import type { Allow } from './about';
+import type { WebviewTexts } from './texts';
 
 export type PackOptions = {
   /** The folder with the built web app: `index.html` lies in it, and `manifest.webmanifest` (or `manifest.json`), if there is one. */
@@ -26,7 +28,7 @@ export type PackOptions = {
   version?: string;
   /**
    * What the app uses, such as `{ camera: 'To show you to the others' }`: `any-command`, `apps`, `awake`, `badge`, `bluetooth`, `camera`, `clipboard`, `device`, `files`, `identity`, `idle`, `load`, `location`, `login`,
-   * `microphone`, `network`, `notifications`, `paste`, `power`, `screen`, `secrets`, `shortcuts`, `threads`, `top`, `transparent`, `tray` and `usb`. Macs show the text when they ask for Bluetooth, the camera, the microphone or the network. The page gets nothing else.
+   * `microphone`, `network`, `notifications`, `paste`, `power`, `screen`, `secrets`, `shortcuts`, `threads`, `top`, `transparent`, `tray` and `usb`. Macs show the text when they ask for Bluetooth, the camera, the microphone or the network, in many languages if you like: `{ camera: { en: 'To take photos', ja: '写真を撮るため' } }`, where English is for all others. `true` is for what nobody is asked about. The page gets nothing else.
    */
   allow?: Allow;
   /**
@@ -76,6 +78,10 @@ export type PackOptions = {
    * page shows them the file, which they can send to you. It is sent nowhere by itself.
    */
   errorLog?: boolean;
+  /**
+   * Other words, or other languages, for what the installer for Windows says: `{ installer: { onlyMe: { ko: '나만' } } }`.
+   */
+  texts?: WebviewTexts;
   /** Where the app finds newer versions of itself, once its page calls `startPwa()`. Without it, it never looks for one. */
   update?: UpdateSource;
 };
@@ -86,8 +92,8 @@ type FileRules = {
   write?: 'all' | readonly string[];
 };
 type FileMenu = {
-  /** What the entry says, such as `Resize with Photos`. */
-  name: string;
+  /** What the entry says, such as `Resize with Photos`, or `{ en: 'Resize', ja: '縮小' }`. */
+  name: Localized;
   /** The page of the app that gets the file, such as `/resize`. */
   url: string;
   /** How the names of these files end, such as `['.png', '.jpg']`. */
@@ -112,10 +118,10 @@ export type InstallerOptions = {
    * instead of a `.dmg`. Without it, Windows asks nothing and installs the app at once.
    */
   choices?: boolean;
-  /** The path of the terms of the app, a text. One has to agree to them, except in a `.dmg` and on Linux, where they lie beside the app. */
-  license?: string;
-  /** The path of a text that is shown first, on Windows and in a `.pkg`. */
-  welcome?: string;
+  /** The path of the terms of the app, a text, or `{ en: 'terms.txt', ja: 'terms.ja.txt' }`. A `.dmg` and Linux have only one of them. One has to agree to them, except in a `.dmg` and on Linux, where they lie beside the app. */
+  license?: Localized;
+  /** The path of a text that is shown first, on Windows and in a `.pkg`, or one for each language. */
+  welcome?: Localized;
   /** The path of a PNG picture: on Windows at the side (164 by 314), in a `.dmg` (640 by 400) and in a `.pkg` behind it. */
   picture?: string;
   /**
@@ -139,7 +145,7 @@ export type StoreOptions = {
   publisher: string;
   /** `Package/Properties/PublisherDisplayName`. */
   publisherName: string;
-  /** The languages of the app, the main one first, such as `['ja', 'en-us']`. Left out, it is `lang` of the manifest, or else `en-us`. */
+  /** The languages of the app, the main one first, such as `['ja', 'en-us']`. Left out, they are those that the app has a name in, or else `lang` of the manifest, or `en-us`. */
   languages?: readonly string[];
 };
 

@@ -1,5 +1,5 @@
 //! The picture of a window, from an icon of the web app.
-
+use std::fs;
 use std::io::Cursor;
 use std::path::Path;
 
@@ -12,9 +12,11 @@ pub fn beside(folder: &Path) -> Option<Icon> {
     let (width, height, dots) = dots(&file_beside(folder)?)?;
     Icon::from_rgba(dots, width, height).ok()
 }
+
 pub fn file_beside(folder: &Path) -> Option<Vec<u8>> {
-    std::fs::read(folder.join("icon.png")).ok()
+    fs::read(folder.join("icon.png")).ok()
 }
+
 /// The width, the height and the dots of a PNG file: red, green, blue and how much of it is seen. None for one that cannot be read.
 pub fn dots(file: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
     let mut decoder = png::Decoder::new(Cursor::new(file));
@@ -26,10 +28,13 @@ pub fn dots(file: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
     let rgba = match info.color_type {
         png::ColorType::Rgba => pixels,
         png::ColorType::GrayscaleAlpha => pixels
-            .chunks(2)
-            .flat_map(|one| [one[0], one[0], one[0], one[1]])
+            .as_chunks()
+            .0
+            .iter()
+            .flat_map(|&[grey, alpha]| [grey, grey, grey, alpha])
             .collect(),
-        _ => return None,
+        // The decoder was told to give none of these
+        png::ColorType::Grayscale | png::ColorType::Rgb | png::ColorType::Indexed => return None,
     };
     Some((info.width, info.height, rgba))
 }

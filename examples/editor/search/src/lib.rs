@@ -9,8 +9,9 @@ const LINE: usize = 400;
 
 /// 見つけた場所
 #[wasm_bindgen(getter_with_clone)]
-#[derive(Debug, PartialEq)]
+#[derive(Debug, Eq, PartialEq)]
 pub struct Hit {
+    /// `put` に渡した番号
     pub file: u32,
     /// 1 から数える
     pub line: usize,
@@ -32,9 +33,13 @@ pub fn put(file: u32, bytes: Vec<u8>) {
         if files.len() <= at {
             files.resize_with(at + 1, || None);
         }
-        files[at] = Some(bytes);
+        if let Some(place) = files.get_mut(at) {
+            *place = Some(bytes);
+        }
     });
 }
+
+/// 中身を忘れる
 #[wasm_bindgen]
 pub fn forget(file: u32) {
     FILES.with_borrow_mut(|files| {
@@ -43,6 +48,7 @@ pub fn forget(file: u32) {
         }
     });
 }
+
 /// `most` か所まで探す。大文字と小文字は、英字だけ同じと見ることができる
 #[wasm_bindgen]
 #[must_use]
@@ -61,6 +67,10 @@ pub fn find(words: &str, ignores_case: bool, most: usize) -> Vec<Hit> {
 #[expect(
     clippy::naive_bytecount,
     reason = "数えるのは見つけた場所の間だけ。クレートを足すほどではない"
+)]
+#[expect(
+    clippy::indexing_slicing,
+    reason = "場所はどれも text の中で見つけたもの。全部のファイルを通る、いちばん急ぐ所"
 )]
 fn look(
     file: u32,
@@ -129,6 +139,7 @@ fn look(
         at = end;
     }
 }
+
 /// UTF-8 のバイトが、JavaScript では何文字か。4 バイトの文字（絵文字など）は 2 つに数える。
 fn units(text: &[u8]) -> usize {
     text.iter()
@@ -141,40 +152,4 @@ fn units(text: &[u8]) -> usize {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn all(text: &str, words: &str, ignores_case: bool) -> Vec<(usize, usize, String)> {
-        let mut found = vec![];
-        look(
-            0,
-            text.as_bytes(),
-            words.as_bytes(),
-            ignores_case,
-            100,
-            &mut found,
-        );
-        found
-            .into_iter()
-            .map(|one| (one.line, one.column, one.text))
-            .collect()
-    }
-
-    #[test]
-    fn it_finds_words_in_their_lines() {
-        let text = "Milk\n🐄 milk, MILK\r\nメモ milky";
-        assert_eq!(
-            all(text, "milk", true),
-            [
-                (1, 0, "Milk".into()),
-                (2, 3, "🐄 milk, MILK\r".into()),
-                (2, 9, "🐄 milk, MILK\r".into()),
-                (3, 3, "メモ milky".into())
-            ]
-        );
-        assert_eq!(all(text, "milk", false).len(), 2);
-        assert_eq!(all(text, "メモ", true), [(3, 0, "メモ milky".into())]);
-        assert_eq!(all(text, "", true), []);
-        assert_eq!(all("mil", "milk", true), []);
-    }
-}
+mod tests;

@@ -1,6 +1,8 @@
 ; The installer for Windows. setup.ts writes in front of it what differs from app to app:
-;   NAME, ID, VERSION, NUMBERS, MAKER, PROGRAM and HELPER (its files), LINK (a file name), OUT
+;   NAME (for all languages), ID, VERSION, NUMBERS, MAKER, PROGRAM and HELPER (its files), OUT
 ;   ICON, LICENSE, PICTURE, WELCOME, CHOICES: only where the app has them
+;   LANGUAGES and TEXTS, which are macros. The texts are appName, nameInWindow and link (a file name) of the app, welcome, terms,
+;   menu0 and so on for the menu of a file, and those of texts.ts
 ;   PUT_FILES, REMOVE_FILES, ADD_KINDS, ADD_FILE_MENU, REMOVE_KINDS, ADD_LINKS and FORGET, which are macros
 Unicode true
 ManifestDPIAware true
@@ -9,7 +11,7 @@ ManifestDPIAware true
 !include nsDialogs.nsh
 !include FileFunc.nsh
 
-Name "${NAME}" "${NAME_IN_WINDOW}"
+Name "$(appName)" "$(nameInWindow)"
 OutFile "${OUT}"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
@@ -55,7 +57,7 @@ Var reopens
 !endif
 !ifdef PICTURE | WELCOME
   !ifdef WELCOME
-    !define MUI_WELCOMEPAGE_TEXT "${WELCOME}"
+    !define MUI_WELCOMEPAGE_TEXT "$(welcome)"
   !endif
   !define MUI_PAGE_CUSTOMFUNCTION_PRE skipWhenGiven
   !insertmacro MUI_PAGE_WELCOME
@@ -64,7 +66,7 @@ Var reopens
   Page custom askForWhom leaveForWhom
 !endif
 !ifdef LICENSE
-  !insertmacro MUI_PAGE_LICENSE "${LICENSE}"
+  !insertmacro MUI_PAGE_LICENSE "$(terms)"
 !endif
 !ifdef CHOICES
   !define MUI_PAGE_CUSTOMFUNCTION_LEAVE leaveFolder
@@ -80,24 +82,9 @@ Var reopens
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
-!insertmacro MUI_LANGUAGE English
-!insertmacro MUI_LANGUAGE Japanese
-!insertmacro MUI_LANGUAGE SimpChinese
-
-!macro SAY id english japanese chinese
-  LangString ${id} ${LANG_ENGLISH} "${english}"
-  LangString ${id} ${LANG_JAPANESE} "${japanese}"
-  LangString ${id} ${LANG_SIMPCHINESE} "${chinese}"
-!macroend
-!insertmacro SAY isOpen "The app is open. Close it, and try again." "アプリが開いています。閉じてから、もう一度お試しください。" "应用正在运行。请先关闭，然后重试。"
-!insertmacro SAY desktop "Put a shortcut on the desktop" "デスクトップにショートカットを作る" "创建桌面快捷方式"
-!insertmacro SAY isWrong "The app cannot be put into this folder. Choose another one." "このフォルダーには入れられません。別のフォルダーを選んでください。" "无法安装到此文件夹。请选择其他文件夹。"
-!ifdef CHOICES
-  !insertmacro SAY forWhom "Who is it for?" "だれが使いますか" "谁将使用此应用？"
-  !insertmacro SAY forWhomMore "Choose who can use the app on this computer." "このパソコンでアプリを使う人を選んでください。" "请选择此电脑上可以使用该应用的用户。"
-  !insertmacro SAY onlyMe "Only for me" "自分だけ" "仅限我自己"
-  !insertmacro SAY everyone "For everyone who uses this computer (an administrator has to allow it)" "このパソコンを使う全員（管理者の許可が要ります）" "此电脑的所有用户（需要管理员许可）"
-!endif
+; With English first, which is for all others
+!insertmacro LANGUAGES
+!insertmacro TEXTS
 
 ; --- For whom, and where ---
 !macro USE_SCOPE
@@ -175,7 +162,18 @@ Function elevate
   ${EndIf}
 FunctionEnd
 
+; Without it, Hong Kong and Macao would get what is written for China
+!macro CHOOSE_LANGUAGE
+  System::Call 'kernel32::GetUserDefaultUILanguage() i .r0'
+  IntOp $0 $0 & 0xFFFF
+  ${If} $0 == 0x0C04
+  ${OrIf} $0 == 0x1404
+    StrCpy $LANGUAGE ${LANG_TRADCHINESE}
+  ${EndIf}
+!macroend
+
 Function .onInit
+  !insertmacro CHOOSE_LANGUAGE
   SetRegView 64
   !ifdef CHOICES
     ; From /D=, which is for whoever installs without the windows
@@ -282,7 +280,7 @@ FunctionEnd
   Function leaveFolder
     Call settle
     ${If} $wrong != ""
-      MessageBox MB_OK|MB_ICONEXCLAMATION "$(isWrong)"
+      MessageBox MB_OK|MB_ICONEXCLAMATION "$(wrongFolder)"
       Abort
     ${EndIf}
   FunctionEnd
@@ -388,7 +386,7 @@ FunctionEnd
 
 ; Its links are opened with the app, and it is written down which they are
 !macro ADD_LINK scheme
-  WriteRegStr SHCTX "Software\Classes\${scheme}" "" "URL:${NAME}"
+  WriteRegStr SHCTX "Software\Classes\${scheme}" "" "URL:$(appName)"
   WriteRegStr SHCTX "Software\Classes\${scheme}" "URL Protocol" ""
   WriteRegStr SHCTX "Software\Classes\${scheme}\shell\open\command" "" '"$INSTDIR\${PROGRAM}" --link "%1"'
   WriteRegStr SHCTX "${OWN}\Links" "${scheme}" ""
@@ -439,7 +437,7 @@ Section
   !insertmacro USE_SCOPE
   Call settle
   ${If} $wrong != ""
-    MessageBox MB_OK|MB_ICONSTOP "$(isWrong)" /SD IDOK
+    MessageBox MB_OK|MB_ICONSTOP "$(wrongFolder)" /SD IDOK
     Call reopen
     SetErrorLevel 3
     Quit
@@ -465,15 +463,15 @@ Section
   SetOutPath $INSTDIR
   !insertmacro PUT_FILES
   WriteUninstaller "$INSTDIR\uninstall.exe"
-  CreateShortcut "$SMPROGRAMS\${LINK}" "$INSTDIR\${PROGRAM}"
-  WriteRegStr SHCTX "${LISTED}" StartMenu "$SMPROGRAMS\${LINK}"
+  CreateShortcut "$SMPROGRAMS\$(link)" "$INSTDIR\${PROGRAM}"
+  WriteRegStr SHCTX "${LISTED}" StartMenu "$SMPROGRAMS\$(link)"
   ReadRegStr $0 SHCTX "${LISTED}" Desktop
   ${If} $0 != ""
   ${AndIf} ${FileExists} $0
     Delete $0
     Call putOnDesktop
   ${EndIf}
-  WriteRegStr SHCTX "${LISTED}" DisplayName "${NAME}"
+  WriteRegStr SHCTX "${LISTED}" DisplayName "$(appName)"
   WriteRegStr SHCTX "${LISTED}" DisplayVersion "${VERSION}"
   WriteRegStr SHCTX "${LISTED}" Publisher "${MAKER}"
   WriteRegStr SHCTX "${LISTED}" DisplayIcon "$INSTDIR\${PROGRAM}"
@@ -485,7 +483,7 @@ Section
   SectionGetSize 0 $0
   WriteRegDWORD SHCTX "${LISTED}" EstimatedSize $0
   ; Offered for the files, and nothing is taken away from another app
-  WriteRegStr SHCTX "${OWN}" "" "${NAME}"
+  WriteRegStr SHCTX "${OWN}" "" "$(appName)"
   WriteRegStr SHCTX "${OWN}\DefaultIcon" "" "$INSTDIR\${PROGRAM},0"
   WriteRegStr SHCTX "${OWN}\shell\open\command" "" '"$INSTDIR\${PROGRAM}" "%1"'
   !insertmacro ADD_KINDS
@@ -501,8 +499,8 @@ SectionEnd
 Function putOnDesktop
   !insertmacro USE_SCOPE
   SetOutPath $INSTDIR
-  CreateShortcut "$DESKTOP\${LINK}" "$INSTDIR\${PROGRAM}"
-  WriteRegStr SHCTX "${LISTED}" Desktop "$DESKTOP\${LINK}"
+  CreateShortcut "$DESKTOP\$(link)" "$INSTDIR\${PROGRAM}"
+  WriteRegStr SHCTX "${LISTED}" Desktop "$DESKTOP\$(link)"
 FunctionEnd
 ; Opened by the desktop, for the app is not to be an administrator when this is
 Function openApp
@@ -511,6 +509,7 @@ FunctionEnd
 
 ; --- Removing ---
 Function un.onInit
+  !insertmacro CHOOSE_LANGUAGE
   SetRegView 64
   ; Whoever copied this program elsewhere does not lose what is there
   GetFullPathName /SHORT $R0 $INSTDIR
@@ -543,7 +542,11 @@ Section Uninstall
   !insertmacro FREE "$INSTDIR\${HELPER}"
   ; What the app stored is elsewhere, and stays
   !insertmacro REMOVE
-  Delete "$SMPROGRAMS\${LINK}"
+  ; Whoever installed it may have had another language
+  ReadRegStr $0 SHCTX "${LISTED}" StartMenu
+  ${If} $0 != ""
+    Delete $0
+  ${EndIf}
   ReadRegStr $0 SHCTX "${LISTED}" Desktop
   ${If} $0 != ""
     Delete $0

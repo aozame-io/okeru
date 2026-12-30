@@ -1,7 +1,13 @@
 //! For how long nobody has touched the computer. Only that: not what was touched, and not in which app.
+#[cfg(target_os = "linux")]
+use std::env;
+#[cfg(windows)]
+use std::io;
 use std::io::Result;
 #[cfg(target_os = "linux")]
 use std::io::{Error, ErrorKind};
+#[cfg(target_os = "linux")]
+use std::time::Duration;
 
 /// In seconds, over all apps.
 #[cfg(target_os = "macos")]
@@ -24,14 +30,14 @@ pub fn seconds() -> Result<f64> {
     use windows::Win32::System::SystemInformation::GetTickCount;
     use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
     let mut last = LASTINPUTINFO {
-        cbSize: u32::try_from(size_of::<LASTINPUTINFO>()).map_err(std::io::Error::other)?,
+        cbSize: u32::try_from(size_of::<LASTINPUTINFO>()).map_err(io::Error::other)?,
         dwTime: 0,
     };
     // SAFETY: there is room for what Windows writes, and `cbSize` says how much
     let now = unsafe {
         GetLastInputInfo(&raw mut last)
             .ok()
-            .map_err(|error| std::io::Error::other(error.message()))?;
+            .map_err(|error| io::Error::other(error.message()))?;
         GetTickCount()
     };
     // Both begin again at 0 after 49 days
@@ -42,12 +48,13 @@ pub fn seconds() -> Result<f64> {
 #[cfg(target_os = "linux")]
 pub fn seconds() -> Result<f64> {
     let found = in_gnome().or_else(|| {
-        let is_wayland = std::env::var_os("WAYLAND_DISPLAY").is_some();
+        let is_wayland = env::var_os("WAYLAND_DISPLAY").is_some();
         if is_wayland { None } else { on_x11() }
     });
     let nobody = || Error::new(ErrorKind::Unsupported, "nothing on this desktop says it");
     found.ok_or_else(nobody)
 }
+
 #[cfg(target_os = "linux")]
 fn in_gnome() -> Option<f64> {
     use gtk::gio::{BusType, Cancellable, DBusCallFlags, bus_get_sync};
@@ -64,12 +71,13 @@ fn in_gnome() -> Option<f64> {
         Cancellable::NONE,
     );
     let (milliseconds,) = said.ok()?.get::<(u64,)>()?;
-    Some(std::time::Duration::from_millis(milliseconds).as_secs_f64())
+    Some(Duration::from_millis(milliseconds).as_secs_f64())
 }
+
 #[cfg(target_os = "linux")]
 fn on_x11() -> Option<f64> {
-    use x11rb::connection::Connection;
-    use x11rb::protocol::screensaver::ConnectionExt;
+    use x11rb::connection::Connection as _;
+    use x11rb::protocol::screensaver::ConnectionExt as _;
     let (display, screen) = x11rb::connect(None).ok()?;
     let root = display.setup().roots.get(screen)?.root;
     let said = display.screensaver_query_info(root).ok()?.reply().ok()?;

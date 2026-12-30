@@ -1,22 +1,29 @@
 //! The word that opens the app in a terminal, such as `notes .`. `pack()` lays a script with this name beside the app (`src/command.ts`),
 //! and it does nothing until the person wants it: then it is put where terminals look. A command of another app is never taken away.
-use crate::names::CommandName;
+#[cfg(unix)]
+#[path = "command/unix.rs"]
+mod place;
+#[cfg(windows)]
+#[path = "command/windows.rs"]
+mod place;
+
 use std::io::{self, ErrorKind};
 use std::path::{Path, PathBuf};
 
-#[cfg_attr(windows, path = "command/windows.rs")]
-#[cfg_attr(not(windows), path = "command/unix.rs")]
-mod place;
 #[cfg(windows)]
 pub use place::forget;
+
+use crate::names::CommandName;
 
 fn own(name: &CommandName) -> io::Result<PathBuf> {
     let beside = crate::folder().map_err(|error| io::Error::other(error.to_string()))?;
     Ok(beside.join("bin").join(name.as_ref()))
 }
+
 pub fn is_set(name: &CommandName) -> bool {
     own(name).is_ok_and(|own| place::is_set(name, &own))
 }
+
 pub fn set(name: &CommandName, wanted: bool) -> io::Result<()> {
     let own = own(name)?;
     if place::is_set(name, &own) == wanted {
@@ -40,6 +47,7 @@ fn first(folders: impl Iterator<Item = PathBuf>, files: &[String]) -> Option<Pat
     let mut all = folders.flat_map(|folder| files.iter().map(move |file| folder.join(file)));
     all.find(|path| is_there(path))
 }
+
 /// A link that leads nowhere is left from an app that is gone.
 fn is_there(path: &Path) -> bool {
     path.is_file()

@@ -1,4 +1,5 @@
 /** What is the same in every app. */
+import type { Why } from '../../core/src/languages';
 
 /** What the apps are made for. */
 export const DEVICES = ['iphone', 'ipad', 'android'] as const;
@@ -8,7 +9,7 @@ export type Device = (typeof DEVICES)[number];
 export const ALLOWABLE = ['camera', 'location', 'microphone'] as const;
 type Allowable = (typeof ALLOWABLE)[number];
 /** Why the app uses what it uses, in the words of its maker. */
-export type Allow = Readonly<Partial<Record<Allowable, string>>>;
+export type Allow = Readonly<Partial<Record<Allowable, Why>>>;
 
 /** What the kinds of files are called. Both systems know only some of them. */
 export const TYPES = {

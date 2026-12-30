@@ -1,0 +1,13 @@
+id: inline-mod
+valid:
+  - |
+    mod a;
+  - |
+    #[cfg(test)]
+    mod tests;
+invalid:
+  - |
+    mod a { fn b() {} }
+  - |
+    #[cfg(test)]
+    mod tests {}

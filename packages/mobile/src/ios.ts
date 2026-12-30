@@ -1,7 +1,10 @@
 /** The project for iPhone and iPad, which Xcode opens. */
 import { copyFile, cp, mkdir, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
+import { appleStrings, withBase } from '../../core/src/app/languages';
+import type { Localized } from '../../core/src/languages';
+import { usualOf } from '../../core/src/model/localized';
 import { plist, type Value } from '../../core/src/plist';
 import { ALLOWABLE } from './about';
 import { type App, numbersOf, sideOf } from './app';
@@ -23,25 +26,33 @@ const TURNS = {
   any: [UPRIGHT, ...SIDEWAYS],
 };
 
-export function infoOf(app: App): Value {
-  const { id, name, short, version, build, lang, allow } = app;
+/** What people read of `Info.plist`, which can be in many languages. */
+function textsOf({ name, short, shorts, lang, allow }: App): Record<string, Localized> {
   // What the device says when it asks the person. Without it, it ends an app that wants to use one
   const reasons = ALLOWABLE.filter((what) => what in allow).map((what) => {
     const reason = allow[what] ?? '';
     return [REASONS[what], reason === '' ? `${name}: ${what}` : reason] as const;
   });
+  const called = withBase(short, shorts, lang);
+  // The room under an icon is small
+  return { CFBundleName: called, CFBundleDisplayName: called, ...Object.fromEntries(reasons) };
+}
+/** The files for the languages of the app, by their paths. */
+export const stringsOf = (app: App): ReturnType<typeof appleStrings> =>
+  appleStrings({ 'InfoPlist.strings': textsOf(app) }, app.lang);
+
+export function infoOf(app: App): Value {
+  const { id, version, build } = app;
+  const texts = Object.entries(textsOf(app)).map(([key, text]) => [key, usualOf(text)] as const);
   const shown = numbersOf(version).join('.');
   return {
-    CFBundleName: short,
-    // The room under an icon is small
-    CFBundleDisplayName: short,
     CFBundleIdentifier: id,
     CFBundleExecutable: '$(EXECUTABLE_NAME)',
     CFBundlePackageType: 'APPL',
     CFBundleInfoDictionaryVersion: '6.0',
     CFBundleShortVersionString: shown,
     CFBundleVersion: build === undefined ? shown : String(build),
-    CFBundleDevelopmentRegion: lang ?? 'en',
+    CFBundleDevelopmentRegion: stringsOf(app).region,
     // The dialogs of the system are in the language of the person, whatever that of the page is
     CFBundleAllowMixedLocalizations: true,
     UILaunchScreen: { UIColorName: 'Background' },
@@ -56,7 +67,7 @@ export function infoOf(app: App): Value {
       'UIInterfaceOrientationPortraitUpsideDown',
       ...SIDEWAYS,
     ],
-    ...Object.fromEntries(reasons),
+    ...Object.fromEntries(texts),
   };
 }
 
@@ -70,7 +81,11 @@ export async function layIos(folder: string, app: App): Promise<string> {
   const inside = join(folder, 'App');
   const assets = join(inside, 'Assets.xcassets');
   const [icon, colour] = [join(assets, 'AppIcon.appiconset'), join(assets, 'Background.colorset')];
-  await Promise.all([project, icon, colour].map((one) => mkdir(one, { recursive: true })));
+  const strings = [...stringsOf(app).strings].map(
+    ([path, text]) => [join(inside, path), text] as const,
+  );
+  const folders = [project, icon, colour, ...strings.map(([path]) => dirname(path))];
+  await Promise.all(folders.map((one) => mkdir(one, { recursive: true })));
   const [red = 0, green = 0, blue = 0] = app.background.map((one) => (one / 255).toFixed(4));
   await Promise.all([
     cp(join(OWN, 'native/ios'), inside, { recursive: true }),
@@ -78,7 +93,11 @@ export async function layIos(folder: string, app: App): Promise<string> {
     copyFile(join(OWN, 'page.js'), join(inside, 'page.js')),
     layAbout(join(inside, 'okeru.json'), app),
     writeFile(join(inside, 'Info.plist'), plist(infoOf(app))),
-    writeFile(join(project, 'project.pbxproj'), plist(projectOf(app))),
+    writeFile(
+      join(project, 'project.pbxproj'),
+      plist(projectOf(app, [...stringsOf(app).strings.keys()])),
+    ),
+    ...strings.map(([path, text]) => writeFile(path, text)),
     contents(assets, {}),
     writeFile(join(icon, 'icon.png'), appleIcon(app.icon, app.background)),
     contents(icon, {

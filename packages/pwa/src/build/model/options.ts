@@ -103,7 +103,11 @@ export function settingsOf(options: FinishOptions): { settings: Settings; notes:
     },
     notes: Object.keys(options)
       .filter((name) => !(name in Settings.entries))
-      .map((name) => `there is no option \`${name}\`, so it does nothing`),
+      .map((name) =>
+        name === 'texts'
+          ? '`texts` does nothing here. The page says them, so write them into startPwa({ texts })'
+          : `there is no option \`${name}\`, so it does nothing`,
+      ),
   };
 }
 

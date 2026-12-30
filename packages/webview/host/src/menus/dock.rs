@@ -1,13 +1,16 @@
 //! The picture of the app in the Dock of a Mac: whether it is there, and its menu.
-use crate::app::about::Shortcut;
-use crate::menus::PAGE;
-use muda::{ContextMenu, Menu, MenuItem};
+use std::cell::OnceCell;
+use std::error::Error;
+use std::mem;
+use std::ptr::{from_ref, null_mut};
+
+use muda::{ContextMenu as _, Menu, MenuItem};
 use objc2::ffi::class_addMethod;
 use objc2::runtime::{AnyClass, AnyObject, Imp, Sel};
 use objc2::{class, msg_send, sel};
-use std::cell::OnceCell;
-use std::error::Error;
-use std::ptr::{from_ref, null_mut};
+
+use crate::app::about::Shortcut;
+use crate::menus::PAGE;
 
 /// `NSApplicationActivationPolicyRegular` and `NSApplicationActivationPolicyAccessory`.
 const AS_OTHERS: isize = 0;
@@ -39,10 +42,13 @@ thread_local! {
     /// On the first thread, where the Mac asks for it. It is there for as long as the app runs.
     static MENU: OnceCell<Menu> = const { OnceCell::new() };
 }
+
 type Answer = extern "C-unwind" fn(&AnyObject, Sel, *mut AnyObject) -> *mut AnyObject;
+
 extern "C-unwind" fn menu(_: &AnyObject, _: Sel, _: *mut AnyObject) -> *mut AnyObject {
     MENU.with(|menu| menu.get().map_or(null_mut(), |menu| menu.ns_menu().cast()))
 }
+
 /// The entries above those that the Mac has there itself. It shows them only while the app runs.
 pub fn set_menu(shortcuts: &[Shortcut]) -> Result<(), Box<dyn Error>> {
     if shortcuts.is_empty() {
@@ -64,7 +70,7 @@ pub fn set_menu(shortcuts: &[Shortcut]) -> Result<(), Box<dyn Error>> {
     // SAFETY: a method is called with what its types say: `@@:@` is an object for the object, the selector and one more object. `quit.rs`
     // sets the delegate anew after this, and the app then sees what it can answer.
     let is_added = unsafe {
-        let answer = std::mem::transmute::<Answer, Imp>(menu);
+        let answer = mem::transmute::<Answer, Imp>(menu);
         class_addMethod(class, sel!(applicationDockMenu:), answer, c"@@:@".as_ptr())
     };
     is_added

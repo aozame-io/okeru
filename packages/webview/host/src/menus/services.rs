@@ -1,19 +1,26 @@
 //! The entries of the app in the menu of a file in the Finder. A Mac calls them services. `Info.plist` lists them (`src/macApp.ts`), and
 //! the Mac opens the app when one is chosen, and then asks it here.
-use crate::app::launch::Launch;
-use crate::window::News;
+use std::error::Error;
+use std::ffi::CStr;
+use std::mem;
+use std::os::unix::process;
+use std::path::PathBuf;
+use std::ptr::{from_ref, null};
+#[cfg(not(target_os = "macos"))]
+use std::sync::PoisonError;
+use std::sync::{Mutex, OnceLock};
+use std::time::{Duration, Instant};
+
 use objc2::ffi::class_addMethod;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyClass, AnyObject, Imp, Sel};
 use objc2::{class, msg_send, sel};
 use objc2_foundation::{NSArray, NSString, ns_string};
-use std::error::Error;
-use std::ffi::CStr;
-use std::path::PathBuf;
-use std::ptr::{from_ref, null};
-use std::sync::{Mutex, OnceLock, PoisonError};
-use std::time::{Duration, Instant};
 use tao::event_loop::EventLoopProxy;
+
+use crate::app::launch::Launch;
+use crate::app::locked::locked;
+use crate::window::News;
 
 static NEWS: OnceLock<Mutex<EventLoopProxy<News>>> = OnceLock::new();
 /// Until when the Mac may still tell what it has opened the app for. If nothing comes until then, the app opens as always.
@@ -45,15 +52,16 @@ extern "C-unwind" fn chosen(
     _: *mut *mut AnyObject,
 ) {
     let launch = Launch {
-        menu: data.and_then(|data| data.to_string().parse().ok()),
         paths: files_on(board),
+        menu: data.and_then(|data| data.to_string().parse().ok()),
         ..Launch::default()
     };
     if let Some(news) = NEWS.get() {
-        let news = news.lock().unwrap_or_else(PoisonError::into_inner);
+        let news = locked(news);
         let _ = news.send_event(News::Launch(launch));
     }
 }
+
 fn files_on(board: &AnyObject) -> Vec<PathBuf> {
     // SAFETY: the board gives an array of addresses for this class, or nothing. The options may be left out.
     let found: Option<Retained<NSArray<AnyObject>>> = unsafe {
@@ -77,6 +85,7 @@ fn files_on(board: &AnyObject) -> Vec<PathBuf> {
 }
 
 type Began = extern "C-unwind" fn(&AnyObject, Sel, &AnyObject);
+
 extern "C-unwind" fn began(own: &AnyObject, _: Sel, notice: &AnyObject) {
     // SAFETY: a notice has a dictionary or nothing, and this entry of it is a number. Sent to nothing, each of these gives nothing.
     unsafe {
@@ -90,7 +99,7 @@ extern "C-unwind" fn began(own: &AnyObject, _: Sel, notice: &AnyObject) {
             msg_send![class!(NSAppleEventManager), sharedAppleEventManager];
         let event: Option<Retained<AnyObject>> = msg_send![events, currentAppleEvent];
         // From a terminal there is never one
-        let is_from_mac = std::os::unix::process::parent_id() == 1;
+        let is_from_mac = process::parent_id() == 1;
         let waits = match event {
             _ if !is_usual => Some(FOR_SOMETHING),
             None if is_from_mac => Some(FOR_WHO_KNOWS),
@@ -120,8 +129,8 @@ pub fn listen(news: EventLoopProxy<News>) -> Result<(), Box<dyn Error>> {
     // place for an error. `v@:@` has one more object.
     let (chosen, began) = unsafe {
         (
-            std::mem::transmute::<Chosen, Imp>(chosen),
-            std::mem::transmute::<Began, Imp>(began),
+            mem::transmute::<Chosen, Imp>(chosen),
+            mem::transmute::<Began, Imp>(began),
         )
     };
     add(
@@ -145,6 +154,7 @@ pub fn listen(news: EventLoopProxy<News>) -> Result<(), Box<dyn Error>> {
     }
     Ok(())
 }
+
 fn add(to: &AnyObject, name: Sel, method: Imp, types: &CStr) -> Result<(), Box<dyn Error>> {
     let class = from_ref::<AnyClass>(to.class()).cast_mut();
     // SAFETY: `listen` gives types that fit the method.

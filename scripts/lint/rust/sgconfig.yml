@@ -1,0 +1,6 @@
+# ast-grep で書いた、Rust のカスタムルール（`mise run lint:rust:style`）。clippy に無い「書き方を 1 つにそろえる」決まりを足す。
+# 文の形だけを見るので、Mac や Windows だけのコードも、どの OS の上でも 1 回で見られる。
+# 1 つのルールに 1 つのファイル。落ちる例と通る例を tests/ に書く。外すときは直前の行に `// ast-grep-ignore: <id>` と理由を書く
+ruleDirs: [rules]
+testConfigs:
+  - testDir: tests
