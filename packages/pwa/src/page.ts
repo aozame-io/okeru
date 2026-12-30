@@ -31,7 +31,7 @@ export { onReceived, type Received } from './page/receive';
 export { askPersist, storageState, type StorageState } from './page/storage';
 export type { Pwa, PwaOptions, PwaState } from './page/state';
 export { createTask, type Task, type TaskState } from './page/task';
-export type { WaitingRequest } from './waiting';
+export type { WaitingRequest } from './shared/waiting';
 
 type InstallPrompt = Event & { prompt: () => Promise<{ outcome: 'accepted' | 'dismissed' }> };
 

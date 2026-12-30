@@ -1,7 +1,7 @@
 /** What comes from outside the app: what another app shared, and files opened with this one. */
 /* oxlint-disable no-await-in-loop -- what came first is given first */
 import { isText, isTexts, tableIn } from '../../../core/src/shape';
-import { isStale, RECEIVED, receivedCache } from '../received';
+import { isStale, RECEIVED, receivedCache } from '../shared/received';
 
 export type Received = {
   how: 'shared' | 'opened';

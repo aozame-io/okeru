@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { manifest, png } from '../e2e/site';
-import { diagnose } from '../src/doctor';
+import { diagnose } from '../src/doctor/doctor';
 import { finish, type FinishOptions } from '../src/finish';
 
 const made: string[] = [];

@@ -4,7 +4,7 @@ import { basename, dirname, join, sep } from 'node:path';
 
 import type { Found } from '../../../core/src/app/detect';
 import type { FileAddress } from '../../../core/src/model/names';
-import type { WrittenBuild } from '../model/buildFile';
+import type { WrittenBuild } from '../build/model/buildFile';
 import { buildIn, files, type Finding, isOf, mistake, some, warning } from './finding';
 import { howToWire, type Project } from './project';
 

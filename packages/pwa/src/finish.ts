@@ -18,17 +18,17 @@ import {
   ROOT,
   WORKER,
 } from '../../core/src/model/names';
-import { makeApp } from './app';
-import { BIG, type Build } from './build';
-import { calledIn, ownCode, receivingOf, rulesOf, START } from './extras';
-import type { BuildFile } from './model/buildFile';
-import { type Needed, settingsOf } from './model/options';
-import type { FinishOptions } from './options';
-import { routesOf } from './routes';
-import { startSource } from './start';
-import { smallWorkerSource, workerSource } from './workerSource';
+import { makeApp } from './build/app';
+import { calledIn, ownCode, receivingOf, rulesOf, START } from './build/extras';
+import type { BuildFile } from './build/model/buildFile';
+import { type Needed, settingsOf } from './build/model/options';
+import type { FinishOptions } from './build/options';
+import { routesOf } from './build/routes';
+import { smallWorkerSource, workerSource } from './build/workerSource';
+import { BIG, type Build } from './shared/build';
+import { startSource } from './shared/start';
 
-export type { FinishOptions } from './options';
+export type { FinishOptions } from './build/options';
 
 export type Finished = {
   files: number;

@@ -2,7 +2,7 @@
 import { tagsIn } from '../../../core/src/app/head';
 import { manifestFrom } from '../../../core/src/model/manifest';
 import { jsonIn } from '../../../core/src/model/read';
-import type { BuildFile, WrittenBuild } from '../model/buildFile';
+import type { BuildFile, WrittenBuild } from '../build/model/buildFile';
 import { buildIn, files, type Finding, isOf, mistake, some, warning } from './finding';
 
 const HOUR = 3600;

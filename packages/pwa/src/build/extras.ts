@@ -5,12 +5,17 @@ import { Script } from 'node:vm';
 
 import { object, parse } from 'valibot';
 
-import type { Manifest } from '../../core/src/app/manifest';
-import { entriesOf, type FileAddress, filePath, type FilePath } from '../../core/src/model/names';
-import type { Build, KeepRule, Receiving } from './build';
+import type { Manifest } from '../../../core/src/app/manifest';
+import {
+  entriesOf,
+  type FileAddress,
+  filePath,
+  type FilePath,
+} from '../../../core/src/model/names';
+import type { Build, KeepRule, Receiving } from '../shared/build';
+import type { Fields } from '../shared/received';
+import { START_FILE } from '../shared/start';
 import { Days, Entries, Seconds, type Settings } from './model/options';
-import type { Fields } from './received';
-import { START_FILE } from './start';
 
 /** What is used where the app does not say. */
 const USUAL = parse(object({ days: Days, entries: Entries, seconds: Seconds }), {

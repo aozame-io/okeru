@@ -1,5 +1,5 @@
 /** Keeps answers that are not files of the build, such as those of an API or the images of another site. */
-import type { KeepRule } from '../build';
+import type { KeepRule } from '../shared/build';
 import { anywhere, pinOf, kept } from './builds';
 import { DATA, matcher, mayKeep, stillKeeping, tellPages } from './data';
 import { part } from './part';

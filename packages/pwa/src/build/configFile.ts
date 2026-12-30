@@ -1,7 +1,7 @@
 /** What this package takes from `okeru.config.ts` or `okeru.config.toml` in the folder of the app. */
 import { resolve } from 'node:path';
 
-import { configIn, type Read, reasonOf, said } from '../../core/src/configFile';
+import { configIn, type Read, reasonOf, said } from '../../../core/src/configFile';
 import { optionsIn } from './model/options';
 import type { FinishOptions } from './options';
 

@@ -11,6 +11,6 @@ export default {
     'examples/.site',
     '**/.astro',
     '**/test-results',
-    'packages/pwa/src/workerSource.ts',
+    'packages/pwa/src/build/workerSource.ts',
   ],
 };
