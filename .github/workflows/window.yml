@@ -124,7 +124,8 @@ jobs:
     name: darwin を組み立てる
     if: inputs.every && inputs.base == ''
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    # Intel の Mac は遅く、組み立て・lint・試験で 20 分を超えることがある（2026-12-30）
+    timeout-minutes: 35
     strategy:
       matrix:
         include:
@@ -136,7 +137,7 @@ jobs:
     needs: build-mac
     if: ${{ !cancelled() && needs.build-mac.result == 'abandoned' }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 35
     strategy:
       matrix:
         include:
@@ -148,7 +149,7 @@ jobs:
     needs: build-mac-second
     if: ${{ !cancelled() && needs.build-mac-second.result == 'abandoned' }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 35
     strategy:
       matrix:
         include:

@@ -40,6 +40,7 @@ import type { MenuLine, Tray } from './menu';
 import { closeNotice, notify } from './notice';
 import { powerNow, watchPower, watchSleep } from './power';
 import { openTerminal, runCommand, runInShell, startCommand } from './programs';
+import { renewPush, startPush, stopPush } from './push';
 import { overlay, setTitleBarHeight } from './titleBar';
 import { startUpdates } from './updates';
 
@@ -95,6 +96,9 @@ export const okeru = {
   appFetch,
   notify,
   closeNotice,
+  startPush,
+  renewPush,
+  stopPush,
   preventSleep,
   async setMenu(menus: readonly MenuLine[]): Promise<void> {
     wanted.menu.clear();
