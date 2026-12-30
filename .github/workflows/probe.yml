@@ -1,0 +1,33 @@
+name: probe
+on: { push: { branches: [probe/run-examples] } }
+permissions: { contents: read }
+concurrency: { group: probe-run, cancel-in-progress: true }
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 45
+    strategy: { fail-fast: false, matrix: { from: [undecided] } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with: { version: 2026.12.20, install: false, cache: false }
+      - name: Rust を消す
+        run: |
+          rm -rf ~/.cargo ~/.rustup
+          brew uninstall --ignore-dependencies rustup rust 2>/dev/null || true
+          which -a rustup cargo || echo "no rust"
+      - if: matrix.from == 'undecided'
+        name: mise で入れて、版を決めない
+        run: |
+          mise install rust@1.98.0
+          mise reshim
+          ls ~/.local/share/mise/shims
+          export PATH="$HOME/.local/share/mise/shims:$PATH"
+          rustup --version || echo "same as the report"
+      - if: ${{ !cancelled() }}
+        name: mise run photo
+        run: |
+          mise run photo > photo.log 2>&1 &
+          for i in $(seq 1 90); do grep -q "Close it to end\|task failed\|mise ERROR" photo.log && break; sleep 10; done
+          sleep 20; cat photo.log; echo ---; swift probe/icon.swift; swift probe/windows.swift | tee windows.txt; pgrep -fl okeru-dev-; pkill -f okeru-dev-
