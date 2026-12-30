@@ -31,7 +31,7 @@ const looksFor = async (name: string): Promise<void> => {
   await say('closed');
   await hands.press('n');
   await Bun.sleep(1000);
-  await say('give', 'Give');
+
   await say('given');
   await hands.press('a');
 };
