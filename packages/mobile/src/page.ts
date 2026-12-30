@@ -1,6 +1,6 @@
 /**
  * What the app adds to a page before anything else runs in it: what the web views of the systems lack, and the browsers have. An app that
- * works as an installed web app needs no line of code for it.
+ * works as an installed web app needs no line of code for it. Not for the pages that are shown inside the page: `pack.ts` sees to it.
  */
 import { tableIn } from '../../pwa/src/shape';
 
@@ -13,7 +13,10 @@ type Handler = { postMessage: (said: Said) => Promise<unknown> };
 const apple = (globalThis as { webkit?: { messageHandlers?: { okeru?: Handler } } }).webkit
   ?.messageHandlers?.okeru;
 
-/** The app on Android gives the page alone a port, and no page of another site that is shown inside it. */
+/** Tells the app on Android that this page has no port yet. A page of another site that is shown inside cannot write it here. */
+const WAITS = 'okeruWaits';
+
+/** The app on Android gives the page alone a port, and no page that is shown inside it. */
 function onAndroid(): (said: Said) => Promise<unknown> {
   const waiting = new Map<number, (isDone: boolean) => void>();
   const port = new Promise<MessagePort>((resolve) => {
@@ -23,6 +26,7 @@ function onAndroid(): (said: Said) => Promise<unknown> {
       if (event.source !== null || event.data !== 'okeru' || given === undefined) return;
       event.stopImmediatePropagation();
       removeEventListener('message', take);
+      Reflect.deleteProperty(globalThis, WAITS);
       given.addEventListener('message', ({ data }) => {
         const { id, done } = tableIn(String(data));
         if (typeof id !== 'number') return;
@@ -34,6 +38,7 @@ function onAndroid(): (said: Said) => Promise<unknown> {
     };
     addEventListener('message', take);
   });
+  Reflect.set(globalThis, WAITS, true);
   void fetch('/~okeru/hello');
   let last = 0;
   return async (said) => {
