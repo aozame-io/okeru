@@ -2,6 +2,7 @@
 import { cp, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 
+import { onlyTags } from '../../pwa/src/head';
 import { DiskPath } from '../../pwa/src/model/names';
 import { read } from '../../pwa/src/model/read';
 import { ALLOWABLE, TYPES } from './about';
@@ -46,7 +47,7 @@ export const layAbout = (path: string, { allow }: Pick<App, 'allow'>): Promise<v
 export const withScript = (html: string): string => {
   const script = '<script src="/~okeru/page.js"></script>';
   const [start = ''] = /^(?:\uFEFF|\s|<!--.*?-->)*(?:<!doctype[^>]*>)?/isu.exec(html) ?? [];
-  const head = /<head(?:\s[^>]*)?>/iu.exec(html);
+  const head = /<head(?:\s[^>]*)?>/iu.exec(onlyTags(html));
   const at = head === null ? start.length : head.index + head[0].length;
   return `${html.slice(0, at)}${script}${html.slice(at)}`;
 };

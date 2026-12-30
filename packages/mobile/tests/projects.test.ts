@@ -133,6 +133,8 @@ test('the script comes before all others of a page', () => {
     ],
     ['<!-- a --> <!DOCTYPE html>\n<script></script>', '<!-- a --> <!DOCTYPE html>'],
     ['<header>a</header>', ''],
+    ['<!-- before <head> --><head><script></script>', '<!-- before <head> --><head>'],
+    ['<script>"<head>"</script><p>', ''],
   ];
   pages.forEach(([page = '', start = '']) => {
     expect(withScript(page)).toBe(`${start}${script}${page.slice(start.length)}`);
