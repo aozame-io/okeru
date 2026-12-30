@@ -63,6 +63,10 @@ What an app such as an editor needs: files by path, tabs that become windows, a 
 - [`checkShortcut()`](shortcuts.md#is-a-key-free) says whether a key is free
 - [Several threads in one memory](wasm.md#several-threads-in-one-memory) for WebAssembly
 
+**Changed:**
+
+- Large files are read faster on Linux and Windows. Nothing changes in your code
+
 **Fixed:**
 
 - What a page writes to `localStorage` in `pagehide`, just as its window closes, is kept. Before, it was often lost
