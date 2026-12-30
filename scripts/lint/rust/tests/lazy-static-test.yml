@@ -1,0 +1,9 @@
+id: lazy-static
+valid:
+  - |
+    static A: LazyLock<u8> = LazyLock::new(|| 1);
+  - |
+    fn a(&self) { self.roots.get_or_init(|| 1); }
+invalid:
+  - |
+    fn a() { A.get_or_init(|| 1); }

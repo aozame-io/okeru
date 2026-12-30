@@ -21,6 +21,7 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 - [Links that open the app](./links.md)
 - [Open it from a terminal](./command.md)
 - [Permissions](./permissions.md)
+- [In many languages](./languages.md)
 - [Record pictures and sound](./recording.md)
 - [Menus](./menus.md)
 - [The tray](./tray.md)
@@ -64,6 +65,10 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 - [okeru.config.ts](./api/config.md)
 - [From code](./api/pack.md)
 - [In the page](./api/page.md)
+- [Functions for windows](./api/windows.md)
+- [Functions for menus and keys](./api/menus.md)
+- [Functions for the computer](./api/computer.md)
+- [Functions for programs](./api/programs.md)
 - [Functions for files](./api/files.md)
 - [In a test](./api/test.md)
 

@@ -2,6 +2,8 @@
 import { chmod, copyFile, cp, mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
+import { forAndroid, withBase } from '../../core/src/app/languages';
+import { usualOf } from '../../core/src/model/localized';
 import { read } from '../../core/src/model/read';
 import { escaped } from '../../core/src/plist';
 import { type App, numbersOf, sideOf } from './app';
@@ -129,10 +131,12 @@ const style = (name: string, parent: string, items: Readonly<Record<string, stri
     .join('')}    </style>\n`;
 
 /** The files with the name, the colours and the icon, by their paths in `res`. */
-function valuesOf({
+export function valuesOf({
   short,
+  shorts,
+  lang,
   background,
-}: Pick<App, 'short' | 'background'>): Readonly<Record<string, string>> {
+}: Pick<App, 'short' | 'shorts' | 'lang' | 'background'>): Readonly<Record<string, string>> {
   const light = String(isLight(background));
   const base = { windowActionBar: 'false', windowNoTitle: 'true' };
   const bars = {
@@ -148,9 +152,17 @@ function valuesOf({
     windowLayoutInDisplayCutoutMode: 'shortEdges',
   };
   const hex = background.map((one) => one.toString(16).padStart(2, '0')).join('');
+  const called = withBase(short, shorts, lang);
+  const names = Object.entries(typeof called === 'string' ? {} : called).map(
+    ([tag, name]): [string, string] => [
+      `${forAndroid(tag)}/values.xml`,
+      resources(`    <string name="name">${written(name)}</string>\n`),
+    ],
+  );
   return {
+    ...Object.fromEntries(names),
     'values/values.xml': resources(
-      `    <string name="name">${written(short)}</string>\n    <color name="background">#${hex}</color>\n${style('Base', '@android:style/Theme.Material.Light.NoActionBar', base)}${style('App', '@style/Base', bars)}`,
+      `    <string name="name">${written(usualOf(called))}</string>\n    <color name="background">#${hex}</color>\n${style('Base', '@android:style/Theme.Material.Light.NoActionBar', base)}${style('App', '@style/Base', bars)}`,
     ),
     'values-v28/values.xml': resources(style('App', '@style/Base', from27)),
     // From here on, the page can know whether the person wants it dark

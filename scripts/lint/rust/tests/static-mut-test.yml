@@ -1,0 +1,9 @@
+id: static-mut
+valid:
+  - |
+    static A: AtomicU8 = AtomicU8::new(0);
+  - |
+    fn a() { let mut b = 1; }
+invalid:
+  - |
+    static mut A: u8 = 0;

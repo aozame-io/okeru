@@ -1,11 +1,17 @@
 //! `WinHTTP`. It tells of each step on some thread of its own, which wakes the one of the request. The certificates and the proxies are
 //! those of Windows.
-use super::{Body, Exchange, Head, Outgoing, WebAddress, latin, taken};
+#[path = "windows/head.rs"]
+mod head;
+#[path = "windows/steps.rs"]
+mod steps;
+
 use std::cell::UnsafeCell;
-use std::ffi::c_void;
 use std::fmt::Write as _;
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError};
-use std::task::{Poll, Waker};
+use std::sync::{Arc, LazyLock, Mutex};
+use std::{ptr, thread};
+
+use head::head_of;
+use steps::{Handle, Steps, hear, reason};
 #[cfg_attr(
     not(test),
     expect(
@@ -17,6 +23,9 @@ use windows::Win32::Networking::WinHttp::*;
 use windows::core::{HSTRING, PCWSTR};
 use wry::http::Method;
 
+use super::asked::{Body, Outgoing};
+use super::{Exchange, WebAddress, taken};
+
 /// What is read at once.
 const PIECE: u32 = 64 * 1024;
 /// How long it tries to reach a server, in milliseconds.
@@ -24,142 +33,8 @@ const REACH: i32 = 60_000;
 /// How it may encrypt. By itself, Windows 10 would also take ways that are long broken.
 const SAFE: u32 = WINHTTP_FLAG_SECURE_PROTOCOL_TLS1_2;
 
-/// What a step came to: a number of bytes, or the number of an error.
-type Came = Result<u32, u32>;
-/// It is there until Windows has said that it does not use the request any more. Until then Windows may write into it.
-struct Steps {
-    now: Mutex<(Option<Came>, Option<Waker>)>,
-    /// What is read. Windows writes into it only between the question and the answer, and nobody looks at it then.
-    into: UnsafeCell<Vec<u8>>,
-    /// What is sent. It stays as it is until the next piece.
-    from: Mutex<Vec<u8>>,
-}
-// SAFETY: `into` is only used in turns, as is said there.
-unsafe impl Sync for Steps {}
-impl Steps {
-    fn now(&self) -> MutexGuard<'_, (Option<Came>, Option<Waker>)> {
-        self.now.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-    fn came(&self, came: Came) {
-        let mut now = self.now();
-        now.0 = Some(came);
-        let waker = now.1.take();
-        drop(now);
-        if let Some(waker) = waker {
-            waker.wake();
-        }
-    }
-    /// Waits for the step that has just begun.
-    async fn done(&self, began: windows::core::Result<()>) -> Result<u32, String> {
-        began.map_err(|error| reason(error.code().0.cast_unsigned() & 0xffff))?;
-        let came = std::future::poll_fn(|context| {
-            let mut now = self.now();
-            if let Some(came) = now.0.take() {
-                return Poll::Ready(came);
-            }
-            now.1 = Some(context.waker().clone());
-            Poll::Pending
-        });
-        came.await.map_err(reason)
-    }
-    /// Keeps the bytes where they are while Windows sends them.
-    fn keep(&self, bytes: Vec<u8>) -> (*const c_void, u32) {
-        let mut from = self.from.lock().unwrap_or_else(PoisonError::into_inner);
-        *from = bytes;
-        (
-            from.as_ptr().cast(),
-            u32::try_from(from.len()).unwrap_or(u32::MAX),
-        )
-    }
-}
-/// Windows has texts for these only in a file of its own.
-fn reason(number: u32) -> String {
-    let why = match number {
-        12002 => "the server did not answer in time",
-        12005 | 12006 => "the address cannot be read",
-        12007 => "there is no server of this name",
-        12029 => "the server cannot be reached",
-        12030 => "the connection was closed",
-        12044 => "the server wants a certificate of the client",
-        12152 => "the server gave an answer that cannot be read",
-        12175 => {
-            "the certificate of the server is not trusted, or there is no way to encrypt that both know"
-        }
-        _ => "there was an error of the network",
-    };
-    format!("{why} (WinHTTP {number})")
-}
-
-/// # Safety
-/// Only Windows calls it. The context is what `speak` has given, or nothing.
-unsafe extern "system" fn hear(
-    _: *mut c_void,
-    context: usize,
-    what: u32,
-    about: *mut c_void,
-    length: u32,
-) {
-    let steps = context as *const Steps;
-    if steps.is_null() {
-        return;
-    }
-    if what == WINHTTP_CALLBACK_STATUS_HANDLE_CLOSING {
-        // SAFETY: it is the last word about this request, so what was given with it is taken back once.
-        drop(unsafe { Arc::from_raw(steps) });
-        return;
-    }
-    // SAFETY: it is there until the last word, and stays until this has returned, too.
-    let steps = unsafe {
-        Arc::increment_strong_count(steps);
-        Arc::from_raw(steps)
-    };
-    // SAFETY: with these two, Windows gives a number.
-    let number = || unsafe { about.cast::<u32>().read_unaligned() };
-    match what {
-        WINHTTP_CALLBACK_STATUS_SENDREQUEST_COMPLETE
-        | WINHTTP_CALLBACK_STATUS_HEADERS_AVAILABLE => steps.came(Ok(0)),
-        WINHTTP_CALLBACK_STATUS_WRITE_COMPLETE | WINHTTP_CALLBACK_STATUS_DATA_AVAILABLE => {
-            steps.came(Ok(number()));
-        }
-        WINHTTP_CALLBACK_STATUS_READ_COMPLETE => steps.came(Ok(length)),
-        WINHTTP_CALLBACK_STATUS_REQUEST_ERROR => {
-            // SAFETY: with this one, Windows gives such a result.
-            let result = unsafe { about.cast::<WINHTTP_ASYNC_RESULT>().read_unaligned() };
-            steps.came(Err(result.dwError));
-        }
-        _ => {}
-    }
-}
-
-/// Of a session, a connection or a request. It is closed when nobody holds it.
-struct Handle(*mut c_void);
-// SAFETY: WinHTTP takes its handles from any thread.
-unsafe impl Send for Handle {}
-// SAFETY: the same.
-unsafe impl Sync for Handle {}
-impl Handle {
-    fn new(handle: *mut c_void) -> Result<Self, String> {
-        if handle.is_null() {
-            let error = windows::core::Error::from_thread();
-            return Err(reason(error.code().0.cast_unsigned() & 0xffff));
-        }
-        Ok(Self(handle))
-    }
-    fn set(&self, option: u32, value: u32) -> windows::core::Result<()> {
-        // SAFETY: the handle is there, and each option that is set this way takes a number of 32 bits.
-        unsafe { WinHttpSetOption(Some(self.0), option, Some(&value.to_ne_bytes())) }
-    }
-}
-impl Drop for Handle {
-    fn drop(&mut self) {
-        // SAFETY: it was opened, and is closed only here.
-        let _ = unsafe { WinHttpCloseHandle(self.0) };
-    }
-}
-
 fn session() -> Result<&'static Handle, String> {
-    static SESSION: OnceLock<Result<Handle, String>> = OnceLock::new();
-    let session = SESSION.get_or_init(|| {
+    static SESSION: LazyLock<Result<Handle, String>> = LazyLock::new(|| {
         // SAFETY: all texts end where they should, or are not there.
         let session = Handle::new(unsafe {
             WinHttpOpen(
@@ -195,11 +70,11 @@ fn session() -> Result<&'static Handle, String> {
         let _ = session.set(WINHTTP_OPTION_DECOMPRESSION, all);
         Ok(session)
     });
-    session.as_ref().map_err(Clone::clone)
+    SESSION.as_ref().map_err(Clone::clone)
 }
 
 pub fn begin(outgoing: Outgoing, exchange: Arc<Exchange>) {
-    std::thread::spawn(move || {
+    thread::spawn(move || {
         pollster::block_on(exchange.unless_stopped(speak(outgoing, &exchange)));
     });
 }
@@ -209,6 +84,7 @@ struct Opened {
     request: Handle,
     _connection: Handle,
 }
+
 fn open(url: &WebAddress, method: &Method, is_chunked: bool) -> Result<Opened, String> {
     let session = session()?;
     // SAFETY: the session is there, and the text ends where it should.
@@ -228,7 +104,7 @@ fn open(url: &WebAddress, method: &Method, is_chunked: bool) -> Result<Opened, S
             &HSTRING::from(url.path()),
             PCWSTR::null(),
             PCWSTR::null(),
-            std::ptr::null(),
+            ptr::null(),
             // The address is written as it is to be sent
             secure | WINHTTP_FLAG_ESCAPE_DISABLE | WINHTTP_FLAG_ESCAPE_DISABLE_QUERY,
         )
@@ -291,7 +167,7 @@ async fn speak(outgoing: Outgoing, exchange: &Exchange) -> Result<(), String> {
         into: UnsafeCell::new(vec![0; PIECE as usize]),
         from: Mutex::default(),
     });
-    let context = Arc::into_raw(steps.clone()) as usize;
+    let context = Arc::into_raw(Arc::clone(&steps)) as usize;
     // SAFETY: the context stays until the last word about the request, which gives it back.
     let given = unsafe {
         WinHttpSetOption(
@@ -360,13 +236,13 @@ async fn speak(outgoing: Outgoing, exchange: &Exchange) -> Result<(), String> {
 
 async fn receive(request: &Handle, steps: &Steps, exchange: &Exchange) -> Result<(), String> {
     // SAFETY: the request is there.
-    let began = unsafe { WinHttpReceiveResponse(request.0, std::ptr::null_mut()) };
+    let began = unsafe { WinHttpReceiveResponse(request.0, ptr::null_mut()) };
     steps.done(began).await?;
     exchange.has_head(head_of(request)?);
     loop {
         exchange.room().await;
         // SAFETY: the request is there, and the answer goes to `hear`.
-        let began = unsafe { WinHttpQueryDataAvailable(request.0, std::ptr::null_mut()) };
+        let began = unsafe { WinHttpQueryDataAvailable(request.0, ptr::null_mut()) };
         let available = steps.done(began).await?;
         if available == 0 {
             return Ok(());
@@ -378,53 +254,19 @@ async fn receive(request: &Handle, steps: &Steps, exchange: &Exchange) -> Result
                 request.0,
                 (*steps.into.get()).as_mut_ptr().cast(),
                 wanted,
-                std::ptr::null_mut(),
+                ptr::null_mut(),
             )
         };
         let read = steps.done(began).await? as usize;
         // SAFETY: Windows is done with it, and nothing else has begun.
         let into = unsafe { &*steps.into.get() };
-        exchange.has(&into[..read]);
+        exchange.has(into.get(..read).unwrap_or_default());
     }
 }
 
 async fn write(request: &Handle, steps: &Steps, bytes: Vec<u8>) -> Result<(), String> {
     let (at, length) = steps.keep(bytes);
     // SAFETY: the bytes stay in the steps until the next ones come, which is after this is done.
-    let began = unsafe { WinHttpWriteData(request.0, Some(at), length, std::ptr::null_mut()) };
+    let began = unsafe { WinHttpWriteData(request.0, Some(at), length, ptr::null_mut()) };
     steps.done(began).await.map(drop)
-}
-
-/// `HTTP/1.1 200 OK`, and then a line for each header.
-fn head_of(request: &Handle) -> Result<Head, String> {
-    let mut length = 0;
-    let query = |into: Option<*mut c_void>, length: &mut u32| {
-        // SAFETY: there is room for as many bytes as `length` says. Without any, it says how many there are.
-        unsafe {
-            WinHttpQueryHeaders(
-                request.0,
-                WINHTTP_QUERY_RAW_HEADERS_CRLF,
-                PCWSTR::null(),
-                into,
-                length,
-                std::ptr::null_mut(),
-            )
-        }
-    };
-    let _ = query(None, &mut length);
-    let mut text = vec![0_u16; length as usize / 2 + 1];
-    query(Some(text.as_mut_ptr().cast()), &mut length).map_err(|error| error.message())?;
-    text.truncate(length as usize / 2);
-    let text = latin(&String::from_utf16_lossy(&text));
-    let mut lines = text.split("\r\n");
-    let mut first = lines.next().unwrap_or_default().splitn(3, ' ').skip(1);
-    let status = first.next().and_then(|status| status.parse().ok());
-    Ok(Head {
-        status: status.ok_or("the server gave an answer that cannot be read")?,
-        status_text: first.next().unwrap_or_default().to_owned(),
-        headers: lines
-            .filter_map(|line| line.split_once(':'))
-            .map(|(name, value)| (name.to_owned(), value.trim().to_owned()))
-            .collect(),
-    })
 }

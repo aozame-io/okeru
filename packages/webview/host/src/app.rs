@@ -3,6 +3,7 @@ pub mod about;
 pub mod allowed;
 pub mod command;
 pub mod launch;
+pub mod locked;
 pub mod log;
 pub mod login;
 #[cfg(target_os = "macos")]

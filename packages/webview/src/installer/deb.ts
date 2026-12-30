@@ -9,6 +9,9 @@ import { join, relative, sep } from 'node:path';
 import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
 
+import { forLinux, withBase } from '../../../core/src/app/languages';
+import type { Localized } from '../../../core/src/languages';
+import { usualOf } from '../../../core/src/model/localized';
 import { helperOf } from '../about';
 import type { About, Installer } from '../model/about';
 import type { Version } from '../model/names';
@@ -64,17 +67,28 @@ export const debVersion = (version: Version): string => version.replace('-', '~'
 
 /** In a file for the menu a backslash has a meaning. */
 const called = (text: string): string => line(text).replaceAll('\\', String.raw`\\`);
+/** By what Linux calls each language. The one without a language is for all others. */
+const forEach = (text: Localized): (readonly [place: string, text: string])[] =>
+  typeof text === 'string'
+    ? []
+    : Object.entries(text).flatMap(([language, one]) =>
+        forLinux(language).map((place) => [place, one] as const),
+      );
+const namesOf = (text: Localized): string[] => [
+  `Name=${called(usualOf(text))}`,
+  ...forEach(text).map(([place, one]) => `Name[${place}]=${called(one)}`),
+];
 /** `after`: what comes behind the entry itself, which are the entries in the menu of its icon. */
 type Entries = Readonly<Record<'exec' | 'more' | 'after', readonly string[]>>;
 const entryOf = (
-  { id, name, program }: About,
+  { id, name, names = {}, lang, program }: About,
   folder: string,
   { exec, more, after }: Entries,
 ): string =>
   [
     '[Desktop Entry]',
     'Type=Application',
-    `Name=${called(name)}`,
+    ...namesOf(withBase(name, names, lang)),
     `Exec="/${folder}/${program}" ${exec.join(' ')}`,
     `Icon=${id}`,
     'Terminal=false',
@@ -99,7 +113,7 @@ const desktopOf = (about: About, folder: string): string =>
     // What the menu of its icon has
     after: about.shortcuts.flatMap((shortcut, at) => [
       `[Desktop Action page-${String(at)}]`,
-      `Name=${called(shortcut.name)}`,
+      ...namesOf(withBase(shortcut.name, shortcut.names ?? {}, about.lang)),
       // Within quotes a dollar has a meaning, and `%` has one everywhere
       `Exec="/${folder}/${about.program}" "--open=${shortcut.url.replaceAll('%', '%%').replaceAll('$', String.raw`\\$`)}"`,
       '',
@@ -132,17 +146,23 @@ if [ "$1" = remove ] || [ "$1" = purge ]; then
 fi
 `;
 
-const kindsOf = ({ name, kinds }: About): string =>
-  `<?xml version="1.0" encoding="UTF-8"?>
+function kindsOf({ name, names = {}, lang, kinds }: About): string {
+  const text = withBase(name, names, lang);
+  const comment = [
+    `<comment>${xml(usualOf(text))}</comment>`,
+    ...forEach(text).map(([place, one]) => `<comment xml:lang="${place}">${xml(one)}</comment>`),
+  ].join('');
+  return `<?xml version="1.0" encoding="UTF-8"?>
 <mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
 ${kinds
   .map(
     ({ type, endings }) =>
-      `<mime-type type="${xml(type)}"><comment>${xml(name)}</comment>${endings.map((ending) => `<glob pattern="*.${xml(ending)}"/>`).join('')}</mime-type>`,
+      `<mime-type type="${xml(type)}">${comment}${endings.map((ending) => `<glob pattern="*.${xml(ending)}"/>`).join('')}</mime-type>`,
   )
   .join('\n')}
 </mime-info>
 `;
+}
 
 /** As a package has them: each from its root, which is in it, too. */
 const inFront = (entries: readonly Entry[]): Entry[] =>
@@ -198,7 +218,7 @@ export async function makeDeb({ about, home, maker, license, outdir }: Installer
     // Where Debian has the terms of every package
     ...(license === undefined
       ? []
-      : [{ name: `usr/share/doc/${own}/copyright`, bytes: await readFile(license) }]),
+      : [{ name: `usr/share/doc/${own}/copyright`, bytes: await readFile(usualOf(license)) }]),
   ];
   const size = files.reduce((sum, { bytes }) => sum + (bytes?.length ?? 0), 0);
   const recommended = [

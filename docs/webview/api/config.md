@@ -11,7 +11,7 @@ import { defineConfig } from '@okeru/webview/config';
 export default defineConfig({
   webview: {
     id: 'io.example.app',
-    allow: { camera: 'To show you to the others', notifications: '' },
+    allow: { camera: 'To show you to the others', notifications: true },
     installer: { maker: 'Example <hello@example.com>', choices: true },
   },
 });
@@ -49,6 +49,7 @@ Beside `webview` there is `wasm`, the folders of [what you have written in Rust 
 | `helper`       |                                                                     | the folder of your [functions in Rust](../rust.md), or the path of another [program of your own](../helper.md), already built                                                                                                                                                                                                     |
 | `clickThrough` | `false`                                                             | on macOS, [a click into a window behind another one](../tabs.md#windows-behind-another-one-on-macos) is for the page, too                                                                                                                                                                                                         |
 | `errorLog`     | `false`                                                             | writes errors and crashes of the app into a [log](../error-log.md) on the person's computer                                                                                                                                                                                                                                       |
+| `texts`        |                                                                     | [what the installer for Windows says](../languages.md#what-the-installer-says), in other words or more languages, as `{ installer: { … } }`                                                                                                                                                                                       |
 | `update`       |                                                                     | `{ from, publicKey }`: where [newer versions](../updates.md) are, and the key that they are signed with                                                                                                                                                                                                                           |
 | `mayRun`       | none                                                                | the only commands that the page may run without `any-command`, such as `[['ffprobe', '<file>']]` ([only some commands](../commands.md#only-some-commands))                                                                                                                                                                        |
 | `installer`    |                                                                     | for `okeru-webview installer`: `outdir` (`release`), `maker`, `choices`, `license`, `welcome`, `picture` and [`sign`](../signing.md#where-there-are-several-certificates), as in [`makeInstaller()`](pack.md#makeinstalleroptions); and `store`, [what the Microsoft Store calls the app](../store.md), which only `--store` uses |
@@ -68,7 +69,7 @@ id = "io.example.app"
 
 [webview.allow]
 camera = "To show you to the others"
-notifications = ""
+notifications = true
 
 [webview.installer]
 maker = "Example <hello@example.com>"

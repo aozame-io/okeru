@@ -1,16 +1,20 @@
 //! `CoreBluetooth` asks the person, and `IOBluetooth` has the list. Both are opened only when an app wants them: every app would open
 //! later if the window had them from the start.
-use super::Device;
-use objc2::msg_send;
-use objc2::rc::{Retained, autoreleasepool};
-use objc2::runtime::{AnyClass, AnyObject};
-use objc2_foundation::{NSArray, NSString};
 use std::ffi::{CStr, c_void};
 use std::io::{Error, ErrorKind, Result};
 use std::ptr::null_mut;
 use std::sync::Mutex;
 use std::sync::mpsc::channel;
 use std::time::{Duration, Instant};
+use std::{ptr, thread};
+
+use objc2::msg_send;
+use objc2::rc::{Retained, autoreleasepool};
+use objc2::runtime::{AnyClass, AnyObject};
+use objc2_foundation::{NSArray, NSString};
+
+use super::Device;
+use crate::app::locked::locked;
 
 const ASKS: &CStr = c"/System/Library/Frameworks/CoreBluetooth.framework/CoreBluetooth";
 const LISTS: &CStr = c"/System/Library/Frameworks/IOBluetooth.framework/IOBluetooth";
@@ -34,12 +38,15 @@ unsafe extern "C" {
         work: extern "C" fn(*mut c_void),
     );
 }
+
 type Task = Box<dyn FnOnce() + Send>;
+
 extern "C" fn run(task: *mut c_void) {
     // SAFETY: `on_first` gave it, and only once
     let task = unsafe { Box::from_raw(task.cast::<Task>()) };
     task();
 }
+
 /// `IOBluetooth` is only for the first thread.
 fn on_first<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Result<T> {
     let (give, take) = channel();
@@ -55,10 +62,12 @@ fn on_first<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> Res
 fn may_use() -> Result<()> {
     // One question at a time, whoever wants to know
     static ASKING: Mutex<()> = Mutex::new(());
-    let _one = ASKING.lock();
+    let _one = locked(&ASKING);
     let manager = class(ASKS, c"CBCentralManager")?;
-    // SAFETY: a property of the class, from macOS 10.15 on
-    let state = || -> isize { unsafe { msg_send![manager, authorization] } };
+    let state = || -> isize {
+        // SAFETY: a property of the class, from macOS 10.15 on
+        unsafe { msg_send![manager, authorization] }
+    };
     if state() == NOT_ASKED {
         // The Mac asks when there is one, for as long as there is. It is let go of on the same thread
         let asks = on_first(move || {
@@ -76,11 +85,11 @@ fn may_use() -> Result<()> {
         })?;
         let end = Instant::now() + ANSWER;
         while state() == NOT_ASKED && Instant::now() < end {
-            std::thread::sleep(Duration::from_millis(200));
+            thread::sleep(Duration::from_millis(200));
         }
         if let Some(asks) = asks {
             on_first(move || {
-                let asks: *mut AnyObject = std::ptr::with_exposed_provenance_mut(asks);
+                let asks: *mut AnyObject = ptr::with_exposed_provenance_mut(asks);
                 // SAFETY: it is the one from above, and nothing else has it
                 drop(unsafe { Retained::from_raw(asks) });
             })?;

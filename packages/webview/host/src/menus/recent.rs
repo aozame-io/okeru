@@ -2,12 +2,15 @@
 //! Linux desktop. The system keeps the list, and lets the person clear it or have none. For Windows it is in `jump_list.rs`.
 use std::path::Path;
 
+#[cfg(not(target_os = "macos"))]
+use gtk::gio::File;
+
 /// On the first thread. The app is of use without it, so nothing is said when it fails.
 #[cfg(target_os = "linux")]
 pub fn add(path: &Path) {
     use gtk::prelude::*;
     if let Some(list) = gtk::RecentManager::default() {
-        list.add_item(&gtk::gio::File::for_path(path).uri());
+        list.add_item(&File::for_path(path).uri());
     }
 }
 

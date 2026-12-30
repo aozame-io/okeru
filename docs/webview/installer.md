@@ -35,6 +35,8 @@ A new version goes where the old one is. Removing the app touches nothing else i
 | `--license <file>` | the terms, a text. One has to agree to them on Windows and in a `.pkg`. In a `.dmg` and a `.deb` they lie beside the app                                                                                                                                                                  |
 | `--picture <file>` | a PNG. On Windows it stands at the side (164×314, or a multiple). In a `.dmg` it lies behind the app, and the window has its size (such as 640×400: the app is at 27% of the width, the folder at 73%, both at 45% of the height). In a `.pkg` it is at the bottom left of the background |
 
+The name, the terms and the texts can be [in many languages](languages.md).
+
 On macOS, Finder arranges the `.dmg`. The first time, macOS asks you to allow that.
 
 On Windows, an installer with `--choices` also runs without its windows: `/S`, with `/ALLUSERS` or `/CURRENTUSER`, and `/D=C:\folder` at the end.

@@ -1,0 +1,16 @@
+id: block-comment
+valid:
+  - |
+    // a
+    fn a() {}
+  - |
+    /// a
+    fn a() {}
+  - |
+    let a = "/* a */";
+invalid:
+  - |
+    /* a */ fn a() {}
+  - |
+    /** a */
+    fn a() {}

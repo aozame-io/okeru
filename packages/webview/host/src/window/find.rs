@@ -1,7 +1,5 @@
 //! Looks for words in the page, as a browser does. `WebView2` has it by itself, with its keys. The other two only find: on a Mac the system
 //! has a bar for it, and on Linux one is made here. The page hears the keys first, and an app that looks for something itself keeps them.
-#[cfg(windows)]
-use wry::WebView;
 
 #[cfg(target_os = "linux")]
 #[path = "find/linux.rs"]
@@ -9,13 +7,18 @@ mod own;
 #[cfg(target_os = "macos")]
 #[path = "find/macos.rs"]
 mod own;
-#[cfg(not(windows))]
+
+#[cfg(unix)]
 pub use own::Finder;
 #[cfg(target_os = "linux")]
 pub use own::listen;
+#[cfg(windows)]
+use windows_sys::Win32;
+#[cfg(windows)]
+use wry::WebView;
 
 /// What the person wants.
-#[cfg(not(windows))]
+#[cfg(unix)]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Find {
     /// To write what to look for.
@@ -31,8 +34,8 @@ pub fn open(view: &WebView) -> windows_core::Result<()> {
     use webview2_com::Microsoft::Web::WebView2::Win32::{
         COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC, ICoreWebView2_28, ICoreWebView2Environment15,
     };
-    use windows_core::Interface;
-    use wry::WebViewExtWindows;
+    use windows_core::Interface as _;
+    use wry::WebViewExtWindows as _;
     let web = view.webview().cast::<ICoreWebView2_28>()?;
     let around = view.environment().cast::<ICoreWebView2Environment15>()?;
     let begun = FindStartCompletedHandler::create(Box::new(|said| said));
@@ -51,9 +54,10 @@ pub fn open(view: &WebView) -> windows_core::Result<()> {
 pub fn watch(view: &WebView) {
     use std::cell::Cell;
     use std::ptr::null_mut;
+
     use windows_sys::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook, UnhookWinEvent};
     use windows_sys::Win32::UI::WindowsAndMessaging::{EVENT_OBJECT_HIDE, WINEVENT_OUTOFCONTEXT};
-    use wry::WebViewExtWindows;
+    use wry::WebViewExtWindows as _;
     thread_local! {
         /// The process of the web views, which all windows share, and what tells of it.
         static HOOK: Cell<(u32, HWINEVENTHOOK)> = const { Cell::new((0, null_mut())) };
@@ -84,11 +88,12 @@ pub fn watch(view: &WebView) {
         HOOK.set((process, hook));
     }
 }
+
 #[cfg(windows)]
 unsafe extern "system" fn is_hidden(
-    _: windows_sys::Win32::UI::Accessibility::HWINEVENTHOOK,
+    _: Win32::UI::Accessibility::HWINEVENTHOOK,
     _: u32,
-    window: windows_sys::Win32::Foundation::HWND,
+    window: Win32::Foundation::HWND,
     object: i32,
     _: i32,
     _: u32,

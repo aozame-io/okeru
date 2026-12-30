@@ -10,6 +10,28 @@
 
 Apple refuses apps that are no more than [a website in a wrapper](https://developer.apple.com/app-store/review/guidelines/#minimum-functionality). The app should be useful without a network, and feel like an app.
 
+## In many languages
+
+Put the names into the manifest, and the reasons into the settings:
+
+```json
+{ "lang": "en", "name": "Notes", "name_localized": { "ja": "メモ" } }
+```
+
+```ts
+// okeru.config.ts
+import { defineConfig } from '@okeru/mobile/config';
+
+export default defineConfig({
+  mobile: {
+    id: 'io.example.app',
+    allow: { camera: { en: 'To take photos for your notes', ja: 'メモに付ける写真を撮るため' } },
+  },
+});
+```
+
+Phones show those of their own language, and English to all others. Where the app has no name in English, it is `name` of the manifest. `short_name_localized` is for the name under the icon. What the stores show, such as the description, is written in the stores.
+
 ## App Store
 
 1. Say your team as `team` in the [settings](api/index.md), so that you need not choose it in Xcode each time

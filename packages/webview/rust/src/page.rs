@@ -1,33 +1,38 @@
 //! The page that has called, and what is under way with it.
-use crate::pack::{Arrived, Parcel, pack};
-use crate::stream::{Arriving, Begin, Incoming, Room};
-use crate::wire::{self, Frame, Head, Id, PageNumber};
-use crate::{Error, Result, run};
-use serde::Serialize;
-use serde::de::DeserializeOwned;
 use std::collections::HashMap;
-use std::hash::{BuildHasher, Hasher, RandomState};
-use std::io;
+use std::hash::{BuildHasher as _, Hasher as _, RandomState};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::mpsc::{Sender, channel};
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::{io, mem};
+
+use serde::Serialize;
+use serde::de::DeserializeOwned;
+
+use crate::locked::locked;
+use crate::pack::{Arrived, Parcel, pack};
+use crate::stream::{Arriving, Begin, Incoming, Room};
+use crate::wire::{Frame, Head, Id, PageNumber};
+use crate::{Error, Result, function, run, wire};
 
 const GONE: &str = "the page has been closed or loaded again";
 
 /// The page that called this function. A function that takes this gets it by itself: the page does not give it.
 ///
 /// It can be kept and sent to another thread, and then called again at any time while the page is open.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct Page {
     link: Arc<Link>,
     is_stopped: Arc<AtomicBool>,
 }
+
 impl Page {
     /// Whether the page does not wait for this call any more: its `AbortSignal` says so, or the page is gone. Look at it in long work.
     #[must_use]
     pub fn is_stopped(&self) -> bool {
         self.is_stopped.load(Ordering::Relaxed) || self.link.state().is_gone
     }
+
     #[doc(hidden)]
     pub fn ask<T: DeserializeOwned>(&self, name: &str, values: &impl Serialize) -> Result<T> {
         self.link.call(name, values)?.read()
@@ -41,12 +46,14 @@ fn random() -> u32 {
 }
 
 /// Everything with one page.
+#[derive(Debug)]
 pub struct Link {
     number: PageNumber,
     next: AtomicU32,
     state: Mutex<State>,
 }
-#[derive(Default)]
+
+#[derive(Debug, Default)]
 struct State {
     is_gone: bool,
     /// What the page has called, and whether it still waits.
@@ -56,20 +63,24 @@ struct State {
     comes: HashMap<Id, Arc<Arriving>>,
     goes: HashMap<Id, Arc<Room>>,
 }
+
 /// Streams that begin once the page has heard of them. When it does not come to that, they never do.
 #[must_use]
+#[derive(Debug)]
 pub struct Begins {
     link: Arc<Link>,
     all: Vec<(Id, Arc<Room>, Begin)>,
 }
+
 impl Begins {
     pub fn go(self) {
         for (id, room, begin) in self.all {
-            let link = self.link.clone();
+            let link = Arc::clone(&self.link);
             run::thread(move || begin.run(&link, id, room));
         }
     }
 }
+
 impl Link {
     pub fn new(number: PageNumber) -> Arc<Self> {
         Arc::new(Self {
@@ -79,33 +90,40 @@ impl Link {
             state: Mutex::default(),
         })
     }
+
     fn state(&self) -> MutexGuard<'_, State> {
-        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+        locked(&self.state)
     }
+
     pub fn next(&self) -> Id {
         self.next.fetch_add(1, Ordering::Relaxed)
     }
+
     pub fn send(&self, head: &Head, body: &[&[u8]]) -> io::Result<()> {
         run::send(|into| wire::write(into, self.number, head, body))
     }
+
     /// A stream that the page has told of.
     pub fn incoming(self: &Arc<Self>, id: Id) -> Incoming {
         let arriving = Arc::<Arriving>::default();
         // No page of okeru gives a number twice
-        if let Some(before) = self.state().comes.insert(id, arriving.clone()) {
+        let before = self.state().comes.insert(id, Arc::clone(&arriving));
+        if let Some(before) = before {
             before.end(Some(GONE.to_owned()));
         }
         Incoming {
-            link: self.clone(),
+            link: Arc::clone(self),
             id,
             arriving,
             taken: 0,
         }
     }
+
     /// Nobody reads this one any more. Whether the page still sends.
     pub fn read(&self, id: Id) -> bool {
         self.state().comes.remove(&id).is_some()
     }
+
     pub fn begins(self: &Arc<Self>, begins: Vec<(Id, Begin)>) -> Begins {
         let mut state = self.state();
         let is_gone = state.is_gone;
@@ -114,17 +132,19 @@ impl Link {
             if is_gone {
                 room.close();
             }
-            state.goes.insert(id, room.clone());
+            state.goes.insert(id, Arc::clone(&room));
             (id, room, begin)
         });
         Begins {
             all: all.collect(),
-            link: self.clone(),
+            link: Arc::clone(self),
         }
     }
+
     pub fn sent(&self, id: Id) {
         self.state().goes.remove(&id);
     }
+
     /// With what begins after it.
     fn parcel(
         self: &Arc<Self>,
@@ -137,6 +157,7 @@ impl Link {
         begins.go();
         Ok(())
     }
+
     fn call(self: &Arc<Self>, name: &str, values: &impl Serialize) -> Result<Arrived> {
         let parcel = pack(values, self)?;
         let (id, name) = (self.next(), name.to_owned());
@@ -151,17 +172,19 @@ impl Link {
         self.parcel(parcel, |packed| Head::Call { id, name, packed })?;
         answer.recv().map_err(|_| Error::from(GONE))?
     }
+
     /// Nothing here may wait: all that comes from any page comes through this.
     pub fn take(self: &Arc<Self>, Frame { head, body, .. }: Frame) {
         match head {
             Head::Call { id, name, packed } => {
                 let is_stopped = Arc::<AtomicBool>::default();
-                if let Some(before) = self.state().calls.insert(id, is_stopped.clone()) {
+                let before = self.state().calls.insert(id, Arc::clone(&is_stopped));
+                if let Some(before) = before {
                     before.store(true, Ordering::Relaxed);
                 }
                 let arrived = Arrived::new(packed, body, self);
                 let page = Page {
-                    link: self.clone(),
+                    link: Arc::clone(self),
                     is_stopped,
                 };
                 run::thread(move || page.answer(id, &name, arrived));
@@ -218,6 +241,7 @@ impl Link {
             Head::Gone => self.gone(),
         }
     }
+
     /// Whoever waits for this page is told, so that no thread stays for ever.
     pub fn gone(&self) {
         let mut state = self.state();
@@ -228,7 +252,7 @@ impl Link {
             comes,
             goes,
             ..
-        } = std::mem::take(&mut *state);
+        } = mem::take(&mut *state);
         state.is_gone = true;
         drop(state);
         drop(asks);
@@ -243,10 +267,11 @@ impl Link {
         }
     }
 }
+
 impl Page {
     fn answer(self, id: Id, name: &str, arrived: Arrived) {
-        let link = self.link.clone();
-        let done = run::caught(|| crate::function::call(name, arrived, self));
+        let link = Arc::clone(&self.link);
+        let done = run::caught(|| function::call(name, arrived, self));
         link.state().calls.remove(&id);
         let sent =
             done.and_then(|parcel| Ok(link.parcel(parcel, |packed| Head::Answer { id, packed })?));
@@ -255,6 +280,7 @@ impl Page {
             let _ = link.send(&Head::Fail { id, error }, &[]);
         }
     }
+
     pub(crate) fn parcel(&self, value: &impl Serialize) -> Result<Parcel> {
         pack(value, &self.link)
     }

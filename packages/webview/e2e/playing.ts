@@ -256,7 +256,7 @@ same(
     const root = place.attachShadow({ mode: 'open' });
     root.innerHTML = '<audio src="/long.wav#t=5"></audio>';
     const audio = root.querySelector('audio');
-    await until(() => (audio?.currentTime ?? 0) > 0);
+    await until(() => (audio?.duration ?? 0) > 0 && (audio?.currentTime ?? 0) > 0);
     return [audio?.duration, audio?.currentTime];
   }),
   [LONG, 5],

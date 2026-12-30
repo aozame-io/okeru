@@ -1,0 +1,11 @@
+id: string-from
+valid:
+  - |
+    let a = "a".to_owned();
+  - |
+    let a = String::from(error.message());
+invalid:
+  - |
+    let a = String::from("a");
+  - |
+    let a = String::from(r"a");

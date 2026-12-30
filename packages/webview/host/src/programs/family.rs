@@ -1,6 +1,10 @@
 //! What a program has begun, and what that has begun. A shell gives each command a group of its own, and one whose parent has ended belongs
 //! to nobody, so they are found by the session that they are in and by their parents.
 use std::collections::HashSet;
+#[cfg(not(target_os = "macos"))]
+use std::fs;
+#[cfg(not(target_os = "linux"))]
+use std::mem;
 
 /// A program that runs. Its number may come to stand for another one later, but not with the same beginning.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -9,12 +13,14 @@ pub struct One {
     /// In what the system counts in. 0 when it has ended already.
     begun: u64,
 }
+
 impl One {
     pub fn now(number: libc::pid_t) -> Self {
         let begun = look(number).map_or(0, |seen| seen.one.begun);
         Self { number, begun }
     }
 }
+
 struct Seen {
     one: One,
     parent: libc::pid_t,
@@ -23,7 +29,7 @@ struct Seen {
 /// Nothing when it has ended, also when nobody has asked for its code yet.
 #[cfg(target_os = "linux")]
 fn look(number: libc::pid_t) -> Option<Seen> {
-    let said = std::fs::read(format!("/proc/{number}/stat")).ok()?;
+    let said = fs::read(format!("/proc/{number}/stat")).ok()?;
     let said = String::from_utf8_lossy(&said);
     // Its name comes first, in brackets, and may have anything in it
     let mut parts = said.rsplit_once(") ")?.1.split(' ');
@@ -37,9 +43,10 @@ fn look(number: libc::pid_t) -> Option<Seen> {
         parent,
     })
 }
+
 #[cfg(target_os = "linux")]
 fn numbers() -> Vec<libc::pid_t> {
-    let all = std::fs::read_dir("/proc").into_iter().flatten().flatten();
+    let all = fs::read_dir("/proc").into_iter().flatten().flatten();
     all.filter_map(|entry| entry.file_name().to_str()?.parse().ok())
         .collect()
 }
@@ -49,7 +56,7 @@ fn look(number: libc::pid_t) -> Option<Seen> {
     let size = libc::c_int::try_from(size_of::<libc::proc_bsdinfo>()).ok()?;
     // SAFETY: zeros are fine for it, and it is filled with no more than its size.
     let (about, length) = unsafe {
-        let mut about: libc::proc_bsdinfo = std::mem::zeroed();
+        let mut about: libc::proc_bsdinfo = mem::zeroed();
         let into = (&raw mut about).cast();
         let length = libc::proc_pidinfo(number, libc::PROC_PIDTBSDINFO, 0, into, size);
         (about, length)
@@ -63,6 +70,7 @@ fn look(number: libc::pid_t) -> Option<Seen> {
         parent: about.pbi_ppid.cast_signed(),
     })
 }
+
 #[cfg(target_os = "macos")]
 fn numbers() -> Vec<libc::pid_t> {
     // More than a Mac lets run
@@ -78,6 +86,7 @@ pub struct Family {
     first: One,
     all: HashSet<One>,
 }
+
 impl Family {
     pub fn of(first: One) -> Self {
         let mut own = Self {
@@ -87,6 +96,7 @@ impl Family {
         own.look_again();
         own
     }
+
     /// Takes in those that were begun since, and leaves out those that have ended.
     pub fn look_again(&mut self) {
         let seen: Vec<Seen> = numbers().into_iter().filter_map(look).collect();
@@ -110,9 +120,11 @@ impl Family {
             }
         }
     }
+
     pub fn is_gone(&self) -> bool {
         self.all.is_empty()
     }
+
     pub fn signal(&self, signal: libc::c_int) {
         for one in &self.all {
             // 0 and less would be groups, and 1 is the system

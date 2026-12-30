@@ -21,6 +21,7 @@
 - [リンクからアプリを開く](./links.md)
 - [ターミナルからアプリを開く](./command.md)
 - [権限の指定](./permissions.md)
+- [多言語対応](./languages.md)
 - [録画と録音](./recording.md)
 - [メニュー](./menus.md)
 - [トレイ](./tray.md)
@@ -64,6 +65,10 @@
 - [okeru.config.ts](./api/config.md)
 - [コードからアプリを作成する](./api/pack.md)
 - [ページで使う関数](./api/page.md)
+- [ウィンドウの関数](./api/windows.md)
+- [メニューとショートカットの関数](./api/menus.md)
+- [パソコンの情報の関数](./api/computer.md)
+- [プログラムと通信の関数](./api/programs.md)
 - [ファイル操作の関数](./api/files.md)
 - [テストで使う関数](./api/test.md)
 

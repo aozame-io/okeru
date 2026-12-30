@@ -9,6 +9,8 @@ What changed for `@okeru/mobile`, newest first. All packages get the same versio
 **Added:**
 
 - `bunx @okeru/mobile dev iphone` shows your page [in the app while you write it](developing.md): what you save is there at once. It works on simulators, emulators and Android phones
+- The name of the app, and why it wants the camera and others, can be [in many languages](stores.md#in-many-languages)
+- In `allow`, `true` is the same as an empty text. For iPhones, the build tells you where a reason is missing
 
 **Changed:**
 

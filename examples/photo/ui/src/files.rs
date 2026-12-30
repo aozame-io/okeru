@@ -1,7 +1,7 @@
 //! 写真を読んで、保存する。
 use std::io::Cursor;
 
-use image::{DynamicImage, ImageDecoder, ImageFormat, ImageReader, RgbaImage};
+use image::{DynamicImage, ImageDecoder as _, ImageFormat, ImageReader, RgbaImage};
 use js_sys::{Object, Reflect, Uint8Array};
 use leptos::prelude::{document, window};
 use wasm_bindgen::prelude::*;
@@ -54,7 +54,7 @@ pub async fn save(name: &str, make: impl FnOnce() -> RgbaImage) -> Result<(), St
     };
     let name = format!("{stem}-直した.{end}");
     let encode = || -> Result<Vec<u8>, String> {
-        let mut bytes = Cursor::new(Vec::new());
+        let mut bytes = Cursor::new(vec![]);
         let photo = DynamicImage::from(make());
         // JPEG には透明が無い
         let photo = if is_jpeg {

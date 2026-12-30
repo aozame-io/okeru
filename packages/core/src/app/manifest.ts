@@ -6,10 +6,18 @@ import { sizeOf } from '../picture/size';
 
 type Image = { src: string; sizes?: string; type?: string; purpose?: string };
 type Display = 'standalone' | 'fullscreen' | 'minimal-ui' | 'browser';
+/** By language: `{ ja: 'メモ', ar: { value: 'مذكرات', dir: 'rtl' } }`. */
+type ByLanguage = Readonly<
+  Record<string, string | { value: string; lang?: string; dir?: 'ltr' | 'rtl' | 'auto' }>
+>;
 export type Manifest = {
   name?: string;
+  /** The name in other languages: `{ ja: 'メモ' }`. Browsers that do not know it take `name`. */
+  name_localized?: ByLanguage;
   short_name?: string;
+  short_name_localized?: ByLanguage;
   description?: string;
+  description_localized?: ByLanguage;
   /** What the app is known by. Left out, it is `start_url`, which then may never change. */
   id?: string;
   /** Left out, the folder of the app. */
@@ -42,9 +50,12 @@ export type Manifest = {
   })[];
   shortcuts?: readonly {
     name: string;
+    name_localized?: ByLanguage;
     url: string;
     short_name?: string;
+    short_name_localized?: ByLanguage;
     description?: string;
+    description_localized?: ByLanguage;
     icons?: readonly Image[];
   }[];
   share_target?: {

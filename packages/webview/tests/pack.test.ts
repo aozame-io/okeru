@@ -200,7 +200,7 @@ test('an app says what it uses, and only that which there is', async () => {
     "it is 'commands', which is none of any-command, apps, awake",
   );
   await expect(pack({ ...options, mayRun: [[]] })).rejects.toThrow('it is empty');
-  const plist = plistFor(
+  const { info: plist } = plistFor(
     aboutOf({ id: 'a.b', name: 'Uses', program: 'uses', version: '1', kinds: [], allow: [] }),
     { short: 'Uses', allow },
   );
@@ -228,7 +228,7 @@ test('what the app may use of the disk is written down, and only what can be', a
       await expect(pack({ ...options, allow, files: { write: [name] } })).rejects.toThrow();
     }),
   );
-  const plist = plistFor(
+  const { info: plist } = plistFor(
     aboutOf({ id: 'a.b', name: 'Disk', program: 'disk', version: '1', kinds: [], allow: [] }),
     { short: 'Disk', allow },
   );
@@ -243,7 +243,7 @@ test('an app says for what it looks on the network, and why', async () => {
   const home = isMac ? join(made, 'Contents/Resources') : join(made, '..');
   const about = aboutOf(await Bun.file(join(home, 'okeru.json')).json());
   expect(about).toMatchObject({ allow: ['network'], services });
-  const plist = plistFor(about, { short: 'Finds', allow });
+  const { info: plist } = plistFor(about, { short: 'Finds', allow });
   expect(plist).toContain(
     '<key>NSLocalNetworkUsageDescription</key><string>To find your printer</string>',
   );

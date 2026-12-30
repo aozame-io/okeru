@@ -3,6 +3,7 @@ import { isAbsolute, join, resolve } from 'node:path';
 
 import { versionIn } from '../../core/src/app/project';
 import { configIn, said } from '../../core/src/configFile';
+import type { Localized } from '../../core/src/languages';
 import { configOf, tell } from './model/options';
 import type { PackOptions, WebviewConfig } from './options';
 
@@ -10,8 +11,18 @@ import type { PackOptions, WebviewConfig } from './options';
 export async function webviewConfigIn(folder: string): Promise<WebviewConfig> {
   const file = await configIn(folder, 'webview', configOf, tell);
   if (file === undefined) return {};
+  const from = (path: string): string => (isAbsolute(path) ? path : join(folder, path));
   const placed = (name: string, path: string | undefined): object =>
-    path === undefined ? {} : { [name]: isAbsolute(path) ? path : join(folder, path) };
+    path === undefined ? {} : { [name]: from(path) };
+  /** One file for each language. */
+  const placedAll = (name: string, paths: Localized | undefined): object =>
+    typeof paths === 'object'
+      ? {
+          [name]: Object.fromEntries(
+            Object.entries(paths).map(([language, path]) => [language, from(path)]),
+          ),
+        }
+      : placed(name, paths);
   const { installer, ...app } = said(file.value);
   return {
     ...app,
@@ -26,8 +37,8 @@ export async function webviewConfigIn(folder: string): Promise<WebviewConfig> {
           installer: {
             ...said(installer),
             ...placed('outdir', installer.outdir),
-            ...placed('license', installer.license),
-            ...placed('welcome', installer.welcome),
+            ...placedAll('license', installer.license),
+            ...placedAll('welcome', installer.welcome),
             ...placed('picture', installer.picture),
           },
         }),

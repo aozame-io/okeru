@@ -5,6 +5,8 @@
  */
 const PART = 1024 * 1024;
 const LANES = 4;
+/** On a busy computer, WebKitGTK 2.52 refuses at times what it plays the next time, also without anything of this. */
+const CHANCES = 4;
 
 /** What is played in place of what the web view could not. */
 type Stand = {
@@ -15,6 +17,9 @@ type Stand = {
   readonly target: Element;
   /** The web view has the file. */
   isGiven: boolean;
+  /** What it was given last, and how often it may still be given that. */
+  file: Blob | undefined;
+  chances: number;
   hasFailed: boolean;
   wantsToPlay: boolean;
   /** Until the file is read. */
@@ -109,12 +114,16 @@ async function giveNext(media: HTMLMediaElement, stand: Stand): Promise<void> {
     await giveNext(media, stand);
     return;
   }
+  Object.assign(stand, { file, chances: CHANCES });
+  give(media, stand, file);
+}
+function give(media: HTMLMediaElement, stand: Stand, file: Blob): void {
   stand.isGiven = true;
   // It begins anew with the file
   const { currentTime, playbackRate } = media;
   srcObject.set?.call(media, file);
   media.playbackRate = playbackRate;
-  const at = currentTime || beginOf(address);
+  const at = currentTime || beginOf(stand.address);
   if (at > 0) media.currentTime = at;
   // What becomes of it, `play()` of the page hears
   if (stand.wantsToPlay) void Promise.allSettled([play.call(media)]);
@@ -125,6 +134,8 @@ function begin(media: HTMLMediaElement, target: Element, left: readonly string[]
     address: '',
     target,
     isGiven: false,
+    file: undefined,
+    chances: CHANCES,
     hasFailed: false,
     wantsToPlay: !media.paused,
     done: Promise.resolve(),
@@ -143,6 +154,36 @@ function forget(media: HTMLMediaElement): void {
   if (stand.isGiven) srcObject.set?.call(media, null);
 }
 
+const isRefused = (error: unknown): boolean =>
+  error instanceof DOMException && error.name === 'NotSupportedError';
+/** The web view has refused the file that it was given. Whether it gets that once more, or the next. */
+function giveAgain(media: HTMLMediaElement, stand: Stand): boolean {
+  if (stands.get(media) !== stand || stand.hasFailed) return false;
+  // The event and `play()` both tell of it, and the first has seen to it
+  if (!stand.isGiven || media.error === null) return true;
+  stand.wantsToPlay ||= !media.paused;
+  if (stand.file !== undefined && stand.chances > 0) {
+    stand.chances -= 1;
+    give(media, stand, stand.file);
+    return true;
+  }
+  if (stand.left.length === 0) return false;
+  stand.isGiven = false;
+  stand.done = giveNext(media, stand);
+  return true;
+}
+/** Once the file is there. `refused` is what the page hears when there is none. */
+async function playGiven(media: HTMLMediaElement, stand: Stand, refused: unknown): Promise<void> {
+  await stand.done;
+  if (stands.get(media) !== stand || stand.hasFailed || !stand.wantsToPlay) throw refused;
+  try {
+    await play.call(media);
+  } catch (error) {
+    if (!isRefused(error) || !giveAgain(media, stand)) throw error;
+    await playGiven(media, stand, error);
+  }
+}
+
 /** Whether the page is not to hear of it, for the file is on its way. */
 function isMended(media: HTMLMediaElement, target: Element): boolean {
   const stand = stands.get(media);
@@ -159,11 +200,7 @@ function isMended(media: HTMLMediaElement, target: Element): boolean {
   }
   if (stand.hasFailed) return false;
   if (!stand.isGiven) return true;
-  if (target !== media || !isUnknown || stand.left.length === 0) return false;
-  stand.isGiven = false;
-  stand.wantsToPlay ||= !media.paused;
-  stand.done = giveNext(media, stand);
-  return true;
+  return target === media && isUnknown && giveAgain(media, stand);
 }
 function onError(event: Event): void {
   const { target } = event;
@@ -183,15 +220,12 @@ const changed = {
     try {
       await play.call(this);
     } catch (error) {
-      const isUnknown = error instanceof DOMException && error.name === 'NotSupportedError';
       // It may come before the event
-      const isNew = isUnknown && !stands.has(this) && isOwn(this.src);
+      const isNew = isRefused(error) && !stands.has(this) && isOwn(this.src);
       const stand = isNew ? begin(this, this, [this.src]) : stands.get(this);
       if (stand === undefined) throw error;
       if (isNew) stand.wantsToPlay = true;
-      await stand.done;
-      if (stands.get(this) !== stand || stand.hasFailed || !stand.wantsToPlay) throw error;
-      await play.call(this);
+      await playGiven(this, stand, error);
     }
   },
   pause(this: HTMLMediaElement): void {

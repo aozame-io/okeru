@@ -17,6 +17,8 @@ import { MARK } from '../../../core/src/folder';
 import {
   AppId,
   AppName,
+  Language,
+  Names,
   FileEnding,
   PageAddress,
   PagePath,
@@ -24,6 +26,7 @@ import {
   Links,
   Shortcut,
 } from '../../../core/src/model/app';
+import { localized } from '../../../core/src/model/localized';
 import { DiskPath } from '../../../core/src/model/names';
 import { checked, jsonIn } from '../../../core/src/model/read';
 import { text } from '../../../core/src/model/text';
@@ -41,13 +44,20 @@ import {
   Version,
   What,
 } from './names';
+import { InstallerTexts } from './texts';
 import { UpdateSource } from './update';
 
-const FileMenu = object({ name: AppName, url: PageAddress, files: array(FileEnding) });
+const FileMenu = object({ name: localized(AppName), url: PageAddress, files: array(FileEnding) });
 
 const About = object({
   id: AppId,
   name: AppName,
+  /** What it is called in other languages. */
+  names: optional(Names),
+  /** The language that it is in by itself. */
+  lang: optional(Language),
+  /** What the installer for Windows says in other words, or in more languages. */
+  installerTexts: optional(InstallerTexts),
   program: ProgramName,
   version: Version,
   /** Where the largest picture is in the page. */
@@ -131,13 +141,13 @@ const Installer = object({
   /** Whoever makes the app. */
   maker: Maker,
   /** The path of the terms that the app is given out under. */
-  license: optional(DiskPath),
+  license: optional(localized(DiskPath)),
   /** Whether whoever installs the app is asked for whom, and where to. */
   choices: boolean(),
   /** The path of a PNG picture, which is shown beside or behind what is said. */
   picture: optional(DiskPath),
   /** What is said first. */
-  welcome: optional(text('Welcome', { min: 0, max: 100_000 })),
+  welcome: optional(localized(text('Welcome', { min: 0, max: 100_000 }))),
   outdir: DiskPath,
 });
 export type Installer = InferOutput<typeof Installer>;

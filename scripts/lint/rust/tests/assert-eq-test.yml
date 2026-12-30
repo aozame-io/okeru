@@ -1,0 +1,23 @@
+id: assert-eq
+valid:
+  - |
+    assert_eq!(a, b);
+  - |
+    assert!(a);
+  - |
+    assert!(a == b && c);
+  - |
+    assert!(a.iter().all(|one| one == b));
+  - |
+    assert!(a <= b);
+  - |
+    assert!(is(|a| a != b), "a == b");
+  - |
+    assert!(a.len() > 2, "{a:?}");
+invalid:
+  - |
+    assert!(a == b);
+  - |
+    assert!(a.len() != 2);
+  - |
+    debug_assert!(a.b == c);

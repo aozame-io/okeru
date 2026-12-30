@@ -6,9 +6,8 @@
  */
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 
-import { langIn } from '../../../core/src/app/manifestIn';
 import { exists, MARK, clear } from '../../../core/src/folder';
 import { readPng, writePng, type Picture } from '../../../core/src/picture/png';
 import { shrink } from '../../../core/src/picture/shrink';
@@ -19,6 +18,7 @@ import { type About, aboutOf } from '../model/about';
 import { type StoreSettings, tell } from '../model/options';
 import { run } from '../run';
 import { kitProgram } from '../signing/windows';
+import { attribute, INDEX, languagesFor, shownOf, textsFor } from './storeTexts';
 
 export type Wanted = {
   readonly about: About;
@@ -67,7 +67,8 @@ export function noticeScheme(id: string): string {
 const protocol = (scheme: string, word: string): string =>
   `<uap3:Extension Category="windows.protocol"><uap3:Protocol Name="${scheme}" ${words(word, '"%1"')}/></uap3:Extension>`;
 
-function extensionsOf({ id, name, program, kinds, links, command, allow }: About): string[] {
+function extensionsOf(about: About): string[] {
+  const { id, program, kinds, links, command, allow } = about;
   const endings = new Set(
     kinds.flatMap((kind) => kind.endings).map((ending) => ending.toLowerCase()),
   );
@@ -90,7 +91,7 @@ function extensionsOf({ id, name, program, kinds, links, command, allow }: About
           extension(
             'startupTask',
             program,
-            `<uap5:StartupTask TaskId="login" Enabled="false" DisplayName="${attribute(name)}"/>`,
+            `<uap5:StartupTask TaskId="login" Enabled="false" DisplayName="${shownOf(about)}"/>`,
           ),
         ]
       : []),
@@ -105,16 +106,13 @@ function extensionsOf({ id, name, program, kinds, links, command, allow }: About
         ]),
   ];
 }
-const attribute = (value: string): string =>
-  escaped(value.replaceAll(/\s+/gu, ' ')).replaceAll('"', '&quot;');
-
 export function manifestFor(
   about: About,
   store: StoreSettings,
   languages: readonly string[],
 ): string {
   const { program, version, allow } = about;
-  const name = attribute(about.name.slice(0, 256));
+  const name = shownOf(about);
   const extensions = extensionsOf(about);
   const devices = allow.flatMap((what) => DEVICES[what] ?? []);
   const kits = 'http://schemas.microsoft.com/appx/manifest';
@@ -168,14 +166,6 @@ function picturesOf(icon: Picture): ReadonlyMap<string, Picture> {
   ]);
 }
 
-/** Only the pictures: a folder of the page may be called like a language, and is then left out for all others. */
-const INDEX = (language: string): string => `<?xml version="1.0" encoding="utf-8"?>
-<resources targetOsVersion="10.0.0" majorVersion="1"><index root="\\" startIndexAt="\\Assets">
-<default><qualifier name="Language" value="${language}"/><qualifier name="Contrast" value="standard"/><qualifier name="Scale" value="200"/><qualifier name="HomeRegion" value="001"/><qualifier name="TargetSize" value="256"/><qualifier name="LayoutDirection" value="LTR"/><qualifier name="DXFeatureLevel" value="DX9"/><qualifier name="Configuration" value=""/><qualifier name="AlternateForm" value=""/></default>
-<indexer-config type="folder" foldernameAsQualifier="true" filenameAsQualifier="true" qualifierDelimiter="."/>
-</index></resources>
-`;
-
 async function kit(program: string): Promise<string> {
   const found = await kitProgram(program);
   if (found === undefined)
@@ -207,7 +197,8 @@ async function lay(folder: string, { about, home, store }: Wanted): Promise<void
   // The Store brings the newer versions
   const { update: _update, fileMenu: _fileMenu, ...rest } = about;
   const own = aboutOf({ ...rest, program });
-  const { languages = [(await langIn(join(home, 'page'))) ?? 'en-us'] } = store;
+  const { languages = await languagesFor(own, join(home, 'page')) } = store;
+  const texts = textsFor(own, languages);
   const text = manifestFor(own, store, languages);
   const makepri = await kit('makepri');
   const has = await exists(join(home, ICON));
@@ -223,12 +214,16 @@ async function lay(folder: string, { about, home, store }: Wanted): Promise<void
       : [cp(join(home, `${helperOf(before)}.exe`), join(folder, `${helperOf(program)}.exe`))]),
     writeFile(join(folder, MARK), JSON.stringify(own)),
     writeFile(join(folder, MANIFEST), text),
+    ...[...texts].map(async ([path, one]) => {
+      await mkdir(dirname(join(folder, path)), { recursive: true });
+      await writeFile(join(folder, path), one);
+    }),
     ...[...picturesOf(readPng(await readFile(join(home, 'page', icon))))].map(([name, picture]) =>
       writeFile(join(folder, 'Assets', name), writePng(picture)),
     ),
   ]);
   const index = join(folder, 'index.xml');
-  await writeFile(index, INDEX(languages[0] ?? 'en-us'));
+  await writeFile(index, INDEX(languages[0] ?? 'en-us', texts.size > 0));
   const from = ['/pr', folder, '/cf', index, '/mn', join(folder, MANIFEST)];
   await run(makepri, 'new', ...from, '/of', join(folder, 'resources.pri'), '/o');
   await rm(index);

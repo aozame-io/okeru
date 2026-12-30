@@ -5,7 +5,8 @@
 - `packages/webview/host` の、Mac と Windows だけの Rust は、`mise run lint:rust:others` がどの OS の上でも検査する（CI も見る。リンクの失敗と動きの違いは見つからない）。
 - スクリプトはシェルではなく Bun の TypeScript で書く（例外は `.claude/hooks/session-start.sh`）。
 - lint・整形・型などの決まりは `@aozame/dev-tools`（aozame-io のリポジトリで共通）。このリポジトリだけのことは、それを読む `.oxlintrc.json` や `oxfmt.config.ts` に書く。
-- ループの文（`for`・`while` など）は使わず、`map`・`filter`・`find` などで書く。要るときは直前の行に `// oxlint-disable-next-line no-restricted-syntax -- 理由` と書く。
+- Rust の lint の決まりは、dev-tools の分（`clippy::pedantic` など）に足して `scripts/lint/rust.ts` に理由つきで書く（数や試験での例外は `clippy.toml`）。clippy に無い「書き方を 1 つにそろえる」決まりは `scripts/lint/rust/rules` の ast-grep（`mise run lint:rust:style`。足すときは `tests/` に落ちる例と通る例も書く）。落ちる書き方（`unwrap`・`expect`・`panic!`・`a[i]`）と、enum の `match` の `_` は使わない。外すときは `#[expect(clippy::…, reason = "…")]`。整形は `rustfmt.toml`（import の並べ方のために、整形だけ nightly。版は `mise.toml`）。1 ファイル 300 行まで（`tests/rustFiles.test.ts`。長くなったら `a.rs` の中身を `a/` の下に分け、試験は `a/tests.rs`、OS ごとのコードは `a/linux.rs` などに置く。`mod a { … }` とは書かない）。ループの禁止は Rust には無い。
+- TypeScript では、ループの文（`for`・`while` など）は使わず、`map`・`filter`・`find` などで書く。要るときは直前の行に `// oxlint-disable-next-line no-restricted-syntax -- 理由` と書く。
 - Node と `typescript` を使わない。依存にも、mise にも、試験にも入れない（あおきさんの決定、2026-12-26）。型の検査は `bun check`、型の宣言は `Bun.build` の `dts`、コマンドは `bunx --bun`。例外は、npm への公開（`release.yml` の `publish` だけ。`npm publish` でないと来歴の証明が付かない）。`mise run lint:conventions` が見る。
 - 外から来るデータ（設定・manifest・ほかの道具のファイル・取ってきた中身）は、入ってくる所で確かめ、文字列と数にはブランドと最小・最大を付ける。ビルドのときに動く所は Valibot（`packages/core/src/model/`）、ブラウザで動く所は軽さのために手書き。決まりは `docs/DATA.md`（読むのは `packages/core/src/shape.ts` を通す）。
 - 使う人の手元では Node でも動くので、`package.json` の `engines` と対応の表記は残す。Node での動きは試験していない。
@@ -18,6 +19,7 @@
 - `packages/pwa/src/build/workerSource.ts` は `src/worker/worker.ts` から `mise run build` が書き出す。手で直さない。
 - `keep`・`resend`・`visited`・`onReceived()` のどれも使わないアプリには、その分のコードを除いた小さいワーカーが入る（`src/worker/more.ts` の代わりに `less.ts`）。使う人を選ぶ機能をワーカーに足すときは `more.ts` から出し、`less.ts` に何もしない形を足す。
 - 「対応した」と書くのは、`packages/pwa/e2e/apps` に本物のアプリを置き、`mise run test:apps` で動いたものだけ。
+- ページで使う関数は `docs/pwa/api/page.md` と `docs/webview/api/`（と `docs/ja`）に、1つずつ説明する。関数の型を変えたら `mise run docs:api` で型の部分を書き直し、増えた引数と項目の説明を日英で足す（`tests/apiPages.test.ts` が見る）
 - 版を上げた PR を main に入れると、npm に公開される（`docs/RELEASE.md`）。版は `mise run release:version -- <alpha|beta|rc|patch>` で上げ、枝の名前を `release/<版>` にする。main の最新は、窓に関わる所が main で変わったときだけ取り込む（どちらも、早く出すため）。
 - プレリリース（`-alpha.N`・`-beta.N`・`-rc.N`）に上げる PR は、Claude がマージしてよい（あおきさんの決定）。
 - 正式版（`x.y.z`）に上げる PR は、Claude がマージせず、「リリースの承認」もしない。`PUBLIC_RELEASE` を `true` にするのも、人に頼まれない限りしない。

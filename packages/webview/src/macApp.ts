@@ -1,6 +1,9 @@
 /** What makes a folder an app of a Mac: its `Info.plist` and its icon. */
+import { appleStrings, withBase } from '../../core/src/app/languages';
+import type { Localized } from '../../core/src/languages';
+import { usualOf } from '../../core/src/model/localized';
 import { plist, type Value } from '../../core/src/plist';
-import type { Allow } from './about';
+import type { Allowable } from './about';
 import type { About } from './model/about';
 import { run } from './run';
 
@@ -32,6 +35,14 @@ const REASONS = {
   microphone: ['NSMicrophoneUsageDescription'],
   network: ['NSLocalNetworkUsageDescription'],
 };
+
+/** As they were checked: what needs none has an empty one. */
+type Reasons = Readonly<Partial<Record<Allowable, Localized>>>;
+/** Those that the person is asked about, and that say nothing of why. The person would read only the name of the app and one such word. */
+export const withoutReason = (allow: Reasons): string[] =>
+  Object.entries(allow).flatMap(([what, reason]) =>
+    what in REASONS && reason === '' ? [what] : [],
+  );
 
 const isWideOf = (rule: string): boolean => rule.startsWith('http://*.');
 /**
@@ -75,6 +86,8 @@ export async function typesOf(endings: readonly string[]): Promise<ReadonlyMap<s
   const names = said.trim().split('\n');
   return new Map(all.map((ending, at) => [ending, names[at] ?? '']));
 }
+/** A Mac drops all before a slash, and this only looks like one. */
+const entryOf = (name: string): string => name.replaceAll('/', '\u{2215}');
 /** The entries in the menu of a file (`host/src/menus/services.rs`), and the kinds of files that no Mac knows. */
 function servicesOf(
   { id, fileMenu }: About,
@@ -90,8 +103,7 @@ function servicesOf(
   return {
     NSServices: fileMenu.map(({ name, files }, at) => ({
       NSMessage: 'okeruOpen',
-      // A Mac drops all before a slash, and this only looks like one
-      NSMenuItem: { default: name.replaceAll('/', '\u{2215}') },
+      NSMenuItem: { default: entryOf(usualOf(name)) },
       NSUserData: String(at),
       NSSendFileTypes: [...new Set(files.map((ending) => typeOf(ending)))],
       // Without it, a Mac does not show the entry
@@ -105,22 +117,30 @@ function servicesOf(
   };
 }
 
-/** `short`: what the app is called where there is little room. The Mac tells apps apart by their `id`. */
+/**
+ * `short`: what the app is called where there is little room. The Mac tells apps apart by their `id`. `strings`: the files for the languages
+ * of the app, by their paths beside the page.
+ */
 export function plistFor(
   about: About,
   {
     short,
+    shorts = {},
     allow = {},
     types = new Map(),
   }: {
     short: string;
-    allow?: Allow;
+    shorts?: Readonly<Record<string, string>> | undefined;
+    allow?: Reasons;
     types?: ReadonlyMap<string, string>;
   },
-): string {
+): { info: string; strings: ReadonlyMap<string, string> } {
   const {
     id,
     name,
+    names = {},
+    lang,
+    fileMenu,
     version,
     program,
     kinds: opened,
@@ -145,10 +165,26 @@ export function plistFor(
         keys.map((key) => [key, reason === '' ? `${name}: ${what}` : reason] as const),
       ),
   );
+  const texts: Record<string, Localized> = {
+    CFBundleName: withBase(short, shorts, lang),
+    CFBundleDisplayName: withBase(name, names, lang),
+    ...Object.fromEntries(reasons),
+  };
+  const entries = fileMenu.map(({ name: called }): [string, Localized] => [
+    entryOf(usualOf(called)),
+    typeof called === 'string'
+      ? entryOf(called)
+      : Object.fromEntries(Object.entries(called).map(([tag, one]) => [tag, entryOf(one)])),
+  ]);
+  const { region, strings } = appleStrings(
+    { 'InfoPlist.strings': texts, 'ServicesMenu.strings': Object.fromEntries(entries) },
+    lang,
+  );
   const transport = transportFor([...connect, ...sites], services.length > 0);
   const info: Value = {
-    CFBundleName: short,
-    CFBundleDisplayName: name,
+    CFBundleDevelopmentRegion: region,
+    // What the system itself writes, such as in its dialogs, is in the language of the person, whatever those of the app are
+    CFBundleAllowMixedLocalizations: true,
     CFBundleIdentifier: id,
     CFBundleExecutable: program,
     CFBundleIconFile: 'icon.icns',
@@ -161,7 +197,11 @@ export function plistFor(
       : { CFBundleURLTypes: [{ CFBundleURLName: id, CFBundleURLSchemes: schemes }] }),
     NSHighResolutionCapable: true,
     LSMinimumSystemVersion: '11.0',
-    ...Object.fromEntries(reasons),
+    ...Object.fromEntries(Object.entries(texts).map(([key, text]) => [key, usualOf(text)])),
+    // Finder looks for the names in other languages only when this one is that of the folder
+    CFBundleName: short,
+    CFBundleDisplayName: name,
+    ...(strings.size === 0 ? {} : { LSHasLocalizedDisplayName: true }),
     ...(transport === undefined ? {} : { NSAppTransportSecurity: transport }),
     ...servicesOf(about, types),
     ...(services.length === 0
@@ -170,7 +210,7 @@ export function plistFor(
           NSBonjourServices: services,
         }),
   };
-  return plist(info);
+  return { info: plist(info), strings };
 }
 
 /** The names that an icon file has for PNG pictures of these sizes. */
