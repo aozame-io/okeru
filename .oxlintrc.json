@@ -55,6 +55,24 @@
         "node/no-sync": "off",
         "typescript/no-unsafe-type-assertion": "off"
       }
+    },
+    {
+      // 本物の窓の試験。tests/ で共通の決まりが緩めているものを、ここでも同じにする
+      "files": ["packages/webview/e2e/**"],
+      "rules": {
+        "no-await-in-loop": "error",
+        "require-await": "off",
+        "unicorn/consistent-function-scoping": "off",
+        "typescript/consistent-type-assertions": [
+          "error",
+          { "assertionStyle": "as", "objectLiteralTypeAssertions": "allow" }
+        ]
+      }
+    },
+    {
+      // 端末で動く
+      "files": ["packages/webview/e2e/run.ts"],
+      "rules": { "no-console": "off", "no-await-in-loop": "off", "unicorn/no-process-exit": "off" }
     }
   ]
 }

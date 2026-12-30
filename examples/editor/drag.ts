@@ -18,7 +18,7 @@ const same = (what: string, is: unknown, wanted: unknown): void => {
 };
 
 type Point = readonly [number, number];
-const HANDS = join(import.meta.dir, '../../packages/webview/tests/drag');
+const HANDS = join(import.meta.dir, '../../packages/webview/e2e/with/drag');
 async function drag([x, y]: Point, [toX, toY]: Point): Promise<void> {
   const numbers = [x, y, toX, toY].map((at) => Math.round(at));
   if (platform === 'darwin') await Bun.$`swift ${join(HANDS, 'page.swift')} ${numbers}`;

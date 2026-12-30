@@ -31,10 +31,8 @@ const BUILD = [
 ];
 /** 版を上げる PR の枝で、窓を先に試すワークフロー */
 const TRIED = 'release-window.yml';
-/** 窓の試験に関わらない物。*.test.ts は、CI の「検査と試験」がいつも動かす。package.json は下で、版を除いて比べる */
-const APART = ['README.md', 'package.json', 'tests/*.test.ts'].map(
-  (path) => `:(exclude)${PACKAGE}/${path}`,
-);
+/** 窓の試験に関わらない物。tests は、CI の「検査と試験」がいつも動かす。package.json は下で、版を除いて比べる */
+const APART = ['README.md', 'package.json', 'tests'].map((path) => `:(exclude)${PACKAGE}/${path}`);
 
 /** ビルドが書き出す（git に無い）ファイルは、元のファイルを見る。ここを動かすジョブは、依存を入れず、ビルドもしない */
 const WRITTEN: Partial<Record<string, string[]>> = {
@@ -94,7 +92,9 @@ async function isSameManifest(tag: string, path: string): Promise<boolean> {
 /** 窓の試験に関わる物が、その commit と全部同じか */
 async function isSameTried(commit: string): Promise<boolean> {
   const listed = await Bun.$`git ls-files ${`${PACKAGE}/*.ts`}`.text();
-  const own = listed.split(/\s+/u).filter((path) => path !== '');
+  const own = listed
+    .split(/\s+/u)
+    .filter((path) => path !== '' && !path.startsWith(`${PACKAGE}/tests/`));
   const same = await Promise.all([
     isSame(commit, [PACKAGE, 'tsconfig.json', ...(await outside(own)), ...APART]),
     // 根元には、組み立てに使う Bun の版が、packages/core と config には、取り込む部品（Valibot など）の版がある

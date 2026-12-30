@@ -18,7 +18,7 @@ pub(super) enum Closing {
 pub(super) const SILENT: Duration = Duration::from_secs(3);
 /// So long a web view stays after its window has closed. `WebKit` may hold it until what the page has drawn last has come. Were it the last
 /// one to hold it, the view would end in the middle of that, and macOS 15 then reads what is no longer there: the whole app crashes, with all
-/// its other windows (seen in about one of some hundred runs of `tests/makers.ts`). `WebKit` mended the same for iOS in 7069e61f5.
+/// its other windows (seen in about one of some hundred runs of `e2e/makers.ts`). `WebKit` mended the same for iOS in 7069e61f5.
 /// The page goes on for as long, so it is not more than a moment. (To load `about:blank` instead does not end it: it then stayed for longer.)
 ///
 /// The app does not end before that either. `WebKit` writes what the page put into `localStorage` to the disk half a second later

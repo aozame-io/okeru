@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 
+import { outcome } from '../e2e/sample/outcome';
 import { getUserMediaOfLinux } from '../src/page/media';
-import { outcome } from './sample/outcome';
 
 type Asked = Parameters<MediaDevices['getUserMedia']>[0];
 const devices = (...kinds: MediaDeviceKind[]): MediaDevices => {
