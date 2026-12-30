@@ -29,6 +29,8 @@ test.skipIf(process.platform === 'win32')(
     await Promise.all([
       program('ditto', ''),
       program('osascript', ''),
+      // The one of the system waits for every disk of the computer
+      program('sync', ''),
       program(
         'hdiutil',
         String.raw`import { appendFileSync, writeFileSync } from 'node:fs';
