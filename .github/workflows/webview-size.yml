@@ -19,16 +19,14 @@ jobs:
   size:
     name: ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 300
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         include:
-          # 今の main は 06fd100（PR 172）。その 2 つめの親が、機能を 1 本ずつまとめた枝の先
-          - { os: ubuntu-24.04, way: v0.1.0 06fd100^2 06fd100, ends: false }
-          - { os: windows-2025, way: v0.1.0 06fd100^2 06fd100, ends: false }
-          # Mac の機械は少ないので、前と後だけ
-          - { os: macos-15, way: v0.1.0 06fd100, ends: true }
+          # 4e02a65 = PR 186 まで（録画・録音の PR 173 を含む）。前と後だけ
+          - { os: windows-2025, way: v0.1.0 4e02a65, ends: true }
+          - { os: macos-15, way: v0.1.0 4e02a65, ends: true }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,3 +50,5 @@ jobs:
         shell: bash
         env:
           ENDS: ${{ matrix.ends }}
+      # 機能を何も使わないアプリの、開くまでの時間とメモリー
+      - run: bun bench/size/open.ts v0.1.0 4e02a65 20
