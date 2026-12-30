@@ -1,0 +1,48 @@
+# 一時的なもの。Windows の窓の試験を 1 つだけ、組み立て済みの窓で動かす
+name: 窓の試験を 1 つだけ動かす
+
+on:
+  push:
+    branches: [debug/window-try]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: try-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  try:
+    name: win32-x64 で動かす
+    runs-on: windows-2025
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: mise（bun だけ）
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          version: 2026.12.13
+          install_args: bun
+          cache: false
+      - run: bun install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: window-*
+          path: packages/webview/bin/
+          merge-multiple: true
+          run-id: 52659580394
+          github-token: ${{ github.token }}
+      - run: bun packages/webview/pack.ts --all
+      - name: 書いたサイトを、アプリの機能のない別の窓で開く
+        timeout-minutes: 2
+        run: bun packages/webview/tests/sites.ts
+      - name: 書いたサイトにだけつなぎ、iframe のサイトから守る
+        if: ${{ !cancelled() }}
+        timeout-minutes: 3
+        run: bun packages/webview/tests/outside.ts
