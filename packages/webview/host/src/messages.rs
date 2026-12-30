@@ -36,6 +36,11 @@ fn the_window_understands_all_that_the_page_asks() {
             Some(Value::String(text)) if is_text => text.clone(),
             Some(body) => body.to_string(),
         };
+        // What goes to another window comes after the line
+        let body = match question.get("sent") {
+            None => body,
+            Some(sent) => format!("{body}\n{}", sent.as_str().unwrap()),
+        };
         let read = Asked::read(name, body.as_bytes());
         let is_here = question.get("only").is_none_or(|only| only == OS)
             && question.get("not").is_none_or(|other| other != OS);
@@ -211,14 +216,15 @@ fn what_another_window_has_sent_is_given_as_it_is_written() {
     let written = &messages()["arrived"];
     let handed = Handed {
         number: 3,
-        text: written["data"].as_str().unwrap().to_owned(),
+        text: "[1]".into(),
         files: vec![Handle {
             path: "/none/メモ.txt".into(),
             is_for_reading: false,
         }],
     };
     let arrived = Arrived::new(&Files::default(), handed);
-    assert_eq!(serde_json::to_value(arrived).unwrap(), *written);
+    assert_eq!(serde_json::to_value(&arrived).unwrap(), *written);
+    assert!(arrived.told().body().ends_with(b"\n[1]"));
     let listed = Listed {
         id: WindowName::given("WindowId(1)"),
         title: "メモ".into(),
