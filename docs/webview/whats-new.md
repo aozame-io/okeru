@@ -10,6 +10,10 @@ What changed for `@okeru/webview`, newest first. All packages get the same versi
 
 - While you develop on Windows, the build after you save [your Rust](rust.md) no longer stops now and then with `EPERM`
 
+**Changed:**
+
+- On Windows, a large video or sound of the app begins to play and jumps to another place at once, and takes far less memory. All of the file from there on was read into memory first
+
 ## 0.2.0-alpha.3
 
 30 December 2026
