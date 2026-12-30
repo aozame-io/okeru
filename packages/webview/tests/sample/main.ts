@@ -5,6 +5,7 @@
 import { lostWhileOpening } from './another';
 import { write, type Handle } from './file';
 import { withMenus, withoutMenus } from './menus';
+import { swapped } from './swap';
 import { trySystem } from './system';
 import { upload } from './upload';
 
@@ -209,6 +210,8 @@ if (location.hash === CHILD) {
     void (async () => {
       try {
         const all: Record<string, (handle: Handle) => Promise<void>> = {
+          'one.txt': swapped,
+          'two.txt': swapped,
           'keys.txt': withKeys,
           'menus.txt': withMenus,
           'no-menus.txt': withoutMenus,

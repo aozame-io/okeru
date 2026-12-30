@@ -299,8 +299,10 @@ impl App {
             None => builder,
         };
         #[cfg(windows)]
-        let builder =
-            wry::WebViewBuilderExtWindows::with_additional_browser_args(builder, ARGUMENTS);
+        let builder = wry::WebViewBuilderExtWindows::with_additional_browser_args(
+            builder,
+            std::env::var("OKERU_ARGS").unwrap_or_else(|_| ARGUMENTS.to_owned()),
+        );
         #[cfg(target_os = "linux")]
         let view = {
             use tao::platform::unix::WindowExtUnix;
