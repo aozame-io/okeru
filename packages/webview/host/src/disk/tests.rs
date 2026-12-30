@@ -228,12 +228,12 @@ fn a_link_in_the_place_of_a_folder_is_not_that_folder() {
     let new = inside(json!({ "name": "new", "create": true }));
     assert!(one.files.within(folder, &new).is_err());
     assert!(one.files.inside(folder).is_err());
-    assert!(one.files.read(file).is_err());
+    assert!(one.files.read(file, Range::default()).is_err());
     assert!(one.files.write(file, b"bad").is_err());
     let question = json!({ "do": "path", "number": folder, "remember": true });
     assert_eq!(one.ask(question).0, 403);
     assert_eq!(one.status("list", "other"), 403);
-    assert!(one.files.read(stays).is_ok());
+    assert!(one.files.read(stays, Range::default()).is_ok());
 
     // The folder of the app is no link either
     fs::remove_dir(one.at("kept/files")).unwrap();
@@ -325,7 +325,7 @@ fn a_pipe_is_no_file() {
         .status();
     assert!(made.unwrap().success());
     let pipe = one.files.give(&one.folder.join("write/pipe"));
-    assert!(one.files.read(pipe).is_err());
+    assert!(one.files.read(pipe, Range::default()).is_err());
     assert_ne!(one.status("read", "write/pipe"), 200);
     one.end();
 }
@@ -464,7 +464,7 @@ fn a_handle_may_do_what_its_path_may() {
     let path = one.files.within(read, &there).unwrap();
     let given = serde_json::to_value(Given::inside(&one.files, read, &path)).unwrap();
     let file: FileNumber = serde_json::from_value(given["number"].clone()).unwrap();
-    assert!(one.files.read(file).is_ok());
+    assert!(one.files.read(file, Range::default()).is_ok());
     assert!(one.files.write(file, b"").is_err());
     assert!(one.files.within(read, &new).is_err());
     assert!(one.files.remove(read, &there).is_err());
@@ -559,7 +559,7 @@ fn files_are_read_in_parts_and_together() {
     fs::write(one.at("read/long"), "0123456789").unwrap();
     let part = |from: u64, length: Option<u64>| {
         let file = doing::open(&one.folder.join("read/long")).unwrap();
-        doing::read(file, from, length).unwrap()
+        doing::read(file, from, length).unwrap().bytes
     };
     assert_eq!(part(2, Some(3)), b"234");
     assert_eq!(part(8, None), b"89");
@@ -657,7 +657,10 @@ fn a_handle_is_the_same_in_another_window() {
     let only_read = here.give_for_reading(&path);
     let handles = here.handles(&[only_read]).unwrap();
     let sent = there.take_over(&handles[0]);
-    assert_eq!(there.read(sent).unwrap().0, b"other");
+    assert_eq!(
+        there.read(sent, Range::default()).unwrap().0.bytes,
+        b"other"
+    );
     for refused in [there.write(sent, b"b"), there.overwrite(sent, b"b")] {
         assert_eq!(refused.unwrap_err().kind(), ErrorKind::PermissionDenied);
     }
@@ -700,7 +703,7 @@ fn a_link_in_the_place_of_what_was_sent_or_opened_leads_nowhere() {
     for number in [&arrived["files"][0], &opened[0]["files"][0]] {
         let number = serde_json::from_value(number["number"].clone()).unwrap();
         assert_eq!(
-            there.read(number).unwrap_err().kind(),
+            there.read(number, Range::default()).unwrap_err().kind(),
             ErrorKind::PermissionDenied
         );
         assert!(there.write(number, b"mine").is_err());

@@ -92,12 +92,13 @@ pub struct Listed {
     pub is_own: bool,
 }
 
-/// What another window has sent.
+/// What another window has sent. The page gets this in one line, and then what was sent as it is.
 #[derive(Serialize)]
 pub struct Arrived {
     number: u64,
-    data: String,
     files: Vec<Given>,
+    #[serde(skip)]
+    text: String,
 }
 impl Arrived {
     /// Lets the page touch the files that came with it.
@@ -109,7 +110,17 @@ impl Arrived {
         Self {
             number: handed.number,
             files: given.collect(),
-            data: handed.text,
+            text: handed.text,
+        }
+    }
+    pub fn told(&self) -> Answer {
+        match serde_json::to_vec(self) {
+            Ok(mut body) => {
+                body.push(b'\n');
+                body.extend_from_slice(self.text.as_bytes());
+                answer(StatusCode::OK, "text/plain; charset=utf-8", body)
+            }
+            Err(error) => failed(&error.into()),
         }
     }
 }
@@ -159,13 +170,19 @@ pub struct Login {
     pub hidden: bool,
 }
 
+/// A part of a file. Nothing for its length is to the end.
+#[derive(Clone, Copy, Default, Deserialize)]
+pub struct Range {
+    pub from: u64,
+    pub length: Option<u64>,
+}
+
 /// Another window for a page of the app, and what that page is to have.
 #[derive(Deserialize)]
 pub struct Opening {
     pub address: PageAddress,
     #[serde(default)]
     pub place: Wanted,
-    pub data: Option<Sent>,
     /// Those that are in what is sent. The other page may touch them from then on.
     #[serde(default)]
     pub files: Vec<FileNumber>,
@@ -180,7 +197,6 @@ pub struct Visit {
 #[derive(Deserialize)]
 pub struct Sending {
     pub to: WindowName,
-    pub data: Sent,
     #[serde(default)]
     pub files: Vec<FileNumber>,
 }
@@ -193,7 +209,7 @@ pub enum Asked {
     Reloaded,
     /// The page wanted to connect to this one, and its policy has kept it from that.
     Blocked(Said),
-    Read(FileNumber),
+    Read(FileNumber, Range),
     /// Not when somebody else has changed it since the page last had it.
     Write(FileNumber),
     Overwrite(FileNumber),
@@ -275,7 +291,7 @@ pub enum Asked {
     /// How the window is, and how large.
     Bounds,
     Change(Change),
-    Open(Opening),
+    Open(Opening, Option<Sent>),
     Visit(Visit),
     /// The title bar that the page paints. The answer is how far from the left the buttons of a Mac reach.
     Bar(Bar),
@@ -286,7 +302,9 @@ pub enum Asked {
     Mark(Mark),
     /// All windows of the app.
     Windows,
-    Send(Sending),
+    /// The page wants to know when they change.
+    HearWindows,
+    Send(Sending, Sent),
     /// What has been sent to this window.
     Take,
     /// It is there, or why it is not.
@@ -321,7 +339,7 @@ impl Asked {
             "launched" => Self::Launched(said(body)?),
             "reloaded" => Self::Reloaded,
             "blocked" => Self::Blocked(said(body)?),
-            "read" => Self::Read(number.parse()?),
+            "read" => Self::Read(number.parse()?, said(body)?),
             "write" => Self::Write(number.parse()?),
             "overwrite" => Self::Overwrite(number.parse()?),
             "choose" => Self::Choose(said(body)?),
@@ -383,10 +401,11 @@ impl Asked {
             "zoom" => Self::Zoom,
             "badge" => Self::Mark(Mark::Badge(said(body)?)),
             "progress" => Self::Mark(Mark::Progress(said(body)?)),
-            "open" => Self::Open(said(body)?),
+            "open" => Self::open(body)?,
             "visit" => Self::Visit(said(body)?),
             "windows" => Self::Windows,
-            "send" => Self::Send(said(body)?),
+            "hearwindows" => Self::HearWindows,
+            "send" => Self::send(body)?,
             "take" => Self::Take,
             "took" => Self::Took(
                 number
@@ -410,10 +429,27 @@ impl Asked {
         })
     }
 }
+impl Asked {
+    fn open(body: &[u8]) -> Result<Self, String> {
+        let (opening, data) = with_sent(body)?;
+        Ok(Self::Open(opening, data))
+    }
+    fn send(body: &[u8]) -> Result<Self, String> {
+        let (sending, data) = with_sent(body)?;
+        Ok(Self::Send(sending, data.ok_or("nothing is sent")?))
+    }
+}
 pub fn said<T: DeserializeOwned>(body: &[u8]) -> Result<T, String> {
     serde_json::from_slice(body).map_err(|error| error.to_string())
 }
-#[cfg(not(windows))]
+/// A line of JSON, and then what goes to another window. That is large, and stays as it is: as a text in the JSON, each of the two pages and
+/// the window would have to write all of it anew.
+fn with_sent<T: DeserializeOwned>(body: &[u8]) -> Result<(T, Option<Sent>), String> {
+    let end = body.iter().position(|byte| *byte == b'\n');
+    let (line, rest) = body.split_at(end.unwrap_or(body.len()));
+    let sent = rest.get(1..).map(|sent| Sent::try_from(text(sent)?));
+    Ok((said(line)?, sent.transpose()?))
+}
 fn text(body: &[u8]) -> Result<String, String> {
     String::from_utf8(body.to_vec()).map_err(|error| error.to_string())
 }
@@ -568,7 +604,7 @@ mod tests {
     #[test]
     fn only_the_few_questions_are_known() {
         assert!(
-            matches!(Asked::read("read/3", b""), Ok(Asked::Read(number)) if Ok(number) == "3".parse())
+            matches!(Asked::read("read/3", b"{\"from\":0}"), Ok(Asked::Read(number, _)) if Ok(number) == "3".parse())
         );
         assert!(matches!(
             Asked::read("closing", b"true"),

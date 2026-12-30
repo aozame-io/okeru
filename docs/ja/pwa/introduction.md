@@ -38,4 +38,4 @@
 
 変更のたびに、サービスワーカーを Chromium、WebKit、Firefox で、このガイドで扱う各フレームワークを Chromium でテストしています。ガイドのコードは、okeru の型定義に照らして検査しています。ただし、フレームワーク独自の構文で書いたコード（`.vue`、`.svelte`、`.astro`、`.jsx`）は対象外です。
 
-**まだ確認していないもの:** iPhone の実機、Android の実機の共有メニュー、Google・Apple・Mozilla のサーバーを経由する通知、Vercel での動作。該当するページにも記載しています。
+**まだ確認していないもの:** iPhone の実機、Android の実機の共有メニュー、iPhone・Mac・Android での通知、Vercel での動作。該当するページにも記載しています。

@@ -72,7 +72,10 @@ export async function pack(options: PackOptions): Promise<string> {
     helper: path,
     clickThrough,
     update,
+    icon: picture,
+    root = '.',
   } = packSettings(options);
+  const { manifest } = options;
   if (isIn(outdir, page) || isIn(page, outdir))
     throw new Error('the web app and what is made of it cannot lie in one another');
   if (files !== undefined && allow.files === undefined)
@@ -88,7 +91,7 @@ export async function pack(options: PackOptions): Promise<string> {
     throw new Error(`the helper lies in ${outdir}, which is written anew. Build it elsewhere`);
   const [host, said, helper] = await Promise.all([
     windowProgram(),
-    manifestIn(page),
+    manifestIn(page, { manifest, icon: picture, root }),
     path === undefined ? undefined : helperFor(path),
   ]);
   said.notes.forEach((note) => tell(note));
@@ -101,7 +104,7 @@ export async function pack(options: PackOptions): Promise<string> {
   }
   const lost = await notConnected(page, connect);
   if (lost !== undefined) tell(lost);
-  const { name, short, icon, kinds, links, reuses, shortcuts } = said;
+  const { name, short, icon, made, kinds, links, reuses, shortcuts } = said;
   const about = aboutOf({
     id,
     name,
@@ -131,7 +134,7 @@ export async function pack(options: PackOptions): Promise<string> {
   });
   const { program } = about;
   const iconsOf = async (sizes: readonly number[]): Promise<ReadonlyMap<number, Uint8Array>> =>
-    icon === undefined ? new Map() : smallerOnes(await readFile(join(page, icon)), sizes);
+    icon === undefined ? new Map() : smallerOnes(made ?? (await readFile(join(page, icon))), sizes);
 
   const lay = async (inside: string, executable: string): Promise<void> => {
     await Promise.all([inside, dirname(executable)].map((one) => mkdir(one, { recursive: true })));
@@ -142,6 +145,7 @@ export async function pack(options: PackOptions): Promise<string> {
       writeFile(join(inside, MARK), JSON.stringify(about)),
       copyFile(host, executable),
     ]);
+    if (icon !== undefined && made !== undefined) await writeFile(join(inside, 'page', icon), made);
     await chmod(executable, 0o755);
     if (helper !== undefined) {
       const beside = join(dirname(executable), `${helperOf(program)}${ENDING}`);
@@ -157,11 +161,10 @@ export async function pack(options: PackOptions): Promise<string> {
   };
   const layIcon = async (inside: string): Promise<void> => {
     if (icon === undefined) return;
-    const file = join(page, icon);
     // One that cannot be made smaller may still be one that the window can read
     const [small] = await iconsOf([WINDOW_ICON]).then(
       (icons) => [...icons.values()],
-      async () => [await readFile(file)],
+      async () => [made ?? (await readFile(join(page, icon)))],
     );
     if (small !== undefined) await writeFile(join(inside, ICON), small);
   };

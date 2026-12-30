@@ -2,15 +2,16 @@
 
 ## The command does not make an app
 
-| It says                               | Do this                                                                    |
-| ------------------------------------- | -------------------------------------------------------------------------- |
-| `--id is missing`                     | give the app a name of its own, such as `--id io.example.app`              |
-| `the id is to be like io.example.app` | use letters, digits and `-`, with at least one dot                         |
-| `… has no index.html`                 | build first, and name the folder of the build                              |
-| `… has no manifest.webmanifest`       | put one into the folder ([Install](install.md#what-the-build-has-to-have)) |
-| `… has other things in it`            | `--out` names a folder that okeru did not make. Choose a new one           |
-| `there is no window for …`            | the package has none for this system and processor                         |
-| `there is no app in …`                | make the app before the installer                                          |
+| It says                               | Do this                                                                                           |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `--id is missing`                     | give the app a name of its own, such as `--id io.example.app`                                     |
+| `the id is to be like io.example.app` | use letters, digits and `-`, with at least one dot                                                |
+| `… has no index.html`                 | build first, and name the folder of the build                                                     |
+| `there is no built app here`          | build first. If the folder has another name than `dist`, `build` or `out`, write it before `--id` |
+| `the app has no name`                 | write a `<title>` into `index.html` ([Install](install.md#what-the-build-has-to-have))            |
+| `… has other things in it`            | `--out` names a folder that okeru did not make. Choose a new one                                  |
+| `there is no window for …`            | the package has none for this system and processor                                                |
+| `there is no app in …`                | make the app before the installer                                                                 |
 
 ## The window stays empty
 

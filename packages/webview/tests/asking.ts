@@ -3,7 +3,8 @@ import { mock, spyOn } from 'bun:test';
 
 import messages from './messages.json';
 
-type Asked = { name: string; body: unknown };
+/** `sent`: what comes after the line of `body`, for another window. */
+type Asked = { name: string; body: unknown; sent?: string };
 const asked: Asked[] = [];
 export const { fetch: realFetch } = globalThis;
 
@@ -29,7 +30,7 @@ export const has = { key: 'free' };
 export const wanted = (...names: string[]): Asked[] =>
   messages.asked
     .filter(({ name }) => names.includes(name.replace(/\/.+$/u, '')))
-    .map(({ name, body }) => ({ name, body }));
+    .map(({ name, body, sent }) => (sent === undefined ? { name, body } : { name, body, sent }));
 /** What the page asks while it does this. */
 export async function asks(task: () => Promise<unknown>): Promise<Asked[]> {
   asked.length = 0;
@@ -61,7 +62,10 @@ export function beginAsking(): void {
   globalThis.fetch = Object.assign(
     (path: string, { body }: { body: BodyInit }) => {
       const name = path.replace('app://localhost/~okeru/', '');
-      asked.push({ name, body: said(body) });
+      const isSending = name === 'open' || name === 'send';
+      const [line, sent] = typeof body === 'string' && isSending ? body.split('\n') : [];
+      if (sent === undefined) asked.push({ name, body: said(body) });
+      else asked.push({ name, body: said(line), sent });
       if (name.endsWith('/7')) return Promise.resolve(new Response(name === 'end/7' ? '0' : ''));
       if (name.startsWith('fetch')) return Promise.resolve(fetched(name));
       const answer = ['bluetooth', 'find', 'list/2', 'shortcuts', 'usb', 'way/2'].includes(name)
