@@ -1,6 +1,7 @@
 # CLAUDE.md
 
 - 作業はすべて `mise run <タスク>`（一覧は `mise tasks`）。クローン直後は `mise install`。コミットの前に `mise run check`、サービスワーカーか画面側を変えたら `mise run test:e2e` と `mise run test:apps` も通す。git フックを飛ばさない。
+- `packages/webview/host` の、Mac と Windows だけの Rust は、`mise run lint:rust:others` がどの OS の上でも検査する（CI も見る。リンクの失敗と動きの違いは見つからない）。
 - スクリプトはシェルではなく Bun の TypeScript で書く（例外は `.claude/hooks/session-start.sh`）。
 - lint・整形・型などの決まりは `@aozame/dev-tools`（aozame-io のリポジトリで共通）。このリポジトリだけのことは、それを読む `.oxlintrc.json` や `oxfmt.config.ts` に書く。
 - ループの文（`for`・`while` など）は使わず、`map`・`filter`・`find` などで書く。要るときは直前の行に `// oxlint-disable-next-line no-restricted-syntax -- 理由` と書く。

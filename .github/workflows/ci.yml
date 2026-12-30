@@ -103,7 +103,7 @@ jobs:
       # 見本は、機械に入っている Chrome で描く
       - run: mise run test:catalog
 
-  # サンプルと、窓の Linux の分。ほかの OS の分は、npm に出す前に window.yml が見る
+  # サンプルと窓。Mac と Windows の分は、リンクしない検査だけをここでして、本物は npm に出す前に window.yml が見る
   rust:
     name: Rust の検査
     needs: [seen, changes]
@@ -124,6 +124,7 @@ jobs:
           cache: false
       - run: bun install --frozen-lockfile
       - run: bunx --bun dev-tools rust lint
+      - run: bun scripts/otherSystems.ts
       - run: bunx --bun dev-tools rust test
 
   browsers:

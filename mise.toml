@@ -219,6 +219,12 @@ description = "窓の Rust の検査（clippy。警告も 1 件で落とす）"
 depends = ["setup"]
 run = "bunx --bun dev-tools rust lint"
 
+[tasks."lint:rust:others"]
+description = "窓の Rust のうち、Mac と Windows だけのコードを検査する（どの OS の上でもできる）"
+depends = ["setup"]
+tools = { rust = "{{vars.rust}}" }
+run = "bun scripts/otherSystems.ts"
+
 [tasks."test:rust"]
 description = "窓の Rust の試験（cargo test）"
 depends = ["setup"]
