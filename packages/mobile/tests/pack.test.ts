@@ -5,11 +5,11 @@ import { mkdir, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-import { readPng } from '../../pwa/src/png';
+import { readPng } from '../../core/src/picture/png';
+import { square } from '../../core/tests/square';
 import { mobileConfigIn } from '../src/configFile';
 import type { pack as Pack, PackOptions } from '../src/index';
 import { chosenOf, readyIn } from '../src/open';
-import { square } from './square';
 
 const id = 'io.example.my-app';
 const NATIVE = join(import.meta.dir, '../native');

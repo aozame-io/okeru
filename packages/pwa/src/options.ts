@@ -2,7 +2,7 @@
  * What can be said to finish(), the plugins and the command line, as whoever writes it sees it. The models that check it
  * are in model/options.ts. Nothing of theirs is here, since these types are published.
  */
-import type { Manifest } from './manifest';
+import type { Manifest } from '../../core/src/app/manifest';
 
 type How = 'network-first' | 'cache-first' | 'stale-while-revalidate';
 type Keep = {

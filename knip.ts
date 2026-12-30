@@ -9,6 +9,8 @@ export default {
       entry: ['scripts/*.ts', 'scripts/lint/*.ts', 'sodatsu.config.ts'],
       project: ['scripts/**', 'tests/**'],
     },
+    'packages/core': { project: ['src/**', 'build/*.ts', 'tests/**'] },
+    'packages/config': { project: ['src/**', '*.ts', 'tests/**'] },
     'packages/pwa': {
       entry: [
         // worker.ts は pack.ts が文字列にして finish.ts に埋めるので、import では辿れない

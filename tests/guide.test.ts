@@ -4,10 +4,10 @@ import { mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promise
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
+import type { Manifest } from '../packages/core/src/app/manifest';
 import { codeIn } from '../packages/pwa/e2e/guide';
 import { png } from '../packages/pwa/e2e/site';
 import { finish } from '../packages/pwa/src/finish';
-import type { Manifest } from '../packages/pwa/src/manifest';
 import { NAMES } from '../site/locales';
 import { CATALOG_DIR, DEMO_DIR } from '../site/meta';
 import { MOVED } from '../site/moved';
@@ -123,7 +123,9 @@ test('リンクの先のファイルと見出しがある', async () => {
 describe('書いてある設定が、本当にある', () => {
   test('コマンドの設定', async () => {
     const commands = await Promise.all(
-      NAMES.map((name) => readFile(join(DOCS, `../packages/${name}/src/cli.ts`), 'utf8')),
+      ['pwa/src/cli.ts', 'webview/src/cliTexts.ts', 'mobile/src/cli.ts'].map((file) =>
+        readFile(join(DOCS, '../packages', file), 'utf8'),
+      ),
     );
     const help = commands.join('\n');
     const texts = await Promise.all(

@@ -2,9 +2,9 @@
 import { cp, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 
-import { onlyTags } from '../../pwa/src/head';
-import { DiskPath } from '../../pwa/src/model/names';
-import { read } from '../../pwa/src/model/read';
+import { onlyTags } from '../../core/src/app/head';
+import { DiskPath } from '../../core/src/model/names';
+import { read } from '../../core/src/model/read';
 import { ALLOWABLE, TYPES } from './about';
 import type { App } from './app';
 

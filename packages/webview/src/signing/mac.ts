@@ -5,9 +5,9 @@ import { join } from 'node:path';
 
 import { array, object, optional, picklist } from 'valibot';
 
-import { readJson } from '../../../pwa/src/model/read';
-import { text } from '../../../pwa/src/model/text';
-import { type Ran, ran } from '../../../pwa/src/ran';
+import { readJson } from '../../../core/src/model/read';
+import { text } from '../../../core/src/model/text';
+import { type Ran, ran } from '../../../core/src/ran';
 import { helperOf } from '../about';
 import { entitlementsFor } from '../macApp';
 import type { About } from '../model/about';

@@ -7,10 +7,10 @@ import { basename, join } from 'node:path';
 
 import { array, type InferOutput, literal, object, variant } from 'valibot';
 
-import { wasmConfigIn } from '../../pwa/src/configFile';
-import { readJson } from '../../pwa/src/model/read';
-import { text } from '../../pwa/src/model/text';
-import { MODULES } from '../../pwa/src/wasm';
+import { wasmConfigIn } from '../../core/src/configFile';
+import { readJson } from '../../core/src/model/read';
+import { text } from '../../core/src/model/text';
+import { MODULES } from '../../core/src/rust/wasm';
 
 /** One function or type in Rust, as JSON. */
 export const Line = text('RustLine', { min: 2, max: 1_000_000 });

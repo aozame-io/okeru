@@ -1,5 +1,5 @@
 /** What the worker keeps besides the files of the app: answers of an API, and what still has to be sent. */
-import { isText, tableOf } from '../shape';
+import { isText, tableOf } from '../../../core/src/shape';
 import { WAITING, waitingIn, type WaitingRequest } from '../waiting';
 
 export type Outbox = {

@@ -3,11 +3,11 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { withTags } from '../../core/src/app/head';
+import type { Manifest } from '../../core/src/app/manifest';
+import { readPng, writePng, type Picture } from '../../core/src/picture/png';
 import { manifest, png } from '../e2e/site';
 import { finish, type FinishOptions } from '../src/finish';
-import { withTags } from '../src/head';
-import type { Manifest } from '../src/manifest';
-import { readPng, writePng, type Picture } from '../src/png';
 
 const made: string[] = [];
 afterEach(async () => {

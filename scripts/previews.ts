@@ -2,7 +2,7 @@
  * PR ごとのプレビュー。GitHub の API の答えから、サイトに載せるものと、PR に書くコメントを決める。
  * 読み書きは scripts/pages.ts がする。それを動かすジョブは依存を入れないので、Valibot を使わず手で確かめる（docs/DATA.md）。
  */
-import { type Brand, isText, tableOf } from '../packages/pwa/src/shape';
+import { type Brand, isText, tableOf } from '../packages/core/src/shape';
 import { PREVIEWS_DIR, PUBLIC } from '../site/meta';
 
 export type Id = number & Brand<'GitHubId'>;

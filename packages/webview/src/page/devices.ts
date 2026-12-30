@@ -1,5 +1,5 @@
 /** The devices around the computer, as the window tells of them. */
-import { isText, jsonIn, tableOf } from '../../../pwa/src/shape';
+import { isText, jsonIn, tableOf } from '../../../core/src/shape';
 import { wrong } from './given';
 
 /** Something on the network that says that it is there. */

@@ -3,9 +3,10 @@ import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { utimes } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import type { Config } from '../../config/src/config';
+import { wasmConfigIn } from '../../core/src/configFile';
 import { manifest } from '../e2e/site';
-import type { Config } from '../src/config';
-import { pwaConfigIn, wasmConfigIn } from '../src/configFile';
+import { pwaConfigIn } from '../src/configFile';
 import { diagnose } from '../src/doctor';
 import { finish, type FinishOptions } from '../src/finish';
 import { okeru as sveltekit } from '../src/sveltekit';

@@ -1,10 +1,8 @@
 /** What this package takes from the folder of the app: its part of `okeru.config.ts` or `okeru.config.toml`, and the version in `package.json`. */
-import { readFile } from 'node:fs/promises';
 import { isAbsolute, join, resolve } from 'node:path';
 
-import { configIn, said } from '../../pwa/src/configFile';
-import { readJson } from '../../pwa/src/model/read';
-import { PackageVersion } from './model/names';
+import { versionIn } from '../../core/src/app/project';
+import { configIn, said } from '../../core/src/configFile';
 import { configOf, tell } from './model/options';
 import type { PackOptions, WebviewConfig } from './options';
 
@@ -34,11 +32,6 @@ export async function webviewConfigIn(folder: string): Promise<WebviewConfig> {
           },
         }),
   };
-}
-
-export async function versionIn(folder: string): Promise<string | undefined> {
-  const text = await readFile(join(folder, 'package.json'), 'utf8').catch(() => '');
-  return readJson(PackageVersion, text)?.version;
 }
 
 /** What the Vite plugin was given goes before the file. The version is that of the package where neither says one. */

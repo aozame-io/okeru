@@ -2,7 +2,7 @@
 import { copyFile, cp, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { plist, type Value } from '../../webview/src/macApp';
+import { plist, type Value } from '../../core/src/plist';
 import { ALLOWABLE } from './about';
 import { type App, numbersOf, sideOf } from './app';
 import { layAbout, layPage, OWN } from './files';

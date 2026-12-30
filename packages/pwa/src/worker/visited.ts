@@ -2,7 +2,7 @@
  * Pages the server makes, kept once they were seen, so that they open again without a network. Only those the app
  * names are kept, and each with the files it was seen with: a later build has other files.
  */
-import { isMoment, type Moment } from '../shape';
+import { isMoment, type Moment } from '../../../core/src/shape';
 import { DATA, matcher, mayKeep, stillKeeping } from './data';
 import { own } from './shared';
 

@@ -112,7 +112,7 @@ test('CLI がフォルダを仕上げ、使い方と間違いを短く言う', a
 }, 60_000);
 
 test('PNG でない絵からも、ほかに何も入れずにアイコンを作る', async () => {
-  const pictures = join(PACKAGE, 'tests/pictures');
+  const pictures = join(PACKAGE, '../core/tests/pictures');
   const dist = await builtFolder();
   await rm(join(dist, 'manifest.webmanifest'));
   await Bun.write(

@@ -1,5 +1,5 @@
 /** What comes from the helper: values, and the streams in them. */
-import { tableOf, valueIn } from '../../../../pwa/src/shape';
+import { tableOf, valueIn } from '../../../../core/src/shape';
 import { Arriving } from './flow';
 import { type Bytes, type Head, isBytes, type Packed, ROOM, textOf } from './frames';
 import { quietly } from './sending';

@@ -2,9 +2,9 @@
 import { rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-import { writeConfigSchema } from './configSchema';
-import { pictureDecoders } from './pictureDecoders';
-import { bundledNotices, writePublishedTypes } from './publishedTypes';
+import { writeConfigSchema } from '../config/schema';
+import { pictureDecoders } from '../core/build/pictureDecoders';
+import { bundledNotices, writePublishedTypes } from '../core/build/publishedTypes';
 
 async function bundle(config: Bun.BuildConfig): Promise<Bun.BuildArtifact[]> {
   const built = await Bun.build(config);

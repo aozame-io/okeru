@@ -1,8 +1,8 @@
 /** The program of whoever makes the app, which its page may talk to (`host/src/helper.rs`). It is built already, and only looked at here. */
 import { readFile } from 'node:fs/promises';
 
-import { builtProgram, isCrate } from '../../pwa/src/rust';
-import { exists } from './model/manifest';
+import { exists } from '../../core/src/folder';
+import { builtProgram, isCrate } from '../../core/src/rust/cargo';
 
 const isWindows = process.platform === 'win32';
 

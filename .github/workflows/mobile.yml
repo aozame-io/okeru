@@ -7,10 +7,10 @@ on:
   pull_request:
     paths:
       - packages/mobile/**
-      - packages/pwa/src/icons.ts
-      - packages/pwa/src/png.ts
-      - packages/webview/src/macApp.ts
-      - packages/webview/src/model/manifest.ts
+      # アイコンの絵と、アプリの名前など。同じ物を使う packages/pwa と packages/webview の試験は、いつもの CI が動かす
+      - packages/core/src/app/**
+      - packages/core/src/picture/**
+      - packages/core/src/plist.ts
       - .github/workflows/mobile.yml
   workflow_dispatch:
 

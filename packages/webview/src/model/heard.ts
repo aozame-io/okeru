@@ -14,8 +14,8 @@ import {
   uuid,
 } from 'valibot';
 
-import { checked, jsonIn } from '../../../pwa/src/model/read';
-import { amount, text } from '../../../pwa/src/model/text';
+import { checked, jsonIn } from '../../../core/src/model/read';
+import { amount, text } from '../../../core/src/model/text';
 
 const ID = { min: 36, max: 36 };
 /** The same one as long as the window is open. */

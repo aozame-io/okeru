@@ -3,7 +3,7 @@
  * （docs/DATA.md）。読めないものを「まだ出ていない」と読み違えると、出してはいけない版を出すので、必ず止める。
  */
 
-import { type Brand, isText, isTexts, tableOf } from '../packages/pwa/src/shape';
+import { type Brand, isText, isTexts, tableOf } from '../packages/core/src/shape';
 
 export type PackageName = string & Brand<'PackageName'>;
 /** x.y.z の形かは、release.ts の check が見る */

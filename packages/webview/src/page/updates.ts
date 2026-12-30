@@ -1,7 +1,7 @@
 /** What `startPwa()` does in a window (`../../../pwa/src/page.ts`): looks for newer versions of the app, and goes on as them. */
+import { isText, jsonIn, tableOf } from '../../../core/src/shape';
 import { momentIn } from '../../../pwa/src/page/reload';
 import type { UpdateOptions, Updates, UpdateState } from '../../../pwa/src/page/window';
-import { isText, jsonIn, tableOf } from '../../../pwa/src/shape';
 import { ask } from './ask';
 import { wrong } from './given';
 
