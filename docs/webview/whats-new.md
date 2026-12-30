@@ -20,6 +20,7 @@ What an app such as an editor needs: files by path, tabs that become windows, a 
 **Added, for whoever makes the app:**
 
 - **The code of a web app with `@okeru/pwa` also runs in the window.** `@okeru/webview/page` has all functions of the page that `@okeru/pwa` has, so one import is enough
+- [A picture and a title are enough](install.md#what-the-build-has-to-have) for an app: with `public/icon.png` and the `<title>` of the page, no manifest is needed. The folder of the build is found by itself. As in `@okeru/pwa`, there are the options `icon`, `manifest` and `root`
 - The options can also be in [`okeru.config.toml`](api/config.md). With the place of the schema on its first line, the editor offers the options, explains them and marks mistakes while you write
 - **The page changes as you write it.** `bunx @okeru/webview dev` runs your Vite and shows the page in the window of the app, with files, menus and all that a browser does not have. What you save is there at once. See [While you make the app](developing.md)
 - `okeru-webview installer --sign` [signs your app and its installer](signing.md), and on a Mac has Apple notarize it. `okeru-webview signing` tells you the next step in getting the certificates. Without `--sign`, nothing changes
