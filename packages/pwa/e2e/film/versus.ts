@@ -6,7 +6,8 @@ const SYSTEMS = ['macOS', 'Windows', 'Linux'] as const;
 
 /**
  * ほぼ空の同じアプリの、インストーラー（MB）と、画面を 1 行直してインストーラーを作り直す時間（秒、中央値）。
- * GitHub Actions の macos-15（どれも Apple シリコン用だけ）・windows-2025・ubuntu-24.04 で測った（ブランチ bench/tauri-fix）。
+ * GitHub Actions の macos-15（どれも Apple シリコン用だけ）・windows-2025・ubuntu-24.04 で測った。
+ * 測る道具は https://github.com/aozame-io/oss-bench の okeru/ にある。
  * @okeru/webview 0.1.0、Tauri 2.13.1（公式の案内の、最も小さくする設定）、Electron 45.8.2（electron-builder 26.18.0 の既定）。
  * 0.1.0 の次の版は、機能が増えて、何も足していない Tauri より大きくなる。版を出すときに、測り直して、台詞ごと直す。
  */

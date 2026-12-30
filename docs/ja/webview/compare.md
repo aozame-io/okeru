@@ -59,3 +59,4 @@ Tauri は、最初のビルドにはさらに時間がかかります。ペー�
 - Tauri は[公式ガイド](https://v2.tauri.app/concept/size/)にある、サイズが小さくなる設定。electron-builder は既定の設定
 - macOS のサイズとビルド時間は、どのツールも Apple シリコン専用のアプリの値。okeru 0.2.0 からは、この形で作成。0.1.0 の既定は Intel の Mac でも動くアプリで、インストーラーは 1.8 MB
 - どの値も中央値。ビルドは 5 回、最初のビルドは 3 回、起動は 15 回以上測定
+- 測定用のスクリプトは [oss-bench](https://github.com/aozame-io/oss-bench/tree/main/okeru) で公開。だれでも測り直せる。新しいバージョンの測定値もここに掲載
