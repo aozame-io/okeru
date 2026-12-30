@@ -60,8 +60,9 @@ Do not commit them. They are made anew with every build.
 | ---------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | [`@okeru/pwa`](https://www.npmjs.com/package/@okeru/pwa)         | an app that is installed from the browser, and works offline                      |
 | [`@okeru/webview`](https://www.npmjs.com/package/@okeru/webview) | an app that you hand out as a file, in [a window of its own](../webview/index.md) |
+| [`@okeru/mobile`](https://www.npmjs.com/package/@okeru/mobile)   | an app for iPhone, iPad and Android, for [the stores](../mobile/index.md)         |
 
-You can use one without the other. Both are released at the same time under the same version. `@okeru/pwa` was called `@okeru/okeru` up to 0.1.0-alpha.2.
+You can use each without the others. All three are released at the same time under the same version. `@okeru/pwa` was called `@okeru/okeru` up to 0.1.0-alpha.2.
 
 ### Pre-releases
 

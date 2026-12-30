@@ -21,7 +21,7 @@ export async function work(task: () => Promise<void>) {
 | `preventSleep({ screen: true })` | 防ぐ         | 防ぐ           |
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow awake
+bunx @okeru/webview --id io.example.app --allow awake
 ```
 
 - 戻り値の関数を呼び出すまで有効です。アプリの複数の場所から同時に使えます。その場合は、それぞれの戻り値の関数をすべて呼び出すと解除されます

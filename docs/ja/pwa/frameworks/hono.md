@@ -4,7 +4,7 @@ hono は、ブラウザ（`hono/jsx/dom`）とサーバーのどちらでもレ�
 
 ## ブラウザでレンダリングする場合
 
-`public` に アイコンの画像（`icon.svg`、または 1024x1024 の `icon.png`）を置き、ビルドのあとに `okeru` を実行します。次の例では Bun でビルドしています。
+`public` に、アイコンの画像（`icon.svg`、または 1024x1024 の `icon.png`）を置き、ビルドのあとに `okeru` を実行します。次の例では Bun でビルドしています。
 
 ```json
 { "scripts": { "build": "bun build index.html --outdir dist --minify && okeru" } }
@@ -47,7 +47,7 @@ const app = new Hono();
 app.use(okeru());
 ```
 
-サーバーが静的ファイルとして配信するフォルダーに、`icon.png` と、オフラインのときに表示する `offline.html` を置きます。ビルドでは、そのフォルダーを指定します。
+サーバーが静的ファイルとして配信するフォルダーに、アイコンの画像（`icon.svg` か `icon.png`）と、オフラインのときに表示する `offline.html` を置きます。ビルドでは、そのフォルダーを指定します。
 
 ```json
 { "scripts": { "build": "okeru public" } }

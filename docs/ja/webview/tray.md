@@ -15,7 +15,7 @@ await setWhenClosed('tray');
 トレイを使うには、アプリの作成時に権限を指定します。
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow tray
+bunx @okeru/webview --id io.example.app --allow tray
 ```
 
 | プロパティ   | 説明                                                                                                           |

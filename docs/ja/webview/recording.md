@@ -3,7 +3,7 @@
 カメラ・マイク・画面の録画と録音には、ブラウザと同じ API（`getUserMedia()`、`getDisplayMedia()`、`MediaRecorder`）を使います。okeru 専用の API はありません。アプリを作成するときに、使う機能を指定してください。
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow "camera=To record you" --allow "microphone=To record your voice"
+bunx @okeru/webview --id io.example.app --allow "camera=To record you" --allow "microphone=To record your voice"
 ```
 
 ## 録画してファイルに保存する

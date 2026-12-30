@@ -21,7 +21,7 @@ export async function work(task: () => Promise<void>) {
 | `preventSleep({ screen: true })` | no                            | no                            |
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow awake
+bunx @okeru/webview --id io.example.app --allow awake
 ```
 
 - It lasts until you call the function that it gave. Several parts of the app can ask at once: each has a function of its own

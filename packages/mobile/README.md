@@ -15,8 +15,8 @@ bun add -d @okeru/mobile@alpha
 bunx @okeru/mobile dist --id io.example.app
 ```
 
-`dist` is the folder your build wrote, with `index.html` and `manifest.webmanifest` in it. The name, the colour and the icon
-are taken from the manifest. The projects come into `mobile`. Build and open the app:
+`dist` is the folder your build wrote, with an `index.html` in it. The name is the `<title>` of the page, and the icon is
+made of `public/icon.svg` or `icon.png`. A web app manifest can say more. The projects come into `mobile`. Build and open the app:
 
 ```sh
 bunx @okeru/mobile run iphone

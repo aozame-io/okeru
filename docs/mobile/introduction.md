@@ -10,8 +10,8 @@ If your app is fine in a browser, you do not need this: [`@okeru/pwa`](../pwa/in
 ## What you need
 
 - Bun, or Node 22.12 or later
-- A build that writes a folder with `index.html` and `manifest.webmanifest`, made to be served at `/` (`base: '/'` in Vite)
-- A picture for the icon, in the manifest or in the [settings](api/index.md): an SVG, or a square picture of 1024x1024, which the App Store wants
+- A build that writes a folder with an `index.html`, made to be served at `/` (`base: '/'` in Vite)
+- A picture for the icon in `public` (`static` in SvelteKit): `icon.svg`, or a square `icon.png` of 1024x1024, which the App Store wants. Another place can be said in the [settings](api/index.md)
 - For iPhone and iPad, a Mac with [Xcode](https://developer.apple.com/xcode/)
 - For Android, [Android Studio](https://developer.android.com/studio) on any computer
 
@@ -25,7 +25,7 @@ bun run build
 bunx @okeru/mobile dist --id io.example.app
 ```
 
-`dist` is the folder that your build wrote. The name, the colour and the icon are taken from the manifest. `--id` is what the app is called among all apps, and can never be changed once the app is in a store.
+`dist` is the folder that your build wrote. The name is the `<title>` of the page. If there is a `manifest.webmanifest` in the folder, the name, the colour and the icon are taken from it. `--id` is what the app is called among all apps, and can never be changed once the app is in a store.
 
 The projects come into `mobile`:
 

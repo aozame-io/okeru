@@ -60,8 +60,9 @@ bunx okeru doctor
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | [`@okeru/pwa`](https://www.npmjs.com/package/@okeru/pwa)         | ブラウザからインストールでき、オフラインでも動くアプリ                    |
 | [`@okeru/webview`](https://www.npmjs.com/package/@okeru/webview) | ファイルとして配布し、[専用のウィンドウ](../webview/index.md)で開くアプリ |
+| [`@okeru/mobile`](https://www.npmjs.com/package/@okeru/mobile)   | [ストア](../mobile/index.md)で公開する、iPhone・iPad・Android のアプリ    |
 
-どちらか一方だけでも使えます。2 つのパッケージは、常に同じバージョン番号で同時にリリースします。`@okeru/pwa` は、0.1.0-alpha.2 までは `@okeru/okeru` という名前でした。
+どれか 1 つだけでも使えます。3 つのパッケージは、常に同じバージョン番号で同時にリリースします。`@okeru/pwa` は、0.1.0-alpha.2 までは `@okeru/okeru` という名前でした。
 
 ### プレリリース
 

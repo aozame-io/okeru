@@ -61,7 +61,7 @@ export default function Layout({ children }) {
 ## With a server
 
 - Make a `public/offline.html`. It is shown for pages that are not there without a network. It is a file of its own, not a page of Next.js
-- Name the pages that open again once they were seen: `okeru --visited '/articles/*'`. Next.js marks pages that it draws for each request as `no-store`, and those are never kept ([Pages your server draws](../server-pages.md))
-- `days`, `entries` and the like need [a script of your own](../api/options.md#more-than-the-command-line-can-say)
+- Name the pages that open again once they were seen: `okeru --visited '/articles/*'`. Next.js marks pages that it draws for each request as `no-store`, and those are never kept ([Server-rendered pages](../server-pages.md))
+- Write `days`, `entries` and the like into [okeru.config.ts](../api/options.md#more-than-the-command-line-can-say)
 
 If the app used next-pwa, read [Move from another library](../moving.md#from-next-pwa) first.

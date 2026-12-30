@@ -47,7 +47,7 @@ const app = new Hono();
 app.use(okeru());
 ```
 
-Put `icon.png` and an `offline.html`, the page for when there is no network, into the folder of files that your server gives out as they are. Name that folder in the build:
+Put `icon.svg` or `icon.png`, and an `offline.html`, the page for when there is no network, into the folder of files that your server gives out as they are. Name that folder in the build:
 
 ```json
 { "scripts": { "build": "okeru public" } }
@@ -55,6 +55,6 @@ Put `icon.png` and an `offline.html`, the page for when there is no network, int
 
 That is all. The app can be installed, and pages that have a head get what they need in it. Pages that link a manifest themselves are left as they are, so take that link out. If you use `compress()`, put it before `okeru()`.
 
-To open pages again that were seen once, name them: `okeru public --visited '/articles/*'` ([Pages your server draws](../server-pages.md)). For a button that installs the app, call [`startPwa()`](../install-button.md) in your code for the browser, and build that code into the same folder before `okeru` runs.
+To open pages again that were seen once, name them: `okeru public --visited '/articles/*'` ([Server-rendered pages](../server-pages.md)). For a button that installs the app, call [`startPwa()`](../install-button.md) in your code for the browser, and build that code into the same folder before `okeru` runs.
 
 Every change to okeru is tried with a hono server on Bun. Node and Cloudflare Workers were tried by hand.

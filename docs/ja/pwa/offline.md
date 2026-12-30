@@ -59,4 +59,4 @@ okeru --keep '/api/articles/*=network-first' --visited '/articles/*'
 okeru --pages '/boards/*=index.html' --offline '/settings/*=settings/index.html' --ignore '/api/*'
 ```
 
-サイズの大きい wasm は `okeru --needs '/*.wasm'` で指定します。`days` や `entries` などを指定するには、[スクリプトを自分で書く](api/options.md#コマンドラインで指定できない設定)必要があります。
+サイズの大きい wasm は `okeru --needs '/*.wasm'` で指定します。`days` や `entries` などはコマンドラインでは指定できないので、[okeru.config.ts](api/options.md#コマンドラインで指定できない設定) に書きます。

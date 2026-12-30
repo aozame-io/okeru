@@ -3,7 +3,7 @@
 バッテリー駆動中は処理を減らす、スリープの前に保存する、席を離れている間はロックするといったことができます。
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow power --allow idle
+bunx @okeru/webview --id io.example.app --allow power --allow idle
 ```
 
 ## バッテリー

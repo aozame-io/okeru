@@ -65,7 +65,7 @@ export default {
 };
 ```
 
-On the command line, `--visited-signed-in '/mypage/*'` does this for pages.
+On the command line, `--visited-signed-in '/mypage/*'` does this for pages. Write `signedIn` of `keep` into [okeru.config.ts](api/options.md#more-than-the-command-line-can-say).
 
 | What the server sends                                                                                           | Without `signedIn`                 | With it  |
 | --------------------------------------------------------------------------------------------------------------- | ---------------------------------- | -------- |

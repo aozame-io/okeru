@@ -7,25 +7,25 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 - [Introduction](./introduction.md)
 - [Install](./install.md)
 - [Your first app](./first-app.md)
-- [While you make the app](./developing.md)
+- [Development](./developing.md)
 
 ## In the window
 
 - [What works in the window](./in-the-window.md)
 - [Open and save files](./files.md)
 - [Files and folders by path](./disk.md)
-- [Say where the app may connect to](./connect.md)
+- [Allowed connections](./connect.md)
 - [Fetch from other servers](./fetch.md)
 - [Links that open the app](./links.md)
 - [Open it from a terminal](./command.md)
-- [What the app has to ask for](./permissions.md)
+- [Permissions](./permissions.md)
 - [Record pictures and sound](./recording.md)
 - [Menus](./menus.md)
 - [The tray](./tray.md)
 - [Notifications](./notifications.md)
 - [When the window is closed](./closing.md)
 - [The menu of the icon](./icon-menu.md)
-- [Keys that work everywhere](./shortcuts.md)
+- [Global shortcuts](./shortcuts.md)
 - [Commands and terminals](./commands.md)
 - [Paste into other apps](./paste.md)
 - [The window and its icon](./window-and-icon.md)
@@ -35,16 +35,16 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 - [Open at login](./login.md)
 - [After a crash or a hang](./recovery.md)
 - [Error log](./error-log.md)
-- [Ask who it is](./verify.md)
+- [Touch ID and Windows Hello](./verify.md)
 - [Keep the computer awake](./awake.md)
 - [Battery, sleep and being away](./power.md)
 - [Screens, text size and fonts](./display.md)
 - [Passwords and tokens](./secrets.md)
-- [The computer](./computer.md)
+- [System information](./computer.md)
 - [Devices](./devices.md)
 - [Functions in Rust](./rust.md)
 - [Native code of your own](./helper.md)
-- [What does not work](./limits.md)
+- [Limitations](./limits.md)
 
 ## Test and hand out
 
@@ -68,5 +68,5 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 ## More
 
 - [Compared with Tauri and Electron](./compare.md)
-- [Questions](./faq.md)
+- [FAQ](./faq.md)
 - [What's new](./whats-new.md)

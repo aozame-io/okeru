@@ -15,7 +15,7 @@ const signOut = () => setSecret('token', null);
 Say that the app uses them:
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow secrets
+bunx @okeru/webview --id io.example.app --allow secrets
 ```
 
 | System  | Where it is                                                     | Who else can read it                                              |
@@ -44,7 +44,7 @@ const takeToken = () => getSecret('bank');
 ```
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow secrets --allow identity
+bunx @okeru/webview --id io.example.app --allow secrets --allow identity
 ```
 
 This is more than [`verifyPerson()`](verify.md), which the app has to ask for by itself. Here the text is locked with a key that the system uses only after it has asked, so another program that reads the place cannot open it without the person being asked.

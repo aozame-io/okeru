@@ -3,7 +3,7 @@
 An editor or a viewer is often wanted where a terminal is: `notes .` opens the folder that the terminal is in. Give your app a command, and let people switch it on.
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --command notes
+bunx @okeru/webview --id io.example.app --command notes
 ```
 
 In [`okeru.config.ts`](api/config.md) it is `command: 'notes'`. It has small letters from a to z, digits and `-`. The file of the program gets the same name.

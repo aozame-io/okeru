@@ -17,7 +17,7 @@ await notify({
 アプリの作成時に権限を指定します。
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow notifications
+bunx @okeru/webview --id io.example.app --allow notifications
 ```
 
 通知を押すと、`open` のページが開きます。そのページを表示しているウィンドウがあれば最前面に表示し、なければ新しいウィンドウで開きます。[`"client_mode": "focus-existing"`](links.md) を指定したアプリでは、新しいウィンドウは開かず、`launchQueue` に URL が渡されます。
@@ -89,7 +89,7 @@ await stopPush();
 ウィンドウは [`appFetch()`](fetch.md) と同じ方法でサーバーと通信します。そのため、アプリの作成時に接続先も指定します。
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow notifications --connect https://app.example.com
+bunx @okeru/webview --id io.example.app --allow notifications --connect https://app.example.com
 ```
 
 - **どの OS でも、ウィンドウにはプッシュサービスからの通知は届きません。** ウィンドウではサービスワーカーが動作せず、macOS の WebView は [Web Push にも対応していない](https://developer.apple.com/forums/thread/760767)ためです。代わりに、アプリが動作している間、アプリからサーバーに問い合わせ続けます。アプリが終了している間は届かず、その間に送信した通知は、次にアプリを開いたときに表示されます。それでは遅い場合は、[トレイで動作を続ける](closing.md)か、[ログイン時に起動する](login.md)ように設定してください

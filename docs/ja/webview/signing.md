@@ -5,7 +5,7 @@
 [macOS](#macos) と [Windows](#windows) の準備が済んでいれば、`--sign` を付けるだけで、署名したインストーラーを作成できます。
 
 ```sh
-bunx @okeru/webview dist --id io.example.app
+bunx @okeru/webview --id io.example.app
 bunx @okeru/webview installer native --sign
 ```
 

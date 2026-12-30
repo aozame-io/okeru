@@ -20,7 +20,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
       - run: bun install --frozen-lockfile
       - run: bun run build
-      - run: bunx @okeru/webview dist --id io.example.app
+      - run: bunx @okeru/webview --id io.example.app
       - name: NSIS, which makes the installer for Windows
         if: runner.os == 'Windows'
         run: choco install nsis --yes --no-progress

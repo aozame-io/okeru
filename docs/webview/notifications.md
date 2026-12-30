@@ -17,7 +17,7 @@ await notify({
 The app has to say that it uses them:
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow notifications
+bunx @okeru/webview --id io.example.app --allow notifications
 ```
 
 A press opens the page in `open`: in the window that shows it already, or else in another one. An app with [`"client_mode": "focus-existing"`](links.md) opens no other window, and gets the address through `launchQueue`.
@@ -89,7 +89,7 @@ await stopPush();
 The window speaks to the server by way of [`appFetch()`](fetch.md), so the app has to name it, too:
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow notifications --connect https://app.example.com
+bunx @okeru/webview --id io.example.app --allow notifications --connect https://app.example.com
 ```
 
 - **No push service reaches a window.** Apple [leaves that out of web views](https://developer.apple.com/forums/thread/760767). The app asks the server itself instead, for as long as it runs. While it is closed nothing comes, and what was sent meanwhile comes when it is opened again. Let it [go on in the tray](closing.md) or [open at login](login.md), if that is too late

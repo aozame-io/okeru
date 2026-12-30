@@ -12,7 +12,7 @@ if (!isPasted) alert('It is copied. Paste it with Ctrl+V, or ⌘V on a Mac.');
 この機能を使うには、アプリの作成時に権限を指定します。
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow paste
+bunx @okeru/webview --id io.example.app --allow paste
 ```
 
 - 直前に使っていたアプリに切り替えて、カーソルの位置に貼り付けます。[グローバルショートカット](shortcuts.md)から呼び出した場合など、自分のアプリが前面にないときは、ユーザーが使っているアプリにそのまま貼り付けます

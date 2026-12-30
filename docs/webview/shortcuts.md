@@ -1,4 +1,4 @@
-# Keys that work everywhere
+# Global shortcuts
 
 Keys that reach the app while another one is in front. For keys inside the window, use `keydown` as on any page, or `key` of a [menu](menus.md).
 
@@ -12,7 +12,7 @@ if (taken.length > 0) console.warn(`Another app has ${taken.join(', ')}`);
 The app has to say that it uses them:
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow shortcuts
+bunx @okeru/webview --id io.example.app --allow shortcuts
 ```
 
 - `setShortcuts()` gives back the keys that could not be had, because another app has them or there are no such keys. On macOS it does not learn of all of them ([Is a key free?](#is-a-key-free))
