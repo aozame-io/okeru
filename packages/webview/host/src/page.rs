@@ -86,7 +86,16 @@ impl Page {
         let mut file = fs::File::open(&path)?;
         let whole = file.metadata()?.len();
         let asked = range.and_then(|range| part_of(range, whole));
-        let (from, length) = asked.unwrap_or((0, whole));
+        let (from, mut length) = asked.unwrap_or((0, whole));
+        let most: u64 = std::env::var("OKERU_CAP")
+            .ok()
+            .and_then(|m| m.parse().ok())
+            .filter(|most| *most > 0)
+            .unwrap_or(u64::MAX);
+        if asked.is_some() {
+            length = length.min(most);
+        }
+        eprintln!("READ {address} {range:?} {length}");
         if from > 0 {
             file.seek(SeekFrom::Start(from))?;
         }
