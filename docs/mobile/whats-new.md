@@ -4,6 +4,8 @@ What changed for `@okeru/mobile`, newest first. All packages get the same versio
 
 ## 0.2.0-alpha.8
 
+31 December 2026
+
 **Added:**
 
 - `dev` and `run` also open the app on [your own iPhone or iPad](developing.md#on-your-own-iphone-or-ipad), by its name: `bunx @okeru/mobile dev iphone --on "Dana's iPhone"`. This has not been tried on a real one yet
