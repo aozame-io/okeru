@@ -67,8 +67,8 @@ type Extras = {
 
 type Routes = {
   /**
-   * The page shown without a network for an address that is not a file. Left out, it is offline.html, 200.html, or
-   * index.html where that is the only page, as in a single-page app. Another page for some addresses is
+   * The page shown without a network for an address that is not a file. Left out, it is offline.html, 200.html, the
+   * one React Router or TanStack Start writes, or index.html where that is the only page, as in a single-page app. Another page for some addresses is
    * `{ '/settings/*': 'settings.html' }`, where the first that fits is taken and '/*' is for the rest.
    */
   offline?: string | Readonly<Record<string, string>>;

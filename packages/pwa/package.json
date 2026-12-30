@@ -12,6 +12,8 @@
     "nextjs",
     "nuxt",
     "sveltekit",
+    "react-router",
+    "tanstack-start",
     "astro",
     "hono"
   ],

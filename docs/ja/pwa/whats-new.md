@@ -2,6 +2,14 @@
 
 `@okeru/pwa` の変更点を新しい順にまとめています。すべてのパッケージは、常に同じバージョン番号で同時にリリースします。ほかのパッケージについては、[@okeru/webview の新着情報](../webview/whats-new.md)と [@okeru/mobile の新着情報](../mobile/whats-new.md)を参照してください。インストールされているバージョンは `bunx okeru --version` で確認できます。
 
+## 0.2.0-alpha.7
+
+まだリリースしていません
+
+**追加:**
+
+- [React Router](frameworks/react-router.md) のフレームワークモードと [TanStack Start](frameworks/tanstack.md) に、Vite のプラグインで対応しました。静的出力でもサーバーでも使えます。これまでは、`sw.js` が出力されないか、ページが出力される前に処理が終わっていました
+
 ## 0.2.0-alpha.6
 
 2026 年 12 月 31 日

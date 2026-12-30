@@ -27,7 +27,7 @@ features:
     details: One call asks the browser to install the app, or shows the steps where a browser cannot ask. The icons are made from one picture.
     link: /pwa/install-button
   - title: Any framework
-    details: React, Preact, Vue and Svelte with Vite, hono, Next.js, Astro, SvelteKit and Nuxt, each tried with a real app on every change.
+    details: React, Preact, Vue and Svelte with Vite, React Router, TanStack, hono, Next.js, Astro, SvelteKit and Nuxt, each tried with a real app on every change.
     link: /pwa/frameworks/
   - title: Add what you need
     details: Sending later, notifications, and what other apps share. Each is a few lines, and only for the apps that want it.

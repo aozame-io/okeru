@@ -2,6 +2,14 @@
 
 What changed for `@okeru/pwa`, newest first. All packages get the same version at the same time. For the others, see what's new in [@okeru/webview](../webview/whats-new.md) and [@okeru/mobile](../mobile/whats-new.md). `bunx okeru --version` says which one you have.
 
+## 0.2.0-alpha.7
+
+Not released yet
+
+**Added:**
+
+- [React Router](frameworks/react-router.md) as a framework and [TanStack Start](frameworks/tanstack.md) work with the plugin of Vite, as files and on a server. Until now, the build ended without a `sw.js`, or was finished before the pages were written
+
 ## 0.2.0-alpha.6
 
 31 December 2026
