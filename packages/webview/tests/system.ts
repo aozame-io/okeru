@@ -9,7 +9,7 @@ import { basename, join } from 'node:path';
 import { copied, put } from './board';
 import { desktop } from './desktop';
 import { goThrough, hands, hasTitle, picture, type Step } from './hands';
-import { found, ID, make } from './made';
+import { found, ID, make, type Made } from './made';
 
 const { platform } = process;
 const ALLOWED = [
@@ -24,6 +24,10 @@ const ALLOWED = [
   'notifications',
 ];
 const linux = platform === 'linux' ? await desktop('notices.py') : undefined;
+/** A notification that is pressed brings the window to the front, and without a window manager the next one would not get the keys. */
+await using desk =
+  platform === 'linux' ? Bun.spawn(['openbox'], { stdio: ['ignore', 'ignore', 'ignore'] }) : null;
+if (desk !== null) await Bun.sleep(1000);
 /** Where the app finds the desktop. */
 const way = linux === undefined ? {} : { DBUS_SESSION_BUS_ADDRESS: linux.address };
 
@@ -91,6 +95,19 @@ const expect = (said: Said, expected: Record<string, unknown>): void => {
   });
 };
 
+/** What Windows opens the program with when the first button of the last notification is pressed. */
+async function pressNotice({ kept, open }: Made): Promise<void> {
+  const file = Bun.file(join(kept, 'notices/ways.json'));
+  const read = async (tries: number): Promise<string> => {
+    if (await file.exists()) return file.text();
+    if (tries === 0) throw new Error('the window has written nothing for a notification');
+    await Bun.sleep(500);
+    return read(tries - 1);
+  };
+  const [{ word } = { word: '' }] = JSON.parse(await read(40)) as { word: string }[];
+  open('--notice', `okeru-0:${word}/0`);
+}
+
 {
   await using made = await make(ALLOWED, way);
   const file = join(made.folder, 'system.txt');
@@ -127,6 +144,8 @@ const expect = (said: Said, expected: Record<string, unknown>): void => {
         if (text !== '画面から') problems.push({ copied: text });
       },
     ],
+    // Nobody is here to press it. Windows would open this link, which leads to the program
+    ...((platform === 'win32' ? [['notice', () => pressNotice(made)]] : []) satisfies Step[]),
     [
       'folder',
       async (isWaiting) => {
@@ -158,13 +177,16 @@ const expect = (said: Said, expected: Record<string, unknown>): void => {
     });
     if ((await Bun.file(join(folder, '中/new.txt')).text()) !== 'in the folder')
       problems.push('the folder has no new file');
-    if (platform === 'win32') expect(said, { permission: 'granted', shown: 'show' });
+    if (platform === 'win32')
+      expect(said, { permission: 'granted', shown: 'show', notice: 'opened', later: ['on', 'on'] });
     if (platform === 'linux')
       expect(said, {
         location: 'unknown',
         permission: 'granted',
         shown: 'show',
         clicked: 'click',
+        notice: 'opened',
+        later: ['on', 'on'],
         person: 'unavailable',
       });
     else if (!['could be asked', 'unavailable'].includes(String(said['person'])))
@@ -191,7 +213,7 @@ const expect = (said: Said, expected: Record<string, unknown>): void => {
   // This needs no word of the maker
   await expectSystem(said);
   const no = 'NotAllowedError';
-  expect(said, { copied: no, person: no, device: no, load: no, apps: no });
+  expect(said, { copied: no, person: no, device: no, load: no, apps: no, notice: no, later: no });
   if (platform !== 'darwin') expect(said, { location: 'refused', permission: 'denied' });
   // Without a camera, as here, Edge says NotFoundError before it asks whether the app may use one,
   // so that says nothing. The answer for a camera is tested in host/src/allowed.rs
@@ -199,7 +221,13 @@ const expect = (said: Said, expected: Record<string, unknown>): void => {
 if (linux !== undefined) {
   // Of the first app, and none of the second
   const shown = await linux.end();
-  if (shown.trim() !== JSON.stringify(['Sample', 'お知らせ', '本文'])) problems.push({ shown });
+  const expected = [
+    ['Sample', 'お知らせ', '本文'],
+    ['Sample', '画面から', '1 &lt; 2', [['0', '開く']], true],
+    ['Sample', 'あとで', ''],
+  ];
+  if (shown.trim() !== expected.map((one) => JSON.stringify(one)).join('\n'))
+    problems.push({ shown, expected });
 }
 if (problems.length === 0)
   console.error('okeru-webview: the page has what it was allowed to have, and nothing else');
