@@ -13,6 +13,11 @@ pub struct System {
     /// Of the computer, also when this program was made for another one and is translated.
     cpu: &'static str,
 }
+impl std::fmt::Display for System {
+    fn fmt(&self, into: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(into, "{} {} {}", self.name, self.version, self.cpu)
+    }
+}
 pub fn read() -> System {
     let (name, version) = called();
     System {

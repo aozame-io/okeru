@@ -50,8 +50,8 @@ notice.hidden = (await whyReloaded()) === undefined;
 | `'frozen'`  | the page did not respond, and the person chose to reload it          |
 | `undefined` | anything else, such as a normal start or a reload by the page itself |
 
-In a browser it is always `undefined`. okeru sends no reports of crashes anywhere. If you want to keep a record, use this value to write
-one yourself.
+In a browser it is always `undefined`. okeru sends no reports of crashes anywhere. To keep a record on the
+person's computer, turn on the [error log](error-log.md).
 
 ## Limits
 
