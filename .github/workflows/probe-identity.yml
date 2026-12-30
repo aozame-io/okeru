@@ -34,5 +34,5 @@ jobs:
           install_args: bun
           cache: false
       - run: mkdir ../try && cd ../try && /c/Windows/System32/tar.exe -xf ../okeru/probe.zip
-      - run: cd ../try && bun go.ts
+      - run: cd ../try && mise exec bun -- bun go.ts
         timeout-minutes: 5
