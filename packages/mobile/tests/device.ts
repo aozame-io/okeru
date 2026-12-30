@@ -10,6 +10,8 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import { TEXTS } from './texts';
+
 /* oxlint-disable no-console -- 端末の試験の経過を、記録に残す */
 const ID = 'io.example.okeru-sample';
 const ANDROID_ID = 'io.example.okeru_sample';
@@ -52,7 +54,8 @@ const server = Bun.serve({
 async function until<Value>(
   what: string,
   look: () => Promise<Value | undefined> | Value | undefined,
-  seconds = 60,
+  // 遅い機械では、アプリを開いてから画面の答えが届くまで 30 秒を超える
+  seconds = 180,
 ): Promise<Value> {
   const end = Date.now() + seconds * 1000;
   // oxlint-disable-next-line no-restricted-syntax -- 間を空けて見に行き、見えたところで止める
@@ -80,6 +83,13 @@ const said = (name: string, seconds?: number): Promise<string> =>
     },
     seconds,
   );
+
+/** 端末を暗い色にしたことが、画面に届くまで聞く。遅い機械では、数秒かかる */
+const isDark = (): Promise<true> =>
+  until('暗い色', async () => {
+    next = 'dark';
+    return (await said('dark')) === 'true' ? true : undefined;
+  });
 
 async function picture(name: string): Promise<void> {
   const file = join(pictures, `${device}-${name}.png`);
@@ -128,21 +138,8 @@ try {
   const files: Record<string, string | Blob> = {
     'index.html': Bun.file(join(SAMPLE, 'index.html')),
     'icon.png': Bun.file(join(SAMPLE, 'icon.png')),
-    'manifest.webmanifest': JSON.stringify({
-      name: `The app's "sample" & more`,
-      short_name: "あ's & <okeru>",
-      background_color: '#0b3d2e',
-      lang: 'ja',
-      icons: [{ src: 'icon.png', sizes: '512x512', type: 'image/png' }],
-    }),
     '_app/main.js': await code.text(),
-    '_app/main.js.gz': 'packed',
-    '_app/あ b.txt': 'a file',
-    '.well-known/a.json': '{}',
-    'in/index.html': 'inner',
-    'about.html':
-      '<!doctype html><html><head><script type="module" src="/_app/main.js"></script></head><body></body></html>',
-    'numbers.txt': '0123456789',
+    ...TEXTS,
   };
   await Promise.all(Object.entries(files).map(([name, text]) => Bun.write(join(page, name), text)));
   await Bun.write(join(folder, 'package.json'), '{ "private": true, "version": "1.2.3" }');
@@ -214,8 +211,11 @@ export default defineConfig({ mobile: { page: 'page', id: '${ID}', allow: { came
   if (isAndroid) expect(camera).toBe('"given"');
 
   // もう一度開くと、保存したものが残っている
-  await Bun.$`${BUN} ${cli} run ${device}`.cwd(folder);
-  expect(JSON.parse(await said('results'))).toMatchObject({ times: '2' });
+  const reopen = async (): Promise<string> => {
+    await Bun.$`${BUN} ${cli} run ${device}`.cwd(folder);
+    return said('results');
+  };
+  expect(JSON.parse(await reopen())).toMatchObject({ times: '2' });
 
   if (isAndroid) {
     next = 'confirm';
@@ -247,13 +247,10 @@ export default defineConfig({ mobile: { page: 'page', id: '${ID}', allow: { came
     // 最初のページで戻ると、アプリの外へ出る
     await Bun.$`${adb} shell input keyevent BACK`;
     await until('アプリの外', outside);
-    await Bun.$`${BUN} ${cli} run ${device}`.cwd(folder);
-    await said('results');
+    await reopen();
 
     await Bun.$`${adb} shell cmd uimode night yes`.quiet();
-    await Bun.sleep(1000);
-    next = 'dark';
-    expect(await said('dark')).toBe('true');
+    await isDark();
 
     next = 'leave';
     await until('ブラウザー', outside);
@@ -267,19 +264,15 @@ export default defineConfig({ mobile: { page: 'page', id: '${ID}', allow: { came
     console.log(`.aab: ${String(Math.round(bundle.size / 1024))} KB`);
   } else {
     await Bun.$`xcrun simctl ui booted appearance dark`.quiet();
-    await Bun.sleep(1500);
-    next = 'dark';
-    expect(await said('dark')).toBe('true');
+    await isDark();
     next = 'save';
     await Bun.sleep(10_000);
     await picture('save');
-    await Bun.$`${BUN} ${cli} run ${device}`.cwd(folder);
-    await said('results');
+    await reopen();
     next = 'confirm';
     await Bun.sleep(2000);
     await picture('confirm');
-    await Bun.$`${BUN} ${cli} run ${device}`.cwd(folder);
-    await said('results');
+    await reopen();
     next = 'leave';
     await Bun.sleep(15_000);
     await picture('browser');
