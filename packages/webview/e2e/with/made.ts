@@ -180,5 +180,7 @@ export async function ends(app: Bun.Subprocess): Promise<boolean> {
   const timer = setTimeout(() => app.kill(), LONGEST);
   const code = await app.exited;
   clearTimeout(timer);
+  // A crash, an error of its own, or the `kill` above
+  if (code !== 0) console.error(`okeru-webview: it ended with ${app.signalCode ?? code}`);
   return code === 0;
 }
