@@ -39,7 +39,7 @@ async function workerWith(parts: 'more' | 'less', entry = 'src/worker/worker.ts'
 }
 await Bun.write(
   'src/build/workerSource.ts',
-  `// Written by pack.ts from src/worker\nexport const workerSource: string = ${await workerWith('more')};\n/** Without what only some apps turn on. */\nexport const smallWorkerSource: string = ${await workerWith('less')};\n/** For the development server. */\nexport const pushWorkerSource: string = ${await workerWith('less', 'src/worker/dev.ts')};\n`,
+  `// Written by pack.ts from src/worker\nexport const workerSource: string = ${await workerWith('more')};\n/** Without what only some apps turn on. */\nexport const smallWorkerSource: string = ${await workerWith('less')};\n/** For the development server. */\nexport const pushWorkerSource: string = ${await workerWith('less', 'src/worker/dev.ts')};\n/** Above the worker of MSW. */\nexport const besideSource: string = ${await workerWith('less', 'src/worker/beside.ts')};\n/** For the page, where nothing else has it. */\nexport const relaySource: string = ${await workerWith('less', 'src/page/relayed.ts')};\n`,
 );
 await bundle({ entrypoints: ['src/page.ts'], target: 'browser', outdir: 'dist' });
 // On its own, since it also runs on servers without anything of Node, such as Cloudflare Workers

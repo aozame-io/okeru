@@ -263,6 +263,11 @@ description = "本物の窓で、ページの中の文字を検索する。ア�
 depends = ["build:webview"]
 run = "bun packages/webview/tests/find.ts"
 
+[tasks."test:playing"]
+description = "本物の窓で、アプリに入れた動画と音を、ふつうの書き方（src・source・new Audio()）で再生する（Linux では gstreamer1.0-plugins-good も要る）"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/playing.ts"
+
 [tasks."test:upload"]
 description = "本物の窓でファイルを選び、マウスで落として、サーバーへ送る（Linux では xdotool・xclip・python3-gi が要る）"
 depends = ["build:webview"]

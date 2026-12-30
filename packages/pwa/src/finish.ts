@@ -20,6 +20,7 @@ import {
 } from '../../core/src/model/names';
 import { makeApp } from './build/app';
 import { calledIn, ownCode, receivingOf, rulesOf, START } from './build/extras';
+import { mocksOf } from './build/mocks';
 import type { BuildFile } from './build/model/buildFile';
 import { type Needed, settingsOf } from './build/model/options';
 import type { FinishOptions } from './build/options';
@@ -189,13 +190,12 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
   });
   const needs = (settings.needs ?? []).map(patternOf);
   const code = await ownCode(settings.addToWorker);
-  const called = await calledIn([
-    ...[...now].filter((name) => name !== worker).map((name) => join(folder, name)),
-    ...elsewhere.values(),
-  ]);
+  const own = [...now].filter((name) => name !== worker);
+  const sources = [...own.map((name) => join(folder, name)), ...elsewhere.values()];
+  const [called, mocks] = await Promise.all([calledIn(sources), mocksOf(folder, all, sources)]);
   const started = called.startPwa;
   const { receiving, warnings: sharing } = receivingOf(app.manifest, called.onReceived);
-  warnings.push(...sharing);
+  warnings.push(...mocks.warnings, ...sharing);
   const rules = {
     ...rulesOf(settings, there, addressOf),
     ...routes,
@@ -203,7 +203,7 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
   };
   if (!started) {
     if ([...now].some((name) => name.endsWith('.html') && !NEVER.test(name))) {
-      await write(join(folder, START), startSource(worker, all));
+      await write(join(folder, START), mocks.front + startSource(worker, all));
       now.add(START);
     } else {
       warnings.push(
@@ -287,7 +287,9 @@ export async function finish(folder: string, options: FinishOptions = {}): Promi
     ...(visited.length === 0 ? {} : { visited }),
     ...rules,
   };
-  await write(join(folder, worker), `${code}const BUILD = ${JSON.stringify(build)};\n${source}`);
+  const text = `${code}const BUILD = ${JSON.stringify(build)};\n${source}`;
+  const written = [[worker, text] as const, ...mocks.files(text)];
+  await Promise.all(written.map(([name, body]) => write(join(folder, name), body)));
   return {
     files: files.filter(({ later }) => later !== true).length,
     bytes: size,
