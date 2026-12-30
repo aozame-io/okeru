@@ -1,0 +1,34 @@
+name: apt probe
+on:
+  push:
+    branches: [try/apt]
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04, ubuntu-22.04-arm, ubuntu-24.04-arm]
+        patience: ['', '1']
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: cat /etc/apt/apt-mirrors.txt; cat /etc/apt/sources.list /etc/apt/sources.list.d/*ubuntu* | grep -v '^#'; ls /etc/apt/apt.conf.d; cat /etc/apt/apt.conf.d/*etr* || true
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        env:
+          SKIP_DEPS: '1'
+        with:
+          version: 2026.12.13
+          install_args: bun
+          cache: false
+      - run: ${{ matrix.patience && 'APT_PATIENCE=1' || '' }} bun scripts/apt.ts libwebkit2gtk-4.1-dev
+      - run: bun scripts/apt.ts
+      - run: |
+          for m in http://azure.archive.ubuntu.com http://archive.ubuntu.com http://azure.ports.ubuntu.com/ubuntu-ports http://ports.ubuntu.com/ubuntu-ports; do
+            u=$m; [[ $m == *archive* ]] && u=$m/ubuntu
+            curl -sL -m 30 -o /dev/null -w "$m %{http_code} %{speed_download}\n" $u/dists/noble/universe/binary-$(dpkg --print-architecture)/Packages.gz || true
+          done
