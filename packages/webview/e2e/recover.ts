@@ -64,11 +64,17 @@ async function crash(isGone: () => Promise<boolean>): Promise<void> {
 const pressed = (words: string): string => `
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-Add-Type -Namespace Okeru -Name User -MemberDefinition '[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string kind, string title);'
+Add-Type -Namespace Okeru -Name User -MemberDefinition @'
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string kind, string title);
+[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+[DllImport("user32.dll")] public static extern void mouse_event(uint what, uint x, uint y, uint data, UIntPtr more);
+'@
 $dialog = [Windows.Automation.AutomationElement]::FromHandle([Okeru.User]::FindWindow('#32770', 'Sample'))
 $named = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::NameProperty, '${words}')
-$button = $dialog.FindFirst([Windows.Automation.TreeScope]::Descendants, $named)
-$button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()`;
+$at = $dialog.FindFirst([Windows.Automation.TreeScope]::Descendants, $named).Current.BoundingRectangle
+[void][Okeru.User]::SetCursorPos($at.X + $at.Width / 2, $at.Y + $at.Height / 2)
+[Okeru.User]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
+[Okeru.User]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)`;
 /** The second button. On Linux the mouse finds it: the dialog is the only large window with the name of the app. Elsewhere its words do. */
 async function reload(): Promise<void> {
   const words = TEXTS.reload.nl;
