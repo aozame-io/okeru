@@ -51,7 +51,7 @@ export default defineConfig({
 
 ## TOML で書く
 
-同じ設定を `okeru.config.toml` にも書けます。使えるオプションと、設定のチェックの内容は同じです。
+同じ設定を `okeru.config.toml` にも書けます。使えるオプションと設定のチェックの内容は、`okeru.config.ts` と同じです。
 
 ```toml
 #:schema ./node_modules/@okeru/webview/dist/config.schema.json

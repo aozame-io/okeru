@@ -42,7 +42,7 @@ The paths in the file are counted from the folder that it is in, and `icon` from
 
 ## In TOML
 
-The same can be said in `okeru.config.toml`. Take it if you know TOML better than TypeScript, or if your project has no TypeScript at all. Nothing else changes: the options, their names and what is checked are the same.
+The same can be said in `okeru.config.toml`. Take it if you know TOML better than TypeScript, or if your project has no TypeScript at all. Nothing else changes: the options, their names and what is checked are the same, except for `leaveOut` (see below).
 
 ```toml
 #:schema ./node_modules/@okeru/pwa/dist/config.schema.json
@@ -55,9 +55,9 @@ page = "dist"
 id = "io.example.app"
 ```
 
-With the first line, the editor offers the options, explains them and marks mistakes while you write, also a text that is too long or a number that is too high. In VS Code, this takes an extension for TOML, such as [Even Better TOML](https://marketplace.visualstudio.com/items?itemName=tamasfe.even-better-toml). The path is counted from the file, so in a monorepo it may begin with `../../node_modules`. Without the line, all works as well, but the editor does not help.
+With the first line, the editor offers the options, explains them and marks mistakes while you write, also a text that is too long or a number that is too high. In VS Code, this takes an extension for TOML, such as [Even Better TOML](https://marketplace.visualstudio.com/items?itemName=tamasfe.even-better-toml). The path in it is counted from the folder the file is in, so in a monorepo it may begin with `../../node_modules`. Without the line, all works as well, but the editor does not help.
 
-`leaveOut` is a function, and TOML has none. If you need it, take `okeru.config.ts`.
+`leaveOut` is a function, and TOML has none. If you need it, take `okeru.config.ts` instead.
 
 ## What the file can be called
 

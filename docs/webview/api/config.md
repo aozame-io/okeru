@@ -69,7 +69,7 @@ maker = "Example <hello@example.com>"
 choices = true
 ```
 
-The first line lets the editor offer the options, explain them and mark mistakes. See [what it takes](../../pwa/api/config.md#in-toml).
+The first line lets the editor offer the options, explain them and mark mistakes while you write. See [what it takes](../../pwa/api/config.md#in-toml).
 
 ## With Vite
 
