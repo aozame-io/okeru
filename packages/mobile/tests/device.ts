@@ -68,7 +68,7 @@ async function until<Value>(
     const shown = await screen();
     console.log(shown.map(([, text]) => text).filter(Boolean));
   }
-  throw new Error(`${what} を待っても来ない`);
+  throw new Error(`${what} を待っても来ない: ${String(heard.get('at')?.at(-1))}`);
 }
 const said = (name: string, seconds?: number): Promise<string> =>
   until(

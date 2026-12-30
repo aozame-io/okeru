@@ -10,6 +10,7 @@ const tell = async (name: string, body: string): Promise<void> => {
 };
 const results: Record<string, string> = {};
 async function check(name: string, run: () => unknown): Promise<void> {
+  void tell('at', name); // 止まったときに、どこまで進んだかが分かる
   try {
     const value = await run();
     results[name] = value === undefined ? 'ok' : JSON.stringify(value);
