@@ -2,9 +2,9 @@
 import { readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { ran } from '../../../pwa/src/ran';
+import { exists } from '../../../core/src/folder';
+import { ran } from '../../../core/src/ran';
 import { FILE } from '../about';
-import { exists } from '../model/manifest';
 import type { SignSettings } from '../model/options';
 import { certificateFor, type Pkcs12 } from './secrets';
 

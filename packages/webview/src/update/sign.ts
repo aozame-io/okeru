@@ -5,7 +5,7 @@ import { basename, dirname, extname, join } from 'node:path';
 
 import { parse } from 'valibot';
 
-import { read } from '../../../pwa/src/model/read';
+import { read } from '../../../core/src/model/read';
 import type { About } from '../model/about';
 import { tell } from '../model/options';
 import { Release, Told, UpdateFile } from '../model/update';

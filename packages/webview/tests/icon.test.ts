@@ -4,9 +4,9 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import type { Manifest } from '../../core/src/app/manifest';
+import { readPng } from '../../core/src/picture/png';
 import { finish } from '../../pwa/src/finish';
-import type { Manifest } from '../../pwa/src/manifest';
-import { readPng } from '../../pwa/src/png';
 import type { pack as Pack, PackOptions } from '../src/index';
 import { packIn } from './onlyPack';
 
@@ -76,7 +76,7 @@ test.skipIf(isMac)(
     expect(await lineOf(made)).not.toEqual([0, 0, 0]);
 
     // Without a manifest, and where the finest cannot be drawn
-    const webp = Bun.file(join(import.meta.dir, '../../pwa/tests/pictures/half.webp'));
+    const webp = Bun.file(join(import.meta.dir, '../../core/tests/pictures/half.webp'));
     const plain = await app('webp', {
       name: 'Webp',
       icons: [{ src: 'broken.svg' }, { src: 'a.webp' }],

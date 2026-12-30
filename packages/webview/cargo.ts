@@ -1,9 +1,9 @@
 /** `cargo metadata --format-version 1` のうち、ライセンスの一覧（notices.ts）が読む所 */
 import { array, type InferOutput, nullable, object, pipe, regex } from 'valibot';
 
-import { DiskPath } from '../pwa/src/model/names';
-import { checked, jsonIn } from '../pwa/src/model/read';
-import { text } from '../pwa/src/model/text';
+import { DiskPath } from '../core/src/model/names';
+import { checked, jsonIn } from '../core/src/model/read';
+import { text } from '../core/src/model/text';
 
 /** cargo の中だけの呼び名。版や取ってきた所まで入る */
 const CrateId = text('CrateId', { min: 1, max: 10_000 });

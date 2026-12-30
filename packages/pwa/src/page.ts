@@ -1,4 +1,5 @@
 /** The page's side: starts the service worker, and says whether the app can be installed or updated. */
+import { isMoment } from '../../core/src/shape';
 import { ask } from './page/ask';
 import { besideManifest } from './page/beside';
 import { sendWhenBack } from './page/data';
@@ -11,7 +12,6 @@ import { tellUsed } from './page/used';
 import { tellPages } from './page/visited';
 import { byHand } from './page/way';
 import { appWindow } from './page/window';
-import { isMoment } from './shape';
 
 export { type AwakeOptions, type AwakeState, keepAwake } from './page/awake';
 export { onChanged, outbox, type Outbox } from './page/data';
@@ -31,7 +31,7 @@ export { onReceived, type Received } from './page/receive';
 export { askPersist, storageState, type StorageState } from './page/storage';
 export type { Pwa, PwaOptions, PwaState } from './page/state';
 export { createTask, type Task, type TaskState } from './page/task';
-export type { WaitingRequest } from './waiting';
+export type { WaitingRequest } from './shared/waiting';
 
 type InstallPrompt = Event & { prompt: () => Promise<{ outcome: 'accepted' | 'dismissed' }> };
 

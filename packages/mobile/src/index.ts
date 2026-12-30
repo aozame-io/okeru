@@ -7,13 +7,12 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { drawingOf } from '../../pwa/src/drawing';
-import { colourOf } from '../../pwa/src/icons';
-import { isIn } from '../../pwa/src/isIn';
-import { read } from '../../pwa/src/model/read';
-import { MARK } from '../../webview/src/about';
-import { clear } from '../../webview/src/folder';
-import { manifestIn } from '../../webview/src/model/manifest';
+import { manifestIn } from '../../core/src/app/manifestIn';
+import { MARK, clear } from '../../core/src/folder';
+import { isIn } from '../../core/src/isIn';
+import { read } from '../../core/src/model/read';
+import { drawingOf } from '../../core/src/picture/drawing';
+import { colourOf } from '../../core/src/picture/icons';
 import { androidIdOf, codeOf, layAndroid } from './android';
 import type { App } from './app';
 import { pictureOf, squareOne } from './icon';

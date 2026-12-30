@@ -1,8 +1,8 @@
 /** `notify()` of `@okeru/pwa` in a window, where the system shows them and not the web view (`host/src/notices.rs`). */
 import type { Brand } from 'valibot';
 
+import { jsonIn } from '../../../core/src/shape';
 import type { NotifyOptions } from '../../../pwa/src/page/notify';
-import { jsonIn } from '../../../pwa/src/shape';
 import { ask } from './ask';
 import { appFetch } from './fetch';
 import { wrong } from './given';

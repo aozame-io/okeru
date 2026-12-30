@@ -3,8 +3,8 @@ import { join } from 'node:path';
 
 import { expect, test, type Page } from '@playwright/test';
 
+import type { Manifest } from '../../core/src/app/manifest';
 import { finish } from '../src/finish';
-import type { Manifest } from '../src/manifest';
 import type { Received } from '../src/page';
 import { controlled } from './page';
 import { build, manifest, serve, type Site } from './site';

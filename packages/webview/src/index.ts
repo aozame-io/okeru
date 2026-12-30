@@ -8,17 +8,17 @@
 import { chmod, copyFile, cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 
-import { colourOf } from '../../pwa/src/icons';
-import { isIn } from '../../pwa/src/isIn';
-import { ENDING, ICON, MARK, helperOf } from './about';
+import { manifestIn } from '../../core/src/app/manifestIn';
+import { exists, MARK, clear } from '../../core/src/folder';
+import { isIn } from '../../core/src/isIn';
+import { colourOf } from '../../core/src/picture/icons';
+import { ENDING, ICON, helperOf } from './about';
 import { scriptsOf } from './command';
 import { notConnected } from './connect';
 import { dressed } from './exe';
-import { clear } from './folder';
 import { helperFor } from './helper';
 import { icnsOf, plistFor, typesOf } from './macApp';
 import { aboutOf } from './model/about';
-import { exists, manifestIn } from './model/manifest';
 import { packSettings, tell } from './model/options';
 import { orderedOf, updateFileFor } from './model/update';
 import type { PackOptions } from './options';

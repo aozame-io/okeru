@@ -1,5 +1,5 @@
 /** Programs of the computer, and terminals. The window runs them (`host/src/programs/`), and looks whether the app may do so. */
-import { jsonIn } from '../../../pwa/src/shape';
+import { jsonIn } from '../../../core/src/shape';
 import { ask } from './ask';
 import { numberOf, wrong } from './given';
 

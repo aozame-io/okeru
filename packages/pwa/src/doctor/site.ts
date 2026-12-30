@@ -1,8 +1,8 @@
 /** Looks at an app where it is served: what a host does to it is not to be seen in the folder. */
-import { tagsIn } from '../head';
-import type { BuildFile, WrittenBuild } from '../model/buildFile';
-import { manifestFrom } from '../model/manifest';
-import { jsonIn } from '../model/read';
+import { tagsIn } from '../../../core/src/app/head';
+import { manifestFrom } from '../../../core/src/model/manifest';
+import { jsonIn } from '../../../core/src/model/read';
+import type { BuildFile, WrittenBuild } from '../build/model/buildFile';
 import { buildIn, files, type Finding, isOf, mistake, some, warning } from './finding';
 
 const HOUR = 3600;

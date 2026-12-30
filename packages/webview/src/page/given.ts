@@ -1,7 +1,7 @@
 /** What the window answers, looked at before the page gets it. The words are those of `host/src/`, and `tests/messages.json` has them. */
 import type { Brand } from 'valibot';
 
-import { isText, isTexts, jsonIn, tableIn, tableOf } from '../../../pwa/src/shape';
+import { isText, isTexts, jsonIn, tableIn, tableOf } from '../../../core/src/shape';
 import type { WindowBounds } from './system';
 import type { AppWindow } from './windows';
 

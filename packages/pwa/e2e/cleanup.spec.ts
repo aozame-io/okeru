@@ -4,8 +4,8 @@ import { join } from 'node:path';
 
 import { expect, test } from '@playwright/test';
 
-import { cleanupSource } from '../src/cleanup';
-import { pushWorkerSource } from '../src/workerSource';
+import { cleanupSource } from '../src/build/cleanup';
+import { pushWorkerSource } from '../src/build/workerSource';
 import { build, serve } from './site';
 
 const workers = [

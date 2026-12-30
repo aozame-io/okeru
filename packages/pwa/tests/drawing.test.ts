@@ -4,13 +4,13 @@ import { cp, mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+import type { Manifest } from '../../core/src/app/manifest';
+import { type Drawing, drawingOf } from '../../core/src/picture/drawing';
+import { type Picture, readPng } from '../../core/src/picture/png';
 import { png } from '../e2e/site';
-import { type Drawing, drawingOf } from '../src/drawing';
 import { finish, type FinishOptions } from '../src/finish';
-import type { Manifest } from '../src/manifest';
-import { type Picture, readPng } from '../src/png';
 
-const PICTURES = join(import.meta.dir, 'pictures');
+const PICTURES = join(import.meta.dir, '../../core/tests/pictures');
 const made: string[] = [];
 afterEach(async () => {
   await Promise.all(made.splice(0).map((folder) => rm(folder, { recursive: true })));

@@ -5,8 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { manifest, png } from '../e2e/site';
-import type { Build } from '../src/build';
 import { finish, type FinishOptions } from '../src/finish';
+import type { Build } from '../src/shared/build';
 
 const made: string[] = [];
 afterEach(async () => {

@@ -4,10 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
+import { detect } from '../../core/src/app/detect';
+import type { Manifest } from '../../core/src/app/manifest';
 import { manifest, png } from '../e2e/site';
-import { detect } from '../src/detect';
 import { finish, type FinishOptions } from '../src/finish';
-import type { Manifest } from '../src/manifest';
 
 const made: string[] = [];
 afterEach(async () => {

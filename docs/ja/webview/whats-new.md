@@ -2,6 +2,14 @@
 
 `@okeru/webview` の変更点を新しい順にまとめています。すべてのパッケージは、常に同じバージョン番号で同時にリリースします。ほかのパッケージについては、[@okeru/pwa の新着情報](../pwa/whats-new.md)と [@okeru/mobile の新着情報](../mobile/whats-new.md)を参照してください。インストールされているバージョンは `bunx @okeru/webview --version` で確認できます。
 
+## 0.2.0-alpha.5
+
+まだリリースしていません
+
+**修正:**
+
+- Linux で、アプリに含まれる動画と音声を `src`、`<source>`、`new Audio()` に指定しても再生できない問題を修正しました。[macOS や Windows と同じ書き方で再生できます](in-the-window.md#linux-での動画と音声)
+
 ## 0.2.0-alpha.4
 
 2026 年 12 月 30 日
@@ -9,7 +17,6 @@
 **修正:**
 
 - Windows の開発モードで、[Rust のコード](rust.md)を保存したあとのビルドが、ときどき `EPERM` のエラーで止まる問題を修正しました
-- Linux で、アプリに含まれる動画と音声を `src`、`<source>`、`new Audio()` に指定しても再生できない問題を修正しました。[macOS や Windows と同じ書き方で再生できます](in-the-window.md#linux-での動画と音声)
 
 ## 0.2.0-alpha.3
 

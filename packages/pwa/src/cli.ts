@@ -4,18 +4,20 @@ import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
+import { detect, type Found } from '../../core/src/app/detect';
+import { passedOver, said } from '../../core/src/configFile';
+import { exists } from '../../core/src/folder';
+import { read as readAs } from '../../core/src/model/read';
+import { wasmCommand } from '../../core/src/rust/wasm';
 import { version } from '../package.json';
-import { cleanupSource } from './cleanup';
-import { passedOver, pwaConfigIn, said } from './configFile';
-import { detect, exists, type Found } from './detect';
+import { cleanupSource } from './build/cleanup';
+import { pwaConfigIn } from './build/configFile';
+import { How } from './build/model/options';
+import { report } from './build/report';
 import { sendDev, writeKey } from './dev/push';
 import { devWorker } from './dev/source';
-import { diagnose, textOf } from './doctor';
+import { diagnose, textOf } from './doctor/doctor';
 import { finish } from './finish';
-import { How } from './model/options';
-import { read as readAs } from './model/read';
-import { report } from './report';
-import { wasmCommand } from './wasm';
 
 const HELP = `okeru ${version}: makes a built web app installable and usable offline
 

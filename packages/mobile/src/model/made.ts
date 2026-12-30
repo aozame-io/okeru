@@ -4,8 +4,8 @@ import { join } from 'node:path';
 
 import { array, type InferOutput, object } from 'valibot';
 
-import { readJson } from '../../../pwa/src/model/read';
-import { MARK } from '../../../webview/src/about';
+import { MARK } from '../../../core/src/folder';
+import { readJson } from '../../../core/src/model/read';
 import { AppId, DeviceName } from './names';
 
 const Made = object({ id: AppId, devices: array(DeviceName) });

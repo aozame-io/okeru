@@ -1,5 +1,5 @@
 /** What is said to `pack` and to `makeInstaller`, for whoever writes it. It is checked in `model/options.ts`. */
-import type { Manifest } from '../../pwa/src/manifest';
+import type { Manifest } from '../../core/src/app/manifest';
 import type { Allow } from './about';
 
 export type PackOptions = {

@@ -10,13 +10,13 @@ okeru が外から受け取るデータは、入ってくる所で確かめ、**
 
 ## 書き方（ビルドのとき）
 
-- **読むのは `packages/pwa/src/model/read.ts` から。** 文字列は `readJson`、もう値になっているものは `read`。何がいけないかを人に言うなら
+- **読むのは `packages/core/src/model/read.ts` から。** 文字列は `readJson`、もう値になっているものは `read`。何がいけないかを人に言うなら
   `checked`。`JSON.parse` や `.json()` を直に呼ばない … **lint**
-- **文字列と数には、ブランドと最小・最大を付ける。** `src/model/text.ts` の `text`・`amount` で作る。Valibot の `string`・`number` は直に使わない … **lint**
+- **文字列と数には、ブランドと最小・最大を付ける。** `packages/core/src/model/text.ts` の `text`・`amount` で作る。Valibot の `string`・`number` は直に使わない … **lint**
 - **決まった値にブランドは付けない。** `literal`・`picklist` で書く … レビュー
 - 型はモデルから出す（`InferOutput`）。確かめたあとに `as` で見直さない … レビュー
-- いくつものモデルが使う名前は `src/model/names.ts`、1 つだけが使う名前はそのモデルの横に置く … レビュー
-- `packages/webview` は `read.ts`・`text.ts` と、共通の名前（`DiskPath` など）を `packages/pwa` から借りる。窓だけの名前は `packages/webview/src/model/names.ts` … レビュー
+- いくつものモデルが使う名前は `packages/core/src/model/`（アプリの名前や id は `app.ts`、ほかは `names.ts`）、1 つだけが使う名前はそのモデルの横に置く … レビュー
+- `packages/pwa`・`webview`・`mobile` は、どれも `packages/core` のモデルを使う。窓だけの名前は `packages/webview/src/model/names.ts` … レビュー
 
 取り違えると不具合になる値は、形が同じでも別の型になっている。
 
@@ -31,7 +31,7 @@ okeru が外から受け取るデータは、入ってくる所で確かめ、**
 
 ## 書き方（ブラウザ）
 
-- **`JSON.parse` と `.json()` は `packages/pwa/src/shape.ts` の中だけ。** ほかの所は `tableIn`・`jsonIn` で読み、使う項目を 1 つずつ確かめる … **lint**
+- **`JSON.parse` と `.json()` は `packages/core/src/shape.ts` の中だけ。** ほかの所は `tableIn`・`jsonIn` で読み、使う項目を 1 つずつ確かめる … **lint**
 - 窓の答えは `packages/webview/src/page/given.ts` で確かめる。形が違えば `TypeError` … レビュー
 - 取り違えると不具合になる値には、ここでも型を付ける。`ClientId`（どの画面か）と `BuildId`（どの版か）、`Moment`（時刻）、`FileNumber`（窓が渡したファイル） … レビュー
 - 前の版の okeru が書いたものも読む。保存する形と、メッセージの形は変えない（`docs/RELEASE.md`） … レビュー
@@ -39,26 +39,26 @@ okeru が外から受け取るデータは、入ってくる所で確かめ、**
 
 ## 合わないとき
 
-| 値                                                    | どうするか                                                                                                                                               | 読む所                                    |
-| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| 設定（`finish()`・プラグイン・コマンド）              | 止めて、どこを（`` `keep['/api/*'].days` ``）どう直すかを言う                                                                                            | `src/model/options.ts`                    |
-| `okeru.config.ts`・`okeru.config.toml`                | 止めて、ファイルの名前と、どこがいけないかを言う。自分の段（`pwa` か `webview`）だけを見る。開発中の Vite では、言うだけで止めない                       | `src/configFile.ts`                       |
-| 知らない名前の設定                                    | 止めずに教える。書き間違いは、黙っていると「効かない」としか分からない                                                                                   | 同じ                                      |
-| manifest                                              | 合わない所だけを外して教える。ブラウザも黙って外すので、動きは変わらない                                                                                 | `src/model/manifest.ts`                   |
-| manifest の、okeru が読まない項目                     | そのまま通す。新しいブラウザだけが知っている言葉かもしれない                                                                                             | 同じ                                      |
-| `package.json`                                        | 読めない項目は、無いのと同じ                                                                                                                             | `src/model/others.ts`                     |
-| Next.js が書いたビルドの記録                          | 止めて、フォルダを言ってもらう                                                                                                                           | 同じ                                      |
-| 窓のアプリの設定（`pack()`・`makeInstaller()`）       | 止めて、どの設定がなぜいけないかを言う。知らない名前の設定は、止めずに教える                                                                             | `packages/webview/src/model/options.ts`   |
-| `okeru.json`                                          | 止めて、アプリを作り直してもらう。別の版が書いたものかもしれない                                                                                         | `packages/webview/src/model/about.ts`     |
-| 署名の秘密（`OKERU_APPLE_…`・`OKERU_WINDOWS_…`）      | 止めて、どの環境変数がいけないかだけを言う。中身は言わない。空は無いのと同じ（GitHub は、無い Secrets を空で渡す）                                       | `packages/webview/src/signing/secrets.ts` |
-| 更新の鍵（`OKERU_UPDATE_KEY` か `~/.okeru/<id>.pem`） | 止めて、どこの鍵がいけないかだけを言う。中身は言わない。アプリの公開鍵と合わなければ、署名しない                                                         | `packages/webview/src/update/key.ts`      |
-| 更新の知らせとファイル（サーバーから）                | アプリの鍵で署名されていなければ捨てる。別のアプリ・別の OS・今の版以下・大きさの違うものも捨てる。ダウンロードしたあとと、入れ替える直前の 2 回確かめる | `packages/webview/host/src/update.rs`     |
-| ワーカーが前に保存したもの                            | 無かったことにして動き続ける。送り待ちは、読めないものだけを飛ばす                                                                                       | `src/worker/`、`src/waiting.ts`           |
-| サーバーからのプッシュ                                | 題名か開く先がいけなければ、コンソールに書いて、通知にしない（Safari も出さない）。ボタンは、いけないものだけを外す                                      | `src/worker/push.ts`                      |
-| `@okeru/pwa/push` に画面が送るもの                    | 400 を返し、`save` を呼ばない。宛先は、知っているプッシュサービスの https だけ（中のネットワークへ送らせないため）。送る前にも、もう一度確かめる         | `src/push/device.ts`                      |
-| 通知の鍵（`OKERU_PUSH_KEY`）                          | 止めて、作り方を言う。中身は言わない                                                                                                                     | `src/push/key.ts`                         |
-| 画面からのメッセージ                                  | 知らない形は、黙って通り過ぎる。アプリ自身のメッセージかもしれない                                                                                       | `src/worker.ts`                           |
-| 公開中の `sw.js`（doctor）                            | okeru が書いたものではないと言う。別の版の okeru のこともあるので、読む所だけを見る                                                                      | `src/model/buildFile.ts`                  |
+| 値                                                    | どうするか                                                                                                                                               | 読む所                                                           |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| 設定（`finish()`・プラグイン・コマンド）              | 止めて、どこを（`` `keep['/api/*'].days` ``）どう直すかを言う                                                                                            | `packages/pwa/src/build/model/options.ts`                        |
+| `okeru.config.ts`・`okeru.config.toml`                | 止めて、ファイルの名前と、どこがいけないかを言う。自分の段（`pwa` か `webview`）だけを見る。開発中の Vite では、言うだけで止めない                       | `packages/core/src/configFile.ts`                                |
+| 知らない名前の設定                                    | 止めずに教える。書き間違いは、黙っていると「効かない」としか分からない                                                                                   | 同じ                                                             |
+| manifest                                              | 合わない所だけを外して教える。ブラウザも黙って外すので、動きは変わらない                                                                                 | `packages/core/src/model/manifest.ts`                            |
+| manifest の、okeru が読まない項目                     | そのまま通す。新しいブラウザだけが知っている言葉かもしれない                                                                                             | 同じ                                                             |
+| `package.json`                                        | 読めない項目は、無いのと同じ                                                                                                                             | `packages/core/src/model/others.ts`                              |
+| Next.js が書いたビルドの記録                          | 止めて、フォルダを言ってもらう                                                                                                                           | 同じ                                                             |
+| 窓のアプリの設定（`pack()`・`makeInstaller()`）       | 止めて、どの設定がなぜいけないかを言う。知らない名前の設定は、止めずに教える                                                                             | `packages/webview/src/model/options.ts`                          |
+| `okeru.json`                                          | 止めて、アプリを作り直してもらう。別の版が書いたものかもしれない                                                                                         | `packages/webview/src/model/about.ts`                            |
+| 署名の秘密（`OKERU_APPLE_…`・`OKERU_WINDOWS_…`）      | 止めて、どの環境変数がいけないかだけを言う。中身は言わない。空は無いのと同じ（GitHub は、無い Secrets を空で渡す）                                       | `packages/webview/src/signing/secrets.ts`                        |
+| 更新の鍵（`OKERU_UPDATE_KEY` か `~/.okeru/<id>.pem`） | 止めて、どこの鍵がいけないかだけを言う。中身は言わない。アプリの公開鍵と合わなければ、署名しない                                                         | `packages/webview/src/update/key.ts`                             |
+| 更新の知らせとファイル（サーバーから）                | アプリの鍵で署名されていなければ捨てる。別のアプリ・別の OS・今の版以下・大きさの違うものも捨てる。ダウンロードしたあとと、入れ替える直前の 2 回確かめる | `packages/webview/host/src/update.rs`                            |
+| ワーカーが前に保存したもの                            | 無かったことにして動き続ける。送り待ちは、読めないものだけを飛ばす                                                                                       | `packages/pwa/src/worker/`、`packages/pwa/src/shared/waiting.ts` |
+| サーバーからのプッシュ                                | 題名か開く先がいけなければ、コンソールに書いて、通知にしない（Safari も出さない）。ボタンは、いけないものだけを外す                                      | `packages/pwa/src/worker/push.ts`                                |
+| `@okeru/pwa/push` に画面が送るもの                    | 400 を返し、`save` を呼ばない。宛先は、知っているプッシュサービスの https だけ（中のネットワークへ送らせないため）。送る前にも、もう一度確かめる         | `packages/pwa/src/push/device.ts`                                |
+| 通知の鍵（`OKERU_PUSH_KEY`）                          | 止めて、作り方を言う。中身は言わない                                                                                                                     | `packages/pwa/src/push/key.ts`                                   |
+| 画面からのメッセージ                                  | 知らない形は、黙って通り過ぎる。アプリ自身のメッセージかもしれない                                                                                       | `packages/pwa/src/worker/worker.ts`                              |
+| 公開中の `sw.js`（doctor）                            | okeru が書いたものではないと言う。別の版の okeru のこともあるので、読む所だけを見る                                                                      | `packages/pwa/src/build/model/buildFile.ts`                      |
 
 上限は、あふれた入力を止めるためのもの。いま使われている長さより十分に大きくする。
 
@@ -79,17 +79,17 @@ okeru が外から受け取るデータは、入ってくる所で確かめ、**
 
 ## 設定を TOML で書く人のエディター
 
-`okeru.config.toml` のための JSON Schema（`dist/config.schema.json`）は、`packages/pwa/configSchema.ts` が、読むときに使うモデルから作る。設定を足すときは、
+`okeru.config.toml` のための JSON Schema（`dist/config.schema.json`）は、`packages/config/schema.ts` が、読むときに使うモデルから作る。設定を足すときは、
 今までどおり `model/options.ts` と `options.ts` に書けばよい。説明は `options.ts` のコメントから取る。
 
 - **形は `check` より `regex` で書く。** `check` の中身は JSON Schema に出せず、エディターでは分からない（読むときには止まる） … レビュー
 - 2 つの形を取るものは `model/either.ts` の `either` で書く。`lazy` をじかに使うと、片方の形しかエディターに伝わらない … レビュー
-- 手で書いた型とモデルがずれていないこと、エディターと読む所が同じものを止めることは、`packages/pwa/tests/configSchema.test.ts` が見る … **試験**
+- 手で書いた型とモデルがずれていないこと、エディターと読む所が同じものを止めることは、`packages/config/tests/schema.test.ts` が見る … **試験**
 
 ## 使う人に見せない
 
-配る型（`dist/*.d.ts`）には、ブランドも Valibot の型も出さない。設定の型は、どちらのパッケージも `src/options.ts` に手で書いたふつうの型で、モデルは別のファイルにある。
-配る型から Valibot に辿れると、`packages/pwa/publishedTypes.ts` が落とす。
+配る型（`dist/*.d.ts`）には、ブランドも Valibot の型も出さない。設定の型は、どのパッケージも `options.ts` に手で書いたふつうの型で、モデルは別のファイルにある。
+配る型から Valibot に辿れると、`packages/core/build/publishedTypes.ts` が落とす。
 
 ## 中まで見ないもの
 

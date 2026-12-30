@@ -1,11 +1,11 @@
 /**
- * PR で変わったファイルから、試さなくてよいものを決める。ci.yml だけが使う。依存のパッケージは使わない。
+ * PR や、版を上げた commit で変わったファイルから、試さなくてよいものを決める。ci.yml だけが使う。依存のパッケージは使わない。
  *
  *   bun scripts/touched.ts <比べる commit>   GITHUB_OUTPUT に次の 2 つ
  *                                           web:  ブラウザで動かす試験（packages/pwa と examples）が要るか
  *                                           rust: Rust の検査が要るか
  *
- * 比べる commit が空（main への push）なら、いつも全部試す。ここで見落としても、main に入るときに分かるように。
+ * 比べる commit が空（ふつうの main への push）なら、いつも全部試す。ここで見落としても、main に入るときに分かるように。
  * 要らないと言えるのは、下の一覧の物だけが変わったとき。知らないファイルは「要る」にする。
  */
 import { appendFile } from 'node:fs/promises';
@@ -17,7 +17,7 @@ const APART = [
   /^docs\//u,
   /^[^/]+\.md$/u,
   // 設定の読み方など、packages/pwa が取り込む所だけは除く（足りなければ tests/touched.test.ts が落ちる）
-  /^packages\/webview\/(?!src\/(?:(?:about|complete|options)\.ts$|model\/))/u,
+  /^packages\/webview\/(?!src\/(?:(?:about|options)\.ts$|model\/))/u,
   /^packages\/mobile\/(?!src\/(?:(?:about|options)\.ts$|model\/))/u,
   /^\.github\/workflows\/(?!ci\.yml$)/u,
   // デスクトップアプリだけのサンプル。ブラウザ用には作らない（scripts/examples.ts）

@@ -2,9 +2,9 @@
 import { cp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { writeConfigSchema } from '../pwa/configSchema';
-import { pictureDecoders } from '../pwa/pictureDecoders';
-import { bundledNotices } from '../pwa/publishedTypes';
+import { writeConfigSchema } from '../config/schema';
+import { pictureDecoders } from '../core/build/pictureDecoders';
+import { bundledNotices } from '../core/build/publishedTypes';
 import { writeTypes } from './types';
 
 const OWN = import.meta.dir;

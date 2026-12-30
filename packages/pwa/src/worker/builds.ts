@@ -1,8 +1,16 @@
 /** The builds in the caches: fetching one, knowing which page uses which, and dropping those nobody uses. */
 /* oxlint-disable no-await-in-loop -- caches are looked through in order, and files are fetched a few at a time */
-import type { Build } from '../build';
-import type { BuildId } from '../model/names';
-import { type ClientId, isMoment, isText, jsonIn, type Moment, now, tableOf } from '../shape';
+import type { BuildId } from '../../../core/src/model/names';
+import {
+  type ClientId,
+  isMoment,
+  isText,
+  jsonIn,
+  type Moment,
+  now,
+  tableOf,
+} from '../../../core/src/shape';
+import type { Build } from '../shared/build';
 import { fromServer, isOf, UNSURE, type Whole } from './server';
 import { absolute, BUILDS, own, PINS, spelled, unredirected, wait, worker } from './shared';
 
