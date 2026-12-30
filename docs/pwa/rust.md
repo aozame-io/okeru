@@ -93,7 +93,7 @@ What is sent before the WebAssembly is ready waits, and nothing is lost. Each wo
 
 ## The whole app in Rust
 
-Frameworks such as [Leptos](https://leptos.dev) draw the page from Rust. Leave out `[lib]`, write a `src/main.rs`, and let `index.html` only start it:
+Frameworks such as [Leptos](https://leptos.dev) draw the page from Rust. Leave out `[lib]`, write a `src/main.rs`, and let `index.html` only start it, here from the folder `ui`:
 
 ```html
 <script type="module">
