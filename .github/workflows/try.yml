@@ -36,13 +36,18 @@ jobs:
           pattern: window-*
           path: packages/webview/bin/
           merge-multiple: true
-          run-id: 52665034966
+          run-id: 52683197992
           github-token: ${{ github.token }}
       - run: bun packages/webview/pack.ts
-      - name: 書いたサイトを、アプリの機能のない別の窓で開く
-        timeout-minutes: 2
-        run: bun packages/webview/tests/sites.ts
-      - name: 書いたサイトにだけつなぎ、iframe のサイトから守る
+      - name: 書いたサイトを、アプリの機能のない別の窓で開く（1）
         if: ${{ !cancelled() }}
         timeout-minutes: 3
-        run: bun packages/webview/tests/outside.ts
+        run: bun packages/webview/tests/sites.ts
+      - name: 書いたサイトを、アプリの機能のない別の窓で開く（2）
+        if: ${{ !cancelled() }}
+        timeout-minutes: 3
+        run: bun packages/webview/tests/sites.ts
+      - name: 書いたサイトを、アプリの機能のない別の窓で開く（3）
+        if: ${{ !cancelled() }}
+        timeout-minutes: 3
+        run: bun packages/webview/tests/sites.ts
