@@ -9,18 +9,8 @@ globalThis.look = async () => {
   const isJson = answer.headers.get('content-type')?.includes('json');
   return answer.ok && isJson ? answer.json() : 'nothing';
 };
-const steps = {
-  'okeru first': async () => {
-    globalThis.pwa = startPwa();
-    await mock();
-  },
-  'msw first': async () => {
-    await mock();
-    globalThis.pwa = startPwa();
-  },
-  'no msw': () => {
-    globalThis.pwa = startPwa();
-  },
-};
-await steps[new URLSearchParams(location.search).get('order') ?? 'no msw']();
+const order = new URLSearchParams(location.search).get('order');
+if (order === 'msw first') await mock();
+globalThis.pwa = startPwa();
+if (order === 'okeru first') await mock();
 document.querySelector('#said').textContent = await globalThis.look();
