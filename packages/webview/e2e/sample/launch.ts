@@ -1,10 +1,13 @@
 /** An app that is opened again while it is open (../launch.ts). */
+import { signInAt } from '../../src/inPage';
 import { write, type Handle } from './file';
 
 export type Launch = { targetURL: string; files: readonly Handle[] };
 
 const FOUND = 'found';
 const LINK = 'link';
+const SERVICE = 'https://sign-in.invalid/authorize?a=1&b=2';
+const BACK = 'okerusample://signed-in';
 const placeOf = (address: string): string => {
   const { pathname, search } = new URL(address);
   return pathname + search;
@@ -43,6 +46,20 @@ export async function withLaunches(handle: Handle): Promise<void> {
 export async function afterReload(handle: Handle): Promise<void> {
   const found = JSON.parse(sessionStorage.getItem(FOUND) ?? '{}') as object;
   await write(handle, JSON.stringify({ ...found, next: 'end' }));
+  window.close();
+}
+
+/** The link of a service on which the person signs in comes to the page that waits for it, and opens no other window. */
+export async function signsIn(handle: Handle): Promise<void> {
+  const refused = await signInAt(SERVICE, 'other://signed-in').catch((error: unknown) =>
+    error instanceof Error ? error.name : error,
+  );
+  const first = signInAt(SERVICE, BACK);
+  const second = signInAt(SERVICE, BACK);
+  const closed = (await first) ?? 'closed';
+  await write(handle, JSON.stringify({ next: 'link' }));
+  const link = await second;
+  await write(handle, JSON.stringify({ refused, closed, link, next: 'end' }));
   window.close();
 }
 

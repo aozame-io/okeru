@@ -8,8 +8,9 @@ use wry::http::StatusCode;
 
 use super::Host;
 use super::answer::{Answer, done, empty, failed, json, said};
-use super::asked::{Arrived, Asked};
+use super::asked::{Arrived, Asked, SignIn};
 use crate::app::about::About;
+use crate::app::launch::page_for_link;
 use crate::app::locked::locked;
 use crate::app::{command, log, login};
 use crate::computer::awake::Held;
@@ -55,6 +56,7 @@ impl Host {
             Asked::MayPaste => News::MayPaste(responder),
             Asked::AskToPaste(look) => News::AskToPaste(look, responder),
             Asked::WatchSleep => News::WatchSleep(responder),
+            Asked::SignIn(wanted) => return Some((self.sign_in(wanted), responder)),
             Asked::Windows => News::Between(self.id, Between::List(responder)),
             Asked::Dropped => News::Between(self.id, Between::Dropped(responder)),
             Asked::Open(opening, data) => {
@@ -136,6 +138,19 @@ impl Host {
         };
         self.tell(news);
         None
+    }
+
+    /// The browser opens, and the page hears later which link has come.
+    fn sign_in(&self, wanted: SignIn) -> Answer {
+        let back = wanted.back.as_ref();
+        if page_for_link(&self.about.links, back).is_none() {
+            let why = format!(
+                "no link of the app begins as {back} does. Add its first part to `protocol_handlers` in the manifest"
+            );
+            return failed(&io::Error::new(io::ErrorKind::InvalidInput, why));
+        }
+        self.tell(News::SignIn(self.id, wanted));
+        empty(StatusCode::OK)
     }
 
     /// What needs no answer of the first thread.

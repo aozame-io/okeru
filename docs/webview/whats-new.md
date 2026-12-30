@@ -2,6 +2,12 @@
 
 What changed for `@okeru/webview`, newest first. All packages get the same version at the same time. For the others, see what's new in [@okeru/pwa](../pwa/whats-new.md) and [@okeru/mobile](../mobile/whats-new.md). `bunx @okeru/webview --version` says which one you have.
 
+## 0.2.0-alpha.7
+
+**Added:**
+
+- [`signInAt()`](signing-in.md) signs the person in with Google, GitHub and others in their browser, and gives the page the link that comes back. It is the same as in `@okeru/mobile`
+
 ## 0.2.0-alpha.6
 
 31 December 2026

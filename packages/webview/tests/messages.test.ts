@@ -48,6 +48,7 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
   const { okeru } = await import('../src/page/system');
   const { ask } = await import('../src/page/ask');
   const { told } = await import('../src/page/errors');
+  const { okeruSignedIn } = await import('../src/page/signIn');
   const { newer, putIn } = await import('../src/page/updates');
   // A role that is not here is an error of the types
   const roles: Record<NonNullable<MenuLine['role']>, true> = {
@@ -135,6 +136,12 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       await okeru.callHelper('stop');
       await okeru.showWindow();
       await okeru.hideWindow();
+      const signsIn = okeru.signInAt('https://example.com/sign-in', 'notes://signed-in');
+      const again = okeru.signInAt('https://example.com/', 'web+notes:done');
+      // The person closed the page in the browser, and nobody was told
+      expect(await signsIn).toBeUndefined();
+      okeruSignedIn('web+notes:done?code=a');
+      expect(await again).toBe('web+notes:done?code=a');
       await okeru.setAlwaysOnTop(true);
       await newer().catch(() => undefined);
       await putIn();
@@ -172,6 +179,7 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
       'identity',
       'show',
       'hide',
+      'signin',
       'top',
     ),
   );

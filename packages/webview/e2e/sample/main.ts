@@ -13,7 +13,15 @@ import { write, type Handle, pause, until } from './file';
 import { searches } from './find';
 import { BEHIND, lies, showsGlass } from './glass';
 import { guided } from './guide';
-import { afterReload, came, type Launch, showLink, withLaunches, withLink } from './launch';
+import {
+  afterReload,
+  came,
+  type Launch,
+  showLink,
+  signsIn,
+  withLaunches,
+  withLink,
+} from './launch';
 import { showsLook, lookRefused } from './look';
 import { tryMedia } from './media';
 import { withMenus, withoutMenus, withKey } from './menus';
@@ -251,6 +259,7 @@ else if (location.hash === PRESSED) {
           'media.txt': tryMedia,
           'launches.txt': withLaunches,
           'link.txt': withLink,
+          'signs-in.txt': signsIn,
           'key.txt': withKey,
           'bounds.txt': withBounds,
           'look.txt': showsLook,

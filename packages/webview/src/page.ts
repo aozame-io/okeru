@@ -21,6 +21,7 @@ import { getUserMediaOfLinux } from './page/media';
 import { Notice, okeruNotified } from './page/notification';
 import { playOwnFiles } from './page/playing';
 import { okeruSlept } from './page/power';
+import { okeruSignedIn } from './page/signIn';
 import { okeru, okeruChosen } from './page/system';
 import { overlay } from './page/titleBar';
 import { okeruSent, okeruWindows, windows } from './page/windows';
@@ -89,6 +90,7 @@ const added = {
   okeruSent,
   okeruWindows,
   okeruChosen,
+  okeruSignedIn,
   okeruSlept,
   okeruDrag,
   okeruLaunched,

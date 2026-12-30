@@ -54,6 +54,7 @@ impl App {
                 self.sites
                     .open(events, self.icon.as_ref(), beside, &address, wanted)?;
             }
+            News::SignIn(id, wanted) => self.sign_in(id, wanted),
             News::SiteAt(id, address) => self.sites.is_at(id, &address),
             News::Launch(launch) => self.launch(events, launch)?,
             News::Notice(notice, responder) => {

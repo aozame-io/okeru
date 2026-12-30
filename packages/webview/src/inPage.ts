@@ -244,6 +244,22 @@ export async function canVerifyPerson(): Promise<boolean> {
 export async function verifyPerson(reason: string): Promise<Verdict> {
   return (await own()?.verifyPerson(reason)) ?? 'unavailable';
 }
+/**
+ * Shows the page of a service that the person signs in on, in their browser, where they may be signed in already. Gives the link that
+ * the service ends with. Nobody tells the app when the person closes that page: it gives `undefined` once the app calls this again.
+ *
+ * @param address where the service begins, with `https`
+ * @param back how that link begins, such as `notes://signed-in`. Its first part has to be in `protocol_handlers` of the manifest
+ */
+export async function signInAt(address: string, back: string): Promise<string | undefined> {
+  const window = own();
+  if (window === undefined)
+    throw new Error(
+      'signInAt() works only in the app. In a browser, lead the person to the address',
+    );
+  const link = await window.signInAt(address, back);
+  return link;
+}
 /** Whether a terminal finds the app by its command. Needs `command` in the options. */
 export async function hasCommand(): Promise<boolean> {
   return (await own()?.hasCommand()) ?? false;

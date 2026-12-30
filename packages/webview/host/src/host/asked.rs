@@ -4,7 +4,7 @@ mod read;
 
 use parts::Sending;
 pub use parts::{
-    Arrived, Choice, Given, Inside, Launched, Listed, Login, Opening, Range, Saying, Visit,
+    Arrived, Choice, Given, Inside, Launched, Listed, Login, Opening, Range, Saying, SignIn, Visit,
 };
 pub use read::said;
 use read::{in_address, text};
@@ -128,6 +128,8 @@ pub enum Asked {
     Change(Change),
     Open(Opening, Option<Sent>),
     Visit(Visit),
+    /// The browser opens a page to sign in on, and a link of the app comes from there.
+    SignIn(SignIn),
     /// The title bar that the page paints. The answer is how far from the left the buttons of a Mac reach.
     Bar(Bar),
     Hold(Hold),
@@ -251,6 +253,7 @@ impl Asked {
             "progress" => Self::Mark(Mark::Progress(said(body)?)),
             "open" => Self::open(body)?,
             "visit" => Self::Visit(said(body)?),
+            "signin" => Self::SignIn(said(body)?),
             "windows" => Self::Windows,
             "hearwindows" => Self::HearWindows,
             "send" => Self::send(body)?,

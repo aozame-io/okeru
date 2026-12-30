@@ -2,6 +2,12 @@
 
 `@okeru/webview` の変更点を新しい順にまとめています。すべてのパッケージは、常に同じバージョン番号で同時にリリースします。ほかのパッケージについては、[@okeru/pwa の新着情報](../pwa/whats-new.md)と [@okeru/mobile の新着情報](../mobile/whats-new.md)を参照してください。インストールされているバージョンは `bunx @okeru/webview --version` で確認できます。
 
+## 0.2.0-alpha.7
+
+**追加:**
+
+- [`signInAt()`](signing-in.md) で、Google や GitHub などのログインページをユーザーのブラウザで開き、アプリに戻るリンクを受け取れるようになりました。使い方は `@okeru/mobile` と同じです
+
 ## 0.2.0-alpha.6
 
 2026 年 12 月 31 日

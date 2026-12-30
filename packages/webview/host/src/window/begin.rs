@@ -25,7 +25,7 @@ impl App {
     pub fn launch(
         &mut self,
         events: &EventLoopWindowTarget<News>,
-        launch: Launch,
+        mut launch: Launch,
     ) -> Result<(), Box<dyn Error>> {
         #[cfg(windows)]
         if let Some(link) = &launch.notice {
@@ -44,6 +44,9 @@ impl App {
         #[cfg(target_os = "macos")]
         if !launch.is_hidden {
             come_forward();
+        }
+        if self.signed_in(&mut launch)? && launch.is_plain() {
+            return Ok(());
         }
         // Only once the app runs: a Mac does not take them before
         let _ = self.news.send_event(News::Used(launch.paths.clone()));
