@@ -1,8 +1,7 @@
 //! The bar that the system has for every app. It asks the web view, which knows how to answer, and is put here above the page.
 use super::Find;
-use objc2::ffi::class_addMethod;
 use objc2::rc::Retained;
-use objc2::runtime::{AnyObject, Bool, Imp, NSObject, NSObjectProtocol, ProtocolObject, Sel};
+use objc2::runtime::{NSObject, NSObjectProtocol, ProtocolObject, Sel};
 use objc2::{DefinedClass, MainThreadMarker, MainThreadOnly, define_class, msg_send, sel};
 use objc2_app_kit::{
     NSAutoresizingMaskOptions, NSTextFinder, NSTextFinderAction, NSTextFinderBarContainer, NSView,
@@ -112,26 +111,44 @@ impl Place {
     }
 }
 
-/// Without an answer the bar has a field to replace what is found. That is of no use in a page that nobody writes in, and an app that is an
-/// editor has its own. In the class of the web view: it is so for every window of the app.
-fn is_only_read(web: &NSView) {
-    extern "C-unwind" fn no(_: &AnyObject, _: Sel) -> Bool {
-        Bool::NO
+define_class!(
+    // SAFETY: `NSObject` asks nothing of what is made of it, and there is no `Drop`.
+    #[unsafe(super(NSObject))]
+    #[thread_kind = MainThreadOnly]
+    #[ivars = Retained<NSView>]
+    /// The web view as something that is only read. A `WKWebView` can also replace what is found, in every page, and the bar offers what it
+    /// can. That is of no use in a page that nobody writes in, and an app that is an editor has its own.
+    struct Page;
+
+    unsafe impl NSObjectProtocol for Page {
+        #[unsafe(method(respondsToSelector:))]
+        fn can(&self, what: Sel) -> bool {
+            // SAFETY: every `NSObject` answers this.
+            what != sel!(replaceMatches:withString:inSelectionOnly:resultCollector:)
+                && (what == sel!(isEditable) || unsafe {
+                    msg_send![&**self.ivars(), respondsToSelector: what]
+                })
+        }
     }
-    type Answer = extern "C-unwind" fn(&AnyObject, Sel) -> Bool;
-    let class: *const _ = AnyObject::class(web);
-    // SAFETY: the function takes and gives what the system expects of this method (`NSTextFinderClient`), and the class stays for as long
-    // as the app. The second time it is there already, and nothing happens.
-    unsafe {
-        let no = std::mem::transmute::<Answer, Imp>(no);
-        class_addMethod(class.cast_mut(), sel!(isEditable), no, c"B@:".as_ptr());
+
+    impl Page {
+        #[unsafe(method(isEditable))]
+        fn is_editable(&self) -> bool {
+            false
+        }
+        /// Everything else goes to the web view.
+        #[unsafe(method(forwardingTargetForSelector:))]
+        fn other(&self, _: Sel) -> *const NSView {
+            Retained::as_ptr(self.ivars())
+        }
     }
-}
+);
 
 pub struct Finder {
-    finder: Retained<NSTextFinder>,
-    /// The other one does not keep it.
+    bar: Retained<NSTextFinder>,
+    /// The other one does not keep these two.
     _place: Retained<Place>,
+    _page: Retained<Page>,
 }
 impl Finder {
     pub fn new(view: &WebView, is_below: bool, _: &str) -> Option<Self> {
@@ -147,23 +164,26 @@ impl Finder {
             },
             first,
         );
-        is_only_read(web);
+        let page = Page::alloc(first).set_ivars(objc2::Message::retain(web));
+        // SAFETY: it is how every `NSObject` begins.
+        let page: Retained<Page> = unsafe { msg_send![super(page), init] };
         let finder = NSTextFinder::new();
         // SAFETY: a `WKWebView` answers what a finder asks since macOS 10.13 (`WKTextFinderClient` in WebKit, and its MiniBrowser does the
         // same), and `Drop` takes both away before they go.
         unsafe {
-            let () = msg_send![&finder, setClient: web];
+            let () = msg_send![&finder, setClient: &*page];
             finder.setFindBarContainer(Some(ProtocolObject::from_ref(&*place)));
         }
         finder.setIncrementalSearchingEnabled(true);
         finder.setIncrementalSearchingShouldDimContentView(false);
         Some(Self {
-            finder,
+            bar: finder,
             _place: place,
+            _page: page,
         })
     }
     pub fn go(&self, _: &WebView, find: Find) {
-        self.finder.performAction(match find {
+        self.bar.performAction(match find {
             Find::Open => NSTextFinderAction::ShowFindInterface,
             Find::Next => NSTextFinderAction::NextMatch,
             Find::Previous => NSTextFinderAction::PreviousMatch,
@@ -174,8 +194,8 @@ impl Drop for Finder {
     fn drop(&mut self) {
         // SAFETY: nothing is a place and a client, too.
         unsafe {
-            self.finder.setFindBarContainer(None);
-            self.finder.setClient(None);
+            self.bar.setFindBarContainer(None);
+            self.bar.setClient(None);
         }
     }
 }
