@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        written: [after]
+        written: [one, two]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,6 +35,7 @@ jobs:
       - if: matrix.written == 'before'
         run: git checkout HEAD~1 -- packages/pwa/src/written.ts
       - run: bun install --frozen-lockfile
+      - run: bun packages/webview/tests/probe.ts
       - run: bun packages/webview/host.ts
       - run: bun packages/webview/pack.ts
       - shell: bash
@@ -46,7 +47,7 @@ jobs:
             echo "== $one"
             timeout 600 bun packages/webview/tests/rustDev.ts > "$RUNNER_TEMP/$one.txt" 2>&1 || failed=$((failed + 1))
             tail -n 25 "$RUNNER_TEMP/$one.txt"
-            cat "$RUNNER_TEMP/held.txt" || true
           done
           echo "failed: $failed"
+          cat "$RUNNER_TEMP/held.txt" || true
           test "$failed" = 0
