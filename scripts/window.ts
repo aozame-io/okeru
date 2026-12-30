@@ -119,7 +119,7 @@ async function isUntouched(commit: string): Promise<boolean> {
   const [before, now, ...same] = await Promise.all([
     Bun.$`git show ${`${commit}:mise.toml`}`.text(),
     Bun.file('mise.toml').text(),
-    isSame(commit, [...BUILD, 'bun.lock', 'bunfig.toml']),
+    isSame(commit, [...BUILD, 'bun.lock', 'bunfig.toml', 'scripts/apt.ts']),
     isSameTried(commit),
   ]);
   // 窓のジョブは mise のタスクを使わない（window.yml が bun を直接呼ぶ）。道具の版と設定とフックだけを比べる
