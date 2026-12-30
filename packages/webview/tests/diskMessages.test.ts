@@ -35,6 +35,8 @@ test('the page asks for files by where they are as it is written', async () => {
     // Of a page that was there before
     () => okeruDisk(7, {}),
     () => disk.writeFile('/あ', 'any bytes', { unlessChangedSince: 5 }),
+    () => disk.writeFile('/a', new Response('bits').body ?? '', { unlessChangedSince: 5 }),
+    () => disk.writeFile('/a', new Response('bits').body ?? '', { append: true }),
   ];
   const { okeruDisk } = await import('../src/page/disk');
   const questions = await asks(async () => {
@@ -43,7 +45,7 @@ test('the page asks for files by where they are as it is written', async () => {
       return Promise.resolve(task()).catch(() => undefined);
     }, Promise.resolve());
   });
-  expect(questions).toEqual(wanted('disk', 'diskwrite'));
+  expect(questions).toEqual(wanted('disk', 'diskwrite', 'diskdraft'));
 });
 
 test('what the window tells of a folder is read', async () => {

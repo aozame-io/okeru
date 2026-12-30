@@ -439,6 +439,7 @@ impl App {
             files: Arc::new(Files::new(self.disk.clone())),
             disk: self.disk.clone(),
             watching: disk::Watching::default(),
+            drafts: disk::Drafts::default(),
             launches: Launches::default(),
             fetches: Arc::default(),
             mail: Arc::default(),
@@ -592,6 +593,7 @@ impl App {
             .with_on_page_load_handler(move |event, _| {
                 if matches!(event, PageLoadEvent::Started) {
                     loaded.reloaded.page_begins();
+                    loaded.drafts.clear();
                 }
             })
             .with_hotkeys_zoom(true)
@@ -1172,6 +1174,7 @@ impl App {
     fn forget(&mut self, id: WindowId, host: &Host) {
         self.shared.forget(&id.into(), &self.news);
         host.mail.refuse();
+        host.drafts.clear();
         self.hosts.remove(&id.into());
         if self.marks.forget(id) {
             self.show_marks();

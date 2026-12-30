@@ -220,6 +220,7 @@ pub enum Asked {
     /// Files and folders by where they are.
     Disk(disk::Question),
     DiskWrite(disk::Writing),
+    DiskDraft(disk::Step),
     #[cfg(not(windows))]
     Copied,
     #[cfg(not(windows))]
@@ -329,13 +330,22 @@ pub enum Asked {
     /// The app is to end, and to open again as that version.
     Update,
 }
+/// What a question says in its address.
+fn in_address<T: DeserializeOwned>(text: &str) -> Result<T, String> {
+    said(
+        plain(text)
+            .ok_or("it is not written as an address")?
+            .as_bytes(),
+    )
+}
 impl Asked {
     /// `name`: what comes after the place for questions in the address. What is wrong is for whoever wrote the page.
     pub fn read(name: &str, body: &[u8]) -> Result<Self, String> {
-        if let Some(how) = name.strip_prefix("diskwrite/") {
-            // The file itself is the body
-            let how = plain(how).ok_or("it is not written as an address")?;
-            return Ok(Self::DiskWrite(said(how.as_bytes())?));
+        // The bytes of the file itself are the body
+        match name.split_once('/') {
+            Some(("diskwrite", how)) => return in_address(how).map(Self::DiskWrite),
+            Some(("diskdraft", step)) => return in_address(step).map(Self::DiskDraft),
+            _ => {}
         }
         let (name, number) = name.split_once('/').unwrap_or((name, ""));
         Ok(match name {

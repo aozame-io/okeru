@@ -121,11 +121,28 @@ It watches the folders in the folder, too. Changes that come shortly after one a
 - Linux has a limit on how many folders are watched. Leave out what you do not need with `skip`. Above the limit, `watchFolder()` fails
 - In a folder on the network, changes made on another computer may not be told
 
+## Write bit by bit
+
+Give `writeFile()` a `ReadableStream`, and what comes is written bit by bit. The file can be larger than the memory. The pieces are text, bytes or a `Blob`:
+
+```ts
+import { streamFile, writeFile } from '@okeru/webview/files';
+
+export async function pack(path: string): Promise<void> {
+  const small = streamFile(path).pipeThrough(new CompressionStream('gzip'));
+  await writeFile(`${path}.gz`, small);
+}
+```
+
+The body of an answer from [`appFetch()`](fetch.md) is such a stream, too, so you can store a download as it comes.
+
+Without `append`, the file has the new content only once all of it is there. When the stream fails, or the page is closed or loaded again, the old file is as it was, and nothing is left beside it. Only when the app itself is ended by force can a file with a name like `.okeru-….part` stay.
+
 ## Save without losing anything
 
-`writeFile()` writes to another file first and then puts it in the place of the old one. When something fails on the way, the old file is as it was. With `append`, it writes to the end of the file itself.
+`writeFile()` writes to another file first and then puts it in the place of the old one. When something fails on the way, the old file is as it was. With `append`, it writes to the end of the file itself. When a stream fails then, the pieces that came before stay in the file.
 
-To keep what another app has written since, pass the time from when you read the file:
+To keep what another app has written since, pass the time from when you read the file as `unlessChangedSince`. If the file has been written since, nothing is written, and it fails with a `VersionError`:
 
 ```ts
 import { infoOf, readText, writeFile } from '@okeru/webview/files';

@@ -12,6 +12,7 @@ import type {
   WriteOptions,
 } from '../filesTypes';
 import { ask, system } from './ask';
+import { bytesOf, eachOf, writePieces } from './draft';
 import { chosen, GivenFile, kindsOf } from './files';
 import { GivenFolder } from './folder';
 import { givenIn, pathIn, textsIn } from './given';
@@ -27,14 +28,6 @@ const nameOf = (path: string): string =>
 
 const put = (what: string, given: object = {}): Promise<Response> =>
   ask('disk', JSON.stringify({ [what]: given }));
-const bytesOf = async (data: Data): Promise<Uint8Array<ArrayBuffer>> => {
-  if (typeof data === 'string') return new TextEncoder().encode(data);
-  // The web view of a Mac gives the window no body that is a Blob
-  if (data instanceof Blob) return new Uint8Array(await data.arrayBuffer());
-  return ArrayBuffer.isView(data)
-    ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
-    : new Uint8Array(data);
-};
 
 const watching = new Map<number, (news: unknown) => void>();
 /** Changes may come before the page knows the number of what it watches. */
@@ -76,6 +69,12 @@ const readFile = async (
   });
   return bytes;
 };
+
+const writeAll = async (
+  bytes: Uint8Array<ArrayBuffer>,
+  how: { path: string; append: boolean; since: number | null },
+): Promise<number> =>
+  wholeNumberIn(await ask(`diskwrite/${encodeURIComponent(JSON.stringify(how))}`, bytes));
 
 export const disk = {
   async chooseFolder(options: Pick<Choice, 'remember'> = {}): Promise<string | undefined> {
@@ -126,11 +125,19 @@ export const disk = {
   },
   async writeFile(
     path: string,
-    data: Data,
+    data: Data | ReadableStream<Data>,
     { append = false, unlessChangedSince: since }: WriteOptions = {},
   ): Promise<number> {
-    const how = encodeURIComponent(JSON.stringify({ path, append, since: since ?? null }));
-    return wholeNumberIn(await ask(`diskwrite/${how}`, await bytesOf(data)));
+    if (!(data instanceof ReadableStream))
+      return writeAll(await bytesOf(data), { path, append, since: since ?? null });
+    if (!append) return writePieces(path, data, since ?? null);
+    let last: number | undefined;
+    const add = (piece: Uint8Array<ArrayBuffer>): Promise<number> =>
+      writeAll(piece, { path, append, since: since === undefined ? null : (last ?? since) });
+    await eachOf(data, async (piece) => {
+      last = await add(piece);
+    });
+    return last ?? add(new Uint8Array());
   },
   async makeFolder(path: string): Promise<void> {
     await put('makeFolder', { path });

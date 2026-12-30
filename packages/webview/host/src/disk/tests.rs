@@ -711,3 +711,66 @@ fn a_link_in_the_place_of_what_was_sent_or_opened_leads_nowhere() {
     assert_eq!(fs::read(&secret).unwrap(), b"kept");
     one.end();
 }
+
+#[test]
+fn a_file_is_written_bit_by_bit() {
+    let one = tried("drafts");
+    let drafts = Drafts::default();
+    let step = |step: Value, bytes: &[u8]| {
+        let answer = one
+            .disk
+            .draft(serde_json::from_value(step).unwrap(), bytes, &drafts);
+        let value: Value = serde_json::from_slice(answer.body()).unwrap_or_default();
+        (answer.status().as_u16(), value)
+    };
+    let begin = |path: &str| step(json!({ "begin": { "path": one.at(path) } }), b"");
+    let add = |number: &Value, bytes| step(json!({ "add": { "number": number } }), bytes).0;
+    let finish = |number: &Value, since: Option<u64>| {
+        step(
+            json!({ "finish": { "number": number, "since": since } }),
+            b"",
+        )
+    };
+    let text = |path| fs::read_to_string(one.at(path)).unwrap();
+    let left = || fs::read_dir(one.at("write")).unwrap().count();
+
+    let (status, number) = begin("write/a.txt");
+    assert_eq!(status, 200);
+    assert_eq!(add(&number, b"one"), 200);
+    assert_eq!(add(&number, b"two"), 200);
+    // Until the end, the one before is there
+    assert_eq!(text("write/a.txt"), "write");
+    let (status, at) = finish(&number, None);
+    assert_eq!((status, text("write/a.txt").as_str()), (200, "onetwo"));
+    assert_eq!(finish(&number, None).0, 400);
+    assert_eq!(add(&number, b"more"), 400);
+
+    // Somebody else has written it
+    let (_, number) = begin("write/a.txt");
+    assert_eq!(finish(&number, at.as_u64().map(|at| at + 1)).0, 410);
+    let (_, number) = begin("write/a.txt");
+    assert_eq!(finish(&number, at.as_u64()).0, 200);
+    assert_eq!(text("write/a.txt"), "");
+    assert_eq!(left(), 1);
+
+    // It is given up, or the page is gone
+    let (_, number) = begin("write/new.txt");
+    assert_eq!(left(), 2);
+    assert_eq!(step(json!({ "drop": { "number": number } }), b"").0, 200);
+    assert_eq!(left(), 1);
+    begin("write/new.txt");
+    drafts.clear();
+    assert_eq!(left(), 1);
+
+    for path in ["read/a.txt", "other/a.txt", "kept/a.txt"] {
+        assert_eq!(begin(path).0, 403, "{path}");
+    }
+    assert_eq!(begin("write/none/a.txt").0, 404);
+    fs::create_dir(one.at("write/sub")).unwrap();
+    assert_eq!(begin("write/sub").0, one.write("write/sub", None).0);
+    // The folder is another one in the end
+    let (_, number) = begin("write/sub/a.txt");
+    fs::rename(one.at("write/sub"), one.at("write/moved")).unwrap();
+    assert_ne!(finish(&number, None).0, 200);
+    one.end();
+}

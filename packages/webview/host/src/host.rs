@@ -6,7 +6,7 @@ use crate::awake::Held;
 use crate::bluetooth;
 use crate::bounds::{Change, Wanted};
 use crate::command;
-use crate::disk::{self, Disk, Watching};
+use crate::disk::{self, Disk, Drafts, Watching};
 use crate::fetch::Fetches;
 use crate::files::{FileNumber, Files};
 use crate::helper::Helper;
@@ -58,6 +58,7 @@ pub struct Host {
     /// For an app that uses files by where they are.
     pub disk: Option<Arc<Disk>>,
     pub watching: Watching,
+    pub drafts: Drafts,
     pub fetches: Arc<Fetches>,
     pub mail: Arc<Mail>,
     /// Whether the page wants to know when the windows change. For Linux to run something in a page takes 3 MB the first time.
@@ -145,7 +146,7 @@ impl Host {
                 ) => self
                     .with_turn(|| self.of_a_file(asked, request.body()))
                     .unwrap_or_else(|error| failed(&error)),
-                Ok(asked @ (Asked::Disk(_) | Asked::DiskWrite(_))) => {
+                Ok(asked @ (Asked::Disk(_) | Asked::DiskWrite(_) | Asked::DiskDraft(_))) => {
                     self.of_the_disk(asked, request.body())
                 }
                 #[cfg(not(windows))]
@@ -283,6 +284,7 @@ impl Host {
                 disk.answer(question, &self.files, &self.watching, tell)
             }
             (Some(disk), Asked::DiskWrite(how)) => disk.write(&how, body),
+            (Some(disk), Asked::DiskDraft(step)) => disk.draft(step, body, &self.drafts),
             _ => empty(StatusCode::FORBIDDEN),
         }
     }
@@ -539,7 +541,7 @@ impl Host {
 /// What the maker of the app has to have said for this. The rest is of every app.
 fn needed(asked: &Asked) -> Option<What> {
     Some(match asked {
-        Asked::Disk(_) | Asked::DiskWrite(_) => What::Files,
+        Asked::Disk(_) | Asked::DiskWrite(_) | Asked::DiskDraft(_) => What::Files,
         Asked::Tray(_) | Asked::WhenClosed(WhenClosed::Tray) => What::Tray,
         Asked::Notice(_) | Asked::NoticePicture | Asked::Unnotice(_) => What::Notifications,
         Asked::Shortcuts(_) | Asked::Shortcut(_) => What::Shortcuts,
