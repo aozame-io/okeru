@@ -11,6 +11,10 @@ Not released yet
 - What okeru says in the page can be [in your own words and in other languages](languages.md): the steps that `install()` shows, as `startPwa({ texts })`
 - The name of the app and its shortcuts can be in many languages, as `name_localized` in the manifest
 
+**Fixed:**
+
+- A request that you dropped from the [outbox](sending.md) while the server was refusing it could come back, in rare cases
+
 ## 0.2.0-alpha.5
 
 30 December 2026

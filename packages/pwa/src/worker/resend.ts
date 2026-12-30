@@ -38,12 +38,20 @@ export async function put(id: string, about: Stored, body: ArrayBuffer): Promise
   await store.put(keyOf(id), new Response(body, { headers }));
 }
 
+async function erase(id: string): Promise<void> {
+  const store = await caches.open(STORE);
+  await store.delete(keyOf(id));
+}
+
 /** What the page dropped. One of these may be on its way right now, and must not be written back. */
 const dropped = new Set<string>();
 
 /** Keeps one that is not tried any more, and why. */
 async function stop(id: string, about: Stored, body: ArrayBuffer): Promise<void> {
-  if (!dropped.has(id)) await put(id, about, body);
+  if (dropped.has(id)) return;
+  await put(id, about, body);
+  // Dropped while it was written, so what was written came after the delete
+  if (dropped.has(id)) await erase(id);
 }
 
 /** Sends one, and says whether the next one may go too. */
@@ -117,7 +125,6 @@ export async function synced(tag: string): Promise<void> {
 
 export async function dropWaiting(id: string): Promise<void> {
   dropped.add(id);
-  const store = await caches.open(STORE);
-  await store.delete(keyOf(id));
+  await erase(id);
   await changed();
 }
