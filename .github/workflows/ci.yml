@@ -97,6 +97,8 @@ jobs:
       - run: mise run test:e2e:install
       - run: mise run test:apps
       - run: mise run test:examples
+      # 見本は、機械に入っている Chrome で描く
+      - run: mise run test:catalog
 
   # 窓の Rust は window.yml が、どの OS でも見る
   rust:

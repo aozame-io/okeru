@@ -6,6 +6,7 @@ use crate::awake::Held;
 use crate::bluetooth;
 use crate::bounds::{Change, Wanted};
 use crate::command;
+use crate::connect::is_listed;
 use crate::disk::{self, Disk, Watching};
 use crate::fetch::Fetches;
 use crate::files::{FileNumber, Files};
@@ -69,6 +70,8 @@ pub struct Host {
     pub pass: Pass,
     pub once: Once,
     pub about: Arc<About>,
+    /// What keeps the page from connecting to others (`connect.rs`).
+    pub policy: Option<HeaderValue>,
     pub allowed: Arc<Allowed>,
     pub programs: Programs,
     /// Nothing where the app has none.
@@ -97,6 +100,15 @@ impl Stands {
         self.0.load(Ordering::Relaxed) > 0
     }
 }
+/// Whoever may not ask. A frame can show this, too, and it would be a page of the app without the policy that all others have.
+fn refused(status: StatusCode) -> Answer {
+    let mut answer = empty(status);
+    answer.headers_mut().insert(
+        "content-security-policy",
+        HeaderValue::from_static("default-src 'none'; sandbox"),
+    );
+    answer
+}
 impl Host {
     fn answer(self: &Arc<Self>, request: Request<Vec<u8>>, responder: RequestAsyncResponder) {
         let host = self.clone();
@@ -123,14 +135,10 @@ impl Host {
     ) -> Option<(Answer, RequestAsyncResponder)> {
         let path = request.uri().path();
         let Some(name) = path.strip_prefix(QUESTIONS) else {
-            let mut answer = self.file(path, request);
-            if self.allowed.has(What::Threads) {
-                crate::threads::mark(&mut answer);
-            }
-            return Some((answer, responder));
+            return Some((self.marked(self.file(path, request)), responder));
         };
         if !self.pass.is_with(request) || !is_of_page(request) {
-            return Some((empty(StatusCode::FORBIDDEN), responder));
+            return Some((refused(StatusCode::FORBIDDEN), responder));
         }
         if let Some(answer) = self.once.again(name, request) {
             return Some((answer, responder));
@@ -217,6 +225,19 @@ impl Host {
             };
         self.once.keep(request, &answer);
         Some((answer, responder))
+    }
+    /// A file with what the browser has to know of it.
+    fn marked(&self, mut answer: Answer) -> Answer {
+        // Also with a file that is no page: a worker has the policy that it came with
+        if let Some(policy) = &self.policy {
+            answer
+                .headers_mut()
+                .append("content-security-policy", policy.clone());
+        }
+        if self.allowed.has(What::Threads) {
+            crate::threads::mark(&mut answer);
+        }
+        answer
     }
     fn link(
         &self,
@@ -487,6 +508,13 @@ impl Host {
                 let held = wanted.map(|what| Held::new(what, name)).transpose();
                 done(held.map(|held| *awake = held))
             }
+            Asked::Blocked(address) => {
+                eprintln!(
+                    "okeru-webview: the page may not connect to {:?}. Add it to `connect` in okeru.config.ts",
+                    address.as_ref()
+                );
+                empty(StatusCode::OK)
+            }
             Asked::Reloaded => json(&self.reloaded.why()),
             Asked::Error(error) => {
                 log::note("An error in the page", error.as_ref());
@@ -569,10 +597,12 @@ impl Host {
     pub fn launch(&self, begin: Begin) {
         self.launches.add(Launched::new(&self.files, begin));
     }
-    /// A page of the app gets a window, and the browser opens all others.
+    /// A page of the app gets a window, and so does a site of `sites`. The browser opens all others.
     pub fn visit(&self, address: String, place: Wanted) {
         if is_own(&address) {
             self.tell(News::Open(self.id, address, place));
+        } else if is_listed(&self.about.sites, &address) {
+            self.tell(News::Site(self.id, address, place));
         } else {
             system::visit(&address);
         }
@@ -651,7 +681,7 @@ impl Hosts {
         match host {
             Some(host) => host.answer(request, responder),
             // The window has closed
-            None => responder.respond(answer(StatusCode::NOT_FOUND, "text/plain", vec![])),
+            None => responder.respond(refused(StatusCode::NOT_FOUND)),
         }
     }
 }

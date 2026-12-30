@@ -143,7 +143,7 @@ const pushAt = `http://127.0.0.1:${String(server.port)}`;
 
 {
   await using made = await make(ALLOWED, way, { push: `${pushAt}/okeru-push` }, () => [
-    `--fetch=${pushAt}`,
+    `--connect=${pushAt}`,
   ]);
   const file = join(made.folder, 'system.txt');
   // Windows keeps what is temporary among what the apps store, and Edge gives a page no folder in there

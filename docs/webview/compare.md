@@ -57,5 +57,5 @@ The computers of this test have no graphics card, so the difference may be anoth
 - On 30 December 2026, in GitHub Actions: `macos-15` (Apple silicon), `windows-2025` and `ubuntu-24.04`
 - `@okeru/webview` 0.1.0, Tauri 2.13.1, and Electron 45.8.2 with electron-builder 26.18.0
 - Tauri has the settings that [its guide](https://v2.tauri.app/concept/size/) gives for a small app, and electron-builder its defaults
-- On macOS, the sizes and the times to build are those of apps for Apple silicon only. From the version after 0.1.0 on, okeru makes only such apps. Without further options, 0.1.0 makes one that also runs on Intel, with an installer of 1.8 MB
+- On macOS, the sizes and the times to build are those of apps for Apple silicon only. From 0.2.0 on, okeru makes only such apps. Without further options, 0.1.0 makes one that also runs on Intel, with an installer of 1.8 MB
 - Each number is the middle one of 5 builds, of 3 first builds, or of at least 15 starts

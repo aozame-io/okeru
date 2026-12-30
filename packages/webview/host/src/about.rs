@@ -1,8 +1,8 @@
 //! `okeru.json`, which `src/index.ts` wrote from the manifest of the web app.
 use crate::allowed::What;
+use crate::connect::Rule;
 use crate::dev::DevServer;
 use crate::disk::Rules;
-use crate::fetch::Rule;
 use crate::helper::Speaks;
 use crate::launch::{Kind, Links};
 use crate::names::{AppId, AppName, AppVersion, Argument, CommandName, PageAddress, ServiceType};
@@ -36,9 +36,12 @@ pub struct About {
     /// Which folders `files` is for, besides those that the person chooses.
     #[serde(default)]
     pub files: Rules,
-    /// Where the page may fetch from by way of the window.
+    /// Where the page may connect to, by itself or by way of the window.
     #[serde(default)]
-    pub fetch: Vec<Rule>,
+    pub connect: Vec<Rule>,
+    /// The sites that open in a window of their own, and not in the browser (`sites.rs`).
+    #[serde(default)]
+    pub sites: Vec<Rule>,
     /// What opens the app in a terminal, once the person wants it.
     pub command: Option<CommandName>,
     pub kinds: Vec<Kind>,

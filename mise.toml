@@ -171,6 +171,26 @@ description = "サンプルのアプリを Chromium で動かす"
 depends = ["examples"]
 run = "bunx --bun playwright test -c packages/pwa/e2e/playwright.config.ts --project examples"
 
+[tasks.catalog]
+description = "サンプルの部品のカタログ（examples/catalog、Soroe）を開く。引数で選ぶ（例: `mise run catalog -- react`。無ければ hono）"
+depends = ["build"]
+run = "bun scripts/catalogDev.ts"
+
+[tasks."catalog:build"]
+description = "カタログを全部ビルドして examples/.catalog にまとめる"
+depends = ["build"]
+run = "bun scripts/catalog.ts"
+
+[tasks."test:catalog"]
+description = "カタログの見本を全部 Chrome で描いて、操作と読み上げやすさを確かめる"
+depends = ["build"]
+run = "bun scripts/catalogTest.ts"
+
+[tasks."site:pr"]
+description = "PR のプレビュー（カタログ・サンプルアプリ・ガイド）を site/.preview に作る。引数は比べる相手のブランチ（無ければ origin/main）"
+depends = ["build"]
+run = "bun scripts/prPreview.ts"
+
 [tasks."test:install"]
 description = "公開する形に固めた物を入れ、入口・型・CLI を動かす"
 depends = ["build"]
@@ -247,6 +267,16 @@ run = "bun packages/webview/tests/disk.ts"
 description = "本物の窓のページから、CORS を許さないサーバーと appFetch() で話す。書いていないアドレスは断られるか"
 depends = ["build:webview"]
 run = "bun packages/webview/tests/fetch.ts"
+
+[tasks."test:outside"]
+description = "本物の窓のページが、書いたサイトにだけつながるか。iframe に出したサイトに、アプリの物が届かないか"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/outside.ts"
+
+[tasks."test:sites"]
+description = "設定に書いたほかのサイトが、アプリの機能のない別の窓で開くか。画面が要る"
+depends = ["build:webview"]
+run = "bun packages/webview/tests/sites.ts"
 
 [tasks."test:secrets"]
 description = "本物の窓で、パスワードなどを OS の保管庫（キーチェーン・資格情報・キーリング）に入れて、開き直して取り出す（Linux では dbus-daemon と gnome-keyring も要る）"
@@ -420,7 +450,7 @@ depends = ["setup"]
 run = "bun --watch scripts/siteDev.ts"
 
 [tasks."site:build"]
-description = "ガイドのサイトを site/dist に書き出す。examples/.site があれば demo/ に置く"
+description = "ガイドのサイトを site/dist に書き出す。examples/.site があれば demo/、examples/.catalog があれば catalog/ に置く"
 depends = ["setup"]
 run = "bun scripts/site.ts"
 

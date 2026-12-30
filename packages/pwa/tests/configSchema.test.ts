@@ -60,7 +60,8 @@ only_a_newer_browser_knows = 1
 page = "dist"
 id = "io.example.app"
 allow = { camera = "To see", tray = "" }
-fetch = ["https://api.example.com"]
+connect = ["https://api.example.com"]
+sites = ["https://help.example.com"]
 files = { read = "all", write = ["documents/Notes"] }
 mayRun = [["sw_vers", "-productVersion"]]
 icon = "assets/icon.png"
@@ -115,11 +116,12 @@ describe('エディターと読む所', () => {
 
   test('エディターでは分からないものは、読むときに止める', async () => {
     const only: readonly [string, string][] = [
-      ['[webview]\nfetch = ["https://api.example.com/path"]', 'Write an address without a path'],
+      ['[webview]\nconnect = ["https://api.example.com/path"]', 'Write an address without a path'],
+      ['[webview]\nsites = ["all"]', 'Write an address without a path'],
       ['[webview]\nfiles = { read = ["documents/../a"] }', 'it cannot have .. in it'],
       ['[webview.installer]\nsign = { windows = { command = ["a"] } }', 'it has to have {file}'],
     ];
-    expect(only.map(([text]) => isFineInEditor(text))).toEqual([true, true, true]);
+    expect(only.map(([text]) => isFineInEditor(text))).toEqual([true, true, true, true]);
     const said = await Promise.all(only.map(([text]) => saidOf(text)));
     only.forEach(([, why], at) => {
       expect(said[at]).toContain(why);

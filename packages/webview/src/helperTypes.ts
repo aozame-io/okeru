@@ -12,6 +12,7 @@ import { text } from '../../pwa/src/model/text';
 import { ran } from '../../pwa/src/ran';
 import { builtProgram, isCrate } from '../../pwa/src/rust';
 import { type Changed, written } from '../../pwa/src/written';
+import { webviewConfigIn } from './configFile';
 import { Line } from './fits';
 import { speaks } from './helper';
 
@@ -160,7 +161,9 @@ export async function prepared(
 }
 
 /** What `helper` in the terminal does, for the app in the folder that it runs in. Gives what to say. */
-export async function helperCommand(path: string | undefined): Promise<string> {
+export async function helperCommand(said: string | undefined): Promise<string> {
+  const { helper } = await webviewConfigIn('.');
+  const path = said ?? helper;
   if (path === undefined)
     throw new Error('say which folder the helper is in, or as `helper` in okeru.config.ts');
   if ((await prepared(resolve(path), resolve('.'), false)) === undefined)
