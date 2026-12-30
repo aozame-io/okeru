@@ -257,10 +257,7 @@ Keys you have from `web-push` work with `createPush()` too: `OKERU_PUSH_KEY` is 
 
 ## In a window of @okeru/webview
 
-Web Push does not work there: the window has no service worker, and Apple
-[leaves it out of web views](https://developer.apple.com/forums/thread/760767). `renewPush()` says `'unsupported'`. Let the
-app [go on in the tray](../webview/closing.md), listen to your server there, and show a `Notification`, for which the app
-is made with [`--allow notifications` and `--allow tray`](../webview/permissions.md). It gets nothing while it is not running.
+`notify()` works there too, with buttons and pictures, and also [at a time](../webview/notifications.md#at-a-time). Web Push does not: `startPush()` and `renewPush()` say `'unsupported'`. [Notifications of a desktop app](../webview/notifications.md) has what to do instead.
 
 ## iPhones
 

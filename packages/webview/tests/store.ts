@@ -4,6 +4,7 @@
  */
 import { join } from 'node:path';
 
+import { noticeScheme } from '../src/installer/store';
 import { jumpLists } from './frame';
 import { found, ID, make, type Made, STORE } from './made';
 import { LINK } from './openLink';
@@ -40,7 +41,15 @@ $tool = Get-ChildItem "\${env:ProgramFiles(x86)}\\Windows Kits\\10\\bin\\*\\x64\
 if ($LASTEXITCODE -ne 0) { throw 'it was not signed' }`);
 }
 
-type Said = { visits: number; login: boolean[]; command: unknown[]; helper: string; text: string };
+type Said = {
+  visits: number;
+  login: boolean[];
+  command: unknown[];
+  helper: string;
+  text: string;
+  notice: string;
+  pressed: string;
+};
 const isSaid = (said: object): said is Said => 'visits' in said;
 const isBegun = (said: object): said is object => 'next' in said;
 
@@ -75,6 +84,17 @@ async function whileInstalled(made: Made, check: Check): Promise<void> {
     await Bun.file(join(kept, 'recent.json')).exists(),
   );
 
+  const shown = `[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null
+@([Windows.UI.Notifications.ToastNotificationManager]::History.GetHistory('${app}')).ForEach({ $_.Content.DocumentElement.GetAttribute('launch') })`;
+  const link = await shell(shown);
+  check(
+    `Windows has its notification: ${said.notice}, ${link}`,
+    said.notice === 'on' && link.startsWith(`${noticeScheme(ID)}:`),
+  );
+  // As Windows does it for a press
+  await shell(`Start-Process '${link}'`);
+  await Bun.sleep(5000);
+
   const apps = join(local, 'Microsoft/WindowsApps');
   const again = await visit(
     made,
@@ -84,14 +104,15 @@ async function whileInstalled(made: Made, check: Check): Promise<void> {
       }).exited,
   );
   check('a terminal opens it, and it knows what it stored', again.visits === 2);
+  check('a press on its notification opens the page of it', again.pressed === 'opened');
 
   const file = join(made.folder, 'link.txt');
   await Bun.write(file, 'first');
   await opens(`App('${app}', '"${file}"')`);
   await found(file, isBegun);
   await shell(`Start-Process '${LINK}'`);
-  const { link } = await found(file, (one): one is { link: string } => 'link' in one);
-  check(`its links open it: ${link}`, link === LINK);
+  const opened = await found(file, (one): one is { link: string } => 'link' in one);
+  check(`its links open it: ${opened.link}`, opened.link === LINK);
   await Bun.sleep(3000);
 
   // The page takes a file with this name for one that it had before a reload, and writes at once
@@ -104,7 +125,7 @@ async function whileInstalled(made: Made, check: Check): Promise<void> {
 }
 
 export async function fromStore(check: Check): Promise<void> {
-  await using made = await make(['login'], {}, {}, () => []);
+  await using made = await make(['login', 'notifications'], {}, {}, () => []);
   const { folder, cli } = made;
   await Bun.write(join(folder, 'page', PAGE), 'yes');
   const helper = ['--helper', await builtHelper(folder)];
@@ -118,6 +139,8 @@ export async function fromStore(check: Check): Promise<void> {
     'notes',
     '--allow',
     'login',
+    '--allow',
+    'notifications',
     ...helper,
   );
   const lists = await jumpLists();

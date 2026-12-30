@@ -150,6 +150,28 @@ pub fn may_leave(window: &Window, name: &AppName, language: &str) -> Later<bool>
         }
     })
 }
+/// Whether the web view does not begin because an app with the same folder has it open with other `ARGUMENTS` (`ERROR_INVALID_STATE`).
+#[cfg(windows)]
+pub fn has_older_open(error: &wry::Error) -> bool {
+    use webview2_com::Error::WindowsError;
+    matches!(error, wry::Error::WebView2Error(WindowsError(error)) if error.code().0.cast_unsigned() == 0x8007_139F)
+}
+/// The person would see nothing at all. Returns once they have read it.
+#[cfg(windows)]
+pub fn tell_of_older(window: &Window, name: &AppName, language: &str) {
+    let text = match language.get(..2) {
+        Some("ja") => {
+            "このアプリの別のバージョンが開いています。閉じてから、もう一度開いてください。"
+        }
+        Some("zh") => "此应用的另一个版本正在运行。请先关闭，然后重新打开。",
+        _ => "Another version of this app is open. Close it, and open this one again.",
+    };
+    rfd::MessageDialog::new()
+        .set_parent(window)
+        .set_title(name.as_ref())
+        .set_description(text)
+        .show();
+}
 fn shown(
     window: &Window,
     name: &AppName,

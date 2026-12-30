@@ -22,7 +22,7 @@ const about = aboutOf({
   program: 'notes',
   version: '1.2.3',
   icon: 'icon.png',
-  allow: ['login', 'camera', 'tray'],
+  allow: ['login', 'camera', 'tray', 'notifications'],
   command: 'notes',
   kinds: [
     { type: 'application/x-memo', endings: ['Memo', 'tar.gz'] },
@@ -55,6 +55,8 @@ test('it says what an installer writes into the registry', async () => {
   ]);
   expect(text.match(/<uap3:Protocol [^>]*/gu)).toEqual([
     '<uap3:Protocol Name="web+notes" Parameters="--link &quot;%1&quot;"/',
+    // The window writes the same (host/src/notices/windows.rs)
+    '<uap3:Protocol Name="okeru-191c9b7775f26b2a" Parameters="--notice &quot;%1&quot;"/',
   ]);
   expect(text).toContain('<uap5:StartupTask TaskId="login" Enabled="false"');
   expect(text).toContain('<uap5:ExecutionAlias Alias="notes.exe"/>');

@@ -45,7 +45,12 @@ export function beginAsking(): void {
     SYSTEM: 'linux',
     ALLOWED: ['awake', 'power', 'tray'],
     OVERLAY: false,
-    document: { title: '', fullscreenElement: null, baseURI: 'app://localhost/index.html' },
+    document: {
+      title: '',
+      fullscreenElement: null,
+      baseURI: 'app://localhost/index.html',
+      querySelectorAll: () => [{ name: '' }, { name: 'inner' }],
+    },
     RUNS: true,
     location: new URL('app://localhost/deep/page'),
   });
@@ -73,6 +78,7 @@ export function beginAsking(): void {
         shortcut: has.key,
         run: 7,
         idle: 1.5,
+        notice: 'on',
         apps,
         device,
         load,

@@ -21,6 +21,7 @@
 - [録画と録音](./recording.md)
 - [メニュー](./menus.md)
 - [トレイ](./tray.md)
+- [通知](./notifications.md)
 - [ウィンドウを閉じたときの動作](./closing.md)
 - [アイコンの右クリックメニュー](./icon-menu.md)
 - [グローバルショートカット](./shortcuts.md)
@@ -47,6 +48,7 @@
 - [アプリのテスト](./testing.md)
 - [インストーラーの作成](./installer.md)
 - [署名](./signing.md)
+- [Microsoft Store での公開](./store.md)
 - [3 つの OS 向けに作成する](./three-systems.md)
 - [自動更新](./updates.md)
 

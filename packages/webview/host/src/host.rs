@@ -1,10 +1,10 @@
 //! What the windows answer to their pages.
 use crate::about::About;
 use crate::allowed::{Allowed, What};
-use crate::asked::{Answer, Arrived, Asked, Given, Launched, Pass, answer, failed, json};
+use crate::asked::{Answer, Arrived, Asked, Given, Launched, Once, Pass, answer, failed, json};
 use crate::awake::Held;
 use crate::bluetooth;
-use crate::bounds::Change;
+use crate::bounds::{Change, Wanted};
 use crate::command;
 use crate::disk::{self, Disk, Watching};
 use crate::fetch::Fetches;
@@ -19,16 +19,18 @@ use crate::menus::WhenClosed;
 use crate::names::NoticeId;
 use crate::names::WindowName;
 use crate::network;
+use crate::notices::Picture;
 #[cfg(target_os = "macos")]
 use crate::notified;
 use crate::page::Page;
 use crate::programs::{May, Programs};
 use crate::secrets;
 use crate::settings;
+use crate::system;
 use crate::update::Updates;
 use crate::usb;
 use crate::window::recover::Reloaded;
-use crate::window::{Between, News, WRITTEN};
+use crate::window::{Between, News, WRITTEN, is_own};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -62,6 +64,7 @@ pub struct Host {
     pub hears_windows: AtomicBool,
     pub launches: Launches,
     pub pass: Pass,
+    pub once: Once,
     pub about: Arc<About>,
     pub allowed: Arc<Allowed>,
     pub programs: Programs,
@@ -122,6 +125,9 @@ impl Host {
         };
         if !self.pass.is_with(request) || !is_of_page(request) {
             return Some((empty(StatusCode::FORBIDDEN), responder));
+        }
+        if let Some(answer) = self.once.again(name, request) {
+            return Some((answer, responder));
         }
         let answer =
             match Asked::read(name, request.body()) {
@@ -193,6 +199,7 @@ impl Host {
                     notified::take_back(&self.news, &self.notice(id));
                     empty(StatusCode::OK)
                 }
+                Ok(Asked::NoticePicture) => self.picture(request.body()),
                 Ok(Asked::Fetch(asked)) => {
                     let reply = Box::new(move |answer| responder.respond(answer));
                     self.fetches
@@ -201,6 +208,7 @@ impl Host {
                 }
                 Ok(asked) => return self.of_the_window(asked, responder),
             };
+        self.once.keep(request, &answer);
         Some((answer, responder))
     }
     /// Whether the maker of the app has said all that this needs.
@@ -246,6 +254,12 @@ impl Host {
             _ => empty(StatusCode::BAD_REQUEST),
         })
     }
+    /// For a notification.
+    fn picture(&self, bytes: &[u8]) -> Answer {
+        let folder = crate::system::kept_in(&self.about.id)
+            .map_err(|error| std::io::Error::other(error.to_string()));
+        said(folder.and_then(|folder| Picture::keep(&folder, bytes)))
+    }
     fn write(
         &self,
         number: FileNumber,
@@ -281,6 +295,11 @@ impl Host {
         let news = match asked {
             Asked::Menu(items) => News::SetMenu(self.id, items, responder),
             Asked::Popup(popup) => News::ShowPopup(self.id, popup, responder),
+            Asked::Notice(notice) => News::Notice(notice, responder),
+            Asked::Unnotice(id) => {
+                self.tell(News::Unnotice(id));
+                return Some((empty(StatusCode::OK), responder));
+            }
             Asked::Tray(tray) => News::SetTray(self.id, tray, responder),
             Asked::Shortcuts(shortcuts) => News::SetShortcuts(self.id, shortcuts, responder),
             Asked::Shortcut(key) => News::LookAtKey(self.id, key, responder),
@@ -389,6 +408,10 @@ impl Host {
             Asked::WhenClosed(what) => told(News::WhenClosed(what)),
             Asked::Show => told(News::Show(self.id)),
             Asked::Hide => told(News::Hide(self.id)),
+            Asked::Visit(visit) => {
+                self.visit(visit.address.as_ref().to_owned(), visit.place);
+                json(&())
+            }
             Asked::Take => {
                 let handed = self.mail.hand();
                 handed.map_or_else(
@@ -499,6 +522,14 @@ impl Host {
     pub fn launch(&self, begin: Begin) {
         self.launches.add(Launched::new(&self.files, begin));
     }
+    /// A page of the app gets a window, and the browser opens all others.
+    pub fn visit(&self, address: String, place: Wanted) {
+        if is_own(&address) {
+            self.tell(News::Open(self.id, address, place));
+        } else {
+            system::visit(&address);
+        }
+    }
     pub fn tell(&self, news: News) {
         // An app that has ended has nothing more to do
         let _ = self.news.send_event(news);
@@ -510,6 +541,7 @@ fn needed(asked: &Asked) -> Option<What> {
     Some(match asked {
         Asked::Disk(_) | Asked::DiskWrite(_) => What::Files,
         Asked::Tray(_) | Asked::WhenClosed(WhenClosed::Tray) => What::Tray,
+        Asked::Notice(_) | Asked::NoticePicture | Asked::Unnotice(_) => What::Notifications,
         Asked::Shortcuts(_) | Asked::Shortcut(_) => What::Shortcuts,
         Asked::Login(_) => What::Login,
         Asked::Identity(_) => What::Identity,

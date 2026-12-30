@@ -53,7 +53,20 @@ const extension = (category: string, program: string, inside: string): string =>
 const words = (...all: string[]): string =>
   `Parameters="${escaped(all.join(' ')).replaceAll('"', '&quot;')}"`;
 
-function extensionsOf({ name, program, kinds, links, command, allow }: About): string[] {
+/** What the links of its notifications begin with, as in `host/src/notices/windows.rs`: FNV-1a of the id. */
+export function noticeScheme(id: string): string {
+  const hash = new TextEncoder()
+    .encode(id)
+    .reduce(
+      (sum, byte) => BigInt.asUintN(64, (sum ^ BigInt(byte)) * 0x1_00_00_00_01_b3n),
+      0xcb_f2_9c_e4_84_22_23_25n,
+    );
+  return `okeru-${hash.toString(16).padStart(16, '0')}`;
+}
+const protocol = (scheme: string, word: string): string =>
+  `<uap3:Extension Category="windows.protocol"><uap3:Protocol Name="${scheme}" ${words(word, '"%1"')}/></uap3:Extension>`;
+
+function extensionsOf({ id, name, program, kinds, links, command, allow }: About): string[] {
   const endings = new Set(
     kinds.flatMap((kind) => kind.endings).map((ending) => ending.toLowerCase()),
   );
@@ -69,10 +82,8 @@ function extensionsOf({ name, program, kinds, links, command, allow }: About): s
       : [
           `<uap:Extension Category="windows.fileTypeAssociation"><uap3:FileTypeAssociation Name="files" ${words('"%1"')}><uap:SupportedFileTypes>${file}</uap:SupportedFileTypes></uap3:FileTypeAssociation></uap:Extension>`,
         ]),
-    ...schemes.map(
-      (scheme) =>
-        `<uap3:Extension Category="windows.protocol"><uap3:Protocol Name="${scheme}" ${words('--link', '"%1"')}/></uap3:Extension>`,
-    ),
+    ...schemes.map((scheme) => protocol(scheme, '--link')),
+    ...(allow.includes('notifications') ? [protocol(noticeScheme(id), '--notice')] : []),
     ...(allow.includes('login')
       ? [
           extension(

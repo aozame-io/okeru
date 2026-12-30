@@ -159,6 +159,7 @@ async function bump(how = ''): Promise<void> {
   );
   await Bun.$`bun install`.quiet();
   console.log(`${version} → ${next}（npm の dist-tag: ${distTag(next)}）`);
+  console.log(`枝の名前は release/${next} にする（マージの前に、全部の OS で窓を試しておくため）`);
 }
 
 /** 出してよい版かを見て、まだ出ていないパッケージを返す */
