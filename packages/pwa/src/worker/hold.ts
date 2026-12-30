@@ -24,10 +24,13 @@ async function send({ request }: Asked): Promise<Response> {
         signal,
         body: body.byteLength === 0 ? null : body,
       });
-    } catch (error) {
-      if (signal.aborted) throw error;
+    } catch {
+      // Without a network it waits below
     }
   }
+  // The page was told that it was not sent, also while what waits already was going first.
+  // Chromium does not say here that the page gave up, so there it still waits
+  signal.throwIfAborted();
   if (!keeping()) throw new Error('okeru: the person signed out before this was sent');
   last = Math.max(Date.now(), last + 1);
   const id = `${String(last)}-${crypto.randomUUID().slice(0, 8)}`;

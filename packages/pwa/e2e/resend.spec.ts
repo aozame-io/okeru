@@ -148,3 +148,81 @@ test('読めない送り待ちが混ざっていても、ほかのものは届�
   await expect.poll(() => waiting(page)).toEqual([]);
   expect(got.map(({ body }) => body)).toEqual(['1', '2']);
 });
+
+/** 送り待ちの 1 つ目が届いたところで、答えを止める */
+function holdAnswer(): { come: Promise<unknown>; answer: (as: number) => void } {
+  const come = Promise.withResolvers<true>();
+  const held = Promise.withResolvers<number>();
+  site.api = async ({ method, path, body }) => {
+    if (method === 'GET' || !path.startsWith('/api/')) return undefined;
+    got.push({ body, key: undefined });
+    come.resolve(true);
+    return { status: await held.promise, body: 'ok' };
+  };
+  return { come: come.promise, answer: held.resolve };
+}
+
+test('送っている途中で捨てたものは、サーバーが断っても戻ってこない', async ({ page }) => {
+  const { folder } = site;
+  site.folder = undefined;
+  expect(await send(page, '1')).toBe(202);
+  await expect.poll(() => waiting(page)).toEqual(['waits']);
+  const { come, answer } = holdAnswer();
+  site.folder = folder;
+  const sent = page.evaluate(() => okeru.outbox().send());
+  await come;
+  await page.evaluate(() => {
+    const box = okeru.outbox();
+    return box.drop(box.get()[0]?.id ?? '');
+  });
+  answer(422);
+  await sent;
+  await page.reload();
+  await controlled(page);
+  // もう 1 つ送り待ちにして、読み終わったのを確かめる
+  site.folder = undefined;
+  expect(await send(page, '2')).toBe(202);
+  await expect.poll(() => waiting(page)).toEqual(['waits']);
+});
+
+test('前のものを待つ間に取り消した送信は、あとで届かない', async ({ page, browserName }) => {
+  // Chromium は、ページが取り消したことをサービスワーカーに教えない（159 で確認）。ガイドの「送信するタイミング」に書いてある
+  test.skip(browserName === 'chromium');
+  const { folder } = site;
+  site.folder = undefined;
+  expect(await send(page, '1')).toBe(202);
+  await expect.poll(() => waiting(page)).toEqual(['waits']);
+  const { come, answer } = holdAnswer();
+  site.folder = folder;
+  const why = page.evaluate(async () => {
+    const stop = new AbortController();
+    Object.assign(globalThis, { stop });
+    try {
+      await fetch('/api/messages', { method: 'POST', body: '取り消す', signal: stop.signal });
+      return 'sent';
+    } catch (error) {
+      return error instanceof Error ? error.name : '';
+    }
+  });
+  await come;
+  await page.evaluate(() => {
+    (globalThis as unknown as { stop: AbortController }).stop.abort();
+  });
+  expect(await why).toBe('AbortError');
+  answer(503);
+  // 次の送信は、取り消したものの番が終わってから残る
+  expect(await send(page, '2')).toBe(202);
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const box = okeru.outbox();
+        return Promise.all(
+          box.get().map(async ({ id }) => {
+            const one = await box.read(id);
+            return one?.text();
+          }),
+        );
+      }),
+    )
+    .toEqual(['1', '2']);
+});
