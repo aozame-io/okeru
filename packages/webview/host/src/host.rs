@@ -6,12 +6,14 @@ use crate::awake::Held;
 use crate::bluetooth;
 use crate::bounds::{Change, Wanted};
 use crate::command;
+use crate::connect::is_listed;
 use crate::disk::{self, Disk, Watching};
 use crate::fetch::Fetches;
 use crate::files::{FileNumber, Files};
 use crate::helper::Helper;
 use crate::identity;
 use crate::launch::{Begin, Launches};
+use crate::log;
 use crate::login;
 use crate::mail::Mail;
 use crate::menus::WhenClosed;
@@ -19,6 +21,7 @@ use crate::menus::WhenClosed;
 use crate::names::NoticeId;
 use crate::names::WindowName;
 use crate::network;
+use crate::notices::Picture;
 #[cfg(target_os = "macos")]
 use crate::notified;
 use crate::page::Page;
@@ -65,6 +68,8 @@ pub struct Host {
     pub pass: Pass,
     pub once: Once,
     pub about: Arc<About>,
+    /// What keeps the page from connecting to others (`connect.rs`).
+    pub policy: Option<HeaderValue>,
     pub allowed: Arc<Allowed>,
     pub programs: Programs,
     /// Nothing where the app has none.
@@ -89,6 +94,15 @@ impl Stands {
     pub fn is_there(&self) -> bool {
         self.0.load(Ordering::Relaxed) > 0
     }
+}
+/// Whoever may not ask. A frame can show this, too, and it would be a page of the app without the policy that all others have.
+fn refused(status: StatusCode) -> Answer {
+    let mut answer = empty(status);
+    answer.headers_mut().insert(
+        "content-security-policy",
+        HeaderValue::from_static("default-src 'none'; sandbox"),
+    );
+    answer
 }
 impl Host {
     fn answer(self: &Arc<Self>, request: Request<Vec<u8>>, responder: RequestAsyncResponder) {
@@ -117,13 +131,19 @@ impl Host {
         let path = request.uri().path();
         let Some(name) = path.strip_prefix(QUESTIONS) else {
             let mut answer = self.file(path, request);
+            // Also with a file that is no page: a worker has the policy that it came with
+            if let Some(policy) = &self.policy {
+                answer
+                    .headers_mut()
+                    .append("content-security-policy", policy.clone());
+            }
             if self.allowed.has(What::Threads) {
                 crate::threads::mark(&mut answer);
             }
             return Some((answer, responder));
         };
         if !self.pass.is_with(request) || !is_of_page(request) {
-            return Some((empty(StatusCode::FORBIDDEN), responder));
+            return Some((refused(StatusCode::FORBIDDEN), responder));
         }
         if let Some(answer) = self.once.again(name, request) {
             return Some((answer, responder));
@@ -198,6 +218,7 @@ impl Host {
                     notified::take_back(&self.news, &self.notice(id));
                     empty(StatusCode::OK)
                 }
+                Ok(Asked::NoticePicture) => self.picture(request.body()),
                 Ok(Asked::Fetch(asked)) => {
                     let reply = Box::new(move |answer| responder.respond(answer));
                     self.fetches
@@ -216,6 +237,7 @@ impl Host {
         let runs = matches!(asked, Asked::Program(_));
         needed(asked).is_none_or(|what| self.allowed.has(what))
             && (!verifies || self.allowed.has(What::Identity))
+            && (self.about.error_log || !matches!(asked, Asked::Error(_) | Asked::ShowErrors))
             && (!runs || self.allowed.has(What::AnyCommand) || !self.about.runs.is_empty())
     }
     /// With what the page has as a handle, while nobody puts something else in its place.
@@ -252,6 +274,12 @@ impl Host {
             _ => empty(StatusCode::BAD_REQUEST),
         })
     }
+    /// For a notification.
+    fn picture(&self, bytes: &[u8]) -> Answer {
+        let folder = crate::system::kept_in(&self.about.id)
+            .map_err(|error| std::io::Error::other(error.to_string()));
+        said(folder.and_then(|folder| Picture::keep(&folder, bytes)))
+    }
     fn write(
         &self,
         number: FileNumber,
@@ -287,6 +315,11 @@ impl Host {
         let news = match asked {
             Asked::Menu(items) => News::SetMenu(self.id, items, responder),
             Asked::Popup(popup) => News::ShowPopup(self.id, popup, responder),
+            Asked::Notice(notice) => News::Notice(notice, responder),
+            Asked::Unnotice(id) => {
+                self.tell(News::Unnotice(id));
+                return Some((empty(StatusCode::OK), responder));
+            }
             Asked::Tray(tray) => News::SetTray(self.id, tray, responder),
             Asked::Shortcuts(shortcuts) => News::SetShortcuts(self.id, shortcuts, responder),
             Asked::Shortcut(key) => News::LookAtKey(self.id, key, responder),
@@ -432,7 +465,19 @@ impl Host {
                 let held = wanted.map(|what| Held::new(what, name)).transpose();
                 done(held.map(|held| *awake = held))
             }
+            Asked::Blocked(address) => {
+                eprintln!(
+                    "okeru-webview: the page may not connect to {:?}. Add it to `connect` in okeru.config.ts",
+                    address.as_ref()
+                );
+                empty(StatusCode::OK)
+            }
             Asked::Reloaded => json(&self.reloaded.why()),
+            Asked::Error(error) => {
+                log::note("An error in the page", error.as_ref());
+                empty(StatusCode::OK)
+            }
+            Asked::ShowErrors => said(log::show()),
             Asked::Idle => said(crate::idle::seconds()),
             Asked::Power => json(&crate::power::read()),
             Asked::Settings(what) => json(&settings::show(what, id)),
@@ -509,10 +554,12 @@ impl Host {
     pub fn launch(&self, begin: Begin) {
         self.launches.add(Launched::new(&self.files, begin));
     }
-    /// A page of the app gets a window, and the browser opens all others.
+    /// A page of the app gets a window, and so does a site of `sites`. The browser opens all others.
     pub fn visit(&self, address: String, place: Wanted) {
         if is_own(&address) {
             self.tell(News::Open(self.id, address, place));
+        } else if is_listed(&self.about.sites, &address) {
+            self.tell(News::Site(self.id, address, place));
         } else {
             system::visit(&address);
         }
@@ -528,6 +575,7 @@ fn needed(asked: &Asked) -> Option<What> {
     Some(match asked {
         Asked::Disk(_) | Asked::DiskWrite(_) => What::Files,
         Asked::Tray(_) | Asked::WhenClosed(WhenClosed::Tray) => What::Tray,
+        Asked::Notice(_) | Asked::NoticePicture | Asked::Unnotice(_) => What::Notifications,
         Asked::Shortcuts(_) | Asked::Shortcut(_) => What::Shortcuts,
         Asked::Login(_) => What::Login,
         Asked::Identity(_) => What::Identity,
@@ -584,7 +632,7 @@ impl Hosts {
         match host {
             Some(host) => host.answer(request, responder),
             // The window has closed
-            None => responder.respond(answer(StatusCode::NOT_FOUND, "text/plain", vec![])),
+            None => responder.respond(refused(StatusCode::NOT_FOUND)),
         }
     }
 }

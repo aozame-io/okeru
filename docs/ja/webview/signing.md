@@ -45,6 +45,8 @@ Xcode で作成した証明書も、キーチェーンにあれば使えます�
 
 ## Windows
 
+アプリを [Microsoft Store だけで公開](store.md)する場合、この準備は不要です。Store が無料で署名します。
+
 [Windows SDK の SignTool](https://developer.microsoft.com/windows/downloads/windows-sdk) と、Windows に信頼されている証明書が必要です。両方がそろっているかは、`bunx @okeru/webview signing` で確認できます。
 
 証明書は購入する必要があり、販売元による本人確認があります。費用と利用できる国は、[Microsoft の比較](https://learn.microsoft.com/windows/apps/package-and-deploy/code-signing-options)で確認してください。秘密鍵は、専用のデバイスに入って届くか、サービス側で保管されます。

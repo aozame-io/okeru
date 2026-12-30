@@ -163,11 +163,14 @@ export async function chooseFolder(): Promise<Folder | undefined> {
     throw error;
   }
 }
+/** 一度開いたことのあるフォルダーを、場所で開く */
+export const folderAt = async (place: string): Promise<Folder> =>
+  new Folder(await openFolder(place), place);
 /** 前に開いていたフォルダー。無くなっていたら undefined */
 export async function lastFolder(): Promise<Folder | undefined> {
   const [last] = isInWindow() ? await remembered() : [];
   if (last === undefined || (await infoOf(last)) === undefined) return undefined;
-  return new Folder(await openFolder(last), last);
+  return folderAt(last);
 }
 
 /** `editor ./my-folder` のように、フォルダーを渡して開いたとき */

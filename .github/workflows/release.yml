@@ -179,6 +179,7 @@ jobs:
           run-id: ${{ needs.version.outputs.prepared }}
           github-token: ${{ github.token }}
       - run: bun packages/webview/pack.ts --all
+      - run: bun packages/mobile/pack.ts
       - run: bun scripts/release.ts pack
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

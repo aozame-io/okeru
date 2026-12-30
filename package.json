@@ -1,6 +1,6 @@
 {
   "name": "okeru",
-  "version": "0.1.0",
+  "version": "0.2.0-alpha.1",
   "private": true,
   "//": "公開するのは packages の中。版の元はここの version（docs/RELEASE.md）",
   "type": "module",
@@ -15,7 +15,7 @@
   ],
   "packageManager": "bun@1.5.0",
   "devDependencies": {
-    "@aozame/dev-tools": "0.1.11",
+    "@aozame/dev-tools": "0.1.12",
     "@types/bun": "1.5.0",
     "knip": "6.57.0",
     "lefthook": "2.3.3",

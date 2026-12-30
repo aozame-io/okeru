@@ -13,7 +13,7 @@ bun add -d @okeru/webview
 
 ## 2. 名前とアイコンを設定する
 
-512x512 以上の正方形の PNG 画像を、`icon.png` という名前で `public` に置きます。`index.html` の `<title>` には、アプリの名前を書きます。
+アイコンの画像（`icon.svg`、または 1024x1024 の `icon.png`）を `public` に置きます。`index.html` の `<title>` には、アプリの名前を書きます。
 
 ```html
 <title>Notes</title>

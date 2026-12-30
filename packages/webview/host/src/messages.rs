@@ -29,7 +29,8 @@ fn the_window_understands_all_that_the_page_asks() {
             || name.starts_with("fetchsend")
             || name == "copy"
             || name.starts_with("type")
-            || name == "unnotify";
+            || name == "noticepicture"
+            || name.starts_with("unnoti");
         let body = match question.get("body") {
             None => String::new(),
             Some(Value::String(text)) if is_text => text.clone(),
@@ -120,7 +121,7 @@ fn the_app_is_read_as_it_was_written() {
     assert_eq!(about.file_menu[0].url.as_ref(), "/open");
     // Any program can open the app with an address
     assert!(!about.has_page("/new?a=%20#c") && !about.has_page("https://example.com/"));
-    assert!(about.overlay && about.click_through);
+    assert!(about.overlay && about.click_through && about.error_log);
     assert_eq!(
         serde_json::from_str::<Value>(&Allowed::new(about.allow).names()).unwrap(),
         written["allow"]

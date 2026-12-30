@@ -11,9 +11,9 @@ export type PackOptions = {
    */
   manifest?: Manifest;
   /**
-   * The picture that the icon is made of: a square PNG of 512x512 or more, or another kind where sharp is installed. Left out, it is the
-   * one in the manifest, or else `icon.png` or `icon.svg` in the folder of files that are served as they are (public, or static in
-   * SvelteKit). The path is counted from `root`.
+   * The picture that the icon is made of: an SVG, or a square PNG, WebP, AVIF, GIF or JPEG of 512x512 or more. Left out, it is the one
+   * in the manifest, or else the finest of `icon.svg`, `icon.png` and so on in the folder of files that are served as they are (public,
+   * or static in SvelteKit). The path is counted from `root`.
    */
   icon?: string;
   /** The folder of the app, where its package.json is. In a monorepo, not that of the whole repository. */
@@ -41,10 +41,16 @@ export type PackOptions = {
    */
   files?: FileRules;
   /**
-   * Where `appFetch()` of the page may fetch from: `https://api.example.com`, `https://*.example.com`, or `https://*` for all of the web.
-   * What is on this computer and on the network at home is only there when its address is written, or `local` for all of it.
+   * Where the page may connect to, with all that it loads and sends: `https://api.example.com`, `https://*.example.com`, `https://*` for
+   * what the web has with `https`, or `all`. Without it, the page has only the files of the app. For `appFetch()`, what is on this computer
+   * and on the network at home is only there when its address is written, or `local` for all of it.
    */
-  fetch?: readonly string[];
+  connect?: readonly string[];
+  /**
+   * The sites of others that open in a window of the app instead of in the browser: `https://help.example.com` or
+   * `https://*.example.com`. They get nothing of the app. The page opens them as any other address, with a link or `window.open()`.
+   */
+  sites?: readonly string[];
   /**
    * What opens the app in a terminal, such as `notes` for `notes ./folder`. The page puts it there with `setCommand()` when the person
    * wants it. The file of the program is called the same.
@@ -64,6 +70,11 @@ export type PackOptions = {
    * that a tab can be dragged out of it at once. A button there is pressed by it as well. The other systems always do so.
    */
   clickThrough?: boolean;
+  /**
+   * Writes down on the computer of the person what goes wrong: errors of the page that nobody has caught, and crashes. `showErrorLog()` of the
+   * page shows them the file, which they can send to you. It is sent nowhere by itself.
+   */
+  errorLog?: boolean;
   /** Where the app finds newer versions of itself, once its page calls `startPwa()`. Without it, it never looks for one. */
   update?: UpdateSource;
 };
@@ -112,6 +123,23 @@ export type InstallerOptions = {
    * goes in here. On Linux there is nothing to sign.
    */
   sign?: boolean | SignOptions;
+  /**
+   * Makes a package for the Microsoft Store instead, an `.msix`. The Store signs it, so it takes no certificate. Only on Windows. In
+   * `okeru.config.ts` this only says how the Store knows the app, and `okeru-webview installer --store` makes the package.
+   */
+  store?: StoreOptions;
+};
+
+/** Partner Center shows the first three under "Product identity", once you have reserved the name of the app there. */
+export type StoreOptions = {
+  /** `Package/Identity/Name`, such as `12345Example.Notes`. */
+  name: string;
+  /** `Package/Identity/Publisher`, such as `CN=01234567-89AB-CDEF-0123-456789ABCDEF`. */
+  publisher: string;
+  /** `Package/Properties/PublisherDisplayName`. */
+  publisherName: string;
+  /** The languages of the app, the main one first, such as `['ja', 'en-us']`. Left out, it is `lang` of the manifest, or else `en-us`. */
+  languages?: readonly string[];
 };
 
 /** Nothing of it is needed where there is only one certificate. */

@@ -2,6 +2,7 @@
 //! opened from then on.
 use super::first;
 use crate::names::CommandName;
+use crate::store;
 use std::io;
 use std::path::{Path, PathBuf};
 use windows::Win32::Foundation::{LPARAM, WPARAM};
@@ -13,7 +14,7 @@ use windows_registry::{CURRENT_USER, Type};
 
 const PATH: &str = "Path";
 
-fn wrong(error: windows::core::Error) -> io::Error {
+fn wrong(error: impl std::error::Error + Send + Sync + 'static) -> io::Error {
     io::Error::other(error)
 }
 /// What is written there, and whether it has names such as `%USERPROFILE%` in it. Those have to stay names.
@@ -84,11 +85,18 @@ fn folder_of(own: &Path) -> io::Result<String> {
     Ok(folder.to_owned())
 }
 
-pub fn is_set(_: &CommandName, own: &Path) -> bool {
+pub fn is_set(name: &CommandName, own: &Path) -> bool {
+    if store::is_from() {
+        return store::has_command(name.as_ref());
+    }
     let folder = folder_of(own);
     folder.is_ok_and(|folder| read().is_ok_and(|(path, _)| has(&path, &folder)))
 }
 pub fn other(name: &CommandName, own: &Path) -> Option<PathBuf> {
+    // Whichever it is, nothing is put before it
+    if store::is_from() {
+        return None;
+    }
     let endings = std::env::var("PATHEXT").unwrap_or_else(|_| ".COM;.EXE;.BAT;.CMD".into());
     let files: Vec<_> = endings
         .split(';')
@@ -102,6 +110,9 @@ pub fn other(name: &CommandName, own: &Path) -> Option<PathBuf> {
     first(others, &files)
 }
 pub fn add(name: &CommandName, own: &Path) -> io::Result<()> {
+    if store::is_from() {
+        return Err(store::set_command());
+    }
     if !own
         .with_file_name(format!("{}.cmd", name.as_ref()))
         .is_file()
@@ -112,6 +123,9 @@ pub fn add(name: &CommandName, own: &Path) -> io::Result<()> {
     write(&with(&path, &folder_of(own)?), has_names)
 }
 pub fn remove(_: &CommandName, own: &Path) -> io::Result<()> {
+    if store::is_from() {
+        return Err(store::set_command());
+    }
     let (path, has_names) = read()?;
     write(&without(&path, &folder_of(own)?), has_names)
 }

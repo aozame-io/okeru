@@ -10,6 +10,7 @@ import { version as own } from '../package.json';
 import { versionIn, webviewConfigIn } from './configFile';
 import { develop } from './dev';
 import { makeInstaller, pack } from './index';
+import { tryInstaller } from './installer/index';
 import { AppId } from './model/names';
 import { tell } from './model/options';
 import { prepare } from './signing/prepare';
@@ -18,9 +19,10 @@ import { prepareKey } from './update/key';
 const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a window of its own
 
   bunx @okeru/webview [folder] [--id <id>] [options]
-  bunx @okeru/webview dev [folder] [--id <id>] [--allow <what>] [--fetch <address>]
+  bunx @okeru/webview dev [folder] [--id <id>] [--allow <what>] [--connect <address>] [--site <address>]
                                [--service <type>]
   bunx @okeru/webview installer [app] [--out <folder>] [--maker <name>] [--sign]
+  bunx @okeru/webview installer [app] --store [--try]
   bunx @okeru/webview signing [file ...] [--github <owner/name>]
   bunx @okeru/webview update-key [--id <id>]
 
@@ -31,7 +33,8 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
                    Vite and others writes, such as dist
   --id <id>        what the app is called among all apps, such as io.example.app. Keep it the same:
                    what the app stores is found by it
-  --icon <file>    a square PNG of 512x512 or more (the icon in the manifest, or else public/icon.png)
+  --icon <file>    an SVG, or a square picture of 512x512 or more (the icon in the manifest, or else
+                   public/icon.svg, icon.png and so on)
   --out <folder>   where the app is written (native)
   --app-version <version>
                    such as 1.2.3 (the version in package.json)
@@ -45,10 +48,12 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
                    such as documents or documents/Notes, or all. It can be said again for more
   --write <folder>
                    the same, to read and to write
-  --fetch <address>
-                   where appFetch() of the page may fetch from, such as https://api.example.com,
-                   https://*.example.com, https://* for all of the web, or local for this computer
-                   and the network around it. It can be said again for more
+  --connect <address>
+                   where the page may connect to, with all that it loads: https://api.example.com,
+                   https://*.example.com, all, or local for this computer and the network around it.
+                   Without it, the page has only the files of the app. It can be said again for more
+  --site <address> a site of others that opens in a window of the app instead of in the browser, such as
+                   https://help.example.com. It gets nothing of the app. It can be said again for more
   --may-run <line> a command that the page may run, such as "ffprobe <file>", where any-command would
                    be too much. <file> stands for a file that the person has chosen, and * for one
                    argument that the page chooses. It can be said again
@@ -60,6 +65,8 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
                    with callHelper(), and can run no other one
   --click-through  on macOS, a click into a window behind another one is for the page, too. Else it only
                    brings the window to the front
+  --error-log      writes down on the computer of the person what goes wrong in the app, in a file that the
+                   page can show them with showErrorLog(). It is sent nowhere by itself
   --update <url>   the folder on a server where the app finds newer versions of itself, with https
   --public-key <key>
                    for --update: what update-key says
@@ -82,6 +89,10 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
                    open on other computers
   --no-sign        leaves out what okeru.config.ts says of it
 
+  --store          makes a package for the Microsoft Store instead (.msix), which signs it for you. What the
+                   Store calls the app is in okeru.config.ts, as installer.store. Only on Windows
+  --try            with --store: has this computer open the app as if it came from the Store
+
   signing          says what is still missing for --sign, and does what can be done for you. Run it
                    again after each step. On macOS it takes the files that Apple gives you:
                      signing developerID_application.cer
@@ -97,6 +108,16 @@ The app is for the system that this runs on: macOS (Apple silicon), Windows or L
 
 const NO_ID =
   '--id is missing, and there is no `id` in okeru.config.ts or okeru.config.toml: what the app is called among all apps, such as io.example.app';
+
+const NO_STORE = `okeru.config.ts does not say what the Store calls the app. Reserve its name in Partner Center, and copy what is there under "Product identity":
+
+  installer: {
+    store: {
+      name: '…',          // Package/Identity/Name
+      publisher: 'CN=…',  // Package/Identity/Publisher
+      publisherName: '…', // Package/Properties/PublisherDisplayName
+    },
+  },`;
 
 async function run(): Promise<void> {
   const { values, positionals } = parseArgs({
@@ -114,17 +135,21 @@ async function run(): Promise<void> {
       'may-run': { type: 'string', multiple: true },
       read: { type: 'string', multiple: true },
       write: { type: 'string', multiple: true },
-      fetch: { type: 'string', multiple: true },
+      connect: { type: 'string', multiple: true },
+      site: { type: 'string', multiple: true },
       // Until 0.1.0. pack() says what to do instead
       service: { type: 'string', multiple: true },
       command: { type: 'string' },
       mac: { type: 'string' },
       helper: { type: 'string' },
       'click-through': { type: 'boolean' },
+      'error-log': { type: 'boolean' },
       update: { type: 'string' },
       'public-key': { type: 'string' },
       choices: { type: 'boolean' },
       sign: { type: 'boolean' },
+      store: { type: 'boolean' },
+      try: { type: 'boolean' },
       github: { type: 'string' },
       issuer: { type: 'string' },
       'app-version': { type: 'string' },
@@ -143,7 +168,12 @@ async function run(): Promise<void> {
   const mayRun = values['may-run']?.map((line) => line.trim().split(/\s+/u));
   const { read: reads, write: writes } = values;
   const uses = {
-    ...said({ services: values.service, mayRun, clickThrough: values['click-through'] }),
+    ...said({
+      services: values.service,
+      mayRun,
+      clickThrough: values['click-through'],
+      errorLog: values['error-log'],
+    }),
     ...(values.allow === undefined
       ? {}
       : {
@@ -163,7 +193,7 @@ async function run(): Promise<void> {
     const { id } = values;
     const helper = values.helper === undefined ? undefined : resolve(values.helper);
     process.exitCode = await develop(positionals[1] ?? '.', {
-      ...said({ id, command: values.command, fetch: values.fetch, helper }),
+      ...said({ id, command: values.command, connect: values.connect, sites: values.site, helper }),
       ...uses,
     });
     return;
@@ -173,10 +203,13 @@ async function run(): Promise<void> {
     return;
   }
   if (positionals[0] === 'installer' && positionals.length <= 2) {
-    const { outdir = 'native', installer: told = {} } = await webviewConfigIn('.');
+    const { outdir = 'native', installer: { store, ...told } = {} } = await webviewConfigIn('.');
     const { maker, license, welcome, picture, choices, sign } = values;
-    const installer = await makeInstaller({
+    if (values.try === true && values.store !== true) throw new Error('--try goes with --store');
+    if (values.store === true && store === undefined) throw new Error(NO_STORE);
+    const options = {
       ...told,
+      ...(values.store === true ? { store } : {}),
       ...said({ maker, license, welcome, picture, choices }),
       // Which certificate it is stays as the file says
       ...(sign === undefined
@@ -184,8 +217,18 @@ async function run(): Promise<void> {
         : { sign: sign && (told.sign === undefined || told.sign === false ? true : told.sign) }),
       app: positionals[1] ?? outdir,
       outdir: values.out ?? told.outdir ?? 'release',
-    });
-    console.log(`${installer} is ready to hand out`);
+    };
+    if (values.try === true) {
+      const folder = await tryInstaller(options);
+      console.log(
+        `The app is in the start menu now, as if it came from the Store. It runs from ${folder}. Remove it there when you are done`,
+      );
+      return;
+    }
+    const installer = await makeInstaller(options);
+    console.log(
+      `${installer} is ready to ${values.store === true ? 'upload to Partner Center' : 'hand out'}`,
+    );
     return;
   }
   if (positionals[0] === 'update-key' && positionals.length === 1) {
@@ -220,7 +263,7 @@ async function run(): Promise<void> {
     ...said({ command: values.command }),
     ...said({ icon: values.icon }),
     ...said({ helper: values.helper }),
-    ...said({ fetch: values.fetch }),
+    ...said({ connect: values.connect, sites: values.site }),
     ...(version === undefined ? {} : { version }),
     ...(from === undefined && publicKey === undefined
       ? {}

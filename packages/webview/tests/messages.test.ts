@@ -47,6 +47,7 @@ test('the page is given what the app was opened with', async () => {
 test('the page asks for menus, the tray and keys as it is written', async () => {
   const { okeru } = await import('../src/page/system');
   const { ask } = await import('../src/page/ask');
+  const { told } = await import('../src/page/errors');
   const { newer, putIn } = await import('../src/page/updates');
   // A role that is not here is an error of the types
   const roles: Record<NonNullable<MenuLine['role']>, true> = {
@@ -68,6 +69,8 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
   expect(
     await asks(async () => {
       await okeru.whyReloaded();
+      told({ error: 'Error: no' });
+      await okeru.showErrorLog();
       await okeru.setMenu([{ label: 'All', items: [...items, line] }]);
       const click = { preventDefault: () => undefined, clientX: 12.5, clientY: 34 };
       const copy: MenuLine = { label: 'Copy', role: 'copy' };
@@ -138,6 +141,8 @@ test('the page asks for menus, the tray and keys as it is written', async () => 
   ).toEqual(
     wanted(
       'reloaded',
+      'error',
+      'showerrors',
       'menu',
       'popup',
       'tray',
@@ -203,6 +208,25 @@ test('a notification says what it is', async () => {
   wanted('notify', 'unnotify', 'asktonotify').forEach((question) => {
     expect(questions).toContainEqual(question);
   });
+});
+
+test('notify() says all of it', async () => {
+  const { closeNotice, notify } = await import('../src/page/notice');
+  const questions = await asks(async () => {
+    const mail = { title: 'Mail', body: 'One', tag: 'new mail', open: '/mail?a=b#c' };
+    const buttons = [{ title: 'Later', open: '../later' }];
+    expect(await notify({ ...mail, buttons, at: new Date(1_800_000_000_000) })).toBe('on');
+    await closeNotice('new mail');
+    // Another site would be opened with all that the app may do
+    const elsewhere = notify({ title: 'a', open: 'https://example.com/' });
+    await expect(elsewhere).rejects.toThrow('a page of the app');
+  });
+  const [notice, unnotice] = wanted('notice', 'unnotice');
+  // There is nothing here that could read a picture
+  expect(questions).toEqual([
+    { ...notice, body: { ...(notice?.body as object), image: null } } as never,
+    unnotice as never,
+  ]);
 });
 
 test('the page fetches as it is written', async () => {

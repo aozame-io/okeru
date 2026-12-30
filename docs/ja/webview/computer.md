@@ -49,7 +49,7 @@ console.log(device?.addresses); // ['192.168.1.5', '2001:db8::5']
 
 ### インターネット側の IP アドレス
 
-インターネットからは、ルーターなどの別の IP アドレスに見えるのが一般的です。このアドレスは外部のサーバーでなければ分からないので、自分のサーバーに `fetch` で問い合わせてください。[Hono](https://hono.dev) を Bun で動かす場合は（`bun add hono @hono/bun`）、次のように書けます。
+インターネットからは、ルーターなどの別の IP アドレスに見えるのが一般的です。このアドレスは外部のサーバーでなければ分からないので、自分のサーバーに `fetch` で問い合わせてください。そのサーバーは [`connect`](connect.md) に指定します。[Hono](https://hono.dev) を Bun で動かす場合は（`bun add hono @hono/bun`）、次のように書けます。
 
 ```ts
 import { getConnInfo } from '@hono/bun';

@@ -14,11 +14,11 @@
 
 npm の組織 `okeru` の下に、全部 `@okeru/…` で出す（あおきさんの決定、2026-12-25）。
 
-| パッケージ       | 場所               | 中身                                                                                    |
-| ---------------- | ------------------ | --------------------------------------------------------------------------------------- |
-| `@okeru/pwa`     | `packages/pwa`     | Web アプリを、ブラウザから入れられるようにする。コマンド名は `okeru`                    |
-| `@okeru/webview` | `packages/webview` | Web アプリを、自分の窓で開くアプリにする。コマンド名は `okeru-webview`                  |
-| `@okeru/mobile`  | `packages/mobile`  | Web アプリを、iPhone・iPad・Android のアプリにする。まだ出していない（`private: true`） |
+| パッケージ       | 場所               | 中身                                                                                                |
+| ---------------- | ------------------ | --------------------------------------------------------------------------------------------------- |
+| `@okeru/pwa`     | `packages/pwa`     | Web アプリを、ブラウザから入れられるようにする。コマンド名は `okeru`                                |
+| `@okeru/webview` | `packages/webview` | Web アプリを、自分の窓で開くアプリにする。コマンド名は `okeru-webview`                              |
+| `@okeru/mobile`  | `packages/mobile`  | Web アプリを、iPhone・iPad・Android のアプリにする。コマンド名は `okeru-mobile`。0.2.0-alpha.1 から |
 
 `@okeru/webview` には、4 つの窓（Mac は Apple シリコンだけ、Windows、Linux の x64 と arm64）を全部入れる。合わせても数 MB で、OS ごとにパッケージを分けると npm の名前と登録が 5 つに増えるため。窓に関わる所が前に公開した版と同じなら、その版の窓をそのまま使い、組み立てと、済んでいる試験を省く（決めるのは `scripts/window.ts`）。使うのは、`release.yml` がその版のタグの commit から作ったと、npm の来歴の証明で確かめられた物だけ。違うときは、窓は Release の中で `window.yml` が組み立て、動かしてから出す。alpha では、Mac は組み立てるだけで動かさない（機械の空きを長く待つため。あおきさんの決定、2026-12-29）。beta からは Apple シリコンの Mac で動かす。Intel の Mac には、0.1.0 のあとから対応しない（あおきさんの決定、2026-12-30）。窓も入れない。ふだんの CI は Linux でしか試さないので、Mac と Windows の不具合はここで初めて見つかることがある。そのときは何も公開されない。直しを main に入れると、同じ版のまま出し直す（`release/` の枝なら、マージの前に見つかる）。中で使う部品のライセンスの文（`NOTICES.txt`）も `packages/webview/notices.ts` が作って入れる。
 
@@ -65,6 +65,17 @@ GitHub の設定は 2026-12-26 に済ませた。
 - Settings → Environments の `release-approval`: **Required reviewers** はあおきさん、**Prevent self-review** と **Allow administrators to bypass** はオフ。ブランチは絞らない
 - Settings → Secrets and variables → Actions → Variables の `RELEASE_APPROVAL` = `true`
 - main のルールの必須チェックに `リリースの承認` と `version を変える PR か`
+
+## 前の版の直しだけを出す
+
+main が次の版（0.2.0）に進んだあとで、0.1 に急ぎの直しだけを出すときは、枝 `0.1.x` を使う。0.1.0 のタグから作った枝で、直しと版上げの PR をこの枝に向けて出す。承認と公開の流れは main と同じで、マージすると、その中身だけが npm に出る。
+
+枝 `0.1.x` から出せるのは、GitHub の設定を次のようにしてある間だけ。
+
+- main のルール（Settings → Rules）の対象に `0.1.x` も入れる。先にこちらを済ませる
+- 環境 `npm` の **Deployment branches and tags** に `0.1.x` を足す
+
+同じ直しは main にも入れる。新着情報の節も main に写す。
 
 ## npm への認証（Trusted Publishing）
 

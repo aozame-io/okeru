@@ -1,4 +1,4 @@
-/** サイトのページの一覧。目次（docs/pwa/README.md と docs/webview/README.md、訳は docs/ja の同じ場所）から読む */
+/** サイトのページの一覧。目次（docs/pwa/README.md など、パッケージごと。訳は docs/ja の同じ場所）から読む */
 import { join } from 'node:path';
 
 import { readSidebar } from '@najimu/docs';

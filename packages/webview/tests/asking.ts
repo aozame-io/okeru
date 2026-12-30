@@ -45,6 +45,7 @@ export function beginAsking(): void {
     SYSTEM: 'linux',
     ALLOWED: ['awake', 'power', 'tray'],
     OVERLAY: false,
+    ERRORS: false,
     document: {
       title: '',
       fullscreenElement: null,
@@ -78,6 +79,7 @@ export function beginAsking(): void {
         shortcut: has.key,
         run: 7,
         idle: 1.5,
+        notice: 'on',
         apps,
         device,
         load,

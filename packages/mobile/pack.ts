@@ -3,6 +3,7 @@ import { cp, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import { writeConfigSchema } from '../pwa/configSchema';
+import { pictureDecoders } from '../pwa/pictureDecoders';
 import { bundledNotices } from '../pwa/publishedTypes';
 import { writeTypes } from './types';
 
@@ -19,6 +20,7 @@ await bundle({
   entrypoints: ['index', 'cli', 'config'].map((name) => join(OWN, `src/${name}.ts`)),
   target: 'node',
   splitting: true,
+  plugins: [pictureDecoders],
   outdir: DIST,
 });
 await bundle({
@@ -32,6 +34,8 @@ await bundle({
   entrypoints: [join(OWN, 'src/page.ts')],
   target: 'browser',
   format: 'iife',
+  // Android では、アプリの HTML のどれにも入るので、iframe の中でも読まれる。iPhone と同じく、一番上のページでだけ動かす
+  banner: 'if(self===top)',
   minify: { whitespace: true, syntax: true },
   outdir: DIST,
 });

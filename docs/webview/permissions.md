@@ -8,7 +8,7 @@ bunx @okeru/webview dist --id io.example.app --allow notifications --allow "came
 
 | `--allow`       | The page uses                                                                                                                          | macOS                                | Windows            | Linux                          |
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | ------------------ | ------------------------------ |
-| `notifications` | `Notification`                                                                                                                         | yes                                  | yes                | yes                            |
+| `notifications` | `notify()` ([Notifications](notifications.md)), `Notification`                                                                         | yes                                  | yes                | yes                            |
 | `clipboard`     | `navigator.clipboard.readText()`, without a prompt                                                                                     | yes                                  | yes                | yes                            |
 | `files`         | `@okeru/webview/files` ([Files and folders by path](disk.md))                                                                          | the person is asked for some folders | yes                | yes                            |
 | `camera`        | `getUserMedia({ video: true })`                                                                                                        | the person is asked                  | yes                | yes                            |
@@ -43,7 +43,7 @@ The text after `=` is what macOS shows when it asks for the camera, the micropho
 
 When you [sign the app](signing.md) with `--sign`, it gets the entitlements for the camera and the microphone that macOS wants besides.
 
-Which servers the page can reach without CORS is said in another place: [Fetch from other servers](fetch.md#say-where-the-app-may-go).
+Which servers the page can reach is said in another place: [Say where the app may connect to](connect.md).
 
 ## Open the settings of the system
 

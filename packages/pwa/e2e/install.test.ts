@@ -4,6 +4,7 @@ import { cp, mkdir, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 
+import { writeTypes as writeMobileTypes } from '../../mobile/types';
 import { writeTypes } from '../../webview/types';
 import { exports as entries, name as packageName, version } from '../package.json';
 import { codeIn } from './guide';
@@ -109,6 +110,23 @@ test('CLI がフォルダを仕上げ、使い方と間違いを短く言う', a
   expect(typo.error).not.toContain('    at ');
 }, 60_000);
 
+test('PNG でない絵からも、ほかに何も入れずにアイコンを作る', async () => {
+  const pictures = join(PACKAGE, 'tests/pictures');
+  const dist = await builtFolder();
+  await rm(join(dist, 'manifest.webmanifest'));
+  await Bun.write(
+    join(app, 'art.svg'),
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path d="M1 1h7v7H1z"/></svg>',
+  );
+  const all = ['art.svg', ...['half.webp', 'half.avif'].map((name) => join(pictures, name))];
+  await all.reduce(async (before, icon) => {
+    await before;
+    expect(await run([BUN, CLI, 'dist', '--icon', icon])).toMatchObject({ code: 0 });
+    const names = await readdir(dist);
+    expect(names.filter((name) => /^icon-512\.\w+\.png$/u.test(name))).toHaveLength(1);
+  }, Promise.resolve());
+}, 60_000);
+
 test('bunx で okeru として動く', async () => {
   expect(await run([BUN, '--bun', 'x', '--no-install', 'okeru', '--version'])).toMatchObject({
     code: 0,
@@ -150,7 +168,7 @@ test('bunx で okeru として動く', async () => {
 test('ガイドと README に載せたコードが、固めた物の型に通る', async () => {
   // 訳のコードは原文と同じ（tests/guide.test.ts）なので、英語だけを見る
   const folders = await Promise.all(
-    ['pwa', 'webview'].map(async (guide) => {
+    ['pwa', 'webview', 'mobile'].map(async (guide) => {
       const names = await readdir(join(DOCS, guide), { recursive: true });
       return names.filter((name) => name.endsWith('.md')).map((name) => join(DOCS, guide, name));
     }),
@@ -158,6 +176,7 @@ test('ガイドと README に載せたコードが、固めた物の型に通る
   const pages = [
     join(PACKAGE, 'README.md'),
     join(PACKAGE, '../webview/README.md'),
+    join(PACKAGE, '../mobile/README.md'),
     ...folders.flat(),
   ];
   const written = await Promise.all(
@@ -175,12 +194,15 @@ test('ガイドと README に載せたコードが、固めた物の型に通る
     }),
   );
   const files = written.flat();
-  // 窓のページのコードには、窓の型も要る
+  // 窓とスマホのページのコードには、その型も要る
   const webview = join(PACKAGE, '../webview');
   const installed = join(app, 'node_modules/@okeru/webview');
+  const mobile = join(app, 'node_modules/@okeru/mobile');
   await Promise.all([
     writeTypes(join(installed, 'dist')),
     Bun.write(join(installed, 'package.json'), Bun.file(join(webview, 'package.json'))),
+    writeMobileTypes(join(mobile, 'dist')),
+    Bun.write(join(mobile, 'package.json'), Bun.file(join(PACKAGE, '../mobile/package.json'))),
   ]);
   expect(files.length).toBeGreaterThan(20);
   // Nuxt が設定のファイルに用意する関数

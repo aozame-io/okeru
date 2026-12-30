@@ -1,6 +1,8 @@
 /** サイトの言葉。設定（docs.config.ts）と、ブラウザでも動く絵（picture.tsx）の両方が読むので、値だけを書く */
-export type Guide = 'pwa' | 'webview';
-export const NAMES: readonly Guide[] = ['pwa', 'webview'];
+export type Guide = 'pwa' | 'webview' | 'mobile';
+export const NAMES: readonly Guide[] = ['pwa', 'webview', 'mobile'];
+/** 動画のあるガイド */
+type Filmed = Exclude<Guide, 'mobile'>;
 
 type Words = {
   /** 検索エンジンと llms.txt に出る説明 */
@@ -10,14 +12,14 @@ type Words = {
   /** パッケージのトップページの絵。`watch` を押すと、紹介の動画になる */
   picture: { pwa: { alt: string; watch: string }; webview: { alt: string; watch: string } };
   /** okeru.config.ts のページの動画。読み上げソフトが読む名前 */
-  settingsFilm: Record<Guide, string>;
+  settingsFilm: Record<Filmed, string>;
   /** パッケージごとの説明 */
   descriptions: Record<Guide, string>;
   footer: string;
 };
 
 export const ENGLISH: Words = {
-  description: "Two packages that put your web app on people's devices.",
+  description: "Three packages that put your web app on people's devices.",
   nav: { guide: 'Guide', api: 'API', examples: 'Sample apps', whatsNew: "What's new" },
   picture: {
     pwa: {
@@ -36,12 +38,13 @@ export const ENGLISH: Words = {
   descriptions: {
     pwa: 'Makes a web app installable and usable offline, whatever it is built with.',
     webview: 'Makes a built web app a desktop app for macOS, Windows and Linux.',
+    mobile: 'Makes a built web app an app for iPhone, iPad and Android.',
   },
   footer: 'Released under the MIT License.',
 };
 
 export const JAPANESE: Words = {
-  description: 'Web アプリをユーザーの端末に届けるための、2 つのパッケージ。',
+  description: 'Web アプリをユーザーの端末に届けるための、3 つのパッケージ。',
   nav: {
     guide: 'ガイド',
     api: 'API',
@@ -65,6 +68,7 @@ export const JAPANESE: Words = {
   descriptions: {
     pwa: 'どのフレームワークで作った Web アプリも、インストールできて、オフラインでも使えるようにします。',
     webview: 'ビルドした Web アプリを、macOS・Windows・Linux のデスクトップアプリにします。',
+    mobile: 'ビルドした Web アプリを、iPhone・iPad・Android のアプリにします。',
   },
   footer: 'MIT ライセンスで公開しています。',
 };

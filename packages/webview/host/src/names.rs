@@ -137,6 +137,8 @@ named! {
     Sent: 1..=100_000_000, |_| Ok(());
     /// Why a page could not take it.
     Failure: 0..=10_000, |_| Ok(());
+    /// What the page says of an error that nobody has caught.
+    PageError: 1..=20_000, |_| Ok(());
     /// What the page wants of the helper.
     HelpName: 1..=1000, |_| Ok(());
     /// Of a file in the page.
@@ -154,17 +156,14 @@ named! {
         let fits = name.bytes().all(is_plain) && name.starts_with(|letter: char| letter.is_ascii_alphanumeric());
         fits.then_some(()).ok_or("not the name of a file")
     };
-    /// 32 bytes of Ed25519.
-    PublicKey: 64..=64, is_hex;
-    /// 64 bytes of Ed25519.
-    Signature: 128..=128, is_hex;
-}
-#[cfg(target_os = "macos")]
-named! {
     /// What the page knows a notification by.
     NoticeId: 1..=100_000, |_| Ok(());
     /// What a notification says.
     NoticeText: 0..=100_000, |_| Ok(());
+    /// 32 bytes of Ed25519.
+    PublicKey: 64..=64, is_hex;
+    /// 64 bytes of Ed25519.
+    Signature: 128..=128, is_hex;
 }
 impl AppId {
     pub fn as_str(&self) -> &str {

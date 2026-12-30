@@ -89,7 +89,7 @@ export async function limits(
         return error instanceof Error ? error.message : '';
       }
     }, other),
-    `the app may not fetch from ${other}. Whoever makes it can add that to \`fetch\` in okeru.config.ts`,
+    `the app may not connect to ${other}. Whoever makes it can add that to \`connect\` in okeru.config.ts`,
   );
   using badge = await selfSigned();
   if (badge !== undefined)

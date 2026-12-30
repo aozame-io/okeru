@@ -7,6 +7,7 @@
 use crate::about::Shortcut;
 use crate::files::write_beside;
 use crate::launch::OPEN;
+use crate::store;
 use crate::system;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
@@ -38,7 +39,11 @@ pub fn set(shortcuts: Vec<Shortcut>, folder: PathBuf, opened: Vec<PathBuf>) {
         let _one = ONE.lock().unwrap_or_else(PoisonError::into_inner);
         let file = folder.join(KEPT);
         let mut recent = with(read(&file), opened);
-        on_this_thread(|| write(&shortcuts, &mut recent));
+        if store::is_from() {
+            let _ = write_in_store(&shortcuts, &mut recent);
+        } else {
+            on_this_thread(|| write(&shortcuts, &mut recent));
+        }
         if let Ok(text) = serde_json::to_vec(&recent) {
             let _ = write_beside(&file, &text);
         }
@@ -133,6 +138,19 @@ fn words_of(removed: &IObjectArray) -> Vec<String> {
     }
 }
 
+fn name_of(path: &Path) -> String {
+    let name = path.file_name().unwrap_or(path.as_os_str());
+    name.to_string_lossy().into_owned()
+}
+fn write_in_store(shortcuts: &[Shortcut], recent: &mut Vec<PathBuf>) -> Result<()> {
+    let files: Vec<_> = recent
+        .iter()
+        .map(|path| (in_quotes(path), name_of(path)))
+        .collect();
+    let removed = store::write_list(shortcuts, &files, heading(&system::language()))?;
+    recent.retain(|path| !removed.contains(&in_quotes(path)));
+    Ok(())
+}
 fn write(shortcuts: &[Shortcut], recent: &mut Vec<PathBuf>) -> Result<()> {
     // SAFETY: all of these take what they are given here, and every text lives until the call is done.
     unsafe {
@@ -146,10 +164,11 @@ fn write(shortcuts: &[Shortcut], recent: &mut Vec<PathBuf>) -> Result<()> {
         let removed = words_of(&removed);
         recent.retain(|path| !removed.contains(&in_quotes(path)));
         if !recent.is_empty() {
-            let files = together(recent.iter().map(|path| {
-                let name = path.file_name().unwrap_or(path.as_os_str());
-                link(&name.to_string_lossy(), &in_quotes(path))
-            }))?;
+            let files = together(
+                recent
+                    .iter()
+                    .map(|path| link(&name_of(path), &in_quotes(path))),
+            )?;
             // It refuses when the person has turned off in the settings that Windows shows what was opened. The entries stay
             let heading = HSTRING::from(heading(&system::language()));
             let _ = list.AppendCategory(&heading, &files);
