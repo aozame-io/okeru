@@ -17,8 +17,8 @@ declare const sending: {
 const MB = 1024 * 1024;
 /** More than what stands in between holds, and much less than there is. */
 const HELD = 64;
-/** What is sent to see whether it is kept. */
-const LARGE = 400;
+/** What is sent to see whether it is kept. Chromium keeps some hundred MB of any form until it tidies up. */
+const LARGE = process.platform === 'win32' ? 1200 : 400;
 
 /** How much went over the wire of the last request, and whether the other side has broken off. */
 const wire = { mb: 0, isGone: false };

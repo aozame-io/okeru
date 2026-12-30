@@ -6,7 +6,7 @@
 import { ask } from './ask';
 import { blobOf } from './form';
 import { type FetchNumber, fetchNumberIn, headIn } from './given';
-import { type Bytes, joined, letGo, partOf, PIECE, piecesOf, sizeOf, type Whole } from './pieces';
+import { joined, letGo, partOf, PIECE, piecesOf, sizeOf, type Whole } from './pieces';
 
 type Wanted = {
   readonly url: URL;
@@ -96,14 +96,14 @@ class Exchange {
     this.#ended.reject(why);
     this.end(why);
   }
-  async #give(piece: Bytes): Promise<void> {
+  async #give(piece: Whole): Promise<void> {
     // The server may answer before it has everything. What went wrong otherwise is said with the answer
     this.#isRefused = !(await isDone(ask(`fetchsend/${this.#name}`, piece)));
     if (this.#isRefused) throw new Error('nobody takes it any more');
   }
   async send(body: Whole | ReadableStream<Uint8Array>): Promise<void> {
     /** One that is a copy, and nobody else's. */
-    const giveAway = async (piece: Bytes): Promise<void> => {
+    const giveAway = async (piece: Whole): Promise<void> => {
       await this.#give(piece);
       letGo(piece);
     };
@@ -121,7 +121,7 @@ class Exchange {
             options,
           )
         : piecesOf(body).pipeTo(
-            new WritableStream<Bytes>({
+            new WritableStream<Whole>({
               write: body instanceof Blob ? giveAway : (piece) => this.#give(piece),
             }),
             options,
