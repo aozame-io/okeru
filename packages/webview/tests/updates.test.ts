@@ -8,10 +8,12 @@ const REAL = globalThis.fetch;
 /** What the window says that is there. */
 let there: { version: string; tried: boolean } | null = null;
 let asked: string[] = [];
+let isOver = false;
 
 beforeEach(() => {
   there = null;
   asked = [];
+  isOver = false;
   Object.assign(globalThis, {
     PASS: 'pass',
     WINDOW: 'main',
@@ -22,12 +24,21 @@ beforeEach(() => {
     fetch: (address: string) => {
       const name = address.split('/').at(-1) ?? '';
       asked.push(name);
+      // Its maker has not said where newer versions are: the page stops looking, and the other tests have their peace
+      if (isOver) return Promise.resolve(new Response('', { status: 403 }));
       return Promise.resolve(Response.json(name === 'newer' ? there : null));
     },
   });
 });
-afterEach(() => {
-  Object.assign(globalThis, { fetch: REAL, document: undefined, location: undefined });
+afterEach(async () => {
+  isOver = true;
+  const before = looks();
+  await until(() => looks() > before);
+  await Bun.sleep(5);
+  globalThis.fetch = REAL;
+  ['PASS', 'WINDOW', 'SYSTEM', 'ALLOWED', 'location', 'document'].forEach((name) => {
+    Reflect.deleteProperty(globalThis, name);
+  });
 });
 
 async function until(isIt: () => boolean, tries = 200): Promise<void> {
