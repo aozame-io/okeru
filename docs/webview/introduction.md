@@ -1,6 +1,6 @@
 # Introduction
 
-`@okeru/webview` makes a built web app an app that opens in a window of its own, on macOS, Windows and Linux. Nobody has to install it from a browser. The pages are shown by the web view that the system already has, so no browser is packed with the app, and the window itself is 1 to 3 MB. You need no Rust, and a [settings file](api/config.md) only if you want one.
+`@okeru/webview` makes a built web app an app that opens in a window of its own, on macOS, Windows and Linux. Nobody has to install it from a browser. The pages are shown by the web view that the system already has, so no browser is packed with the app, and the window itself is about 3 MB. You need no Rust, and a [settings file](api/config.md) only if you want one.
 
 ![A household budget made with okeru, in a window of its own on Linux](../images/window.png)
 
@@ -54,4 +54,4 @@ Before a version goes to npm, a small app is made on Windows and Linux (x64 and 
 - The start and a file of 64 MB are timed, and have a limit
 - On Linux, a camera and a microphone that are not real are [recorded and saved](recording.md#what-has-been-tried). An app that did not ask for them is refused
 
-**Not tried yet:** a real camera and microphone, notifications on macOS (nobody is there to allow them), a real login, a computer that really goes to sleep, a real battery, more than one screen, the picture of `getDisplayMedia()`, asking for [pasting into other apps](paste.md) on macOS and all of it on macOS 27.3 and newer, an app that is signed with a real certificate, an update of an app that was installed for everyone on Windows, and other Linux systems than Ubuntu.
+**Not tried yet:** a real camera and microphone, a press on a notification while the app runs on macOS (the rest of the notifications there was tried by hand, on one Mac), a real login, a computer that really goes to sleep, a real battery, more than one screen, the picture of `getDisplayMedia()`, asking for [pasting into other apps](paste.md) on macOS and all of it on macOS 27.3 and newer, an app that is signed with a real certificate, an update of an app that was installed for everyone on Windows, and other Linux systems than Ubuntu.

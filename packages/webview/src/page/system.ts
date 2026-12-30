@@ -37,8 +37,10 @@ import {
 import { isPressed } from './keys';
 import { loadNow, type SystemLoad, watchLoad } from './load';
 import type { MenuLine, Tray } from './menu';
+import { closeNotice, notify } from './notice';
 import { powerNow, watchPower, watchSleep } from './power';
 import { openTerminal, runCommand, runInShell, startCommand } from './programs';
+import { renewPush, startPush, stopPush } from './push';
 import { setTitleBarHeight } from './titleBar';
 import { startUpdates } from './updates';
 
@@ -92,6 +94,11 @@ export function okeruChosen(id: string, isTray: boolean): void {
 
 export const okeru = {
   appFetch,
+  notify,
+  closeNotice,
+  startPush,
+  renewPush,
+  stopPush,
   preventSleep,
   async setMenu(menus: readonly MenuLine[]): Promise<void> {
     wanted.menu.clear();
@@ -148,6 +155,9 @@ export const okeru = {
   openTerminal,
   async whyReloaded(): Promise<Reloaded | undefined> {
     return reasonIn(await ask('reloaded'));
+  },
+  async showErrorLog(): Promise<boolean> {
+    return isYes(await ask('showerrors'));
   },
   async canVerifyPerson(): Promise<boolean> {
     return isYes(await ask('identity', 'null'));

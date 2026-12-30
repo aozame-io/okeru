@@ -22,6 +22,7 @@
 - [録画と録音](./recording.md)
 - [メニュー](./menus.md)
 - [トレイ](./tray.md)
+- [通知](./notifications.md)
 - [ウィンドウを閉じたときの動作](./closing.md)
 - [アイコンの右クリックメニュー](./icon-menu.md)
 - [グローバルショートカット](./shortcuts.md)
@@ -33,6 +34,7 @@
 - [タイトルバーを自分で描画する](./title-bar.md)
 - [ログイン時の自動起動](./login.md)
 - [クラッシュやフリーズからの復帰](./recovery.md)
+- [エラーのログ](./error-log.md)
 - [本人確認](./verify.md)
 - [スリープの防止](./awake.md)
 - [バッテリー、スリープ、離席の検知](./power.md)
@@ -48,6 +50,7 @@
 - [アプリのテスト](./testing.md)
 - [インストーラーの作成](./installer.md)
 - [署名](./signing.md)
+- [Microsoft Store での公開](./store.md)
 - [3 つの OS 向けに作成する](./three-systems.md)
 - [自動更新](./updates.md)
 

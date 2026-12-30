@@ -22,6 +22,7 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 - [Record pictures and sound](./recording.md)
 - [Menus](./menus.md)
 - [The tray](./tray.md)
+- [Notifications](./notifications.md)
 - [When the window is closed](./closing.md)
 - [The menu of the icon](./icon-menu.md)
 - [Keys that work everywhere](./shortcuts.md)
@@ -33,6 +34,7 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 - [A title bar of your own](./title-bar.md)
 - [Open at login](./login.md)
 - [After a crash or a hang](./recovery.md)
+- [Error log](./error-log.md)
 - [Ask who it is](./verify.md)
 - [Keep the computer awake](./awake.md)
 - [Battery, sleep and being away](./power.md)
@@ -48,6 +50,7 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 - [Test your app](./testing.md)
 - [Make an installer](./installer.md)
 - [Sign the app](./signing.md)
+- [Publish in the Microsoft Store](./store.md)
 - [Make it for three systems](./three-systems.md)
 - [Updates](./updates.md)
 

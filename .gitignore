@@ -16,3 +16,7 @@ packages/pwa/src/workerSource.ts
 .sodatsu
 .sodatsu-cache
 site/dev-report
+
+# PR のプレビュー（scripts/prPreview.ts）と、GitHub Pages に出すもの（scripts/pages.ts）
+site/.preview
+site/.pages*

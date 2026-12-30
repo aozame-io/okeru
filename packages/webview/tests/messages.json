@@ -10,6 +10,7 @@
     "backgroundDark": [17, 17, 17],
     "overlay": true,
     "clickThrough": true,
+    "errorLog": true,
     "kinds": [
       { "type": "text/plain", "endings": ["txt", "tar.gz"], "page": "/open" },
       { "type": "text/markdown", "endings": ["md"] }
@@ -66,6 +67,8 @@
     { "name": "launched", "body": false },
     { "name": "reloaded" },
     { "name": "blocked", "body": "https://example.com" },
+    { "name": "error", "body": "Error: no" },
+    { "name": "showerrors" },
     { "name": "read/1", "body": { "from": 0, "length": 1048576 } },
     { "name": "write/1", "body": "any bytes" },
     { "name": "overwrite/1", "body": "any bytes" },
@@ -297,7 +300,23 @@
       "body": { "id": "tnew%20mail", "title": "Mail", "body": "One", "silent": false },
       "only": "macos"
     },
-    { "name": "unnotify", "body": "tnew%20mail", "only": "macos" }
+    { "name": "unnotify", "body": "tnew%20mail", "only": "macos" },
+    { "name": "noticepicture", "body": "dots" },
+    {
+      "name": "notice",
+      "body": {
+        "id": "tnew%20mail",
+        "title": "Mail",
+        "body": "One",
+        "silent": false,
+        "open": "/mail?a=b#c",
+        "icon": null,
+        "image": 5,
+        "buttons": [{ "title": "Later", "open": "/later" }],
+        "at": 1800000000000
+      }
+    },
+    { "name": "unnotice", "body": "tnew%20mail" }
   ],
   "fetch": [
     {

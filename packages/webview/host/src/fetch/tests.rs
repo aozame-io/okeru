@@ -260,8 +260,10 @@ fn many_small_pieces_and_the_end_right_after_them_come_in_order() {
 
 #[test]
 fn a_request_that_is_stopped_ends_for_both() {
-    let (address, thread) = server(|mut stream| {
+    let (tell, told) = channel();
+    let (address, thread) = server(move |mut stream| {
         heard(&mut stream, b"\r\n\r\n");
+        tell.send(()).unwrap();
         stream
             .set_read_timeout(Some(Duration::from_secs(10)))
             .unwrap();
@@ -274,6 +276,8 @@ fn a_request_that_is_stopped_ends_for_both() {
         wanted(&address, r#""body":"nothing""#),
     ));
     let beginning = asked(|reply| head(&fetches, number, reply));
+    // Stopped before that, it never gets to the server, which would wait for it forever
+    told.recv_timeout(Duration::from_secs(20)).unwrap();
     assert!(beginning.recv_timeout(Duration::from_millis(500)).is_err());
     fetches.stop(number);
     let answer = beginning.recv_timeout(Duration::from_secs(5)).unwrap();

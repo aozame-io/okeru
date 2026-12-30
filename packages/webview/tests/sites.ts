@@ -27,10 +27,14 @@ async function until(isThere: () => boolean | Promise<boolean>, turns = 100): Pr
 
 using other = site();
 using one = site(`<!doctype html><title>Alone</title><script type="module">
+// Nobody is at the address of the app here, and Windows tries that for seconds before it gives up
 const attempt = async (what) => {
-  const late = new Promise((resolve) => setTimeout(resolve, 3000, 'nothing'));
+  const began = performance.now();
+  const late = new Promise((resolve) => setTimeout(resolve, 20_000, 'nothing'));
   try { return await Promise.race([what(), late]); } catch (error) { return error.name; }
+  finally { took.push(Math.round(performance.now() - began)); }
 };
+const took = [];
 const got = {
   functions: ${functions},
   opener: window.opener,
@@ -50,6 +54,7 @@ const got = {
     return localStorage.getItem('a');
   }),
   elsewhere: await attempt(async () => (await fetch('${other.address}/fetch')).text()),
+  took,
 };
 await fetch('/told', { method: 'POST', body: JSON.stringify(got) });
 location.href = '/second';
@@ -73,9 +78,9 @@ const refused = await page.evaluate(async (address: string) => {
   return said;
 }, one.address);
 same('the page itself does not connect to the site', refused, 'TypeError');
-const told = await Promise.race([one.told, Bun.sleep(20_000)]);
-const { clipboard, microphone, ...rest } = (told ?? {}) as Record<string, unknown>;
-console.error(Bun.inspect({ clipboard, microphone }));
+const told = await Promise.race([one.told, Bun.sleep(90_000)]);
+const { clipboard, microphone, took, ...rest } = (told ?? {}) as Record<string, unknown>;
+console.error(Bun.inspect({ clipboard, microphone, took }));
 same('the site has what a browser has, and nothing of the app', rest, {
   functions: [],
   opener: null,

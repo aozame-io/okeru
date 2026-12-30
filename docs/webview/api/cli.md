@@ -29,6 +29,7 @@ All of it can be in [okeru.config.ts or okeru.config.toml](config.md) instead, a
 | `--update <address>`                  | the folder on the web with [newer versions](../updates.md), and `--public-key <key>` with what `update-key` says                                                                                      |
 | `--helper <file>`                     | a [program of your own](../helper.md) that goes into the app, already built                                                                                                                           |
 | `--click-through`                     | on macOS, [a click into a window behind another one](../tabs.md#windows-behind-another-one-on-macos) is for the page, too                                                                             |
+| `--error-log`                         | writes errors and crashes of the app into a [log](../error-log.md) on the person's computer                                                                                                           |
 | `--command <name>`                    | [what opens the app in a terminal](../command.md), such as `notes`                                                                                                                                    |
 | `--service <type>`                    | with `--allow network`: the kind of [devices](../devices.md) that the app looks for, such as `_ipp._tcp`. Say it again for more                                                                       |
 | `--may-run <line>`                    | a command that the page may run, where `any-command` would be too much ([only some commands](../commands.md#only-some-commands)). Say it again for more                                               |
@@ -41,15 +42,17 @@ All of it can be in [okeru.config.ts or okeru.config.toml](config.md) instead, a
 
 `[app]` is the folder with the app (`native`).
 
-| Option             | What it is                                                                                  |
-| ------------------ | ------------------------------------------------------------------------------------------- |
-| `--out <folder>`   | the folder to write into (`release`)                                                        |
-| `--maker <name>`   | who makes the app, such as `"Example <hello@example.com>"` (the name of the app)            |
-| `--choices`        | whoever installs the app can [choose](../installer.md#let-people-choose)                    |
-| `--license <file>` | the terms, a text                                                                           |
-| `--welcome <file>` | a text that is shown first                                                                  |
-| `--picture <file>` | a PNG to show ([sizes](../installer.md#make-it-yours))                                      |
-| `--sign`           | [signs](../signing.md) the app and the installer. `--no-sign` leaves out what the file says |
+| Option             | What it is                                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------- |
+| `--out <folder>`   | the folder to write into (`release`)                                                                    |
+| `--maker <name>`   | who makes the app, such as `"Example <hello@example.com>"` (the name of the app)                        |
+| `--choices`        | whoever installs the app can [choose](../installer.md#let-people-choose)                                |
+| `--license <file>` | the terms, a text                                                                                       |
+| `--welcome <file>` | a text that is shown first                                                                              |
+| `--picture <file>` | a PNG to show ([sizes](../installer.md#make-it-yours))                                                  |
+| `--sign`           | [signs](../signing.md) the app and the installer. `--no-sign` leaves out what the file says             |
+| `--store`          | makes a package for the [Microsoft Store](../store.md) instead (`.msix`). Only on Windows               |
+| `--try`            | with `--store`: opens the app on this computer [as if it came from the Store](../store.md#try-it-first) |
 
 ## Get ready for signing
 

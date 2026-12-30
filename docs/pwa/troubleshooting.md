@@ -7,7 +7,7 @@ developer tools of Chrome at **Application → Service workers** and the console
 
 | It says                                                | Do this                                                                                                                         |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| `there are no icons`                                   | put a square `icon.png` of 1024x1024 into `public` (`static` in SvelteKit)                                                      |
+| `there are no icons`                                   | put `icon.svg` or a square `icon.png` of 1024x1024 into `public` (`static` in SvelteKit)                                        |
 | `there is no built app here`                           | build first, or name the folder: `okeru my-folder`                                                                              |
 | `say which folder to finish`                           | there is more than one, perhaps an old one. Name it, or delete the old one                                                      |
 | `the server for … is built already`                    | use `@okeru/pwa/nuxt` or `@okeru/pwa/sveltekit` in place of the command, as [the page of frameworks](frameworks/index.md) shows |

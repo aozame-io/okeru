@@ -21,7 +21,8 @@ import { tryPower } from './power';
 import { runPrograms } from './programs';
 import { recover } from './recover';
 import { trySecrets } from './secrets';
-import { trySystem } from './system';
+import { fromStore } from './store';
+import { PRESSED, trySystem } from './system';
 import { TAB, takeTabs, withTabs } from './tabs';
 import { showsBar } from './titleBar';
 import { upload } from './upload';
@@ -217,7 +218,10 @@ else if (location.hash === OTHER) tellBounds();
 else if (location.hash === BEHIND) lies();
 else if (location.hash === RUNS) void runs();
 else if (location.hash === TAB) takeTabs();
-else
+else if (location.hash === PRESSED) {
+  localStorage.setItem('pressed', 'opened');
+  window.close();
+} else
   launchQueue.setConsumer((launch) => {
     const {
       files: [handle],
@@ -260,6 +264,7 @@ else
           'secrets-again.txt': trySecrets,
           'no-secrets.txt': trySecrets,
           'tabs.txt': withTabs,
+          'store.txt': fromStore,
           'system.txt': trySystem,
           'programs.txt': runPrograms,
           'refused.txt': trySystem,

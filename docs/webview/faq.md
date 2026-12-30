@@ -45,4 +45,4 @@ Commands: yes, when the app says so. It can [run commands and open a terminal](c
 
 ## Does it work on phones?
 
-No. It is for macOS, Windows and Linux. On phones, people install the app from the browser with [`@okeru/pwa`](../pwa/index.md).
+No. It is for macOS, Windows and Linux. On phones, people install the app from the browser with [`@okeru/pwa`](../pwa/index.md), and [`@okeru/mobile`](../mobile/index.md) makes apps for the stores.

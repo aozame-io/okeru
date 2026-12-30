@@ -10,6 +10,7 @@ import type { WhenClosed } from './page/system';
 export {
   askPersist,
   canPush,
+  closeNotice,
   every,
   keepAwake,
   notify,
@@ -30,6 +31,7 @@ export type {
   EveryOptions,
   Job,
   NoticeMessage,
+  NotifyOptions,
   Outbox,
   Pwa,
   PwaOptions,
@@ -192,6 +194,13 @@ export async function setOpensAtLogin(
 export async function whyReloaded(): Promise<Reloaded | undefined> {
   const found = await own()?.whyReloaded();
   return found;
+}
+/**
+ * Shows the person the file with what went wrong in the app, in their file manager. They can look at it and send it to you. `false` when
+ * nothing went wrong yet, and in a browser. Needs `errorLog` in the options.
+ */
+export async function showErrorLog(): Promise<boolean> {
+  return (await own()?.showErrorLog()) ?? false;
 }
 /**
  * Whether `verifyPerson()` can ask: Touch ID or the password of the Mac, or Windows Hello. Not on Linux, and not in a browser. Needs

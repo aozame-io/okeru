@@ -211,6 +211,38 @@ export const Reason = text('Reason', { min: 0, max: 1000 });
 export const Maker = text('Maker', { min: 1, max: 1000 });
 export type Maker = InferOutput<typeof Maker>;
 
+/** What the Microsoft Store calls the app: `12345Example.Notes`. */
+export const StoreName = pipe(
+  text('StoreName', { min: 3, max: 50 }),
+  regex(
+    /^[\dA-Za-z.-]+$/u,
+    ({ input }) =>
+      `it is Package/Identity/Name in Partner Center, such as 12345Example.Notes, and not ${input}`,
+  ),
+);
+export type StoreName = InferOutput<typeof StoreName>;
+/** What it calls whoever makes the app. */
+export const StorePublisher = pipe(
+  text('StorePublisher', { min: 4, max: 8192 }),
+  regex(
+    /^CN=./u,
+    ({ input }) =>
+      `it is Package/Identity/Publisher in Partner Center, which begins with CN=, and not ${input}`,
+  ),
+);
+export type StorePublisher = InferOutput<typeof StorePublisher>;
+export const StorePublisherName = text('StorePublisherName', { min: 1, max: 256 });
+export type StorePublisherName = InferOutput<typeof StorePublisherName>;
+/** Such as `ja` or `en-us`. */
+export const Language = pipe(
+  text('Language', { min: 2, max: 35 }),
+  regex(
+    /^[A-Za-z]{2,3}(?:-[\dA-Za-z]{2,8})*$/u,
+    ({ input }) => `a language is written like ja or en-us, and not ${input}`,
+  ),
+);
+export type Language = InferOutput<typeof Language>;
+
 /** As Apple writes it behind the name of a certificate. */
 export const TeamId = pipe(
   text('TeamId', { min: 1, max: 100 }),

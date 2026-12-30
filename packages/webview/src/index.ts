@@ -21,12 +21,12 @@ import { exists, manifestIn } from './model/manifest';
 import { packSettings, tell } from './model/options';
 import { orderedOf, updateFileFor } from './model/update';
 import type { PackOptions } from './options';
-import { smallerOnes } from './pictures';
+import { drawnAt, smallerOnes } from './pictures';
 import { hasPolicy } from './policy';
 import { run } from './run';
 
 export { makeInstaller } from './installer/index';
-export type { InstallerOptions, PackOptions, UpdateSource } from './options';
+export type { InstallerOptions, PackOptions, StoreOptions, UpdateSource } from './options';
 
 /** What this package has beside its code: `page.js`, `NOTICES.txt` and `bin/`. */
 const OWN = import.meta.dirname;
@@ -71,6 +71,7 @@ export async function pack(options: PackOptions): Promise<string> {
     fileMenu,
     helper: path,
     clickThrough,
+    errorLog,
     update,
     icon: picture,
     root = '.',
@@ -104,7 +105,7 @@ export async function pack(options: PackOptions): Promise<string> {
   }
   const lost = await notConnected(page, connect);
   if (lost !== undefined) tell(lost);
-  const { name, short, icon, made, kinds, links, reuses, shortcuts } = said;
+  const { name, short, icon, made, drawing, kinds, links, reuses, shortcuts } = said;
   const about = aboutOf({
     id,
     name,
@@ -117,6 +118,7 @@ export async function pack(options: PackOptions): Promise<string> {
     background: colourOf(said.background),
     overlay: said.overlay || undefined,
     clickThrough: clickThrough || undefined,
+    errorLog: errorLog || undefined,
     backgroundDark: colourOf(said.backgroundDark),
     kinds,
     links,
@@ -133,8 +135,10 @@ export async function pack(options: PackOptions): Promise<string> {
     ...(update === undefined ? {} : { update: { ...update, file: updateFileFor() } }),
   });
   const { program } = about;
-  const iconsOf = async (sizes: readonly number[]): Promise<ReadonlyMap<number, Uint8Array>> =>
-    icon === undefined ? new Map() : smallerOnes(made ?? (await readFile(join(page, icon))), sizes);
+  const iconsOf = async (sizes: readonly number[]): Promise<ReadonlyMap<number, Uint8Array>> => {
+    if (drawing !== undefined) return drawnAt(drawing, sizes);
+    return icon === undefined ? new Map() : smallerOnes(await readFile(join(page, icon)), sizes);
+  };
 
   const lay = async (inside: string, executable: string): Promise<void> => {
     await Promise.all([inside, dirname(executable)].map((one) => mkdir(one, { recursive: true })));

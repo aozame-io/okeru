@@ -47,4 +47,4 @@
 
 ## スマートフォンで動きますか
 
-動きません。対応しているのは macOS、Windows、Linux です。スマートフォン向けには [`@okeru/pwa`](../pwa/index.md) を使い、ブラウザからインストールしてもらってください。
+動きません。対応しているのは macOS、Windows、Linux です。スマートフォン向けには [`@okeru/pwa`](../pwa/index.md) を使い、ブラウザからインストールしてもらってください。ストアで公開するアプリは [`@okeru/mobile`](../mobile/index.md) で作れます。
