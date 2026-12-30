@@ -25,7 +25,10 @@ export type PushState = 'on' | 'off' | 'refused' | 'install' | 'unsupported';
 export type PushServer = {
   /** Where `answer` of `@okeru/pwa/push` is on the server. */
   server?: string;
+  /** Sent along to the server, such as `authorization` where the app has no cookies. */
+  headers?: Readonly<Record<string, string>>;
 };
+export type RenewOptions = Pick<PushServer, 'headers'>;
 
 const SERVER = '/okeru-push';
 /** Has the address of the server while notifications are on. */
@@ -77,10 +80,15 @@ async function subscribed(
   return now.toJSON();
 }
 
-const say = (server: string, method: string, device: PushSubscriptionJSON): Promise<Response> =>
+const say = (
+  server: string,
+  method: string,
+  device: PushSubscriptionJSON,
+  headers: PushServer['headers'] = {},
+): Promise<Response> =>
   fetch(server, {
     method,
-    headers: { 'content-type': 'application/json' },
+    headers: { ...headers, 'content-type': 'application/json' },
     body: JSON.stringify(device),
   });
 
@@ -110,10 +118,10 @@ export async function startWorker(): Promise<ServiceWorkerRegistration> {
   return serviceWorker.ready;
 }
 
-async function signUp(server: string): Promise<void> {
+async function signUp(server: string, headers: PushServer['headers']): Promise<void> {
   const key = await keyOf(server);
   const device = await subscribed(await startWorker(), key);
-  const { ok, status } = await say(server, 'POST', device);
+  const { ok, status } = await say(server, 'POST', device, headers);
   if (!ok) throw new Error(`okeru: ${server} did not keep this device (${String(status)})`);
   remember(server);
 }
@@ -128,12 +136,15 @@ async function give(key: string): Promise<PushSubscriptionJSON | undefined> {
   return subscribed(await serviceWorker.ready, key);
 }
 
-async function turnOn({ server = SERVER }: PushServer): Promise<PushState> {
+async function turnOn(options: PushServer): Promise<PushState> {
+  const inWindow = appWindow()?.startPush;
+  if (inWindow !== undefined) return inWindow(options);
+  const { server = SERVER, headers } = options;
   if (!canPush()) return whyNot();
   // Before anything else is waited for: Safari only asks right after a press
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') return permission === 'denied' ? 'refused' : 'off';
-  await signUp(server);
+  await signUp(server, headers);
   return 'on';
 }
 
@@ -158,15 +169,17 @@ export function startPush(
 
 /**
  * Says whether notifications are on, and never asks for them. Call it whenever the app opens: browsers change the
- * address of a device now and then, and this tells the server the one of today.
+ * address of a device now and then, and this tells the server the one of today. In a window of `@okeru/webview` it also begins to listen.
  */
-export async function renewPush(): Promise<PushState> {
+export async function renewPush({ headers }: RenewOptions = {}): Promise<PushState> {
+  const inWindow = appWindow()?.renewPush;
+  if (inWindow !== undefined) return inWindow(headers === undefined ? {} : { headers });
   if (!canPush()) return whyNot();
   if (Notification.permission === 'denied') return 'refused';
   const server = isOnAt();
   if (server === undefined || Notification.permission !== 'granted') return 'off';
   try {
-    await signUp(server);
+    await signUp(server, headers);
   } catch (error) {
     // Without a network, for example. The address of last time still stands
     console.warn('okeru: this device was not signed up again', error);
@@ -176,6 +189,8 @@ export async function renewPush(): Promise<PushState> {
 
 /** Ends the pushes to this device, and gives what the server can forget. One with `@okeru/pwa/push` is told. */
 export async function stopPush(): Promise<PushSubscriptionJSON | undefined> {
+  const inWindow = appWindow()?.stopPush;
+  if (inWindow !== undefined) return inWindow();
   if (!canPush()) return undefined;
   const server = isOnAt();
   remember(undefined);

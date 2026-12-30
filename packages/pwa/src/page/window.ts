@@ -1,5 +1,6 @@
 /** What a window of `@okeru/webview` does for the page in the place of a service worker, which it has none of. */
 import type { NoticeMessage } from '../push/message';
+import type { PushServer, PushState } from './push';
 
 export type UpdateOptions = {
   every?: number;
@@ -22,6 +23,9 @@ type AppWindow = {
   startUpdates?: (options: UpdateOptions) => Updates;
   notify?: (options: NoticeMessage & { at?: Date }) => Promise<'on' | 'refused'>;
   closeNotice?: (tag: string) => Promise<void>;
+  startPush?: (server: PushServer) => Promise<PushState>;
+  renewPush?: (server: PushServer) => Promise<PushState>;
+  stopPush?: () => Promise<PushSubscriptionJSON | undefined>;
 };
 
 /** The window puts it there before the page runs. A browser has none. */
