@@ -130,43 +130,32 @@ jobs:
           echo "試す OS の全部で窓が動いた: $passed"
           [[ $passed == true ]]
 
-  publish:
-    name: npm に公開
+  pack:
+    name: 出す物を固める
     needs: [version, windows]
+    # 依存のパッケージと、その中のプログラムを動かすのはここまで。npm に出す権限（id-token）は、このジョブに渡さない。
     # 手で起動し直したときは、公開済みでも走らせる（dist-tag を寄せるところだけ落ちたとき）
     if: >-
       !cancelled() && needs.version.result == 'success'
       && (needs.windows.result == 'success' || needs.version.outputs.prepared != '')
       && (needs.version.outputs.publish == 'true' || github.event_name == 'workflow_dispatch')
-    # npm の Trusted Publishing は GitHub ホストのランナーだけが対象
     runs-on: ubuntu-24.04
-    # dist-tag を寄せるときは、出した版が npm に見えるまで最大 10 分待つ
-    timeout-minutes: 20
-    # 公開は必ず環境 npm で行う（npmjs.com の信頼の設定もこの環境名を指定する）
-    environment:
-      name: npm
-      url: ${{ needs.version.outputs.url }}
+    timeout-minutes: 10
     permissions:
       contents: read
       # PR で先に試した窓を、その実行から取ってくる
       actions: read
-      # npm の Trusted Publishing と provenance（来歴の証明）の署名に使う OIDC トークン
-      id-token: write
-    env:
-      # Node を使うのは、ここの npm publish だけ。Bun はトークンなしの公開と来歴の証明にまだ対応していない。
-      # mise.toml には書かず、このジョブだけに入れる
-      MISE_NODE_VERSION: 26.15.1
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: mise（node と bun、依存関係）
+      - name: mise（bun と依存関係）
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           version: 2026.12.13
-          # npm は 11.21.0 以上（Trusted Publishing で dist-tag を動かすため）。dist は mise の postinstall が作る
-          install_args: node bun
-          # 公開するジョブではキャッシュを読まない（ほかのジョブが書いたキャッシュを信じない）
+          # dist は mise の postinstall が作る
+          install_args: bun
+          # 公開の流れではキャッシュを読まない（ほかのジョブが書いたキャッシュを信じない）
           cache: false
       - name: 上で組み立てて動かした、3 つの OS の窓
         if: needs.version.outputs.prepared == ''
@@ -185,6 +174,52 @@ jobs:
           run-id: ${{ needs.version.outputs.prepared }}
           github-token: ${{ github.token }}
       - run: bun packages/webview/pack.ts --all
+      - run: bun scripts/release.ts pack
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packed
+          path: packed/
+          retention-days: 1
+          if-no-files-found: error
+
+  publish:
+    name: npm に公開
+    needs: [version, pack]
+    if: ${{ !cancelled() && needs.pack.result == 'success' }}
+    # npm の Trusted Publishing は GitHub ホストのランナーだけが対象
+    runs-on: ubuntu-24.04
+    # dist-tag を寄せるときは、出した版が npm に見えるまで最大 10 分待つ
+    timeout-minutes: 20
+    # 公開は必ず環境 npm で行う（npmjs.com の信頼の設定もこの環境名を指定する）
+    environment:
+      name: npm
+      url: ${{ needs.version.outputs.url }}
+    permissions:
+      contents: read
+      # npm の Trusted Publishing と provenance（来歴の証明）の署名に使う OIDC トークン
+      id-token: write
+    env:
+      # Node を使うのは、ここの npm publish だけ。Bun はトークンなしの公開と来歴の証明にまだ対応していない。
+      # mise.toml には書かず、このジョブだけに入れる
+      MISE_NODE_VERSION: 26.15.1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: mise（node と bun だけ。npm に出す権限があるので、依存は入れない）
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        env:
+          SKIP_DEPS: '1'
+        with:
+          version: 2026.12.13
+          # npm は 11.21.0 以上（Trusted Publishing で dist-tag を動かすため）
+          install_args: node bun
+          # 公開するジョブではキャッシュを読まない（ほかのジョブが書いたキャッシュを信じない）
+          cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: packed
+          path: packed/
       - name: npm に公開
         run: |
           bun scripts/release.ts publish
