@@ -14,10 +14,18 @@ There is nothing you have to change. Most of this version is about [`@okeru/webv
 - [An install button](install-button.md) that works the same in every browser: show it while `canInstall` is true, and call `install()`. In Safari and in browsers inside other apps, `install()` now shows the steps. Before, it did nothing there. If you show steps of your own by `way`, nothing changes
 - [`within`](updates.md#set-a-limit) of `startPwa()`: an open page is reloaded into a new version at the latest so many minutes after it found it. `until` says when. Nothing changes without it
 - The guide shows how to [decide with code of your own](updates.md#decide-with-code-of-your-own) when a page updates, such as with an API of your server
+- [Notifications from your server](notifications.md) in a few lines: `createPush()` of `@okeru/pwa/push` keeps the devices and sends, and `okeru push-key` makes the key. In the page, `startPush()` signs a device up, `renewPush()` keeps it signed up and `stopPush()` takes it out. `startPush(key)` stays as it was. With the plugin of Vite, `okeru push "Hello"` sends one while you develop, without a server of your own
+- [`notify()`](notifications.md#from-the-page) shows a notification from the page, with a picture and buttons
+
+**Changed:**
+
+- `okeru clean` without a folder leaves its worker in place for whoever has allowed notifications, so that they can be tried while developing. With a folder, it is as before
 
 **Fixed:**
 
 - When answers of the same address come shortly after one another, `keep` keeps the newest. Before, an older one could take its place, and was then shown offline
+
+**Not tried yet:** notifications on a real iPhone, iPad, Mac or Android phone, and what happens when a person presses one. Sent through a real push service, they were seen in Chrome and Edge on Linux.
 
 ## 0.1.1
 
