@@ -203,16 +203,16 @@ describe('ページの head', () => {
 
   test('コメントやスクリプトの中の文字は、タグと見なさない', () => {
     const added = withTags('<head></head>', tags).slice('<head>'.length, -'</head>'.length);
-    const pages = [
-      '<head><script>const page = "<head></head>"</script>|</head>',
-      '<head><script>const page = "<link rel=icon>"</script>|</head>',
-      '<!-- <head></head> --><head>|</head>',
-      '<head><title>What </head> is for</title>|</head>',
-      '<head><STYLE media="a">a::after { content: "</head>" }</Style>|</head>',
-      '<!-- <head> --><!doctype html><meta charset=utf-8>|<script>"</head>"</script>',
+    const pages: [string, string][] = [
+      ['<head><script>const page = "<head></head>"</script>', '</head>'],
+      ['<head><script>const page = "<link rel=icon>"</script>', '</head>'],
+      ['<!-- <head></head> --><head>', '</head>'],
+      ['<head><title>What </head> is for</title>', '</head>'],
+      ['<head><STYLE media="a">a::after { content: "</head>" }</Style>', '</head>'],
+      ['<!-- <head> --><!doctype html><meta charset=utf-8>', '<script>"</head>"</script>'],
     ];
-    pages.forEach((where) => {
-      expect(withTags(where.replace('|', ''), tags)).toBe(where.replace('|', added));
+    pages.forEach(([before, after]) => {
+      expect(withTags(before + after, tags)).toBe(before + added + after);
     });
   });
 
