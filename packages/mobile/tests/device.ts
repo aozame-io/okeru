@@ -222,7 +222,7 @@ export default defineConfig({ mobile: { page: 'page', id: '${ID}', allow: { came
     page.next = 'file';
     await Bun.sleep(4000);
     expect(await outside()).toBeUndefined();
-    await press(/^address: /u);
+    await press(/^secure: /u);
     page.next = 'file';
     await until('ファイルを開くブラウザー', outside);
     await reopen();
