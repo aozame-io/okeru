@@ -34,6 +34,8 @@ export const TRIALS: readonly Trial[] = [
     what: 'カメラ・マイク・画面を写し、録って保存する',
     needs: { linux: ['bun', 'scripts/apt.ts', ...CAMERA.split(' ')] },
   },
+  // 動画の再生に要るプラグインを、media が入れる
+  { name: 'playing', half: '前半', what: 'アプリに入れた動画と音を再生する' },
   { name: 'disk', half: '前半', what: 'パスを指定して、ファイルとフォルダーを使う（速さも測る）' },
   { name: 'fetch', half: '前半', what: 'CORS を許さないサーバーと話す' },
   { name: 'outside', half: '前半', what: '書いたサイトにだけつなぎ、iframe のサイトから守る' },
