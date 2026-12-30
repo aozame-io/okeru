@@ -605,8 +605,14 @@ impl App {
             system::as_elsewhere(&view, window, &self.name, &self.allowed, host);
             view
         };
-        #[cfg(not(target_os = "linux"))]
+        #[cfg(target_os = "macos")]
         let view = builder.build(window)?;
+        #[cfg(windows)]
+        let view = builder.build(window).inspect_err(|error| {
+            if system::has_older_open(error) {
+                system::tell_of_older(window, &self.name, &self.language);
+            }
+        })?;
         #[cfg(not(target_os = "linux"))]
         if !self.allowed.has(crate::allowed::What::Screen) {
             crate::screen::refuse(&view);
