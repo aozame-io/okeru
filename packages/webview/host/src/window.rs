@@ -698,11 +698,15 @@ impl App {
         let view = {
             use tao::platform::unix::WindowExtUnix;
             use wry::{WebViewBuilderExtUnix, WebViewExtUnix};
+            // To show it takes a while, in which the first page can begin already
+            let builder = builder.with_visible(false);
             let view = builder.build_gtk(window.default_vbox().ok_or("the window has no room")?)?;
             system::as_elsewhere(&view, window, &self.name, &self.allowed, host);
             leaving::guard(&view.webview(), &ways);
             // Only now: with the first page begins the process that asks what is allowed (`Allowed::tell`), and it asks once
             view.load_url(address)?;
+            view.set_visible(true)?;
+            view.focus()?;
             view
         };
         #[cfg(target_os = "macos")]
