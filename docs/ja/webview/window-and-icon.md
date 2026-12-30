@@ -74,7 +74,7 @@ document.querySelector('#pin')?.addEventListener('change', (event) => {
 使うには、アプリの作成時に権限を指定します。
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow top
+bunx @okeru/webview --id io.example.app --allow top
 ```
 
 - 設定はウィンドウごとに分かれていて、開いた直後は無効です。ユーザーの選択を次回も使うには、`localStorage` などに保存し、ページの読み込み時に `setAlwaysOnTop()` を呼び出してください
@@ -115,7 +115,7 @@ await setProgress(null); // takes it away
 `--allow transparent` を指定して作成したアプリでは、ページが何も描画していない部分から、ウィンドウの後ろが見えます。画面に浮かぶ時計やマスコットなどに向いています。
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow transparent
+bunx @okeru/webview --id io.example.app --allow transparent
 ```
 
 ```css

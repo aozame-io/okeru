@@ -37,6 +37,22 @@ An entry of `keep` can say more than one word:
 | `orElse`   |          | a file of the build that is given when there is neither a network nor a copy              |
 | `signedIn` | `false`  | keeps also [what is for one person](../signing-in.md). Call `forget()` when they sign out |
 
+## Names you may know from elsewhere
+
+| In Workbox and vite-plugin-pwa    | In okeru                                                                        |
+| --------------------------------- | ------------------------------------------------------------------------------- |
+| precaching, `globPatterns`        | nothing to say: the files of the build are kept. `needs` for those of over 5 MB |
+| `globIgnores`                     | `leaveOut`                                                                      |
+| runtime caching, `runtimeCaching` | `keep` for answers, `visited` for pages                                         |
+| `networkTimeoutSeconds`           | `seconds` of `keep`                                                             |
+| `maxEntries`, `maxAgeSeconds`     | `entries` and `days` of `keep`                                                  |
+| `navigateFallback`                | `pages` and `offline`                                                           |
+| `navigateFallbackDenylist`        | `ignore`                                                                        |
+| Background Sync                   | `resend`                                                                        |
+| `importScripts`                   | `addToWorker`                                                                   |
+
+If your app has one of these libraries already, read [Move from another library](../moving.md).
+
 ## More than the command line can say
 
 Where you run `okeru` as a command, write the rest into [okeru.config.ts](config.md):

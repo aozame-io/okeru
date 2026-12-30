@@ -26,8 +26,8 @@ The contents of the guide to `@okeru/pwa`. It is also a site: <https://aozame-io
 
 - [Offline](./offline.md)
 - [Big files the app needs](./big-files.md)
-- [Answers of an API](./api-answers.md)
-- [Pages your server draws](./server-pages.md)
+- [Cache API responses](./api-answers.md)
+- [Server-rendered pages](./server-pages.md)
 - [Updates](./updates.md)
 
 ## Installing
@@ -50,7 +50,7 @@ The contents of the guide to `@okeru/pwa`. It is also a site: <https://aozame-io
 
 - [Test it offline](./testing.md)
 - [Publish](./publish.md)
-- [Let okeru look for the mistake](./doctor.md)
+- [Check the app with okeru doctor](./doctor.md)
 
 ## API
 
@@ -62,7 +62,7 @@ The contents of the guide to `@okeru/pwa`. It is also a site: <https://aozame-io
 
 ## More
 
-- [When it does not work](./troubleshooting.md)
-- [Questions](./faq.md)
+- [Troubleshooting](./troubleshooting.md)
+- [FAQ](./faq.md)
 - [Move from another library](./moving.md)
 - [What's new](./whats-new.md)

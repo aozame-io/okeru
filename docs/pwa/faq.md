@@ -1,4 +1,4 @@
-# Questions
+# FAQ
 
 ## Do I have to write a service worker?
 
@@ -8,9 +8,21 @@ No. okeru writes it from the files of your build. If you need something it does 
 
 No. The version is made from the content of the files. If a build has the same files, there is nothing new to download.
 
-## Is `@okeru/pwa` or `@okeru/webview` right for me?
+## Which package is right for me?
 
-`@okeru/pwa` when people open your app in a browser. They can install it from there, and new versions reach them by themselves. [`@okeru/webview`](../webview/index.md) when you hand out a file for macOS, Windows and Linux, or need menus, the tray or a folder of the computer. The same build works in both.
+If your app is fine in a browser, take `@okeru/pwa`. Take one of the others when you want to hand out a file, or need what a browser does not have.
+
+|                                      | [`@okeru/pwa`](index.md)                | [`@okeru/webview`](../webview/index.md)              | [`@okeru/mobile`](../mobile/index.md)                 |
+| ------------------------------------ | --------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------- |
+| How people get the app               | they open your site, and can install it | they download a file: `.dmg`, `-setup.exe` or `.deb` | from the App Store or Google Play                     |
+| Where it runs                        | any browser, on computers and phones    | macOS, Windows and Linux                             | iPhone, iPad and Android                              |
+| New versions                         | arrive by themselves                    | arrive by themselves, once you set up updates        | come through the store                                |
+| Works without a network              | yes                                     | yes                                                  | yes                                                   |
+| Pages drawn by a server              | yes                                     | no                                                   | no                                                    |
+| Menus, tray, files by path, commands | no                                      | yes                                                  | no                                                    |
+| What you need to publish             | hosting with HTTPS                      | a certificate, or people see a warning               | accounts at the stores, and a Mac for iPhone and iPad |
+
+One build can be used for all three.
 
 ## Does it work on an iPhone?
 

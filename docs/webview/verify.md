@@ -1,4 +1,4 @@
-# Ask who it is
+# Touch ID and Windows Hello
 
 Before the app shows or does something that others at the computer should not get to, the system can ask the person to show that the computer is theirs: with a finger, a face, a PIN or a password.
 
@@ -16,7 +16,7 @@ button.addEventListener('click', async () => {
 Say that the app uses it:
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow identity
+bunx @okeru/webview --id io.example.app --allow identity
 ```
 
 The app needs no certificate for this.

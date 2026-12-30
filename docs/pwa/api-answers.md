@@ -1,4 +1,4 @@
-# Answers of an API
+# Cache API responses
 
 ```ts
 // vite.config.ts

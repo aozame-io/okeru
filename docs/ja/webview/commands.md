@@ -5,7 +5,7 @@
 自分のアプリに固有の処理には、[独自のプログラム](helper.md)を同梱するほうが安全です。アプリに含まれ、ページからはほかのプログラムを実行できません。
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow any-command
+bunx @okeru/webview --id io.example.app --allow any-command
 ```
 
 ## コマンドの実行

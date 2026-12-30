@@ -19,9 +19,9 @@ export default defineConfig({
 });
 ```
 
-`pwa` takes the [options of the build](options.md). `webview` is for [`@okeru/webview`](../../webview/api/config.md): leave it out if you do not use that package. The editor knows both parts, whichever of the two packages you installed.
+`pwa` takes the [options of the build](options.md). `webview` is for [`@okeru/webview`](../../webview/api/config.md): leave it out if you do not use that package. The part of [`@okeru/mobile`](../../mobile/api/index.md) is called `mobile`. The editor knows all parts, whichever of the packages you installed.
 
-Beside them there is `wasm`, the folders of [what you have written in Rust for the page](../rust.md). It is for both packages: `wasm: ['search']`.
+Beside them there is `wasm`, the folders of [what you have written in Rust for the page](../rust.md). It is for `@okeru/pwa` and `@okeru/webview`: `wasm: ['search']`.
 
 ## Who reads it
 

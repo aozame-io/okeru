@@ -4,7 +4,7 @@ okeru は `next build` のあとに実行するため、Turbopack と webpack �
 
 ## セットアップ
 
-先に[パッケージをインストール](../install.md)してください。`public` に アイコンの画像（`icon.svg`、または 1024x1024 の `icon.png`）を置き、`scripts` に `okeru` を追加します。
+先に[パッケージをインストール](../install.md)してください。`public` に、アイコンの画像（`icon.svg`、または 1024x1024 の `icon.png`）を置き、`scripts` に `okeru` を追加します。
 
 ```json
 { "scripts": { "dev": "okeru clean && next dev", "build": "next build && okeru" } }
@@ -62,6 +62,6 @@ export default function Layout({ children }) {
 
 - `public/offline.html` を用意します。オフラインのとき、キャッシュされていないページの代わりに表示されます。Next.js のページとしてではなく、独立した HTML ファイルとして作ってください
 - 一度表示したページをオフラインでも開けるようにするには、`okeru --visited '/articles/*'` のように指定します。Next.js がリクエストごとにレンダリングするページには `no-store` が付くため、キャッシュされません（[サーバーがレンダリングするページ](../server-pages.md)）
-- `days` や `entries` などを指定するには、[スクリプトを自分で書く](../api/options.md#コマンドラインで指定できない設定)必要があります
+- `days` や `entries` などは、[okeru.config.ts](../api/options.md#コマンドラインで指定できない設定) に書きます
 
 next-pwa を使っていたアプリの場合は、先に[ほかのライブラリからの移行](../moving.md#next-pwa-からの移行)を読んでください。

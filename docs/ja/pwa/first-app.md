@@ -20,7 +20,11 @@ bun add -d @okeru/pwa@alpha
 
 パッケージ名は `@okeru/pwa` ですが、一緒にインストールされるコマンドの名前は `okeru` です。
 
-`public` フォルダーに、アイコンの画像を `icon.svg` という名前で置きます。SVG がなければ、1024x1024 の正方形の画像を `icon.png` という名前で置きます。すべてのアイコンをこの画像から生成します。
+`public` フォルダーに、アイコンの画像を `icon.svg` という名前で置きます。SVG がなければ、1024x1024 の正方形の画像を `icon.png` という名前で置きます。すべてのアイコンをこの画像から生成します。画像がまだなければ、プロジェクトに最初から入っている画像を使います。
+
+```sh
+cp public/favicon.svg public/icon.svg
+```
 
 `package.json` と同じ場所に `vite.config.ts` を作ります。
 

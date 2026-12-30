@@ -62,7 +62,7 @@ There can be only one consumer. `onReceived()` of `@okeru/pwa` is one too, and g
 The system knows the links once the app is [installed](installer.md). Before that, start the program with a link yourself:
 
 ```sh
-bunx @okeru/webview dist --id io.example.app
+bunx @okeru/webview --id io.example.app
 native/notes --link "web+notes://item/3"
 ```
 

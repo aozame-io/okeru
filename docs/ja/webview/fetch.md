@@ -20,7 +20,7 @@ const items: unknown = await answer.json();
 ページのほかの通信と同じように、[`connect`](connect.md) に指定した接続先とだけ通信できます。
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --connect https://api.example.com
+bunx @okeru/webview --id io.example.app --connect https://api.example.com
 ```
 
 - [同じパソコンや、同じネットワークにある機器](connect.md#appfetch-での違い)と通信するには、`all` や `*` ではなく、その接続先か `local` を指定する必要があります

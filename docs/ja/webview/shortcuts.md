@@ -12,7 +12,7 @@ if (taken.length > 0) console.warn(`Another app has ${taken.join(', ')}`);
 グローバルショートカットを使うには、アプリの作成時に権限を指定します。
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow shortcuts
+bunx @okeru/webview --id io.example.app --allow shortcuts
 ```
 
 - `setShortcuts()` は、登録できなかったキーを返します。登録できないのは、ほかのアプリがすでに使っている場合や、存在しないキーを指定した場合です。macOS では、ほかのアプリが使っているキーでも、そうと分からないことがあります（[キーが空いているか調べる](#キーが空いているか調べる)）

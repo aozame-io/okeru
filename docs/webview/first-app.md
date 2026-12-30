@@ -15,7 +15,13 @@ If the last command has a tag such as `@alpha`, keep it: this guide describes th
 
 ## 2. Give it a name and an icon
 
-Put a picture for the icon, `icon.svg` or a square `icon.png` of 1024x1024, into `public`, and write the name of the app into the `<title>` of `index.html`:
+Put a picture for the icon, `icon.svg` or a square `icon.png` of 1024x1024, into `public`. If you have none at hand, take the one that came with the project:
+
+```sh
+cp public/favicon.svg public/icon.svg
+```
+
+Write the name of the app into the `<title>` of `index.html`:
 
 ```html
 <title>Notes</title>
@@ -75,6 +81,9 @@ bunx @okeru/webview --id io.example.notes
 Now open what is in `native`: `Notes.app` on macOS, `notes.exe` on Windows, and the program `notes` on Linux. Write a note, press Enter, and close the window. When you open the app again, the note is there, and the window is where it was.
 
 After you changed the page, run both commands again. `native` is written anew each time.
+
+> [!IMPORTANT]
+> The page connects to no server until you write it down. If your app calls an API, or loads fonts, scripts or pictures from another site, add those to [`connect`](connect.md).
 
 ## 5. Make an installer
 

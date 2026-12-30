@@ -16,7 +16,7 @@ printers.forEach(({ name, address, port }) => console.log(name, address, port));
 アプリの作成時に、`network` の権限と、探す機器の種類を指定します。ページから探せるのは、ここで指定した種類だけです。
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow "network=To find your printer" --service _ipp._tcp
+bunx @okeru/webview --id io.example.app --allow "network=To find your printer" --service _ipp._tcp
 ```
 
 [okeru.config.ts](api/config.md) では次のように書きます。
@@ -85,7 +85,7 @@ const devices = await usbDevices();
 ```
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow usb
+bunx @okeru/webview --id io.example.app --allow usb
 ```
 
 | 項目        | 内容                                                        |
@@ -113,7 +113,7 @@ const devices = await bluetoothDevices();
 ```
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow "bluetooth=To show whether your headphones are connected"
+bunx @okeru/webview --id io.example.app --allow "bluetooth=To show whether your headphones are connected"
 ```
 
 | 項目        | 内容                      |

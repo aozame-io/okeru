@@ -9,7 +9,7 @@
 この機能は、`files` を指定して作成したアプリでだけ使えます。
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow "files=To edit the files in your folders"
+bunx @okeru/webview --id io.example.app --allow "files=To edit the files in your folders"
 ```
 
 `=` のあとの文は、アプリが「書類」や「ダウンロード」などのフォルダーに初めてアクセスするときに、macOS が表示します。

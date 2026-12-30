@@ -74,7 +74,7 @@ document.querySelector('#pin')?.addEventListener('change', (event) => {
 The app has to say that it does so:
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow top
+bunx @okeru/webview --id io.example.app --allow top
 ```
 
 - Each window of the app has its own setting, and starts without it. To keep the choice of the person, store it, for example in `localStorage`, and call `setAlwaysOnTop()` when the page starts
@@ -115,7 +115,7 @@ The app has to say that it does so, with `--allow badge`. Without it, there is n
 In an app that was made with `--allow transparent`, what lies behind the window is seen wherever the page paints nothing. That suits a clock or a little figure that floats on the screen.
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow transparent
+bunx @okeru/webview --id io.example.app --allow transparent
 ```
 
 ```css

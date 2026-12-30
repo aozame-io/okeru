@@ -1,4 +1,4 @@
-# The computer
+# System information
 
 A page in the window can find out about the computer it runs on. In a browser these functions give `undefined` or an empty list.
 

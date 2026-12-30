@@ -1,0 +1,14 @@
+name: Something is missing / ほしい機能
+description: English or Japanese / 英語でも日本語でも
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you want to do? / やりたいこと
+      description: What the people who use your app would get from it. / アプリのユーザーにとって何がよくなるか。
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: How do you do it now? / 今の方法

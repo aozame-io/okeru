@@ -20,7 +20,7 @@ It takes what `fetch()` takes and gives a `Response`. In a browser it is `fetch(
 It reaches only the addresses that you write into [`connect`](connect.md), as all else in the page:
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --connect https://api.example.com
+bunx @okeru/webview --id io.example.app --connect https://api.example.com
 ```
 
 - [This computer and the network around it](connect.md#what-is-different-for-appfetch) are only there when you write them down

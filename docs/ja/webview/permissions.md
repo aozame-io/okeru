@@ -3,7 +3,7 @@
 次の機能は、アプリで使うことを作成時に指定した場合だけ動作します。悪意のあるコードがアプリのページに入り込んだ場合も、指定していない機能は使えません。
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow notifications --allow "camera=To show you to the others"
+bunx @okeru/webview --id io.example.app --allow notifications --allow "camera=To show you to the others"
 ```
 
 | `--allow` の値  | ページで使う API                                                                                                                           | macOS                          | Windows              | Linux                           |

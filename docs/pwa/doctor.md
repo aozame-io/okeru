@@ -1,4 +1,4 @@
-# Let okeru look for the mistake
+# Check the app with okeru doctor
 
 In the folder of the project, after a build:
 

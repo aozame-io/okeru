@@ -41,7 +41,7 @@ features:
 ```sh
 bun add -d @okeru/webview@alpha
 bun run build
-bunx @okeru/webview dist --id io.example.app
+bunx @okeru/webview --id io.example.app
 ```
 
 実行した OS 用のアプリが `native` に出力されます。ビルドに必要な条件は[インストール](install.md)、インストーラーを作るまでの流れは[最初のアプリ](first-app.md)で説明しています。

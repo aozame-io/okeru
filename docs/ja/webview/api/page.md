@@ -26,17 +26,17 @@
 | `openSettings(what)`                   | `what` と同じ値        | [OS の設定画面](../permissions.md#os-の設定画面を開く)を開く。開ける画面があるかどうかを返す                                                                 |
 | `hasCommand()`                         |                        | [ターミナルからアプリを開く](../command.md)コマンドが有効かどうかを返す                                                                                      |
 | `setCommand(wanted)`                   |                        | コマンドを有効または無効にする。`command` オプションの指定が必要                                                                                             |
-| `networkDevices(service, { wait })`    | `network`              | 同じネットワークにある、指定した種類の[機器](../devices.md)を返す                                                                                            |
+| `networkDevices(service, { wait })`    | `network`              | 同じネットワークにある、指定した種類の[機器](../devices.md)を返す。`wait` は待つ時間（ミリ秒）                                                               |
 | `usbDevices()`                         | `usb`                  | [USB でつながっている機器](../devices.md#usb-の機器)を返す                                                                                                   |
 | `bluetoothDevices()`                   | `bluetooth`            | [Bluetooth でペアリングした機器](../devices.md#bluetooth-の機器)と、接続の状態を返す                                                                         |
 | `systemInfo()`                         |                        | [OS の種類、バージョン、CPU の種類](../computer.md)を返す。ブラウザでは `undefined` を返す                                                                   |
 | `deviceInfo()`                         | `device`               | [パソコンの名前と IP アドレス](../computer.md#パソコンの名前と-ip-アドレス)を返す。ブラウザでは `undefined` を返す                                           |
 | `systemLoad()`                         | `load`                 | 現在の[負荷と空き容量](../computer.md#負荷と空き容量)を返す。ブラウザでは `undefined` を返す                                                                 |
-| `onSystemLoad(listener, { every })`    | `load`                 | 負荷と空き容量を繰り返し取得する。停止する関数を返す                                                                                                         |
+| `onSystemLoad(listener, { every })`    | `load`                 | 負荷と空き容量を `every` ミリ秒ごとに取得する。停止する関数を返す                                                                                            |
 | `openApps()`                           | `apps`                 | [開いているアプリ](../computer.md#開いているアプリ)の一覧を返す                                                                                              |
 | `preventSleep({ screen, onChange })`   | `awake`                | 戻り値の関数を呼び出すまで、[自動スリープを防ぐ](../awake.md)。`screen` を指定すると、画面も消えないようにする                                               |
 | `powerInfo()`                          | `power`                | [バッテリー](../power.md)の残量と、電源に接続されているかどうかを返す                                                                                        |
-| `onPowerChanged(listener, { every })`  | `power`                | 上の情報を、最初と変わるたびに `listener` に渡す。戻り値の関数を呼び出すと終了する                                                                           |
+| `onPowerChanged(listener, { every })`  | `power`                | 上の情報を、最初と変わるたびに `listener` に渡す。`every` は確認する間隔（ミリ秒）。戻り値の関数を呼び出すと終了する                                         |
 | `onSleepChanged(listener)`             | `power`                | [スリープ](../power.md#スリープ)の直前に `sleep`、復帰後に `wake` を `listener` に渡す                                                                       |
 | `idleTime()`                           | `idle`                 | [操作されていない時間](../power.md#離席)を秒数で返す                                                                                                         |
 | `screens()`                            |                        | [すべての画面](../display.md)のサイズと位置を返す                                                                                                            |

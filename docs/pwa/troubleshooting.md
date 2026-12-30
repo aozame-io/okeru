@@ -1,4 +1,4 @@
-# When it does not work
+# Troubleshooting
 
 Look in two places first: at what the **build** says (every line of okeru starts with `okeru:`), and in the
 developer tools of Chrome at **Application → Service workers** and the console. Then let `okeru doctor` look.

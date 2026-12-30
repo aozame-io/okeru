@@ -4,7 +4,7 @@
 | ---------------------------------- | ---------------------------------------------------------------- |
 | [Options of the build](options.md) | everything you can say to the plugin, the module and the command |
 | [okeru.config.ts](config.md)       | the options in a file of their own                               |
-| [Command line](cli.md)             | `okeru`, `okeru clean`, `okeru doctor` and `okeru push`          |
+| [Command line](cli.md)             | `okeru`, and `clean`, `doctor`, `push`, `push-key` and `wasm`    |
 | [In the page](page.md)             | `startPwa()` and the other functions for the browser             |
 
 ## Entry points of the package

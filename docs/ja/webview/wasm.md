@@ -17,7 +17,7 @@ Rust の場合は、この読み込みも不要です。okeru が[アプリと�
 Emscripten の `-pthread` や Rust の `wasm-bindgen-rayon` でビルドした WebAssembly は、1 つのメモリーを複数の Worker で共有します。これに必要な `SharedArrayBuffer` を使うには、アプリの作成時に権限を指定します。
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --allow threads
+bunx @okeru/webview --id io.example.app --allow threads
 ```
 
 - 使えるかどうかは、`crossOriginIsolated` ではなく `typeof SharedArrayBuffer === 'function'` で確認してください。macOS と Linux では、`crossOriginIsolated` は `false` のままです。`crossOriginIsolated` を確認するライブラリは、1 スレッドで動くことがあります

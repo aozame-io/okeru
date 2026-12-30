@@ -1,0 +1,36 @@
+name: Something does not work / 不具合の報告
+description: English or Japanese / 英語でも日本語でも
+body:
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package / パッケージ
+      options: ['@okeru/pwa', '@okeru/webview', '@okeru/mobile', 'The guide / ガイド']
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect? / 起きたことと、期待した動き
+      description: Paste the whole message, if there is one. / メッセージがあれば、全文を貼ってください。
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to see it / 再現の手順
+      description: The commands, okeru.config.ts, or a small project. / コマンド、okeru.config.ts、または小さなプロジェクト。
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of okeru / okeru のバージョン
+      placeholder: 0.1.1
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System, browser and framework / OS、ブラウザ、フレームワーク
+      placeholder: macOS 26, Safari, Vite 8 + React
