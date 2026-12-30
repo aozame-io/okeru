@@ -8,8 +8,6 @@ const BuildFile = object({
   hash: FileHash,
   /** The addresses a page is opened by, when the file is a page. */
   asked: optional(array(FileAddress)),
-  /** More than BIG. */
-  big: optional(literal(true)),
   /** Not brought to everyone: it is kept once it was used. */
   later: optional(literal(true)),
 });
