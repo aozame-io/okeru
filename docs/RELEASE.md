@@ -35,7 +35,9 @@ mise run release:version -- rc            # 0.1.0-beta.1 → 0.1.0-rc.1
 mise run release:version -- patch         # 0.1.0-rc.1 → 0.1.0（正式版）
 ```
 
-書き換わった `package.json`（全パッケージ）と `bun.lock` を、**`release/<版>` という名前の枝**（`release/0.2.0` など）から PR にして main に入れる。
+README とガイドの入れるコマンド（`bun add -d @okeru/pwa@alpha` など）のタグも、一緒に書き換わる。プレリリースのあいだはその段のタグが付き、正式版では外れる（`scripts/installCommands.ts`。ずれると `tests/installCommands.test.ts` が落ちる）。タグが無いと、npm は前の正式版を入れ、ガイドの手順が途中で止まる。
+
+書き換わった `package.json`（全パッケージ）・`bun.lock`・README・ガイドを、**`release/<版>` という名前の枝**（`release/0.2.0` など）から PR にして main に入れる。
 
 ### 早く出すために
 

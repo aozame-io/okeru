@@ -11,7 +11,7 @@ okeru (置ける, "can be placed") puts a web app on people's devices, whatever 
 | [@okeru/mobile](packages/mobile/README.md)   | makes a built web app an app for iPhone, iPad and Android, as projects for Xcode and Android Studio |
 
 ```sh
-bun add -d @okeru/pwa
+bun add -d @okeru/pwa@alpha
 ```
 
 Guides: **[@okeru/pwa](https://aozame-io.github.io/okeru/pwa/)** · **[@okeru/webview](https://aozame-io.github.io/okeru/webview/)** · **[@okeru/mobile](https://aozame-io.github.io/okeru/mobile/)**\

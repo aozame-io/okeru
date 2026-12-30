@@ -3,8 +3,10 @@
 Add okeru to the project as a development dependency.
 
 ```sh
-bun add -d @okeru/pwa
+bun add -d @okeru/pwa@alpha
 ```
+
+If a command here has a tag such as `@alpha`, keep it: this guide describes that version. Without the tag, you get the latest stable release, which does not have everything that is described here.
 
 The package is called `@okeru/pwa`, and the command it brings is called `okeru`. If you have no project yet, begin with [Your first app](first-app.md). For npm, see [With npm](#with-npm).
 

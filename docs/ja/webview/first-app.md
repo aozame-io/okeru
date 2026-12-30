@@ -8,8 +8,10 @@
 bun create vite notes --template vanilla-ts
 cd notes
 bun install
-bun add -d @okeru/webview
+bun add -d @okeru/webview@alpha
 ```
+
+最後のコマンドに `@alpha` などのタグが付いている場合は、付けたまま実行してください。このガイドは、そのタグで入るバージョンを説明しています。タグを外すと最新の正式版が入り、このガイドの機能の一部は使えません。
 
 ## 2. 名前とアイコンを設定する
 

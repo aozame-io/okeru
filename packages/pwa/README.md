@@ -10,7 +10,7 @@ manifest and the icons from one picture, links them from every page, and writes 
 ## Start
 
 ```sh
-bun add -d @okeru/pwa
+bun add -d @okeru/pwa@alpha
 ```
 
 **1. Add a picture.** Put a picture for the icon, `icon.svg` or a square `icon.png` of 1024x1024, into `public` (`static` in SvelteKit).

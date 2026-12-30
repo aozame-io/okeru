@@ -20,7 +20,7 @@ The app is made for iOS and iPadOS 16 or later, and for Android 8 or later.
 ## Make the projects
 
 ```sh
-bun add -d @okeru/mobile
+bun add -d @okeru/mobile@alpha
 bun run build
 bunx @okeru/mobile dist --id io.example.app
 ```

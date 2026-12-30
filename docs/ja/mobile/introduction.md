@@ -20,7 +20,7 @@
 ## プロジェクトを作る
 
 ```sh
-bun add -d @okeru/mobile
+bun add -d @okeru/mobile@alpha
 bun run build
 bunx @okeru/mobile dist --id io.example.app
 ```
