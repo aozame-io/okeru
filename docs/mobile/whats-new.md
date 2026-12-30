@@ -2,6 +2,14 @@
 
 What changed for `@okeru/mobile`, newest first. All packages get the same version at the same time. For the others, see what's new in [@okeru/pwa](../pwa/whats-new.md) and [@okeru/webview](../webview/whats-new.md). `bunx @okeru/mobile --version` says which one you have.
 
+## 0.2.0-alpha.4
+
+Not released yet
+
+**Changed:**
+
+- Saving a large file, such as a video, takes far less memory: it goes to the app in pieces, and no longer as a whole. On Android, the page also goes on while the file is written
+
 ## 0.2.0-alpha.3
 
 30 December 2026

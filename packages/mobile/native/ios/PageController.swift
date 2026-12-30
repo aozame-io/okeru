@@ -185,24 +185,52 @@ extension PageController: WKScriptMessageHandlerWithReply {
     if said["name"] as? String == "awake", let isOn = said["on"] as? Bool {
       UIApplication.shared.isIdleTimerDisabled = isOn
       replyHandler(true, nil)
-    } else if said["name"] as? String == "save", let name = said["file"] as? String,
+    } else if said["name"] as? String == "part", let number = said["of"] as? UInt32,
       let data = said["data"] as? String, let bytes = Data(base64Encoded: data)
     {
-      save(bytes, name, replyHandler)
+      do {
+        try add(bytes, to: part(number))
+        replyHandler(true, nil)
+      } catch {
+        try? FileManager.default.removeItem(at: part(number))
+        replyHandler(nil, error.localizedDescription)
+      }
+    } else if said["name"] as? String == "save", let number = said["of"] as? UInt32,
+      let name = said["file"] as? String
+    {
+      save(part(number), name, replyHandler)
     } else {
       replyHandler(nil, "the app does not know this")
     }
   }
 
+  /// Where a file waits until the page has given all of it. The system empties this folder itself.
+  private func part(_ number: UInt32) -> URL {
+    FileManager.default.temporaryDirectory.appendingPathComponent("okeru-save-\(number)")
+  }
+
+  private func add(_ bytes: Data, to part: URL) throws {
+    guard FileManager.default.fileExists(atPath: part.path) else { return try bytes.write(to: part) }
+    let file = try FileHandle(forWritingTo: part)
+    defer { try? file.close() }
+    try file.seekToEnd()
+    try file.write(contentsOf: bytes)
+  }
+
   private func save(
-    _ bytes: Data, _ name: String, _ replyHandler: @escaping (Any?, String?) -> Void
+    _ part: URL, _ name: String, _ replyHandler: @escaping (Any?, String?) -> Void
   ) {
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     let last = name.split(separator: "/").last.map(String.init) ?? ""
     let file = folder.appendingPathComponent(["", ".", ".."].contains(last) ? "download" : last)
     do {
       try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-      try bytes.write(to: file)
+      // A file with nothing in it had no part
+      if FileManager.default.fileExists(atPath: part.path) {
+        try FileManager.default.moveItem(at: part, to: file)
+      } else {
+        try Data().write(to: file)
+      }
     } catch {
       replyHandler(nil, error.localizedDescription)
       return

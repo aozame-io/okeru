@@ -4,7 +4,10 @@
  */
 import { tableIn } from '../../pwa/src/shape';
 
-type Said = { name: 'save'; file: string; type: string; data: string } | Shared | Awake;
+type Said = Part | Save | Shared | Awake;
+/** A piece of a file, for the end of what the app has of it. `of` is the number of the file. */
+type Part = { name: 'part'; of: number; data: string };
+type Save = { name: 'save'; of: number; file: string; type: string };
 type Shared = { name: 'share'; text: string; title?: string };
 type Awake = { name: 'awake'; on: boolean };
 
@@ -59,10 +62,10 @@ const add = (to: object, name: string, value: unknown): void => {
   Object.defineProperty(to, name, { value, configurable: true, writable: true });
 };
 
-/** A download asks where to: a web view has no list of downloads, and the person would not find it. */
-async function download({ href, download: name }: HTMLAnchorElement): Promise<void> {
-  const answer = await fetch(href);
-  const blob = await answer.blob();
+/** How much of a file goes to the app at once, in bytes. Base64 makes text of three bytes at a time, so it has no rest. */
+const PIECE = 3 * 256 * 1024;
+
+async function base64(blob: Blob): Promise<string> {
   const address = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.addEventListener('load', () => {
@@ -73,11 +76,31 @@ async function download({ href, download: name }: HTMLAnchorElement): Promise<vo
     });
     reader.readAsDataURL(blob);
   });
+  return address.slice(address.indexOf(',') + 1);
+}
+
+/**
+ * A download asks where to: a web view has no list of downloads, and the person would not find it. The file goes to the app in pieces, as
+ * one that is large would not fit in the memory of a phone as one text.
+ */
+async function download({ href, download: name }: HTMLAnchorElement): Promise<void> {
+  const answer = await fetch(href);
+  const blob = await answer.blob();
+  // A page that is opened anew must not add to a file of the page before
+  const [of = 0] = crypto.getRandomValues(new Uint32Array(1));
+  // oxlint-disable-next-line no-restricted-syntax -- one after the other, and no longer once the app has no room
+  for (let from = 0; from < blob.size; from += PIECE) {
+    // oxlint-disable-next-line no-await-in-loop -- as above
+    const data = await base64(blob.slice(from, from + PIECE));
+    // oxlint-disable-next-line no-await-in-loop -- as above
+    if ((await ask({ name: 'part', of, data })) !== true)
+      throw new Error('the app has no room for the file');
+  }
   await ask({
     name: 'save',
+    of,
     file: name === '' ? 'download' : name,
     type: /^[^;]+\/[^;]+/u.exec(blob.type)?.[0] ?? 'application/octet-stream',
-    data: address.slice(address.indexOf(',') + 1),
   });
 }
 const isDownload = (link: HTMLAnchorElement): boolean =>
