@@ -28,11 +28,11 @@ What `startPwa()` gives is a store of Svelte as it is, so `$pwa` is always the p
 <aside>
   {#if !$pwa.online}<p>You are offline. You can go on.</p>{/if}
   {#if $pwa.ready}<button onclick={pwa.update}>Show the new version</button>{/if}
-  {#if $pwa.way === 'prompt'}<button onclick={pwa.install}>Install</button>{/if}
+  {#if $pwa.canInstall}<button onclick={pwa.install}>Install</button>{/if}
 </aside>
 ```
 
-- In Safari and inside other apps, `way` is another word, and you show steps in place of a button: [An install button](../install-button.md)
+- Safari cannot be asked to install an app, so `install()` shows the person the steps there: [An install button](../install-button.md)
 - `update()` reloads the page. Call it from a button only: [Updates](../updates.md)
 
 ## Try it

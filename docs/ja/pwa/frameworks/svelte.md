@@ -28,11 +28,11 @@ export default { plugins: [okeru()] };
 <aside>
   {#if !$pwa.online}<p>You are offline. You can go on.</p>{/if}
   {#if $pwa.ready}<button onclick={pwa.update}>Show the new version</button>{/if}
-  {#if $pwa.way === 'prompt'}<button onclick={pwa.install}>Install</button>{/if}
+  {#if $pwa.canInstall}<button onclick={pwa.install}>Install</button>{/if}
 </aside>
 ```
 
-- Safari やアプリ内ブラウザでは `way` の値が変わるため、ボタンは表示されません。代わりに手順を表示してください（[インストールボタン](../install-button.md)）
+- Safari やアプリ内ブラウザでは、`install()` がインストールの手順を表示します（[インストールボタン](../install-button.md)）
 - `update()` はページを再読み込みします。ボタンが押されたときだけ呼び出してください（[更新](../updates.md)）
 
 ## 動作を確認する

@@ -61,6 +61,8 @@ allow = { camera = "To see", tray = "" }
 fetch = ["https://api.example.com"]
 files = { read = "all", write = ["documents/Notes"] }
 mayRun = [["sw_vers", "-productVersion"]]
+icon = "assets/icon.png"
+manifest = { name = "Notes" }
 
 [webview.installer]
 sign = { mac = { team = "ABCDE12345" } }
@@ -98,11 +100,15 @@ describe('エディターと読む所', () => {
   });
 
   test('読むときには教えるだけの書き間違いも、エディターで分かる', () => {
-    ['[pwa]\nkeap = {}', '[webiew]', '[webview]\nmac = "x64"', '[pwa]\nleaveOut = "a"'].forEach(
-      (text) => {
-        expect(isFineInEditor(text)).toBe(false);
-      },
-    );
+    [
+      '[pwa]\nkeap = {}',
+      '[webiew]',
+      '[webview]\nmanifest = { name = 1 }',
+      '[webview]\nmac = "x64"',
+      '[pwa]\nleaveOut = "a"',
+    ].forEach((text) => {
+      expect(isFineInEditor(text)).toBe(false);
+    });
   });
 
   test('エディターでは分からないものは、読むときに止める', async () => {
@@ -175,7 +181,10 @@ test('手で書いた型は、検証のモデルと同じ（ずれると型の�
       Omit<FinishOptions, 'manifest' | 'leaveOut'>,
       Omit<InferInput<typeof Settings>, 'manifest' | 'leaveOut'>
     >,
-    Same<WebviewConfig, Omit<InferInput<typeof WebviewModel>, 'mac'>>,
+    Same<
+      Omit<WebviewConfig, 'manifest'>,
+      Omit<InferInput<typeof WebviewModel>, 'mac' | 'manifest'>
+    >,
     Same<MobileConfig, InferInput<typeof MobileModel>>,
   ] = [true, true, true];
   expect(same).toEqual([true, true, true]);
