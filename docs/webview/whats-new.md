@@ -2,6 +2,14 @@
 
 What changed for `@okeru/webview`, newest first. All packages get the same version at the same time. For the others, see what's new in [@okeru/pwa](../pwa/whats-new.md) and [@okeru/mobile](../mobile/whats-new.md). `bunx @okeru/webview --version` says which one you have.
 
+## 0.2.0-alpha.3
+
+30 December 2026
+
+**Fixed:**
+
+- With [MSW](testing.md#without-your-server-with-msw) (Mock Service Worker) in the page, what okeru asks of the window, such as to choose a file, no longer goes through MSW
+
 ## 0.2.0-alpha.2
 
 Not released yet.
