@@ -30,6 +30,8 @@ features = [
   "HtmlCanvasElement",
   "HtmlInputElement",
   "ImageData",
+  "MediaQueryList",
+  "MediaQueryListEvent",
   "Performance",
   "Url",
   "Window",

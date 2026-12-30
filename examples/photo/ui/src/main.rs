@@ -10,8 +10,9 @@ use leptos::ev::DragEvent;
 use leptos::html::{Canvas, Input};
 use leptos::prelude::*;
 use leptos::task::spawn_local;
+use wasm_bindgen::prelude::Closure;
 use wasm_bindgen::{Clamped, JsCast};
-use web_sys::{CanvasRenderingContext2d, File, HtmlCanvasElement, ImageData};
+use web_sys::{CanvasRenderingContext2d, File, HtmlCanvasElement, ImageData, MediaQueryListEvent};
 
 use edit::{BARS, Look, apply, sample};
 
@@ -67,7 +68,26 @@ const READY: [(&str, Look); 4] = [
 
 fn main() {
     console_error_panic_hook::set_once();
+    follow_theme();
     leptos::mount::mount_to_body(App);
+}
+
+/// Najimu の色を、OS の明るい・暗いに合わせる。Najimu の部品（JavaScript）なら `UiProvider` がすること。
+fn follow_theme() {
+    let Ok(Some(dark)) = window().match_media("(prefers-color-scheme: dark)") else {
+        return;
+    };
+    let set = move |is_dark: bool| {
+        if let Some(root) = document().document_element() {
+            // 決まった名前なので、断られない
+            let _ = root.set_attribute("data-najimu-theme", if is_dark { "dark" } else { "light" });
+        }
+    };
+    set(dark.matches());
+    let changed = Closure::<dyn Fn(MediaQueryListEvent)>::new(move |event: MediaQueryListEvent| {
+        set(event.matches());
+    });
+    dark.set_onchange(Some(changed.into_js_value().unchecked_ref()));
 }
 
 #[component]

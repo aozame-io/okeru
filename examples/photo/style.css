@@ -36,6 +36,7 @@ header {
   border-color: currentcolor;
 }
 figure {
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   display: grid;
   place-items: center;
   min-height: 0;
