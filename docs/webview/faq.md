@@ -20,7 +20,7 @@ The build is made for a folder such as `/my-app/`. Build for `/` (`base: '/'` in
 
 ## My server refuses what the app asks
 
-Your server has to stand in [`connect`](connect.md). The page comes from `app://localhost`, and on Windows from `http://app.localhost`. Your server has to allow both (CORS). Cookies of your server are those of another site to this page, so a token in a header is the safer way to sign in.
+Your server has to stand in [`connect`](connect.md). The page comes from `app://localhost`, and on Windows from `http://app.localhost`. Your server has to allow both (CORS). Cookies of your server are those of another site to this page, so a token in a header is the safer way to [sign in](signing-in.md).
 
 For a server that you cannot change, there is [`appFetch()`](fetch.md).
 
@@ -30,7 +30,7 @@ What comes from another site has to stand in [`connect`](connect.md): fonts, scr
 
 ## What people stored is gone
 
-The `--id` was changed. Give the app its old one again, and it is back.
+The `--id` was changed. Give the app its old one again, and it is back. [What the app stores](storage.md) has the other cases.
 
 ## Can one build be for the browser and for the window?
 

@@ -46,7 +46,7 @@ bunx @okeru/mobile run android
 
 This builds the project and opens the app. `iphone` and `ipad` open a simulator. `android` needs an emulator that is running, or a phone that is connected with USB debugging.
 
-After a change in your web app, build it, make the projects anew, and run it again.
+After a change in your web app, build it, make the projects anew, and run it again. [Your first app](first-app.md) goes through all of it once, and [Development](developing.md) shows how to look into the page.
 
 ## What has been tried
 
