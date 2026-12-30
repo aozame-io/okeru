@@ -88,6 +88,45 @@ impl Allowed {
     }
 }
 
+/// The system shows a notification as one of the app, so a page of somebody else in a frame may have none. wry does not say who asks. It has
+/// answered before, and this comes after it. For the camera and the like, the page itself has to let the frame have it.
+#[cfg(windows)]
+pub fn keep_notifications(view: &wry::WebView) {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        COREWEBVIEW2_PERMISSION_KIND, COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS,
+        COREWEBVIEW2_PERMISSION_STATE_DENY,
+    };
+    use webview2_com::{PermissionRequestedEventHandler, take_pwstr};
+    use wry::WebViewExtWindows;
+
+    let handler = PermissionRequestedEventHandler::create(Box::new(|_, asked| {
+        let Some(asked) = asked else { return Ok(()) };
+        let mut kind = COREWEBVIEW2_PERMISSION_KIND::default();
+        let mut from = windows_core::PWSTR::null();
+        // SAFETY: it writes into what is there. The text is ours from then on, and `take_pwstr` lets go of it.
+        unsafe {
+            asked.PermissionKind(&raw mut kind)?;
+            if kind == COREWEBVIEW2_PERMISSION_KIND_NOTIFICATIONS {
+                asked.Uri(&raw mut from)?;
+                // Only the origin may be there, with nothing after it.
+                if !crate::window::is_own(&format!("{}/", take_pwstr(from))) {
+                    asked.SetState(COREWEBVIEW2_PERMISSION_STATE_DENY)?;
+                }
+            }
+        }
+        Ok(())
+    }));
+    let mut token = 0;
+    // SAFETY: the web view keeps the handler, and `token` is only written to now.
+    let told = unsafe {
+        view.webview()
+            .add_PermissionRequested(&handler, &raw mut token)
+    };
+    if let Err(error) = told {
+        eprintln!("okeru-webview: {error}");
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

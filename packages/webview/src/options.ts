@@ -41,10 +41,16 @@ export type PackOptions = {
    */
   files?: FileRules;
   /**
-   * Where `appFetch()` of the page may fetch from: `https://api.example.com`, `https://*.example.com`, or `https://*` for all of the web.
-   * What is on this computer and on the network at home is only there when its address is written, or `local` for all of it.
+   * Where the page may connect to, with all that it loads and sends: `https://api.example.com`, `https://*.example.com`, `https://*` for
+   * what the web has with `https`, or `all`. Without it, the page has only the files of the app. For `appFetch()`, what is on this computer
+   * and on the network at home is only there when its address is written, or `local` for all of it.
    */
-  fetch?: readonly string[];
+  connect?: readonly string[];
+  /**
+   * The sites of others that open in a window of the app instead of in the browser: `https://help.example.com` or
+   * `https://*.example.com`. They get nothing of the app. The page opens them as any other address, with a link or `window.open()`.
+   */
+  sites?: readonly string[];
   /**
    * What opens the app in a terminal, such as `notes` for `notes ./folder`. The page puts it there with `setCommand()` when the person
    * wants it. The file of the program is called the same.

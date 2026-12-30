@@ -13,47 +13,21 @@ const answer = await appFetch('https://api.example.com/items', {
 const items: unknown = await answer.json();
 ```
 
-It takes what `fetch()` takes and gives a `Response`. In a browser it is `fetch()` itself. When a server of your own is all you need, [allow the page there](faq.md#my-server-refuses-what-the-app-asks) and use `fetch()`: that needs no permission.
+It takes what `fetch()` takes and gives a `Response`. In a browser it is `fetch()` itself. When a server of your own is all you need, [allow the page there](faq.md#my-server-refuses-what-the-app-asks) and use `fetch()`.
 
 ## Say where the app may go
 
-The app reaches only the addresses that you write down:
-
-```ts
-// okeru.config.ts
-import { defineConfig } from '@okeru/webview/config';
-
-export default defineConfig({
-  webview: {
-    page: 'dist',
-    id: 'io.example.app',
-    fetch: ['https://api.example.com', 'https://*.example.org'],
-  },
-});
-```
-
-Or on the command line, once for each:
+It reaches only the addresses that you write into [`connect`](connect.md), as all else in the page:
 
 ```sh
-bunx @okeru/webview dist --id io.example.app --fetch https://api.example.com
+bunx @okeru/webview dist --id io.example.app --connect https://api.example.com
 ```
 
-| Address                        | What the page can reach                                                                                                                           |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `https://api.example.com`      | this server, on the usual port                                                                                                                    |
-| `https://api.example.com:8443` | this port of it. `:*` is for all ports                                                                                                            |
-| `https://*.example.com`        | all names that end like this. `example.com` itself is not one of them                                                                             |
-| `https://*`                    | all of the web, on the usual port                                                                                                                 |
-| `http://localhost:11434`       | a program on this computer, such as a model that runs there                                                                                       |
-| `local`                        | this computer and the network around it, on all ports, with `http` and `https`                                                                    |
-| `http://*`                     | all of the web without encryption, on the usual port. `https` is not part of it. It has to stand together with `local`, for it can lead back home |
-
-- An address has no path. All paths of the server are allowed
-- All that a `*` stands for stops at the door of the home or the company: `localhost`, `192.168.1.1` and names that lead there are refused, unless they are written down or `local` is. A name without a `*` is trusted wherever it leads
+- [This computer and the network around it](connect.md#what-is-different-for-appfetch) are only there when you write them down
 - When a server sends the page on to another address, that one is looked at, too
 - An address that is not allowed fails with a `NotAllowedError` that says which one it was
 
-Write down as little as you can. Script that somebody else got into your page can use `appFetch()` as your page can, and a Content Security Policy does not stop it. With `https://*` it could send whatever the page can read to any server. With `local` it could also reach the router and other devices at home that ask for no password.
+Write down as little as you can. Script that somebody else got into your page can use `appFetch()` as your page can. With `local` it could also reach the router and other devices at home that ask for no password.
 
 ## Read an answer while it comes
 
@@ -136,4 +110,4 @@ Without a stream of your own, a `File`, a `Blob` and a `FormData` with files in 
 
 ## WebSocket
 
-CORS is not about `new WebSocket()`, so the page can use it with other servers as it is. The server gets `Origin: app://localhost` (`http://app.localhost` on Windows). When it refuses that, or wants a header of its own, let a server of yours pass it on.
+CORS is not about `new WebSocket()`, so the page can use it with the servers in [`connect`](connect.md) as it is. The server gets `Origin: app://localhost` (`http://app.localhost` on Windows). When it refuses that, or wants a header of its own, let a server of yours pass it on.

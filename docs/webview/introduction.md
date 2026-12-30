@@ -49,8 +49,9 @@ Before a version goes to npm, a small app is made on Windows and Linux (x64 and 
 - It puts a secret into the place of the system, and has it again after it was opened anew. An app that did not ask for this is refused, and so is every app on a Linux without a keyring
 - The page calls [a program](helper.md) that comes with the app
 - Speak to a server that allows no other site, with [`appFetch()`](fetch.md). Addresses that are not written down, a redirect to one, and a certificate that nobody has signed are refused
+- The page loads and sends only where [`connect`](connect.md) lets it. A page of another site in an `<iframe>` tries to get at the app, the clipboard and the microphone, and gets nothing
 - The [way to test an app](testing.md) is used on another small app
 - The start and a file of 64 MB are timed, and have a limit
 - On Linux, a camera and a microphone that are not real are [recorded and saved](recording.md#what-has-been-tried). An app that did not ask for them is refused
 
-**Not tried yet:** a real camera and microphone, notifications on macOS (nobody is there to allow them), a real login, a computer that really goes to sleep, a real battery, more than one screen, the picture of `getDisplayMedia()`, asking for [pasting into other apps](paste.md) on macOS and all of it on macOS 27.3 and newer, an app that is signed with a real certificate, an update of an app that was installed for everyone on Windows, and other Linux systems than Ubuntu.
+**Not tried yet:** a real camera and microphone, a press on a notification while the app runs on macOS (the rest of the notifications there was tried by hand, on one Mac), a real login, a computer that really goes to sleep, a real battery, more than one screen, the picture of `getDisplayMedia()`, asking for [pasting into other apps](paste.md) on macOS and all of it on macOS 27.3 and newer, an app that is signed with a real certificate, an update of an app that was installed for everyone on Windows, and other Linux systems than Ubuntu.

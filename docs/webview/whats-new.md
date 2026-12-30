@@ -14,6 +14,7 @@ What an app such as an editor needs: files by path, tabs that become windows, a 
 
 **You may have to change:**
 
+- Say where the page may connect to with [`connect`](connect.md). Without it, the page has only the files of the app. **If your app speaks to a server, or takes a picture or a font from another site, you have to [add it](connect.md#coming-from-010)**, such as `connect: ['https://api.example.com']`
 - On a Mac, apps are for Apple silicon only. The option `mac` is gone, also on the command line: with `x64` the app is not made, and `arm64` can stay or go. If you need Macs with Intel, take 0.1.1. The app for macOS is smaller for it
 - On Windows, a handle of `showDirectoryPicker()` can no longer be kept in IndexedDB or sent with `postMessage()`. To open the last folder again, use [`remember`](disk.md#open-the-last-folder-again)
 
@@ -52,7 +53,8 @@ What an app such as an editor needs: files by path, tabs that become windows, a 
 **Added, files, network and the person's data:**
 
 - [Files and folders by path](disk.md), also hearing of changes. Read there first what a mistake in the page can then do
-- [`appFetch()`](fetch.md), which CORS does not stop, for the servers that you name
+- [`appFetch()`](fetch.md), which CORS does not stop, for the servers that you name in `connect`
+- [Other sites](connect.md#other-sites-in-a-window-of-the-app) that stand in `sites` open in a window of the app, without the functions of okeru
 - [Passwords and tokens](secrets.md) in the place that the system has for them. A value can be given out [only after the person was verified](secrets.md#only-for-the-person-at-the-computer)
 - [`verifyPerson()`](verify.md) asks with Touch ID or Windows Hello who is there
 - [Pasting into other apps](paste.md). On a Mac, [the steps to allow it](paste.md#the-steps-beside-the-settings) stand beside the system's settings. `openSettings()` opens the settings for the other permissions
@@ -80,7 +82,7 @@ What an app such as an editor needs: files by path, tabs that become windows, a 
 - When a file has changed since it was read, in another window or app, [saving asks first](files.md#the-same-file-in-two-windows)
 - On Linux, the menu bar can be read on a dark `background_color`
 
-**Not tried yet:** this is an alpha version. Notifications have not been seen on macOS, since nobody is there to allow them in the tests. [What has been tried](introduction.md#what-has-been-tried) has the list.
+**Not tried yet:** this is an alpha version. Notifications on macOS were seen by hand on one Mac, for the automatic tests cannot allow them. [What has been tried](introduction.md#what-has-been-tried) has the list.
 
 ## 0.1.1
 

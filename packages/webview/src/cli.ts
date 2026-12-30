@@ -19,7 +19,7 @@ import { prepareKey } from './update/key';
 const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a window of its own
 
   bunx @okeru/webview [folder] [--id <id>] [options]
-  bunx @okeru/webview dev [folder] [--id <id>] [--allow <what>] [--fetch <address>]
+  bunx @okeru/webview dev [folder] [--id <id>] [--allow <what>] [--connect <address>] [--site <address>]
                                [--service <type>]
   bunx @okeru/webview installer [app] [--out <folder>] [--maker <name>] [--sign]
   bunx @okeru/webview installer [app] --store [--try]
@@ -48,10 +48,12 @@ const HELP = `okeru-webview ${own}: makes a built web app an app that opens in a
                    such as documents or documents/Notes, or all. It can be said again for more
   --write <folder>
                    the same, to read and to write
-  --fetch <address>
-                   where appFetch() of the page may fetch from, such as https://api.example.com,
-                   https://*.example.com, https://* for all of the web, or local for this computer
-                   and the network around it. It can be said again for more
+  --connect <address>
+                   where the page may connect to, with all that it loads: https://api.example.com,
+                   https://*.example.com, all, or local for this computer and the network around it.
+                   Without it, the page has only the files of the app. It can be said again for more
+  --site <address> a site of others that opens in a window of the app instead of in the browser, such as
+                   https://help.example.com. It gets nothing of the app. It can be said again for more
   --may-run <line> a command that the page may run, such as "ffprobe <file>", where any-command would
                    be too much. <file> stands for a file that the person has chosen, and * for one
                    argument that the page chooses. It can be said again
@@ -131,7 +133,8 @@ async function run(): Promise<void> {
       'may-run': { type: 'string', multiple: true },
       read: { type: 'string', multiple: true },
       write: { type: 'string', multiple: true },
-      fetch: { type: 'string', multiple: true },
+      connect: { type: 'string', multiple: true },
+      site: { type: 'string', multiple: true },
       // Until 0.1.0. pack() says what to do instead
       service: { type: 'string', multiple: true },
       command: { type: 'string' },
@@ -182,7 +185,7 @@ async function run(): Promise<void> {
     const { id } = values;
     const helper = values.helper === undefined ? undefined : resolve(values.helper);
     process.exitCode = await develop(positionals[1] ?? '.', {
-      ...said({ id, command: values.command, fetch: values.fetch, helper }),
+      ...said({ id, command: values.command, connect: values.connect, sites: values.site, helper }),
       ...uses,
     });
     return;
@@ -252,7 +255,7 @@ async function run(): Promise<void> {
     ...said({ command: values.command }),
     ...said({ icon: values.icon }),
     ...said({ helper: values.helper }),
-    ...said({ fetch: values.fetch }),
+    ...said({ connect: values.connect, sites: values.site }),
     ...(version === undefined ? {} : { version }),
     ...(from === undefined && publicKey === undefined
       ? {}

@@ -28,7 +28,7 @@ There is nothing you have to change, unless your app has both `icon.svg` and `ic
 
 - When answers of the same address come shortly after one another, `keep` keeps the newest. Before, an older one could take its place, and was then shown offline
 
-**Not tried yet:** notifications on a real iPhone, iPad, Mac or Android phone, and what happens when a person presses one. Sent through a real push service, they were seen in Chrome and Edge on Linux.
+**Not tried yet:** notifications of the browser on a real iPhone, iPad, Mac or Android phone, and what happens when a person presses one. Sent through a real push service, they were seen in Chrome and Edge on Linux.
 
 ## 0.1.1
 

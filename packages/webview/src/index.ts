@@ -11,6 +11,7 @@ import { basename, dirname, join } from 'node:path';
 import { colourOf } from '../../pwa/src/icons';
 import { ICON, MARK, helperOf } from './about';
 import { scriptsOf } from './command';
+import { notConnected } from './connect';
 import { dressed } from './exe';
 import { clear, isIn } from './folder';
 import { helperFor } from './helper';
@@ -63,7 +64,8 @@ export async function pack(options: PackOptions): Promise<string> {
     allow,
     mayRun,
     files,
-    fetch,
+    connect,
+    sites,
     command,
     services,
     fileMenu,
@@ -100,6 +102,8 @@ export async function pack(options: PackOptions): Promise<string> {
         'the page may run commands, and index.html has no Content-Security-Policy. With one, code that gets into the page does not run: https://aozame-io.github.io/okeru/webview/commands#safety',
       );
   }
+  const lost = await notConnected(page, connect);
+  if (lost !== undefined) tell(lost);
   const { name, short, icon, made, drawing, kinds, links, reuses, shortcuts } = said;
   const about = aboutOf({
     id,
@@ -120,7 +124,8 @@ export async function pack(options: PackOptions): Promise<string> {
     allow: Object.keys(allow),
     runs: mayRun,
     files,
-    fetch: fetch.length > 0 ? fetch : undefined,
+    connect: connect.length > 0 ? connect : undefined,
+    sites: sites.length > 0 ? sites : undefined,
     shortcuts,
     fileMenu,
     services,
