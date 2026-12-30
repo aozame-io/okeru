@@ -62,6 +62,9 @@ pub struct About {
     /// What the app has in the menu of a file.
     #[serde(default, rename = "fileMenu")]
     pub file_menu: Vec<FileMenu>,
+    /// Whether what goes wrong is written down (`log.rs`).
+    #[serde(default, rename = "errorLog")]
+    pub error_log: bool,
     /// How the program of whoever makes the app speaks, which lies beside this one (`helper.rs`). Nothing where there is none.
     #[serde(default)]
     pub helper: Option<Speaks>,

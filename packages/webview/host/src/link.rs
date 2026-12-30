@@ -333,12 +333,15 @@ pub struct Links {
     all: Mutex<All>,
     /// The program may be replaced while the app is open (`src/renew.ts`).
     is_dev: bool,
+    /// Whether it is written down why the helper ends.
+    is_logged: bool,
 }
 impl Links {
-    pub fn new(path: PathBuf, is_dev: bool) -> Self {
+    pub fn new(path: PathBuf, is_dev: bool, is_logged: bool) -> Self {
         Self {
             path,
             is_dev,
+            is_logged,
             begun: Mutex::default(),
             running: Mutex::default(),
             all: Mutex::default(),
@@ -483,7 +486,7 @@ impl Links {
     }
     fn begin(self: &Arc<Self>) -> io::Result<Running> {
         let written = self.is_dev.then(|| self.written()).flatten();
-        let (mut child, input, output) = helper::begin(&self.path)?;
+        let (mut program, input, output) = helper::begin(&self.path, self.is_logged)?;
         let number = {
             let mut begun = locked(&self.begun);
             *begun += 1;
@@ -503,10 +506,10 @@ impl Links {
         thread::spawn(move || {
             if let Err(error) = own.read_all(number, BufReader::with_capacity(64 * 1024, output)) {
                 eprintln!("okeru-webview: what the helper says is not understood: {error}");
-                let _ = child.kill();
+                program.kill();
             }
             own.ended(number);
-            let _ = child.wait();
+            program.wait();
         });
         Ok(Running {
             number,

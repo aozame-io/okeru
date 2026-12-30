@@ -76,3 +76,26 @@
   border: 1px solid var(--najimu-border);
   border-radius: 12px;
 }
+
+/* 狭い画面で「@okeru…」と切れると、どちらのパッケージか分からない。「/」で折り返して、全部見せる（ブラウザは「/」では折り返さない）。もっと狭いと、名前は出ない */
+@media (348px <= width < 480px) {
+  .g-home:is([href$="/pwa/"], [href$="/webview/"]) > span:last-child {
+    font-size: 0;
+  }
+
+  .g-home:is([href$="/pwa/"], [href$="/webview/"]) > span:last-child::before {
+    font-size: var(--najimu-text-s);
+    line-height: 1.2;
+    white-space: pre;
+    content: "@okeru/\a pwa" / "";
+  }
+
+  .g-home[href$="/webview/"] > span:last-child::before {
+    content: "@okeru/\a webview" / "";
+  }
+
+  /* 2 行が入る高さ */
+  #guide header .g-home {
+    height: 36px;
+  }
+}
