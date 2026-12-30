@@ -10,14 +10,14 @@
 
 ## 次に読むページ
 
-| ページ                                       | 内容                                                                         |
-| -------------------------------------------- | ---------------------------------------------------------------------------- |
-| [インストール](install.md)                   | プロジェクトに okeru を追加する                                              |
-| [最初のアプリ](first-app.md)                 | 小さなアプリを作り、サーバーを止めた状態で開く                               |
-| [フレームワーク](frameworks/index.md)        | React、Preact、Vue、Svelte、hono、Next.js、Astro、SvelteKit、Nuxt での使い方 |
-| [オフライン対応](offline.md)                 | オフラインで表示されるものと、キャッシュの対象を増やす方法                   |
-| [ほかのライブラリからの移行](moving.md)      | vite-plugin-pwa や next-pwa から移行する                                     |
-| [トラブルシューティング](troubleshooting.md) | うまく動かない原因を調べる                                                   |
+| ページ                                       | 内容                                                                                                 |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| [インストール](install.md)                   | プロジェクトに okeru を追加する                                                                      |
+| [最初のアプリ](first-app.md)                 | 小さなアプリを作り、サーバーを止めた状態で開く                                                       |
+| [フレームワーク](frameworks/index.md)        | React、React Router、TanStack、Preact、Vue、Svelte、hono、Next.js、Astro、SvelteKit、Nuxt での使い方 |
+| [オフライン対応](offline.md)                 | オフラインで表示されるものと、キャッシュの対象を増やす方法                                           |
+| [ほかのライブラリからの移行](moving.md)      | vite-plugin-pwa や next-pwa から移行する                                                             |
+| [トラブルシューティング](troubleshooting.md) | うまく動かない原因を調べる                                                                           |
 
 アプリをファイルとして配布し、専用のウィンドウで開けるようにするには、[@okeru/webview](../webview/index.md) を使います。App Store や Google Play で公開するアプリにするには、[@okeru/mobile](../mobile/index.md) を使います。
 

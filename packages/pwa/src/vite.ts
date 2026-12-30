@@ -25,6 +25,8 @@ export type VitePlugin = {
       base: string;
       publicDir: string;
       build: { outDir: string; ssr: unknown };
+      /** What is built. A framework with a server puts what browsers get in `client`. */
+      environments?: Readonly<Record<string, { build: { outDir: string } }>>;
       /** Where vite.config.ts is, when there is one. */
       configFile?: string | undefined;
       configFileDependencies?: string[];
@@ -50,7 +52,28 @@ export type VitePlugin = {
   ) => () => void;
   transformIndexHtml: (page: string, context: { server?: unknown }) => Promise<string>;
   closeBundle: { order: 'post'; sequential: true; handler: (error?: Error) => Promise<void> };
+  buildApp: { order: 'post'; handler: () => Promise<void> };
+  /** Nitro takes this as a module of its own. */
+  nitro: { name: string; setup: (nitro: Nitro) => void };
 };
+
+/** The part of Nitro this uses, written here so that Nitro is not a dependency. */
+type Nitro = {
+  options: { dev: boolean; output: { publicDir: string } };
+  hooks: { hook: (name: 'vite:compile:before', run: () => Promise<void>) => unknown };
+};
+
+/** TanStack Start and React Router as a framework: their pages are written after everything is built. */
+const PAGES_LATER = /^(?:tanstack-start|tanstack-react-start|react-router)(?=$|[-:])/u;
+
+/** The plugin after this one that still writes pages when this one is asked to finish. */
+function laterThan(
+  own: string,
+  plugins: readonly { name: string; buildApp?: unknown }[],
+): string | undefined {
+  const rest = plugins.slice(plugins.findIndex(({ name }) => name === own) + 1);
+  return rest.find(({ name, buildApp }) => PAGES_LATER.test(name) && buildApp !== undefined)?.name;
+}
 
 export function okeru(given: FinishOptions = {}): VitePlugin {
   let options = given;
@@ -80,8 +103,14 @@ export function okeru(given: FinishOptions = {}): VitePlugin {
   });
   let base = ROOT;
   let isApp = true;
+  /** Finished when the framework is done, and not when the files for browsers are written. */
+  let isLater = false;
+  let byNitro = false;
   /** With the plugin of MSW, its worker is in no folder. */
   let mocked = false;
+  const finishIn = async (at: string): Promise<void> => {
+    report(await finish(at, { base, root, ...options }));
+  };
   return {
     name: 'okeru',
     enforce: 'post',
@@ -94,7 +123,18 @@ export function okeru(given: FinishOptions = {}): VitePlugin {
       mocked = config.plugins?.some(({ name }) => name === 'msw') ?? false;
       // Vite closes the bundle of the development server too, such as when it starts again
       const isServer = Boolean(config.build.ssr);
-      isApp = config.command === 'build' && !isServer;
+      isLater = config.plugins?.some(({ name }) => PAGES_LATER.test(name)) ?? false;
+      // Vite calls this once for each environment of a framework, the server too, and the last call would win
+      isApp = config.command === 'build' && (isLater || !isServer);
+      if (isApp && isLater) {
+        folder = resolve(config.root, config.environments?.['client']?.build.outDir ?? folder);
+        const later = laterThan('okeru', config.plugins ?? []);
+        if (later !== undefined) {
+          throw new Error(
+            `okeru: put okeru() last in \`plugins\` of vite.config.ts. ${later} comes after it, and writes pages that okeru would not see`,
+          );
+        }
+      }
       const { configFile = join(root, 'vite.config.ts'), configFileDependencies } = config;
       besides = given.root ?? dirname(configFile);
       try {
@@ -164,8 +204,26 @@ export function okeru(given: FinishOptions = {}): VitePlugin {
       sequential: true,
       async handler(error) {
         // Vite calls this after a mistake, too, which is the one to be told
-        if (!isApp || error !== undefined) return;
-        report(await finish(folder, { base, root, ...options }));
+        if (!isApp || isLater || error !== undefined) return;
+        await finishIn(folder);
+      },
+    },
+    buildApp: {
+      order: 'post',
+      async handler() {
+        if (isApp && isLater && !byNitro) await finishIn(folder);
+      },
+    },
+    nitro: {
+      name: 'okeru',
+      setup({ options: { dev, output }, hooks }) {
+        if (dev) return;
+        // The server is built next, with the sizes of the files in it
+        hooks.hook('vite:compile:before', async () => {
+          if (!isLater) return;
+          byNitro = true;
+          await finishIn(output.publicDir);
+        });
       },
     },
   };

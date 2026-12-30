@@ -81,7 +81,7 @@ On Windows and on Linux with X11, nobody has to be asked, and both functions giv
 
 ## The steps beside the settings
 
-While the person is in System Settings, a frame stands around its window, with the name and the icon of your app and the steps beside it. The steps fit the version of macOS, in English, Japanese or Chinese. It goes with the window, takes no clicks, covers nothing of the settings, and goes away once the person has allowed your app.
+While the person is in System Settings, a frame stands around its window, with the name and the icon of your app and the steps beside it. The steps fit the version of macOS, in English, Japanese or Chinese, and in [more languages](languages.md#what-the-window-says) if you write them. It goes with the window, takes no clicks, covers nothing of the settings, and goes away once the person has allowed your app.
 
 ```ts
 import { askToPaste } from '@okeru/webview/page';

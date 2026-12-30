@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { errorLogOf } from './with/errorLogOf';
 import { closeWindow } from './with/frame';
 import { events, hands, picture } from './with/hands';
-import { found, make } from './with/made';
+import { found, make, TEXTS } from './with/made';
 
 const { platform } = process;
 /** Longer than it takes until the person is asked: the system sees it first (Edge after up to 15 seconds), then the window looks. */
@@ -60,12 +60,28 @@ async function crash(isGone: () => Promise<boolean>): Promise<void> {
   await Bun.sleep(4000);
   if (!(await isGone())) await crash(isGone);
 }
-/** The second button. On Linux the mouse finds it: the dialog is the only large window with the name of the app. */
+/** Presses the button with these words in a dialog of the app. */
+const pressed = (words: string): string => `
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+Add-Type -Namespace Okeru -Name User -MemberDefinition @'
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr FindWindow(string kind, string title);
+[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+[DllImport("user32.dll")] public static extern void mouse_event(uint what, uint x, uint y, uint data, UIntPtr more);
+'@
+$dialog = [Windows.Automation.AutomationElement]::FromHandle([Okeru.User]::FindWindow('#32770', 'Sample'))
+$named = New-Object Windows.Automation.PropertyCondition([Windows.Automation.AutomationElement]::NameProperty, '${words}')
+$at = $dialog.FindFirst([Windows.Automation.TreeScope]::Descendants, $named).Current.BoundingRectangle
+[void][Okeru.User]::SetCursorPos($at.X + $at.Width / 2, $at.Y + $at.Height / 2)
+[Okeru.User]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
+[Okeru.User]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)`;
+/** The second button. On Linux the mouse finds it: the dialog is the only large window with the name of the app. Elsewhere its words do. */
 async function reload(): Promise<void> {
-  if (platform === 'win32') await hands.press('n');
+  const words = TEXTS.reload.nl;
+  if (platform === 'win32') await Bun.$`powershell -NoProfile -Command ${pressed(words)}`.quiet();
   else if (platform === 'darwin')
     await events(
-      'click button "Reload" of sheet 1 of window 1 of (first process whose frontmost is true)',
+      `click button "${words}" of sheet 1 of window 1 of (first process whose frontmost is true)`,
     );
   else {
     const all = await Bun.$`xdotool search --onlyvisible --name ${'^Sample$'}`.text();
@@ -162,7 +178,10 @@ try {
   same('one that is waited for goes on', [patient.said, patient.load], ['went on', own.load]);
 
   const close = (): Promise<void> => closeWindow(String(app.pid));
+  await Bun.write(path, 'speak nl');
+  await found(path, (said): said is Page => isPage(said) && said.said === 'speaks');
   await hang(1_000_000, close);
+  await picture('frozen-nl');
   await reload();
   const thawed = await next(path, own.load);
   same('one that hangs is loaded anew', thawed.why, 'frozen');

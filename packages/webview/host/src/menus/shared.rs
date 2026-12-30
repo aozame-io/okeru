@@ -18,6 +18,7 @@ use super::item::{BETWEEN, Chosen, Item, What};
 use super::made::{Outcome, plain};
 #[cfg(target_os = "linux")]
 use super::tray;
+use crate::app::texts::Texts;
 use crate::names::{Label, PageAddress, WindowName};
 use crate::window::News;
 
@@ -98,6 +99,7 @@ impl Shared {
         tray: &Tray,
         of: &WindowName,
         picture: Option<Picture>,
+        texts: &Texts,
         news: &EventLoopProxy<News>,
     ) -> Outcome<()> {
         #[cfg(target_os = "linux")]
@@ -110,7 +112,7 @@ impl Shared {
                 tries: 0,
             },
         );
-        self.make_tray(tray, of, picture, news)?;
+        self.make_tray(tray, of, picture, texts, news)?;
         #[cfg(target_os = "linux")]
         if self.trays != before {
             self.made = Some(made);
@@ -134,7 +136,7 @@ impl Shared {
 
     /// Makes the tray again if the desktop does not know of it. `which`: only if there was no other since.
     #[cfg(target_os = "linux")]
-    pub fn look_at_tray(&mut self, which: u32, news: &EventLoopProxy<News>) {
+    pub fn look_at_tray(&mut self, which: u32, texts: &Texts, news: &EventLoopProxy<News>) {
         if which != self.trays {
             return;
         }
@@ -146,7 +148,7 @@ impl Shared {
         made.tries += 1;
         self.tray = None;
         // It could be made before, and the app is of use without it
-        let _ = self.make_tray(&made.tray, &made.of, made.picture.clone(), news);
+        let _ = self.make_tray(&made.tray, &made.of, made.picture.clone(), texts, news);
         self.made = Some(made);
         self.look_later(news);
     }
@@ -156,9 +158,10 @@ impl Shared {
         tray: &Tray,
         of: &WindowName,
         picture: Option<Picture>,
+        texts: &Texts,
         news: &EventLoopProxy<News>,
     ) -> Outcome<()> {
-        let menu = plain(&tray.items, of)?;
+        let menu = plain(&tray.items, of, texts)?;
         let menu = (!tray.items.is_empty()).then(|| Box::new(menu) as Box<dyn ContextMenu>);
         let icon = picture
             .map(|(width, height, dots)| Icon::from_rgba(dots, width, height))

@@ -150,6 +150,7 @@ impl App {
             pass: Pass::new(),
             once: Once::default(),
             about: Arc::clone(&self.about),
+            texts: Arc::clone(&self.texts),
             policy: self.policy(),
             allowed: Arc::clone(&self.allowed),
             updates: self.updates.clone(),
@@ -260,6 +261,7 @@ impl App {
             closing: Closing::No,
             is_away: false,
             menu: None,
+            lines: vec![],
             popup: None,
             #[cfg(windows)]
             unseen,

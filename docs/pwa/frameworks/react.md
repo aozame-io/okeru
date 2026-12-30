@@ -1,6 +1,6 @@
 # React
 
-This is for React with Vite. For Next.js, see [its own page](nextjs.md).
+This is for React with Vite. [React Router](react-router.md), [TanStack Router and TanStack Start](tanstack.md) and [Next.js](nextjs.md) have pages of their own.
 
 ## Set up
 

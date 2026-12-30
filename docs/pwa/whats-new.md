@@ -4,11 +4,11 @@ What changed for `@okeru/pwa`, newest first. All packages get the same version a
 
 ## 0.2.0-alpha.7
 
-31 December 2026
+Not released yet
 
-**Changed:**
+**Added:**
 
-- On the first visit, the service worker no longer downloads again what the page has just loaded. It takes those files from the browser's own cache, once their content is checked. Until now, a first visit sent most files twice
+- [React Router](frameworks/react-router.md) as a framework and [TanStack Start](frameworks/tanstack.md) work with the plugin of Vite, as files and on a server. Until now, the build ended without a `sw.js`, or was finished before the pages were written
 
 ## 0.2.0-alpha.6
 
@@ -21,6 +21,7 @@ What changed for `@okeru/pwa`, newest first. All packages get the same version a
 
 **Changed:**
 
+- On the first visit, the service worker no longer downloads again what the page has just loaded. It takes those files from the browser's own cache, once their content is checked. Until now, a first visit sent most files twice
 - A command, an option or a value that is written wrong is answered with the nearest right one, such as `Did you mean --keep?`
 - When `startPwa()` is called again with other options, the console says that they are not used. Only those of the first call count, as before
 

@@ -2,6 +2,9 @@
   "about": {
     "id": "io.example.App-1",
     "name": "メモ",
+    "names": { "en": "Memo" },
+    "lang": "ja",
+    "texts": { "close": "Quit", "unsaved": { "ja": "まだです", "ko": "아직" } },
     "program": "メモ",
     "command": "memo",
     "version": "1.2.3-beta.4",
@@ -307,6 +310,8 @@
     { "name": "newer" },
     { "name": "update" },
     { "name": "say", "body": { "text": "Really?", "asks": true } },
+    { "name": "changed", "body": "a.txt" },
+    { "name": "language", "body": "zh-Hant-TW" },
     { "name": "print" },
     { "name": "copied", "not": "windows" },
     { "name": "copy", "body": "any text", "not": "windows" },

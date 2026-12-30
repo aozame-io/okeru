@@ -28,6 +28,8 @@ use app::launch::Launch;
 use app::single;
 #[cfg(not(target_os = "macos"))]
 use app::single::Begun;
+#[cfg(target_os = "macos")]
+use app::texts::Texts;
 #[cfg(unix)]
 use app::update;
 #[cfg(target_os = "macos")]
@@ -47,6 +49,8 @@ use notices::notified;
 use tao::event::{Event, WindowEvent};
 #[cfg(target_os = "macos")]
 use tao::event_loop::EventLoop;
+#[cfg(not(target_os = "macos"))]
+use tao::event_loop::EventLoopProxy;
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
 use window::{App, News, system};
 
@@ -124,9 +128,9 @@ struct Told {
 
 #[cfg(target_os = "macos")]
 impl Told {
-    fn of(about: &About) -> Self {
+    fn of(about: &About, texts: &Texts) -> Self {
         Self {
-            entries: about.shortcuts.clone(),
+            entries: about.entries(&texts.language()),
             has_file_menu: !about.file_menu.is_empty(),
             has_notices: about.allow.contains(&allowed::What::Notifications),
         }
@@ -146,14 +150,23 @@ impl Told {
     }
 }
 
+/// Whatever the app is opened with again goes to the one that runs.
+#[cfg(not(target_os = "macos"))]
+fn hear_at(door: Option<single::Door>, news: EventLoopProxy<News>) {
+    let Some(door) = door else { return };
+    single::listen(door, move |launch| {
+        // Whoever is told now would never open the files, so the other one does
+        !IS_ENDING.load(Ordering::Relaxed) && news.send_event(News::Launch(launch)).is_ok()
+    });
+}
+
 fn run() -> Result<(), Box<dyn Error>> {
     let beside = folder()?;
-    let about: About = serde_json::from_slice(&fs::read(beside.join("okeru.json"))?)?;
+    let (about, texts) = About::read(&beside)?;
     if let Some(done) = errand(&about, &beside) {
         return done;
     }
     threads::allow(&about.allow);
-    let page = Page::new(beside.join("page"));
     let added = fs::read_to_string(beside.join("page.js"))?;
     let mut first = launched(&about);
 
@@ -170,21 +183,22 @@ fn run() -> Result<(), Box<dyn Error>> {
     glib::set_application_name(about.name.as_ref());
     let events = EventLoopBuilder::<News>::with_user_event().build();
     #[cfg(not(target_os = "macos"))]
-    if let Some(door) = door {
-        let news = events.create_proxy();
-        single::listen(door, move |launch| {
-            // Whoever is told now would never open the files, so the other one does
-            !IS_ENDING.load(Ordering::Relaxed) && news.send_event(News::Launch(launch)).is_ok()
-        });
-    }
+    hear_at(door, events.create_proxy());
     // Windows keeps it, and the app that `okeru-webview dev` opens is soon gone
     #[cfg(windows)]
     if about.dev.is_none() {
-        jump_list::set(about.shortcuts.clone(), system::kept_in(&about.id)?, vec![]);
+        jump_list::set(&about, &texts, system::kept_in(&about.id)?, vec![]);
     }
     #[cfg(target_os = "macos")]
-    let told = Told::of(&about);
-    let mut app = App::new(&beside, about, Arc::new(page), added, events.create_proxy())?;
+    let told = Told::of(&about, &texts);
+    let mut app = App::new(
+        &beside,
+        about,
+        Arc::new(Page::new(beside.join("page"))),
+        added,
+        texts,
+        events.create_proxy(),
+    )?;
     menus::listen(events.create_proxy());
     #[cfg(target_os = "macos")]
     {

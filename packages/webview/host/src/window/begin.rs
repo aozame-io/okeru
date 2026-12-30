@@ -133,11 +133,19 @@ impl App {
         let is_real = self.about.dev.is_none() && !self.about.test;
         if is_real && !self.about.kinds.is_empty() && !there.is_empty() {
             #[cfg(windows)]
-            set(self.about.shortcuts.clone(), self.folder.clone(), there);
+            self.write_jump_list(there);
             #[cfg(unix)]
             for path in &there {
                 recent::add(path);
             }
+        }
+    }
+
+    /// `opened` comes before what is in it already. Windows keeps it, and the app that `okeru-webview dev` opens is soon gone.
+    #[cfg(windows)]
+    pub fn write_jump_list(&self, opened: Vec<PathBuf>) {
+        if self.about.dev.is_none() {
+            set(&self.about, &self.texts, self.folder.clone(), opened);
         }
     }
 

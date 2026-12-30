@@ -15,6 +15,7 @@ import { hearErrors } from './page/errors';
 import { choose, type Choice, type GivenFile } from './page/files';
 import { showDirectoryPicker } from './page/folder';
 import { textIn } from './page/given';
+import { listenForLanguage } from './page/language';
 import { launchQueue, okeruLaunched } from './page/launch';
 import { helper } from './page/link';
 import { getUserMediaOfLinux } from './page/media';
@@ -58,6 +59,7 @@ addEventListener('click', (event) => {
   void download(link);
 });
 listenForLeaving();
+listenForLanguage();
 tellOfPolicy();
 
 hearErrors();

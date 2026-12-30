@@ -24,6 +24,7 @@ import { mocksOf } from './build/mocks';
 import type { BuildFile } from './build/model/buildFile';
 import { type Needed, settingsOf } from './build/model/options';
 import type { FinishOptions } from './build/options';
+import { NEVER, offlineIn } from './build/pages';
 import { routesOf } from './build/routes';
 import { smallWorkerSource, workerSource } from './build/workerSource';
 import { BIG, type Build } from './shared/build';
@@ -40,9 +41,6 @@ export type Finished = {
   warnings: string[];
 };
 
-/** What a host reads and does not serve, and what only a developer opens. */
-const NEVER =
-  /(?:^|\/)(?:\.|_headers$|_redirects$|_routes\.json$|_worker\.js|mockServiceWorker\.js$|404\.html$|500\.html$)|\.map$/u;
 const MEGABYTE = 1024 * 1024;
 
 const encoded = (path: string): string => path.split('/').map(encodeURIComponent).join('/');
@@ -85,14 +83,6 @@ async function filesIn(folder: string): Promise<FilePath[]> {
     .map((entry) =>
       filePath(relative(folder, join(entry.parentPath, entry.name)).replaceAll('\\', '/')),
     );
-}
-
-/** The page for offline use, when nobody named one. */
-function offlineIn(there: ReadonlySet<FilePath>): FilePath | undefined {
-  const made = ['offline.html', '200.html'].map(filePath).find((name) => there.has(name));
-  if (made !== undefined) return made;
-  const pages = [...there].filter((path) => path.endsWith('.html') && !NEVER.test(path));
-  return pages.length === 1 && pages[0] === INDEX ? pages[0] : undefined;
 }
 
 /** RegExp.escape() is not in every Node this runs on. */

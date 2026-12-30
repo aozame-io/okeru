@@ -191,6 +191,11 @@ describe('finish', () => {
     expect(await chosen('index.html', '404.html')).toBe('index.html');
     expect(await chosen('index.html', '200.html')).toBe('200.html');
     expect(await chosen('index.html', '200.html', 'offline.html')).toBe('offline.html');
+    // React Router と TanStack Start が書き出す、どのアドレスでも使えるページ
+    expect(await chosen('index.html', '__spa-fallback.html', 'about.html')).toBe(
+      '__spa-fallback.html',
+    );
+    expect(await chosen('_shell.html')).toBe('_shell.html');
     expect(await chosen('index.html', 'about.html')).toBeUndefined();
   });
 

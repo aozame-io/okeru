@@ -172,7 +172,7 @@ depends = ["setup"]
 run = "bunx --bun playwright install --with-deps firefox"
 
 [tasks."test:apps"]
-description = "本物のアプリ（packages/pwa/e2e/apps。Vite・hono・Next.js・Astro・SvelteKit・Nuxt）を npm から入れてビルドし、Chromium で動かす"
+description = "本物のアプリ（packages/pwa/e2e/apps。Vite・React Router・TanStack・hono・Next.js・Astro・SvelteKit・Nuxt）を npm から入れてビルドし、Chromium で動かす"
 depends = ["build"]
 run = "bunx --bun playwright test -c packages/pwa/e2e/playwright.config.ts --project apps --project moving"
 

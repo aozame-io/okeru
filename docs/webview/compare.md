@@ -59,3 +59,4 @@ The computers of this test have no graphics card, so the difference may be anoth
 - Tauri has the settings that [its guide](https://v2.tauri.app/concept/size/) gives for a small app, and electron-builder its defaults
 - On macOS, the sizes and the times to build are those of apps for Apple silicon only. From 0.2.0 on, okeru makes only such apps. Without further options, 0.1.0 makes one that also runs on Intel, with an installer of 1.8 MB
 - Each number is the middle one of 5 builds, of 3 first builds, or of at least 15 starts
+- The scripts are in [oss-bench](https://github.com/aozame-io/oss-bench/tree/main/okeru), with the raw values of newer versions. Anyone can run them again

@@ -2,11 +2,30 @@
 
 What changed for `@okeru/webview`, newest first. All packages get the same version at the same time. For the others, see what's new in [@okeru/pwa](../pwa/whats-new.md) and [@okeru/mobile](../mobile/whats-new.md). `bunx @okeru/webview --version` says which one you have.
 
-## 0.2.0-alpha.7
+## 0.2.0-alpha.8
 
 **Added:**
 
 - [`signInAt()`](signing-in.md) signs the person in with Google, GitHub and others in their browser, and gives the page the link that comes back. It is the same as in `@okeru/mobile`
+
+## 0.2.0-alpha.7
+
+Not released yet
+
+**Added:**
+
+- What the window says itself can be [in other words and in more languages](languages.md#what-the-window-says): before it closes with changes that are not saved, when the page hangs, and in menus
+- The window speaks traditional Chinese too
+- When the page sets `document.documentElement.lang`, [the window goes on in that language](languages.md#when-people-choose-the-language-in-the-app)
+
+**Changed:**
+
+- On Windows, the buttons of the questions of the window say what they do, such as `Wait` and `Reload`, and not `Yes` and `No`
+
+**Fixed:**
+
+- On a Mac, the button of `confirm()` that cancels is in the language of the person, and no longer always `Cancel`
+- On a Mac, Escape leaves the window open in every language when the window asks before it closes
 
 ## 0.2.0-alpha.6
 

@@ -119,7 +119,7 @@ impl App {
         #[cfg(windows)]
         let view = builder.build(window).inspect_err(|error| {
             if system::has_older_open(error) {
-                system::tell_of_older(window, &self.name, &self.language);
+                system::tell_of_older(window, &self.name, &self.texts);
             }
         })?;
         #[cfg(target_os = "macos")]

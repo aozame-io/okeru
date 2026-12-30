@@ -11,6 +11,7 @@ use windows::Win32::System::Threading::{
 use windows::core::{HSTRING, Owned, PWSTR};
 
 use super::{AppName, Awake};
+use crate::app::texts::Texts;
 
 /// Closing it takes back what was asked with it.
 pub struct Held {
@@ -20,7 +21,7 @@ pub struct Held {
 // SAFETY: a handle of Windows is not bound to a thread
 unsafe impl Send for Held {}
 impl Held {
-    pub fn new(what: Awake, app: &AppName) -> Result<Self> {
+    pub fn new(what: Awake, app: &AppName, _: &Texts) -> Result<Self> {
         let app = HSTRING::from(app.as_ref());
         let why = REASON_CONTEXT {
             Version: POWER_REQUEST_CONTEXT_VERSION,

@@ -2,17 +2,20 @@
 
 okeru はビルドで出力されたファイルを処理するため、特定のフレームワークに依存しません。フレームワークによって異なるのは、okeru を組み込む場所だけです。
 
-| フレームワーク            | okeru を組み込む場所                                   | テストしている構成                  |
-| ------------------------- | ------------------------------------------------------ | ----------------------------------- |
-| [React](react.md)         | Vite のプラグイン                                      | Vite                                |
-| [Preact](preact.md)       | Vite のプラグイン                                      | Vite                                |
-| [Vue](vue.md)             | Vite のプラグイン                                      | Vite                                |
-| [Svelte](svelte.md)       | Vite のプラグイン                                      | Vite                                |
-| [hono](hono.md)           | ビルド後に実行するコマンド、サーバーではミドルウェアも | ブラウザで動く `hono/jsx`、サーバー |
-| [Next.js](nextjs.md)      | ビルド後に実行するコマンド                             | `output: 'export'`、サーバー        |
-| [Astro](astro.md)         | ビルド後に実行するコマンド                             | 静的出力、サーバー                  |
-| [SvelteKit](sveltekit.md) | ビルド後に実行するコマンド、またはアダプターのラッパー | 静的出力、サーバー                  |
-| [Nuxt](nuxt.md)           | モジュール                                             | `nuxi generate`、サーバー           |
+| フレームワーク                               | okeru を組み込む場所                                   | テストしている構成                  |
+| -------------------------------------------- | ------------------------------------------------------ | ----------------------------------- |
+| [React](react.md)                            | Vite のプラグイン                                      | Vite                                |
+| [React Router](react-router.md)              | Vite のプラグイン                                      | ブラウザのみ、静的出力、サーバー    |
+| [TanStack Router](tanstack.md)               | Vite のプラグイン                                      | Vite                                |
+| [TanStack Start](tanstack.md#tanstack-start) | Vite のプラグイン                                      | 静的出力、サーバー、Nitro           |
+| [Preact](preact.md)                          | Vite のプラグイン                                      | Vite                                |
+| [Vue](vue.md)                                | Vite のプラグイン                                      | Vite                                |
+| [Svelte](svelte.md)                          | Vite のプラグイン                                      | Vite                                |
+| [hono](hono.md)                              | ビルド後に実行するコマンド、サーバーではミドルウェアも | ブラウザで動く `hono/jsx`、サーバー |
+| [Next.js](nextjs.md)                         | ビルド後に実行するコマンド                             | `output: 'export'`、サーバー        |
+| [Astro](astro.md)                            | ビルド後に実行するコマンド                             | 静的出力、サーバー                  |
+| [SvelteKit](sveltekit.md)                    | ビルド後に実行するコマンド、またはアダプターのラッパー | 静的出力、サーバー                  |
+| [Nuxt](nuxt.md)                              | モジュール                                             | `nuxi generate`、サーバー           |
 
 どの構成についても、変更のたびに実際のアプリをビルドし、オフラインで開けることを Chromium で確認しています。
 
@@ -29,4 +32,5 @@ okeru はビルドで出力されたファイルを処理するため、特定�
 ## 対応していない構成と未確認の環境
 
 - **サーバーを使う SvelteKit と Nuxt** では、ビルド後に `okeru` コマンドを実行する方法は使えません。サーバーのコードにファイルのサイズが埋め込まれているため、コマンドはエラーになります。[SvelteKit](sveltekit.md) と [Nuxt](nuxt.md) のページにある方法で組み込んでください
+- **TanStack Start と React Router を Cloudflare や Netlify など、専用のプラグインを使う環境で動かす構成**は確認していません
 - **Vercel** での動作は確認していません

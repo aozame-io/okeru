@@ -23,12 +23,12 @@ use windows::Win32::UI::Shell::{
 };
 use windows::core::{HSTRING, Interface as _, PCWSTR, Result};
 
-use crate::app::about::Shortcut;
+use crate::app::about::{About, Shortcut};
 use crate::app::launch::OPEN;
 use crate::app::locked::locked;
 use crate::app::store;
+use crate::app::texts::{Text, Texts};
 use crate::files::write_beside;
-use crate::window::system;
 
 /// In the folder where the app stores things. The newest is the first.
 const KEPT: &str = "recent.json";
@@ -38,17 +38,19 @@ const LONGEST: usize = 32_767;
 
 /// The entries take the place of those that an older version of the app had, and `opened` comes before what was opened earlier. The app
 /// is of use without them, so nothing is said when this fails, and it does not hold up the window.
-pub fn set(shortcuts: Vec<Shortcut>, folder: PathBuf, opened: Vec<PathBuf>) {
+pub fn set(about: &About, texts: &Texts, folder: PathBuf, opened: Vec<PathBuf>) {
     // Two files may be opened one right after the other, and the list is written as a whole
     static ONE: Mutex<()> = Mutex::new(());
+    let shortcuts = about.entries(&texts.language());
+    let heading = texts.say(Text::Recent);
     thread::spawn(move || {
         let _one = locked(&ONE);
         let file = folder.join(KEPT);
         let mut recent = with(read(&file), opened);
         if store::is_from() {
-            let _ = write_in_store(&shortcuts, &mut recent);
+            let _ = write_in_store(&shortcuts, &mut recent, &heading);
         } else {
-            on_this_thread(|| write(&shortcuts, &mut recent));
+            on_this_thread(|| write(&shortcuts, &mut recent, &heading));
         }
         if let Ok(text) = serde_json::to_vec(&recent) {
             let _ = write_beside(&file, &text);
@@ -58,7 +60,7 @@ pub fn set(shortcuts: Vec<Shortcut>, folder: PathBuf, opened: Vec<PathBuf>) {
 
 /// The app is being removed. Windows would keep the list for good.
 pub fn forget(folder: Option<PathBuf>) {
-    on_this_thread(|| write(&[], &mut vec![]));
+    on_this_thread(|| write(&[], &mut vec![], ""));
     if let Some(folder) = folder {
         let _ = fs::remove_file(folder.join(KEPT));
     }
@@ -96,14 +98,6 @@ fn in_quotes(path: &Path) -> String {
     let path = path.to_string_lossy();
     let end = if path.ends_with('\\') { "\\" } else { "" };
     format!("\"{path}{end}\"")
-}
-
-const fn heading(language: &str) -> &'static str {
-    match language.as_bytes() {
-        [b'j', b'a', ..] => "最近使った項目",
-        [b'z', b'h', ..] => "最近使用的项目",
-        _ => "Recent",
-    }
 }
 
 /// Opens the program with `words`.
@@ -156,17 +150,17 @@ fn name_of(path: &Path) -> String {
     name.to_string_lossy().into_owned()
 }
 
-fn write_in_store(shortcuts: &[Shortcut], recent: &mut Vec<PathBuf>) -> Result<()> {
+fn write_in_store(shortcuts: &[Shortcut], recent: &mut Vec<PathBuf>, heading: &str) -> Result<()> {
     let files: Vec<_> = recent
         .iter()
         .map(|path| (in_quotes(path), name_of(path)))
         .collect();
-    let removed = store::write_list(shortcuts, &files, heading(&system::language()))?;
+    let removed = store::write_list(shortcuts, &files, heading)?;
     recent.retain(|path| !removed.contains(&in_quotes(path)));
     Ok(())
 }
 
-fn write(shortcuts: &[Shortcut], recent: &mut Vec<PathBuf>) -> Result<()> {
+fn write(shortcuts: &[Shortcut], recent: &mut Vec<PathBuf>, heading: &str) -> Result<()> {
     // SAFETY: all of these take what they are given here, and every text lives until the call is done.
     unsafe {
         let list: ICustomDestinationList =
@@ -185,7 +179,7 @@ fn write(shortcuts: &[Shortcut], recent: &mut Vec<PathBuf>) -> Result<()> {
                     .map(|path| link(&name_of(path), &in_quotes(path))),
             )?;
             // It refuses when the person has turned off in the settings that Windows shows what was opened. The entries stay
-            let heading = HSTRING::from(heading(&system::language()));
+            let heading = HSTRING::from(heading);
             let _ = list.AppendCategory(&heading, &files);
         }
         if !shortcuts.is_empty() {

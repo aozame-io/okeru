@@ -38,7 +38,8 @@ const HELP = `okeru ${version}: makes a built web app installable and usable off
   runs in. What is said here goes before it. https://aozame-io.github.io/okeru/pwa/api/config
 
   --offline <page>          the page shown without a network for an address that is not a file.
-                            Left out: offline.html, 200.html, or index.html where it is the only page.
+                            Left out: offline.html, 200.html, the one React Router or TanStack Start writes,
+                            or index.html where it is the only page.
                             '/settings/*=settings.html' is for some addresses only. Can be given more than once
   --pages <address=page>    the page that is shown at addresses that are not files, without asking the
                             server, such as '/boards/*=index.html'. Can be given more than once
@@ -114,7 +115,10 @@ function offlineOf(all: readonly string[]): Record<string, string> {
 /** These servers have the sizes of the files in them, and serve what is changed after the build cut off. */
 async function refuseBuiltServer(at: string): Promise<void> {
   const servers = [
-    { file: join(at, '../server/index.mjs'), use: 'the Nuxt module, @okeru/pwa/nuxt' },
+    {
+      file: join(at, '../server/index.mjs'),
+      use: 'the Nuxt module, @okeru/pwa/nuxt (or with Nitro in Vite, okeru() of @okeru/pwa/vite)',
+    },
     { file: join(at, '../adapter-node.js'), use: '@okeru/pwa/sveltekit around the adapter' },
   ];
   const built = await Promise.all(

@@ -35,6 +35,7 @@ use wry::http::{HeaderValue, Request, StatusCode};
 use crate::app::about::About;
 use crate::app::allowed::{Allowed, What};
 use crate::app::launch::{Begin, Launches};
+use crate::app::texts::Texts;
 use crate::app::update::Updates;
 use crate::computer::awake::Held;
 use crate::files::disk::{Disk, Drafts, Watching};
@@ -76,6 +77,7 @@ pub struct Host {
     pub pass: Pass,
     pub once: Once,
     pub about: Arc<About>,
+    pub texts: Arc<Texts>,
     /// What keeps the page from connecting to others (`connect.rs`).
     pub policy: Option<HeaderValue>,
     pub allowed: Arc<Allowed>,

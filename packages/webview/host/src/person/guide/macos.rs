@@ -17,6 +17,7 @@ use objc2_foundation::{NSArray, NSDictionary, NSRect, NSString, ns_string};
 use tao::event_loop::EventLoopProxy;
 
 use super::{Look, Place, steps};
+use crate::app::texts::Texts;
 use crate::names::AppName;
 use crate::person::settings;
 use crate::window::News;
@@ -46,7 +47,7 @@ const RED: (f64, f64, f64) = (217.0 / 255.0, 45.0 / 255.0, 32.0 / 255.0);
 
 pub struct Begun<'a> {
     pub name: &'a AppName,
-    pub language: &'a str,
+    pub texts: &'a Texts,
     pub look: Look,
 }
 
@@ -67,7 +68,7 @@ impl Guide {
     /// Nothing for a version whose steps are not known. It is seen only once the settings are there.
     pub fn new(begun: &Begun<'_>) -> Option<Self> {
         let thread = MainThreadMarker::new()?;
-        let steps = steps(settings::darwin(), begun.language, begun.name.as_ref())?;
+        let steps = steps(settings::darwin(), begun.name, begun.texts)?;
         let dots = begun.look.color.as_ref().map_or(RED, dots);
         let color = NSColor::colorWithSRGBRed_green_blue_alpha(dots.0, dots.1, dots.2, 1.0);
         let ink = if is_light(dots) {
