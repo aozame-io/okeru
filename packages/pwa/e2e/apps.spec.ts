@@ -1,136 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+import { apps, BUN, okeru } from './appList';
 import { buildApp, LEFT_ALONE, output, RUST, start, type App } from './apps';
-
-const BUN = process.execPath;
-/** コマンドを Bun で動かす。--bun が無いと、中の「node で動かす」という指定に従って Node を探す */
-const bin = (name: string): string[] => [BUN, '--bun', 'x', '--no-install', name];
-const okeru = (...rest: string[]): string[] => [
-  BUN,
-  'node_modules/@okeru/pwa/dist/cli.js',
-  ...rest,
-];
-const vite = (name: string, base?: string): App => ({
-  name: `vite ${name}`,
-  from: 'vite',
-  assets: `${name}/public`,
-  ...(name === 'react' || name === 'svelte' ? { icon: true as const } : {}),
-  build: [[...bin('vite'), 'build']],
-  env: { APP: name, BASE: base ?? '/' },
-  folder: `${name}/dist`,
-  ...(base === undefined ? {} : { base }),
-});
-const next = bin('next');
-
-/** `pages` は、つながらないときも開ける 2 ページ目。`offline` は、サーバーが描き、見ていないページの代わりに専用のページが出るもの */
-const apps: (App & { pages?: true; offline?: true })[] = [
-  vite('react', '/base/'),
-  { ...vite('preact'), share: true },
-  vite('vue'),
-  vite('svelte'),
-  {
-    name: 'big wasm in a worker',
-    from: 'wasm',
-    assets: 'public',
-    icon: true,
-    build: [[...bin('vite'), 'build']],
-    folder: 'dist',
-  },
-  RUST,
-  {
-    name: 'hono-jsx',
-    from: 'hono',
-    assets: 'public',
-    icon: true,
-    build: [[BUN, 'build.ts'], okeru()],
-    folder: 'dist',
-  },
-  {
-    name: 'hono server',
-    from: 'hono',
-    assets: 'ssr',
-    build: [
-      [BUN, 'build', 'ssrclient.ts', '--splitting', '--outdir', 'ssr'],
-      okeru('ssr', '--visited', '/'),
-    ],
-    server: [BUN, 'server.tsx'],
-    offline: true,
-  },
-  {
-    name: 'next export',
-    from: 'next',
-    assets: 'public',
-    build: [[...next, 'build'], okeru()],
-    env: { EXPORT: '1' },
-    folder: 'out',
-    share: true,
-    pages: true,
-  },
-  {
-    name: 'next server',
-    from: 'next',
-    assets: 'public',
-    build: [[...next, 'build'], okeru('--visited', '/')],
-    // 間に bun x をはさむと、止めてもサーバーが残る
-    server: [BUN, '--bun', 'node_modules/next/dist/bin/next', 'start'],
-    share: true,
-    offline: true,
-  },
-  {
-    name: 'astro',
-    from: 'astro',
-    assets: 'public',
-    build: [[...bin('astro'), 'build'], okeru()],
-    folder: 'dist',
-    pages: true,
-  },
-  {
-    name: 'sveltekit',
-    from: 'sveltekit',
-    assets: 'static',
-    build: [[...bin('vite'), 'build'], okeru()],
-    folder: 'build',
-    pages: true,
-  },
-  {
-    name: 'nuxt',
-    from: 'nuxt',
-    assets: 'public',
-    icon: true,
-    build: [[...bin('nuxi'), 'generate']],
-    folder: '.output/public',
-    pages: true,
-  },
-  {
-    name: 'astro server',
-    from: 'astro',
-    assets: 'public',
-    build: [[...bin('astro'), 'build'], okeru('--visited', '/')],
-    env: { SERVER: '1' },
-    server: [BUN, 'dist/server/entry.mjs'],
-    offline: true,
-  },
-  {
-    name: 'sveltekit server',
-    from: 'sveltekit',
-    assets: 'static',
-    icon: true,
-    named: true,
-    build: [[...bin('vite'), 'build']],
-    env: { SERVER: '1', VITE_SERVER: '1' },
-    server: [BUN, 'build/index.js'],
-    offline: true,
-  },
-  {
-    name: 'nuxt server',
-    from: 'nuxt',
-    assets: 'public',
-    icon: true,
-    build: [[...bin('nuxi'), 'build']],
-    server: [BUN, '.output/server/index.mjs'],
-    offline: true,
-  },
-];
 
 apps.forEach((app) => {
   test(`${app.name}: ビルドしたアプリが、インストールでき、つながらなくても開ける`, async ({
@@ -187,12 +58,22 @@ apps.forEach((app) => {
           .toBe(200);
       }
 
+      const goTo = async (to: string): Promise<void> => {
+        await page.click(`a[href="/${to}"]`);
+        await expect(page.locator('h1')).toHaveText(to);
+        await page.goto(url);
+      };
+      // サーバーが答えるデータは、一度見たものだけが残る
+      if (app.link !== undefined && app.offline === true) await goTo(app.link);
+
       await stop();
       await page.reload();
       await expect(page.locator('h1')).toHaveText(title ?? '');
       // まだ読んでいなかった部品も、つながらないまま読める
       await page.click('button');
       await expect(page.locator('i')).toHaveText('late');
+      // 画面の中のリンクで移る。ページを読み直さず、部品とデータだけを読む
+      if (app.link !== undefined) await goTo(app.link);
       if (app.share === true) {
         await page.evaluate(() => {
           const form = document.createElement('form');

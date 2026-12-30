@@ -7,7 +7,7 @@
 - **A file of more than 5 MB** is kept when it is first used, so that not everyone downloads it. If your app
   does not work without it, [say so](big-files.md)
 - **For any other address**, the first of these that is there is shown: `offline.html`, then `200.html`
-  (SvelteKit and Nuxt write it), then `index.html` where it is the only page, as in a single-page app
+  (SvelteKit and Nuxt write it), `__spa-fallback.html` (React Router), `_shell.html` (TanStack Start), then `index.html` where it is the only page, as in a single-page app
 
 Where a server draws the pages, make an `offline.html` in the folder of files that are served as they are
 (`public`, or `static` in SvelteKit). Another name is `okeru({ offline: 'page.html' })`.

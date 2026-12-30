@@ -1,0 +1,15 @@
+{
+  "name": "okeru-e2e-tanstack-start",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@tanstack/react-router": "1.172.1",
+    "@tanstack/react-start": "1.170.3",
+    "@vitejs/plugin-react": "6.4.0",
+    "nitro": "3.0.26122300",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "srvx": "1.0.11",
+    "vite": "8.4.4"
+  }
+}

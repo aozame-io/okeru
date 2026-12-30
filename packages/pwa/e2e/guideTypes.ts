@@ -64,6 +64,24 @@ export const GUIDE_TYPES = {
     declare module '@okeru/wasm/search' {
       export function countLines(text: string, word: string): number;
     }`,
+  // フレームワークの設定。本物とは apps.spec.ts で動かす
+  'guide-routers.d.ts': `declare module '@react-router/dev/vite' {
+      export const reactRouter: () => object;
+    }
+    declare module '@tanstack/router-plugin/vite' {
+      export const tanstackRouter: (options: { target: 'react'; autoCodeSplitting: boolean }) => object;
+    }
+    declare module '@tanstack/react-start/plugin/vite' {
+      export const tanstackStart: () => object;
+    }
+    declare module '@tanstack/react-router' {
+      type Link = { rel: string; href: string; crossOrigin: 'use-credentials' };
+      export const createRootRoute: (options: { head: () => { links: Link[] } }) => object;
+    }
+    declare module '@vitejs/plugin-react' {
+      const react: () => object;
+      export default react;
+    }`,
   // MSW も、使う所だけを書く。本物とは msw.spec.ts で動かす
   'guide-msw.d.ts': `declare module 'msw' {
       type Handler = { info: object };
