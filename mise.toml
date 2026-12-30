@@ -28,6 +28,11 @@ shfmt = "3.15.0"
 # actionlint の後継（mise の registry が actionlint の代わりに勧めているもの）
 arbitre = "3.1.0"
 
+[vars]
+# rust-toolchain.toml と同じ版（tests/rustVersion.test.ts が見る）。窓やサンプルを作るタスクだけが `tools` で使う。
+# Rust が無くても、mise で入れて版を決めていなくても、そのまま動くように
+rust = "1.100.1"
+
 [hooks]
 # CI では --frozen-lockfile を足す（素の bun install は、食い違った bun.lock を黙って書き換える）
 # SKIP_DEPS があれば依存を入れない（書き込める権限で動く Release のジョブで、依存のコードを動かさないため）
@@ -181,6 +186,7 @@ run = "bunx --bun playwright install --with-deps chromium"
 [tasks."build:window"]
 description = "この OS の窓を Rust から組み立てて、packages/webview/bin に置く"
 depends = ["setup"]
+tools = { rust = "{{vars.rust}}" }
 run = "bun packages/webview/host.ts"
 
 [tasks."build:webview"]
@@ -308,9 +314,44 @@ description = "本物の窓で、コマンドとターミナルを動かす。�
 depends = ["build:webview"]
 run = "bun packages/webview/tests/programs.ts"
 
+[tasks.editor]
+description = "サンプルの小さいエディター（examples/editor）を、ウィンドウで開く。初めは Rust のビルドで数分かかる"
+depends = ["build:webview"]
+tools = { rust = "{{vars.rust}}" }
+run = ["bun install --cwd examples --frozen-lockfile", "bun run --cwd examples/editor dev"]
+
+[tasks."editor:app"]
+description = "サンプルのエディターから、この OS で実行できるアプリ（examples/editor/native）とインストーラー（examples/editor/release）を作る。Windows では NSIS が要る"
+depends = ["build:webview"]
+tools = { rust = "{{vars.rust}}" }
+run = [
+  "bun install --cwd examples --frozen-lockfile",
+  "bun run --cwd examples/editor app",
+  "bun run --cwd examples/editor installer",
+  "echo アプリ: {{config_root}}/examples/editor/native インストーラー: {{config_root}}/examples/editor/release",
+]
+
+[tasks.photo]
+description = "画面を全部 Rust で作った写真のサンプル（examples/photo）を、ウィンドウで開く。初めは道具のビルドもあり、さらに数分かかる"
+depends = ["build:webview"]
+tools = { rust = "{{vars.rust}}" }
+run = ["bun install --cwd examples --frozen-lockfile", "bun run --cwd examples/photo dev"]
+
+[tasks."photo:app"]
+description = "写真のサンプルから、この OS で実行できるアプリ（examples/photo/native）とインストーラー（examples/photo/release）を作る。Windows では NSIS が要る"
+depends = ["build:webview"]
+tools = { rust = "{{vars.rust}}" }
+run = [
+  "bun install --cwd examples --frozen-lockfile",
+  "bun run --cwd examples/photo app",
+  "bun run --cwd examples/photo installer",
+  "echo アプリ: {{config_root}}/examples/photo/native インストーラー: {{config_root}}/examples/photo/release",
+]
+
 [tasks."test:editor"]
 description = "サンプルのエディター（examples/editor）を作り、本物の窓で使う（画面と Rust が要る。CI では動かさない）"
 depends = ["build:webview"]
+tools = { rust = "{{vars.rust}}" }
 run = [
   "bun install --cwd examples --frozen-lockfile",
   "bun run --cwd examples/editor app",
@@ -320,6 +361,7 @@ run = [
 [tasks."test:photo"]
 description = "画面を全部 Rust で作ったサンプル（examples/photo）を作り、本物の窓で使う（画面と Rust が要る。初めは道具のビルドで数分かかる。CI では動かさない）"
 depends = ["build:webview"]
+tools = { rust = "{{vars.rust}}" }
 run = [
   "bun install --cwd examples --frozen-lockfile",
   "cargo test --locked --manifest-path examples/photo/ui/Cargo.toml",

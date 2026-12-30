@@ -21,7 +21,7 @@ import {
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
 
-import { addKeys, commandsOf, type Doing } from './commands';
+import { addKeys, commandsOf, type Doing, keysOf } from './commands';
 import * as desk from './desk';
 import { Files } from './Files';
 import { canOpenFolder, isInApp } from './folder';
@@ -180,13 +180,8 @@ export function App() {
         <footer>
           <span>{at ?? folder.name}</span>
           {isInApp && (
-            <Button
-              size="s"
-              emphasis="quiet"
-              aria-pressed={showsShell}
-              onClick={desk.toggleTerminal}
-            >
-              ターミナル
+            <Button size="s" aria-pressed={showsShell} onClick={desk.toggleTerminal}>
+              ターミナル {keysOf('terminal')}
             </Button>
           )}
           <span role="status">
