@@ -70,6 +70,11 @@ export type PackOptions = {
    * that a tab can be dragged out of it at once. A button there is pressed by it as well. The other systems always do so.
    */
   clickThrough?: boolean;
+  /**
+   * Writes down on the computer of the person what goes wrong: errors of the page that nobody has caught, and crashes. `showErrorLog()` of the
+   * page shows them the file, which they can send to you. It is sent nowhere by itself.
+   */
+  errorLog?: boolean;
   /** Where the app finds newer versions of itself, once its page calls `startPwa()`. Without it, it never looks for one. */
   update?: UpdateSource;
 };

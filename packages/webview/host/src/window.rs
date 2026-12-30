@@ -395,7 +395,7 @@ impl App {
     /// What runs in the page of a window before all else.
     fn added_for(&self, host: &Host) -> serde_json::Result<String> {
         Ok(of_page_itself(&format!(
-            "const PASS = \"{}\", CLOSED = {}, WINDOW = {}, SYSTEM = \"{}\", ALLOWED = {}, OVERLAY = {}, RUNS = {};\n{}",
+            "const PASS = \"{}\", CLOSED = {}, WINDOW = {}, SYSTEM = \"{}\", ALLOWED = {}, OVERLAY = {}, RUNS = {}, ERRORS = {};\n{}",
             host.pass.word(),
             host.policy.is_some(),
             serde_json::to_string(&WindowName::from(host.id))?,
@@ -403,6 +403,7 @@ impl App {
             self.allowed.names(),
             self.about.overlay,
             self.allowed.has(allowed::What::AnyCommand) || !self.about.runs.is_empty(),
+            self.about.error_log,
             self.added
         )))
     }
@@ -433,7 +434,7 @@ impl App {
         if let Some(updates) = self.updates.take()
             && let Err(error) = updates.install(self.is_updating)
         {
-            eprintln!("okeru-webview: {error}");
+            crate::log::failed(&error);
         }
     }
     /// Beside the last window of this kind, or where one was closed.
