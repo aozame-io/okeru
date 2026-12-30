@@ -36,9 +36,13 @@ const APART = ['README.md', 'package.json', 'tests'].map((path) => `:(exclude)${
 
 /** ビルドが書き出す（git に無い）ファイルは、元のファイルを見る。ここを動かすジョブは、依存を入れず、ビルドもしない */
 const WRITTEN: Partial<Record<string, string[]>> = {
-  'packages/pwa/src/build/workerSource': ['worker', 'less', 'dev'].map((name) =>
-    resolve(`packages/pwa/src/worker/${name}`),
-  ),
+  'packages/pwa/src/build/workerSource': [
+    'worker/worker',
+    'worker/less',
+    'worker/dev',
+    'worker/beside',
+    'page/relayed',
+  ].map((name) => resolve(`packages/pwa/src/${name}`)),
 };
 
 /** packages/webview は、npm に出すときに packages/core や packages/pwa の一部を取り込む。そのファイルを import から探す */

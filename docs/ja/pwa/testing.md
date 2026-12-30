@@ -77,17 +77,38 @@ export const worker = setupWorker(http.get('/api/notes', () => HttpResponse.json
 // src/main.ts
 import { startPwa } from '@okeru/pwa';
 
-if (import.meta.env.DEV) {
+if (import.meta.env.DEV || import.meta.env.MODE === 'mock') {
   const { worker } = await import('./mocks');
   await worker.start();
 }
 startPwa();
 ```
 
-ブラウザでは、1 つのスコープ（フォルダー）に登録できるサービスワーカーは 1 つだけです。MSW も自分のサービスワーカーを使うため、MSW が動いているページでは、okeru は自分のサービスワーカーを登録しません。MSW を起動しないページを開くと、okeru のサービスワーカーに戻ります。
+`bun run dev` では、いつもモックが動きます。オフラインでの表示や更新も一緒に試すには、`mock` モードでビルドします。
+
+```sh
+bunx vite build --mode mock
+bunx vite preview
+```
+
+ブラウザでは、1 つのスコープ（フォルダー）に登録できるサービスワーカーは 1 つだけです。そこで okeru は、MSW を含むビルドの `mockServiceWorker.js` に自分の処理を追加し、1 つのサービスワーカーで両方を動かします。リクエストは先に MSW が受け取り、モックしないものだけを okeru に渡します。このため、モックのレスポンスが okeru のキャッシュに残ることはありません。
+
+### 本番のビルドに MSW を入れない
+
+上の例のように条件を付けてインポートすると、`bunx vite build` で作る本番のビルドには、モックも MSW も含まれません。ユーザーに配信する `sw.js` に MSW の処理が入ることは、どのビルドでもありません。
+
+条件を付け忘れた場合に備えて、okeru も確認します。
+
+- ビルドに MSW が含まれていると、そのファイル名とともに警告を表示します
+- [okeru doctor](doctor.md) は、ビルドしたフォルダーに MSW が含まれていると警告し、公開したアプリに含まれているとエラーにします
+
+`msw init` が `public` に置いた `mockServiceWorker.js` は、本番のビルドにもコピーされます。このファイルは、ページが MSW を起動しない限り使われません。
+
+### 注意点
 
 - 上の例のように `worker.start()` の完了を待つか、先に `startPwa()` を呼び出してください。どちらの順番でも、開発サーバーとビルドの両方で動きます
-- オフラインでの表示、更新、通知など、okeru のサービスワーカーを使う機能は、MSW が動いている間は使えません。これらは、MSW を起動しないビルドでテストしてください
+- 開発サーバーでは、MSW が動いているページで okeru のサービスワーカーは動きません。通知も、上のようにビルドして試してください
+- 新しいビルドへの切り替えは、MSW が起動する瞬間と重ならないように、2 秒ほど遅らせます。その間にページを移動した場合、ページそのもの（HTML）へのリクエストはモックされません
 - okeru はファイル名で MSW を見分けるため、`mockServiceWorker.js` という名前は変えないでください。ビルドに含まれていても、ユーザーの端末にはキャッシュしません
 
 MSW 2 と 3、Vite、Chromium の組み合わせで動作を確認しています。`@okeru/webview` のウィンドウでも [MSW を使えます](../webview/testing.md#msw-でサーバーをモックする)。

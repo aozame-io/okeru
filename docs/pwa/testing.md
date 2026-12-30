@@ -77,17 +77,38 @@ export const worker = setupWorker(http.get('/api/notes', () => HttpResponse.json
 // src/main.ts
 import { startPwa } from '@okeru/pwa';
 
-if (import.meta.env.DEV) {
+if (import.meta.env.DEV || import.meta.env.MODE === 'mock') {
   const { worker } = await import('./mocks');
   await worker.start();
 }
 startPwa();
 ```
 
-Browsers allow one service worker in a folder, and MSW has one of its own. While it answers the page, okeru leaves the place to it. As soon as a page does not start MSW, okeru's is back.
+With `bun run dev` the mocks always answer. To try opening offline and updates together with them, build in the mode `mock`:
+
+```sh
+bunx vite build --mode mock
+bunx vite preview
+```
+
+Browsers allow one service worker in a folder. So in a build that has MSW in it, okeru adds itself to `mockServiceWorker.js`, and that one worker does the work of both. MSW gets each request first, and okeru only gets those that are not mocked. So a mocked response never stays in the caches of okeru.
+
+### Keep MSW out of what you publish
+
+With the condition in the example above, the build of `bunx vite build` has neither your mocks nor MSW in it. `sw.js`, the service worker your people get, never has anything of MSW in it, in any build.
+
+In case the condition is forgotten, okeru looks too:
+
+- A build with MSW in it says so, with the name of the file
+- [okeru doctor](doctor.md) warns about MSW in a built folder, and calls it a mistake in a published app
+
+The `mockServiceWorker.js` that `msw init` puts into `public` is copied into every build. Nothing uses it unless a page starts MSW.
+
+### Good to know
 
 - Wait for `worker.start()`, as above, or call `startPwa()` first. Both work, in the development server and in a build
-- What needs the service worker of okeru, such as opening offline, updates and notifications, does not work while MSW answers. Test that with a build that does not start MSW
+- On the development server, the service worker of okeru does not run in a page that MSW answers. Try notifications with a build too, as above
+- A newer build takes over about 2 seconds later than usual, so that it does not come just when MSW starts. Going to another page in that time, the request for the page itself (its HTML) is not mocked
 - Keep the name `mockServiceWorker.js`, by which okeru knows it. When it is in your build, okeru does not keep it on people's devices
 
 This was tried with MSW 2 and 3, Vite and Chromium. In the window of `@okeru/webview`, [MSW works too](../webview/testing.md#without-your-server-with-msw).
