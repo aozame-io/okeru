@@ -1,6 +1,7 @@
 /** Chooses the entry of the app in the menu that the system shows for a file. For install.ts: it is there once the app is installed. */
 import { join } from 'node:path';
 
+import { nameInJapanese } from './macName';
 import { ENTRY, found, type Made } from './made';
 
 export type Check = (what: string, isRight: boolean) => void;
@@ -16,6 +17,7 @@ async function fileFor({ folder }: Made): Promise<string> {
 
 /** The app is where a person has it, the system knows of it, and it is not open. The Mac opens it for the file, with no other window: else it would not end when this one is closed. */
 export async function chosenOnMac(made: Made, app: string, check: Check): Promise<void> {
+  check('it has its name in Japanese', (await nameInJapanese(app)) === '見本');
   await Bun.$`/System/Library/CoreServices/pbs -update`.nothrow().quiet();
   await Bun.sleep(3000);
   const { stdout, stderr } = await Bun.$`/System/Library/CoreServices/pbs -dump_pboard`

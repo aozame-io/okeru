@@ -17,7 +17,7 @@ test('the app says its name, and which files it opens', () => {
     links: [{ scheme: 'notes', page: '/%s' }],
     allow: [],
   });
-  const text = plistFor(about, { short: 'A & B' });
+  const { info: text } = plistFor(about, { short: 'A & B' });
   expect(text).toContain('<key>CFBundleName</key><string>A &amp; B</string>');
   expect(text).toContain('<key>CFBundleExecutable</key><string>a-b</string>');
   expect(text).toContain(
@@ -30,7 +30,7 @@ test('the app says its name, and which files it opens', () => {
 test('a Mac is told which servers without encryption the app speaks to', () => {
   const about = { id: 'io.example.a', name: 'A', program: 'a', version: '1.2.3', kinds: [] };
   const textFor = (...connect: string[]): string =>
-    plistFor(aboutOf({ ...about, allow: [], connect }), { short: 'A' });
+    plistFor(aboutOf({ ...about, allow: [], connect }), { short: 'A' }).info;
   expect(textFor('https://api.example.com', 'https://*')).not.toContain('NSAppTransportSecurity');
   const named = textFor('http://localhost:*', 'http://*.example.com:8080');
   expect(named).toContain(
@@ -60,7 +60,7 @@ test('the menu of a file has the entries of the app', () => {
     ['png', 'public.png'],
     ['memo', 'dyn.age81a5dzq7y066dbtf0g82peqf4a'],
   ]);
-  const text = plistFor(about, { short: 'A', types });
+  const { info: text } = plistFor(about, { short: 'A', types });
   expect(text).toContain('<key>NSMenuItem</key><dict><key>default</key><string>Cut\u{2215}join<');
   expect(text).toContain(
     '<key>NSSendFileTypes</key><array><string>public.png</string><string>io.example.a.memo</string></array>',

@@ -10,6 +10,12 @@ What changed for `@okeru/webview`, newest first. All packages get the same versi
 
 - `every` of [`onSystemLoad()`](computer.md#how-busy-it-is) and [`onPowerChanged()`](power.md) is called `everyMs` now. It is in milliseconds, while `every` of `startPwa()` is in minutes. The old name does nothing
 
+**Added:**
+
+- What people see outside of the page can be [in many languages](languages.md): the name of the app, why it wants the camera and others, the entries in the menu of a file, the terms, and what the installer for Windows says
+- The installer for Windows speaks traditional Chinese too
+- In `allow`, write `true` for what nobody is asked about: `notifications: true`. The empty text works as before. On a Mac, the build tells you where a reason is missing
+
 **Changed:**
 
 - When the app lacks something in [`allow`](permissions.md), the `NotAllowedError` names what to add

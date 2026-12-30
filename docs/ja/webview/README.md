@@ -21,6 +21,7 @@
 - [リンクからアプリを開く](./links.md)
 - [ターミナルからアプリを開く](./command.md)
 - [権限の指定](./permissions.md)
+- [多言語対応](./languages.md)
 - [録画と録音](./recording.md)
 - [メニュー](./menus.md)
 - [トレイ](./tray.md)

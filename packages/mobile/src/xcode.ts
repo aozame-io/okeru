@@ -32,6 +32,36 @@ const FILES: readonly (readonly [Source, { file: string; use: string }])[] = [
   ...sourcesOf(['Info.plist'], 'text.plist.xml'),
 ].map((one, at) => [one, { file: key(0x1_00 + at), use: key(0x2_00 + at) }]);
 
+/** `ja.lproj/InfoPlist.strings` and the others: to Xcode they are one file in many languages. */
+const VARIANTS = key(11);
+const VARIANTS_USE = key(12);
+const variantKey = (at: number): string => key(0x5_00 + at);
+const variantsOf = (paths: readonly string[]): Record<string, Value> =>
+  paths.length === 0
+    ? {}
+    : {
+        [VARIANTS]: {
+          isa: 'PBXVariantGroup',
+          children: paths.map((_, at) => variantKey(at)),
+          name: 'InfoPlist.strings',
+          sourceTree: '<group>',
+        },
+        [VARIANTS_USE]: { isa: 'PBXBuildFile', fileRef: VARIANTS },
+        ...Object.fromEntries(
+          paths.map((path, at) => [
+            variantKey(at),
+            {
+              isa: 'PBXFileReference',
+              lastKnownFileType: 'text.plist.strings',
+              name: languageOf(path),
+              path,
+              sourceTree: '<group>',
+            },
+          ]),
+        ),
+      };
+const languageOf = (path: string): string => path.replace(/\.lproj\/.*$/u, '');
+
 const group = (
   children: readonly string[],
   rest: Readonly<Record<string, string>> = {},
@@ -41,10 +71,10 @@ const group = (
   sourceTree: '<group>',
   ...rest,
 });
-const phaseOf = (isa: string, phase: string): Value => ({
+const phaseOf = (isa: string, phase: string, more: readonly string[] = []): Value => ({
   isa,
   buildActionMask: '2147483647',
-  files: FILES.filter(([one]) => one.phase === phase).map(([, { use }]) => use),
+  files: [...FILES.filter(([one]) => one.phase === phase).map(([, { use }]) => use), ...more],
   runOnlyForDeploymentPostprocessing: '0',
 });
 const waysOf = (names: readonly string[]): Value => ({
@@ -91,7 +121,9 @@ const settingsOf = ({ id, devices, team }: Said): Readonly<Record<string, string
 });
 
 type Said = Pick<App, 'id' | 'devices' | 'team'>;
-export function projectOf(app: Said): Value {
+/** `strings`: the paths of `InfoPlist.strings` in each language. */
+export function projectOf(app: Said, strings: readonly string[] = []): Value {
+  const isLocalized = strings.length > 0;
   const settings = settingsOf(app);
   const files = FILES.flatMap(([{ name, kind, phase }, { file, use }]): [string, Value][] => [
     [file, { isa: 'PBXFileReference', lastKnownFileType: kind, path: name, sourceTree: '<group>' }],
@@ -107,6 +139,7 @@ export function projectOf(app: Said): Value {
     rootObject: PROJECT,
     objects: {
       ...Object.fromEntries(files),
+      ...variantsOf(strings),
       [PROJECT]: {
         isa: 'PBXProject',
         attributes: { BuildIndependentTargetsInParallel: '1' },
@@ -114,7 +147,7 @@ export function projectOf(app: Said): Value {
         compatibilityVersion: 'Xcode 14.0',
         developmentRegion: 'en',
         hasScannedForEncodings: '0',
-        knownRegions: ['en', 'Base'],
+        knownRegions: [...new Set(['en', 'Base', ...strings.map((path) => languageOf(path))])],
         mainGroup: TOP,
         productRefGroup: PRODUCTS,
         projectDirPath: '',
@@ -133,10 +166,9 @@ export function projectOf(app: Said): Value {
         dependencies: [],
       },
       [TOP]: group([FOLDER, PRODUCTS]),
-      [FOLDER]: group(
-        FILES.map(([, { file }]) => file),
-        { path: 'App' },
-      ),
+      [FOLDER]: group([...FILES.map(([, { file }]) => file), ...(isLocalized ? [VARIANTS] : [])], {
+        path: 'App',
+      }),
       [PRODUCTS]: group([PRODUCT], { name: 'Products' }),
       [PRODUCT]: {
         isa: 'PBXFileReference',
@@ -146,7 +178,7 @@ export function projectOf(app: Said): Value {
         sourceTree: 'BUILT_PRODUCTS_DIR',
       },
       [SOURCES]: phaseOf('PBXSourcesBuildPhase', SOURCES),
-      [RESOURCES]: phaseOf('PBXResourcesBuildPhase', RESOURCES),
+      [RESOURCES]: phaseOf('PBXResourcesBuildPhase', RESOURCES, isLocalized ? [VARIANTS_USE] : []),
       [WAYS]: waysOf([key(0x3_00), key(0x3_01)]),
       [key(0x3_00)]: wayOf('Debug', {}),
       [key(0x3_01)]: wayOf('Release', {}),

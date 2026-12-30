@@ -5,6 +5,7 @@
 import { mkdir, readdir, readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
+import type { Localized } from '../../../core/src/languages';
 import { helperOf } from '../about';
 import { type About, aboutIn, type Installer, installerOf } from '../model/about';
 import { installerSettings, type SignSettings } from '../model/options';
@@ -61,7 +62,7 @@ export async function makeInstaller(options: InstallerOptions): Promise<string> 
     choices,
     outdir,
     license,
-    welcome: welcome === undefined ? undefined : await readFile(welcome, 'utf8'),
+    welcome: welcome === undefined ? undefined : await textsAt(welcome),
     picture,
   });
   const how = sign === true ? {} : sign;
@@ -70,6 +71,15 @@ export async function makeInstaller(options: InstallerOptions): Promise<string> 
   // As it is handed out, with what signed it
   if (key !== undefined) await writeUpdate(about, key, path, isMac ? bundle : undefined);
   return path;
+}
+
+/** What is in each of these files. */
+async function textsAt(paths: Localized): Promise<Localized> {
+  if (typeof paths === 'string') return readFile(paths, 'utf8');
+  const all = Object.entries(paths).map(
+    async ([language, path]) => [language, await readFile(path, 'utf8')] as const,
+  );
+  return Object.fromEntries(await Promise.all(all));
 }
 
 type How = SignSettings | false;

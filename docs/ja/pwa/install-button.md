@@ -44,7 +44,7 @@ export function InstallButton() {
 | LINE などのアプリ内ブラウザや WebView                    | 通常のブラウザで開き直す手順を表示する                             |
 | インストール済み、またはインストールに対応していない環境 | 何もしない（`canInstall` は `false`）                              |
 
-手順は、`<html>` の `lang` が `ja` なら日本語、それ以外の言語なら英語で表示します。`lang` を指定していないページでは、ブラウザの言語に合わせます。
+手順は、`<html>` の `lang` が `ja` なら日本語、それ以外の言語なら英語で表示します。`lang` を指定していないページでは、ブラウザの言語に合わせます。[ほかの言語を追加したり、文章を変えたりすることもできます](languages.md#インストール手順)。
 
 `install()` は、アプリがインストールされると `true` を返します。手順を表示した場合は、実際に追加されたかどうかを Safari から取得できないため、`false` を返します。
 
@@ -64,7 +64,7 @@ export async function install(): Promise<'installed' | 'refused' | 'steps'> {
 
 ## 独自の手順を表示する
 
-独自のデザインや、ほかの言語で手順を表示する場合は、`way` の値で表示を切り替えます。`install()` は、`way` が `'prompt'` のときだけ呼び出してください。
+独自のデザインで手順を表示する場合は、`way` の値で表示を切り替えます。`install()` は、`way` が `'prompt'` のときだけ呼び出してください。
 
 ```ts
 import { startPwa } from '@okeru/pwa';

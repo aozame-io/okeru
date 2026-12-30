@@ -3,6 +3,7 @@ import { copyFile, mkdir, mkdtemp, readFile, rm, symlink } from 'node:fs/promise
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 
+import { usualOf } from '../../../core/src/model/localized';
 import { readPng } from '../../../core/src/picture/png';
 import { ran } from '../../../core/src/ran';
 import type { Installer } from '../model/about';
@@ -66,16 +67,17 @@ end tell`;
 
 /** `app` is the one with `.app` at the end. It is copied as it is, with what signed it. */
 export async function makeDmg(
-  { about, license, picture, outdir }: Installer,
+  { about, license: terms, picture, outdir }: Installer,
   app: string,
 ): Promise<string> {
   const { name, program, version } = about;
+  // A disk is the same for everybody
+  const license = terms === undefined ? undefined : usualOf(terms);
   const folder = await mkdtemp(join(tmpdir(), 'okeru-dmg-'));
   try {
     const disk = join(folder, 'disk');
     await mkdir(disk);
     await run('ditto', app, join(disk, basename(app)));
-    const terms = license === undefined ? undefined : basename(license);
     if (license !== undefined) await copyFile(license, join(disk, basename(license)));
     await symlink('/Applications', join(disk, 'Applications'));
     if (picture !== undefined) {
@@ -100,7 +102,7 @@ export async function makeDmg(
       const script = layout(
         basename(place),
         basename(app),
-        terms,
+        license === undefined ? undefined : basename(license),
         [width, height],
         picture !== undefined,
       );

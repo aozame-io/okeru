@@ -1,0 +1,22 @@
+[
+  { "tags": ["en", "ja"], "wanted": "ja-JP", "best": "ja" },
+  { "tags": ["en", "ja"], "wanted": "JA", "best": "ja" },
+  { "tags": ["en", "ja"], "wanted": "ja_JP", "best": "ja" },
+  { "tags": ["en", "ja"], "wanted": "fr", "best": null },
+  { "tags": ["en", "en-GB"], "wanted": "en-GB", "best": "en-GB" },
+  { "tags": ["en", "en-GB"], "wanted": "en-AU", "best": "en" },
+  { "tags": ["pt-BR", "en"], "wanted": "pt-PT", "best": "pt-BR" },
+  { "tags": ["pt", "pt-BR"], "wanted": "pt-PT", "best": "pt" },
+  { "tags": ["zh-Hans", "zh-Hant"], "wanted": "zh-CN", "best": "zh-Hans" },
+  { "tags": ["zh-Hans", "zh-Hant"], "wanted": "zh", "best": "zh-Hans" },
+  { "tags": ["zh-Hans", "zh-Hant"], "wanted": "zh-TW", "best": "zh-Hant" },
+  { "tags": ["zh-Hans", "zh-Hant"], "wanted": "zh-HK", "best": "zh-Hant" },
+  { "tags": ["zh-Hans", "zh-Hant"], "wanted": "zh-MO", "best": "zh-Hant" },
+  { "tags": ["zh-Hans", "zh-Hant"], "wanted": "zh-Hant-CN", "best": "zh-Hant" },
+  { "tags": ["zh-CN", "zh-TW"], "wanted": "zh-HK", "best": "zh-TW" },
+  { "tags": ["zh-CN", "zh-TW"], "wanted": "zh-Hans", "best": "zh-CN" },
+  { "tags": ["zh-Hans", "en"], "wanted": "zh-TW", "best": "zh-Hans" },
+  { "tags": ["en"], "wanted": "", "best": null },
+  { "tags": ["en"], "wanted": "C", "best": null },
+  { "tags": [], "wanted": "en", "best": null }
+]

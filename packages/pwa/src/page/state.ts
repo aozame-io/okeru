@@ -1,4 +1,6 @@
 /** What startPwa() takes and gives. */
+import type { PwaTexts } from './guide';
+
 export type PwaState = {
   /** Whether to show a button that calls install(). It is false once the app is installed, and where it cannot be. */
   canInstall: boolean;
@@ -27,8 +29,8 @@ export type Pwa = {
   /** Reloads the page into the newest build. In a window of `@okeru/webview` the app opens again as the newer version. */
   update: () => void;
   /**
-   * Has the browser ask whether to install the app. Where only the person can do it, as in Safari, it shows them how, in Japanese when the
-   * page is in Japanese and else in English. Gives whether it was installed, which is not known after the guide: `false` then.
+   * Has the browser ask whether to install the app. Where only the person can do it, as in Safari, it shows them how, in the
+   * language of the page: in Japanese, in English, or as `texts` of startPwa() say. Gives whether it was installed, which is not known after the guide: `false` then.
    */
   install: () => Promise<boolean>;
   /**
@@ -55,4 +57,6 @@ export type PwaOptions = {
    * least 1. Without a network it waits for one. Left out, there is no such limit.
    */
   within?: number;
+  /** Other words, or other languages, for what install() shows: `{ close: { ko: '닫기' } }`. */
+  texts?: PwaTexts;
 };

@@ -1,4 +1,5 @@
 /** What is the same in every app. What one app says of itself is in `model/about.ts`. */
+import type { Why } from '../../core/src/languages';
 
 /** What an app can say that it uses. The page gets nothing else. */
 export const ALLOWABLE = [
@@ -32,7 +33,7 @@ export const ALLOWABLE = [
 ] as const;
 export type Allowable = (typeof ALLOWABLE)[number];
 /** Why the app uses what it uses, in the words of its maker. */
-export type Allow = Readonly<Partial<Record<Allowable, string>>>;
+export type Allow = Readonly<Partial<Record<Allowable, Why>>>;
 
 /** The folders that an app can name in `files`, by themselves or with a folder in them. */
 export const PLACES = [

@@ -91,3 +91,48 @@ test('入れる方法が無いブラウザでは、canInstall は false で、in
     await close();
   }
 });
+
+test('startPwa() の texts で、手順の文と言語を足せる。書かなかった文は okeru のまま', async ({
+  browser,
+}) => {
+  const { page, answer, close } = await open(browser, IPHONE, 'ja');
+  const show = (language: string): Promise<void> =>
+    page.evaluate((lang) => {
+      document.documentElement.lang = lang;
+      // 案内を閉じるまで終わらないので、待たない
+      void pwa.install();
+    }, language);
+  try {
+    // 出る前に押した Esc は、だれにも届かない
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await answer;
+    // 画面を作ったあとに渡しても効く
+    await page.evaluate(() => {
+      okeru.startPwa({
+        texts: {
+          addToHomeScreen: { ko: '홈 화면에 추가', ja: 'メモを置いておく' },
+          addToHomeScreenSteps: { ko: '공유 버튼을 누릅니다.\n\n추가를 누릅니다.\n' },
+        },
+      });
+      okeru.startPwa({ texts: { close: { ko: '닫기' } } });
+    });
+    await show('ko-KR');
+    const korean = page.getByRole('dialog', { name: '홈 화면에 추가' });
+    await expect(korean.getByRole('listitem')).toHaveText([
+      '공유 버튼을 누릅니다.',
+      '추가를 누릅니다.',
+    ]);
+    await korean.getByRole('button', { name: '닫기' }).click();
+    await show('ja');
+    const japanese = page.getByRole('dialog', { name: 'メモを置いておく' });
+    await expect(japanese.getByRole('listitem')).toHaveCount(3);
+    await japanese.getByRole('button', { name: '閉じる' }).click();
+    await show('fr');
+    await expect(
+      page.getByRole('dialog', { name: 'Add this app to your Home Screen' }),
+    ).toBeVisible();
+  } finally {
+    await close();
+  }
+});

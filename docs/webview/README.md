@@ -21,6 +21,7 @@ The contents of the guide to `@okeru/webview`. It is also a site: <https://aozam
 - [Links that open the app](./links.md)
 - [Open it from a terminal](./command.md)
 - [Permissions](./permissions.md)
+- [In many languages](./languages.md)
 - [Record pictures and sound](./recording.md)
 - [Menus](./menus.md)
 - [The tray](./tray.md)

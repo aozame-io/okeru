@@ -11,7 +11,7 @@ import {
   record,
 } from 'valibot';
 
-import { Reason } from '../../../core/src/model/app';
+import { WhyUsed } from '../../../core/src/model/localized';
 import { DiskPath } from '../../../core/src/model/names';
 import { checked, type Checked } from '../../../core/src/model/read';
 import { DEVICES } from '../about';
@@ -25,7 +25,7 @@ const Pack = object({
   version: optional(StoreVersion, '0.0.1'),
   build: optional(Build),
   devices: optional(pipe(array(DeviceName), minLength(1), readonly()), [...DEVICES]),
-  allow: optional(record(What, Reason), {}),
+  allow: optional(record(What, WhyUsed), {}),
   icon: optional(DiskPath),
   team: optional(Team),
 });

@@ -3,7 +3,7 @@ import { isMoment } from '../../core/src/shape';
 import { ask } from './page/ask';
 import { besideManifest } from './page/beside';
 import { sendWhenBack } from './page/data';
-import { showGuide } from './page/guide';
+import { type PwaTexts, showGuide } from './page/guide';
 import { isMocked } from './page/mocks';
 import { openedAsApp } from './page/opened';
 import { relay } from './page/relay';
@@ -29,6 +29,7 @@ export {
   stopPush,
 } from './page/push';
 export { onReceived, type Received } from './page/receive';
+export type { PwaTexts } from './page/guide';
 export { askPersist, storageState, type StorageState } from './page/storage';
 export type { Pwa, PwaOptions, PwaState } from './page/state';
 export { createTask, type Task, type TaskState } from './page/task';
@@ -134,7 +135,7 @@ function create(options: PwaOptions): Pwa {
     },
     async install() {
       if (prompt === undefined) {
-        if (state.way !== undefined && state.way !== 'prompt') await showGuide(state.way);
+        if (state.way !== undefined && state.way !== 'prompt') await showGuide(state.way, texts);
         return false;
       }
       const asked = prompt;
@@ -240,6 +241,7 @@ async function watch(
   });
 }
 
+let texts: PwaTexts = {};
 let started: Pwa | undefined;
 let first: PwaOptions = {};
 /** A function that is written into the call is another one each time, so it is only looked whether there was one. */
@@ -260,10 +262,12 @@ const onServer: Pwa = {
 
 /**
  * Starts the app's service worker, and in a window of `@okeru/webview` its updates. Call it once, early; every call returns the same
- * thing, and only the options of the first one count.
+ * thing, and only the options of the first one count, besides the `texts`.
  */
 export function startPwa(options: PwaOptions = {}): Pwa {
   if (typeof document === 'undefined') return onServer;
+  // Also those of a later call: what loads the languages may come after the start
+  texts = { ...texts, ...options.texts };
   if (started === undefined) {
     started = create(options);
     first = options;
@@ -271,7 +275,8 @@ export function startPwa(options: PwaOptions = {}): Pwa {
   }
   const given = Object.entries({ ...options });
   const passed = given
-    .filter(([name, value]) => isOther(value, { ...first }[name]))
+    // Their texts are not left out
+    .filter(([name, value]) => name !== 'texts' && isOther(value, { ...first }[name]))
     .map(([name]) => name);
   if (passed.length > 0) {
     console.warn(

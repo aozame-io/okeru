@@ -37,6 +37,7 @@ export type {
   Pwa,
   PwaOptions,
   PwaState,
+  PwaTexts,
   PushServer,
   PushState,
   Received,

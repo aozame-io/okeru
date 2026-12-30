@@ -6,6 +6,9 @@ import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
+import { withBase } from '../../../core/src/app/languages';
+import type { Localized } from '../../../core/src/languages';
+import { usualOf } from '../../../core/src/model/localized';
 import { readPng, writeIco, type Picture } from '../../../core/src/picture/png';
 import { ICON, helperOf } from '../about';
 import { scriptsOf } from '../command';
@@ -15,30 +18,21 @@ import { smallerOnes } from '../pictures';
 import { run } from '../run';
 import { signerOf } from '../signing/command';
 import script from './setup.nsi' with { type: 'text' };
+import { quoted, textsFor } from './setupTexts';
 
 /** NSIS knows by it that a file is UTF-8. */
 const MARK = '\u{FEFF}';
-const quoted = (text: string): string =>
-  `"${text
-    .replaceAll('$', '$$$$')
-    .replaceAll('"', String.raw`$\"`)
-    .replaceAll(/\s+/gu, ' ')}"`;
-/** Lines of a text that is shown. */
-const paragraphs = (text: string): string =>
-  `"${text
-    .trim()
-    .split(/\r?\n/u)
-    .map((line) => quoted(line).slice(1, -1))
-    .join(String.raw`$\r$\n`)}"`;
-
 const macro = (what: string, lines: readonly string[]): string =>
   [`!macro ${what}`, ...lines, '!macroend'].join('\n');
+
+const openWith = (ending: string): string =>
+  quoted(`Software\\Classes\\.${ending}\\OpenWithProgids`);
 
 export type Script = Pick<Installer, 'about' | 'maker' | 'choices' | 'welcome'> & {
   readonly home: string;
   /** Files as NSIS wants them. */
   readonly icon?: string | undefined;
-  readonly license?: string | undefined;
+  readonly license?: Localized | undefined;
   readonly picture?: string | undefined;
   /** Where the installer is written. */
   readonly path: string;
@@ -47,19 +41,16 @@ export type Script = Pick<Installer, 'about' | 'maker' | 'choices' | 'welcome'> 
 };
 export function scriptFor(options: Script): string {
   const { about, home, maker, choices, welcome, icon, license, picture, path, signer } = options;
-  const { id, name, program, version, kinds, links, shortcuts, fileMenu } = about;
+  const { id, program, version, kinds, links, shortcuts, fileMenu } = about;
+  const { languages, texts } = textsFor(options);
   const scripts = about.command === undefined ? [] : Object.keys(scriptsOf(about.command, 'win32'));
   const pictures = about.icon === undefined ? [] : [ICON];
   const helper = `${helperOf(program)}.exe`;
   const helpers = about.helper === undefined ? [] : [helper];
   const files = [`${program}.exe`, 'page.js', 'NOTICES.txt', 'okeru.json', ...pictures, ...helpers];
   const endings = [...new Set(kinds.flatMap((kind) => kind.endings))];
-  const openWith = (ending: string): string =>
-    quoted(`Software\\Classes\\.${ending}\\OpenWithProgids`);
   const text = {
-    NAME: name,
-    // There one `&` underlines the next letter
-    NAME_IN_WINDOW: name.replaceAll('&', '&&'),
+    NAME: usualOf(withBase(about.name, about.names ?? {}, about.lang)),
     ID: id,
     VERSION: version,
     NUMBERS: numbersOf(version).join('.'),
@@ -67,17 +58,16 @@ export function scriptFor(options: Script): string {
     PROGRAM: `${program}.exe`,
     // Also where the app has none any more: the version before may have had one
     HELPER: helper,
-    LINK: `${name.replaceAll(/[\\/:*?"<>|]/gu, '-')}.lnk`,
     OUT: path,
     ICON: icon,
-    LICENSE: license,
     PICTURE: picture,
   };
   return [
     ...Object.entries(text).flatMap(([what, value]) =>
       value === undefined ? [] : [`!define ${what} ${quoted(value)}`],
     ),
-    ...(welcome === undefined ? [] : [`!define WELCOME ${paragraphs(welcome)}`]),
+    ...(welcome === undefined ? [] : ['!define WELCOME']),
+    ...(license === undefined ? [] : ['!define LICENSE']),
     ...(choices ? ['!define CHOICES'] : []),
     ...(signer === undefined
       ? []
@@ -85,6 +75,8 @@ export function scriptFor(options: Script): string {
           // A dollar is only a dollar here
           `!uninstfinalize "${[...signer, '%1'].map((part) => String.raw`$\"${part}$\"`).join(' ')}" = 0`,
         ]),
+    macro('LANGUAGES', languages),
+    macro('TEXTS', texts),
     macro('PUT_FILES', [
       ...files.map((file) => `File ${quoted(join(home, file))}`),
       `File /r ${quoted(join(home, 'page'))}`,
@@ -116,12 +108,11 @@ export function scriptFor(options: Script): string {
     // The number is what `host/src/app/launch.rs` reads
     macro(
       'ADD_FILE_MENU',
-      fileMenu.flatMap(({ name: called, files: ofWhich }, at) =>
+      fileMenu.flatMap(({ files: ofWhich }, at) =>
         [...new Set(ofWhich)].flatMap((ending) => {
           const key = `SHCTX "\${FILE_MENU}\\${quoted(`.${ending}`).slice(1, -1)}\\shell\\\${ID}.${String(at)}`;
           return [
-            // There one `&` underlines the next letter
-            `WriteRegStr ${key}" MUIVerb ${quoted(called.replaceAll('&', '&&'))}`,
+            `WriteRegStr ${key}" MUIVerb "$(menu${String(at)})"`,
             `WriteRegStr ${key}" Icon "$INSTDIR\\\${PROGRAM},0"`,
             `WriteRegStr ${key}\\command" "" '"$INSTDIR\\\${PROGRAM}" "--file-menu=${String(at)}" "%1"'`,
           ];
@@ -196,14 +187,25 @@ async function partsIn(
   const largest = icon === undefined ? undefined : await readFile(join(home, 'page', icon));
   const [drawn] = largest === undefined ? [] : smallerOnes(largest, [256]);
   // Without the mark, NSIS takes a text for one of the old character sets
-  const terms = license === undefined ? '' : await readFile(license, 'utf8');
+  const terms = async (name: string, path: string): Promise<string> => {
+    const text = await readFile(path, 'utf8');
+    return write(name, `${MARK}${text.replace(MARK, '')}`);
+  };
+  const localized = Object.entries(typeof license === 'object' ? license : {}).map(
+    async ([language, path]) => [language, await terms(`license.${language}.txt`, path)] as const,
+  );
   return {
     ...(drawn === undefined || drawn[0] > 256
       ? {}
       : { icon: await write('icon.ico', writeIco(drawn[1], drawn[0] % 256)) }),
     ...(license === undefined
       ? {}
-      : { license: await write('license.txt', `${MARK}${terms.replace(MARK, '')}`) }),
+      : {
+          license:
+            typeof license === 'string'
+              ? await terms('license.txt', license)
+              : Object.fromEntries(await Promise.all(localized)),
+        }),
     ...(picture === undefined
       ? {}
       : { picture: await write('picture.bmp', writeBmp(readPng(await readFile(picture)))) }),

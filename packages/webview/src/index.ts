@@ -11,13 +11,15 @@ import { basename, dirname, join } from 'node:path';
 import { manifestIn } from '../../core/src/app/manifestIn';
 import { exists, MARK, clear } from '../../core/src/folder';
 import { isIn } from '../../core/src/isIn';
+import { Language } from '../../core/src/model/app';
+import { read } from '../../core/src/model/read';
 import { colourOf } from '../../core/src/picture/icons';
 import { ENDING, ICON, helperOf } from './about';
 import { scriptsOf } from './command';
 import { notConnected } from './connect';
 import { dressed } from './exe';
 import { helperFor } from './helper';
-import { icnsOf, plistFor, typesOf } from './macApp';
+import { icnsOf, plistFor, typesOf, withoutReason } from './macApp';
 import { aboutOf } from './model/about';
 import { packSettings, tell } from './model/options';
 import { orderedOf, updateFileFor } from './model/update';
@@ -72,6 +74,7 @@ export async function pack(options: PackOptions): Promise<string> {
     helper: path,
     clickThrough,
     errorLog,
+    texts,
     update,
     icon: picture,
     root = '.',
@@ -105,10 +108,13 @@ export async function pack(options: PackOptions): Promise<string> {
   }
   const lost = await notConnected(page, connect);
   if (lost !== undefined) tell(lost);
-  const { name, short, icon, made, drawing, kinds, links, reuses, shortcuts } = said;
+  const { name, names, short, shorts, icon, made, drawing, kinds, links, reuses, shortcuts } = said;
   const about = aboutOf({
     id,
     name,
+    names: Object.keys(names).length === 0 ? undefined : names,
+    lang: read(Language, said.lang),
+    installerTexts: texts?.installer,
     // On a Mac the command opens the app and not its program, whose name has to follow from that of the app (`programIn`)
     program:
       process.platform === 'darwin' ? programNameOf(short) : (command ?? programNameOf(short)),
@@ -190,17 +196,25 @@ export async function pack(options: PackOptions): Promise<string> {
   const inside = join(contents, 'Resources');
   await clear(app, inside);
   await lay(inside, join(contents, 'MacOS', program));
+  const silent = withoutReason(allow);
+  if (silent.length > 0)
+    tell(
+      `macOS asks people whether the app may use ${silent.join(', ')}, and shows them why. Say it in \`allow\`, such as { ${silent[0] ?? ''}: 'To …' }`,
+    );
+  const { info, strings } = plistFor(about, {
+    short,
+    shorts,
+    allow,
+    types: await typesOf(fileMenu.flatMap((entry) => entry.files)),
+  });
   // Its windows have none, but the tray has
   if (allow.tray !== undefined) await layIcon(inside);
   await Promise.all([
-    writeFile(
-      join(contents, 'Info.plist'),
-      plistFor(about, {
-        short,
-        allow,
-        types: await typesOf(fileMenu.flatMap((entry) => entry.files)),
-      }),
-    ),
+    writeFile(join(contents, 'Info.plist'), info),
+    ...[...strings].map(async ([file, text]) => {
+      await mkdir(dirname(join(inside, file)), { recursive: true });
+      await writeFile(join(inside, file), text);
+    }),
     writeFile(join(inside, 'icon.icns'), icnsOf(await iconsOf(MAC_ICONS))),
   ]);
   if (process.arch === 'x64')

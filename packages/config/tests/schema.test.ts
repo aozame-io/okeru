@@ -59,7 +59,8 @@ only_a_newer_browser_knows = 1
 [webview]
 page = "dist"
 id = "io.example.app"
-allow = { camera = "To see", tray = "" }
+allow = { camera = { en = "To see", ja = "見るため" }, microphone = "To hear", tray = "", badge = true }
+fileMenu = [{ name = { en = "Shrink", ja = "縮小" }, url = "/shrink", files = [".png"] }]
 connect = ["https://api.example.com"]
 sites = ["https://help.example.com"]
 files = { read = "all", write = ["documents/Notes"] }
@@ -67,8 +68,15 @@ mayRun = [["sw_vers", "-productVersion"]]
 icon = "assets/icon.png"
 manifest = { name = "Notes" }
 
+[webview.texts]
+installer = { onlyMe = { ja = "わたしだけ" } }
+
 [webview.installer]
+license = { en = "terms.txt", ja = "terms.ja.txt" }
 sign = { mac = { team = "ABCDE12345" } }
+
+[mobile]
+allow = { camera = { en = "To see", ja = "見るため" }, location = true }
 `;
 
 /** 1 か所だけまちがえたもの。エディターも、読む所も、だめと言う */
@@ -85,6 +93,10 @@ const WRONG: readonly [string, string][] = [
   ['[pwa]\nkeep = { "/a" = { days = 1 } }', "`keep['/a'].how`"],
   ['[webview]\nid = "nothing"', '`id`: the id is to be like io.example.app'],
   ['[webview]\nallow = { camra = "" }', 'camra'],
+  ['[webview]\nallow = { camera = false }', '`allow.camera`: it has to be text'],
+  ['[webview]\nallow = { camera = { "日本語" = "見るため" } }', '日本語'],
+  ['[webview.texts]\nclos = "x"', 'there is no such option'],
+  ['[webview.texts]\naddToDock = "x"', 'startPwa({ texts })'],
   ['[webview]\nfiles = { read = ["nowhere"] }', 'nowhere is no folder'],
   ['[webview]\nmayRun = [[]]', '`mayRun[0]`: it is empty'],
   ['[webview.installer]\nsign = { password = "a" }', 'there is no such option'],
