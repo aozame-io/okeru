@@ -1,7 +1,7 @@
-name: probe-find-new
+name: probe-find-focus
 on:
   push:
-    branches: [claude/find-probe-new]
+    branches: [claude/find-probe-focus]
 permissions:
   contents: read
 concurrency:
@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2025, macos-15]
+        os: [windows-2025]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

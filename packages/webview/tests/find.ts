@@ -10,9 +10,17 @@ await Bun.write(said, 'first');
 const app = made.open(said);
 
 /** `name`: of the picture that is taken while the words are found. */
+const say = async (when: string, what = 'Say'): Promise<void> => {
+  if (process.platform !== 'win32') return;
+  const text =
+    await Bun.$`powershell -NoProfile -Command ${`Add-Type -Path '${join(import.meta.dir, 'focus.cs')}'; [Focus]::${what}()`}`.text();
+  console.error(when, text);
+};
 const looksFor = async (name: string): Promise<void> => {
+  await say('before');
   await hands.press('Control+f');
   await Bun.sleep(1500);
+  await say('open');
   await hands.type('needle');
   await Bun.sleep(1500);
   await hands.press('Enter');
@@ -20,6 +28,11 @@ const looksFor = async (name: string): Promise<void> => {
   await picture(name);
   await hands.press('Escape');
   await Bun.sleep(1000);
+  await say('closed');
+  await hands.press('n');
+  await Bun.sleep(1000);
+  await say('give', 'Give');
+  await say('given');
   await hands.press('a');
 };
 const asks = async (): Promise<void> => {
