@@ -55,6 +55,17 @@ GitHub の設定は 2026-12-26 に済ませた。
 - Settings → Secrets and variables → Actions → Variables の `RELEASE_APPROVAL` = `true`
 - main のルールの必須チェックに `リリースの承認` と `version を変える PR か`
 
+## 前の版の直しだけを出す
+
+main が次の版（0.2.0）に進んだあとで、0.1 に急ぎの直しだけを出すときは、枝 `0.1.x` を使う。0.1.0 のタグから作った枝で、直しと版上げの PR をこの枝に向けて出す。承認と公開の流れは main と同じで、マージすると、その中身だけが npm に出る。
+
+枝 `0.1.x` から出せるのは、GitHub の設定を次のようにしてある間だけ。
+
+- main のルール（Settings → Rules）の対象に `0.1.x` も入れる。先にこちらを済ませる
+- 環境 `npm` の **Deployment branches and tags** に `0.1.x` を足す
+
+同じ直しは main にも入れる。新着情報の節も main に写す。
+
 ## npm への認証（Trusted Publishing）
 
 トークンは置かず、GitHub Actions の OIDC で認証する。設定は npm にもうある名前にしか掛けられないので、パッケージを足すときは先に中身の無い版で名前を作る。

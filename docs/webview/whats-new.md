@@ -2,6 +2,19 @@
 
 What changed for `@okeru/webview`, newest first. Both packages get the same version at the same time. For the other one, see [What's new in @okeru/pwa](../pwa/whats-new.md). `npx @okeru/webview --version` says which one you have.
 
+## 0.1.1
+
+30 December 2026
+
+This version is about security, and changes nothing else. If your app is out there, on any system, make it again with this version. There is nothing in your code that you have to change.
+
+**Security:**
+
+- On macOS and Linux, the window is stricter about which address is a page of the app. Only such a page can use what `@okeru/webview` adds
+- On Windows, what a page asks of its window is safer when another window opens
+
+**Good to know:** on Windows, close the old version of your app before you open the new one from another folder. The new one does not open otherwise.
+
 ## 0.1.0
 
 30 December 2026

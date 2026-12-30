@@ -40,7 +40,12 @@ beforeAll(() => {
     PASS: 'word',
     SYSTEM: 'linux',
     ALLOWED: ['tray'],
-    document: { title: '' },
+    document: {
+      title: '',
+      baseURI: 'app://localhost/index.html',
+      querySelectorAll: () => [{ name: '' }, { name: 'inner' }],
+    },
+    location: new URL('app://localhost/index.html'),
   });
   globalThis.fetch = Object.assign(
     (path: string, { body }: { body: BodyInit }) => {
@@ -57,6 +62,7 @@ afterAll(() => {
   globalThis.fetch = realFetch;
   Object.assign(globalThis, { ALLOWED: [] });
   Reflect.deleteProperty(globalThis, 'document');
+  Reflect.deleteProperty(globalThis, 'location');
 });
 
 test('the page asks for files and folders as it is written', async () => {
@@ -130,6 +136,26 @@ test('a notification says what it is', async () => {
   wanted('notify', 'unnotify', 'asktonotify').forEach((question) => {
     expect(questions).toContainEqual(question);
   });
+});
+
+test('on Windows the page asks for what opens elsewhere, and leaves the rest to the web view', async () => {
+  const { openingElsewhere } = await import('../src/page/another');
+  const left: unknown[] = [];
+  const open = openingElsewhere((url) => {
+    left.push(url);
+    return null;
+  });
+  expect(
+    await asks(async () => {
+      open('notes.html', '');
+      open('https://example.com/', '_blank');
+      open('notes.html', '_self');
+      open('notes.html', 'inner');
+      open('mailto:a@example.com');
+      open('');
+    }),
+  ).toEqual(wanted('visit'));
+  expect(left).toEqual(['notes.html', 'notes.html', 'mailto:a@example.com', '']);
 });
 
 test('nothing is asked that is not written there', async () => {

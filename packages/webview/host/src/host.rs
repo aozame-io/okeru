@@ -1,7 +1,7 @@
 //! What the windows answer to their pages.
 use crate::about::About;
 use crate::allowed::{Allowed, What};
-use crate::asked::{Answer, Asked, Given, Pass, answer, failed, json};
+use crate::asked::{Answer, Asked, Given, Once, Pass, answer, failed, json};
 use crate::files::Files;
 use crate::login;
 #[cfg(target_os = "macos")]
@@ -10,7 +10,8 @@ use crate::names::WindowName;
 #[cfg(target_os = "macos")]
 use crate::notified;
 use crate::page::Page;
-use crate::window::News;
+use crate::system;
+use crate::window::{News, WRITTEN, is_own};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -21,6 +22,12 @@ use wry::http::{HeaderValue, Request, StatusCode};
 
 const QUESTIONS: &str = "/~okeru/";
 
+/// Web views say who asks, unless they leave it out. The page has the word (`Pass`) too, so this is only for the day when that gets out.
+fn is_of_page(request: &Request<Vec<u8>>) -> bool {
+    let origin = request.headers().get("origin");
+    origin.is_none_or(|origin| origin.as_bytes() == WRITTEN.trim_end_matches('/').as_bytes())
+}
+
 /// What a window answers to its page.
 pub struct Host {
     pub id: WindowId,
@@ -28,6 +35,7 @@ pub struct Host {
     pub files: Arc<Files>,
     pub launched: Option<PathBuf>,
     pub pass: Pass,
+    pub once: Once,
     pub about: Arc<About>,
     pub allowed: Arc<Allowed>,
     pub news: EventLoopProxy<News>,
@@ -53,8 +61,11 @@ impl Host {
             return Some((self.file(path, request), responder));
         };
         let empty = |status| answer(status, "text/plain", vec![]);
-        if !self.pass.is_with(request) {
+        if !self.pass.is_with(request) || !is_of_page(request) {
             return Some((empty(StatusCode::FORBIDDEN), responder));
+        }
+        if let Some(answer) = self.once.again(name, request) {
+            return Some((answer, responder));
         }
         let answer =
             match Asked::read(name, request.body()) {
@@ -141,6 +152,7 @@ impl Host {
                 }
                 Ok(asked) => return self.of_the_window(asked, responder),
             };
+        self.once.keep(request, &answer);
         Some((answer, responder))
     }
     /// Whatever is not about files or what the person is told: the window itself, its menus, and what the web has no name for.
@@ -182,6 +194,10 @@ impl Host {
             }
             Asked::Hide => {
                 self.tell(News::Hide(self.id));
+                empty(StatusCode::OK)
+            }
+            Asked::Visit(visit) => {
+                self.visit(visit.address.as_ref().to_owned());
                 empty(StatusCode::OK)
             }
             Asked::Print => {
@@ -243,6 +259,14 @@ impl Host {
         }
         answer
     }
+    /// A page of the app gets a window, and the browser opens all others.
+    pub fn visit(&self, address: String) {
+        if is_own(&address) {
+            self.tell(News::Open(address));
+        } else {
+            system::visit(&address);
+        }
+    }
     pub fn tell(&self, news: News) {
         // An app that has ended has nothing more to do
         let _ = self.news.send_event(news);
@@ -268,6 +292,33 @@ impl Hosts {
             Some(host) => host.answer(request, responder),
             // The window has closed
             None => responder.respond(answer(StatusCode::NOT_FOUND, "text/plain", vec![])),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn whoever_says_to_be_another_is_refused() {
+        let from = |origin: &str| {
+            is_of_page(
+                &Request::builder()
+                    .header("origin", origin)
+                    .body(vec![])
+                    .unwrap(),
+            )
+        };
+        assert!(is_of_page(&Request::new(vec![])));
+        assert!(from(WRITTEN.trim_end_matches('/')));
+        for other in [
+            "null",
+            "http://localhost",
+            "https://example.com",
+            "app://other",
+        ] {
+            assert!(!from(other), "{other}");
         }
     }
 }

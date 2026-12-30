@@ -15,7 +15,7 @@
     },
     "packages/pwa": {
       "name": "@okeru/pwa",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "bin": {
         "okeru": "dist/cli.js",
       },
@@ -27,7 +27,7 @@
     },
     "packages/webview": {
       "name": "@okeru/webview",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "bin": {
         "okeru-webview": "dist/cli.js",
       },

@@ -1,7 +1,7 @@
 //! The windows of the app, each with a web view that fills it.
 use crate::about::About;
 use crate::allowed::Allowed;
-use crate::asked::{Answer, Choice, Given, Pass, Saying, failed, json};
+use crate::asked::{Answer, Choice, Given, Once, Pass, Saying, failed, json};
 use crate::files::Files;
 use crate::host::{Host, Hosts};
 use crate::icon;
@@ -135,18 +135,29 @@ pub struct App {
     background: Option<[u8; 3]>,
 }
 
-/// The page has this address in every web view; `app.localhost` is how Windows writes it.
+/// Where every web view finds the page.
 const ADDRESS: &str = "app://localhost/";
-const ON_WINDOWS: &str = "http://app.localhost/";
+/// How the web view of Windows writes that. Elsewhere this would be the address of a server on this computer, whoever that belongs to.
+pub const WRITTEN: &str = if cfg!(windows) {
+    "http://app.localhost/"
+} else {
+    ADDRESS
+};
+
+/// The address is no server. A page that asks for something of it gets it from the window, or not at all. The rest is what wry says when
+/// nobody says anything.
+#[cfg(windows)]
+const ARGUMENTS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required --host-resolver-rules=\"MAP app.localhost ^NOTFOUND\"";
 
 /// Windows runs what is added in every frame of the page, also in those of other sites. They must not come to know the word in it.
 fn of_page_itself(script: &str) -> String {
-    format!("if (window === window.top) {{ (() => {{ {script}\n}})(); }}")
+    format!(
+        "if (window === window.top && location.href.startsWith('{WRITTEN}')) {{ (() => {{ {script}\n}})(); }}"
+    )
 }
-fn is_own(address: &str) -> bool {
-    [ADDRESS, ON_WINDOWS]
-        .iter()
-        .any(|own| address.starts_with(own))
+/// Whether it is a page of the app.
+pub fn is_own(address: &str) -> bool {
+    address.starts_with(WRITTEN) || address.starts_with(ADDRESS)
 }
 
 /// The window shows its own page, and the browser all others.
@@ -240,6 +251,7 @@ impl App {
             files: files.clone(),
             launched: file,
             pass: Pass::new(),
+            once: Once::default(),
             about: self.about.clone(),
             allowed: self.allowed.clone(),
             news: self.news.clone(),
@@ -275,11 +287,7 @@ impl App {
             .with_document_title_changed_handler(move |title| titled.tell(News::Title(id, title)))
             .with_navigation_handler(|address| stays(&address))
             .with_new_window_req_handler(move |address, _| {
-                if is_own(&address) {
-                    opening.tell(News::Open(address));
-                } else {
-                    system::visit(&address);
-                }
+                opening.visit(address);
                 NewWindowResponse::Deny
             })
             .with_hotkeys_zoom(true)
@@ -290,6 +298,9 @@ impl App {
             Some([red, green, blue]) => builder.with_background_color((red, green, blue, 255)),
             None => builder,
         };
+        #[cfg(windows)]
+        let builder =
+            wry::WebViewBuilderExtWindows::with_additional_browser_args(builder, ARGUMENTS);
         #[cfg(target_os = "linux")]
         let view = {
             use tao::platform::unix::WindowExtUnix;
@@ -619,5 +630,26 @@ impl App {
             News::Closing(id, true) => self.ask_to_leave(id),
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_server_of_this_computer_is_not_the_page() {
+        assert!(is_own("app://localhost/a") && is_own(WRITTEN));
+        assert_eq!(is_own("http://app.localhost/a"), cfg!(windows));
+        for other in [
+            "http://app.localhost:8080/",
+            "http://app.localhost.example.com/",
+            "https://app.localhost/",
+            "http://localhost/",
+            "app://other/",
+            "about:blank",
+        ] {
+            assert!(!is_own(other), "{other}");
+        }
     }
 }

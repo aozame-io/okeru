@@ -2,6 +2,7 @@
  * A small app that does what an installed web app does with a file, and then tries what a page must not be able to do. It writes
  * what it found into the file that it was opened with (../window.ts reads it).
  */
+import { lostWhileOpening } from './another';
 import { write, type Handle } from './file';
 import { withMenus, withoutMenus } from './menus';
 import { trySystem } from './system';
@@ -145,6 +146,7 @@ async function withKeys(handle: Handle): Promise<void> {
     addEventListener('keydown', () => void window.open(`./index.html${CHILD}`), { once: true });
     return until(() => localStorage.getItem('child') ?? undefined);
   });
+  done['lost'] = await lostWhileOpening(handle);
   await step('open', async () => {
     const [chosen] = await showOpenFilePicker({ types: [TEXT] });
     return textOf(chosen);
