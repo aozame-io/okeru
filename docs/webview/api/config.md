@@ -26,6 +26,8 @@ export default defineConfig({
 }
 ```
 
+Beside `webview` there is `wasm`, the folders of [what you have written in Rust for the page](../../pwa/rust.md): `wasm: ['search']`. In TOML, write it above the first `[…]`.
+
 ## `webview`
 
 | Option         | Left out                                            | What it is                                                                                                                                                                                                                         |

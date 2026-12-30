@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { buildApp, LEFT_ALONE, output, start, type App } from './apps';
+import { buildApp, LEFT_ALONE, output, RUST, start, type App } from './apps';
 
 const BUN = process.execPath;
 /** コマンドを Bun で動かす。--bun が無いと、中の「node で動かす」という指定に従って Node を探す */
@@ -36,6 +36,7 @@ const apps: (App & { pages?: true; offline?: true })[] = [
     build: [[...bin('vite'), 'build']],
     folder: 'dist',
   },
+  RUST,
   {
     name: 'hono-jsx',
     from: 'hono',
@@ -136,6 +137,7 @@ apps.forEach((app) => {
     page,
     context,
   }) => {
+    if (app === RUST) test.setTimeout(400_000);
     const cwd = await buildApp(app);
     const { url, stop } = await start(app, cwd);
     const errors: string[] = [];

@@ -26,6 +26,8 @@ export default defineConfig({
 }
 ```
 
+`webview` のほかに `wasm` があり、[ページで使う Rust](../../pwa/rust.md) のフォルダーを指定します。例: `wasm: ['search']`。TOML では、最初の `[…]` より上に書きます。
+
 ## `webview`
 
 | オプション     | 省略時の値                                         | 説明                                                                                                                                                                                                                        |

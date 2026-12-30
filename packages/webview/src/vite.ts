@@ -30,7 +30,7 @@ export type VitePlugin = {
   ) => Promise<void>;
   buildStart: () => Promise<void>;
   configureServer: (server: Serving) => void;
-  closeBundle: { order: 'post'; sequential: true; handler: () => Promise<void> };
+  closeBundle: { order: 'post'; sequential: true; handler: (error?: Error) => Promise<void> };
 };
 
 export const NAME = 'okeru-webview';
@@ -100,8 +100,9 @@ export function webview(given: Partial<PackOptions> = {}): VitePlugin {
     closeBundle: {
       order: 'post',
       sequential: true,
-      async handler() {
-        if (!isApp) return;
+      async handler(mistake) {
+        // Vite calls this after a mistake, too, which is the one to be told
+        if (!isApp || mistake !== undefined) return;
         try {
           tell(`${await make()} is ready to open`);
         } catch (error) {

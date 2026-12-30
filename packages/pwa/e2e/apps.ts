@@ -27,8 +27,8 @@ const OFFLINE = '<!doctype html><html><head></head><body><h1>offline page</h1></
 
 /** 設定ファイルが、どのつなぎ方でも読まれるかを見る印 */
 export const LEFT_ALONE = '/left-alone/*';
-const CONFIG = `import { defineConfig } from '@okeru/pwa/config';
-export default defineConfig({ pwa: { ignore: ['${LEFT_ALONE}'] } });
+const configOf = ({ wasm = [] }: App): string => `import { defineConfig } from '@okeru/pwa/config';
+export default defineConfig({ wasm: ${JSON.stringify(wasm)}, pwa: { ignore: ['${LEFT_ALONE}'] } });
 `;
 
 type Env = Record<string, string>;
@@ -53,10 +53,24 @@ export type App = {
   server?: readonly string[];
   /** ほかのアプリからの共有を受け取るもの */
   share?: true;
+  /** 画面のために Rust で書いたフォルダ */
+  wasm?: readonly string[];
   /** ほかに書き足すファイル */
   files?: Readonly<Record<string, string>>;
   /** つながらないときに専用のページ（offline.html）が出るもの */
   offline?: true;
+};
+/** Rust で書いたものを使うアプリ。初めは、道具（wasm-bindgen）のビルドを待つ */
+export const RUST: App = {
+  name: 'rust',
+  from: 'rust',
+  assets: 'public',
+  icon: true,
+  wasm: ['words', 'lines'],
+  build: [[process.execPath, '--bun', 'x', '--no-install', 'vite', 'build']],
+  // 試すだけの道具なので、速さより早くできることを取る
+  env: { CARGO_PROFILE_RELEASE_OPT_LEVEL: '0' },
+  folder: 'dist',
 };
 export type Running = { url: string; stop: () => Promise<void> };
 
@@ -92,7 +106,7 @@ export async function buildApp(app: App): Promise<string> {
   const assets = join(cwd, app.assets);
   await mkdir(assets, { recursive: true });
   await Promise.all([
-    Bun.write(join(cwd, 'okeru.config.ts'), CONFIG),
+    Bun.write(join(cwd, 'okeru.config.ts'), configOf(app)),
     ...(app.icon === true
       ? [Bun.write(join(assets, 'icon.png'), png(1024))]
       : [
@@ -158,7 +172,8 @@ export async function start(app: App, cwd: string, at?: string): Promise<Running
       await fetch(url);
       break;
     } catch (error) {
-      if (tries === 100) throw error;
+      // Rust は、サーバーが立ち上がる前に組み立てる
+      if (tries === (app.wasm === undefined ? 100 : 3000)) throw error;
       await Bun.sleep(100);
     }
   }

@@ -4,6 +4,7 @@
 okeru-webview [folder] [--id <id>] [options]
 okeru-webview dev [folder] [--id <id>] [--allow <what>] [--fetch <address>] [--service <type>]
 okeru-webview helper [folder]
+okeru-webview wasm
 okeru-webview installer [app] [options]
 okeru-webview signing [file ...] [options]
 okeru-webview update-key [--id <id>]
@@ -38,6 +39,8 @@ All of it can be in [okeru.config.ts or okeru.config.toml](config.md) instead, a
 `dev` runs the Vite of `[folder]` (`.`), and shows its page in the window of the app. `--id`, `--allow`, `--fetch`, `--service` and `--helper` are those above. More in [While you make the app](../developing.md).
 
 `helper [folder]` builds the [functions in Rust](../rust.md) in that folder, or in the one that `helper` names in okeru.config.ts, and writes `@okeru/helper` for the page.
+
+`wasm` builds the [Rust for the page](../../pwa/rust.md), in the folders that `wasm` names in okeru.config.ts. `dev` and the plugin of Vite do both by themselves.
 
 ## Make an installer
 

@@ -4,6 +4,7 @@
 okeru-webview [folder] [--id <id>] [options]
 okeru-webview dev [folder] [--id <id>] [--allow <what>] [--fetch <address>] [--service <type>]
 okeru-webview helper [folder]
+okeru-webview wasm
 okeru-webview installer [app] [options]
 okeru-webview signing [file ...] [options]
 okeru-webview update-key [--id <id>]
@@ -38,6 +39,8 @@ okeru-webview update-key [--id <id>]
 `dev` は、`[folder]`（`.`）の Vite を起動し、そのページをアプリのウィンドウに表示します。`--id`、`--allow`、`--fetch`、`--service`、`--helper` は上の表と同じです。詳しくは[開発中にウィンドウで確認する](../developing.md)を参照してください。
 
 `helper [folder]` は、`[folder]`（省略すると、okeru.config.ts の `helper` に指定したフォルダー）にある [Rust の関数](../rust.md)をビルドし、ページで使う `@okeru/helper` を出力します。
+
+`wasm` は、okeru.config.ts の `wasm` に指定したフォルダーにある[ページ用の Rust](../../pwa/rust.md) をビルドします。`dev` と Vite のプラグインは、どちらも自動で行います。
 
 ## インストーラーを作成する
 

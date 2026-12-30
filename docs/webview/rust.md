@@ -245,5 +245,5 @@ Measured on Linux with four cores, with the sum of all bytes. Your computer will
 
 A call with a small value takes 0.35 ms there and back, and one into WebAssembly far less than a thousandth of that. So:
 
-- **[WebAssembly](wasm.md)** for work on what the page has already, and for many small calls. It also runs in a browser
+- **[WebAssembly](../pwa/rust.md)** for work on what the page has already, and for many small calls. It also runs in a browser
 - **The helper** for files, programs, devices and libraries of the system, and for long work on many cores. Give it a `File` instead of the bytes: it then reads the file by itself, and nothing has to go through the page

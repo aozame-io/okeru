@@ -250,6 +250,9 @@ test('ガイドと README に載せたコードが、固めた物の型に通る
       export const countLines: (file: FileSystemHandle, empty: boolean, options?: Options) => Promise<number>;
       export const upper: (text: Bytes, options?: Options) => Promise<Bytes>;
       export const onConfirm: (handler: (question: string) => boolean | Promise<boolean>) => () => void;
+    }
+    declare module '@okeru/wasm/search' {
+      export function countLines(text: string, word: string): number;
     }`,
   );
   const result = await run([

@@ -4,6 +4,7 @@
 okeru [folder] [options]
 okeru clean [folder]
 okeru doctor [folder or address]
+okeru wasm
 okeru push-key
 okeru push <title> [--open <page>]
 ```
@@ -15,6 +16,7 @@ Run it as `bunx okeru` (`npx okeru` with npm), or by its name in the scripts of 
 | `okeru [folder]`                   | finishes a build. Without a folder, it finds the one that was built                                                                                                                                                            |
 | `okeru clean [folder]`             | for development: writes a `sw.js` into `static` or `public` that clears an old build and lets [notifications](../notifications.md) be tried. With a folder, such as `dist`, one that removes okeru from the browsers of people |
 | `okeru doctor [folder or address]` | looks for mistakes and says what to do about them. It changes nothing ([okeru doctor](../doctor.md))                                                                                                                           |
+| `okeru wasm`                       | builds your [Rust for the page](../rust.md), and writes the modules that it imports. The plugin of Vite does it by itself                                                                                                      |
 | `okeru push-key`                   | makes the key a server needs to [send notifications](../notifications.md), and writes it into `.env.local`                                                                                                                     |
 | `okeru push <title>`               | sends a notification to the browsers that asked for them [in the development server of Vite](../notifications.md#from-the-server-try-it-with-vite). `--open <page>` is the page a press opens                                  |
 

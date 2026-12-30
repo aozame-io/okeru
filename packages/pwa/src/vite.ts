@@ -48,7 +48,7 @@ export type VitePlugin = {
     },
   ) => () => void;
   transformIndexHtml: (page: string, context: { server?: unknown }) => Promise<string>;
-  closeBundle: { order: 'post'; sequential: true; handler: () => Promise<void> };
+  closeBundle: { order: 'post'; sequential: true; handler: (error?: Error) => Promise<void> };
 };
 
 export function okeru(given: FinishOptions = {}): VitePlugin {
@@ -156,8 +156,9 @@ export function okeru(given: FinishOptions = {}): VitePlugin {
     closeBundle: {
       order: 'post',
       sequential: true,
-      async handler() {
-        if (!isApp) return;
+      async handler(error) {
+        // Vite calls this after a mistake, too, which is the one to be told
+        if (!isApp || error !== undefined) return;
         report(await finish(folder, { base, root, ...options }));
       },
     },

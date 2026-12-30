@@ -38,6 +38,8 @@ async function saidOf(text: string): Promise<string | undefined> {
 const isFineInEditor = (text: string): boolean => editor(Bun.TOML.parse(text)) === true;
 
 const RIGHT = `
+wasm = ["search"]
+
 [pwa]
 ignore = ["/a"]
 needs = ["/*.wasm"]

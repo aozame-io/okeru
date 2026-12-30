@@ -12,7 +12,13 @@ const chromium = {
 } as const;
 
 /** `worker` と WebKit・Firefox では動かさないもの */
-const OTHERS = ['apps.spec.ts', 'moving.spec.ts', 'movingNext.spec.ts', 'examples.spec.ts'];
+const OTHERS = [
+  'apps.spec.ts',
+  'rust.spec.ts',
+  'moving.spec.ts',
+  'movingNext.spec.ts',
+  'examples.spec.ts',
+];
 
 /** 乗り換えの試験（moving.spec.ts）。アプリのビルドは 1 回だけで、どのブラウザも同じものを使う */
 const moving = {
@@ -47,7 +53,7 @@ export default defineConfig({
     // 依存を入れてビルドするので長い
     {
       name: 'apps',
-      testMatch: ['apps.spec.ts', 'movingNext.spec.ts'],
+      testMatch: ['apps.spec.ts', 'rust.spec.ts', 'movingNext.spec.ts'],
       timeout: 120_000,
       expect: { timeout: 10_000 },
       use: chromium,

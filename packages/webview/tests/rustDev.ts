@@ -7,6 +7,8 @@ import { make } from './made';
 const SAMPLE = join(import.meta.dir, 'sample');
 /** The first time, all that the helper needs is built, too. */
 const LONGEST = 300_000;
+// The tool that is built for the page is only tried here, so it need not be fast
+process.env['CARGO_PROFILE_RELEASE_OPT_LEVEL'] = '0';
 await using made = await make();
 const { folder } = made;
 const app = join(folder, 'dev-app');
@@ -15,6 +17,9 @@ const inRust = (...functions: string[]): string =>
   [...functions.map((one) => `#[okeru::function]\n${one}`), 'fn main() { okeru::run() }'].join(
     '\n',
   );
+const forPage = join(app, 'count/src/lib.rs');
+const inPage = (number: number): string =>
+  `#[wasm_bindgen::prelude::wasm_bindgen]\npub fn count() -> u32 { ${String(number)} }`;
 const crate = await Bun.file(join(SAMPLE, 'rust/Cargo.toml')).text();
 await Bun.write(
   join(app, 'helper/Cargo.toml'),
@@ -22,6 +27,12 @@ await Bun.write(
 );
 await Promise.all([
   Bun.write(rust, inRust('fn say() -> String { "first".into() }')),
+  Bun.write(join(app, 'okeru.config.ts'), "export default { wasm: ['count'] };"),
+  Bun.write(
+    join(app, 'count/Cargo.toml'),
+    '[package]\nname = "count"\nedition = "2024"\n[lib]\ncrate-type = ["cdylib"]\n[dependencies]\nwasm-bindgen = "=0.2.131"\n[workspace]',
+  ),
+  Bun.write(forPage, inPage(1)),
   Bun.write(join(app, 'public/manifest.webmanifest'), '{ "name": "Notes" }'),
   Bun.write(
     join(app, 'index.html'),
@@ -30,11 +41,12 @@ await Promise.all([
   Bun.write(
     join(app, 'main.ts'),
     `import * as helper from '@okeru/helper';
+    import { count } from '@okeru/wasm/count';
     const load = crypto.randomUUID();
     const tell = async (): Promise<void> => {
       const said = await helper.say().catch(String);
       const isWrong = document.querySelector('vite-error-overlay') !== null;
-      const body = JSON.stringify({ load, said, isWrong, names: Object.keys(helper) });
+      const body = JSON.stringify({ load, said, isWrong, count: count(), names: Object.keys(helper) });
       const answer = await fetch('/~said', { method: 'POST', body });
       if ((await answer.text()) === 'close') window.close();
       setTimeout(() => void tell(), 100);
@@ -75,7 +87,7 @@ const same = (what: string, is: unknown, wanted: unknown): void => {
 };
 const cli = join(folder, 'node_modules/@okeru/webview/dist/cli.js');
 const child = made.openAt(process.execPath, cli, 'dev', app);
-type Told = { load: string; said: string; isWrong: boolean; names: string[] };
+type Told = { load: string; count: number; said: string; isWrong: boolean; names: string[] };
 async function heard(isIt: (one: Told) => boolean, end = Date.now() + LONGEST): Promise<Told> {
   const text = await Bun.file(join(folder, 'told.txt')).text();
   // It may be half written
@@ -104,6 +116,10 @@ await Bun.write(
 const third = await heard(({ said, isWrong }) => said === 'third' && !isWrong);
 same('with other functions, the page is loaded again', third.load === second.load, false);
 same('and has them', third.names.toSorted(), ['moreOfIt', 'say']);
+same('what is written in Rust for the page is there, too', third.count, 1);
+await Bun.write(forPage, inPage(2));
+const fourth = await heard(({ count }) => count === 2);
+same('and is loaded again when it is new', fourth.load === third.load, false);
 await Bun.write(join(folder, 'close'), '');
 const timer = setTimeout(() => child.kill(), LONGEST);
 same('all ends with the window', await child.exited, 0);
