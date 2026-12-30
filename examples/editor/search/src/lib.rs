@@ -1,88 +1,61 @@
-//! ファイルの中身をバイトのまま覚えておき、言葉のある場所を探す。JavaScript とは、メモリーの場所と数だけでやり取りする。
-//! 1 つの Worker に 1 つずつ動くので、同時に 2 か所から触られることは無い。
+//! ファイルの中身をバイトのまま覚えておき、言葉のある場所を探す。1 つの Worker に 1 つずつ動くので、同時に 2 か所から
+//! 触られることは無い。
 use std::cell::RefCell;
 
-/// 見つけた場所。`src/search/worker.ts` が、この順に u32 で読む（WASM の usize は 32 ビット）。
-#[repr(C)]
-struct Found {
-    file: usize,
-    /// 1 から数える。
-    line: usize,
-    /// 行の頭から、JavaScript の文字数（UTF-16）で。
-    column: usize,
-    /// 行の中身が、ファイルの何バイト目からどこまでか。
-    from: usize,
-    to: usize,
+use wasm_bindgen::prelude::*;
+
+/// 行が長すぎるときに見せる長さ（バイト）
+const LINE: usize = 400;
+
+/// 見つけた場所
+#[wasm_bindgen(getter_with_clone)]
+#[derive(Debug, PartialEq)]
+pub struct Hit {
+    pub file: u32,
+    /// 1 から数える
+    pub line: usize,
+    /// 行の頭から、JavaScript の文字数（UTF-16）で
+    pub column: usize,
+    /// その行。長ければ、頭だけ
+    pub text: String,
 }
 
-#[derive(Default)]
-struct Search {
-    files: Vec<Option<Vec<u8>>>,
-    words: Vec<u8>,
-    found: Vec<Found>,
-}
 thread_local! {
-    static SEARCH: RefCell<Search> = RefCell::default();
-}
-fn with<T>(task: impl FnOnce(&mut Search) -> T) -> T {
-    SEARCH.with_borrow_mut(task)
+    static FILES: RefCell<Vec<Option<Vec<u8>>>> = RefCell::default();
 }
 
-/// ファイルの場所を空けて返す。呼んだ側が、そこに中身を書く。
-#[unsafe(no_mangle)]
-pub extern "C" fn put(file: u32, length: usize) -> *mut u8 {
-    with(|search| {
+/// 中身を覚える。番号が同じ前のものは忘れる
+#[wasm_bindgen]
+pub fn put(file: u32, bytes: Vec<u8>) {
+    FILES.with_borrow_mut(|files| {
         let at = file as usize;
-        if search.files.len() <= at {
-            search.files.resize_with(at + 1, || None);
+        if files.len() <= at {
+            files.resize_with(at + 1, || None);
         }
-        search.files[at].insert(vec![0; length]).as_mut_ptr()
-    })
+        files[at] = Some(bytes);
+    });
 }
-#[unsafe(no_mangle)]
-pub extern "C" fn forget(file: u32) {
-    with(|search| {
-        if let Some(one) = search.files.get_mut(file as usize) {
+#[wasm_bindgen]
+pub fn forget(file: u32) {
+    FILES.with_borrow_mut(|files| {
+        if let Some(one) = files.get_mut(file as usize) {
             *one = None;
         }
     });
 }
-/// 探す言葉（UTF-8）の場所を空けて返す。
-#[unsafe(no_mangle)]
-pub extern "C" fn words(length: usize) -> *mut u8 {
-    with(|search| {
-        search.words = vec![0; length];
-        search.words.as_mut_ptr()
-    })
-}
-/// `most` か所まで探して、見つけた数を返す。大文字と小文字は、英字だけ同じと見ることができる。
-#[unsafe(no_mangle)]
-pub extern "C" fn find(ignores_case: bool, most: usize) -> usize {
-    with(|search| {
-        let Search {
-            files,
-            words,
-            found,
-        } = search;
-        found.clear();
-        for (file, text) in files.iter().enumerate() {
+/// `most` か所まで探す。大文字と小文字は、英字だけ同じと見ることができる
+#[wasm_bindgen]
+#[must_use]
+pub fn find(words: &str, ignores_case: bool, most: usize) -> Vec<Hit> {
+    let mut found = vec![];
+    FILES.with_borrow(|files| {
+        for (file, text) in (0..).zip(files) {
             if let Some(text) = text {
-                look(file, text, words, ignores_case, most, found);
+                look(file, text, words.as_bytes(), ignores_case, most, &mut found);
             }
         }
-        found.len()
-    })
-}
-#[unsafe(no_mangle)]
-pub extern "C" fn found() -> *const u8 {
-    with(|search| search.found.as_ptr().cast())
-}
-#[unsafe(no_mangle)]
-pub extern "C" fn text(file: u32) -> *const u8 {
-    with(|search| match search.files.get(file as usize) {
-        Some(Some(text)) => text.as_ptr(),
-        _ => std::ptr::null(),
-    })
+    });
+    found
 }
 
 #[expect(
@@ -90,12 +63,12 @@ pub extern "C" fn text(file: u32) -> *const u8 {
     reason = "数えるのは見つけた場所の間だけ。クレートを足すほどではない"
 )]
 fn look(
-    file: usize,
+    file: u32,
     text: &[u8],
     words: &[u8],
     ignores_case: bool,
     most: usize,
-    found: &mut Vec<Found>,
+    found: &mut Vec<Hit>,
 ) {
     let Some((&first, rest)) = words.split_first() else {
         return;
@@ -147,12 +120,11 @@ fn look(
             .iter()
             .position(|&byte| byte == b'\n')
             .map_or(text.len(), |at| start + at);
-        found.push(Found {
+        found.push(Hit {
             file,
             line,
             column: units(&text[from..start]),
-            from,
-            to,
+            text: String::from_utf8_lossy(&text[from..to.min(from + LINE)]).into_owned(),
         });
         at = end;
     }
@@ -182,10 +154,9 @@ mod tests {
             100,
             &mut found,
         );
-        let line = |one: &Found| text[one.from..one.to].to_owned();
         found
-            .iter()
-            .map(|one| (one.line, one.column, line(one)))
+            .into_iter()
+            .map(|one| (one.line, one.column, one.text))
             .collect()
     }
 
