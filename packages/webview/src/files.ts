@@ -67,9 +67,12 @@ export const readFiles = (
 /** A large file, piece by piece. */
 export const streamFile = (path: string): ReadableStream<Uint8Array<ArrayBuffer>> =>
   own().streamFile(path);
-/** Writes all of a file at once: when it goes wrong, the file is as it was. Gives when it was written. */
-export const writeFile = (path: string, data: Data, options?: WriteOptions): Promise<number> =>
-  through((all) => all.writeFile(path, data, options));
+/** Writes a file. A stream is written bit by bit, however long it is. When it goes wrong, the file is as it was. Gives when it was written. */
+export const writeFile = (
+  path: string,
+  data: Data | ReadableStream<Data>,
+  options?: WriteOptions,
+): Promise<number> => through((all) => all.writeFile(path, data, options));
 
 /** With all folders on the way to it. Nothing happens when it is there. */
 export const makeFolder = (path: string): Promise<void> => through((all) => all.makeFolder(path));

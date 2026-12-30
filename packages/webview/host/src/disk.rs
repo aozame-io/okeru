@@ -2,6 +2,7 @@
 mod bin;
 pub use bin::show;
 mod doing;
+mod drafts;
 mod reach;
 mod watch;
 
@@ -16,10 +17,11 @@ use std::fs;
 use std::io::{self, ErrorKind};
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Arc, Mutex, PoisonError, RwLockReadGuard};
+use std::sync::{Arc, Mutex, PoisonError, RwLockReadGuard, RwLockWriteGuard};
 use wry::http::StatusCode;
 
 pub use doing::Read;
+pub use drafts::{Drafts, Step};
 pub use reach::{Rules, leads_to_another_computer, settled};
 
 /// What a page asks, as `{"list": {…}}`. With the name among the rest instead, the program would be larger.
@@ -271,45 +273,27 @@ impl Disk {
     fn read(&self, path: &DiskPath, from: u64, length: Option<u64>) -> io::Result<Answer> {
         doing::read(self.open(path)?, from, length).map(Read::told)
     }
+    /// With `since`, two that have read the same must not both write.
+    fn turn_for(&self, since: Option<u64>) -> Turn<'_> {
+        if since.is_some() {
+            Turn::Alone(self.reach.alone())
+        } else {
+            Turn::Together(self.reach.together())
+        }
+    }
     /// Gives when it was written, for the next time.
     pub fn write(&self, how: &Writing, all: &[u8]) -> Answer {
-        // With `since`, two that have read the same must not both write
-        let (_alone, _together);
-        if how.since.is_some() {
-            _alone = self.reach.alone();
-        } else {
-            _together = self.reach.together();
-        }
-        let write = || {
-            let path = self.reach.to_write(&how.path)?;
-            let before = fs::metadata(&path);
-            if before.as_ref().is_ok_and(fs::Metadata::is_dir) {
-                return Err(ErrorKind::IsADirectory.into());
-            }
-            if let Some(since) = how.since
-                && before
-                    .as_ref()
-                    .map_or(0, |about| About::of(about, false).modified)
-                    != since
-            {
-                return Ok(None);
-            }
-            if how.append {
-                doing::append(&path, all)?;
-            } else {
-                write_beside(&path, all)?;
-            }
-            Ok(Some(About::of(&fs::metadata(path)?, false).modified))
-        };
-        match write() {
-            Ok(Some(at)) => json(&at),
-            Ok(None) => answer(
-                StatusCode::GONE,
-                "text/plain",
-                b"the file has been written by another app since".to_vec(),
-            ),
-            Err(error) => failed(&error),
-        }
+        let _turn = self.turn_for(how.since);
+        let written = self.reach.to_write(&how.path).and_then(|path| {
+            Changed::unless(&path, how.since, || {
+                if how.append {
+                    doing::append(&path, all)
+                } else {
+                    write_beside(&path, all)
+                }
+            })
+        });
+        written.map_or_else(|error| failed(&error), Changed::told)
     }
     fn watch(
         &self,
@@ -336,6 +320,46 @@ impl Disk {
         })?;
         watching.all().insert(number, watched);
         Ok(json(&number))
+    }
+}
+/// Held until it is done.
+#[expect(dead_code, reason = "it is there to be held")]
+enum Turn<'a> {
+    Alone(RwLockWriteGuard<'a, ()>),
+    Together(RwLockReadGuard<'a, ()>),
+}
+/// What has become of a file that was to be written.
+enum Changed {
+    At(u64),
+    /// Somebody else has written it since the page has read it.
+    ByAnother,
+}
+impl Changed {
+    fn unless(
+        path: &Path,
+        since: Option<u64>,
+        write: impl FnOnce() -> io::Result<()>,
+    ) -> io::Result<Self> {
+        let before = fs::metadata(path);
+        if before.as_ref().is_ok_and(fs::Metadata::is_dir) {
+            return Err(ErrorKind::IsADirectory.into());
+        }
+        let modified = |about: &fs::Metadata| About::of(about, false).modified;
+        if since.is_some_and(|since| before.as_ref().map_or(0, modified) != since) {
+            return Ok(Self::ByAnother);
+        }
+        write()?;
+        Ok(Self::At(modified(&fs::metadata(path)?)))
+    }
+    fn told(self) -> Answer {
+        match self {
+            Self::At(at) => json(&at),
+            Self::ByAnother => answer(
+                StatusCode::GONE,
+                "text/plain",
+                b"the file has been written by another app since".to_vec(),
+            ),
+        }
     }
 }
 /// All of a file, or a part of it. It does not wait for ever for what is no file.

@@ -121,11 +121,28 @@ export function watch(folder: string, reload: () => void): Promise<() => void> {
 - Linux では、監視できるフォルダーの数に OS の上限があります。`skip` で不要なフォルダーを除いてください。上限を超えると、`watchFolder()` が失敗します
 - ネットワーク上のフォルダーでは、ほかのパソコンで行った変更が通知されないことがあります
 
+## 少しずつ書き込む
+
+`writeFile()` に `ReadableStream` を渡すと、届いたデータから順に書き込みます。メモリーに収まらない大きさのファイルも書き込めます。ストリームには、文字列、バイト列、`Blob` を流せます。
+
+```ts
+import { streamFile, writeFile } from '@okeru/webview/files';
+
+export async function pack(path: string): Promise<void> {
+  const small = streamFile(path).pipeThrough(new CompressionStream('gzip'));
+  await writeFile(`${path}.gz`, small);
+}
+```
+
+[`appFetch()`](fetch.md) のレスポンスの `body` も `ReadableStream` なので、ダウンロードしながら保存できます。
+
+`append` を指定しない場合、ファイルの内容は、すべて書き終えたときに置き換わります。ストリームが途中で失敗した場合や、ページを閉じたり再読み込みしたりした場合は、元のファイルは変わらず、書きかけのファイルも残りません。アプリが強制終了された場合と、書き込み中にフォルダーを移動した場合だけ、`.okeru-….part` のような名前のファイルが残ることがあります。
+
 ## 安全に保存する
 
-`writeFile()` は、内容を別のファイルに書き込んでから置き換えます。途中で失敗しても、元のファイルは変わりません。ただし、`append` を指定した場合は、元のファイルの末尾に直接書き込みます。
+`writeFile()` は、内容を別のファイルに書き込んでから置き換えます。途中で失敗しても、元のファイルは変わりません。ただし、`append` を指定した場合は、元のファイルの末尾に直接書き込みます。このとき、ストリームが途中で失敗すると、それまでに届いた分はファイルに残ります。
 
-ほかのアプリが変更したファイルを上書きしないようにするには、読み込んだときの更新日時を渡します。
+ほかのアプリが変更したファイルを上書きしないようにするには、読み込んだときの更新日時を `unlessChangedSince` に渡します。そのあとにファイルが変更されていると、書き込まずに `VersionError` で失敗します。
 
 ```ts
 import { infoOf, readText, writeFile } from '@okeru/webview/files';

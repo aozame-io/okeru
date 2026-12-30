@@ -115,6 +115,13 @@
       "name": "diskwrite/%7B%22path%22%3A%22%2F%E3%81%82%22%2C%22append%22%3Afalse%2C%22since%22%3A5%7D",
       "body": "any bytes"
     },
+    { "name": "diskdraft/%7B%22begin%22%3A%7B%22path%22%3A%22%2Fa%22%7D%7D" },
+    { "name": "diskdraft/%7B%22add%22%3A%7B%22number%22%3A7%7D%7D", "body": "bits" },
+    { "name": "diskdraft/%7B%22finish%22%3A%7B%22number%22%3A7%2C%22since%22%3A5%7D%7D" },
+    {
+      "name": "diskwrite/%7B%22path%22%3A%22%2Fa%22%2C%22append%22%3Atrue%2C%22since%22%3Anull%7D",
+      "body": "bits"
+    },
     {
       "name": "menu",
       "body": [

@@ -36,13 +36,13 @@ All but `streamFile()` give a promise.
 
 ## Reading and writing
 
-| Function                           | What it does                                                                                                                                                                                                  |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `readText(path)`                   | The file as UTF-8 text                                                                                                                                                                                        |
-| `readFile(path, { from, length })` | The file as a `Uint8Array`, up to 2 GB at once                                                                                                                                                                |
-| `readFiles(paths)`                 | Several files at once, up to 2 GB together. `undefined` for each that cannot be read                                                                                                                          |
-| `streamFile(path)`                 | A `ReadableStream` of 1 MB pieces                                                                                                                                                                             |
-| `writeFile(path, data, options)`   | Writes text, bytes or a `Blob`, and gives when it was written. `append` adds to the end. With `unlessChangedSince`, it fails with a `VersionError` when the file was last written at any other time than that |
+| Function                           | What it does                                                                                                                                                                                                                               |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `readText(path)`                   | The file as UTF-8 text                                                                                                                                                                                                                     |
+| `readFile(path, { from, length })` | The file as a `Uint8Array`, up to 2 GB at once                                                                                                                                                                                             |
+| `readFiles(paths)`                 | Several files at once, up to 2 GB together. `undefined` for each that cannot be read                                                                                                                                                       |
+| `streamFile(path)`                 | A `ReadableStream` of 1 MB pieces                                                                                                                                                                                                          |
+| `writeFile(path, data, options)`   | Writes text, bytes, a `Blob` or a `ReadableStream` of these, and gives when it was written. `append` adds to the end. With `unlessChangedSince`, it fails with a `VersionError` when the file was last written at any other time than that |
 
 ## Making, moving and deleting
 

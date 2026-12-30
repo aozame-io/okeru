@@ -75,6 +75,7 @@ export function beginAsking(): void {
           new Response('', { status: name.startsWith('linkcall') ? has.call : 200 }),
         );
       if (name.endsWith('/7')) return Promise.resolve(new Response(name === 'end/7' ? '0' : ''));
+      if (name.startsWith('diskdraft/')) return Promise.resolve(Response.json(7));
       if (name.startsWith('fetch')) return Promise.resolve(fetched(name));
       const answer = ['bluetooth', 'find', 'list/2', 'shortcuts', 'usb', 'way/2'].includes(name)
         ? []
