@@ -1,0 +1,76 @@
+# Say where the app may connect to
+
+The page has only the files of the app. It connects to no other place until you write down which ones:
+
+```ts
+// okeru.config.ts
+import { defineConfig } from '@okeru/webview/config';
+
+export default defineConfig({
+  webview: {
+    page: 'dist',
+    id: 'io.example.app',
+    connect: ['https://api.example.com', 'https://*.example.org'],
+  },
+});
+```
+
+Or on the command line, once for each:
+
+```sh
+bunx @okeru/webview dist --id io.example.app --connect https://api.example.com
+```
+
+It counts for all that a page loads and sends: `fetch()`, `WebSocket`, scripts, styles, fonts, pictures, video and `<iframe>`. [`appFetch()`](fetch.md) goes by the same list.
+
+| Address                        | Where the app may connect to                                                                                        |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| `https://api.example.com`      | this server, on the usual port                                                                                      |
+| `https://api.example.com:8443` | this port of it. `:*` is for all ports                                                                              |
+| `https://*.example.com`        | all names that end like this. `example.com` itself is not one of them                                               |
+| `https://*`                    | all of the web, on the usual port                                                                                   |
+| `http://localhost:11434`       | a program on this computer, such as a model that runs there                                                         |
+| `local`                        | this computer and the network around it, on all ports, with `http` and `https`                                      |
+| `http://*`                     | all servers without encryption, on the usual port. It has to stand together with `local`, for it can lead back home |
+| `all`                          | everywhere, as in a browser                                                                                         |
+
+- `https://` is for `wss://` as well, and `http://` for `ws://`
+- An address has no path. All paths of the server are allowed
+- Write down as little as you can. Script that somebody else got into your page can then send what it finds only to these places
+
+## What is different for `appFetch()`
+
+`appFetch()` is not held back by CORS, so it is more careful with this computer and the network around it:
+
+- All that `all` or a `*` stands for stops at the door of the home or the company. `localhost`, `192.168.1.1` and names that lead there are refused, unless they are written down or `local` is
+- `all` is for `https` only. For a server without encryption, write down its address, too
+- With `local`, it reaches every device on the network. The page itself then reaches only `localhost`, `127.0.0.1` and names that end in `.local`. For a device that has only a number, use `appFetch()`, or write down the number
+
+## Pages of other sites in an `<iframe>`
+
+A site that you have written down can be shown in an `<iframe>`, as in a browser. It gets what a web page gets, and nothing of the app: no function of okeru, no file, no window, and not what your script has in its memory.
+
+- Pages of your own app in an `<iframe>` and the page around them can use one another, as in a browser
+- Another site and your page can speak with `postMessage()`. Look at `event.origin` before you trust what comes in
+- It gets the camera, the microphone or the place of the person only when you say so twice: with [`--allow`](permissions.md), and with `<iframe allow="camera">`
+- What it loads by itself is up to that site, and not to `connect`
+- `alert()`, `confirm()` and `prompt()` of another site are not shown, for they would look like those of your app
+
+Some sites do not let others show them in a frame. Open those in the browser, with a link.
+
+## When something does not come
+
+The app was made with a note such as `the page loads from https://fonts.example.com, and the app may not connect there`. It finds the addresses in your HTML and CSS. Those that only your script knows are found when it asks for them: the console and the terminal that the app was opened from then say which address to add.
+
+## What this does not hold back
+
+- A link to another site, `window.open()` and `location.href` open the browser of the person, with whatever stands in the address
+- [Commands](commands.md) and your own [helper](helper.md) connect to where they want. okeru cannot hold back other programs
+- [Updates](updates.md) come from the address in `update`, which does not have to stand in `connect`
+- WebRTC (`RTCPeerConnection`) speaks to other computers without asking for an address, so it is only there with `all`
+
+While you make the app, `okeru-webview dev` lets the page reach the servers on your computer, so that Vite can tell it what has changed.
+
+## Coming from 0.1.0
+
+Until 0.1.0, the page could connect to everywhere. If your app speaks to a server or loads something from another site, add those to `connect`. `connect: ['all']` leaves it as it was.

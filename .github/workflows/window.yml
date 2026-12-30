@@ -237,6 +237,9 @@ jobs:
       - name: CORS を許さないサーバーと話す
         if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/fetch.ts
+      - name: 書いたサイトにだけつなぎ、iframe のサイトから守る
+        if: ${{ !cancelled() }}
+        run: ${{ matrix.screen }} bun packages/webview/tests/outside.ts
       - name: パスワードなどを OS の保管庫に入れて、取り出す
         if: ${{ !cancelled() }}
         run: ${{ matrix.screen }} bun packages/webview/tests/secrets.ts

@@ -191,6 +191,8 @@ pub enum Asked {
     Launched(bool),
     /// Whether the page was loaded anew, as the one before crashed or hung.
     Reloaded,
+    /// The page wanted to connect to this one, and its policy has kept it from that.
+    Blocked(Said),
     Read(FileNumber),
     /// Not when somebody else has changed it since the page last had it.
     Write(FileNumber),
@@ -318,6 +320,7 @@ impl Asked {
         Ok(match name {
             "launched" => Self::Launched(said(body)?),
             "reloaded" => Self::Reloaded,
+            "blocked" => Self::Blocked(said(body)?),
             "read" => Self::Read(number.parse()?),
             "write" => Self::Write(number.parse()?),
             "overwrite" => Self::Overwrite(number.parse()?),

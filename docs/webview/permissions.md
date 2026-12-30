@@ -43,7 +43,7 @@ The text after `=` is what macOS shows when it asks for the camera, the micropho
 
 When you [sign the app](signing.md) with `--sign`, it gets the entitlements for the camera and the microphone that macOS wants besides.
 
-Which servers the page can reach without CORS is said in another place: [Fetch from other servers](fetch.md#say-where-the-app-may-go).
+Which servers the page can reach is said in another place: [Say where the app may connect to](connect.md).
 
 ## Open the settings of the system
 

@@ -4,6 +4,7 @@ use crate::allowed::{self, Allowed};
 use crate::asked::{Answer, Choice, Given, Once, Pass, Saying, failed, json};
 use crate::badge::{Mark, Marks};
 use crate::bounds::{self, Change, Wanted};
+use crate::connect;
 use crate::disk::{self, Disk};
 use crate::files::Files;
 use crate::guide::Look;
@@ -14,6 +15,8 @@ use crate::host::{Host, Hosts, Stands};
 use crate::icon;
 use crate::identity::{self, Verify};
 use crate::launch::{self, Begin, Launch, Launches};
+#[cfg(not(target_os = "linux"))]
+use crate::leaving;
 use crate::menus::{self, Chosen, Item, Popup, Role, Shared, Shortcut, Tray, What, WhenClosed};
 use crate::names::{AppName, Keys, Pasted, WindowName};
 use crate::page::Page;
@@ -42,6 +45,7 @@ use tao::platform::windows::WindowBuilderExtWindows;
 use tao::window::{Fullscreen, Icon, Window, WindowBuilder, WindowId};
 #[cfg(target_os = "macos")]
 use wry::WebViewExtMacOS;
+use wry::http::HeaderValue;
 use wry::{
     NewWindowResponse, PageLoadEvent, RequestAsyncResponder, WebContext, WebView, WebViewBuilder,
 };
@@ -248,6 +252,19 @@ fn of_page_itself(script: &str) -> String {
         "if (window === window.top && location.href.startsWith('{WRITTEN}')) {{ (() => {{ {script}\n}})(); }}"
     )
 }
+/// For the frames in the page. There is nothing secret in it. Those of the app itself show their dialogs by way of the page: the web views
+/// show them as little as those of another site. And a link of another site that leads the whole window away goes to the browser anyway, but
+/// the web view of Linux would first give up what the page is loading.
+const IN_FRAMES: &str = r"if (window !== window.top) try {
+  const { alert, confirm, prompt } = window.top;
+  Object.assign(window, { alert, confirm, prompt });
+  if (!window.top.RTCPeerConnection) delete window.RTCPeerConnection;
+} catch {
+  addEventListener('click', (event) => {
+    const link = event.composedPath().find((one) => one instanceof HTMLAnchorElement);
+    if (link && (link.target === '_top' || (link.target === '_parent' && window.parent === window.top))) link.target = '_blank';
+  }, true);
+}";
 /// Whether it is a page of the app.
 pub fn is_own(address: &str) -> bool {
     address.starts_with(WRITTEN) || address.starts_with(ADDRESS)
@@ -285,15 +302,6 @@ fn copy(window: &Window, text: &str) -> bool {
 fn copy(_: &Window, text: &str) -> bool {
     crate::clipboard::write(text)
 }
-/// The window shows its own page, and the browser all others.
-fn stays(address: &str) -> bool {
-    let stays = is_own(address) || address == "about:blank" || address == "about:srcdoc";
-    if !stays {
-        system::visit(address);
-    }
-    stays
-}
-
 fn answered(said: Result<(), String>) -> Answer {
     match said {
         Ok(()) => json(&()),
@@ -352,8 +360,9 @@ impl App {
     /// What runs in the page of a window before all else.
     fn added_for(&self, host: &Host) -> serde_json::Result<String> {
         Ok(of_page_itself(&format!(
-            "const PASS = \"{}\", WINDOW = {}, SYSTEM = \"{}\", ALLOWED = {}, OVERLAY = {}, RUNS = {};\n{}",
+            "const PASS = \"{}\", CLOSED = {}, WINDOW = {}, SYSTEM = \"{}\", ALLOWED = {}, OVERLAY = {}, RUNS = {};\n{}",
             host.pass.word(),
+            host.policy.is_some(),
             serde_json::to_string(&WindowName::from(host.id))?,
             std::env::consts::OS,
             self.allowed.names(),
@@ -411,6 +420,10 @@ impl App {
             self.place_of(shown).keep(&self.folder, &shown.kind);
         }
     }
+    fn policy(&self) -> Option<HeaderValue> {
+        let policy = connect::policy(&self.about.connect, self.about.dev.is_some())?;
+        policy.parse().ok()
+    }
     /// What answers to the page of a window.
     fn host(&self, window: &Window, begin: Begin) -> Host {
         let host = Host {
@@ -427,6 +440,7 @@ impl App {
             pass: Pass::new(),
             once: Once::default(),
             about: self.about.clone(),
+            policy: self.policy(),
             allowed: self.allowed.clone(),
             updates: self.updates.clone(),
             news: self.news.clone(),
@@ -558,15 +572,24 @@ impl App {
                 move |name, request, responder| hosts.answer(name, request, responder),
             );
         }
+        #[cfg(windows)]
+        let meant = leaving::Meant::default();
+        #[cfg(windows)]
+        let guarded = meant.clone();
         let builder = builder
             .with_initialization_script_for_main_only(added, true)
-            .with_clipboard(true)
+            // On Linux the page asks the window for it (`src/page.ts`)
+            .with_clipboard(cfg!(not(target_os = "linux")))
+            .with_initialization_script_for_main_only(IN_FRAMES, false)
             .with_accept_first_mouse(self.about.click_through)
             .with_permission_handler(move |kind| allowed.answer(kind))
             .with_devtools(cfg!(debug_assertions) || self.about.dev.is_some())
             .with_document_title_changed_handler(move |title| titled.tell(News::Title(id, title)))
-            .with_navigation_handler(|address| stays(&address))
             .with_new_window_req_handler(move |address, said| {
+                #[cfg(windows)]
+                if !meant.next() {
+                    return NewWindowResponse::Deny;
+                }
                 opening.visit(address, Wanted::from(&said));
                 NewWindowResponse::Deny
             })
@@ -578,6 +601,8 @@ impl App {
             .with_hotkeys_zoom(true)
             .with_transparent(self.allowed.has(allowed::What::Transparent))
             .with_url(address);
+        #[cfg(not(target_os = "linux"))]
+        let builder = builder.with_navigation_handler(|address| leaving::shows(&address));
         #[cfg(target_os = "macos")]
         let builder = {
             use wry::WebViewBuilderExtDarwin;
@@ -607,6 +632,10 @@ impl App {
         };
         #[cfg(not(target_os = "linux"))]
         let view = builder.build(window)?;
+        #[cfg(target_os = "macos")]
+        leaving::guard(&view);
+        #[cfg(windows)]
+        leaving::guard(&view, &guarded);
         #[cfg(not(target_os = "linux"))]
         if !self.allowed.has(crate::allowed::What::Screen) {
             crate::screen::refuse(&view);

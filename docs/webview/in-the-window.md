@@ -17,14 +17,16 @@ name, also where the web view of the system does not have it:
 | `window.close()`                                                               | closes it, and asks as above                                                                              |
 | `alert()`, `confirm()`, `print()`                                              | are there on macOS too, whose web view lacks them                                                         |
 | `resizeTo()`, `moveTo()`, `requestFullscreen()`                                | [change the window](window-and-icon.md)                                                                   |
+| an `<iframe>` with another site                                                | shows it, when it stands in [`connect`](connect.md#pages-of-other-sites-in-an-iframe)                     |
 | a link to another site                                                         | opens it in the browser                                                                                   |
 | a video or a sound of the app                                                  | reads only the part that is played                                                                        |
 
 The window opens where it was closed, in the same size.
 
 Files that are chosen with `<input type="file">` or dropped on the window (`drop`) arrive as they do in a browser. Put them into a
-`FormData` and send them to your server with `fetch()`, or with `XMLHttpRequest` to show how far it has come. Three things to know:
+`FormData` and send them to your server with `fetch()`, or with `XMLHttpRequest` to show how far it has come. Four things to know:
 
+- Your server has to stand in [`connect`](connect.md)
 - They come from `app://localhost` (`http://app.localhost` on Windows). Your server has to allow that origin (CORS), or the page uses [`appFetch()`](fetch.md)
 - Sending a `<form action="https://…">` would take the window to another site, so it does not work. Use `fetch()`
 - A dropped file can only be read. To write into the same file, let the person choose it with `showOpenFilePicker()`

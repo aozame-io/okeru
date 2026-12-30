@@ -63,6 +63,8 @@ pub struct Host {
     pub pass: Pass,
     pub once: Once,
     pub about: Arc<About>,
+    /// What keeps the page from connecting to others (`connect.rs`).
+    pub policy: Option<HeaderValue>,
     pub allowed: Arc<Allowed>,
     pub programs: Programs,
     /// Nothing where the app has none.
@@ -115,6 +117,12 @@ impl Host {
         let path = request.uri().path();
         let Some(name) = path.strip_prefix(QUESTIONS) else {
             let mut answer = self.file(path, request);
+            // Also with a file that is no page: a worker has the policy that it came with
+            if let Some(policy) = &self.policy {
+                answer
+                    .headers_mut()
+                    .append("content-security-policy", policy.clone());
+            }
             if self.allowed.has(What::Threads) {
                 crate::threads::mark(&mut answer);
             }
@@ -412,6 +420,13 @@ impl Host {
                 // The new one is there before the old one goes
                 let held = wanted.map(|what| Held::new(what, name)).transpose();
                 done(held.map(|held| *awake = held))
+            }
+            Asked::Blocked(address) => {
+                eprintln!(
+                    "okeru-webview: the page may not connect to {:?}. Add it to `connect` in okeru.config.ts",
+                    address.as_ref()
+                );
+                empty(StatusCode::OK)
             }
             Asked::Reloaded => json(&self.reloaded.why()),
             Asked::Idle => said(crate::idle::seconds()),

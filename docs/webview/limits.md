@@ -9,5 +9,5 @@ The window shows a folder of files, and gives the page what the person has chose
 - **Updates everywhere.** Apps can [update themselves](updates.md), but not all: on macOS not those installed for everyone, and on
   Linux only those from the `.deb`, with a password each time
 - **Files that nobody chose.** The app does not reach them unless you [name the folders](disk.md#what-the-app-can-reach) that it needs
-- `prompt()` on macOS, and frames that show other sites. Nobody has needed them yet. [Say so](https://github.com/aozame-io/okeru/issues) if you do
+- `prompt()` on macOS. Nobody has needed it yet. [Say so](https://github.com/aozame-io/okeru/issues) if you do
 - On macOS, logging out stops at the app, which closes when nothing would be lost, and else asks. Then log out again

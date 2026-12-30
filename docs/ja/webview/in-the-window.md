@@ -16,13 +16,15 @@
 | `window.close()`                                                                | ウィンドウを閉じる。`beforeunload` と同じように、閉じる前に確認する                                                |
 | `alert()`、`confirm()`、`print()`                                               | macOS の WebView は対応していないが、okeru が補うため使える                                                        |
 | `resizeTo()`、`moveTo()`、`requestFullscreen()`                                 | [ウィンドウの大きさと位置](window-and-icon.md)を変更する                                                           |
+| ほかのサイトを表示する `<iframe>`                                               | [`connect`](connect.md#iframe-にほかのサイトを表示する) に指定したサイトを表示する                                 |
 | ほかのサイトへのリンク                                                          | ブラウザで開く                                                                                                     |
 | アプリに含まれる動画や音声                                                      | 再生する部分だけを読み込む                                                                                         |
 
 ウィンドウは、前回閉じたときと同じ位置とサイズで開きます。
 
-`<input type="file">` で選択したファイルや、ウィンドウにドロップしたファイル（`drop`）は、ブラウザと同じように受け取れます。`FormData` に追加し、`fetch()` で自分のサーバーに送信してください。送信の進捗を表示する場合は `XMLHttpRequest` を使います。次の 3 点に注意してください。
+`<input type="file">` で選択したファイルや、ウィンドウにドロップしたファイル（`drop`）は、ブラウザと同じように受け取れます。`FormData` に追加し、`fetch()` で自分のサーバーに送信してください。送信の進捗を表示する場合は `XMLHttpRequest` を使います。次の 4 点に注意してください。
 
+- 送信先のサーバーを [`connect`](connect.md) に指定する必要があります
 - リクエストのオリジンは `app://localhost`（Windows では `http://app.localhost`）です。サーバー側で、このオリジンを CORS で許可する必要があります。許可できない場合は、[`appFetch()`](fetch.md) を使います
 - `<form action="https://…">` の送信は、ウィンドウをほかのサイトに移動させてしまうため、動作しません。`fetch()` を使ってください
 - ドロップされたファイルは読み取り専用です。同じファイルに書き込む場合は、ユーザーに `showOpenFilePicker()` で選択してもらってください

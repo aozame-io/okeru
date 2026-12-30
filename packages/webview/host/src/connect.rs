@@ -1,5 +1,6 @@
-//! Where the page may fetch from (`fetch` in the settings of the app). It is looked at here for each request, and again wherever an
-//! answer leads on to: nothing in the page can go around it.
+//! Where the page may connect to (`connect` in the settings of the app). What it loads and sends by itself is held to that by a policy
+//! that comes with each of its files (`policy`). What it asks of the window (`src/page/fetch.ts`) is looked at here for each request, and
+//! again wherever an answer leads on to: nothing in the page can go around it.
 use serde::Deserialize;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, ToSocketAddrs};
 use url::{Host, Url};
@@ -62,10 +63,12 @@ impl WebAddress {
     }
 }
 
-/// `https://api.example.com`, `https://*.example.com`, `https://*` or `local`. `src/model/names.ts` has the same rule.
+/// `https://api.example.com`, `https://*.example.com`, `https://*`, `local` or `all`. `src/model/names.ts` has the same rule.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq)]
 #[serde(try_from = "String")]
 pub enum Rule {
+    /// The page is as in a browser. The window still keeps away from what is `Local`.
+    All,
     /// This computer, and the others on the network at home or at work.
     Local,
     Web {
@@ -88,6 +91,9 @@ impl TryFrom<String> for Rule {
     fn try_from(text: String) -> Result<Self, String> {
         if text == "local" {
             return Ok(Self::Local);
+        }
+        if text == "all" {
+            return Ok(Self::All);
         }
         let wrong = || format!("{text} is no address such as https://api.example.com");
         let (scheme, rest) = text.split_once("://").ok_or_else(wrong)?;
@@ -140,6 +146,10 @@ fn port_of(address: &str) -> Option<(Host<String>, u16)> {
 }
 impl Rule {
     fn fits(&self, address: &WebAddress) -> bool {
+        if *self == Self::All {
+            // Without it, a name could lead home (`may`)
+            return address.is_secure();
+        }
         let Self::Web {
             is_secure,
             host,
@@ -157,6 +167,51 @@ impl Rule {
                 Hosts::Named(named) => name == named,
             }
     }
+}
+
+/// What the rules are for the page itself, as a web server says it: `Content-Security-Policy`. Nothing for a page that may go anywhere. All
+/// that the app has of its own stays as it is without a policy, also script that is written into the page.
+///
+/// A policy knows only names. So `Local` is there what always leads home, and a `*` also stands for a name that leads there: a browser lets
+/// any page go so far, and keeps the answer from it.
+pub fn policy(rules: &[Rule], is_being_made: bool) -> Option<String> {
+    use std::fmt::Write;
+    if rules.contains(&Rule::All) {
+        return None;
+    }
+    let own = crate::window::WRITTEN.trim_end_matches('/');
+    let mut policy = format!("default-src 'self' {own} 'unsafe-inline' 'unsafe-eval' data: blob:");
+    let home = is_being_made || rules.contains(&Rule::Local);
+    for name in ["localhost", "127.0.0.1", "*.localhost", "*.local"] {
+        for scheme in ["http", "https", "ws", "wss"].iter().filter(|_| home) {
+            let _ = write!(policy, " {scheme}://{name}:*");
+        }
+    }
+    for rule in rules {
+        let Rule::Web {
+            is_secure,
+            host,
+            port,
+        } = rule
+        else {
+            continue;
+        };
+        let host = match host {
+            Hosts::Any => "*".to_owned(),
+            Hosts::Under(end) => format!("*{end}"),
+            Hosts::Named(name) => name.clone(),
+        };
+        let port = port.map_or_else(|| ":*".to_owned(), |port| format!(":{port}"));
+        let schemes = if *is_secure {
+            ["https", "wss"]
+        } else {
+            ["http", "ws"]
+        };
+        for scheme in schemes {
+            let _ = write!(policy, " {scheme}://{host}{port}");
+        }
+    }
+    Some(policy)
 }
 
 /// Asks the system where a name leads to, which may take some seconds.
@@ -188,10 +243,11 @@ pub fn may(rules: &[Rule], address: &WebAddress, look: Look) -> bool {
     let is_any = |rule: &Rule| {
         matches!(
             rule,
-            Rule::Web {
-                host: Hosts::Any,
-                ..
-            }
+            Rule::All
+                | Rule::Web {
+                    host: Hosts::Any,
+                    ..
+                }
         )
     };
     if fitting.clone().any(is_named) {
@@ -404,6 +460,41 @@ mod tests {
     }
 
     #[test]
+    fn all_is_not_what_is_at_home() {
+        assert!(allows(&["all"], "https://example.com:8443/", some));
+        for other in [
+            "http://example.com/",
+            "https://router.example/",
+            "https://192.168.0.1/",
+        ] {
+            assert!(!allows(&["all"], other, some), "{other}");
+        }
+        assert!(allows(&["all", "local"], "https://router.example/", some));
+    }
+
+    #[test]
+    fn the_page_is_held_to_the_same() {
+        let policy = |rules: &[&str]| {
+            let rules = rules
+                .iter()
+                .map(|rule| Rule::try_from((*rule).to_owned()).unwrap());
+            policy(&rules.collect::<Vec<_>>(), false)
+        };
+        let nothing = policy(&[]).unwrap();
+        assert!(nothing.starts_with("default-src 'self' "));
+        assert!(!nothing.contains('*'), "{nothing}");
+        let some = policy(&["https://a.example", "http://*.b.example:*", "https://*"]).unwrap();
+        let added = some.strip_prefix(&nothing).unwrap();
+        assert_eq!(
+            added,
+            " https://a.example:443 wss://a.example:443 http://*.b.example:* ws://*.b.example:* https://*:443 wss://*:443"
+        );
+        let home = policy(&["local"]).unwrap();
+        assert!(home.contains(" ws://127.0.0.1:*") && !home.contains("//*:"));
+        assert_eq!(policy(&["https://a.example", "all"]), None);
+    }
+
+    #[test]
     fn what_is_not_encrypted_can_lead_home() {
         assert!(!allows(&["http://*"], "http://example.com/", some));
         let both = ["http://*", "local"];
@@ -432,7 +523,7 @@ mod tests {
     #[test]
     fn a_rule_is_read_as_where_it_is_written() {
         let all: serde_json::Value =
-            serde_json::from_str(include_str!("../../../tests/addresses.json")).unwrap();
+            serde_json::from_str(include_str!("../../tests/addresses.json")).unwrap();
         for (kind, is_right) in [("right", true), ("wrong", false)] {
             for rule in all[kind].as_array().unwrap() {
                 let read = serde_json::from_value::<Rule>(rule.clone());

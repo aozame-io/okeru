@@ -30,9 +30,9 @@ const app = await cli(
   'talks',
   '--id=io.example.talks',
   '--out=talks-app',
-  `--fetch=http://127.0.0.1:${port}`,
-  '--fetch=https://*',
-  '--fetch=https://localhost:*',
+  `--connect=http://127.0.0.1:${port}`,
+  '--connect=https://*',
+  '--connect=https://localhost:*',
 );
 const silent = await cli('talks', '--id', 'io.example.silent', '--out', 'silent-app');
 const { open } = (await import(join(folder, 'node_modules/@okeru/webview/dist/test.js'))) as {

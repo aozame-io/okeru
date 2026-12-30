@@ -124,7 +124,7 @@ export async function setShortcuts(
   return (await own()?.setShortcuts(shortcuts)) ?? Object.keys(shortcuts);
 }
 /**
- * `fetch()`, but the window speaks to the server and not the page, so CORS does not matter. Only for the addresses in `fetch` of
+ * `fetch()`, but the window speaks to the server and not the page, so CORS does not matter. Only for the addresses in `connect` of
  * okeru.config.ts. In a browser it is `fetch()` itself.
  */
 export const appFetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> =>

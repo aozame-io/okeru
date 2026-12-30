@@ -151,20 +151,20 @@ const inLetters = (rule: string): string =>
     /(?<=\/\/(?:\*\.)?)[^:*]*[^\s!-~][^:*]*/u,
     (host) => new URL(`http://${host}`).hostname,
   );
-/** Where the page may fetch from by way of the window. `host/src/fetch/addresses.rs` has the same rule. */
-export const FetchRule = pipe(
+/** Where the page may connect to, by itself or by way of the window. `host/src/connect.rs` has the same rule. */
+export const ConnectRule = pipe(
   text('WrittenRule', { min: 1, max: 1000 }),
   check(
-    (rule) => rule === 'local' || isWebRule(rule),
+    (rule) => rule === 'local' || rule === 'all' || isWebRule(rule),
     ({ input }) =>
-      `it is ${input}. Write an address without a path, such as https://api.example.com, https://*.example.com or https://*, or local`,
+      `it is ${input}. Write an address without a path, such as https://api.example.com, https://*.example.com or https://*, or local, or all`,
   ),
   transform((rule) => inLetters(rule)),
-  text('FetchRule', { min: 1, max: 1000 }),
+  text('ConnectRule', { min: 1, max: 1000 }),
 );
-export type FetchRule = InferOutput<typeof FetchRule>;
-export const FetchRules = pipe(
-  array(FetchRule),
+export type ConnectRule = InferOutput<typeof ConnectRule>;
+export const ConnectRules = pipe(
+  array(ConnectRule),
   check(
     (rules) =>
       rules.some((rule) => rule === 'local') ||
