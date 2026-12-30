@@ -32,6 +32,8 @@ await bundle({
   entrypoints: [join(OWN, 'src/page.ts')],
   target: 'browser',
   format: 'iife',
+  // Android では、アプリの HTML のどれにも入るので、iframe の中でも読まれる。iPhone と同じく、一番上のページでだけ動かす
+  banner: 'if(self===top)',
   minify: { whitespace: true, syntax: true },
   outdir: DIST,
 });
