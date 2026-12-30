@@ -7,6 +7,7 @@ import {
   type InferOutput,
   literal,
   maxLength,
+  minLength,
   object,
   type ObjectEntries,
   omit,
@@ -37,12 +38,16 @@ import {
   FetchRules,
   FileEnding,
   FolderName,
+  Language,
   Mac,
   Maker,
   PageAddress,
   ProfileName,
   Reason,
   ServiceType,
+  StoreName,
+  StorePublisher,
+  StorePublisherName,
   TeamId,
   TimestampAddress,
   Version,
@@ -130,6 +135,14 @@ const SignOptions = strictObject({
   ),
 });
 export type SignSettings = InferOutput<typeof SignOptions>;
+/** Strict: all of it is copied by hand from another place. */
+const StoreOptions = strictObject({
+  name: StoreName,
+  publisher: StorePublisher,
+  publisherName: StorePublisherName,
+  languages: optional(pipe(array(Language), minLength(1))),
+});
+export type StoreSettings = InferOutput<typeof StoreOptions>;
 const Install = object({
   app: DiskPath,
   outdir: DiskPath,
@@ -139,6 +152,7 @@ const Install = object({
   welcome: optional(DiskPath),
   picture: optional(DiskPath),
   sign: optional(either(boolean(), SignOptions), false),
+  store: optional(StoreOptions),
 });
 
 export const Config = object({

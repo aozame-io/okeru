@@ -46,15 +46,17 @@ All of it can be in [okeru.config.ts or okeru.config.toml](config.md) instead, a
 
 `[app]` is the folder with the app (`native`).
 
-| Option             | What it is                                                                                  |
-| ------------------ | ------------------------------------------------------------------------------------------- |
-| `--out <folder>`   | the folder to write into (`release`)                                                        |
-| `--maker <name>`   | who makes the app, such as `"Example <hello@example.com>"` (the name of the app)            |
-| `--choices`        | whoever installs the app can [choose](../installer.md#let-people-choose)                    |
-| `--license <file>` | the terms, a text                                                                           |
-| `--welcome <file>` | a text that is shown first                                                                  |
-| `--picture <file>` | a PNG to show ([sizes](../installer.md#make-it-yours))                                      |
-| `--sign`           | [signs](../signing.md) the app and the installer. `--no-sign` leaves out what the file says |
+| Option             | What it is                                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------- |
+| `--out <folder>`   | the folder to write into (`release`)                                                                    |
+| `--maker <name>`   | who makes the app, such as `"Example <hello@example.com>"` (the name of the app)                        |
+| `--choices`        | whoever installs the app can [choose](../installer.md#let-people-choose)                                |
+| `--license <file>` | the terms, a text                                                                                       |
+| `--welcome <file>` | a text that is shown first                                                                              |
+| `--picture <file>` | a PNG to show ([sizes](../installer.md#make-it-yours))                                                  |
+| `--sign`           | [signs](../signing.md) the app and the installer. `--no-sign` leaves out what the file says             |
+| `--store`          | makes a package for the [Microsoft Store](../store.md) instead (`.msix`). Only on Windows               |
+| `--try`            | with `--store`: opens the app on this computer [as if it came from the Store](../store.md#try-it-first) |
 
 ## Get ready for signing
 
