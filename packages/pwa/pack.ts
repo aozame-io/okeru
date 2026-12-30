@@ -13,9 +13,11 @@ async function bundle(config: Bun.BuildConfig): Promise<Bun.BuildArtifact[]> {
 process.chdir(import.meta.dir);
 await rm('dist', { recursive: true, force: true });
 // The worker is a file of its own in every app, so it goes into finish.ts as text
-async function workerWith(parts: 'more' | 'less'): Promise<string> {
+async function workerWith(parts: 'more' | 'less', entry = 'src/worker.ts'): Promise<string> {
   const [worker] = await bundle({
-    entrypoints: ['src/worker.ts'],
+    entrypoints: [entry],
+    // Without a build, as in development
+    ...(entry.includes('dev') ? { define: { BUILD: '{}' } } : {}),
     target: 'browser',
     format: 'iife',
     minify: true,
@@ -35,11 +37,12 @@ async function workerWith(parts: 'more' | 'less'): Promise<string> {
 }
 await Bun.write(
   'src/workerSource.ts',
-  `// Written by pack.ts from worker.ts\nexport const workerSource: string = ${await workerWith('more')};\n/** Without what only some apps turn on. */\nexport const smallWorkerSource: string = ${await workerWith('less')};\n`,
+  `// Written by pack.ts from worker.ts\nexport const workerSource: string = ${await workerWith('more')};\n/** Without what only some apps turn on. */\nexport const smallWorkerSource: string = ${await workerWith('less')};\n/** For the development server. */\nexport const pushWorkerSource: string = ${await workerWith('less', 'src/dev/worker.ts')};\n`,
 );
 await bundle({ entrypoints: ['src/page.ts'], target: 'browser', outdir: 'dist' });
 // On its own, since it also runs on servers without anything of Node, such as Cloudflare Workers
 await bundle({ entrypoints: ['src/hono.ts'], target: 'browser', outdir: 'dist' });
+await bundle({ entrypoints: ['src/push.ts'], target: 'browser', outdir: 'dist' });
 await bundle({
   entrypoints: ['finish', 'config', 'vite', 'nuxt', 'sveltekit', 'cli'].map(
     (name) => `src/${name}.ts`,
@@ -53,7 +56,7 @@ const { cleanupSource } = await import('./src/cleanup');
 await Bun.write('dist/cleanup-sw.js', cleanupSource);
 // With the settings for what is published, which know nothing of Bun, so that a Bun.* in src is an error
 await Bun.$`bun check --no-script -p tsconfig.build.json`;
-const typed = ['page', 'finish', 'config', 'vite', 'nuxt', 'sveltekit', 'hono'];
+const typed = ['page', 'finish', 'config', 'vite', 'nuxt', 'sveltekit', 'hono', 'push'];
 await writePublishedTypes({
   entrypoints: typed.map((name) => `src/${name}.ts`),
   names: typed,

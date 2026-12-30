@@ -14,6 +14,7 @@
 | `@okeru/pwa`               | [ページで使う関数](page.md)                                                                           |
 | `@okeru/pwa/vite`          | Vite のプラグイン `okeru()`                                                                           |
 | `@okeru/pwa/hono`          | `okeru()`。サーバー用のミドルウェア（[hono](../frameworks/hono.md#サーバーでレンダリングする場合)）   |
+| `@okeru/pwa/push`          | `createPush()`。サーバーから[通知](../notifications.md#3-サーバーを用意する)を送る                    |
 | `@okeru/pwa/sveltekit`     | アダプターをラップする `okeru()`（[SvelteKit](../frameworks/sveltekit.md)）                           |
 | `@okeru/pwa/nuxt`          | [Nuxt](../frameworks/nuxt.md) のモジュール                                                            |
 | `@okeru/pwa/config`        | [okeru.config.ts](config.md) で使う `defineConfig()`                                                  |

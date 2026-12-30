@@ -14,17 +14,18 @@
 
 `way` と `installed` については[インストールボタン](../install-button.md)、`ready` と `until` については[更新](../updates.md)、`copied` については[サーバーがレンダリングするページ](../server-pages.md)を参照してください。`online` は、ブラウザの `navigator.onLine` の値です。実際には通信できない状態でも `true` になることがあります。
 
-| 関数                                            | 説明                                                                                                                  |
-| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `outbox()`                                      | [送信待ちのデータ](../sending.md#送信待ちのデータを表示する)を扱う。`get`、`subscribe`、`read`、`send`、`drop` がある |
-| `onChanged(listener)`                           | キャッシュしたレスポンスの[内容が変わった](../api-answers.md)ときに通知する                                           |
-| `onReceived(listener)`                          | [ほかのアプリから共有されたデータ](../sharing.md)や、アプリで開いたファイルを受け取る                                 |
-| `canPush()`                                     | このブラウザで[通知](../notifications.md)を受け取れるかどうかを返す                                                   |
-| `startPush(publicKey)`                          | 通知の許可を求め、サーバーに必要な情報を返す                                                                          |
-| `stopPush()`                                    | 通知の受け取りをやめる                                                                                                |
-| `keepAwake({ onChange })`                       | [画面のスリープを防ぐ](../keep-awake.md)                                                                              |
-| `every(pause, task, { first, retry, timeout })` | 時刻に合わせて処理を[繰り返す](../always-open.md)。`now`、`stop` がある                                               |
-| `toggleFullscreen()`                            | ページの[全画面表示](../always-open.md#全画面で表示する)を切り替える                                                  |
-| `openedAsApp()`                                 | ページが[アイコンから開かれた](../always-open.md#アプリとして開かれているかを判定する)かどうかを返す                  |
-| `storageState()`                                | [ストレージの使用状況](../always-open.md#端末のストレージ)を返す。`usage`、`quota`、`persisted` がある                |
-| `askPersist()`                                  | ストレージのデータを自動で削除しないよう、ブラウザに要求する                                                          |
+| 関数                                            | 説明                                                                                                                                                     |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `outbox()`                                      | [送信待ちのデータ](../sending.md#送信待ちのデータを表示する)を扱う。`get`、`subscribe`、`read`、`send`、`drop` がある                                    |
+| `onChanged(listener)`                           | キャッシュしたレスポンスの[内容が変わった](../api-answers.md)ときに通知する                                                                              |
+| `onReceived(listener)`                          | [ほかのアプリから共有されたデータ](../sharing.md)や、アプリで開いたファイルを受け取る                                                                    |
+| `canPush()`                                     | このブラウザで[通知](../notifications.md)を受け取れるかどうかを返す                                                                                      |
+| `startPush({ server })`                         | 通知の許可を求め、端末をサーバーに登録する。[状態](../notifications.md#2-ページにボタンを置く)を返す。代わりに公開鍵を渡すと、サーバーに必要な情報を返す |
+| `renewPush()`                                   | 許可を求めずに状態を返し、端末の現在の送信先をサーバーに伝える                                                                                           |
+| `stopPush()`                                    | 通知の受け取りをやめ、サーバーに伝える                                                                                                                   |
+| `keepAwake({ onChange })`                       | [画面のスリープを防ぐ](../keep-awake.md)                                                                                                                 |
+| `every(pause, task, { first, retry, timeout })` | 時刻に合わせて処理を[繰り返す](../always-open.md)。`now`、`stop` がある                                                                                  |
+| `toggleFullscreen()`                            | ページの[全画面表示](../always-open.md#全画面で表示する)を切り替える                                                                                     |
+| `openedAsApp()`                                 | ページが[アイコンから開かれた](../always-open.md#アプリとして開かれているかを判定する)かどうかを返す                                                     |
+| `storageState()`                                | [ストレージの使用状況](../always-open.md#端末のストレージ)を返す。`usage`、`quota`、`persisted` がある                                                   |
+| `askPersist()`                                  | ストレージのデータを自動で削除しないよう、ブラウザに要求する                                                                                             |

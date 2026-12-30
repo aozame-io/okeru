@@ -34,6 +34,7 @@ type Client = {
   url: string;
   postMessage: (message: unknown) => void;
   focus: () => Promise<unknown>;
+  navigate: (url: string) => Promise<unknown>;
 };
 type Worker = {
   addEventListener: ((name: 'install' | 'activate', listener: (event: Waiting) => void) => void) &
