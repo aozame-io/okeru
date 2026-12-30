@@ -1,20 +1,22 @@
 #!/usr/bin/env node
 /** The command line: `okeru-mobile <folder> --id io.example.app`, or only `okeru-mobile` where okeru.config.ts says the rest. */
 import { detect } from '../../core/src/app/detect';
-import { versionIn } from '../../core/src/app/project';
 import { argumentsIn, lookFor } from '../../core/src/commandLine';
 import { passedOver, said } from '../../core/src/configFile';
 import { read } from '../../core/src/model/read';
 import { version as own } from '../package.json';
 import { type Device, DEVICES } from './about';
-import { mobileConfigIn } from './configFile';
+import { mobileConfigIn, toldIn } from './configFile';
+import { develop } from './dev';
 import { open, pack } from './index';
 import { DeviceName } from './model/names';
 import { tell } from './model/options';
+import type { PackOptions } from './options';
 
 const HELP = `okeru-mobile ${own}: makes a built web app an app for iPhone, iPad and Android
 
   bunx @okeru/mobile [folder] [--id <id>] [options]
+  bunx @okeru/mobile dev <iphone|ipad|android> [--on <name>]
   bunx @okeru/mobile run <iphone|ipad|android> [--on <name>]
 
   All of it can be in \`mobile\` of okeru.config.ts or okeru.config.toml instead, in the folder
@@ -37,6 +39,8 @@ const HELP = `okeru-mobile ${own}: makes a built web app an app for iPhone, iPad
   --team <id>      the team at Apple that signs the app, such as A1B2C3D4E5
   --help, --version
 
+  dev <device>     while you make the app: runs the Vite of this folder and shows its page in the app,
+                   on what \`run\` opens. What you save is there at once. Ctrl+C ends it
   run <device>     builds the app that was made, and opens it: on a simulator (on a Mac with Xcode),
                    or on an Android phone or emulator (with Android Studio)
   --on <name>      which simulator, such as "iPhone 17", or which phone, as adb devices calls it`;
@@ -49,6 +53,15 @@ const deviceOf = (name: string | undefined): Device => {
     );
   return device;
 };
+
+/** `camera=For a = b`, by what comes before the first `=`. */
+const allowOf = (all: readonly string[]): Record<string, string> =>
+  Object.fromEntries(
+    all.map((one) => {
+      const [name = '', ...reason] = one.split('=');
+      return [name, reason.join('=')];
+    }),
+  );
 
 async function run(): Promise<void> {
   const { values, positionals } = argumentsIn({
@@ -78,14 +91,24 @@ async function run(): Promise<void> {
   const file = await mobileConfigIn('.');
   const outdir = values.out ?? file.outdir ?? 'mobile';
   const [folder, ...more] = positionals;
-  if (folder === 'run') {
-    if (more.length > 1) throw new Error('name one device: bunx @okeru/mobile run iphone');
+  const given: Partial<PackOptions> = said({
+    id: values.id,
+    icon: values.icon,
+    version: values['app-version'],
+    allow: values.allow === undefined ? undefined : allowOf(values.allow),
+  });
+  if (folder === 'dev' || folder === 'run') {
+    if (more.length > 1) throw new Error(`name one device: bunx @okeru/mobile ${folder} iphone`);
     const device = deviceOf(more[0]);
+    if (folder === 'dev') {
+      await develop({ ...given, device, ...said({ on: values.on }) });
+      return;
+    }
     const on = await open({ app: outdir, device, ...said({ on: values.on }) });
     console.log(`the app is open on ${on}`);
     return;
   }
-  if (folder !== undefined) await lookFor(folder, ['run']);
+  if (folder !== undefined) await lookFor(folder, ['dev', 'run']);
   if (more.length > 0)
     throw new Error(
       'name one folder: bunx @okeru/mobile dist --id io.example.app. Or say it as `page` in okeru.config.ts or okeru.config.toml',
@@ -94,31 +117,15 @@ async function run(): Promise<void> {
   const { folder: page } = built === undefined ? await detect() : { folder: built };
   const other = folder === undefined ? undefined : await passedOver(folder);
   if (other !== undefined) tell(other);
-  const id = values.id ?? file.id;
-  if (id === undefined)
-    throw new Error(
-      '--id is missing, and there is no `id` in okeru.config.ts or okeru.config.toml: what the app is called among all apps, such as io.example.app',
-    );
-  const version = values['app-version'] ?? file.version ?? (await versionIn('.'));
-  const { icon, team } = values;
+  const { id, ...told } = await toldIn('.', given);
   const made = await pack({
-    ...file,
-    ...said({ version, icon, team }),
+    ...told,
+    ...said({ team: values.team }),
     page,
     outdir,
     id,
     ...(values.build === undefined ? {} : { build: Number(values.build) }),
     ...(values.for === undefined ? {} : { devices: values.for.map((name) => deviceOf(name)) }),
-    ...(values.allow === undefined
-      ? {}
-      : {
-          allow: Object.fromEntries(
-            values.allow.map((one) => {
-              const [name = '', ...reason] = one.split('=');
-              return [name, reason.join('=')];
-            }),
-          ),
-        }),
   });
   if (made.ios !== undefined) console.log(`${made.ios} is ready to open in Xcode`);
   if (made.android !== undefined) console.log(`${made.android} is ready to open in Android Studio`);

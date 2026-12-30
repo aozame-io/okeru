@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test';
 
-import { letIn, loosened } from '../src/policy';
+import { letIn, loosened } from '../src/app/policy';
 
 const ADDRESS = 'http://127.0.0.1:5';
 const WANTED = { 'connect-src': ADDRESS, 'script-src': "'unsafe-eval'" };

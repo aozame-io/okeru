@@ -9,6 +9,7 @@ import { chmod, copyFile, cp, mkdir, readFile, writeFile } from 'node:fs/promise
 import { basename, dirname, join } from 'node:path';
 
 import { manifestIn } from '../../core/src/app/manifestIn';
+import { hasPolicy } from '../../core/src/app/policy';
 import { exists, MARK, clear } from '../../core/src/folder';
 import { isIn } from '../../core/src/isIn';
 import { colourOf } from '../../core/src/picture/icons';
@@ -23,7 +24,6 @@ import { packSettings, tell } from './model/options';
 import { orderedOf, updateFileFor } from './model/update';
 import type { PackOptions } from './options';
 import { drawnAt, smallerOnes } from './pictures';
-import { hasPolicy } from './policy';
 import { run } from './run';
 
 export { makeInstaller } from './installer/index';
