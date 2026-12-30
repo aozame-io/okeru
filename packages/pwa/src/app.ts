@@ -66,15 +66,19 @@ function parsed(text: string, path: string): Record<string, unknown> {
   return all;
 }
 
-/** A name for an app that has said none. */
-async function nameFor(folder: string, root: string): Promise<string | undefined> {
-  const page =
-    (await textOf(join(folder, 'index.html'))) ?? (await textOf(join(root, 'index.html')));
+async function titleIn(folder: string): Promise<string | undefined> {
+  const page = await textOf(join(folder, 'index.html'));
   const title = /<title\b[^>]*>([^<]*)<\/title>/iu
     .exec(page ?? '')?.[1]
     ?.replaceAll(/&(amp|lt|gt|quot|#39);/gu, (all, name: string) => ENTITIES[name] ?? all)
     .trim();
-  if (title !== undefined && title !== '') return title;
+  return title === '' ? undefined : title;
+}
+
+/** A name for an app that has said none. */
+export async function nameFor(folder: string, root: string): Promise<string | undefined> {
+  const title = (await titleIn(folder)) ?? (await titleIn(root));
+  if (title !== undefined) return title;
   const text = await textOf(join(root, 'package.json'));
   if (text === undefined) return undefined;
   return read(PackageJson, parsed(text, 'package.json'))?.name ?? undefined;
@@ -96,7 +100,7 @@ const firstOf = (places: readonly string[]): Promise<string | undefined> =>
  * The picture to make icons of, where nobody said which. One beside package.json comes first, since it did before the
  * others were looked at, and another picture would change the icon of an app that people have.
  */
-async function pictureIn(
+export async function pictureIn(
   there: ReadonlySet<FilePath>,
   folder: string,
   root: string,

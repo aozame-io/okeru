@@ -88,15 +88,20 @@ function toldOf({ form }: Part): JsonSchema {
   };
 }
 
+/** Both parts take the same manifest. */
+const withManifest = (part: JsonSchema): JsonSchema => ({
+  ...part,
+  properties: { ...part.properties, manifest: toldOf(manifest) },
+});
+
 export async function configSchema(): Promise<JsonSchema> {
   // No function can be written in TOML
   const { leaveOut: _leaveOut, ...entries } = Settings.entries;
-  const pwa = told(object(entries));
   // It is only there to say that it is gone
   const { mac: _mac, ...webview } = Webview.entries;
   const parts = {
-    pwa: { ...pwa, properties: { ...pwa.properties, manifest: toldOf(manifest) } },
-    webview: told(object(webview)),
+    pwa: withManifest(told(object(entries))),
+    webview: withManifest(told(object(webview))),
     mobile: told(Mobile),
   };
   return {

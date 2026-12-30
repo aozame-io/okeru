@@ -36,12 +36,12 @@ onScopeDispose(
   <aside>
     <p v-if="!state.online">You are offline. You can go on.</p>
     <button v-if="state.ready" @click="pwa.update()">Show the new version</button>
-    <button v-if="state.way === 'prompt'" @click="pwa.install()">Install</button>
+    <button v-if="state.canInstall" @click="pwa.install()">Install</button>
   </aside>
 </template>
 ```
 
-- In Safari and inside other apps, `way` is another word, and you show steps in place of a button: [An install button](../install-button.md)
+- Safari cannot be asked to install an app, so `install()` shows the person the steps there: [An install button](../install-button.md)
 - `update()` reloads the page. Call it from a button only: [Updates](../updates.md)
 
 ## Try it

@@ -36,12 +36,12 @@ onScopeDispose(
   <aside>
     <p v-if="!state.online">You are offline. You can go on.</p>
     <button v-if="state.ready" @click="pwa.update()">Show the new version</button>
-    <button v-if="state.way === 'prompt'" @click="pwa.install()">Install</button>
+    <button v-if="state.canInstall" @click="pwa.install()">Install</button>
   </aside>
 </template>
 ```
 
-- Safari やアプリ内ブラウザでは `way` の値が変わるため、ボタンは表示されません。代わりに手順を表示してください（[インストールボタン](../install-button.md)）
+- Safari やアプリ内ブラウザでは、`install()` がインストールの手順を表示します（[インストールボタン](../install-button.md)）
 - `update()` はページを再読み込みします。ボタンが押されたときだけ呼び出してください（[更新](../updates.md)）
 
 ## 動作を確認する
