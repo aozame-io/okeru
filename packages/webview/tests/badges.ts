@@ -6,6 +6,9 @@ async function stacks(): Promise<void> {
   const listed = await Bun.$`powershell -NoProfile -Command ${ask}`.text();
   const all = listed.trim().split(/\r?\n/u);
   console.error('STUCK', all);
+  const titles =
+    'Get-Process | Where-Object MainWindowTitle | ForEach-Object { "$($_.Id) $($_.MainWindowTitle)" }';
+  console.error('TITLES', await Bun.$`powershell -NoProfile -Command ${titles}`.text());
   const pid = all.find((line) => !/powershell|conhost/u.test(line))?.split(' ')[0] ?? '';
   const said =
     await Bun.$`${CDB} -pv -p ${pid} -y ${String.raw`srv*C:\symbols*https://msdl.microsoft.com/download/symbols`} -c ${'~*k 60;qd'}`
@@ -22,7 +25,7 @@ async function problems(): Promise<unknown[]> {
 }
 const END = Date.now() + 18 * 60_000;
 const run = async (count: number, stuck: number): Promise<void> => {
-  if (stuck === 2 || Date.now() > END) return;
+  if (stuck === 3 || Date.now() > END) return;
   const began = Date.now();
   const timer = setTimeout(() => void stacks(), 95_000);
   const said = await problems();

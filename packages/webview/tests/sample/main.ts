@@ -274,7 +274,9 @@ else
         const isRecovered = handle.name.startsWith('recover');
         await (isRecovered ? recover : (all[handle.name] ?? run))(handle);
       } catch (error) {
+        document.title = `said ${String(error)}`;
         await write(handle, JSON.stringify({ error: String(error) }));
+        document.title += ' and wrote';
       }
     })();
   });
