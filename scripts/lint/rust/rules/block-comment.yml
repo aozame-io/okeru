@@ -1,7 +1,0 @@
-id: block-comment
-language: rust
-severity: error
-message: 'コメントは `/* … */` でなく `//`、説明は `/** … */` でなく `///`'
-note: '入れ子や閉じ忘れで、コードが丸ごと消えることがある'
-rule:
-  kind: block_comment

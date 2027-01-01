@@ -142,10 +142,8 @@ jobs:
       - run: bunx --bun dev-tools rust lint
       - run: bun scripts/clippy.ts helper
       - run: bun scripts/clippy.ts others
-      - name: 書き方をそろえるカスタムルール
-        run: |
-          ast-grep test -c scripts/lint/rust/sgconfig.yml --skip-snapshot-tests
-          ast-grep scan -c scripts/lint/rust/sgconfig.yml --error
+      - run: bunx --bun dev-tools rust style
+      - run: bunx --bun dev-tools rust files
       - run: bunx --bun dev-tools rust test
 
   browsers:

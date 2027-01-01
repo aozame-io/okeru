@@ -74,7 +74,7 @@
     "node": ">=22.12"
   },
   "devDependencies": {
-    "@aozame/dev-tools": "0.1.12",
+    "@aozame/dev-tools": "0.1.13",
     "@fontsource-variable/noto-sans-jp": "5.3.2",
     "@najimu/theme": "0.2.1-alpha.3",
     "@playwright/test": "1.66.1",

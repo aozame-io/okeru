@@ -1,9 +1,0 @@
-id: lazy-static
-language: rust
-severity: error
-message: '`static` の `OnceLock` を `get_or_init` で作らず、`LazyLock::new` に作り方ごと書く'
-note: '作り方が 1 か所になり、先に読んで空だった、が起きない。外の値が要るときだけ `OnceLock`'
-rule:
-  pattern: $NAME.get_or_init($$$)
-constraints:
-  NAME: { regex: '^[A-Z][A-Z0-9_]*$' }

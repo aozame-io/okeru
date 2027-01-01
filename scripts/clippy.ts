@@ -1,5 +1,5 @@
 /**
- * `dev-tools rust lint` が見ない所を、同じ決まり（scripts/lint/rust.ts）で検査する。リンクはしないので、どの OS の上でもできる。
+ * `dev-tools rust lint` が見ない所を、同じ決まり（dev-tools の `STRICT_LINTS`）で検査する。リンクはしないので、どの OS の上でもできる。
  *
  *   bun scripts/clippy.ts others   窓（packages/webview/host）とクレート okeru の、Mac と Windows の時だけ使うコード
  *   bun scripts/clippy.ts helper   クレート okeru（packages/webview/rust）の、ヘルパーの側。上の道具は、画面の側（features の page）だけで見る
@@ -9,7 +9,7 @@
  */
 import { join } from 'node:path';
 
-import { LINTS } from './lint/rust';
+import { STRICT_LINTS } from '@aozame/dev-tools';
 
 const HOST = 'packages/webview/host';
 const HELPER = 'packages/webview/rust';
@@ -18,7 +18,7 @@ const TARGETS = ['x86_64-pc-windows-msvc', 'aarch64-apple-darwin'];
 const said = await Bun.file(join('node_modules/@aozame/dev-tools', 'clippy.args')).text();
 const rules = [
   ...said.split(/\s+/u).filter((rule) => rule !== ''),
-  ...LINTS.map((lint) => `--deny=${lint}`),
+  ...STRICT_LINTS.map((lint) => `--deny=${lint}`),
 ];
 
 /** ヘルパーは使う人の Mac と Windows でも動くので、窓と同じように見る */
