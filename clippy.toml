@@ -1,4 +1,5 @@
-# clippy の決まりのうち、オンとオフでないもの。どの決まりを見るかは scripts/lint/rust.ts に書く。
+# clippy の決まりのうち、オンとオフでないもの。どの決まりを見るかは @aozame/dev-tools の STRICT_LINTS。
+# dev-tools の rust/clippy.toml を写し、`allow-renamed-params-for` と `disallowed-methods` を足したもの。clippy は 2 つを合わせられない
 # 試験は、落ちて知らせるのが仕事なので、落ちる書き方を許す
 allow-unwrap-in-tests = true
 allow-expect-in-tests = true

@@ -27,15 +27,13 @@ shfmt = "3.15.0"
 # ワークフローの書き間違い（キー・式・ジョブやステップの参照・action の入力）と、run: のシェルを見る（lint:actions タスク）。
 # actionlint の後継（mise の registry が actionlint の代わりに勧めているもの）
 arbitre = "3.1.0"
-# Rust のカスタムルール（lint:rust:style タスク。決まりは scripts/lint/rust/rules）
+# Rust のカスタムルール（lint:rust:style タスク。決まりは dev-tools にある）
 ast-grep = "0.51.4"
 
 [vars]
 # rust-toolchain.toml と同じ版（tests/rustVersion.test.ts が見る）。窓やサンプルを作るタスクだけが `tools` で使う。
 # Rust が無くても、mise で入れて版を決めていなくても、そのまま動くように
 rust = "1.100.1"
-# 整形だけに使う（rustfmt.toml）。組み立てと検査は上の版
-rustfmt = "nightly-2026-11-20"
 
 [hooks]
 # CI では --frozen-lockfile を足す（素の bun install は、食い違った bun.lock を黙って書き換える）
@@ -72,8 +70,7 @@ run = [
   "bun lint --no-script --type-aware --fix",
   "tombi format",
   "shfmt --write $(git ls-files '*.sh')",
-  "rustup toolchain install {{vars.rustfmt}} --profile minimal --component rustfmt",
-  "rustfmt +{{vars.rustfmt}} $(git ls-files '*.rs')",
+  "bunx --bun dev-tools rust fmt",
 ]
 
 [tasks."fmt:check"]
@@ -83,8 +80,7 @@ run = [
   "bun fmt --no-script --check .",
   "tombi format --check",
   "shfmt --diff $(git ls-files '*.sh')",
-  "rustup toolchain install {{vars.rustfmt}} --profile minimal --component rustfmt",
-  "rustfmt +{{vars.rustfmt}} --check $(git ls-files '*.rs')",
+  "bunx --bun dev-tools rust fmt:check",
 ]
 
 [tasks.lint]
@@ -230,17 +226,14 @@ depends = ["build:window"]
 run = "bun packages/webview/pack.ts"
 
 [tasks."lint:rust"]
-description = "Rust の検査（clippy。警告も 1 件で落とす。決まりは scripts/lint/rust.ts）"
+description = "Rust の検査（clippy。警告も 1 件で落とす。決まりは dev-tools.config.ts の rust.strict と clippy.toml）"
 depends = ["setup"]
 run = ["bunx --bun dev-tools rust lint", "bun scripts/clippy.ts helper"]
 
 [tasks."lint:rust:style"]
-description = "Rust の書き方を 1 つにそろえるカスタムルール（ast-grep。決まりは scripts/lint/rust/rules、試験は scripts/lint/rust/tests）。どの OS のコードも 1 回で見る"
+description = "Rust の書き方をそろえるカスタムルール（ast-grep）と、ファイルの長さ・derive の順・空行・コメントの長さ。決まりは dev-tools にある。どの OS のコードも 1 回で見る"
 depends = ["setup"]
-run = [
-  "ast-grep test -c scripts/lint/rust/sgconfig.yml --skip-snapshot-tests",
-  "ast-grep scan -c scripts/lint/rust/sgconfig.yml --error",
-]
+run = ["bunx --bun dev-tools rust style", "bunx --bun dev-tools rust files"]
 
 [tasks."lint:rust:others"]
 description = "窓の Rust のうち、Mac と Windows だけのコードを検査する（どの OS の上でもできる）"

@@ -1,8 +1,0 @@
-id: static-mut
-language: rust
-severity: error
-message: '`static mut` を使わない。Atomic・`Mutex`・`LazyLock` で書く'
-note: '2 つのスレッドから触ると、何が起きるか決まっていない'
-rule:
-  kind: static_item
-  has: { kind: mutable_specifier }
